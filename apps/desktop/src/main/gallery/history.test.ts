@@ -66,7 +66,7 @@ describe("Software feature to merge", () => {
   const versions = () => loadTemplateHistory(GALLERY_DIRECTORY).get(SOFTWARE)!;
 
   it("has the graph from before EO-461, the one that gave up after a week, and the current one", () => {
-    expect(versions().map((version) => version.version)).toEqual(["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]);
+    expect(versions().map((version) => version.version)).toEqual(["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"]);
   });
 
   it("1.0 opens the pull request and waits at Done, with no step watching it", () => {
@@ -221,6 +221,34 @@ describe("Software feature to merge", () => {
     expect(current!.notes).toContain("from git");
   });
 
+  /**
+   * 1.7 (EO-937) takes Approve off Done. Done is the last step, so
+   * Approve moved an item from Done to Done and nothing read it: Done's
+   * one decision is now Send back, and nothing else changes.
+   */
+  it("differs between 1.6 and 1.7 only in Done's Approve, and says so for the person", () => {
+    const [, , , , , , before, current] = versions();
+    const done = (document: TemplateVersion["document"]) => document.steps.find((step) => step.id === "ready_to_merge")!;
+    expect(done(before!.document).results.map((result) => result.key)).toEqual(["approved", "send_back"]);
+    expect(done(current!.document).results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
+    expect(current!.document.routes.filter((route) => route.fromStepId === "ready_to_merge")).toEqual([
+      { fromStepId: "ready_to_merge", resultKey: "send_back", label: "Send back", tone: "warning", target: "todo", position: 1 },
+    ]);
+    // Still a word in the vocabulary, since the Pull request comments board's Approve plan step declares it.
+    expect(current!.document.vocabulary.results).toContainEqual({ key: "approved", label: "Approve" });
+    expect(current!.document.boards.flatMap((board) => board.steps).find((step) => step.id === "pr_comments_approve")!.results.map((result) => result.label)).toEqual(["Approve", "Revise", "Reject"]);
+    const strip = (document: TemplateVersion["document"]) => ({
+      ...document,
+      template: { ...document.template, version: "" },
+      // In the order the export lists them, which is the order steps first declare them in.
+      vocabulary: { ...document.vocabulary, results: [...document.vocabulary.results].sort((a, b) => a.key.localeCompare(b.key)) },
+      steps: document.steps.map((step) => (step.id === "ready_to_merge" ? { ...step, results: step.results.filter((result) => result.key !== "approved") } : step)),
+      routes: document.routes.filter((route) => !(route.fromStepId === "ready_to_merge" && route.resultKey === "approved")),
+    });
+    expect(strip(current!.document)).toEqual(strip(before!.document));
+    expect(current!.notes).toContain("Done no longer offers Approve");
+  });
+
   it("differs between 1.0 and 1.1 only in what EO-461 changed", () => {
     const [before, current] = versions();
     const strip = (document: TemplateVersion["document"]) => ({
@@ -278,7 +306,7 @@ describe("reading the history", () => {
   it("skips a damaged file and keeps the versions around it", () => {
     const directory = copyOfHistory();
     writeFileSync(join(templateHistoryDirectory(directory), SOFTWARE, "1.0.json"), "{ not json");
-    expect(loadTemplateHistory(directory).get(SOFTWARE)?.map((version) => version.version)).toEqual(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]);
+    expect(loadTemplateHistory(directory).get(SOFTWARE)?.map((version) => version.version)).toEqual(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"]);
   });
 
   it("skips a file whose path disagrees with the version it carries", () => {
@@ -290,7 +318,7 @@ describe("reading the history", () => {
 
     const history = loadTemplateHistory(directory);
     expect(history.has("somebody-else")).toBe(false);
-    expect(history.get(SOFTWARE)?.map((version) => version.version)).toEqual(["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]);
+    expect(history.get(SOFTWARE)?.map((version) => version.version)).toEqual(["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"]);
   });
 
   it("refuses a pack that asks for the admin grant, as every other door does", () => {

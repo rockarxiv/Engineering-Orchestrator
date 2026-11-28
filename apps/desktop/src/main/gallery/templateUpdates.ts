@@ -21,6 +21,7 @@ import {
 import { mergeThreeWay, type ComparableGraph, type ComparedStepField, type KeyChange } from "@eo/engine";
 import type { Db } from "../db/client.js";
 import {
+  bindRestingItemsToCurrentVersion,
   createPipeline,
   getModuleBySlug,
   getPipeline,
@@ -831,6 +832,10 @@ function writeInstallation(
           recordAppliedTemplateUpdate(db, pipelineId, { version: template.version, pipelineVersion: replaced.version, at: now });
         }
         recordPipelineOrigin(db, { pipelineId, document: template.document, stepIds: each.stepIds });
+        // Finished work is offered what the terminal step now offers (EO-937),
+        // whether this update filed the version or the person had already
+        // made the same change and it only moves the base.
+        bindRestingItemsToCurrentVersion(db, pipelineId);
         if (open !== undefined) resolveUpdateConflict(db, open.id, "superseded", now);
         return { prepared: each, version };
       });

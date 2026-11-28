@@ -21,12 +21,14 @@ import {
   listPeople,
   listPipelines,
   listProjects,
+  listRoutesForPipeline,
   listStepsForPipeline,
   projectWorkspaceList,
   localPerson,
   setProjectArchived,
 } from "../db/repos/index.js";
 import { openMigratedTestDb } from "../db/testHelpers.js";
+import { storedGraphProblems } from "../ipc/configCommands.js";
 import { listPipelineViews } from "../ipc/domainQueries.js";
 import { setActiveProjectCommand } from "../ipc/projectCommands.js";
 import { activeProjectId } from "../ipc/repositoryCommands.js";
@@ -594,6 +596,25 @@ describe("the templates that ask for other things", () => {
     expect(answer.problem).toBeNull();
     expect(answer.jobId).toBeNull();
     expect(answer.needs.find((need) => need.key === "workspace")?.met).toBe(false);
+  });
+
+  /**
+   * Done is the last step, so its one decision is to send the work back
+   * (EO-937): an Approve there moved the item from Done to Done.
+   */
+  it("gives the software template's Done one decision, Send back to To Do, and a graph with nothing to say", async () => {
+    const answer = await useGalleryCommand(handle.db, context(), { slug: "software-feature-to-merge", answers: { keyPrefix: "ACME" }, roleSlots: {} });
+    expect(answer.problem).toBeNull();
+    const pipelineId = answer.pipelineId!;
+    const origin = getPipelineOrigin(handle.db, pipelineId)!;
+    const steps = listStepsForPipeline(handle.db, pipelineId);
+    const routes = listRoutesForPipeline(handle.db, pipelineId);
+    const done = steps.find((step) => step.id === origin.stepIds["ready_to_merge"])!;
+
+    expect(done).toMatchObject({ name: "Done", isTerminal: true });
+    expect(done.results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
+    expect(routes.filter((route) => route.fromStepId === done.id).map((route) => [route.resultKey, route.target])).toEqual([["send_back", origin.stepIds["todo"]]]);
+    expect(storedGraphProblems(handle.db, pipelineId, steps, routes, getPipeline(handle.db, pipelineId)!.entryStepId)).toEqual([]);
   });
 
   it("lands the inbox template's connector disconnected, as a red line", async () => {

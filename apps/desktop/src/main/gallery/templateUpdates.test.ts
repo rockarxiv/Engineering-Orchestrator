@@ -17,6 +17,7 @@ import {
   getItem,
   getPipelineOrigin,
   getStep,
+  graphForItem,
   listPipelines,
   listPipelineVersions,
   createRoute,
@@ -29,6 +30,7 @@ import {
   replacePipelineGraph,
   setSetting,
   setStepAgent,
+  stepForItem,
   updateAgent,
   versionAuthorName,
 } from "../db/repos/index.js";
@@ -43,6 +45,7 @@ import { type TemplateHistory, type TemplateVersion } from "./history.js";
 import { templateHistoryUpTo } from "./historyTestHelpers.js";
 import { backfillPipelineOrigins } from "./origins.js";
 import { applyTemplateUpdates, compareWithTemplate } from "./templateUpdates.js";
+import { keepOwnVersion } from "./updateConflictDetail.js";
 import { chooseTemplateAgent, TEMPLATE_AGENT_CHOICE_SOURCE } from "./updateAgents.js";
 import { handleMessageHere, onMessageAnswered } from "../messages/messages.js";
 
@@ -1108,5 +1111,126 @@ describe("1.5 to 1.6: To Do's route past Review", () => {
     expect(results).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "conflict", from: "1.5", to: "1.6" }));
     expect(skip()?.target).toBe("ready_to_merge");
     expect(openUpdateConflict(handle.db, "default")?.conflicts).toEqual([expect.objectContaining({ key: { kind: "route", fromStepId: "todo", resultKey: UNCHANGED_SINCE_APPROVAL_RESULT } })]);
+  });
+});
+
+/**
+ * 1.7 (EO-937) takes Approve off Done: Done is the last step, so Approve
+ * moved an item from Done to Done. An installation on 1.6 gets it from
+ * this update at launch; no migration edits its graph (ARCHITECTURE.md
+ * §15.5), and an item already on Done stays there.
+ */
+describe("1.6 to 1.7: Done offers only Send back", () => {
+  const done = () => listStepsForPipeline(handle.db, "default").find((step) => step.id === "ready_to_merge")!;
+  const outOfDone = () => listRoutesForPipeline(handle.db, "default").filter((route) => route.fromStepId === "ready_to_merge");
+
+  /** Delivery made from 1.6 and on it, as an installation that last launched before 1.7 shipped. */
+  function deliveryOn16(): void {
+    backfillPipelineOrigins(handle.db, upTo("1.6"));
+    applyTemplateUpdates(handle.db, upTo("1.6"), { isTheRecord: false });
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.6");
+    expect(outOfDone().map((route) => route.resultKey)).toEqual(["approved", "send_back"]);
+  }
+
+  it("takes Approve off a Delivery with no edits of its own, leaves an item on Done where it is, and says so in the release notes", () => {
+    deliveryOn16();
+    const project = createProject(handle.db, { name: "Shop", keyPrefix: "SHOP" });
+    const finished = createTestItem(handle.db, { type: "story", title: "Finished", stepId: "ready_to_merge", projectId: project.id as Uuid });
+    const working = createTestItem(handle.db, { type: "story", title: "Working", stepId: "todo", projectId: project.id as Uuid });
+    const on16 = getItem(handle.db, finished.id)!.pipelineVersionId;
+    expect(on16).not.toBeNull();
+    expect(stepForItem(handle.db, getItem(handle.db, finished.id)!)?.results.map((result) => result.key)).toEqual(["approved", "send_back"]);
+
+    const results = applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false });
+
+    expect(results).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "applied", from: "1.6", to: "1.7" }));
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.7");
+    expect(done().results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
+    expect(outOfDone()).toEqual([expect.objectContaining({ resultKey: "send_back", label: "Send back", tone: "warning", target: "todo" })]);
+    // Where it was, and offered what Done now offers: its own step and routes, read from the graph it is bound to.
+    const after = getItem(handle.db, finished.id)!;
+    expect(after.stepId).toBe("ready_to_merge");
+    expect(after.pipelineVersionId).toBe(currentVersion(handle.db, "default")!.id);
+    expect(stepForItem(handle.db, after)?.results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
+    expect(
+      graphForItem(handle.db, after)
+        .routes.filter((route) => route.fromStepId === "ready_to_merge")
+        .map((route) => [route.resultKey, route.target]),
+    ).toEqual([["send_back", "todo"]]);
+    // Work under way finishes on the version it entered on, as after any publish.
+    expect(getItem(handle.db, working.id)?.pipelineVersionId).toBe(on16);
+    expect(currentVersion(handle.db, "default")!.releaseNotes).toContain("Done no longer offers Approve");
+    expect(applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false })).toEqual([]);
+  });
+
+  /** The person's own save of the graph as it stands, with Done's Approve taken out or sent elsewhere. */
+  function publishDoneEdit(approved: "remove" | { target: string }): void {
+    const steps = listStepsForPipeline(handle.db, "default").map(({ ownerPersonId: _person, ownerGroupId: _group, ...step }) =>
+      approved === "remove" && step.id === "ready_to_merge" ? { ...step, results: step.results.filter((result) => result.key !== "approved") } : step,
+    );
+    const routes = listRoutesForPipeline(handle.db, "default")
+      .filter((route) => !(approved === "remove" && route.fromStepId === "ready_to_merge" && route.resultKey === "approved"))
+      .map(({ id: _id, ...route }) => (approved !== "remove" && route.fromStepId === "ready_to_merge" && route.resultKey === "approved" ? { ...route, target: approved.target } : route));
+    expect(replacePipelineGraph(handle.db, "default", steps, routes).replaced).toBe(true);
+  }
+
+  /** What an item is offered on Done, read from the graph it is bound to. */
+  function offeredOnDone(itemId: Uuid): { results: string[]; routes: string[][] } {
+    const item = getItem(handle.db, itemId)!;
+    expect(item.stepId).toBe("ready_to_merge");
+    return {
+      results: stepForItem(handle.db, item)!.results.map((result) => result.key),
+      routes: graphForItem(handle.db, item)
+        .routes.filter((route) => route.fromStepId === "ready_to_merge")
+        .map((route) => [route.resultKey, route.target]),
+    };
+  }
+
+  it("binds an item on Done to the person's own version where they had already taken Approve off, and the update only catches up", () => {
+    deliveryOn16();
+    const project = createProject(handle.db, { name: "Shop", keyPrefix: "SHOP" });
+    const finished = createTestItem(handle.db, { type: "story", title: "Finished", stepId: "ready_to_merge", projectId: project.id as Uuid });
+    publishDoneEdit("remove");
+    expect(offeredOnDone(finished.id).results).toEqual(["approved", "send_back"]);
+
+    const results = applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false });
+
+    expect(results).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "caught-up", from: "1.6", to: "1.7" }));
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.7");
+    expect(getItem(handle.db, finished.id)?.pipelineVersionId).toBe(currentVersion(handle.db, "default")!.id);
+    expect(offeredOnDone(finished.id)).toEqual({ results: ["send_back"], routes: [["send_back", "todo"]] });
+  });
+
+  it("binds an item on Done to the pipeline's version when the person keeps their own over a held update", () => {
+    deliveryOn16();
+    const project = createProject(handle.db, { name: "Shop", keyPrefix: "SHOP" });
+    const finished = createTestItem(handle.db, { type: "story", title: "Finished", stepId: "ready_to_merge", projectId: project.id as Uuid });
+    publishDoneEdit({ target: "review" });
+    expect(applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false })).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "conflict", to: "1.7" }));
+    expect(offeredOnDone(finished.id).routes).toEqual([
+      ["approved", "terminal"],
+      ["send_back", "todo"],
+    ]);
+
+    expect(keepOwnVersion(handle.db, "default")).toMatchObject({ kept: true, toVersion: "1.7" });
+
+    expect(getItem(handle.db, finished.id)?.pipelineVersionId).toBe(currentVersion(handle.db, "default")!.id);
+    expect(offeredOnDone(finished.id).routes).toEqual([
+      ["approved", "review"],
+      ["send_back", "todo"],
+    ]);
+  });
+
+  it("holds the update where the person sent Done's Approve somewhere of their own", () => {
+    deliveryOn16();
+    handle.db.run(sql`UPDATE step_routes SET target = 'todo' WHERE from_step_id = 'ready_to_merge' AND result_key = 'approved'`);
+    handle.db.run(sql`UPDATE pipelines SET updated_at = updated_at + 1 WHERE id = 'default'`);
+
+    const results = applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false });
+
+    expect(results).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "conflict", from: "1.6", to: "1.7" }));
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.6");
+    expect(outOfDone().find((route) => route.resultKey === "approved")?.target).toBe("todo");
+    expect(openUpdateConflict(handle.db, "default")?.conflicts).toContainEqual(expect.objectContaining({ key: { kind: "route", fromStepId: "ready_to_merge", resultKey: "approved" } }));
   });
 });

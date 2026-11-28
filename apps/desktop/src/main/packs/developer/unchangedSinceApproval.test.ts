@@ -49,7 +49,7 @@ let verdicts: ("approve" | "reject")[];
 
 beforeEach(() => {
   handle = openMigratedTestDb();
-  // The shipped Delivery as a first launch leaves it: 1.6, with To Do's route past Review.
+  // The shipped Delivery as a first launch leaves it: 1.6 or later, with To Do's route past Review.
   const history = loadTemplateHistory(GALLERY_DIRECTORY);
   backfillPipelineOrigins(handle.db, history);
   applyTemplateUpdates(handle.db, history, { isTheRecord: false });

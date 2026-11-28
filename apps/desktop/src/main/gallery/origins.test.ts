@@ -112,6 +112,43 @@ describe("matching step ids against the history", () => {
     expect(matchTemplateVersion(ids, history, steps, withSkip)?.version.version).toBe("1.6");
   });
 
+  /**
+   * 1.6 and 1.7 have the same steps and differ only on Done (EO-937):
+   * 1.7 takes Approve off its results and its route on `approved`. Done's
+   * results tell them apart, so a Delivery shaped as 1.6 is matched to
+   * 1.6, not tied with 1.7 and taken for the newer, and so it gets the
+   * update that takes Approve away.
+   */
+  it("tells 1.6 from 1.7 by Done's Approve, and the update to 1.7 leaves Done with Send back alone", () => {
+    const upTo16 = templateHistoryUpTo(GALLERY_DIRECTORY, SOFTWARE, "1.6");
+    backfillPipelineOrigins(handle.db, upTo16);
+    applyTemplateUpdates(handle.db, upTo16, { isTheRecord: false });
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.6");
+    const agents = listAgents(handle.db);
+    const steps = listStepsForPipeline(handle.db, "default").map((step) => withKind(agents, step));
+    const ids = steps.map((step) => step.id);
+    const routes = listRoutesForPipeline(handle.db, "default");
+    const done = () => listStepsForPipeline(handle.db, "default").find((step) => step.id === "ready_to_merge")!;
+    const outOfDone = () => listRoutesForPipeline(handle.db, "default").filter((route) => route.fromStepId === "ready_to_merge");
+    expect(done().results.map((result) => result.key)).toEqual(["approved", "send_back"]);
+    expect(outOfDone().map((route) => route.resultKey)).toEqual(["approved", "send_back"]);
+
+    // Against everything that ships, 1.7 included.
+    expect(matchTemplateVersion(ids, history, steps, routes)?.version.version).toBe("1.6");
+    const sendBackOnly = steps.map((step) => (step.id === "ready_to_merge" ? { ...step, results: step.results.filter((result) => result.key !== "approved") } : step));
+    const withoutApprove = routes.filter((route) => !(route.fromStepId === "ready_to_merge" && route.resultKey === "approved"));
+    expect(matchTemplateVersion(ids, history, sendBackOnly, withoutApprove)?.version.version).toBe("1.7");
+    // And the backfill itself, given the whole history, records 1.6.
+    handle.db.run(sql`UPDATE pipelines SET template_slug = NULL, template_version = NULL, template_base_id = NULL WHERE id = 'default'`);
+    handle.db.run(sql`DELETE FROM app_settings WHERE key = ${ORIGINS_BACKFILLED_KEY}`);
+    expect(backfillPipelineOrigins(handle.db, history).recorded).toContainEqual({ pipelineId: "default", slug: SOFTWARE, version: "1.6" });
+
+    expect(applyTemplateUpdates(handle.db, history, { isTheRecord: false })).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "applied", from: "1.6", to: "1.7" }));
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.7");
+    expect(done().results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
+    expect(outOfDone().map((route) => [route.resultKey, route.target])).toEqual([["send_back", "todo"]]);
+  });
+
   it("still matches a pipeline the person removed a step from, and leaves that step out of the map", () => {
     const held = DELIVERY_BEFORE_EO_461.filter((id) => id !== "repository_index");
     const match = matchTemplateVersion(held, history);

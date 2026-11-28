@@ -449,6 +449,7 @@ export {
   versionHasStep,
   stepsOfVersion,
   bindItemToVersion,
+  bindRestingItemsToCurrentVersion,
   versionForArrival,
   entryRulesForArrival,
   unreachableRetiredSteps,

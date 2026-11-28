@@ -16,6 +16,7 @@ import {
   setEntryStep,
 } from "./pipelineStepsRepo.js";
 import {
+  bindRestingItemsToCurrentVersion,
   boundGraphForItem,
   currentVersion,
   ensureCurrentVersion,
@@ -70,6 +71,49 @@ describe("pipeline versions", () => {
       [{ pipelineId: pipelineId as Uuid, fromStepId, resultKey: "yes", label: "Yes", target, position: 0 }],
     );
   }
+
+  /**
+   * Finished work is offered what a terminal step now offers (EO-937):
+   * an item at rest on a step terminal in its own version and in the
+   * current one is bound to the current one, and work under way, or on a
+   * step only the new version made terminal, keeps the version it is on.
+   */
+  it("binds the items resting on a terminal step to the current version, and nothing else", () => {
+    const { pipelineId, steps } = drawPipeline();
+    const [, decide, first, second] = steps as [PipelineStep, PipelineStep, PipelineStep, PipelineStep];
+    const resting = createTestItem(handle.db, { type: "story", title: "Finished", stepId: second.id });
+    const deciding = createTestItem(handle.db, { type: "story", title: "Deciding", stepId: decide.id });
+    const onFirst = createTestItem(handle.db, { type: "story", title: "On First", stepId: first.id });
+    const v1 = currentVersion(handle.db, pipelineId)!;
+
+    // v2: First becomes terminal too, and Second's decision changes.
+    replacePipelineGraph(
+      handle.db,
+      pipelineId,
+      listStepsForPipeline(handle.db, pipelineId).map((step) => ({
+        ...step,
+        pipelineId: pipelineId as Uuid,
+        isTerminal: step.id === first.id ? true : step.isTerminal,
+        results: step.id === second.id ? [{ key: "reopen", label: "Reopen", tone: "warning" as const, requiresComment: true }] : step.results,
+      })),
+      [
+        { pipelineId: pipelineId as Uuid, fromStepId: decide.id, resultKey: "yes", label: "Yes", target: first.id, position: 0 },
+        { pipelineId: pipelineId as Uuid, fromStepId: second.id, resultKey: "reopen", label: "Reopen", target: decide.id, position: 0 },
+      ],
+    );
+    const v2 = currentVersion(handle.db, pipelineId)!;
+    expect(v2.number).toBe(2);
+
+    expect(bindRestingItemsToCurrentVersion(handle.db, pipelineId)).toBe(1);
+    const after = getItem(handle.db, resting.id)!;
+    expect(after.pipelineVersionId).toBe(v2.id);
+    expect(after.stepId).toBe(second.id);
+    expect(stepForItem(handle.db, after)?.results.map((result) => result.key)).toEqual(["reopen"]);
+    expect(getItem(handle.db, deciding.id)?.pipelineVersionId).toBe(v1.id);
+    expect(getItem(handle.db, onFirst.id)?.pipelineVersionId).toBe(v1.id);
+    // Asked again, nothing is left to bind.
+    expect(bindRestingItemsToCurrentVersion(handle.db, pipelineId)).toBe(0);
+  });
 
   it("files v1 the first time anybody asks, and binds what is already standing there to it", () => {
     const { pipelineId, steps } = drawPipeline();
