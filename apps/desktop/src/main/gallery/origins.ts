@@ -12,10 +12,10 @@ import {
   recordPipelineOrigin,
   setSetting,
 } from "../db/repos/index.js";
-import { hasMessageAbout } from "../db/repos/messagesRepo.js";
-import { sendMessageHere } from "../messages/messages.js";
+import { hasMessageAbout, openSubjectsOf } from "../db/repos/messagesRepo.js";
+import { resolveMessagesAbout, sendMessageHere } from "../messages/messages.js";
 import { withKind } from "../stepAgents.js";
-import { compareTemplateVersions, type TemplateHistory, type TemplateVersion } from "./history.js";
+import { compareTemplateVersions, isShippedBase, type TemplateHistory, type TemplateVersion } from "./history.js";
 import { heldByTheRecord } from "./templateUpdates.js";
 
 /**
@@ -249,9 +249,11 @@ export type RebaseResult =
  * now, since that holds the person's changes, which the comparison is
  * there to keep. The match becomes the base, with the pipeline's step
  * map and the moment its base last moved kept, and `applyTemplateUpdates`
- * takes it from there. A base that matches none keeps its origin, and
- * the person is told once that its updates cannot be applied
- * (invariant 8). A template with no history here — one from the fetched
+ * takes it from there. A base that matches none keeps its origin, is
+ * compared with nothing (`newerTemplateVersion`, and no board is made
+ * for its installation), and the person is told once that its updates
+ * cannot be applied (invariant 8). That message is resolved on the launch
+ * that finds the base shipped or re-bases it. A template with no history here — one from the fetched
  * gallery — is never touched: there is nothing to know its versions by.
  *
  * Not one pipeline's failure for another's: one that throws is logged
@@ -259,6 +261,8 @@ export type RebaseResult =
  */
 export function rebaseUnknownOrigins(db: Db, history: TemplateHistory, options: { isTheRecord: boolean; now?: number }): RebaseResult[] {
   const results: RebaseResult[] = [];
+  // The messages that still hold this launch, by subject; every other is settled below.
+  const unmatched = new Set<string>();
   for (const pipeline of listPipelines(db)) {
     // The record checks the pipelines it holds; a desktop's origin for one would never be compared.
     if (!options.isTheRecord && heldByTheRecord(db, pipeline.id)) continue;
@@ -266,9 +270,7 @@ export function rebaseUnknownOrigins(db: Db, history: TemplateHistory, options: 
       const origin = getPipelineOrigin(db, pipeline.id);
       if (origin === null) continue;
       const versions = history.get(origin.slug);
-      if (versions === undefined) continue;
-      const numbered = versions.find((version) => compareTemplateVersions(version.version, origin.version) === 0);
-      if (numbered !== undefined && sameGraph(numbered.document, origin.base)) continue;
+      if (versions === undefined || isShippedBase(origin, history)) continue;
 
       const match = matchTemplateVersion(
         origin.base.steps.map((step) => step.id),
@@ -277,7 +279,7 @@ export function rebaseUnknownOrigins(db: Db, history: TemplateHistory, options: 
         origin.base.routes,
       );
       if (match === null) {
-        tellUnmatched(db, pipeline, origin.version, origin.baseId, origin.base, options);
+        unmatched.add(tellUnmatched(db, pipeline, origin.version, origin.baseId, origin.base, options));
         results.push({ pipelineId: pipeline.id, outcome: "unmatched", slug: origin.slug, from: origin.version });
         continue;
       }
@@ -285,19 +287,23 @@ export function rebaseUnknownOrigins(db: Db, history: TemplateHistory, options: 
       results.push({ pipelineId: pipeline.id, outcome: "rebased", slug: origin.slug, from: origin.version, to: match.version.version });
     } catch (error) {
       console.warn(`[eo] the template base of pipeline ${pipeline.id} could not be checked and was left for the next launch: ${error instanceof Error ? error.message : String(error)}`);
+      // Not known to be settled, so its message, if any, stays.
+      for (const subject of openSubjectsOf(db, UNKNOWN_TEMPLATE_BASE_SOURCE)) if (subject.startsWith(`${pipeline.id}:`)) unmatched.add(subject);
     }
+  }
+  // A message whose base this launch re-based, found shipped, or no longer
+  // holds — a later build shipped it, or the pipeline is gone or archived —
+  // no longer says anything true, and updates may resume: it is resolved.
+  for (const subject of openSubjectsOf(db, UNKNOWN_TEMPLATE_BASE_SOURCE)) {
+    if (!unmatched.has(subject)) resolveMessagesAbout(db, UNKNOWN_TEMPLATE_BASE_SOURCE, subject, options.now);
   }
   return results;
 }
 
-/** What a template version's graph is, for telling whether a stored base is the version that ships under its number. */
-const GRAPH_FIELDS = ["steps", "routes", "boards"] as const;
-
-function sameGraph(a: PipelineExport, b: PipelineExport): boolean {
-  return GRAPH_FIELDS.every((field) => sameValue(a[field], b[field]));
-}
-
-/** The message for a base no shipped version matches: once per pipeline and base, however many launches it stays so. */
+/**
+ * The message for a base no shipped version matches: once per pipeline
+ * and base, however many launches it stays so. Answers its subject.
+ */
 function tellUnmatched(
   db: Db,
   pipeline: { id: string; name: string; projectId: string | null },
@@ -305,9 +311,9 @@ function tellUnmatched(
   baseId: string,
   base: PipelineExport,
   options: { isTheRecord: boolean; now?: number },
-): void {
+): string {
   const subject = `${pipeline.id}:${baseId}`;
-  if (hasMessageAbout(db, UNKNOWN_TEMPLATE_BASE_SOURCE, subject)) return;
+  if (hasMessageAbout(db, UNKNOWN_TEMPLATE_BASE_SOURCE, subject)) return subject;
   const template = base.template === null ? "its template" : `the ${base.template.title} template`;
   sendMessageHere(
     db,
@@ -322,4 +328,5 @@ function tellUnmatched(
     options.isTheRecord,
     options.now,
   );
+  return subject;
 }

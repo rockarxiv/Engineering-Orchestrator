@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { TEMPLATE_HISTORY_VERSION, TemplateHistoryEntrySchema } from "@eo/core";
+import { TEMPLATE_HISTORY_VERSION, TemplateHistoryEntrySchema, type PipelineExport } from "@eo/core";
+import { sameValue } from "@eo/engine";
 import type { TemplateDocument } from "../db/repos/index.js";
 import { parseExport } from "../modules/pipelineTransfer.js";
 
@@ -110,6 +111,28 @@ export function readVersion(path: string): TemplateVersion | null {
     document: { ...pack.document, template },
   };
 }
+
+/**
+ * Whether a recorded base is a version this history ships (EO-939): one
+ * with its number **and** its graph — steps, routes and boards. Not its
+ * role prompts, which every history file from 1.2 on is refreshed with,
+ * so a stored snapshot of a shipped version can differ from today's file
+ * of it there. True where the template has no history here: nothing says
+ * what its versions are, and nothing here updates it either.
+ *
+ * A version number alone is no proof: builds of an unmerged branch
+ * recorded a "1.8" whose graph is 1.4's, and comparing numbers would
+ * skip every version main shipped below it.
+ */
+export function isShippedBase(origin: { slug: string; version: string; base: PipelineExport }, history: TemplateHistory): boolean {
+  const versions = history.get(origin.slug);
+  if (versions === undefined) return true;
+  const numbered = versions.find((version) => compareTemplateVersions(version.version, origin.version) === 0);
+  return numbered !== undefined && GRAPH_FIELDS.every((field) => sameValue(numbered.document[field], origin.base[field]));
+}
+
+/** What a template version's graph is, for `isShippedBase`. */
+const GRAPH_FIELDS = ["steps", "routes", "boards"] as const;
 
 /** Lists a directory, or nothing if it is not there. */
 function listing(directory: string): string[] {

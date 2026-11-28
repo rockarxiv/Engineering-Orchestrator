@@ -310,7 +310,7 @@ describe("re-basing a base the history does not have", () => {
     expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([]);
   });
 
-  it("holds the update as a conflict, rather than skipping it, where the person changed what the template changes", () => {
+  it("holds the update as a conflict, rather than skipping it, where the person changed a route the template changes", () => {
     const { comments } = onOneFour();
     handle.db.run(sql`UPDATE step_routes SET traversal_limit = 2 WHERE pipeline_id = 'default' AND from_step_id = 'review' AND result_key = 'changes_requested'`);
     expect(route("review", "changes_requested")?.traversalLimit).toBe(2);
@@ -351,16 +351,63 @@ describe("re-basing a base the history does not have", () => {
     expect(getPipelineOrigin(handle.db, "default")).toEqual(before);
   });
 
-  it("keeps a base no shipped version matches, and tells the person once that its updates cannot be applied", () => {
-    onOneFour();
-    const drawn = variant({
-      version: "1.8",
+  /** 1.4's document with the first board's steps renamed, so no shipped version's steps match it. */
+  const unrecognisable = (version: string) =>
+    variant({
+      version,
       steps: (shipped) => ({
         steps: shipped.steps.map((step) => ({ ...step, id: `eo885_${step.id}` })),
         routes: shipped.routes.map((each) => ({ ...each, fromStepId: `eo885_${each.fromStepId}` })),
       }),
     });
+
+  it("compares a base no shipped version matches with nothing, even where its number is below the newest", () => {
+    const { comments } = onOneFour();
+    rebaseOnto(unrecognisable("0.9"), comments);
+    const before = getPipelineOrigin(handle.db, comments)!;
+
+    expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([{ pipelineId: comments, outcome: "unmatched", slug: SOFTWARE, from: "0.9" }]);
+    const updates = applyTemplateUpdates(handle.db, history, { isTheRecord: false });
+    expect(updates.map((update) => update.pipelineId)).not.toContain(comments);
+    expect(updates).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "applied", from: "1.4", to: "1.7" }));
+    expect(getPipelineOrigin(handle.db, comments)).toEqual(before);
+    // Nor on a later launch, or a retry of the updates.
+    rebaseUnknownOrigins(handle.db, history, { isTheRecord: false });
+    expect(applyTemplateUpdates(handle.db, history, { isTheRecord: false }).map((update) => update.pipelineId)).not.toContain(comments);
+    expect(getPipelineOrigin(handle.db, comments)).toEqual(before);
+  });
+
+  it("resolves the message once a later build ships the base it could not place", () => {
+    onOneFour();
+    const drawn = unrecognisable("1.8");
     rebaseOnto(drawn, "default");
+    const baseId = getPipelineOrigin(handle.db, "default")!.baseId;
+    rebaseUnknownOrigins(handle.db, history, { isTheRecord: false });
+    expect(openMessageAbout(handle.db, UNKNOWN_TEMPLATE_BASE_SOURCE, `default:${baseId}`)).toBeDefined();
+
+    // A build whose history has that 1.8.
+    const later: TemplateHistory = new Map([...history].map(([slug, versions]) => [slug, slug === SOFTWARE ? [...versions, { slug, version: "1.8", notes: "Shipped at last.", document: drawn }] : versions]));
+    expect(rebaseUnknownOrigins(handle.db, later, { isTheRecord: false })).toEqual([]);
+    expect(openMessageAbout(handle.db, UNKNOWN_TEMPLATE_BASE_SOURCE, `default:${baseId}`)).toBeUndefined();
+    const told = handle.db.get<{ handled_how: string | null }>(sql`SELECT handled_how FROM messages WHERE source = ${UNKNOWN_TEMPLATE_BASE_SOURCE}`);
+    expect(told.handled_how).toBe("resolved");
+  });
+
+  it("resolves the message once a later build's history matches the base, and re-bases it", () => {
+    onOneFour();
+    const drawn = unrecognisable("1.8");
+    rebaseOnto(drawn, "default");
+    const baseId = getPipelineOrigin(handle.db, "default")!.baseId;
+    rebaseUnknownOrigins(handle.db, history, { isTheRecord: false });
+
+    const later: TemplateHistory = new Map([...history].map(([slug, versions]) => [slug, slug === SOFTWARE ? [...versions, { slug, version: "1.9", notes: "Renamed steps.", document: { ...drawn, template: { ...drawn.template, version: "1.9" } } }] : versions]));
+    expect(rebaseUnknownOrigins(handle.db, later, { isTheRecord: false })).toEqual([{ pipelineId: "default", outcome: "rebased", slug: SOFTWARE, from: "1.8", to: "1.9" }]);
+    expect(openMessageAbout(handle.db, UNKNOWN_TEMPLATE_BASE_SOURCE, `default:${baseId}`)).toBeUndefined();
+  });
+
+  it("keeps a base no shipped version matches, and tells the person once that its updates cannot be applied", () => {
+    onOneFour();
+    rebaseOnto(unrecognisable("1.8"), "default");
     const before = getPipelineOrigin(handle.db, "default")!;
 
     expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([{ pipelineId: "default", outcome: "unmatched", slug: SOFTWARE, from: "1.8" }]);

@@ -58,7 +58,7 @@ import { storedGraphProblems } from "../ipc/configCommands.js";
 import { sendMessageHere } from "../messages/messages.js";
 import { agentForKind, agentNamedForKind, withKind } from "../stepAgents.js";
 import { askForKinds, bindAddedKinds, settleKinds } from "./updateAgents.js";
-import { compareTemplateVersions, type TemplateHistory, type TemplateVersion } from "./history.js";
+import { compareTemplateVersions, isShippedBase, type TemplateHistory, type TemplateVersion } from "./history.js";
 
 /**
  * Template updates reach the pipelines made from them (EO-532,
@@ -217,6 +217,8 @@ function createAddedBoards(db: Db, history: TemplateHistory, isTheRecord: boolea
   for (const [key, { slug, projectId, origins }] of installations) {
     const newest = history.get(slug)?.at(-1);
     if (newest === undefined || !origins.some((origin) => compareTemplateVersions(newest.version, origin.version) > 0)) continue;
+    // A board on a base no shipped version is (EO-939) cannot say which boards are new to it.
+    if (!origins.every((origin) => isShippedBase(origin, history))) continue;
     // Every base of the installation, an archived board's included, so a board somebody archived is not made again.
     const bases = templateBoardHolders(db, slug, projectId).flatMap((holder) => {
       const origin = getPipelineOrigin(db, holder.pipelineId);
@@ -519,8 +521,15 @@ function kindsToBind(agents: readonly Pick<Agent, "id" | "role">[], steps: reado
   });
 }
 
-/** The newest shipped version of a template, where it is newer than this origin's. */
+/**
+ * The newest shipped version of a template, where it is newer than this
+ * origin's — and never where the base is not a version that ships
+ * (`isShippedBase`, EO-939): a base `rebaseUnknownOrigins` could match to
+ * none is kept, and compared with nothing, since EO cannot tell from it
+ * what the template changed from what the person did.
+ */
 export function newerTemplateVersion(origin: PipelineOrigin, history: TemplateHistory): TemplateVersion | null {
+  if (!isShippedBase(origin, history)) return null;
   const newest = history.get(origin.slug)?.at(-1);
   if (newest === undefined || compareTemplateVersions(newest.version, origin.version) <= 0) return null;
   return newest;
