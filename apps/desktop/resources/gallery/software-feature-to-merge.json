@@ -4,7 +4,7 @@
     "slug": "software-feature-to-merge",
     "title": "Software feature to merge",
     "description": "A feature is implemented on a branch of its own, reviewed, and opened as a pull request for you to approve. This is the pipeline EO ships for its own work.",
-    "version": "1.6",
+    "version": "1.7",
     "blanks": [
       {
         "key": "keyPrefix",
@@ -126,12 +126,6 @@
       "planMode": false,
       "results": [
         {
-          "key": "approved",
-          "label": "Approve",
-          "tone": "success",
-          "requiresComment": false
-        },
-        {
           "key": "send_back",
           "label": "Send back",
           "tone": "warning",
@@ -179,14 +173,6 @@
       "label": "Indexed",
       "tone": "success",
       "target": "todo",
-      "position": 0
-    },
-    {
-      "fromStepId": "ready_to_merge",
-      "resultKey": "approved",
-      "label": "Approve",
-      "tone": "success",
-      "target": "terminal",
       "position": 0
     },
     {
