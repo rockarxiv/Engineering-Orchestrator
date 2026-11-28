@@ -1110,3 +1110,51 @@ describe("1.5 to 1.6: To Do's route past Review", () => {
     expect(openUpdateConflict(handle.db, "default")?.conflicts).toEqual([expect.objectContaining({ key: { kind: "route", fromStepId: "todo", resultKey: UNCHANGED_SINCE_APPROVAL_RESULT } })]);
   });
 });
+
+/**
+ * 1.7 (EO-937) takes Approve off Done: Done is the last step, so Approve
+ * moved a ticket from Done to Done. An installation on 1.6 gets it from
+ * this update at launch; no migration edits its graph (ARCHITECTURE.md
+ * §15.5), and a ticket already on Done stays there.
+ */
+describe("1.6 to 1.7: Done offers only Send back", () => {
+  const done = () => listStepsForPipeline(handle.db, "default").find((step) => step.id === "ready_to_merge")!;
+  const outOfDone = () => listRoutesForPipeline(handle.db, "default").filter((route) => route.fromStepId === "ready_to_merge");
+
+  /** Delivery made from 1.6 and on it, as an installation that last launched before 1.7 shipped. */
+  function deliveryOn16(): void {
+    backfillPipelineOrigins(handle.db, upTo("1.6"));
+    applyTemplateUpdates(handle.db, upTo("1.6"), { isTheRecord: false });
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.6");
+    expect(outOfDone().map((route) => route.resultKey)).toEqual(["approved", "send_back"]);
+  }
+
+  it("takes Approve off a Delivery with no edits of its own, leaves a ticket on Done where it is, and says so in the release notes", () => {
+    deliveryOn16();
+    const project = createProject(handle.db, { name: "Shop", keyPrefix: "SHOP" });
+    const finished = createTestItem(handle.db, { type: "story", title: "Finished", stepId: "ready_to_merge", projectId: project.id as Uuid });
+
+    const results = applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false });
+
+    expect(results).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "applied", from: "1.6", to: "1.7" }));
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.7");
+    expect(done().results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
+    expect(outOfDone()).toEqual([expect.objectContaining({ resultKey: "send_back", label: "Send back", tone: "warning", target: "todo" })]);
+    expect(getItem(handle.db, finished.id)?.stepId).toBe("ready_to_merge");
+    expect(currentVersion(handle.db, "default")!.releaseNotes).toContain("Done no longer offers Approve");
+    expect(applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false })).toEqual([]);
+  });
+
+  it("holds the update where the person sent Done's Approve somewhere of their own", () => {
+    deliveryOn16();
+    handle.db.run(sql`UPDATE step_routes SET target = 'todo' WHERE from_step_id = 'ready_to_merge' AND result_key = 'approved'`);
+    handle.db.run(sql`UPDATE pipelines SET updated_at = updated_at + 1 WHERE id = 'default'`);
+
+    const results = applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false });
+
+    expect(results).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "conflict", from: "1.6", to: "1.7" }));
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.6");
+    expect(outOfDone().find((route) => route.resultKey === "approved")?.target).toBe("todo");
+    expect(openUpdateConflict(handle.db, "default")?.conflicts).toContainEqual(expect.objectContaining({ key: { kind: "route", fromStepId: "ready_to_merge", resultKey: "approved" } }));
+  });
+});
