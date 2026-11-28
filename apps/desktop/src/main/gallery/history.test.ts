@@ -223,7 +223,7 @@ describe("Software feature to merge", () => {
 
   /**
    * 1.7 (EO-937) takes Approve off Done. Done is the last step, so
-   * Approve moved a ticket from Done to Done and nothing read it: Done's
+   * Approve moved an item from Done to Done and nothing read it: Done's
    * one decision is now Send back, and nothing else changes.
    */
   it("differs between 1.6 and 1.7 only in Done's Approve, and says so for the person", () => {

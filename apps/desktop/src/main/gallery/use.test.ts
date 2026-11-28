@@ -600,7 +600,7 @@ describe("the templates that ask for other things", () => {
 
   /**
    * Done is the last step, so its one decision is to send the work back
-   * (EO-937): an Approve there moved the ticket from Done to Done.
+   * (EO-937): an Approve there moved the item from Done to Done.
    */
   it("gives the software template's Done one decision, Send back to To Do, and a graph with nothing to say", async () => {
     const answer = await useGalleryCommand(handle.db, context(), { slug: "software-feature-to-merge", answers: { keyPrefix: "ACME" }, roleSlots: {} });

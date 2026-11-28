@@ -1113,9 +1113,9 @@ describe("1.5 to 1.6: To Do's route past Review", () => {
 
 /**
  * 1.7 (EO-937) takes Approve off Done: Done is the last step, so Approve
- * moved a ticket from Done to Done. An installation on 1.6 gets it from
+ * moved an item from Done to Done. An installation on 1.6 gets it from
  * this update at launch; no migration edits its graph (ARCHITECTURE.md
- * §15.5), and a ticket already on Done stays there.
+ * §15.5), and an item already on Done stays there.
  */
 describe("1.6 to 1.7: Done offers only Send back", () => {
   const done = () => listStepsForPipeline(handle.db, "default").find((step) => step.id === "ready_to_merge")!;
@@ -1129,7 +1129,7 @@ describe("1.6 to 1.7: Done offers only Send back", () => {
     expect(outOfDone().map((route) => route.resultKey)).toEqual(["approved", "send_back"]);
   }
 
-  it("takes Approve off a Delivery with no edits of its own, leaves a ticket on Done where it is, and says so in the release notes", () => {
+  it("takes Approve off a Delivery with no edits of its own, leaves an item on Done where it is, and says so in the release notes", () => {
     deliveryOn16();
     const project = createProject(handle.db, { name: "Shop", keyPrefix: "SHOP" });
     const finished = createTestItem(handle.db, { type: "story", title: "Finished", stepId: "ready_to_merge", projectId: project.id as Uuid });
