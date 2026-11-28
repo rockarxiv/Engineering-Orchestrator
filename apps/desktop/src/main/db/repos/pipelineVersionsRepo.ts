@@ -613,12 +613,50 @@ export function stepsOfVersion(db: Db, pipelineId: string, versionId: string): P
  * binding is part of the item a record pages to its devices by it, and
  * a rebinding that left it alone would reach nobody's replica.
  *
- * The one caller is `record/versionMove.ts`, which has already asked
+ * The callers are `record/versionMove.ts`, which has already asked
  * whether the version exists, belongs to this item's pipeline and has
- * the step the item is on.
+ * the step the item is on, and `bindRestingItemsToCurrentVersion`.
  */
 export function bindItemToVersion(db: Db, itemId: string, versionId: string): void {
   db.update(items).set({ pipelineVersionId: versionId, updatedAt: Date.now() }).where(eq(items.id, itemId)).run();
+}
+
+/**
+ * Binds every item resting on a terminal step of an older version to the
+ * pipeline's current version, where that step is a terminal step of the
+ * current version too (EO-937). Answers how many it bound.
+ *
+ * An item finishes on the version it entered on so that a change does
+ * not alter the rules of work under way. An item at rest on a terminal
+ * step has finished: nothing runs there and nothing routes it on except
+ * a person's decision, and that decision is what the step offers. So a
+ * template update that changes what a terminal step offers (1.7 takes
+ * Approve off the shipped Delivery's Done) reaches the items already
+ * there, without moving them, as it reaches the step. Archived items
+ * too, so one brought back is offered what the step now offers.
+ */
+export function bindRestingItemsToCurrentVersion(db: Db, pipelineId: string): number {
+  const current = db.select({ currentVersionId: pipelines.currentVersionId }).from(pipelines).where(eq(pipelines.id, pipelineId)).get()?.currentVersionId ?? null;
+  if (current === null) return 0;
+  const terminal = listStepsForPipeline(db, pipelineId)
+    .filter((step) => step.isTerminal)
+    .map((step) => step.id);
+  if (terminal.length === 0) return 0;
+
+  const older = db
+    .select({ id: items.id, pipelineId: items.pipelineId, stepId: items.stepId, pipelineVersionId: items.pipelineVersionId })
+    .from(items)
+    .where(and(eq(items.pipelineId, pipelineId), inArray(items.stepId, terminal), isNotNull(items.pipelineVersionId), sql`${items.pipelineVersionId} <> ${current}`))
+    .all();
+  let bound = 0;
+  for (const item of older) {
+    // Resting there on its own version too: a step that only became
+    // terminal is still one the item's version may run or route by.
+    if (stepForItem(db, item)?.isTerminal !== true) continue;
+    bindItemToVersion(db, item.id, current);
+    bound += 1;
+  }
+  return bound;
 }
 
 /**

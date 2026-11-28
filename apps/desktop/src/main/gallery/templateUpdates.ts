@@ -21,6 +21,7 @@ import {
 import { mergeThreeWay, type ComparableGraph, type ComparedStepField, type KeyChange } from "@eo/engine";
 import type { Db } from "../db/client.js";
 import {
+  bindRestingItemsToCurrentVersion,
   createPipeline,
   getModuleBySlug,
   getPipeline,
@@ -826,6 +827,8 @@ function writeInstallation(
           );
           if (!replaced.replaced) throw new RefusedReplacement(each, replaced.holding.map((hold) => `"${hold.stepName}" still holds ${hold.count} item(s), and the update removes it.`));
           version = replaced.version;
+          // Finished work is offered what the updated terminal step offers (EO-937).
+          bindRestingItemsToCurrentVersion(db, pipelineId);
           // What the pipeline's head says for a few days (EO-536), kept here
           // rather than read from the version just filed, which a save may prune.
           recordAppliedTemplateUpdate(db, pipelineId, { version: template.version, pipelineVersion: replaced.version, at: now });

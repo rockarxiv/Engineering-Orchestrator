@@ -17,6 +17,7 @@ import {
   getItem,
   getPipelineOrigin,
   getStep,
+  graphForItem,
   listPipelines,
   listPipelineVersions,
   createRoute,
@@ -29,6 +30,7 @@ import {
   replacePipelineGraph,
   setSetting,
   setStepAgent,
+  stepForItem,
   updateAgent,
   versionAuthorName,
 } from "../db/repos/index.js";
@@ -1133,6 +1135,10 @@ describe("1.6 to 1.7: Done offers only Send back", () => {
     deliveryOn16();
     const project = createProject(handle.db, { name: "Shop", keyPrefix: "SHOP" });
     const finished = createTestItem(handle.db, { type: "story", title: "Finished", stepId: "ready_to_merge", projectId: project.id as Uuid });
+    const working = createTestItem(handle.db, { type: "story", title: "Working", stepId: "todo", projectId: project.id as Uuid });
+    const on16 = getItem(handle.db, finished.id)!.pipelineVersionId;
+    expect(on16).not.toBeNull();
+    expect(stepForItem(handle.db, getItem(handle.db, finished.id)!)?.results.map((result) => result.key)).toEqual(["approved", "send_back"]);
 
     const results = applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false });
 
@@ -1140,7 +1146,18 @@ describe("1.6 to 1.7: Done offers only Send back", () => {
     expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.7");
     expect(done().results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
     expect(outOfDone()).toEqual([expect.objectContaining({ resultKey: "send_back", label: "Send back", tone: "warning", target: "todo" })]);
-    expect(getItem(handle.db, finished.id)?.stepId).toBe("ready_to_merge");
+    // Where it was, and offered what Done now offers: its own step and routes, read from the graph it is bound to.
+    const after = getItem(handle.db, finished.id)!;
+    expect(after.stepId).toBe("ready_to_merge");
+    expect(after.pipelineVersionId).toBe(currentVersion(handle.db, "default")!.id);
+    expect(stepForItem(handle.db, after)?.results).toEqual([{ key: "send_back", label: "Send back", tone: "warning", requiresComment: true }]);
+    expect(
+      graphForItem(handle.db, after)
+        .routes.filter((route) => route.fromStepId === "ready_to_merge")
+        .map((route) => [route.resultKey, route.target]),
+    ).toEqual([["send_back", "todo"]]);
+    // Work under way finishes on the version it entered on, as after any publish.
+    expect(getItem(handle.db, working.id)?.pipelineVersionId).toBe(on16);
     expect(currentVersion(handle.db, "default")!.releaseNotes).toContain("Done no longer offers Approve");
     expect(applyTemplateUpdates(handle.db, upTo("1.7"), { isTheRecord: false })).toEqual([]);
   });
