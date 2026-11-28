@@ -20,6 +20,7 @@ import {
 import type { ComparableGraph, KeyChange } from "@eo/engine";
 import type { Db } from "../db/client.js";
 import {
+  bindRestingItemsToCurrentVersion,
   getModuleBySlug,
   getPerson,
   getPipeline,
@@ -402,6 +403,9 @@ export function resolveHeldUpdate(
     // pipeline had the steps they go to (EO-762): a draft that adds them
     // is where they go now, by the ids the draft gave them.
     pointRoutesWaitingOn(db, conflict.pipelineId, conflict.templateSlug, previous, stepIds, templateUpdateAuthor(conflict.templateSlug, conflict.toVersion));
+    // As an applied update does (EO-937): finished work is offered what
+    // the terminal step offers in the graph the resolution leaves.
+    bindRestingItemsToCurrentVersion(db, conflict.pipelineId);
     resolveUpdateConflict(db, conflict.id, resolution, now);
   });
   return { ok: true };
