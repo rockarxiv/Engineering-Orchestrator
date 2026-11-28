@@ -957,12 +957,12 @@
     ],
     "results": [
       {
-        "key": "approved",
-        "label": "Approve"
-      },
-      {
         "key": "send_back",
         "label": "Send back"
+      },
+      {
+        "key": "approved",
+        "label": "Approve"
       },
       {
         "key": "revise",
