@@ -4,12 +4,25 @@ import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { UNCHANGED_SINCE_APPROVAL_RESULT, uuidv7, type Uuid } from "@eo/core";
 import type { DbHandle } from "../db/client.js";
-import { createPipeline, createStep, getPipelineOrigin, getSetting, listAgents, listRoutesForPipeline, listStepsForPipeline } from "../db/repos/index.js";
+import {
+  createPipeline,
+  createStep,
+  getPipeline,
+  getPipelineOrigin,
+  getSetting,
+  listAgents,
+  listPipelines,
+  listRoutesForPipeline,
+  listStepsForPipeline,
+  recordPipelineOrigin,
+  type TemplateDocument,
+} from "../db/repos/index.js";
+import { openMessageAbout } from "../db/repos/messagesRepo.js";
 import { withKind } from "../stepAgents.js";
 import { openMigratedTestDb } from "../db/testHelpers.js";
 import { loadTemplateHistory, type TemplateHistory } from "./history.js";
 import { templateHistoryUpTo } from "./historyTestHelpers.js";
-import { backfillPipelineOrigins, matchTemplateVersion, ORIGINS_BACKFILLED_KEY } from "./origins.js";
+import { backfillPipelineOrigins, matchTemplateVersion, ORIGINS_BACKFILLED_KEY, rebaseUnknownOrigins, UNKNOWN_TEMPLATE_BASE_SOURCE } from "./origins.js";
 import { applyTemplateUpdates } from "./templateUpdates.js";
 
 /**
@@ -226,5 +239,139 @@ describe("the one-time backfill", () => {
     expect(backfillPipelineOrigins(handle.db, new Map())).toEqual({ ran: false, recorded: [] });
     expect(getSetting<number | null>(handle.db, ORIGINS_BACKFILLED_KEY, null)).toBeNull();
     expect(backfillPipelineOrigins(handle.db, history).recorded).toHaveLength(1);
+  });
+});
+
+/**
+ * A base recorded under a version this build's history lacks, or has with
+ * another graph (EO-939). The unmerged EO-885 branches moved a Delivery and
+ * its Pull request comments board to their own 1.8, whose graph is 1.4's
+ * with other role prompts, and main then shipped 1.5, 1.6 and 1.7 — each
+ * skipped as older than 1.8 until the base is moved onto the 1.4 it is.
+ */
+describe("re-basing a base the history does not have", () => {
+  /** Delivery and its Pull request comments board on 1.4, as a launch of that release leaves them. */
+  function onOneFour(): { comments: string } {
+    const upTo14 = templateHistoryUpTo(GALLERY_DIRECTORY, SOFTWARE, "1.4");
+    backfillPipelineOrigins(handle.db, upTo14);
+    applyTemplateUpdates(handle.db, upTo14, { isTheRecord: false });
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.4");
+    const comments = listPipelines(handle.db).find((pipeline) => pipeline.id !== "default" && getPipelineOrigin(handle.db, pipeline.id)?.slug === SOFTWARE);
+    expect(comments?.name).toBe("Pull request comments");
+    return { comments: comments!.id };
+  }
+
+  /** The 1.4 document under another version number and slug, its role prompts its own: what a build of another branch stored. */
+  function variant(changes: { version?: string; slug?: string; steps?: (document: TemplateDocument) => Partial<TemplateDocument> } = {}): TemplateDocument {
+    const shipped = history.get(SOFTWARE)!.find((version) => version.version === "1.4")!.document;
+    return {
+      ...shipped,
+      template: { ...shipped.template, version: changes.version ?? shipped.template.version, slug: changes.slug ?? shipped.template.slug },
+      roles: shipped.roles.map((role) => ({ ...role, prompt: role.prompt === null ? null : `${role.prompt}\n\nAs the EO-885 branch had it.` })),
+      ...(changes.steps?.(shipped) ?? {}),
+    };
+  }
+
+  /** Records `document` as each pipeline's base, keeping its step map and when its base last moved. */
+  function rebaseOnto(document: TemplateDocument, ...pipelineIds: string[]): void {
+    for (const pipelineId of pipelineIds) {
+      const origin = getPipelineOrigin(handle.db, pipelineId)!;
+      recordPipelineOrigin(handle.db, { pipelineId, document, stepIds: origin.stepIds, baseMovedAt: origin.baseMovedAt });
+    }
+  }
+
+  const route = (fromStepId: string, resultKey: string) => listRoutesForPipeline(handle.db, "default").find((each) => each.fromStepId === fromStepId && each.resultKey === resultKey);
+
+  it("re-bases Delivery and Pull request comments from the branch's 1.8 onto 1.4, and the same launch updates Delivery to 1.7", () => {
+    const { comments } = onOneFour();
+    rebaseOnto(variant({ version: "1.8" }), "default", comments);
+    const before = [getPipelineOrigin(handle.db, "default")!, getPipelineOrigin(handle.db, comments)!];
+    // Without the re-base, every version shipped is older than 1.8, and nothing is compared.
+    expect(applyTemplateUpdates(handle.db, history, { isTheRecord: false })).toEqual([]);
+
+    expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([
+      { pipelineId: "default", outcome: "rebased", slug: SOFTWARE, from: "1.8", to: "1.4" },
+      { pipelineId: comments, outcome: "rebased", slug: SOFTWARE, from: "1.8", to: "1.4" },
+    ]);
+    for (const old of before) {
+      const origin = getPipelineOrigin(handle.db, old.pipelineId)!;
+      expect(origin.version).toBe("1.4");
+      expect(origin.base).toEqual(history.get(SOFTWARE)!.find((version) => version.version === "1.4")!.document);
+      expect(origin.stepIds).toEqual(old.stepIds);
+      expect(origin.baseMovedAt).toBe(old.baseMovedAt);
+    }
+
+    expect(applyTemplateUpdates(handle.db, history, { isTheRecord: false })).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "applied", from: "1.4", to: "1.7" }));
+    expect(route("review", "changes_requested")?.traversalLimit).toBe(4);
+    expect(route("todo", UNCHANGED_SINCE_APPROVAL_RESULT)?.target).toBe("merge_request");
+    const done = listStepsForPipeline(handle.db, "default").find((step) => step.id === "ready_to_merge")!;
+    expect(done.results.map((result) => result.key)).toEqual(["send_back"]);
+    // And a later launch finds both bases known.
+    expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([]);
+  });
+
+  it("holds the update as a conflict, rather than skipping it, where the person changed what the template changes", () => {
+    const { comments } = onOneFour();
+    handle.db.run(sql`UPDATE step_routes SET traversal_limit = 2 WHERE pipeline_id = 'default' AND from_step_id = 'review' AND result_key = 'changes_requested'`);
+    expect(route("review", "changes_requested")?.traversalLimit).toBe(2);
+    rebaseOnto(variant({ version: "1.8" }), "default", comments);
+
+    rebaseUnknownOrigins(handle.db, history, { isTheRecord: false });
+
+    expect(applyTemplateUpdates(handle.db, history, { isTheRecord: false })).toContainEqual(expect.objectContaining({ pipelineId: "default", outcome: "conflict", from: "1.4", to: "1.7" }));
+    expect(route("review", "changes_requested")?.traversalLimit).toBe(2);
+    expect(getPipelineOrigin(handle.db, "default")?.version).toBe("1.4");
+  });
+
+  it("leaves a base that is a shipped version's graph under its own number, whatever its role prompts", () => {
+    onOneFour();
+    rebaseOnto(variant(), "default");
+    const before = getPipelineOrigin(handle.db, "default")!;
+    expect(before.base.roles).not.toEqual(history.get(SOFTWARE)!.find((version) => version.version === "1.4")!.document.roles);
+
+    expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([]);
+    expect(getPipelineOrigin(handle.db, "default")).toEqual(before);
+  });
+
+  it("re-bases a base under a shipped number whose graph is another version's", () => {
+    onOneFour();
+    // 1.4's graph, recorded as 1.6.
+    rebaseOnto(variant({ version: "1.6" }), "default");
+
+    expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([{ pipelineId: "default", outcome: "rebased", slug: SOFTWARE, from: "1.6", to: "1.4" }]);
+  });
+
+  it("never re-bases a pipeline made from a template with no bundled history", () => {
+    onOneFour();
+    // The same graph under a slug nothing here ships: one from the fetched gallery.
+    rebaseOnto(variant({ slug: "fetched-delivery", version: "1.8" }), "default");
+    const before = getPipelineOrigin(handle.db, "default")!;
+
+    expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([]);
+    expect(getPipelineOrigin(handle.db, "default")).toEqual(before);
+  });
+
+  it("keeps a base no shipped version matches, and tells the person once that its updates cannot be applied", () => {
+    onOneFour();
+    const drawn = variant({
+      version: "1.8",
+      steps: (shipped) => ({
+        steps: shipped.steps.map((step) => ({ ...step, id: `eo885_${step.id}` })),
+        routes: shipped.routes.map((each) => ({ ...each, fromStepId: `eo885_${each.fromStepId}` })),
+      }),
+    });
+    rebaseOnto(drawn, "default");
+    const before = getPipelineOrigin(handle.db, "default")!;
+
+    expect(rebaseUnknownOrigins(handle.db, history, { isTheRecord: false })).toEqual([{ pipelineId: "default", outcome: "unmatched", slug: SOFTWARE, from: "1.8" }]);
+    expect(getPipelineOrigin(handle.db, "default")).toEqual(before);
+    const message = openMessageAbout(handle.db, UNKNOWN_TEMPLATE_BASE_SOURCE, `default:${before.baseId}`);
+    expect(message?.body).toContain(`EO cannot apply template updates to "${getPipeline(handle.db, "default")!.name}"`);
+    expect(message?.body).toContain("version 1.8 of the Software feature to merge template");
+
+    // A later launch finds it unmatched again, and says nothing more.
+    rebaseUnknownOrigins(handle.db, history, { isTheRecord: false });
+    const count = handle.db.get<{ n: number }>(sql`SELECT count(*) AS n FROM messages WHERE source = ${UNKNOWN_TEMPLATE_BASE_SOURCE}`);
+    expect(count.n).toBe(1);
   });
 });

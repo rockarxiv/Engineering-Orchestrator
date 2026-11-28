@@ -1,9 +1,22 @@
-import type { PipelineStep } from "@eo/core";
+import type { PipelineExport, PipelineStep } from "@eo/core";
 import { sameValue } from "@eo/engine";
 import type { Db } from "../db/client.js";
-import { getSetting, listAgents, listRoutesForPipeline, listStepsForPipeline, pipelinesWithoutOrigin, recordPipelineOrigin, setSetting } from "../db/repos/index.js";
+import {
+  getPipelineOrigin,
+  getSetting,
+  listAgents,
+  listPipelines,
+  listRoutesForPipeline,
+  listStepsForPipeline,
+  pipelinesWithoutOrigin,
+  recordPipelineOrigin,
+  setSetting,
+} from "../db/repos/index.js";
+import { hasMessageAbout } from "../db/repos/messagesRepo.js";
+import { sendMessageHere } from "../messages/messages.js";
 import { withKind } from "../stepAgents.js";
 import { compareTemplateVersions, type TemplateHistory, type TemplateVersion } from "./history.js";
+import { heldByTheRecord } from "./templateUpdates.js";
 
 /**
  * Origins for the pipelines that predate them (EO-531).
@@ -128,7 +141,7 @@ function differingSettings(version: TemplateVersion, steps: ReadonlyMap<string, 
 }
 
 /** A pipeline's route as it is matched: where it leaves from, on which result, and how often it may be taken. */
-export type MatchedRoute = { readonly fromStepId: string; readonly resultKey: string; readonly traversalLimit?: number | null };
+export type MatchedRoute = { readonly fromStepId: string; readonly resultKey: string; readonly traversalLimit?: number | null | undefined };
 
 /**
  * How many of a version's routes out of steps the pipeline holds it has
@@ -204,4 +217,109 @@ export function backfillPipelineOrigins(db: Db, history: TemplateHistory): Backf
     setSetting(db, ORIGINS_BACKFILLED_KEY, Date.now());
   });
   return { ran: true, recorded };
+}
+
+/** The message source a base EO cannot place is reported under (EO-939); its subject is the pipeline and the stored base. */
+export const UNKNOWN_TEMPLATE_BASE_SOURCE = "template_base_unknown";
+
+export type RebaseResult =
+  | { pipelineId: string; outcome: "rebased"; slug: string; from: string; to: string }
+  /** Its base matches no version that ships: the origin is kept, and the person told. */
+  | { pipelineId: string; outcome: "unmatched"; slug: string; from: string };
+
+/**
+ * Moves a pipeline's base onto the shipped version it really is, where
+ * its recorded version is not one that ships (EO-939).
+ *
+ * A template update is applied only when the shipped version is newer
+ * than the base's (`newerTemplateVersion`), and that compares numbers
+ * alone. A base can carry a number this build's history never gave it:
+ * a build from a branch that was never merged moved a Delivery to its
+ * own "1.8", and main then shipped different changes as 1.5, 1.6 and
+ * 1.7, all skipped as older than 1.8 with nothing said. So at each
+ * launch, before the updates, every pipeline whose template has bundled
+ * history has its base checked: it is known when a shipped version has
+ * its number **and** the same graph — steps, routes and boards. Role
+ * prompts are not the graph: history files are refreshed with the
+ * current ones, so a stored snapshot of a version EO did ship can differ
+ * from today's file of it there and nowhere else.
+ *
+ * An unknown base is matched to a shipped version by its own steps and
+ * routes (`matchTemplateVersion`) — the base, not the pipeline as it is
+ * now, since that holds the person's changes, which the comparison is
+ * there to keep. The match becomes the base, with the pipeline's step
+ * map and the moment its base last moved kept, and `applyTemplateUpdates`
+ * takes it from there. A base that matches none keeps its origin, and
+ * the person is told once that its updates cannot be applied
+ * (invariant 8). A template with no history here — one from the fetched
+ * gallery — is never touched: there is nothing to know its versions by.
+ *
+ * Not one pipeline's failure for another's: one that throws is logged
+ * and left for the next launch.
+ */
+export function rebaseUnknownOrigins(db: Db, history: TemplateHistory, options: { isTheRecord: boolean; now?: number }): RebaseResult[] {
+  const results: RebaseResult[] = [];
+  for (const pipeline of listPipelines(db)) {
+    // The record checks the pipelines it holds; a desktop's origin for one would never be compared.
+    if (!options.isTheRecord && heldByTheRecord(db, pipeline.id)) continue;
+    try {
+      const origin = getPipelineOrigin(db, pipeline.id);
+      if (origin === null) continue;
+      const versions = history.get(origin.slug);
+      if (versions === undefined) continue;
+      const numbered = versions.find((version) => compareTemplateVersions(version.version, origin.version) === 0);
+      if (numbered !== undefined && sameGraph(numbered.document, origin.base)) continue;
+
+      const match = matchTemplateVersion(
+        origin.base.steps.map((step) => step.id),
+        new Map([[origin.slug, versions]]),
+        origin.base.steps,
+        origin.base.routes,
+      );
+      if (match === null) {
+        tellUnmatched(db, pipeline, origin.version, origin.baseId, origin.base, options);
+        results.push({ pipelineId: pipeline.id, outcome: "unmatched", slug: origin.slug, from: origin.version });
+        continue;
+      }
+      recordPipelineOrigin(db, { pipelineId: pipeline.id, document: match.version.document, stepIds: origin.stepIds, baseMovedAt: origin.baseMovedAt });
+      results.push({ pipelineId: pipeline.id, outcome: "rebased", slug: origin.slug, from: origin.version, to: match.version.version });
+    } catch (error) {
+      console.warn(`[eo] the template base of pipeline ${pipeline.id} could not be checked and was left for the next launch: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return results;
+}
+
+/** What a template version's graph is, for telling whether a stored base is the version that ships under its number. */
+const GRAPH_FIELDS = ["steps", "routes", "boards"] as const;
+
+function sameGraph(a: PipelineExport, b: PipelineExport): boolean {
+  return GRAPH_FIELDS.every((field) => sameValue(a[field], b[field]));
+}
+
+/** The message for a base no shipped version matches: once per pipeline and base, however many launches it stays so. */
+function tellUnmatched(
+  db: Db,
+  pipeline: { id: string; name: string; projectId: string | null },
+  version: string,
+  baseId: string,
+  base: PipelineExport,
+  options: { isTheRecord: boolean; now?: number },
+): void {
+  const subject = `${pipeline.id}:${baseId}`;
+  if (hasMessageAbout(db, UNKNOWN_TEMPLATE_BASE_SOURCE, subject)) return;
+  const template = base.template === null ? "its template" : `the ${base.template.title} template`;
+  sendMessageHere(
+    db,
+    {
+      projectId: pipeline.projectId,
+      source: UNKNOWN_TEMPLATE_BASE_SOURCE,
+      subject,
+      body:
+        `EO cannot apply template updates to "${pipeline.name}". It records version ${version} of ${template} as what it was made from, but that is not a version this copy of EO ships, and its steps match none that it does, so EO cannot tell what the template changed from what you changed. ` +
+        `The pipeline keeps working as it is; only its template's updates are not applied.`,
+    },
+    options.isTheRecord,
+    options.now,
+  );
 }
