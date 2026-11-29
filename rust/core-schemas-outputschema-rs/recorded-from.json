@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/outputSchema.ts",
+  "files": 1,
+  "fingerprint": "e6b46c359711ee87",
+  "cases": 524,
+  "cases_hash": "5411fa497fd0edc7",
+  "coverage": {
+    "lines": 298,
+    "reached": 212,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/outputSchema.ts",
+        "lines": 298,
+        "reached": 212,
+        "missed": "106-115, 182-200, 221-238, 240-247, 274-287, 289-298, 301-307"
+      }
+    ]
+  }
+}

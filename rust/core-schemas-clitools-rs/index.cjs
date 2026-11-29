@@ -47,6 +47,7 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  cliToolCommandProblem: [[0], 'json', false],
   readCliToolDraft: [[1], 'json', false],
 }
 const classes = {
@@ -170,6 +171,39 @@ const rDyn = () => {
   }
 }
 
+// `cliToolCommandProblem`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.cliToolCommandProblem
+const call = native.cliToolCommandProblemWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.cliToolCommandProblem = function cliToolCommandProblem (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of cliToolCommandProblem has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `readCliToolDraft`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.readCliToolDraft
@@ -194,7 +228,7 @@ module.exports.readCliToolDraft = function readCliToolDraft (a0) {
 }
 }
 const guards = {
-  cliToolCommandProblem: [false, [0]],
+
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

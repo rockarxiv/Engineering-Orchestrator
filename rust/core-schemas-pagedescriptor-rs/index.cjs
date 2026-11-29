@@ -50,7 +50,7 @@ const specs = {
   pipelineChangesPath: [[0, 1], 'raw', false],
   changesShown: [[1], 'json', false],
   assistPageRouteOf: [[1], 'json', false],
-  assistPageSubjectOf: [[1, 1], 'raw', false],
+  assistPageSubjectOf: [[1, 1], 'json', false],
   pageDescriptorFor: [[0], 'json', false],
 }
 const classes = {

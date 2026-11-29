@@ -50,10 +50,10 @@ const specs = {
   documentBoards: [[1], 'json', false],
   documentSteps: [[1], 'json', false],
   boardHolding: [[1, 1], 'raw', false],
-  boardWithKey: [[1, 0], 'raw', false],
+  boardWithKey: [[1, 1], 'raw', false],
   sameBoard: [[1, 1, 1], 'raw', false],
   boardDocument: [[1, 0], 'json', false],
-  roleAskingForAdminGrant: [[1], 'raw', false],
+  roleAskingForAdminGrant: [[1], 'json', false],
 }
 const classes = {
 
@@ -273,16 +273,7 @@ const call = native.boardWithKeyWire
 const encode = (a0, a1) => {
 at = 0
 if (!wDyn(a0)) return false
-if (a1 === undefined) {
-return false
-wU8(0)
-} else if (a1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a1 !== 'string') return false
-wStr(a1)
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -298,7 +289,6 @@ t = rF64()
 return t
 }
 module.exports.boardWithKey = function boardWithKey (a0, a1) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of boardWithKey has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)

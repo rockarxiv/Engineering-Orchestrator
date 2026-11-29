@@ -48,7 +48,7 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   isCommentAction: [[1], 'raw', false],
-  answerOptions: [[1], 'raw', false],
+  answerOptions: [[1], 'json', false],
   actionOptions: [[1], 'json', false],
   parseStoredCommentOptions: [[1], 'json', false],
 }
@@ -203,20 +203,7 @@ const json = module.exports.answerOptions
 const call = native.answerOptionsWire
 const encode = (a0) => {
 at = 0
-if (a0 === undefined) {
-wU8(0)
-} else if (a0 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -250,20 +237,7 @@ const json = module.exports.actionOptions
 const call = native.actionOptionsWire
 const encode = (a0) => {
 at = 0
-if (a0 === undefined) {
-wU8(0)
-} else if (a0 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {

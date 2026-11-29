@@ -12,25 +12,25 @@ use serde_json::Value;
 pub mod utf16;
 
 /// `reservedMcpServerName`.
-fn reserved_mcp_server_name_inner(name: String) -> Result<Option<String>, String> {
+fn reserved_mcp_server_name_inner(name: String) -> Result<String, String> {
     let out = port::reserved_mcp_server_name(name)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "reservedMcpServerName")]
-pub fn reserved_mcp_server_name(name: String) -> Result<Option<String>, JsError> {
+pub fn reserved_mcp_server_name(name: String) -> Result<String, JsError> {
     reserved_mcp_server_name_inner(name).map_err(|e| JsError::new(&e))
 }
 
 /// `isDeliverableMcpServer`.
-fn is_deliverable_mcp_server_inner(server: String) -> Result<bool, String> {
+fn is_deliverable_mcp_server_inner(server: String) -> Result<String, String> {
     let server = crate::js::from_json(&server)?;
     let out = port::is_deliverable_mcp_server(server)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "isDeliverableMcpServer")]
-pub fn is_deliverable_mcp_server(server: String) -> Result<bool, JsError> {
+pub fn is_deliverable_mcp_server(server: String) -> Result<String, JsError> {
     is_deliverable_mcp_server_inner(server).map_err(|e| JsError::new(&e))
 }
 
@@ -97,15 +97,29 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_RESERVED_MCP_SERVER_NAME_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `reservedMcpServerName` over the binary wire.
+#[wasm_bindgen(js_name = "reservedMcpServerNameWire")]
+pub fn reserved_mcp_server_name_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let name: String = r.string16()?;
+        let out = &port::reserved_mcp_server_name(name)?;
+        wire::write_value(w, out, &S_RESERVED_MCP_SERVER_NAME_OUT)?;
+        Ok(())
+    })
+}
+
 static S_IS_DELIVERABLE_MCP_SERVER_0: wire::Schema = wire::Schema::Dyn;
+static S_IS_DELIVERABLE_MCP_SERVER_OUT: wire::Schema = wire::Schema::Bool;
 
 /// `isDeliverableMcpServer` over the binary wire.
 #[wasm_bindgen(js_name = "isDeliverableMcpServerWire")]
 pub fn is_deliverable_mcp_server_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let server: serde_json::Value = wire::read_value(r, &S_IS_DELIVERABLE_MCP_SERVER_0)?;
+        let server: Value = wire::read_value(r, &S_IS_DELIVERABLE_MCP_SERVER_0)?;
         let out = &port::is_deliverable_mcp_server(server)?;
-        w.bool(*out);
+        wire::write_value(w, out, &S_IS_DELIVERABLE_MCP_SERVER_OUT)?;
         Ok(())
     })
 }
@@ -117,7 +131,7 @@ static S_READ_MCP_SERVER_DRAFT_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "readMcpServerDraftWire")]
 pub fn read_mcp_server_draft_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let draft: serde_json::Value = wire::read_value(r, &S_READ_MCP_SERVER_DRAFT_0)?;
+        let draft: Value = wire::read_value(r, &S_READ_MCP_SERVER_DRAFT_0)?;
         let out = &port::read_mcp_server_draft(draft)?;
         wire::write_value(w, out, &S_READ_MCP_SERVER_DRAFT_OUT)?;
         Ok(())

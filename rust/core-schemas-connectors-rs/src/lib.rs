@@ -12,32 +12,28 @@ use serde_json::Value;
 pub mod utf16;
 
 /// `connectorConnected`.
-fn connector_connected_inner(setup: String, secrets_set: Vec<String>) -> Result<bool, String> {
+fn connector_connected_inner(setup: String, secrets_set: String) -> Result<bool, String> {
     let setup = crate::js::from_json(&setup)?;
+    let secrets_set = crate::js::from_json(&secrets_set)?;
     let out = port::connector_connected(setup, secrets_set)?;
     Ok(out)
 }
 
 #[wasm_bindgen(js_name = "connectorConnected")]
-pub fn connector_connected(setup: String, secrets_set: Vec<String>) -> Result<bool, JsError> {
+pub fn connector_connected(setup: String, secrets_set: String) -> Result<bool, JsError> {
     connector_connected_inner(setup, secrets_set).map_err(|e| JsError::new(&e))
 }
 
 /// `connectorProblem`.
-fn connector_problem_inner(
-    setup: String,
-    secrets_set: Vec<String>,
-) -> Result<Option<String>, String> {
+fn connector_problem_inner(setup: String, secrets_set: String) -> Result<String, String> {
     let setup = crate::js::from_json(&setup)?;
+    let secrets_set = crate::js::from_json(&secrets_set)?;
     let out = port::connector_problem(setup, secrets_set)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "connectorProblem")]
-pub fn connector_problem(
-    setup: String,
-    secrets_set: Vec<String>,
-) -> Result<Option<String>, JsError> {
+pub fn connector_problem(setup: String, secrets_set: String) -> Result<String, JsError> {
     connector_problem_inner(setup, secrets_set).map_err(|e| JsError::new(&e))
 }
 
@@ -105,13 +101,14 @@ fn wire_io(
 }
 
 static S_CONNECTOR_CONNECTED_0: wire::Schema = wire::Schema::Dyn;
+static S_CONNECTOR_CONNECTED_1: wire::Schema = wire::Schema::Dyn;
 
 /// `connectorConnected` over the binary wire.
 #[wasm_bindgen(js_name = "connectorConnectedWire")]
 pub fn connector_connected_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let setup: serde_json::Value = wire::read_value(r, &S_CONNECTOR_CONNECTED_0)?;
-        let secrets_set: Vec<String> = r.list(|r| r.string16())?;
+        let setup: Value = wire::read_value(r, &S_CONNECTOR_CONNECTED_0)?;
+        let secrets_set: Value = wire::read_value(r, &S_CONNECTOR_CONNECTED_1)?;
         let out = &port::connector_connected(setup, secrets_set)?;
         w.bool(*out);
         Ok(())
@@ -119,21 +116,17 @@ pub fn connector_connected_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_CONNECTOR_PROBLEM_0: wire::Schema = wire::Schema::Dyn;
+static S_CONNECTOR_PROBLEM_1: wire::Schema = wire::Schema::Dyn;
+static S_CONNECTOR_PROBLEM_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
 
 /// `connectorProblem` over the binary wire.
 #[wasm_bindgen(js_name = "connectorProblemWire")]
 pub fn connector_problem_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let setup: serde_json::Value = wire::read_value(r, &S_CONNECTOR_PROBLEM_0)?;
-        let secrets_set: Vec<String> = r.list(|r| r.string16())?;
+        let setup: Value = wire::read_value(r, &S_CONNECTOR_PROBLEM_0)?;
+        let secrets_set: Value = wire::read_value(r, &S_CONNECTOR_PROBLEM_1)?;
         let out = &port::connector_problem(setup, secrets_set)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.string16(x0);
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_CONNECTOR_PROBLEM_OUT)?;
         Ok(())
     })
 }
@@ -144,7 +137,7 @@ static S_CONNECTOR_SETUP_PROBLEMS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "connectorSetupProblemsWire")]
 pub fn connector_setup_problems_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let setup: serde_json::Value = wire::read_value(r, &S_CONNECTOR_SETUP_PROBLEMS_0)?;
+        let setup: Value = wire::read_value(r, &S_CONNECTOR_SETUP_PROBLEMS_0)?;
         let out = &port::connector_setup_problems(setup)?;
         w.tag(1);
         w.count(out.len());
