@@ -23,24 +23,26 @@ pub fn is_absolute_host_path(path: String) -> Result<bool, JsError> {
 }
 
 /// `normaliseReviewers`.
-fn normalise_reviewers_inner(entries: Vec<String>) -> Result<String, String> {
+fn normalise_reviewers_inner(entries: String) -> Result<String, String> {
+    let entries = crate::js::from_json(&entries)?;
     let out = port::normalise_reviewers(entries)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "normaliseReviewers")]
-pub fn normalise_reviewers(entries: Vec<String>) -> Result<String, JsError> {
+pub fn normalise_reviewers(entries: String) -> Result<String, JsError> {
     normalise_reviewers_inner(entries).map_err(|e| JsError::new(&e))
 }
 
 /// `stepWorkspaceChoice`.
-fn step_workspace_choice_inner(workspace_id: Option<String>) -> Result<String, String> {
+fn step_workspace_choice_inner(workspace_id: String) -> Result<String, String> {
+    let workspace_id = crate::js::from_json(&workspace_id)?;
     let out = port::step_workspace_choice(workspace_id)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "stepWorkspaceChoice")]
-pub fn step_workspace_choice(workspace_id: Option<String>) -> Result<String, JsError> {
+pub fn step_workspace_choice(workspace_id: String) -> Result<String, JsError> {
     step_workspace_choice_inner(workspace_id).map_err(|e| JsError::new(&e))
 }
 
@@ -57,14 +59,14 @@ pub fn parse_workspace_config(kind: String, raw: String) -> Result<String, JsErr
 }
 
 /// `declaredOutputs`.
-fn declared_outputs_inner(inputs: String) -> Result<Vec<String>, String> {
+fn declared_outputs_inner(inputs: String) -> Result<String, String> {
     let inputs = crate::js::from_json(&inputs)?;
     let out = port::declared_outputs(inputs)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "declaredOutputs")]
-pub fn declared_outputs(inputs: String) -> Result<Vec<String>, JsError> {
+pub fn declared_outputs(inputs: String) -> Result<String, JsError> {
     declared_outputs_inner(inputs).map_err(|e| JsError::new(&e))
 }
 
@@ -119,26 +121,28 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_NORMALISE_REVIEWERS_0: wire::Schema = wire::Schema::Dyn;
 static S_NORMALISE_REVIEWERS_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `normaliseReviewers` over the binary wire.
 #[wasm_bindgen(js_name = "normaliseReviewersWire")]
 pub fn normalise_reviewers_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entries: Vec<String> = r.list(|r| r.string16())?;
+        let entries: Value = wire::read_value(r, &S_NORMALISE_REVIEWERS_0)?;
         let out = &port::normalise_reviewers(entries)?;
         wire::write_value(w, out, &S_NORMALISE_REVIEWERS_OUT)?;
         Ok(())
     })
 }
 
+static S_STEP_WORKSPACE_CHOICE_0: wire::Schema = wire::Schema::Dyn;
 static S_STEP_WORKSPACE_CHOICE_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `stepWorkspaceChoice` over the binary wire.
 #[wasm_bindgen(js_name = "stepWorkspaceChoiceWire")]
 pub fn step_workspace_choice_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let workspace_id: Option<String> = r.opt_js(|r| r.string16())?;
+        let workspace_id: Value = wire::read_value(r, &S_STEP_WORKSPACE_CHOICE_0)?;
         let out = &port::step_workspace_choice(workspace_id)?;
         wire::write_value(w, out, &S_STEP_WORKSPACE_CHOICE_OUT)?;
         Ok(())
@@ -153,24 +157,22 @@ static S_PARSE_WORKSPACE_CONFIG_OUT: wire::Schema = wire::Schema::Dyn;
 pub fn parse_workspace_config_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let kind: String = r.string16()?;
-        let raw: serde_json::Value = wire::read_value(r, &S_PARSE_WORKSPACE_CONFIG_1)?;
+        let raw: Value = wire::read_value(r, &S_PARSE_WORKSPACE_CONFIG_1)?;
         let out = &port::parse_workspace_config(kind, raw)?;
         wire::write_value(w, out, &S_PARSE_WORKSPACE_CONFIG_OUT)?;
         Ok(())
     })
 }
 
+static S_DECLARED_OUTPUTS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Str16);
+
 /// `declaredOutputs` over the binary wire.
 #[wasm_bindgen(js_name = "declaredOutputsWire")]
 pub fn declared_outputs_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let inputs: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let inputs: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::declared_outputs(inputs)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            w.string16(x0);
-        }
+        wire::write_value(w, out, &S_DECLARED_OUTPUTS_OUT)?;
         Ok(())
     })
 }

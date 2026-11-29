@@ -484,10 +484,10 @@ pub fn with_acting_agent(
     // client (EO-918): the door's to say, never the caller's.
     rest.shift_remove(PATHS_FROM_KEY);
     rest.shift_remove(ACTING_MCP_CLIENT_KEY);
-    if let Some(agent_id) = agent_id {
-        if is_agent_acted_channel(channel)? {
-            rest.insert(ACTING_AGENT_KEY.into(), Value::String(agent_id));
-        }
+    if let Some(agent_id) = agent_id
+        && is_agent_acted_channel(channel)?
+    {
+        rest.insert(ACTING_AGENT_KEY.into(), Value::String(agent_id));
     }
     Ok(Value::Object(rest))
 }

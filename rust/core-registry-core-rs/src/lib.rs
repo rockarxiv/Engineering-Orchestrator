@@ -34,13 +34,13 @@ pub fn is_core_builtin(action: Option<String>) -> Result<bool, JsError> {
 }
 
 /// `parseZonedDateTime`.
-fn parse_zoned_date_time_inner(text: String) -> Result<Option<f64>, String> {
+fn parse_zoned_date_time_inner(text: String) -> Result<String, String> {
     let out = port::parse_zoned_date_time(text)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "parseZonedDateTime")]
-pub fn parse_zoned_date_time(text: String) -> Result<Option<f64>, JsError> {
+pub fn parse_zoned_date_time(text: String) -> Result<String, JsError> {
     parse_zoned_date_time_inner(text).map_err(|e| JsError::new(&e))
 }
 
@@ -108,14 +108,25 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_CORE_BUILTINS_OUT: wire::Schema = wire::Schema::Dyn;
-
 /// `coreBuiltins` over the binary wire.
 #[wasm_bindgen(js_name = "coreBuiltinsWire")]
 pub fn core_builtins_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |_r, w| {
         let out = &port::core_builtins()?;
-        wire::write_value(w, out, &S_CORE_BUILTINS_OUT)?;
+        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        Ok(())
+    })
+}
+
+static S_PARSE_ZONED_DATE_TIME_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Num);
+
+/// `parseZonedDateTime` over the binary wire.
+#[wasm_bindgen(js_name = "parseZonedDateTimeWire")]
+pub fn parse_zoned_date_time_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let text: String = r.string16()?;
+        let out = &port::parse_zoned_date_time(text)?;
+        wire::write_value(w, out, &S_PARSE_ZONED_DATE_TIME_OUT)?;
         Ok(())
     })
 }
@@ -127,8 +138,8 @@ static S_WAIT_UNTIL_MOMENT_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "waitUntilMomentWire")]
 pub fn wait_until_moment_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let inputs: serde_json::Value = wire::read_value(r, &S_WAIT_UNTIL_MOMENT_0)?;
-        let spec: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let inputs: Value = wire::read_value(r, &S_WAIT_UNTIL_MOMENT_0)?;
+        let spec: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::wait_until_moment(inputs, spec)?;
         wire::write_value(w, out, &S_WAIT_UNTIL_MOMENT_OUT)?;
         Ok(())
