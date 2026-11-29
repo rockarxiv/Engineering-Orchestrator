@@ -103,42 +103,6 @@
       "uses_instanceof": false
     },
     {
-      "name": "opensPullRequests",
-      "file": "apps/desktop/src/main/gallery/form.ts",
-      "line": 238,
-      "params": [
-        {
-          "name": "document",
-          "ts_type": "Pick<z.infer<typeof PipelineExportSchema>, \"steps\"> & Partial<Pick<z.infer<typeof PipelineExportSchema>, \"boards\">>",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "boolean",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
-      "name": "forgeCardNeed",
-      "file": "apps/desktop/src/main/gallery/form.ts",
-      "line": 252,
-      "params": [
-        {
-          "name": "document",
-          "ts_type": "Pick<z.infer<typeof PipelineExportSchema>, \"steps\"> & Partial<Pick<z.infer<typeof PipelineExportSchema>, \"boards\">>",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "z.infer<typeof GalleryNeedSchema>[]",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
       "name": "gallerySteps",
       "file": "apps/desktop/src/main/gallery/form.ts",
       "line": 266,
@@ -251,60 +215,6 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    },
-    {
-      "name": "rememberListed",
-      "file": "apps/desktop/src/main/gallery/session.ts",
-      "line": 64,
-      "params": [
-        {
-          "name": "templates",
-          "ts_type": "readonly GalleryTemplate[]",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "void",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
-      "name": "listedTemplate",
-      "file": "apps/desktop/src/main/gallery/session.ts",
-      "line": 82,
-      "params": [
-        {
-          "name": "slug",
-          "ts_type": "string",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "GalleryTemplate | undefined",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
-      "name": "listedByToken",
-      "file": "apps/desktop/src/main/gallery/session.ts",
-      "line": 87,
-      "params": [
-        {
-          "name": "token",
-          "ts_type": "string",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "GalleryTemplate | undefined",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -331,7 +241,7 @@
       "name": "useTemplate",
       "file": "apps/desktop/src/main/gallery/commands.ts",
       "line": 481,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "parseScheduleAnswer",
@@ -355,13 +265,25 @@
       "name": "forgeNeeds",
       "file": "apps/desktop/src/main/gallery/forgeNeeds.ts",
       "line": 28,
-      "reason": "takes or returns a function"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "forgeLine",
       "file": "apps/desktop/src/main/gallery/forgeNeeds.ts",
       "line": 39,
       "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "opensPullRequests",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 238,
+      "reason": "reads the process registry useRegistry installs, which no argument carries"
+    },
+    {
+      "name": "forgeCardNeed",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 252,
+      "reason": "reads the process registry useRegistry installs, which no argument carries"
     },
     {
       "name": "templateHistoryDirectory",
@@ -424,6 +346,24 @@
       "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
+      "name": "rememberListed",
+      "file": "apps/desktop/src/main/gallery/session.ts",
+      "line": 64,
+      "reason": "keeps module-level state and hands back the objects it stored"
+    },
+    {
+      "name": "listedTemplate",
+      "file": "apps/desktop/src/main/gallery/session.ts",
+      "line": 82,
+      "reason": "reads module-level state rememberListed keeps"
+    },
+    {
+      "name": "listedByToken",
+      "file": "apps/desktop/src/main/gallery/session.ts",
+      "line": 87,
+      "reason": "reads module-level state rememberListed keeps"
+    },
+    {
       "name": "forgetListed",
       "file": "apps/desktop/src/main/gallery/session.ts",
       "line": 99,
@@ -439,13 +379,13 @@
       "name": "splitSharedPipelines",
       "file": "apps/desktop/src/main/gallery/sharedPipelines.ts",
       "line": 126,
-      "reason": "uses `SplitOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "splitSharedPipelinesOrHold",
       "file": "apps/desktop/src/main/gallery/sharedPipelines.ts",
       "line": 218,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "settleSeededPipelines",
@@ -463,7 +403,7 @@
       "name": "applyTemplateUpdates",
       "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
       "line": 127,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "createTemplateBoards",
@@ -499,13 +439,13 @@
       "name": "compareWithTemplate",
       "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
       "line": 576,
-      "reason": "uses `PipelineComparison`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "installedStepIds",
       "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
       "line": 616,
-      "reason": "takes or returns a function"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "conflictNoticeOptions",
@@ -517,13 +457,13 @@
       "name": "describeConflicts",
       "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
       "line": 1060,
-      "reason": "takes or returns a function"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "conflictStepNames",
       "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
       "line": 1095,
-      "reason": "takes or returns a function"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "updateConflictBrief",

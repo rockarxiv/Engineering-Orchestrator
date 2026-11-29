@@ -2,8 +2,8 @@
   "unit": "apps/desktop/src/main/gallery/",
   "files": 27,
   "fingerprint": "37a583e39836d738",
-  "cases": 2013,
-  "cases_hash": "fd7fe94bacb96fe3",
+  "cases": 1329,
+  "cases_hash": "da5ed6faf755363f",
   "coverage": {
     "lines": 46,
     "reached": 46,
