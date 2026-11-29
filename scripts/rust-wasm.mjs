@@ -88,12 +88,20 @@ function units() {
     if (unknown.length) throw new Error(`${crate}: keep names exports it does not have: ${unknown.join(", ")}`);
     // Only a function declaration can be rebound: an `export const f = () => ...` is a constant,
     // and assigning to it throws at module load. Those stay TypeScript, and the block says so.
-    const text = readFileSync(join(root, meta.unit), "utf8");
-    const declared = (name) => new RegExp(`^export (async )?function\\*? ?${name}\\b`, "m").test(text);
-    const stays = (e) => keep.includes(e.name) || !declared(e.name) || mayReturnInput(e);
+    // A unit is one file or a directory; each export says which file declares it.
+    const texts = new Map();
+    const textOf = (file) => texts.get(file) ?? texts.set(file, readFileSync(join(root, file), "utf8")).get(file);
+    const declared = (e) => new RegExp(`^export (async )?function\\*? ?${e.name}\\b`, "m").test(textOf(e.file ?? meta.unit));
+    const stays = (e) => keep.includes(e.name) || !declared(e) || mayReturnInput(e);
     const exports = meta.exports.filter((e) => !stays(e)).map((e) => e.name);
     const kept = meta.exports.filter(stays).map((e) => e.name);
-    return { crate, dir, mod, meta, source: meta.unit, exports, kept };
+    const files = new Map();
+    for (const e of meta.exports) {
+      const file = e.file ?? meta.unit;
+      if (!files.has(file)) files.set(file, { rebound: [], kept: [] });
+      files.get(file)[stays(e) ? "kept" : "rebound"].push(e.name);
+    }
+    return { crate, dir, mod, meta, source: meta.unit, exports, kept, files };
   });
 }
 
@@ -260,13 +268,12 @@ function generatePackage(list, { glue, wasm }) {
   writeFileSync(join(genDir, "units.ts"), lines.join("\n"));
 }
 
-/** The marked block that rebinds a source module's functions to its Rust port. */
-function block(u) {
-  const names = u.exports;
+/** The marked block that rebinds one source file's functions to its unit's Rust port. */
+function block(u, { rebound: names, kept }) {
   return [
     BEGIN(u.crate) + ` — ${names.length === 1 ? "this function runs" : "these functions run"} as the Rust port in rust/${u.crate}.`,
     "// EO_RUST=off (or EO_RUST_OFF=" + u.crate + ") runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.",
-    ...(u.kept.length ? [`// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): ${u.kept.join(", ")}.`] : []),
+    ...(kept.length ? [`// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): ${kept.join(", ")}.`] : []),
     'import { rustUnit as __rustUnit } from "@eo/rust";',
     // Pure: a bundle that never calls this module's functions drops the block, and the module.
     `const __rust = /* @__PURE__ */ __rustUnit("${u.crate}");`,
@@ -290,10 +297,12 @@ function stripBlock(text, crate) {
 
 function wire(list, on) {
   for (const u of list) {
-    const file = join(root, u.source);
-    const text = stripBlock(readFileSync(file, "utf8"), u.crate);
-    // A unit whose every export stays TypeScript is built and replayed, but wired nowhere.
-    writeFileSync(file, on && u.exports.length > 0 ? `${text.replace(/\n*$/, "\n")}\n${block(u)}` : text);
+    for (const [source, names] of u.files) {
+      const file = join(root, source);
+      const text = stripBlock(readFileSync(file, "utf8"), u.crate);
+      // A file whose every export stays TypeScript is built and replayed, but wired nowhere.
+      writeFileSync(file, on && names.rebound.length > 0 ? `${text.replace(/\n*$/, "\n")}\n${block(u, names)}` : text);
+    }
   }
 }
 
