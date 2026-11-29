@@ -1,6 +1,6 @@
 # EO's Rust ports
 
-Pure modules of `packages/engine` and `packages/core`, and the pure exports of five `apps/desktop/src/main` directories (61 units shipped), ported to Rust with
+Pure modules of `packages/engine` and `packages/core`, and the pure exports of five `apps/desktop/src/main` directories (89 units shipped), ported to Rust with
 [rust-anything](https://github.com/erkamyaman/rust-anything) and shipped as one WebAssembly module
 in `@eo/rust` (`packages/rust`). The TypeScript stays where it was. It is the reference every port
 was recorded against, and it runs whenever the Rust is off.
@@ -60,7 +60,19 @@ If the module ever fails to load, every unit falls back to its TypeScript and an
   - **An `export const` arrow function.** It cannot be rebound. This is why `core-skill-write-tools-rs` is gated but not in `units.json`.
   - **A rest parameter**, which the bindings pass only the first of (`grantsTool`).
 
+  - **An export that can throw zod's error.** `parseWorkspaceConfig` calls `Schema.parse`. The bindings can carry only a plain `Error` with the same message, never a `ZodError`.
+  - **An export that validates through ajv.** These are `specIssues` and `missingSpecFields`. No Rust validator gives ajv's results and messages for every dialect a pack author may write (ARCHITECTURE.md §21.6). A port of the subset ajv uses matched every recorded case but refused keywords such as `if`, `contains` and `patternProperties`, which ajv handles.
+
   Replaying every recorded case against the TypeScript showed that no ported function mutates its arguments, which is the other thing a data bridge cannot carry back.
+
+## Known differences
+
+These are inputs no recording reaches and no real caller sends: object keys that only exist on `Object.prototype`. In JS, `definitions["toString"]`, `WEEKDAY_NAMES["map"]` or `answer["constructor"]` read an inherited function, and the original then returns that function or prints its source. A function has no JSON form, so the ports read such a key as absent:
+
+- `connectorDefinition`, `describeJobSchedule`, `reservedMcpServerName`, `intake`'s answer reads.
+- `__proto__` is read as `{}`, as `JSON.stringify` writes `Object.prototype`.
+
+The keys involved are identifiers EO itself writes (connector slugs, weekdays 0–6, server names, field names), validated before they reach these functions.
 
 ## Two things to keep in step
 
