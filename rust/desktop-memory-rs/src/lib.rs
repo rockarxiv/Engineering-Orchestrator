@@ -63,8 +63,9 @@ pub fn plan_new_entry_batches(
 
 /// `firstLine`.
 fn first_line_inner(body: String) -> Result<String, String> {
+    let body = crate::js::from_json(&body)?;
     let out = port::first_line(body)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "firstLine")]
@@ -72,23 +73,11 @@ pub fn first_line(body: String) -> Result<String, JsError> {
     first_line_inner(body).map_err(|e| JsError::new(&e))
 }
 
-/// `mergeCandidatesSchema`.
-fn merge_candidates_schema_inner(entries: String) -> Result<String, String> {
-    let entries = crate::js::from_json(&entries)?;
-    let out = port::merge_candidates_schema(entries)?;
-    crate::js::to_json(&out)
-}
-
-#[wasm_bindgen(js_name = "mergeCandidatesSchema")]
-pub fn merge_candidates_schema(entries: String) -> Result<String, JsError> {
-    merge_candidates_schema_inner(entries).map_err(|e| JsError::new(&e))
-}
-
 /// `mergeCandidatesInput`.
 fn merge_candidates_input_inner(input: String) -> Result<String, String> {
     let input = crate::js::from_json(&input)?;
     let out = port::merge_candidates_input(input)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "mergeCandidatesInput")]
@@ -124,12 +113,13 @@ fn learning_review_for_inner(
     item: String,
     produce: String,
     scopes: String,
-    reviewed: bool,
+    reviewed: String,
 ) -> Result<String, String> {
     let run = crate::js::from_json(&run)?;
     let item = crate::js::from_json(&item)?;
     let produce = crate::js::from_json(&produce)?;
     let scopes = crate::js::from_json(&scopes)?;
+    let reviewed = crate::js::from_json(&reviewed)?;
     let out = port::learning_review_for(run, item, produce, scopes, reviewed)?;
     crate::js::to_json(&out)
 }
@@ -140,7 +130,7 @@ pub fn learning_review_for(
     item: String,
     produce: String,
     scopes: String,
-    reviewed: bool,
+    reviewed: String,
 ) -> Result<String, JsError> {
     learning_review_for_inner(run, item, produce, scopes, reviewed).map_err(|e| JsError::new(&e))
 }
@@ -152,6 +142,8 @@ fn learning_review_skipped_event_inner(
     action: String,
 ) -> Result<String, String> {
     let review = crate::js::from_json(&review)?;
+    let role = crate::js::from_json(&role)?;
+    let action = crate::js::from_json(&action)?;
     let out = port::learning_review_skipped_event(review, role, action)?;
     crate::js::to_json(&out)
 }
@@ -217,6 +209,7 @@ pub fn note_scopes(scopes: String) -> Result<String, JsError> {
 
 /// `closestEntriesAnswer`.
 fn closest_entries_answer_inner(note_id: String, closest: String) -> Result<String, String> {
+    let note_id = crate::js::from_json(&note_id)?;
     let closest = crate::js::from_json(&closest)?;
     let out = port::closest_entries_answer(note_id, closest)?;
     Ok(out)
@@ -254,14 +247,14 @@ pub fn held_to_delivered(answer: String, delivered: String) -> Result<String, Js
 }
 
 /// `totalChars`.
-fn total_chars_inner(entries: String) -> Result<f64, String> {
+fn total_chars_inner(entries: String) -> Result<String, String> {
     let entries = crate::js::from_json(&entries)?;
     let out = port::total_chars(entries)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "totalChars")]
-pub fn total_chars(entries: String) -> Result<f64, JsError> {
+pub fn total_chars(entries: String) -> Result<String, JsError> {
     total_chars_inner(entries).map_err(|e| JsError::new(&e))
 }
 
@@ -437,14 +430,10 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_PLAN_BATCHES_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("body", wire::Schema::Str16),
-    ("createdAt", wire::Schema::Num),
-]));
-static S_PLAN_BATCHES_3: wire::Schema = wire::Schema::OptJs(&wire::Schema::List(
-    &wire::Schema::List(&wire::Schema::Obj(&[("id", wire::Schema::Str16)])),
-));
+static S_PLAN_BATCHES_0: wire::Schema = wire::Schema::Dyn;
+static S_PLAN_BATCHES_1: wire::Schema = wire::Schema::Dyn;
+static S_PLAN_BATCHES_2: wire::Schema = wire::Schema::Dyn;
+static S_PLAN_BATCHES_3: wire::Schema = wire::Schema::Dyn;
 static S_PLAN_BATCHES_OUT: wire::Schema =
     wire::Schema::List(&wire::Schema::List(&wire::Schema::Obj(&[
         ("id", wire::Schema::Str16),
@@ -456,13 +445,10 @@ static S_PLAN_BATCHES_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "planBatchesWire")]
 pub fn plan_batches_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_PLAN_BATCHES_0.inner()))?;
-        let neighbours: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let limits: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let together: Option<Vec<Vec<serde_json::Value>>> = r.opt_js(|r| {
-            r.list(|r| r.list(|r| wire::read_value(r, S_PLAN_BATCHES_3.inner().inner().inner())))
-        })?;
+        let entries: Value = wire::read_value(r, &S_PLAN_BATCHES_0)?;
+        let neighbours: Value = wire::read_value(r, &S_PLAN_BATCHES_1)?;
+        let limits: Value = wire::read_value(r, &S_PLAN_BATCHES_2)?;
+        let together: Value = wire::read_value(r, &S_PLAN_BATCHES_3)?;
         let out = &port::plan_batches(entries, neighbours, limits, together)?;
         w.tag(1);
         w.count(out.len());
@@ -477,16 +463,10 @@ pub fn plan_batches_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_PLAN_NEW_ENTRY_BATCHES_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("body", wire::Schema::Str16),
-    ("createdAt", wire::Schema::Num),
-]));
-static S_PLAN_NEW_ENTRY_BATCHES_1: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("body", wire::Schema::Str16),
-    ("createdAt", wire::Schema::Num),
-]));
+static S_PLAN_NEW_ENTRY_BATCHES_0: wire::Schema = wire::Schema::Dyn;
+static S_PLAN_NEW_ENTRY_BATCHES_1: wire::Schema = wire::Schema::Dyn;
+static S_PLAN_NEW_ENTRY_BATCHES_2: wire::Schema = wire::Schema::Dyn;
+static S_PLAN_NEW_ENTRY_BATCHES_3: wire::Schema = wire::Schema::Dyn;
 static S_PLAN_NEW_ENTRY_BATCHES_OUT: wire::Schema =
     wire::Schema::List(&wire::Schema::List(&wire::Schema::Obj(&[
         ("id", wire::Schema::Str16),
@@ -498,12 +478,10 @@ static S_PLAN_NEW_ENTRY_BATCHES_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "planNewEntryBatchesWire")]
 pub fn plan_new_entry_batches_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let fresh: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_PLAN_NEW_ENTRY_BATCHES_0.inner()))?;
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_PLAN_NEW_ENTRY_BATCHES_1.inner()))?;
-        let neighbours: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let limits: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let fresh: Value = wire::read_value(r, &S_PLAN_NEW_ENTRY_BATCHES_0)?;
+        let entries: Value = wire::read_value(r, &S_PLAN_NEW_ENTRY_BATCHES_1)?;
+        let neighbours: Value = wire::read_value(r, &S_PLAN_NEW_ENTRY_BATCHES_2)?;
+        let limits: Value = wire::read_value(r, &S_PLAN_NEW_ENTRY_BATCHES_3)?;
         let out = &port::plan_new_entry_batches(fresh, entries, neighbours, limits)?;
         w.tag(1);
         w.count(out.len());
@@ -518,44 +496,37 @@ pub fn plan_new_entry_batches_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_MERGE_CANDIDATES_SCHEMA_0: wire::Schema =
-    wire::Schema::List(&wire::Schema::Obj(&[("id", wire::Schema::Str16)]));
-static S_MERGE_CANDIDATES_SCHEMA_OUT: wire::Schema = wire::Schema::Dyn;
+static S_FIRST_LINE_0: wire::Schema = wire::Schema::Dyn;
+static S_FIRST_LINE_OUT: wire::Schema = wire::Schema::Str16;
 
-/// `mergeCandidatesSchema` over the binary wire.
-#[wasm_bindgen(js_name = "mergeCandidatesSchemaWire")]
-pub fn merge_candidates_schema_wire(len: u32) -> Result<u32, JsError> {
+/// `firstLine` over the binary wire.
+#[wasm_bindgen(js_name = "firstLineWire")]
+pub fn first_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_MERGE_CANDIDATES_SCHEMA_0.inner()))?;
-        let out = &port::merge_candidates_schema(entries)?;
-        wire::write_value(w, out, &S_MERGE_CANDIDATES_SCHEMA_OUT)?;
+        let body: Value = wire::read_value(r, &S_FIRST_LINE_0)?;
+        let out = &port::first_line(body)?;
+        wire::write_value(w, out, &S_FIRST_LINE_OUT)?;
         Ok(())
     })
 }
 
 static S_MERGE_CANDIDATES_INPUT_0: wire::Schema = wire::Schema::Dyn;
+static S_MERGE_CANDIDATES_INPUT_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `mergeCandidatesInput` over the binary wire.
 #[wasm_bindgen(js_name = "mergeCandidatesInputWire")]
 pub fn merge_candidates_input_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_MERGE_CANDIDATES_INPUT_0)?;
+        let input: Value = wire::read_value(r, &S_MERGE_CANDIDATES_INPUT_0)?;
         let out = &port::merge_candidates_input(input)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_MERGE_CANDIDATES_INPUT_OUT)?;
         Ok(())
     })
 }
 
-static S_PICK_CANDIDATE_GROUPS_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[(
-    "ids",
-    wire::Schema::List(&wire::Schema::Str16),
-)]));
-static S_PICK_CANDIDATE_GROUPS_1: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("body", wire::Schema::Str16),
-    ("createdAt", wire::Schema::Num),
-]));
+static S_PICK_CANDIDATE_GROUPS_0: wire::Schema = wire::Schema::Dyn;
+static S_PICK_CANDIDATE_GROUPS_1: wire::Schema = wire::Schema::Dyn;
+static S_PICK_CANDIDATE_GROUPS_2: wire::Schema = wire::Schema::Dyn;
 static S_PICK_CANDIDATE_GROUPS_OUT: wire::Schema =
     wire::Schema::List(&wire::Schema::List(&wire::Schema::Obj(&[
         ("id", wire::Schema::Str16),
@@ -567,11 +538,9 @@ static S_PICK_CANDIDATE_GROUPS_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "pickCandidateGroupsWire")]
 pub fn pick_candidate_groups_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let groups: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_PICK_CANDIDATE_GROUPS_0.inner()))?;
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_PICK_CANDIDATE_GROUPS_1.inner()))?;
-        let limits: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let groups: Value = wire::read_value(r, &S_PICK_CANDIDATE_GROUPS_0)?;
+        let entries: Value = wire::read_value(r, &S_PICK_CANDIDATE_GROUPS_1)?;
+        let limits: Value = wire::read_value(r, &S_PICK_CANDIDATE_GROUPS_2)?;
         let out = &port::pick_candidate_groups(groups, entries, limits)?;
         w.tag(1);
         w.count(out.len());
@@ -589,22 +558,19 @@ pub fn pick_candidate_groups_wire(len: u32) -> Result<u32, JsError> {
 static S_LEARNING_REVIEW_FOR_0: wire::Schema = wire::Schema::Dyn;
 static S_LEARNING_REVIEW_FOR_1: wire::Schema = wire::Schema::Dyn;
 static S_LEARNING_REVIEW_FOR_2: wire::Schema = wire::Schema::Dyn;
-static S_LEARNING_REVIEW_FOR_3: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("scope", wire::Schema::Dyn),
-    ("name", wire::Schema::Str16),
-]));
+static S_LEARNING_REVIEW_FOR_3: wire::Schema = wire::Schema::Dyn;
+static S_LEARNING_REVIEW_FOR_4: wire::Schema = wire::Schema::Dyn;
 static S_LEARNING_REVIEW_FOR_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `learningReviewFor` over the binary wire.
 #[wasm_bindgen(js_name = "learningReviewForWire")]
 pub fn learning_review_for_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let run: serde_json::Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_0)?;
-        let item: serde_json::Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_1)?;
-        let produce: serde_json::Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_2)?;
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_LEARNING_REVIEW_FOR_3.inner()))?;
-        let reviewed: bool = r.bool()?;
+        let run: Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_0)?;
+        let item: Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_1)?;
+        let produce: Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_2)?;
+        let scopes: Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_3)?;
+        let reviewed: Value = wire::read_value(r, &S_LEARNING_REVIEW_FOR_4)?;
         let out = &port::learning_review_for(run, item, produce, scopes, reviewed)?;
         wire::write_value(w, out, &S_LEARNING_REVIEW_FOR_OUT)?;
         Ok(())
@@ -612,33 +578,32 @@ pub fn learning_review_for_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_LEARNING_REVIEW_SKIPPED_EVENT_0: wire::Schema = wire::Schema::Dyn;
+static S_LEARNING_REVIEW_SKIPPED_EVENT_1: wire::Schema = wire::Schema::Dyn;
+static S_LEARNING_REVIEW_SKIPPED_EVENT_2: wire::Schema = wire::Schema::Dyn;
 static S_LEARNING_REVIEW_SKIPPED_EVENT_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `learningReviewSkippedEvent` over the binary wire.
 #[wasm_bindgen(js_name = "learningReviewSkippedEventWire")]
 pub fn learning_review_skipped_event_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let review: serde_json::Value = wire::read_value(r, &S_LEARNING_REVIEW_SKIPPED_EVENT_0)?;
-        let role: String = r.string16()?;
-        let action: String = r.string16()?;
+        let review: Value = wire::read_value(r, &S_LEARNING_REVIEW_SKIPPED_EVENT_0)?;
+        let role: Value = wire::read_value(r, &S_LEARNING_REVIEW_SKIPPED_EVENT_1)?;
+        let action: Value = wire::read_value(r, &S_LEARNING_REVIEW_SKIPPED_EVENT_2)?;
         let out = &port::learning_review_skipped_event(review, role, action)?;
         wire::write_value(w, out, &S_LEARNING_REVIEW_SKIPPED_EVENT_OUT)?;
         Ok(())
     })
 }
 
-static S_LEARNING_REVIEW_PROMPT_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("scope", wire::Schema::Dyn),
-    ("name", wire::Schema::Str16),
-]));
+static S_LEARNING_REVIEW_PROMPT_0: wire::Schema = wire::Schema::Dyn;
+static S_LEARNING_REVIEW_PROMPT_1: wire::Schema = wire::Schema::Dyn;
 
 /// `learningReviewPrompt` over the binary wire.
 #[wasm_bindgen(js_name = "learningReviewPromptWire")]
 pub fn learning_review_prompt_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_LEARNING_REVIEW_PROMPT_0.inner()))?;
-        let skills: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let scopes: Value = wire::read_value(r, &S_LEARNING_REVIEW_PROMPT_0)?;
+        let skills: Value = wire::read_value(r, &S_LEARNING_REVIEW_PROMPT_1)?;
         let out = &port::learning_review_prompt(scopes, skills)?;
         w.string16(out);
         Ok(())
@@ -651,7 +616,7 @@ static S_LEARNING_REVIEW_SKILLS_PROMPT_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "learningReviewSkillsPromptWire")]
 pub fn learning_review_skills_prompt_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let skills: serde_json::Value = wire::read_value(r, &S_LEARNING_REVIEW_SKILLS_PROMPT_0)?;
+        let skills: Value = wire::read_value(r, &S_LEARNING_REVIEW_SKILLS_PROMPT_0)?;
         let out = &port::learning_review_skills_prompt(skills)?;
         w.string16(out);
         Ok(())
@@ -666,18 +631,15 @@ static S_LEARNING_REVIEW_EVENT_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "learningReviewEventWire")]
 pub fn learning_review_event_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let outcome: serde_json::Value = wire::read_value(r, &S_LEARNING_REVIEW_EVENT_0)?;
-        let review: serde_json::Value = wire::read_value(r, &S_LEARNING_REVIEW_EVENT_1)?;
+        let outcome: Value = wire::read_value(r, &S_LEARNING_REVIEW_EVENT_0)?;
+        let review: Value = wire::read_value(r, &S_LEARNING_REVIEW_EVENT_1)?;
         let out = &port::learning_review_event(outcome, review)?;
         wire::write_value(w, out, &S_LEARNING_REVIEW_EVENT_OUT)?;
         Ok(())
     })
 }
 
-static S_NOTE_SCOPES_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("scope", wire::Schema::Dyn),
-    ("name", wire::Schema::Str16),
-]));
+static S_NOTE_SCOPES_0: wire::Schema = wire::Schema::Dyn;
 static S_NOTE_SCOPES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
     ("kind", wire::Schema::Dyn),
     ("id", wire::Schema::Str16),
@@ -688,8 +650,7 @@ static S_NOTE_SCOPES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&
 #[wasm_bindgen(js_name = "noteScopesWire")]
 pub fn note_scopes_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_NOTE_SCOPES_0.inner()))?;
+        let scopes: Value = wire::read_value(r, &S_NOTE_SCOPES_0)?;
         let out = &port::note_scopes(scopes)?;
         w.tag(1);
         w.count(out.len());
@@ -700,15 +661,15 @@ pub fn note_scopes_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_CLOSEST_ENTRIES_ANSWER_1: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_CLOSEST_ENTRIES_ANSWER_0: wire::Schema = wire::Schema::Dyn;
+static S_CLOSEST_ENTRIES_ANSWER_1: wire::Schema = wire::Schema::Dyn;
 
 /// `closestEntriesAnswer` over the binary wire.
 #[wasm_bindgen(js_name = "closestEntriesAnswerWire")]
 pub fn closest_entries_answer_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let note_id: String = r.string16()?;
-        let closest: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_CLOSEST_ENTRIES_ANSWER_1.inner()))?;
+        let note_id: Value = wire::read_value(r, &S_CLOSEST_ENTRIES_ANSWER_0)?;
+        let closest: Value = wire::read_value(r, &S_CLOSEST_ENTRIES_ANSWER_1)?;
         let out = &port::closest_entries_answer(note_id, closest)?;
         w.string16(out);
         Ok(())
@@ -716,19 +677,15 @@ pub fn closest_entries_answer_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_CHECK_MEMORY_NOTE_ARGS_0: wire::Schema = wire::Schema::Dyn;
-static S_CHECK_MEMORY_NOTE_ARGS_1: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("scope", wire::Schema::Dyn),
-    ("name", wire::Schema::Str16),
-]));
+static S_CHECK_MEMORY_NOTE_ARGS_1: wire::Schema = wire::Schema::Dyn;
 static S_CHECK_MEMORY_NOTE_ARGS_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `checkMemoryNoteArgs` over the binary wire.
 #[wasm_bindgen(js_name = "checkMemoryNoteArgsWire")]
 pub fn check_memory_note_args_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let args: serde_json::Value = wire::read_value(r, &S_CHECK_MEMORY_NOTE_ARGS_0)?;
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_CHECK_MEMORY_NOTE_ARGS_1.inner()))?;
+        let args: Value = wire::read_value(r, &S_CHECK_MEMORY_NOTE_ARGS_0)?;
+        let scopes: Value = wire::read_value(r, &S_CHECK_MEMORY_NOTE_ARGS_1)?;
         let out = &port::check_memory_note_args(args, scopes)?;
         wire::write_value(w, out, &S_CHECK_MEMORY_NOTE_ARGS_OUT)?;
         Ok(())
@@ -744,29 +701,29 @@ static S_HELD_TO_DELIVERED_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "heldToDeliveredWire")]
 pub fn held_to_delivered_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let answer: serde_json::Value = wire::read_value(r, &S_HELD_TO_DELIVERED_0)?;
-        let delivered: serde_json::Value = wire::read_value(r, &S_HELD_TO_DELIVERED_1)?;
+        let answer: Value = wire::read_value(r, &S_HELD_TO_DELIVERED_0)?;
+        let delivered: Value = wire::read_value(r, &S_HELD_TO_DELIVERED_1)?;
         let out = &port::held_to_delivered(answer, delivered)?;
         wire::write_value(w, out, &S_HELD_TO_DELIVERED_OUT)?;
         Ok(())
     })
 }
 
-static S_TOTAL_CHARS_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_TOTAL_CHARS_0: wire::Schema = wire::Schema::Dyn;
+static S_TOTAL_CHARS_OUT: wire::Schema = wire::Schema::Num;
 
 /// `totalChars` over the binary wire.
 #[wasm_bindgen(js_name = "totalCharsWire")]
 pub fn total_chars_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_TOTAL_CHARS_0.inner()))?;
+        let entries: Value = wire::read_value(r, &S_TOTAL_CHARS_0)?;
         let out = &port::total_chars(entries)?;
-        w.f64(*out);
+        wire::write_value(w, out, &S_TOTAL_CHARS_OUT)?;
         Ok(())
     })
 }
 
-static S_RECENTLY_DELIVERED_FIRST_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_RECENTLY_DELIVERED_FIRST_0: wire::Schema = wire::Schema::Dyn;
 static S_RECENTLY_DELIVERED_FIRST_1: wire::Schema = wire::Schema::Dyn;
 static S_RECENTLY_DELIVERED_FIRST_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
 
@@ -774,9 +731,8 @@ static S_RECENTLY_DELIVERED_FIRST_OUT: wire::Schema = wire::Schema::List(&wire::
 #[wasm_bindgen(js_name = "recentlyDeliveredFirstWire")]
 pub fn recently_delivered_first_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_RECENTLY_DELIVERED_FIRST_0.inner()))?;
-        let last_delivered: serde_json::Value = wire::read_value(r, &S_RECENTLY_DELIVERED_FIRST_1)?;
+        let entries: Value = wire::read_value(r, &S_RECENTLY_DELIVERED_FIRST_0)?;
+        let last_delivered: Value = wire::read_value(r, &S_RECENTLY_DELIVERED_FIRST_1)?;
         let out = &port::recently_delivered_first(entries, last_delivered)?;
         w.tag(1);
         w.count(out.len());
@@ -787,7 +743,7 @@ pub fn recently_delivered_first_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_FALLBACK_WITHIN_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_FALLBACK_WITHIN_0: wire::Schema = wire::Schema::Dyn;
 static S_FALLBACK_WITHIN_1: wire::Schema = wire::Schema::Dyn;
 static S_FALLBACK_WITHIN_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
 
@@ -795,9 +751,8 @@ static S_FALLBACK_WITHIN_OUT: wire::Schema = wire::Schema::List(&wire::Schema::D
 #[wasm_bindgen(js_name = "fallbackWithinWire")]
 pub fn fallback_within_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_FALLBACK_WITHIN_0.inner()))?;
-        let last_delivered: serde_json::Value = wire::read_value(r, &S_FALLBACK_WITHIN_1)?;
+        let entries: Value = wire::read_value(r, &S_FALLBACK_WITHIN_0)?;
+        let last_delivered: Value = wire::read_value(r, &S_FALLBACK_WITHIN_1)?;
         let limit: f64 = r.f64()?;
         let out = &port::fallback_within(entries, last_delivered, limit)?;
         w.tag(1);
@@ -810,21 +765,16 @@ pub fn fallback_within_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_SELECTION_INPUT_0: wire::Schema = wire::Schema::Dyn;
-static S_SELECTION_INPUT_1: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
-static S_SELECTION_INPUT_2: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("scope", wire::Schema::Dyn),
-    ("name", wire::Schema::Str16),
-]));
+static S_SELECTION_INPUT_1: wire::Schema = wire::Schema::Dyn;
+static S_SELECTION_INPUT_2: wire::Schema = wire::Schema::Dyn;
 
 /// `selectionInput` over the binary wire.
 #[wasm_bindgen(js_name = "selectionInputWire")]
 pub fn selection_input_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let task: serde_json::Value = wire::read_value(r, &S_SELECTION_INPUT_0)?;
-        let candidates: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SELECTION_INPUT_1.inner()))?;
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SELECTION_INPUT_2.inner()))?;
+        let task: Value = wire::read_value(r, &S_SELECTION_INPUT_0)?;
+        let candidates: Value = wire::read_value(r, &S_SELECTION_INPUT_1)?;
+        let scopes: Value = wire::read_value(r, &S_SELECTION_INPUT_2)?;
         let out = &port::selection_input(task, candidates, scopes)?;
         w.string16(out);
         Ok(())
@@ -837,7 +787,7 @@ static S_SCOPE_KIND_TITLE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "scopeKindTitleWire")]
 pub fn scope_kind_title_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let kind: serde_json::Value = wire::read_value(r, &S_SCOPE_KIND_TITLE_0)?;
+        let kind: Value = wire::read_value(r, &S_SCOPE_KIND_TITLE_0)?;
         let out = &port::scope_kind_title(kind)?;
         w.string16(out);
         Ok(())
@@ -850,7 +800,7 @@ static S_RENDER_MEMORY_SECTION_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMemorySectionWire")]
 pub fn render_memory_section_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_RENDER_MEMORY_SECTION_0)?;
+        let input: Value = wire::read_value(r, &S_RENDER_MEMORY_SECTION_0)?;
         let out = &port::render_memory_section(input)?;
         match out {
             Some(x0) => {
@@ -863,17 +813,13 @@ pub fn render_memory_section_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_SCOPE_LINES_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("scope", wire::Schema::Dyn),
-    ("name", wire::Schema::Str16),
-]));
+static S_SCOPE_LINES_0: wire::Schema = wire::Schema::Dyn;
 
 /// `scopeLines` over the binary wire.
 #[wasm_bindgen(js_name = "scopeLinesWire")]
 pub fn scope_lines_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SCOPE_LINES_0.inner()))?;
+        let scopes: Value = wire::read_value(r, &S_SCOPE_LINES_0)?;
         let out = &port::scope_lines(scopes)?;
         w.tag(1);
         w.count(out.len());
@@ -884,17 +830,13 @@ pub fn scope_lines_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_RENDER_MEMORY_WRITING_SECTION_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("scope", wire::Schema::Dyn),
-    ("name", wire::Schema::Str16),
-]));
+static S_RENDER_MEMORY_WRITING_SECTION_0: wire::Schema = wire::Schema::Dyn;
 
 /// `renderMemoryWritingSection` over the binary wire.
 #[wasm_bindgen(js_name = "renderMemoryWritingSectionWire")]
 pub fn render_memory_writing_section_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_RENDER_MEMORY_WRITING_SECTION_0.inner()))?;
+        let scopes: Value = wire::read_value(r, &S_RENDER_MEMORY_WRITING_SECTION_0)?;
         let out = &port::render_memory_writing_section(scopes)?;
         match out {
             Some(x0) => {

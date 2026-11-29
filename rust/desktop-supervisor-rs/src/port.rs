@@ -539,12 +539,24 @@ fn condition_and_fix(blocker: &Js<'_>) -> Result<Words, String> {
     })
 }
 
+/// Any JS value as a result. A type of its own only so that the generated binary wire writes
+/// it as a dynamic value, which carries `undefined` (the `{"$undefined": true}` marker) as
+/// `undefined` where the object schema of `blockerWords`' type would write the marker object.
+#[derive(Debug, PartialEq)]
+pub struct JsAny(pub Value);
+
+impl serde::Serialize for JsAny {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(s)
+    }
+}
+
 /// Port of `blockerWords` (`apps/desktop/src/main/supervisor/dispatchBlockers.ts:210`).
-pub fn blocker_words(blocker: Value) -> Result<Value, String> {
-    Ok(match blocker_words_of(&Js::of(&blocker))? {
+pub fn blocker_words(blocker: Value) -> Result<JsAny, String> {
+    Ok(JsAny(match blocker_words_of(&Js::of(&blocker))? {
         Some((condition, fix)) => json!({ "condition": condition, "fix": fix }),
         None => undefined_value(),
-    })
+    }))
 }
 
 /// Port of `unrunnableStepNote` (`apps/desktop/src/main/supervisor/dispatchBlockers.ts:415`).
@@ -1041,7 +1053,8 @@ mod tests {
         let words = blocker_words(
             json!({ "kind": "mention_depth", "agents": ["A", "B", "C"], "hops": 4, "cap": 3 }),
         )
-        .unwrap();
+        .unwrap()
+        .0;
         assert!(
             words["condition"]
                 .as_str()
@@ -1050,11 +1063,11 @@ mod tests {
         );
         let gate = json!({ "kind": "open_dependency", "wait": "reached", "dependencyKey": "EO-1", "gateStepName": null, "nowAt": "Review" });
         assert_eq!(
-            blocker_words(gate).unwrap()["condition"],
+            blocker_words(gate).unwrap().0["condition"],
             json!("it waits for EO-1 to reach a step its pipeline no longer has (now at Review)")
         );
         assert_eq!(
-            blocker_words(json!({ "kind": "nope" })).unwrap(),
+            blocker_words(json!({ "kind": "nope" })).unwrap().0,
             undefined_value()
         );
         assert!(resume_outlook("S".into(), json!({ "kind": "nope" })).is_err());
@@ -1078,6 +1091,54 @@ mod tests {
         assert_eq!(names_in_words(&Js::owned(json!("a"))).unwrap(), "a");
         assert_eq!(
             gate_refusal_line(json!({ "kind": "x" })).unwrap(),
+            undefined_value()
+        );
+    }
+
+    #[test]
+    fn unrecorded_blockers_in_words() {
+        let condition = |b: Value| blocker_words(b).unwrap().0["condition"].clone();
+        let at = 1_792_486_800_000_i64;
+        assert_eq!(
+            condition(
+                json!({ "kind": "agent_unavailable", "why": "other_project", "agentName": null })
+            ),
+            json!(
+                "the agent it names, the agent this step names, works for another project than this ticket's"
+            )
+        );
+        assert_eq!(
+            condition(json!({ "kind": "watching", "nextCheckAt": at, "giveUpAt": at })),
+            json!(
+                "this step keeps checking on something outside EO; its next check would be at 10/20/2026, 9:00:00 AM, but it gives up first, at 10/20/2026, 9:00:00 AM, and will not check again before then"
+            )
+        );
+        assert_eq!(
+            condition(json!({ "kind": "watch_held", "reason": "woke", "until": at + 46_805_000 })),
+            json!(
+                "this step keeps checking on something outside EO, and the computer has just woken, so it waits until 10:00:05 PM for the network to come back before it checks"
+            )
+        );
+        assert_eq!(
+            condition(
+                json!({ "kind": "route_limit", "fromStepName": "Review", "label": "changes", "count": 3, "since": 5, "limit": 3 })
+            ),
+            json!(
+                "it came here by \"Review\" → changes, which has been taken 3 times since anybody last commented on it, and that route's limit is 3"
+            )
+        );
+        assert_eq!(
+            condition(
+                json!({ "kind": "touches_overlap", "holderKey": "EO-2", "path": "a/b", "holderPath": "a" })
+            ),
+            json!(
+                "EO-2 is already under way and changes a, which overlaps a/b here, so this waits rather than collide with it"
+            )
+        );
+        assert_eq!(
+            blocker_words(json!({ "kind": "agent_unavailable", "why": "other" }))
+                .unwrap()
+                .0,
             undefined_value()
         );
     }

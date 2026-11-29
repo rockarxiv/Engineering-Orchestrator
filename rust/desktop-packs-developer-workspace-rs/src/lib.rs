@@ -117,9 +117,9 @@ static S_STACKS_ON_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "stacksOnWire")]
 pub fn stacks_on_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let item: serde_json::Value = wire::read_value(r, &S_STACKS_ON_0)?;
-        let dependency: serde_json::Value = wire::read_value(r, &S_STACKS_ON_1)?;
-        let wait: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let item: Value = wire::read_value(r, &S_STACKS_ON_0)?;
+        let dependency: Value = wire::read_value(r, &S_STACKS_ON_1)?;
+        let wait: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::stacks_on(item, dependency, wait)?;
         w.bool(*out);
         Ok(())
@@ -175,10 +175,10 @@ static S_RESOLVE_STACK_TARGET_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "resolveStackTargetWire")]
 pub fn resolve_stack_target_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let item: serde_json::Value = wire::read_value(r, &S_RESOLVE_STACK_TARGET_0)?;
-        let dependencies: Vec<serde_json::Value> =
+        let item: Value = wire::read_value(r, &S_RESOLVE_STACK_TARGET_0)?;
+        let dependencies: Vec<Value> =
             r.list(|r| wire::read_value(r, S_RESOLVE_STACK_TARGET_1.inner()))?;
-        let answer: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let answer: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::resolve_stack_target(item, dependencies, answer)?;
         wire::write_value(w, out, &S_RESOLVE_STACK_TARGET_OUT)?;
         Ok(())
@@ -218,16 +218,16 @@ static S_READ_STACK_ANSWER_1: wire::Schema = wire::Schema::List(&wire::Schema::O
     ("createdAt", wire::Schema::Num),
     ("updatedAt", wire::Schema::Num),
 ]));
+static S_READ_STACK_ANSWER_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `readStackAnswer` over the binary wire.
 #[wasm_bindgen(js_name = "readStackAnswerWire")]
 pub fn read_stack_answer_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let text: String = r.string16()?;
-        let choices: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_READ_STACK_ANSWER_1.inner()))?;
+        let choices: Vec<Value> = r.list(|r| wire::read_value(r, S_READ_STACK_ANSWER_1.inner()))?;
         let out = &port::read_stack_answer(text, choices)?;
-        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        wire::write_value(w, out, &S_READ_STACK_ANSWER_OUT)?;
         Ok(())
     })
 }

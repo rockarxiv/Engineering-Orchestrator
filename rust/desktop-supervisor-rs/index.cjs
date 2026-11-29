@@ -304,54 +304,6 @@ module.exports.gateWords = function gateWords (a0) {
 }
 }
 
-// `blockerWords`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.blockerWords
-const call = native.blockerWordsWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-{
-const o0 = {}
-const n0 = rU8()
-for (let j0 = 0; j0 < n0; j0++) {
-switch (rU8()) {
-case 0: {
-let v0
-v0 = rStr()
-o0["condition"] = v0
-break
-}
-case 1: {
-let v0
-v0 = rStr()
-o0["fix"] = v0
-break
-}
-default: {
-const k0 = rStr()
-o0[k0] = rDyn()
-}
-}
-}
-t = o0
-}
-return t
-}
-module.exports.blockerWords = function blockerWords (a0) {
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
 // `unrunnableStepNote`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.unrunnableStepNote
@@ -1739,6 +1691,7 @@ module.exports.lastRunOf = function lastRunOf (a0, a1) {
 const guards = {
   attemptLimitStop: [false, [1]],
   isAttemptLimitStop: [false, [0]],
+  blockerWords: [false, []],
   signInStopError: [false, [0]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
