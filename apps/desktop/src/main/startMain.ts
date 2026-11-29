@@ -12,7 +12,7 @@ import { getSchemaVersion, isNewDatabase, openDb, runMigrations } from "./db/ind
 import { markEveryMessageOwn, syncItemTypes } from "./db/repos/index.js";
 import { migrateCarriedSchemas } from "./actionDefinitionAdoption.js";
 import { loadTemplateHistory } from "./gallery/history.js";
-import { backfillPipelineOrigins } from "./gallery/origins.js";
+import { backfillPipelineOrigins, rebaseUnknownOrigins } from "./gallery/origins.js";
 import { splitSharedPipelinesOrHold } from "./gallery/sharedPipelines.js";
 import { applyTemplateUpdates } from "./gallery/templateUpdates.js";
 import { codexHomeRootsOf, createEngine, sweepUnusedCodexHomes } from "./engine.js";
@@ -564,6 +564,17 @@ export function startMain(platform: Platform): RunningMain {
   const templateHistory = loadTemplateHistory(resources.gallery);
   const backfilled = backfillPipelineOrigins(db, templateHistory);
   for (const origin of backfilled.recorded) console.log(`[eo] pipeline ${origin.pipelineId} comes from template ${origin.slug} ${origin.version}`);
+  // EO-939: a base recorded under a version number this build's history
+  // does not have, or has with another graph, is moved onto the shipped
+  // version it matches, so the updates below compare from a base EO
+  // shipped rather than skipping every version numbered below it.
+  for (const rebased of rebaseUnknownOrigins(db, templateHistory, { isTheRecord: !platform.hasMachine })) {
+    console.log(
+      rebased.outcome === "rebased"
+        ? `[eo] pipeline ${rebased.pipelineId}: template ${rebased.slug} base ${rebased.from} is not a shipped version; re-based onto ${rebased.to}`
+        : `[eo] pipeline ${rebased.pipelineId}: template ${rebased.slug} base ${rebased.from} matches no shipped version; its updates cannot be applied`,
+    );
+  }
 
   // EO-766: no pipeline is shared between projects any more. Where one
   // still is — the seeded Delivery, on an installation whose first
