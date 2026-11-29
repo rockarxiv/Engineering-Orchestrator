@@ -56,3 +56,17 @@ export function openingPrompt(context: string, skillsSection: string, cliTools: 
 export function missingCliToolNotice(tool: { name: string; command: string }, agentName: string): string {
   return `The command-line tool ${tool.name} (\`${tool.command}\`), attached to ${agentName}, was not found on this machine, so this run went ahead without it.`;
 }
+
+// >>> rust: desktop-agentattachments-rs — these functions run as the Rust port in rust/desktop-agentattachments-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-agentattachments-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-agentattachments-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  cliToolsPromptSection = __rust.cliToolsPromptSection;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  openingPrompt = __rust.openingPrompt;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  missingCliToolNotice = __rust.missingCliToolNotice;
+}
+// <<< rust: desktop-agentattachments-rs

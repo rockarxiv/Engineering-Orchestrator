@@ -566,3 +566,25 @@ function partialAnswer(data: Record<string, unknown>, size: number, tool: string
   }
   return answer;
 }
+
+// >>> rust: desktop-mcphost-rs — these functions run as the Rust port in rust/desktop-mcphost-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-mcphost-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-mcphost-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  narrowingKeysFor = __rust.narrowingKeysFor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  withNarrowingProperties = __rust.withNarrowingProperties;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  splitArguments = __rust.splitArguments;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  matches = __rust.matches;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  narrowAnswer = __rust.narrowAnswer;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  answerSize = __rust.answerSize;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  withinBudget = __rust.withinBudget;
+}
+// <<< rust: desktop-mcphost-rs

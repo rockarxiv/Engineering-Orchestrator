@@ -112,3 +112,13 @@ export function matchesFilePattern(path: string, pattern: string): boolean {
   const normalised = path.replace(/\\/g, "/").replace(/^\.\//, "");
   return wanted.includes("/") ? expression.test(normalised) : expression.test(filenameOf(normalised));
 }
+
+// >>> rust: desktop-packs-developer-repositoryintelligence-codewiki-rs — this function runs as the Rust port in rust/desktop-packs-developer-repositoryintelligence-codewiki-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-repositoryintelligence-codewiki-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-repositoryintelligence-codewiki-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  matchesFilePattern = __rust.matchesFilePattern;
+}
+// <<< rust: desktop-packs-developer-repositoryintelligence-codewiki-rs
