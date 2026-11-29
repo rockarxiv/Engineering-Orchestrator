@@ -47,7 +47,7 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  dialectOf: [[1], 'raw', false],
+  dialectOf: [[1], 'json', false],
   formatIssues: [[1], 'raw', false],
 }
 const classes = {
@@ -201,47 +201,7 @@ const json = module.exports.formatIssues
 const call = native.formatIssuesWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "path": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (!Array.isArray(f1)) return false
-wU8(1)
-wU32(f1.length)
-for (let i2 = 0; i2 < f1.length; i2++) {
-const v2 = f1[i2]
-if (!wDyn(v2)) return false
-}
-break
-}
-case "message": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 2) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {

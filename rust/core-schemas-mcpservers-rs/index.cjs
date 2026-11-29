@@ -47,7 +47,8 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  isDeliverableMcpServer: [[1], 'raw', false],
+  reservedMcpServerName: [[0], 'json', false],
+  isDeliverableMcpServer: [[1], 'json', false],
   readMcpServerDraft: [[1], 'json', false],
 }
 const classes = {
@@ -171,6 +172,39 @@ const rDyn = () => {
   }
 }
 
+// `reservedMcpServerName`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.reservedMcpServerName
+const call = native.reservedMcpServerNameWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.reservedMcpServerName = function reservedMcpServerName (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of reservedMcpServerName has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `isDeliverableMcpServer`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.isDeliverableMcpServer
@@ -219,7 +253,7 @@ module.exports.readMcpServerDraft = function readMcpServerDraft (a0) {
 }
 }
 const guards = {
-  reservedMcpServerName: [false, [0]],
+
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

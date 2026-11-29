@@ -170,15 +170,14 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_FIELDS_FROM_LIST_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_FIELDS_FROM_LIST_0: wire::Schema = wire::Schema::Dyn;
 static S_FIELDS_FROM_LIST_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Dyn);
 
 /// `fieldsFromList` over the binary wire.
 #[wasm_bindgen(js_name = "fieldsFromListWire")]
 pub fn fields_from_list_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let fields: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_FIELDS_FROM_LIST_0.inner()))?;
+        let fields: Value = wire::read_value(r, &S_FIELDS_FROM_LIST_0)?;
         let out = &port::fields_from_list(fields)?;
         wire::write_value(w, out, &S_FIELDS_FROM_LIST_OUT)?;
         Ok(())
@@ -192,13 +191,14 @@ static S_PROPOSED_ACTION_DRAFT_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "proposedActionDraftWire")]
 pub fn proposed_action_draft_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let proposed: serde_json::Value = wire::read_value(r, &S_PROPOSED_ACTION_DRAFT_0)?;
+        let proposed: Value = wire::read_value(r, &S_PROPOSED_ACTION_DRAFT_0)?;
         let out = &port::proposed_action_draft(proposed)?;
         wire::write_value(w, out, &S_PROPOSED_ACTION_DRAFT_OUT)?;
         Ok(())
     })
 }
 
+static S_PROPOSED_ACTION_CHANGE_0: wire::Schema = wire::Schema::Dyn;
 static S_PROPOSED_ACTION_CHANGE_1: wire::Schema = wire::Schema::Dyn;
 static S_PROPOSED_ACTION_CHANGE_OUT: wire::Schema = wire::Schema::Dyn;
 
@@ -206,8 +206,8 @@ static S_PROPOSED_ACTION_CHANGE_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "proposedActionChangeWire")]
 pub fn proposed_action_change_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let existing: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let proposed: serde_json::Value = wire::read_value(r, &S_PROPOSED_ACTION_CHANGE_1)?;
+        let existing: Value = wire::read_value(r, &S_PROPOSED_ACTION_CHANGE_0)?;
+        let proposed: Value = wire::read_value(r, &S_PROPOSED_ACTION_CHANGE_1)?;
         let out = &port::proposed_action_change(existing, proposed)?;
         wire::write_value(w, out, &S_PROPOSED_ACTION_CHANGE_OUT)?;
         Ok(())
@@ -221,7 +221,7 @@ static S_ACTION_ANSWER_DOCUMENT_OUT: wire::Schema = wire::Schema::Map16(&wire::S
 #[wasm_bindgen(js_name = "actionAnswerDocumentWire")]
 pub fn action_answer_document_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let definition: serde_json::Value = wire::read_value(r, &S_ACTION_ANSWER_DOCUMENT_0)?;
+        let definition: Value = wire::read_value(r, &S_ACTION_ANSWER_DOCUMENT_0)?;
         let out = &port::action_answer_document(definition)?;
         wire::write_value(w, out, &S_ACTION_ANSWER_DOCUMENT_OUT)?;
         Ok(())
@@ -238,7 +238,7 @@ static S_ACTION_SHAPE_FROM_SCHEMA_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "actionShapeFromSchemaWire")]
 pub fn action_shape_from_schema_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let document: serde_json::Value = wire::read_value(r, &S_ACTION_SHAPE_FROM_SCHEMA_0)?;
+        let document: Value = wire::read_value(r, &S_ACTION_SHAPE_FROM_SCHEMA_0)?;
         let out = &port::action_shape_from_schema(document)?;
         wire::write_value(w, out, &S_ACTION_SHAPE_FROM_SCHEMA_OUT)?;
         Ok(())
@@ -251,8 +251,7 @@ static S_RENDER_ACTION_DEFINITION_TASK_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderActionDefinitionTaskWire")]
 pub fn render_action_definition_task_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let definition: serde_json::Value =
-            wire::read_value(r, &S_RENDER_ACTION_DEFINITION_TASK_0)?;
+        let definition: Value = wire::read_value(r, &S_RENDER_ACTION_DEFINITION_TASK_0)?;
         let out = &port::render_action_definition_task(definition)?;
         w.string16(out);
         Ok(())
@@ -265,7 +264,7 @@ static S_ACTION_ANSWER_SUMMARY_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "actionAnswerSummaryWire")]
 pub fn action_answer_summary_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let answer: serde_json::Value = wire::read_value(r, &S_ACTION_ANSWER_SUMMARY_0)?;
+        let answer: Value = wire::read_value(r, &S_ACTION_ANSWER_SUMMARY_0)?;
         let out = &port::action_answer_summary(answer)?;
         match out {
             Some(x0) => {
@@ -278,17 +277,13 @@ pub fn action_answer_summary_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_KEPT_DEFINITIONS_NOTE_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("role", wire::Schema::Str16),
-    ("action", wire::Schema::Str16),
-]));
+static S_KEPT_DEFINITIONS_NOTE_0: wire::Schema = wire::Schema::Dyn;
 
 /// `keptDefinitionsNote` over the binary wire.
 #[wasm_bindgen(js_name = "keptDefinitionsNoteWire")]
 pub fn kept_definitions_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let kept: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_KEPT_DEFINITIONS_NOTE_0.inner()))?;
+        let kept: Value = wire::read_value(r, &S_KEPT_DEFINITIONS_NOTE_0)?;
         let out = &port::kept_definitions_note(kept)?;
         w.string16(out);
         Ok(())

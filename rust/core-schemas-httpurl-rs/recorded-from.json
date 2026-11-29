@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/httpUrl.ts",
+  "files": 1,
+  "fingerprint": "fcf7a4cae925f71b",
+  "cases": 235,
+  "cases_hash": "61fcfe635b89f885",
+  "coverage": {
+    "lines": 45,
+    "reached": 45,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/httpUrl.ts",
+        "lines": 45,
+        "reached": 45,
+        "missed": ""
+      }
+    ]
+  }
+}

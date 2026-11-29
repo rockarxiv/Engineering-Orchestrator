@@ -117,7 +117,7 @@ static S_REFINE_CHILDREN_OUT: wire::Schema = wire::Schema::List(&wire::Schema::O
 #[wasm_bindgen(js_name = "refineChildrenWire")]
 pub fn refine_children_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let value: serde_json::Value = wire::read_value(r, &S_REFINE_CHILDREN_0)?;
+        let value: Value = wire::read_value(r, &S_REFINE_CHILDREN_0)?;
         let out = &port::refine_children(value)?;
         w.tag(1);
         w.count(out.len());
@@ -136,8 +136,8 @@ static S_CHILD_SPEC_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Dyn);
 #[wasm_bindgen(js_name = "childSpecWire")]
 pub fn child_spec_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_CHILD_SPEC_0)?;
-        let child: serde_json::Value = wire::read_value(r, &S_CHILD_SPEC_1)?;
+        let shape: Value = wire::read_value(r, &S_CHILD_SPEC_0)?;
+        let child: Value = wire::read_value(r, &S_CHILD_SPEC_1)?;
         let out = &port::child_spec(shape, child)?;
         wire::write_value(w, out, &S_CHILD_SPEC_OUT)?;
         Ok(())
@@ -162,7 +162,7 @@ static S_CHILDREN_FROM_STORIES_OUT: wire::Schema = wire::Schema::List(&wire::Sch
 #[wasm_bindgen(js_name = "childrenFromStoriesWire")]
 pub fn children_from_stories_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let stories: Vec<serde_json::Value> =
+        let stories: Vec<Value> =
             r.list(|r| wire::read_value(r, S_CHILDREN_FROM_STORIES_0.inner()))?;
         let out = &port::children_from_stories(stories)?;
         w.tag(1);

@@ -12,13 +12,13 @@ use serde_json::Value;
 pub mod utf16;
 
 /// `reservedEnvironmentVariableProblem`.
-fn reserved_environment_variable_problem_inner(name: String) -> Result<Option<String>, String> {
+fn reserved_environment_variable_problem_inner(name: String) -> Result<String, String> {
     let out = port::reserved_environment_variable_problem(name)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "reservedEnvironmentVariableProblem")]
-pub fn reserved_environment_variable_problem(name: String) -> Result<Option<String>, JsError> {
+pub fn reserved_environment_variable_problem(name: String) -> Result<String, JsError> {
     reserved_environment_variable_problem_inner(name).map_err(|e| JsError::new(&e))
 }
 
@@ -85,6 +85,20 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_RESERVED_ENVIRONMENT_VARIABLE_PROBLEM_OUT: wire::Schema =
+    wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `reservedEnvironmentVariableProblem` over the binary wire.
+#[wasm_bindgen(js_name = "reservedEnvironmentVariableProblemWire")]
+pub fn reserved_environment_variable_problem_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let name: String = r.string16()?;
+        let out = &port::reserved_environment_variable_problem(name)?;
+        wire::write_value(w, out, &S_RESERVED_ENVIRONMENT_VARIABLE_PROBLEM_OUT)?;
+        Ok(())
+    })
+}
+
 static S_WITHOUT_RESERVED_ENVIRONMENT_VARIABLES_0: wire::Schema = wire::Schema::Dyn;
 static S_WITHOUT_RESERVED_ENVIRONMENT_VARIABLES_OUT: wire::Schema =
     wire::Schema::Map16(&wire::Schema::Str16);
@@ -93,8 +107,7 @@ static S_WITHOUT_RESERVED_ENVIRONMENT_VARIABLES_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "withoutReservedEnvironmentVariablesWire")]
 pub fn without_reserved_environment_variables_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let variables: serde_json::Value =
-            wire::read_value(r, &S_WITHOUT_RESERVED_ENVIRONMENT_VARIABLES_0)?;
+        let variables: Value = wire::read_value(r, &S_WITHOUT_RESERVED_ENVIRONMENT_VARIABLES_0)?;
         let out = &port::without_reserved_environment_variables(variables)?;
         wire::write_value(w, out, &S_WITHOUT_RESERVED_ENVIRONMENT_VARIABLES_OUT)?;
         Ok(())

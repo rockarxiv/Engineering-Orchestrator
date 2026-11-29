@@ -47,8 +47,8 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  connectorConnected: [[1, 0], 'raw', false],
-  connectorProblem: [[1, 0], 'raw', false],
+  connectorConnected: [[1, 1], 'raw', false],
+  connectorProblem: [[1, 1], 'json', false],
   connectorSetupProblems: [[1], 'raw', false],
 }
 const classes = {
@@ -179,14 +179,7 @@ const call = native.connectorConnectedWire
 const encode = (a0, a1) => {
 at = 0
 if (!wDyn(a0)) return false
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (typeof v0 !== 'string') return false
-wStr(v0)
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -195,7 +188,6 @@ t = rU8() === 1
 return t
 }
 module.exports.connectorConnected = function connectorConnected (a0, a1) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of connectorConnected has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)
@@ -212,14 +204,7 @@ const call = native.connectorProblemWire
 const encode = (a0, a1) => {
 at = 0
 if (!wDyn(a0)) return false
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (typeof v0 !== 'string') return false
-wStr(v0)
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -235,7 +220,6 @@ t = rStr()
 return t
 }
 module.exports.connectorProblem = function connectorProblem (a0, a1) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of connectorProblem has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)

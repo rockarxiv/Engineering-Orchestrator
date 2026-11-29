@@ -10,6 +10,7 @@ description = "Rust port of `packages/core/src/schemas/cliTools.ts`, generated b
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+eo-js = { path = "../eo-js" }
 wasm-bindgen = "0.2"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

@@ -101,20 +101,15 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_SAYS_WHAT_IS_CHECKED_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("type", wire::Schema::Str16),
-]));
-static S_SAYS_WHAT_IS_CHECKED_1: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_SAYS_WHAT_IS_CHECKED_0: wire::Schema = wire::Schema::Dyn;
+static S_SAYS_WHAT_IS_CHECKED_1: wire::Schema = wire::Schema::Dyn;
 
 /// `saysWhatIsChecked` over the binary wire.
 #[wasm_bindgen(js_name = "saysWhatIsCheckedWire")]
 pub fn says_what_is_checked_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let steps: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SAYS_WHAT_IS_CHECKED_0.inner()))?;
-        let verification: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SAYS_WHAT_IS_CHECKED_1.inner()))?;
+        let steps: Value = wire::read_value(r, &S_SAYS_WHAT_IS_CHECKED_0)?;
+        let verification: Value = wire::read_value(r, &S_SAYS_WHAT_IS_CHECKED_1)?;
         let out = &port::says_what_is_checked(steps, verification)?;
         w.bool(*out);
         Ok(())
@@ -122,15 +117,14 @@ pub fn says_what_is_checked_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_NAMES_AN_OWNER_0: wire::Schema = wire::Schema::Dyn;
-static S_NAMES_AN_OWNER_1: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_NAMES_AN_OWNER_1: wire::Schema = wire::Schema::Dyn;
 
 /// `namesAnOwner` over the binary wire.
 #[wasm_bindgen(js_name = "namesAnOwnerWire")]
 pub fn names_an_owner_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let step: serde_json::Value = wire::read_value(r, &S_NAMES_AN_OWNER_0)?;
-        let verification: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_NAMES_AN_OWNER_1.inner()))?;
+        let step: Value = wire::read_value(r, &S_NAMES_AN_OWNER_0)?;
+        let verification: Value = wire::read_value(r, &S_NAMES_AN_OWNER_1)?;
         let out = &port::names_an_owner(step, verification)?;
         w.bool(*out);
         Ok(())
@@ -138,15 +132,14 @@ pub fn names_an_owner_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_VERIFICATION_LINE_0: wire::Schema = wire::Schema::Dyn;
-static S_VERIFICATION_LINE_1: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_VERIFICATION_LINE_1: wire::Schema = wire::Schema::Dyn;
 
 /// `verificationLine` over the binary wire.
 #[wasm_bindgen(js_name = "verificationLineWire")]
 pub fn verification_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let step: serde_json::Value = wire::read_value(r, &S_VERIFICATION_LINE_0)?;
-        let verification: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_VERIFICATION_LINE_1.inner()))?;
+        let step: Value = wire::read_value(r, &S_VERIFICATION_LINE_0)?;
+        let verification: Value = wire::read_value(r, &S_VERIFICATION_LINE_1)?;
         let out = &port::verification_line(step, verification)?;
         w.string16(out);
         Ok(())

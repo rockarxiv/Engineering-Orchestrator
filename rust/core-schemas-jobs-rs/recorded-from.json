@@ -1,0 +1,37 @@
+{
+  "unit": "packages/core/src/schemas/jobs.ts",
+  "files": 1,
+  "fingerprint": "7dec326475b3dcd5",
+  "cases": 38,
+  "cases_hash": "969217c76ff736ef",
+  "coverage": {
+    "lines": 1611,
+    "reached": 1380,
+    "files": [
+      {
+        "file": "packages/core/src/placement.ts",
+        "lines": 348,
+        "reached": 262,
+        "missed": "77-78, 143-144, 148-149, 161-162, 201-203, 205-257, 272-278, 291-295, 333-334, 340-347"
+      },
+      {
+        "file": "packages/core/src/schemas/jobs.ts",
+        "lines": 544,
+        "reached": 544,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/watch.ts",
+        "lines": 268,
+        "reached": 212,
+        "missed": "68-69, 78-80, 148-164, 195-198, 208-213, 221-225, 235-239, 243-244, 256-267"
+      },
+      {
+        "file": "packages/core/src/webhook.ts",
+        "lines": 451,
+        "reached": 362,
+        "missed": "44-45, 103-104, 283-301, 305-306, 322-341, 358-362, 388-412, 439-452"
+      }
+    ]
+  }
+}

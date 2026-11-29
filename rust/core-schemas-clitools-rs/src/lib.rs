@@ -12,13 +12,13 @@ use serde_json::Value;
 pub mod utf16;
 
 /// `cliToolCommandProblem`.
-fn cli_tool_command_problem_inner(command: String) -> Result<Option<String>, String> {
+fn cli_tool_command_problem_inner(command: String) -> Result<String, String> {
     let out = port::cli_tool_command_problem(command)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "cliToolCommandProblem")]
-pub fn cli_tool_command_problem(command: String) -> Result<Option<String>, JsError> {
+pub fn cli_tool_command_problem(command: String) -> Result<String, JsError> {
     cli_tool_command_problem_inner(command).map_err(|e| JsError::new(&e))
 }
 
@@ -85,6 +85,19 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_CLI_TOOL_COMMAND_PROBLEM_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `cliToolCommandProblem` over the binary wire.
+#[wasm_bindgen(js_name = "cliToolCommandProblemWire")]
+pub fn cli_tool_command_problem_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let command: String = r.string16()?;
+        let out = &port::cli_tool_command_problem(command)?;
+        wire::write_value(w, out, &S_CLI_TOOL_COMMAND_PROBLEM_OUT)?;
+        Ok(())
+    })
+}
+
 static S_READ_CLI_TOOL_DRAFT_0: wire::Schema = wire::Schema::Dyn;
 static S_READ_CLI_TOOL_DRAFT_OUT: wire::Schema = wire::Schema::Dyn;
 
@@ -92,7 +105,7 @@ static S_READ_CLI_TOOL_DRAFT_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "readCliToolDraftWire")]
 pub fn read_cli_tool_draft_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let draft: serde_json::Value = wire::read_value(r, &S_READ_CLI_TOOL_DRAFT_0)?;
+        let draft: Value = wire::read_value(r, &S_READ_CLI_TOOL_DRAFT_0)?;
         let out = &port::read_cli_tool_draft(draft)?;
         wire::write_value(w, out, &S_READ_CLI_TOOL_DRAFT_OUT)?;
         Ok(())

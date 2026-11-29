@@ -59,15 +59,15 @@ pub fn assist_page_route_of(page: String) -> Result<String, JsError> {
 }
 
 /// `assistPageSubjectOf`.
-fn assist_page_subject_of_inner(page: String, implied: String) -> Result<Option<String>, String> {
+fn assist_page_subject_of_inner(page: String, implied: String) -> Result<String, String> {
     let page = crate::js::from_json(&page)?;
     let implied = crate::js::from_json(&implied)?;
     let out = port::assist_page_subject_of(page, implied)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "assistPageSubjectOf")]
-pub fn assist_page_subject_of(page: String, implied: String) -> Result<Option<String>, JsError> {
+pub fn assist_page_subject_of(page: String, implied: String) -> Result<String, JsError> {
     assist_page_subject_of_inner(page, implied).map_err(|e| JsError::new(&e))
 }
 
@@ -155,12 +155,14 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_PIPELINE_CHANGES_PATH_1: wire::Schema = wire::Schema::Dyn;
+
 /// `pipelineChangesPath` over the binary wire.
 #[wasm_bindgen(js_name = "pipelineChangesPathWire")]
 pub fn pipeline_changes_path_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let pipeline_id: String = r.string16()?;
-        let compared: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let compared: Value = wire::read_value(r, &S_PIPELINE_CHANGES_PATH_1)?;
         let out = &port::pipeline_changes_path(pipeline_id, compared)?;
         w.string16(out);
         Ok(())
@@ -177,7 +179,7 @@ static S_CHANGES_SHOWN_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "changesShownWire")]
 pub fn changes_shown_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let compared: serde_json::Value = wire::read_value(r, &S_CHANGES_SHOWN_0)?;
+        let compared: Value = wire::read_value(r, &S_CHANGES_SHOWN_0)?;
         let out = &port::changes_shown(compared)?;
         wire::write_value(w, out, &S_CHANGES_SHOWN_OUT)?;
         Ok(())
@@ -196,7 +198,7 @@ static S_ASSIST_PAGE_ROUTE_OF_OUT: wire::Schema = wire::Schema::OptJs(&wire::Sch
 #[wasm_bindgen(js_name = "assistPageRouteOfWire")]
 pub fn assist_page_route_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let page: serde_json::Value = wire::read_value(r, &S_ASSIST_PAGE_ROUTE_OF_0)?;
+        let page: Value = wire::read_value(r, &S_ASSIST_PAGE_ROUTE_OF_0)?;
         let out = &port::assist_page_route_of(page)?;
         match out {
             Some(x0) => {
@@ -210,21 +212,16 @@ pub fn assist_page_route_of_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_ASSIST_PAGE_SUBJECT_OF_0: wire::Schema = wire::Schema::Dyn;
+static S_ASSIST_PAGE_SUBJECT_OF_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
 
 /// `assistPageSubjectOf` over the binary wire.
 #[wasm_bindgen(js_name = "assistPageSubjectOfWire")]
 pub fn assist_page_subject_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let page: serde_json::Value = wire::read_value(r, &S_ASSIST_PAGE_SUBJECT_OF_0)?;
-        let implied: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let page: Value = wire::read_value(r, &S_ASSIST_PAGE_SUBJECT_OF_0)?;
+        let implied: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::assist_page_subject_of(page, implied)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.string16(x0);
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_ASSIST_PAGE_SUBJECT_OF_OUT)?;
         Ok(())
     })
 }

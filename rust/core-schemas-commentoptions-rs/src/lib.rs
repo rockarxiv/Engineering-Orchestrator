@@ -24,14 +24,14 @@ pub fn is_comment_action(option: String) -> Result<bool, JsError> {
 }
 
 /// `answerOptions`.
-fn answer_options_inner(options: String) -> Result<Vec<String>, String> {
+fn answer_options_inner(options: String) -> Result<String, String> {
     let options = crate::js::from_json(&options)?;
     let out = port::answer_options(options)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "answerOptions")]
-pub fn answer_options(options: String) -> Result<Vec<String>, JsError> {
+pub fn answer_options(options: String) -> Result<String, JsError> {
     answer_options_inner(options).map_err(|e| JsError::new(&e))
 }
 
@@ -116,48 +116,35 @@ static S_IS_COMMENT_ACTION_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "isCommentActionWire")]
 pub fn is_comment_action_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let option: serde_json::Value = wire::read_value(r, &S_IS_COMMENT_ACTION_0)?;
+        let option: Value = wire::read_value(r, &S_IS_COMMENT_ACTION_0)?;
         let out = &port::is_comment_action(option)?;
         wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
         Ok(())
     })
 }
 
-static S_ANSWER_OPTIONS_0: wire::Schema =
-    wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn));
+static S_ANSWER_OPTIONS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Str16);
 
 /// `answerOptions` over the binary wire.
 #[wasm_bindgen(js_name = "answerOptionsWire")]
 pub fn answer_options_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let options: Option<Vec<serde_json::Value>> =
-            r.opt_js(|r| r.list(|r| wire::read_value(r, S_ANSWER_OPTIONS_0.inner().inner())))?;
+        let options: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::answer_options(options)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            w.string16(x0);
-        }
+        wire::write_value(w, out, &S_ANSWER_OPTIONS_OUT)?;
         Ok(())
     })
 }
 
-static S_ACTION_OPTIONS_0: wire::Schema =
-    wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn));
 static S_ACTION_OPTIONS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
 
 /// `actionOptions` over the binary wire.
 #[wasm_bindgen(js_name = "actionOptionsWire")]
 pub fn action_options_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let options: Option<Vec<serde_json::Value>> =
-            r.opt_js(|r| r.list(|r| wire::read_value(r, S_ACTION_OPTIONS_0.inner().inner())))?;
+        let options: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::action_options(options)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_ACTION_OPTIONS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_ACTION_OPTIONS_OUT)?;
         Ok(())
     })
 }
@@ -170,19 +157,9 @@ static S_PARSE_STORED_COMMENT_OPTIONS_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "parseStoredCommentOptionsWire")]
 pub fn parse_stored_comment_options_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let stored: serde_json::Value = wire::read_value(r, &S_PARSE_STORED_COMMENT_OPTIONS_0)?;
+        let stored: Value = wire::read_value(r, &S_PARSE_STORED_COMMENT_OPTIONS_0)?;
         let out = &port::parse_stored_comment_options(stored)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.tag(1);
-                w.count(x0.len());
-                for x1 in x0.iter() {
-                    wire::write_value(w, x1, S_PARSE_STORED_COMMENT_OPTIONS_OUT.inner().inner())?;
-                }
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_PARSE_STORED_COMMENT_OPTIONS_OUT)?;
         Ok(())
     })
 }

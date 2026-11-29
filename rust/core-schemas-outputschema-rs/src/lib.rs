@@ -15,7 +15,7 @@ pub mod utf16;
 fn dialect_of_inner(document: String) -> Result<String, String> {
     let document = crate::js::from_json(&document)?;
     let out = port::dialect_of(document)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "dialectOf")]
@@ -87,29 +87,26 @@ fn wire_io(
 }
 
 static S_DIALECT_OF_0: wire::Schema = wire::Schema::Dyn;
+static S_DIALECT_OF_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `dialectOf` over the binary wire.
 #[wasm_bindgen(js_name = "dialectOfWire")]
 pub fn dialect_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let document: serde_json::Value = wire::read_value(r, &S_DIALECT_OF_0)?;
+        let document: Value = wire::read_value(r, &S_DIALECT_OF_0)?;
         let out = &port::dialect_of(document)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_DIALECT_OF_OUT)?;
         Ok(())
     })
 }
 
-static S_FORMAT_ISSUES_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("path", wire::Schema::List(&wire::Schema::Dyn)),
-    ("message", wire::Schema::Str16),
-]));
+static S_FORMAT_ISSUES_0: wire::Schema = wire::Schema::Dyn;
 
 /// `formatIssues` over the binary wire.
 #[wasm_bindgen(js_name = "formatIssuesWire")]
 pub fn format_issues_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let issues: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_FORMAT_ISSUES_0.inner()))?;
+        let issues: Value = wire::read_value(r, &S_FORMAT_ISSUES_0)?;
         let out = &port::format_issues(issues)?;
         w.string16(out);
         Ok(())

@@ -48,8 +48,8 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   moduleTestShortfalls: [[1], 'json', false],
-  describeModuleTestShortfall: [[1], 'raw', false],
-  moduleInputProblems: [[1, 1], 'raw', false],
+  describeModuleTestShortfall: [[1], 'json', false],
+  moduleInputProblems: [[1, 1], 'json', false],
   declaredStepInputs: [[1, 1], 'json', false],
 }
 const classes = {

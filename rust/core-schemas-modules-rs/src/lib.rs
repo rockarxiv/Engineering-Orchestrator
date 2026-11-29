@@ -27,7 +27,7 @@ pub fn module_test_shortfalls(module: String) -> Result<String, JsError> {
 fn describe_module_test_shortfall_inner(shortfall: String) -> Result<String, String> {
     let shortfall = crate::js::from_json(&shortfall)?;
     let out = port::describe_module_test_shortfall(shortfall)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "describeModuleTestShortfall")]
@@ -36,18 +36,15 @@ pub fn describe_module_test_shortfall(shortfall: String) -> Result<String, JsErr
 }
 
 /// `moduleInputProblems`.
-fn module_input_problems_inner(
-    manifest: String,
-    configured: String,
-) -> Result<Vec<String>, String> {
+fn module_input_problems_inner(manifest: String, configured: String) -> Result<String, String> {
     let manifest = crate::js::from_json(&manifest)?;
     let configured = crate::js::from_json(&configured)?;
     let out = port::module_input_problems(manifest, configured)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "moduleInputProblems")]
-pub fn module_input_problems(manifest: String, configured: String) -> Result<Vec<String>, JsError> {
+pub fn module_input_problems(manifest: String, configured: String) -> Result<String, JsError> {
     module_input_problems_inner(manifest, configured).map_err(|e| JsError::new(&e))
 }
 
@@ -122,46 +119,39 @@ static S_MODULE_TEST_SHORTFALLS_OUT: wire::Schema = wire::Schema::List(&wire::Sc
 #[wasm_bindgen(js_name = "moduleTestShortfallsWire")]
 pub fn module_test_shortfalls_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let module: serde_json::Value = wire::read_value(r, &S_MODULE_TEST_SHORTFALLS_0)?;
+        let module: Value = wire::read_value(r, &S_MODULE_TEST_SHORTFALLS_0)?;
         let out = &port::module_test_shortfalls(module)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_MODULE_TEST_SHORTFALLS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_MODULE_TEST_SHORTFALLS_OUT)?;
         Ok(())
     })
 }
 
 static S_DESCRIBE_MODULE_TEST_SHORTFALL_0: wire::Schema = wire::Schema::Dyn;
+static S_DESCRIBE_MODULE_TEST_SHORTFALL_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `describeModuleTestShortfall` over the binary wire.
 #[wasm_bindgen(js_name = "describeModuleTestShortfallWire")]
 pub fn describe_module_test_shortfall_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let shortfall: serde_json::Value =
-            wire::read_value(r, &S_DESCRIBE_MODULE_TEST_SHORTFALL_0)?;
+        let shortfall: Value = wire::read_value(r, &S_DESCRIBE_MODULE_TEST_SHORTFALL_0)?;
         let out = &port::describe_module_test_shortfall(shortfall)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_DESCRIBE_MODULE_TEST_SHORTFALL_OUT)?;
         Ok(())
     })
 }
 
 static S_MODULE_INPUT_PROBLEMS_0: wire::Schema = wire::Schema::Dyn;
 static S_MODULE_INPUT_PROBLEMS_1: wire::Schema = wire::Schema::Dyn;
+static S_MODULE_INPUT_PROBLEMS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Str16);
 
 /// `moduleInputProblems` over the binary wire.
 #[wasm_bindgen(js_name = "moduleInputProblemsWire")]
 pub fn module_input_problems_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let manifest: serde_json::Value = wire::read_value(r, &S_MODULE_INPUT_PROBLEMS_0)?;
-        let configured: serde_json::Value = wire::read_value(r, &S_MODULE_INPUT_PROBLEMS_1)?;
+        let manifest: Value = wire::read_value(r, &S_MODULE_INPUT_PROBLEMS_0)?;
+        let configured: Value = wire::read_value(r, &S_MODULE_INPUT_PROBLEMS_1)?;
         let out = &port::module_input_problems(manifest, configured)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            w.string16(x0);
-        }
+        wire::write_value(w, out, &S_MODULE_INPUT_PROBLEMS_OUT)?;
         Ok(())
     })
 }
@@ -174,8 +164,8 @@ static S_DECLARED_STEP_INPUTS_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "declaredStepInputsWire")]
 pub fn declared_step_inputs_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let manifest: serde_json::Value = wire::read_value(r, &S_DECLARED_STEP_INPUTS_0)?;
-        let configured: serde_json::Value = wire::read_value(r, &S_DECLARED_STEP_INPUTS_1)?;
+        let manifest: Value = wire::read_value(r, &S_DECLARED_STEP_INPUTS_0)?;
+        let configured: Value = wire::read_value(r, &S_DECLARED_STEP_INPUTS_1)?;
         let out = &port::declared_step_inputs(manifest, configured)?;
         wire::write_value(w, out, &S_DECLARED_STEP_INPUTS_OUT)?;
         Ok(())
