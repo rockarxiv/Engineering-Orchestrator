@@ -1757,6 +1757,57 @@ mod tests {
         );
     }
 
+    fn ids(plan: Result<Vec<Vec<Value>>, String>) -> Vec<Vec<Value>> {
+        plan.unwrap_or_default()
+            .iter()
+            .map(|b| b.iter().map(|e| e["id"].clone()).collect())
+            .collect()
+    }
+
+    /// Neighbours as the consolidator passes them, a `Map`: the answers the TypeScript gives.
+    #[test]
+    fn neighbour_maps_steer_batches_as_the_original_does() {
+        let all = json!([
+            entry("a", "xxxx", 1),
+            entry("b", "yy", 2),
+            entry("c", "zz", 3),
+            entry("d", "w", 4),
+            entry("f", "v", 5)
+        ]);
+        let limits = json!({ "maxEntries": 3, "maxChars": 100 });
+        let plan = plan_batches(
+            all.clone(),
+            json!({ "$map": [["a", ["d", "c"]], ["d", ["f"]]] }),
+            limits.clone(),
+            json!([[{ "id": "b" }, { "id": "f" }]]),
+        );
+        assert_eq!(
+            ids(plan),
+            vec![
+                vec![json!("a"), json!("c"), json!("d")],
+                vec![json!("b"), json!("f")]
+            ]
+        );
+        let fresh = json!([all[1], all[3], all[4]]);
+        let neighbours =
+            json!({ "$map": [["b", ["a", "c", "b"]], ["d", ["b", "f"]], ["f", ["a"]]] });
+        let plan = plan_new_entry_batches(fresh, all.clone(), neighbours, limits);
+        assert_eq!(
+            ids(plan),
+            vec![
+                vec![json!("a"), json!("b"), json!("c")],
+                vec![json!("d"), json!("f")]
+            ]
+        );
+        let groups = json!([{ "ids": ["a", "b"] }, { "ids": ["c"] }, { "ids": ["c", "d", "x"] }, { "ids": ["d", "f"] }]);
+        let picked =
+            pick_candidate_groups(groups, all, json!({ "maxEntries": 4, "maxChars": 100 }));
+        assert_eq!(
+            ids(picked),
+            vec![vec![json!("a"), json!("b")], vec![json!("c"), json!("d")]]
+        );
+    }
+
     #[test]
     fn first_lines_and_numbers_read_as_js_writes_them() {
         assert_eq!(first_line(json!("  one\r\ntwo")), Ok(json!("one")));
@@ -1782,6 +1833,19 @@ mod tests {
             }))
         );
         assert!(held_to_delivered(json!({ "memoryUsed": ["a"] }), json!(["a"])).is_err());
+        let entries = json!([
+            entry("a", "xx", 1),
+            entry("b", "yyy", 5),
+            entry("c", "z", 3),
+            entry("d", "ww", 2)
+        ]);
+        let kept = fallback_within(entries, json!({ "$map": [["c", 10], ["a", 20]] }), 6.0);
+        let kept: Vec<Value> = kept
+            .unwrap_or_default()
+            .iter()
+            .map(|e| e["id"].clone())
+            .collect();
+        assert_eq!(kept, [json!("a"), json!("c"), json!("b")]);
     }
 
     #[test]
