@@ -1,0 +1,247 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/policy.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-policy-rs",
+  "exports": [
+    {
+      "name": "backendAllowed",
+      "file": "packages/core/src/policy.ts",
+      "line": 142,
+      "params": [
+        {
+          "name": "policy",
+          "ts_type": "z.infer<typeof OrganisationPolicySchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "provider",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "disallowedBackendRefusal",
+      "file": "packages/core/src/policy.ts",
+      "line": 166,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ agentName: string; provider: string; policy: z.infer<typeof OrganisationPolicySchema> }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "bindingRefusal",
+      "file": "packages/core/src/policy.ts",
+      "line": 188,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ provider: string; policy: z.infer<typeof OrganisationPolicySchema> }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moneyLabel",
+      "file": "packages/core/src/policy.ts",
+      "line": 218,
+      "params": [
+        {
+          "name": "cents",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "personBudgetLine",
+      "file": "packages/core/src/policy.ts",
+      "line": 245,
+      "params": [
+        {
+          "name": "budget",
+          "ts_type": "z.infer<typeof PersonBudgetSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "overPersonBudget",
+      "file": "packages/core/src/policy.ts",
+      "line": 250,
+      "params": [
+        {
+          "name": "budget",
+          "ts_type": "z.infer<typeof PersonBudgetSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "personBudgetAcross",
+      "file": "packages/core/src/policy.ts",
+      "line": 280,
+      "params": [
+        {
+          "name": "budgetCents",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "readings",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof PersonBudgetSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "personBudgetRefusal",
+      "file": "packages/core/src/policy.ts",
+      "line": 310,
+      "params": [
+        {
+          "name": "budget",
+          "ts_type": "z.infer<typeof PersonBudgetSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "managedServerIds",
+      "file": "packages/core/src/policy.ts",
+      "line": 347,
+      "params": [
+        {
+          "name": "policy",
+          "ts_type": "z.infer<typeof OrganisationPolicySchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isManagedServer",
+      "file": "packages/core/src/policy.ts",
+      "line": 378,
+      "params": [
+        {
+          "name": "policy",
+          "ts_type": "z.infer<typeof OrganisationPolicySchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unavailableServerProblem",
+      "file": "packages/core/src/policy.ts",
+      "line": 397,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "managedServerRefusal",
+      "file": "packages/core/src/policy.ts",
+      "line": 425,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,151 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/memory.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-memory-rs",
+  "exports": [
+    {
+      "name": "containerScopeName",
+      "file": "packages/core/src/memory.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "{ key: string; title: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "checkMemoryNote",
+      "file": "packages/core/src/memory.ts",
+      "line": 396,
+      "params": [
+        {
+          "name": "note",
+          "ts_type": "{ scope: unknown; text: unknown; replaces?: unknown }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryNoteScope[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ ok: true; scope: z.infer<typeof MemoryScopeSchema>; body: string; replaces: string[] } | { ok: false; problem: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasSkillSection",
+      "file": "packages/core/src/memory.ts",
+      "line": 854,
+      "params": [
+        {
+          "name": "body",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "section",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillProposalFingerprint",
+      "file": "packages/core/src/memory.ts",
+      "line": 931,
+      "params": [
+        {
+          "name": "proposal",
+          "ts_type": "{ scope: z.infer<typeof MemoryScopeSchema>; slug: string; description: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "summariseConsolidation",
+      "file": "packages/core/src/memory.ts",
+      "line": 1038,
+      "params": [
+        {
+          "name": "view",
+          "ts_type": "z.infer<typeof MemoryConsolidationViewSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MemoryConsolidationSummarySchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "memoryEntryState",
+      "file": "packages/core/src/memory.ts",
+      "line": 1154,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "{ retiredAt: number | null; retiredReason: z.infer<typeof MemoryRetirementReasonSchema> | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MemoryEntryStateSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "memorySearchWords",
+      "file": "packages/core/src/memory.ts",
+      "line": 1172,
+      "params": [
+        {
+          "name": "query",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

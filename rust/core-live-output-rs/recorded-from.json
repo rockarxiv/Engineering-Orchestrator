@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/live-output.ts",
+  "files": 1,
+  "fingerprint": "80e9f02754abd203",
+  "cases": 427,
+  "cases_hash": "dd640d9da8d4a665",
+  "coverage": {
+    "lines": 254,
+    "reached": 237,
+    "files": [
+      {
+        "file": "packages/core/src/live-output.ts",
+        "lines": 115,
+        "reached": 114,
+        "missed": "123"
+      },
+      {
+        "file": "packages/core/src/schemas/clarification.ts",
+        "lines": 139,
+        "reached": 123,
+        "missed": "121, 123-128, 130-135, 146-148"
+      }
+    ]
+  }
+}

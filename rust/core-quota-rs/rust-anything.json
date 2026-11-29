@@ -1,0 +1,140 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/quota.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-quota-rs",
+  "exports": [
+    {
+      "name": "isQuotaRefusal",
+      "file": "packages/core/src/quota.ts",
+      "line": 17,
+      "params": [
+        {
+          "name": "event",
+          "ts_type": "QuotaEvent",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isUnnamedWindow",
+      "file": "packages/core/src/quota.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "window",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "quotaResetAt",
+      "file": "packages/core/src/quota.ts",
+      "line": 164,
+      "params": [
+        {
+          "name": "resetsAt",
+          "ts_type": "number | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeQuotaReset",
+      "file": "packages/core/src/quota.ts",
+      "line": 225,
+      "params": [
+        {
+          "name": "resetsAt",
+          "ts_type": "number | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "quotaWindowPhrase",
+      "file": "packages/core/src/quota.ts",
+      "line": 260,
+      "params": [
+        {
+          "name": "window",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "quotaStopReason",
+      "file": "packages/core/src/quota.ts",
+      "line": 288,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{\n  /** Whoever was working, so the sentence can say this was not their doing. */\n  agentName: string;\n  event: QuotaEvent;\n  now: number;\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createQuotaRefusals",
+      "file": "packages/core/src/quota.ts",
+      "line": 81,
+      "reason": "uses `QuotaRefusals`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

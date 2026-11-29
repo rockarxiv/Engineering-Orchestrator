@@ -1,0 +1,247 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/agent-capabilities.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-agent-capabilities-rs",
+  "exports": [
+    {
+      "name": "allowedToolsOf",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "config",
+          "ts_type": "Agent[\"config\"]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "eoToolName",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "grantsTool",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "config",
+          "ts_type": "Agent[\"config\"]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "names",
+          "ts_type": "string[]",
+          "optional": true,
+          "rest": true
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fullThreadEnabled",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 93,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "commentToolEnabled",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 99,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "memoryNoteEnabled",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 110,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withMemoryNoteGrant",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 131,
+      "params": [
+        {
+          "name": "config",
+          "ts_type": "Agent[\"config\"]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Agent[\"config\"]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "configToolsEnabled",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 140,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mcpToolId",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 245,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "knownServers",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "{ server: string; tool: string | null } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "adminToolsEnabled",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 299,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "namesAdminServer",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 319,
+      "params": [
+        {
+          "name": "allowed",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mcpServersNamedIn",
+      "file": "packages/core/src/agent-capabilities.ts",
+      "line": 348,
+      "params": [
+        {
+          "name": "allowed",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "knownServers",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

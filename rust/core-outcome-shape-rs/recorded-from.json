@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/outcome-shape.ts",
+  "files": 1,
+  "fingerprint": "48eb4c02cefd6642",
+  "cases": 221,
+  "cases_hash": "edda533a3ecc9093",
+  "coverage": {
+    "lines": 193,
+    "reached": 190,
+    "files": [
+      {
+        "file": "packages/core/src/outcome-shape.ts",
+        "lines": 54,
+        "reached": 54,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/clarification.ts",
+        "lines": 139,
+        "reached": 136,
+        "missed": "146-148"
+      }
+    ]
+  }
+}
