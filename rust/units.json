@@ -186,6 +186,93 @@
     },
     {
       "crate": "desktop-attachments-rs"
+    },
+    {
+      "crate": "core-ipc-rs"
+    },
+    {
+      "crate": "core-registry-core-rs"
+    },
+    {
+      "crate": "core-registry-developer-rs"
+    },
+    {
+      "crate": "core-registry-index-rs"
+    },
+    {
+      "crate": "core-schemas-actiondefinition-rs"
+    },
+    {
+      "crate": "core-schemas-assisttrial-rs"
+    },
+    {
+      "crate": "core-schemas-clarification-rs"
+    },
+    {
+      "crate": "core-schemas-clitools-rs"
+    },
+    {
+      "crate": "core-schemas-commentoptions-rs"
+    },
+    {
+      "crate": "core-schemas-connectorbindings-rs"
+    },
+    {
+      "crate": "core-schemas-connectors-rs"
+    },
+    {
+      "crate": "core-schemas-dependencygates-rs"
+    },
+    {
+      "crate": "core-schemas-environmentvariables-rs"
+    },
+    {
+      "crate": "core-schemas-httpurl-rs"
+    },
+    {
+      "crate": "core-schemas-index-rs"
+    },
+    {
+      "crate": "core-schemas-intake-rs"
+    },
+    {
+      "crate": "core-schemas-jobs-rs"
+    },
+    {
+      "crate": "core-schemas-mcpservers-rs"
+    },
+    {
+      "crate": "core-schemas-modules-rs"
+    },
+    {
+      "crate": "core-schemas-outputschema-rs"
+    },
+    {
+      "crate": "core-schemas-pagedescriptor-rs"
+    },
+    {
+      "crate": "core-schemas-pipelineexport-rs"
+    },
+    {
+      "crate": "core-schemas-priority-rs"
+    },
+    {
+      "crate": "core-schemas-refine-rs"
+    },
+    {
+      "crate": "core-schemas-skills-rs"
+    },
+    {
+      "crate": "core-schemas-specshape-rs"
+    },
+    {
+      "crate": "core-schemas-verification-rs"
+    },
+    {
+      "crate": "core-schemas-workspaces-rs",
+      "keep": [
+        "parseWorkspaceConfig"
+      ]
     }
   ]
 }

@@ -9,10 +9,8 @@ Rust port of `packages/core/src/schemas/specShape.ts`, bridged with wasm-bindgen
 - `criteriaField` (`packages/core/src/schemas/specShape.ts:224`)
 - `criteriaOfferField` (`packages/core/src/schemas/specShape.ts:229`)
 - `withoutEoKeywords` (`packages/core/src/schemas/specShape.ts:243`)
-- `specIssues` (`packages/core/src/schemas/specShape.ts:280`)
 - `typeOwnedSpec` (`packages/core/src/schemas/specShape.ts:319`)
 - `withShapeDefaults` (`packages/core/src/schemas/specShape.ts:341`)
-- `missingSpecFields` (`packages/core/src/schemas/specShape.ts:359`)
 - `narrowEnvelopeField` (`packages/core/src/schemas/specShape.ts:397`)
 
 ## Loop

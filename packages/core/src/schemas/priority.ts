@@ -33,3 +33,13 @@ export const PRIORITY_LEVELS = [
 export function priorityLabel(priority: number): string {
   return PRIORITY_LEVELS.find((level) => level.value === priority)?.label ?? `Priority ${priority}`;
 }
+
+// >>> rust: core-schemas-priority-rs — this function runs as the Rust port in rust/core-schemas-priority-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-priority-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-priority-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  priorityLabel = __rust.priorityLabel;
+}
+// <<< rust: core-schemas-priority-rs

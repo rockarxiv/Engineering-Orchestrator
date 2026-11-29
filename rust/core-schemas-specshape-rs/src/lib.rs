@@ -70,19 +70,6 @@ pub fn without_eo_keywords(property: String) -> Result<String, JsError> {
     without_eo_keywords_inner(property).map_err(|e| JsError::new(&e))
 }
 
-/// `specIssues`.
-fn spec_issues_inner(shape: String, spec: String) -> Result<String, String> {
-    let shape = crate::js::from_json(&shape)?;
-    let spec = crate::js::from_json(&spec)?;
-    let out = port::spec_issues(shape, spec)?;
-    crate::js::to_json(&out)
-}
-
-#[wasm_bindgen(js_name = "specIssues")]
-pub fn spec_issues(shape: String, spec: String) -> Result<String, JsError> {
-    spec_issues_inner(shape, spec).map_err(|e| JsError::new(&e))
-}
-
 /// `typeOwnedSpec`.
 fn type_owned_spec_inner(shape: String, spec: String) -> Result<String, String> {
     let shape = crate::js::from_json(&shape)?;
@@ -107,19 +94,6 @@ fn with_shape_defaults_inner(shape: String, spec: String) -> Result<String, Stri
 #[wasm_bindgen(js_name = "withShapeDefaults")]
 pub fn with_shape_defaults(shape: String, spec: String) -> Result<String, JsError> {
     with_shape_defaults_inner(shape, spec).map_err(|e| JsError::new(&e))
-}
-
-/// `missingSpecFields`.
-fn missing_spec_fields_inner(shape: String, spec: String) -> Result<String, String> {
-    let shape = crate::js::from_json(&shape)?;
-    let spec = crate::js::from_json(&spec)?;
-    let out = port::missing_spec_fields(shape, spec)?;
-    crate::js::to_json(&out)
-}
-
-#[wasm_bindgen(js_name = "missingSpecFields")]
-pub fn missing_spec_fields(shape: String, spec: String) -> Result<String, JsError> {
-    missing_spec_fields_inner(shape, spec).map_err(|e| JsError::new(&e))
 }
 
 /// `narrowEnvelopeField`.
@@ -207,7 +181,7 @@ static S_SPEC_FIELDS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&
 #[wasm_bindgen(js_name = "specFieldsWire")]
 pub fn spec_fields_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_SPEC_FIELDS_0)?;
+        let shape: Value = wire::read_value(r, &S_SPEC_FIELDS_0)?;
         let out = &port::spec_fields(shape)?;
         w.tag(1);
         w.count(out.len());
@@ -239,7 +213,7 @@ static S_CRITERIA_FIELD_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::O
 #[wasm_bindgen(js_name = "criteriaFieldWire")]
 pub fn criteria_field_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_CRITERIA_FIELD_0)?;
+        let shape: Value = wire::read_value(r, &S_CRITERIA_FIELD_0)?;
         let out = &port::criteria_field(shape)?;
         match out {
             Some(x0) => {
@@ -273,7 +247,7 @@ static S_CRITERIA_OFFER_FIELD_OUT: wire::Schema = wire::Schema::OptJs(&wire::Sch
 #[wasm_bindgen(js_name = "criteriaOfferFieldWire")]
 pub fn criteria_offer_field_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_CRITERIA_OFFER_FIELD_0)?;
+        let shape: Value = wire::read_value(r, &S_CRITERIA_OFFER_FIELD_0)?;
         let out = &port::criteria_offer_field(shape)?;
         match out {
             Some(x0) => {
@@ -293,31 +267,9 @@ static S_WITHOUT_EO_KEYWORDS_OUT: wire::Schema = wire::Schema::Map16(&wire::Sche
 #[wasm_bindgen(js_name = "withoutEoKeywordsWire")]
 pub fn without_eo_keywords_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let property: serde_json::Value = wire::read_value(r, &S_WITHOUT_EO_KEYWORDS_0)?;
+        let property: Value = wire::read_value(r, &S_WITHOUT_EO_KEYWORDS_0)?;
         let out = &port::without_eo_keywords(property)?;
         wire::write_value(w, out, &S_WITHOUT_EO_KEYWORDS_OUT)?;
-        Ok(())
-    })
-}
-
-static S_SPEC_ISSUES_0: wire::Schema = wire::Schema::Dyn;
-static S_SPEC_ISSUES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("path", wire::Schema::List(&wire::Schema::Dyn)),
-    ("message", wire::Schema::Str16),
-]));
-
-/// `specIssues` over the binary wire.
-#[wasm_bindgen(js_name = "specIssuesWire")]
-pub fn spec_issues_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_SPEC_ISSUES_0)?;
-        let spec: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let out = &port::spec_issues(shape, spec)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_SPEC_ISSUES_OUT.inner())?;
-        }
         Ok(())
     })
 }
@@ -329,8 +281,8 @@ static S_TYPE_OWNED_SPEC_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::
 #[wasm_bindgen(js_name = "typeOwnedSpecWire")]
 pub fn type_owned_spec_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_TYPE_OWNED_SPEC_0)?;
-        let spec: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let shape: Value = wire::read_value(r, &S_TYPE_OWNED_SPEC_0)?;
+        let spec: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::type_owned_spec(shape, spec)?;
         wire::write_value(w, out, &S_TYPE_OWNED_SPEC_OUT)?;
         Ok(())
@@ -345,43 +297,10 @@ static S_WITH_SHAPE_DEFAULTS_OUT: wire::Schema = wire::Schema::Map16(&wire::Sche
 #[wasm_bindgen(js_name = "withShapeDefaultsWire")]
 pub fn with_shape_defaults_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_WITH_SHAPE_DEFAULTS_0)?;
-        let spec: serde_json::Value = wire::read_value(r, &S_WITH_SHAPE_DEFAULTS_1)?;
+        let shape: Value = wire::read_value(r, &S_WITH_SHAPE_DEFAULTS_0)?;
+        let spec: Value = wire::read_value(r, &S_WITH_SHAPE_DEFAULTS_1)?;
         let out = &port::with_shape_defaults(shape, spec)?;
         wire::write_value(w, out, &S_WITH_SHAPE_DEFAULTS_OUT)?;
-        Ok(())
-    })
-}
-
-static S_MISSING_SPEC_FIELDS_0: wire::Schema = wire::Schema::Dyn;
-static S_MISSING_SPEC_FIELDS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("name", wire::Schema::Str16),
-    ("label", wire::Schema::Str16),
-    ("phrase", wire::Schema::Str16),
-    ("kind", wire::Schema::Str16),
-    ("required", wire::Schema::Bool),
-    (
-        "values",
-        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Str16)),
-    ),
-    ("description", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("criteria", wire::Schema::Bool),
-    ("offer", wire::Schema::Bool),
-    ("added", wire::Schema::Bool),
-]));
-
-/// `missingSpecFields` over the binary wire.
-#[wasm_bindgen(js_name = "missingSpecFieldsWire")]
-pub fn missing_spec_fields_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let shape: serde_json::Value = wire::read_value(r, &S_MISSING_SPEC_FIELDS_0)?;
-        let spec: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let out = &port::missing_spec_fields(shape, spec)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_MISSING_SPEC_FIELDS_OUT.inner())?;
-        }
         Ok(())
     })
 }
@@ -394,8 +313,8 @@ static S_NARROW_ENVELOPE_FIELD_OUT: wire::Schema = wire::Schema::Map16(&wire::Sc
 #[wasm_bindgen(js_name = "narrowEnvelopeFieldWire")]
 pub fn narrow_envelope_field_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let envelope: serde_json::Value = wire::read_value(r, &S_NARROW_ENVELOPE_FIELD_0)?;
-        let declared: serde_json::Value = wire::read_value(r, &S_NARROW_ENVELOPE_FIELD_1)?;
+        let envelope: Value = wire::read_value(r, &S_NARROW_ENVELOPE_FIELD_0)?;
+        let declared: Value = wire::read_value(r, &S_NARROW_ENVELOPE_FIELD_1)?;
         let out = &port::narrow_envelope_field(envelope, declared)?;
         wire::write_value(w, out, &S_NARROW_ENVELOPE_FIELD_OUT)?;
         Ok(())

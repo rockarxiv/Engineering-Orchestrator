@@ -580,3 +580,29 @@ export function keptDefinitionsNote(kept: readonly { role: string; action: strin
     ? `This installation already defines ${named} differently; its own definition was kept and the file's was not applied.`
     : `This installation already defines these actions differently: ${named}. Its own definitions were kept and the file's were not applied.`;
 }
+
+// >>> rust: core-schemas-actiondefinition-rs — these functions run as the Rust port in rust/core-schemas-actiondefinition-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-actiondefinition-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-actiondefinition-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isUndispatchedAction = __rust.isUndispatchedAction;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  fieldsFromList = __rust.fieldsFromList;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  proposedActionDraft = __rust.proposedActionDraft;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  proposedActionChange = __rust.proposedActionChange;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  actionAnswerDocument = __rust.actionAnswerDocument;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  actionShapeFromSchema = __rust.actionShapeFromSchema;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderActionDefinitionTask = __rust.renderActionDefinitionTask;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  actionAnswerSummary = __rust.actionAnswerSummary;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  keptDefinitionsNote = __rust.keptDefinitionsNote;
+}
+// <<< rust: core-schemas-actiondefinition-rs

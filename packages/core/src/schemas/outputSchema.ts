@@ -314,3 +314,15 @@ function pointerSegments(pointer: string): (string | number)[] {
 export function formatIssues(issues: ReadonlyArray<SchemaIssue>): string {
   return issues.map((issue) => `- ${issue.path.length > 0 ? issue.path.join(".") : "(root)"}: ${issue.message}`).join("\n");
 }
+
+// >>> rust: core-schemas-outputschema-rs — these functions run as the Rust port in rust/core-schemas-outputschema-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-outputschema-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-outputschema-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  dialectOf = __rust.dialectOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  formatIssues = __rust.formatIssues;
+}
+// <<< rust: core-schemas-outputschema-rs

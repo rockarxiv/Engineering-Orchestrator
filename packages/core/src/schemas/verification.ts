@@ -180,3 +180,17 @@ export function verificationLine(step: VerifiableStep, verification: readonly St
   const checks = entry?.checks ?? [];
   return checks.length === 0 ? "Not checked until Approve" : `EO checks: ${checks.join(", ")}`;
 }
+
+// >>> rust: core-schemas-verification-rs — these functions run as the Rust port in rust/core-schemas-verification-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-verification-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-verification-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  saysWhatIsChecked = __rust.saysWhatIsChecked;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  namesAnOwner = __rust.namesAnOwner;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  verificationLine = __rust.verificationLine;
+}
+// <<< rust: core-schemas-verification-rs
