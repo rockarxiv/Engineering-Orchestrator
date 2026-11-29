@@ -1,6 +1,6 @@
 # EO's Rust ports
 
-Pure modules of `packages/engine` and `packages/core`, and the pure exports of five `apps/desktop/src/main` directories (89 units shipped), ported to Rust with
+Pure modules of `packages/engine` and `packages/core`, and the pure exports of five `apps/desktop/src/main` directories (102 units shipped), ported to Rust with
 [rust-anything](https://github.com/erkamyaman/rust-anything) and shipped as one WebAssembly module
 in `@eo/rust` (`packages/rust`). The TypeScript stays where it was. It is the reference every port
 was recorded against, and it runs whenever the Rust is off.
@@ -61,6 +61,9 @@ If the module ever fails to load, every unit falls back to its TypeScript and an
   - **A rest parameter**, which the bindings pass only the first of (`grantsTool`).
 
   - **An export that can throw zod's error.** `parseWorkspaceConfig` calls `Schema.parse`. The bindings can carry only a plain `Error` with the same message, never a `ZodError`.
+  - **An export that takes an `unknown` and returns one.** Examples are `toLegacyShape`, `splitArguments`, ipc.ts's `{ ...payload, … }` helpers and `mergeThreeWay`. What goes in may come back as it was: a `Date`, a byte array, or a nested object the caller holds. The Rust can only return copies. `mcpHost/legacyNames.test.ts` ("leaves a Date as a Date") caught this.
+  - **An export that formats in the user's locale or time zone.** Examples are `toLocaleTimeString` and `toLocaleString` without a locale, in eight supervisor notes and refusals. A recording runs in one locale and zone (en-US, UTC), so a port held to it would print the wrong time everywhere else. The same reasoning kept `jobs`' `fillTemplate` (local dates) out entirely.
+  - **An export that reads state no argument carries.** This covers module-level caches (`gallery`'s listed templates, `runtimes`' signed-in cache and its listeners), the process registry, `process.execPath`, and the IPC contract's live channel table.
   - **An export that validates through ajv.** These are `specIssues` and `missingSpecFields`. No Rust validator gives ajv's results and messages for every dialect a pack author may write (ARCHITECTURE.md §21.6). A port of the subset ajv uses matched every recorded case but refused keywords such as `if`, `contains` and `patternProperties`, which ajv handles.
 
   Replaying every recorded case against the TypeScript showed that no ported function mutates its arguments, which is the other thing a data bridge cannot carry back.
