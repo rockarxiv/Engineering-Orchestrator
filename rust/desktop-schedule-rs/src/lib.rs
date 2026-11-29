@@ -11,49 +11,6 @@ pub mod wire;
 use serde_json::Value;
 pub mod utf16;
 
-/// `parseCronExpression`.
-fn parse_cron_expression_inner(expression: String) -> Result<String, String> {
-    let out = port::parse_cron_expression(expression)?;
-    crate::js::to_json(&out)
-}
-
-#[wasm_bindgen(js_name = "parseCronExpression")]
-pub fn parse_cron_expression(expression: String) -> Result<String, JsError> {
-    parse_cron_expression_inner(expression).map_err(|e| JsError::new(&e))
-}
-
-/// `compileSchedule`.
-fn compile_schedule_inner(schedule: String) -> Result<String, String> {
-    let schedule = crate::js::from_json(&schedule)?;
-    let out = port::compile_schedule(schedule)?;
-    crate::js::to_json(&out)
-}
-
-#[wasm_bindgen(js_name = "compileSchedule")]
-pub fn compile_schedule(schedule: String) -> Result<String, JsError> {
-    compile_schedule_inner(schedule).map_err(|e| JsError::new(&e))
-}
-
-/// `nextOccurrenceAfter`.
-fn next_occurrence_after_inner(
-    fields: String,
-    after: f64,
-    time_zone: String,
-) -> Result<Option<f64>, String> {
-    let fields = crate::js::from_json(&fields)?;
-    let out = port::next_occurrence_after(fields, after, time_zone)?;
-    Ok(out)
-}
-
-#[wasm_bindgen(js_name = "nextOccurrenceAfter")]
-pub fn next_occurrence_after(
-    fields: String,
-    after: f64,
-    time_zone: String,
-) -> Result<Option<f64>, JsError> {
-    next_occurrence_after_inner(fields, after, time_zone).map_err(|e| JsError::new(&e))
-}
-
 /// `isKnownTimeZone`.
 fn is_known_time_zone_inner(time_zone: String) -> Result<bool, String> {
     let out = port::is_known_time_zone(time_zone)?;
@@ -110,6 +67,49 @@ pub fn format_zoned_clock(instant: f64, time_zone: String) -> Result<String, JsE
     format_zoned_clock_inner(instant, time_zone).map_err(|e| JsError::new(&e))
 }
 
+/// `parseCronExpression`.
+fn parse_cron_expression_inner(expression: String) -> Result<String, String> {
+    let out = port::parse_cron_expression(expression)?;
+    crate::js::to_json(&out)
+}
+
+#[wasm_bindgen(js_name = "parseCronExpression")]
+pub fn parse_cron_expression(expression: String) -> Result<String, JsError> {
+    parse_cron_expression_inner(expression).map_err(|e| JsError::new(&e))
+}
+
+/// `compileSchedule`.
+fn compile_schedule_inner(schedule: String) -> Result<String, String> {
+    let schedule = crate::js::from_json(&schedule)?;
+    let out = port::compile_schedule(schedule)?;
+    crate::js::to_json(&out)
+}
+
+#[wasm_bindgen(js_name = "compileSchedule")]
+pub fn compile_schedule(schedule: String) -> Result<String, JsError> {
+    compile_schedule_inner(schedule).map_err(|e| JsError::new(&e))
+}
+
+/// `nextOccurrenceAfter`.
+fn next_occurrence_after_inner(
+    fields: String,
+    after: f64,
+    time_zone: String,
+) -> Result<Option<f64>, String> {
+    let fields = crate::js::from_json(&fields)?;
+    let out = port::next_occurrence_after(fields, after, time_zone)?;
+    Ok(out)
+}
+
+#[wasm_bindgen(js_name = "nextOccurrenceAfter")]
+pub fn next_occurrence_after(
+    fields: String,
+    after: f64,
+    time_zone: String,
+) -> Result<Option<f64>, JsError> {
+    next_occurrence_after_inner(fields, after, time_zone).map_err(|e| JsError::new(&e))
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 thread_local! {
@@ -161,54 +161,6 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_PARSE_CRON_EXPRESSION_OUT: wire::Schema = wire::Schema::Dyn;
-
-/// `parseCronExpression` over the binary wire.
-#[wasm_bindgen(js_name = "parseCronExpressionWire")]
-pub fn parse_cron_expression_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let expression: String = r.string16()?;
-        let out = &port::parse_cron_expression(expression)?;
-        wire::write_value(w, out, &S_PARSE_CRON_EXPRESSION_OUT)?;
-        Ok(())
-    })
-}
-
-static S_COMPILE_SCHEDULE_0: wire::Schema = wire::Schema::Dyn;
-static S_COMPILE_SCHEDULE_OUT: wire::Schema = wire::Schema::Dyn;
-
-/// `compileSchedule` over the binary wire.
-#[wasm_bindgen(js_name = "compileScheduleWire")]
-pub fn compile_schedule_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let schedule: serde_json::Value = wire::read_value(r, &S_COMPILE_SCHEDULE_0)?;
-        let out = &port::compile_schedule(schedule)?;
-        wire::write_value(w, out, &S_COMPILE_SCHEDULE_OUT)?;
-        Ok(())
-    })
-}
-
-static S_NEXT_OCCURRENCE_AFTER_0: wire::Schema = wire::Schema::Dyn;
-
-/// `nextOccurrenceAfter` over the binary wire.
-#[wasm_bindgen(js_name = "nextOccurrenceAfterWire")]
-pub fn next_occurrence_after_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let fields: serde_json::Value = wire::read_value(r, &S_NEXT_OCCURRENCE_AFTER_0)?;
-        let after: f64 = r.f64()?;
-        let time_zone: String = r.string16()?;
-        let out = &port::next_occurrence_after(fields, after, time_zone)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.f64(*x0);
-            }
-            None => w.tag(2),
-        }
-        Ok(())
-    })
-}
-
 static S_ZONED_PARTS_OF_OUT: wire::Schema = wire::Schema::Obj(&[
     ("year", wire::Schema::Num),
     ("month", wire::Schema::Num),
@@ -235,10 +187,55 @@ static S_INSTANT_OF_ZONED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "instantOfZonedWire")]
 pub fn instant_of_zoned_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let parts: serde_json::Value = wire::read_value(r, &S_INSTANT_OF_ZONED_0)?;
+        let parts: Value = wire::read_value(r, &S_INSTANT_OF_ZONED_0)?;
         let time_zone: String = r.string16()?;
         let out = &port::instant_of_zoned(parts, time_zone)?;
         w.f64(*out);
+        Ok(())
+    })
+}
+
+/// `parseCronExpression` over the binary wire.
+#[wasm_bindgen(js_name = "parseCronExpressionWire")]
+pub fn parse_cron_expression_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let expression: String = r.string16()?;
+        let out = &port::parse_cron_expression(expression)?;
+        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        Ok(())
+    })
+}
+
+static S_COMPILE_SCHEDULE_0: wire::Schema = wire::Schema::Dyn;
+
+/// `compileSchedule` over the binary wire.
+#[wasm_bindgen(js_name = "compileScheduleWire")]
+pub fn compile_schedule_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let schedule: Value = wire::read_value(r, &S_COMPILE_SCHEDULE_0)?;
+        let out = &port::compile_schedule(schedule)?;
+        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        Ok(())
+    })
+}
+
+static S_NEXT_OCCURRENCE_AFTER_0: wire::Schema = wire::Schema::Dyn;
+
+/// `nextOccurrenceAfter` over the binary wire.
+#[wasm_bindgen(js_name = "nextOccurrenceAfterWire")]
+pub fn next_occurrence_after_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let fields: Value = wire::read_value(r, &S_NEXT_OCCURRENCE_AFTER_0)?;
+        let after: f64 = r.f64()?;
+        let time_zone: String = r.string16()?;
+        let out = &port::next_occurrence_after(fields, after, time_zone)?;
+        match out {
+            Some(x0) => {
+                w.tag(1);
+                w.f64(*x0);
+            }
+            None => w.tag(2),
+        }
         Ok(())
     })
 }

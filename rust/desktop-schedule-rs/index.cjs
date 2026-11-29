@@ -47,11 +47,11 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  zonedPartsOf: [[0, 0], 'json', false],
+  instantOfZoned: [[1, 0], 'raw', false],
   parseCronExpression: [[0], 'json', false],
   compileSchedule: [[1], 'json', false],
   nextOccurrenceAfter: [[1, 0, 0], 'raw', false],
-  zonedPartsOf: [[0, 0], 'json', false],
-  instantOfZoned: [[1, 0], 'raw', false],
 }
 const classes = {
 
@@ -174,92 +174,6 @@ const rDyn = () => {
   }
 }
 
-// `parseCronExpression`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.parseCronExpression
-const call = native.parseCronExpressionWire
-const encode = (a0) => {
-at = 0
-if (typeof a0 !== 'string') return false
-wStr(a0)
-return true
-}
-const decode = () => {
-let t
-t = rDyn()
-return t
-}
-module.exports.parseCronExpression = function parseCronExpression (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of parseCronExpression has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `compileSchedule`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.compileSchedule
-const call = native.compileScheduleWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-t = rDyn()
-return t
-}
-module.exports.compileSchedule = function compileSchedule (a0) {
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `nextOccurrenceAfter`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.nextOccurrenceAfter
-const call = native.nextOccurrenceAfterWire
-const encode = (a0, a1, a2) => {
-at = 0
-if (!wDyn(a0)) return false
-if (typeof a1 !== 'number') return false
-wF64(a1)
-if (typeof a2 !== 'string') return false
-wStr(a2)
-return true
-}
-const decode = () => {
-let t
-{
-const g0 = rU8()
-if (g0 === 0) t = undefined
-else if (g0 === 2) t = null
-else {
-t = rF64()
-}
-}
-return t
-}
-module.exports.nextOccurrenceAfter = function nextOccurrenceAfter (a0, a1, a2) {
-  if (illFormed(a2)) throw new TypeError('argument 3 of nextOccurrenceAfter has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 3 && encode(a0, a1, a2) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
 // `zonedPartsOf`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.zonedPartsOf
@@ -350,6 +264,92 @@ module.exports.instantOfZoned = function instantOfZoned (a0, a1) {
   if (illFormed(a1)) throw new TypeError('argument 2 of instantOfZoned has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `parseCronExpression`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseCronExpression
+const call = native.parseCronExpressionWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.parseCronExpression = function parseCronExpression (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseCronExpression has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `compileSchedule`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.compileSchedule
+const call = native.compileScheduleWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.compileSchedule = function compileSchedule (a0) {
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `nextOccurrenceAfter`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.nextOccurrenceAfter
+const call = native.nextOccurrenceAfterWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (typeof a1 !== 'number') return false
+wF64(a1)
+if (typeof a2 !== 'string') return false
+wStr(a2)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rF64()
+}
+}
+return t
+}
+module.exports.nextOccurrenceAfter = function nextOccurrenceAfter (a0, a1, a2) {
+  if (illFormed(a2)) throw new TypeError('argument 3 of nextOccurrenceAfter has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 3 && encode(a0, a1, a2) && wireCall(call)) return decode()
     return json(...arguments)
   } catch (e) {
     throw jsError(e)
