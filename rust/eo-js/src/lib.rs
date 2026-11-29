@@ -527,6 +527,8 @@ pub fn sort<T>(
             return 0.0;
         }
         match compare(a, b) {
+            // V8 (`SortCompareUserFn`): a comparator's NaN counts as 0.
+            Ok(n) if n.is_nan() => 0.0,
             Ok(n) => n,
             Err(e) => {
                 failure = Some(e);
@@ -667,6 +669,16 @@ mod tests {
         assert!(!Js::of(&json!({"$num": "NaN"})).strict_eq(&Js::of(&json!({"$num": "NaN"}))));
         assert!(Js::of(&json!({"$num": "-0"})).strict_eq(&Js::of(&json!(0))));
         assert!(!Js::of(&json!(null)).strict_eq(&Js::UNDEFINED));
+    }
+
+    #[test]
+    fn a_nan_comparison_counts_as_equal() {
+        // A descending run [3, 2] then NaN: V8 reads NaN as 0, which ends the run there.
+        let vals = [json!({"p": 3}), json!({"p": 2}), json!({"p": "x"}), json!({"p": 1})];
+        let mut refs: Vec<&Value> = vals.iter().collect();
+        sort_by_number_field(&mut refs, "p").unwrap();
+        let order: Vec<_> = refs.iter().map(|v| v["p"].clone()).collect();
+        assert_eq!(order, vec![json!(1), json!(2), json!(3), json!("x")]);
     }
 
     #[test]

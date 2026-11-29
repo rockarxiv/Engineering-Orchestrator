@@ -211,10 +211,8 @@ pub fn pipeline_updated_banner(input: Value) -> Result<String, String> {
     let mut finishing = older.filter("input.older", |older| {
         Ok(eo_js::gt(&older.get("items")?, &Js::owned(json!(0))))
     })?;
-    // V8 reads a comparator's NaN as 0 (`SortCompareUserFn`), which `eo_js::sort` does not.
     eo_js::sort(&mut finishing, |a, b| {
-        let order = Js::of(b).get("number")?.to_number() - Js::of(a).get("number")?.to_number();
-        Ok(if order.is_nan() { 0.0 } else { order })
+        Ok(Js::of(b).get("number")?.to_number() - Js::of(a).get("number")?.to_number())
     })?;
     let mut parts = vec![format!("Pipeline updated to {current}{by}")];
     for older in finishing {
