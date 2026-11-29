@@ -355,7 +355,9 @@ if (args.has("--pack")) {
 } else {
   generateCrate(list);
   if (args.has("--check")) {
-    const before = readdirSync(genDir, { recursive: true }).map((f) => [f, existsSync(join(genDir, f)) && readFileSync(join(genDir, String(f)))]);
+    const before = readdirSync(genDir, { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile())
+      .map((e) => { const f = relative(genDir, join(e.parentPath, e.name)); return [f, readFileSync(join(genDir, f))]; });
     generatePackage(list, build());
     const stale = before.filter(([f, bytes]) => bytes && Buffer.isBuffer(bytes) && !bytes.equals(readFileSync(join(genDir, String(f)))));
     if (stale.length) {

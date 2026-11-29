@@ -48,6 +48,7 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   pipelineReadToolOf: [[0], 'json', false],
+  adminToolOf: [[0], 'json', false],
   pipelineReadVerdict: [[1, 0], 'json', false],
 }
 const classes = {
@@ -197,70 +198,46 @@ module.exports.pipelineReadToolOf = function pipelineReadToolOf (a0) {
 }
 }
 
+// `adminToolOf`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.adminToolOf
+const call = native.adminToolOfWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.adminToolOf = function adminToolOf (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of adminToolOf has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `pipelineReadVerdict`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.pipelineReadVerdict
 const call = native.pipelineReadVerdictWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "runId": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "seq": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-case "ts": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-case "type": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "payload": {
-wU8(4)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 4) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 if (typeof a1 !== 'string') return false
 wStr(a1)
 return true
@@ -281,7 +258,7 @@ module.exports.pipelineReadVerdict = function pipelineReadVerdict (a0, a1) {
 }
 }
 const guards = {
-  adminToolOf: [false, [0]],
+
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {
