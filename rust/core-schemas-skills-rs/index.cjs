@@ -47,12 +47,13 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  skillInRunScope: [[1, 1], 'raw', false],
+  skillInRunScope: [[1, 1], 'json', false],
   skillsForRun: [[1, 1], 'json', false],
-  skillAuthorLabel: [[1], 'raw', false],
-  skillVersionActionLabel: [[1], 'raw', false],
+  skillAuthorLabel: [[1], 'json', false],
+  skillVersionActionLabel: [[1], 'json', false],
   isAgentSkillAuthor: [[1], 'raw', false],
   skillAuthorFromActingAgent: [[0], 'json', false],
+  skillBodyOverLimit: [[0, 1, 0], 'raw', false],
   skillAgesAutomatically: [[1], 'raw', false],
   skillState: [[1, 1, 1], 'json', false],
   skillDueForArchive: [[1, 1, 1], 'raw', false],
@@ -210,32 +211,7 @@ const json = module.exports.skillsForRun
 const call = native.skillsForRunWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 0) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 return true
 }
@@ -388,6 +364,35 @@ module.exports.skillAuthorFromActingAgent = function skillAuthorFromActingAgent 
 }
 }
 
+// `skillBodyOverLimit`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.skillBodyOverLimit
+const call = native.skillBodyOverLimitWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+if (!wDyn(a1)) return false
+if (typeof a2 !== 'number') return false
+wF64(a2)
+return true
+}
+const decode = () => {
+let t
+t = rU8() === 1
+return t
+}
+module.exports.skillBodyOverLimit = function skillBodyOverLimit (a0, a1, a2) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of skillBodyOverLimit has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 3 && encode(a0, a1, a2) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `skillAgesAutomatically`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.skillAgesAutomatically
@@ -489,7 +494,6 @@ module.exports.readSkillDraft = function readSkillDraft (a0) {
 }
 const guards = {
   runsWithoutLoadLabel: [false, []],
-  skillBodyOverLimit: [false, [0, 1]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

@@ -12,15 +12,15 @@ use serde_json::Value;
 pub mod utf16;
 
 /// `skillInRunScope`.
-fn skill_in_run_scope_inner(scope: String, run: String) -> Result<bool, String> {
+fn skill_in_run_scope_inner(scope: String, run: String) -> Result<String, String> {
     let scope = crate::js::from_json(&scope)?;
     let run = crate::js::from_json(&run)?;
     let out = port::skill_in_run_scope(scope, run)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "skillInRunScope")]
-pub fn skill_in_run_scope(scope: String, run: String) -> Result<bool, JsError> {
+pub fn skill_in_run_scope(scope: String, run: String) -> Result<String, JsError> {
     skill_in_run_scope_inner(scope, run).map_err(|e| JsError::new(&e))
 }
 
@@ -41,7 +41,7 @@ pub fn skills_for_run(skills: String, run: String) -> Result<String, JsError> {
 fn skill_author_label_inner(author: String) -> Result<String, String> {
     let author = crate::js::from_json(&author)?;
     let out = port::skill_author_label(author)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "skillAuthorLabel")]
@@ -53,7 +53,7 @@ pub fn skill_author_label(author: String) -> Result<String, JsError> {
 fn skill_version_action_label_inner(action: String) -> Result<String, String> {
     let action = crate::js::from_json(&action)?;
     let out = port::skill_version_action_label(action)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "skillVersionActionLabel")]
@@ -98,9 +98,10 @@ pub fn runs_without_load_label(runs: f64) -> Result<String, JsError> {
 /// `skillBodyOverLimit`.
 fn skill_body_over_limit_inner(
     body: String,
-    before: Option<String>,
+    before: String,
     max_chars: f64,
 ) -> Result<bool, String> {
+    let before = crate::js::from_json(&before)?;
     let out = port::skill_body_over_limit(body, before, max_chars)?;
     Ok(out)
 }
@@ -108,7 +109,7 @@ fn skill_body_over_limit_inner(
 #[wasm_bindgen(js_name = "skillBodyOverLimit")]
 pub fn skill_body_over_limit(
     body: String,
-    before: Option<String>,
+    before: String,
     max_chars: f64,
 ) -> Result<bool, JsError> {
     skill_body_over_limit_inner(body, before, max_chars).map_err(|e| JsError::new(&e))
@@ -227,21 +228,21 @@ fn wire_io(
 
 static S_SKILL_IN_RUN_SCOPE_0: wire::Schema = wire::Schema::Dyn;
 static S_SKILL_IN_RUN_SCOPE_1: wire::Schema = wire::Schema::Dyn;
+static S_SKILL_IN_RUN_SCOPE_OUT: wire::Schema = wire::Schema::Bool;
 
 /// `skillInRunScope` over the binary wire.
 #[wasm_bindgen(js_name = "skillInRunScopeWire")]
 pub fn skill_in_run_scope_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let scope: serde_json::Value = wire::read_value(r, &S_SKILL_IN_RUN_SCOPE_0)?;
-        let run: serde_json::Value = wire::read_value(r, &S_SKILL_IN_RUN_SCOPE_1)?;
+        let scope: Value = wire::read_value(r, &S_SKILL_IN_RUN_SCOPE_0)?;
+        let run: Value = wire::read_value(r, &S_SKILL_IN_RUN_SCOPE_1)?;
         let out = &port::skill_in_run_scope(scope, run)?;
-        w.bool(*out);
+        wire::write_value(w, out, &S_SKILL_IN_RUN_SCOPE_OUT)?;
         Ok(())
     })
 }
 
-static S_SKILLS_FOR_RUN_0: wire::Schema =
-    wire::Schema::List(&wire::Schema::Obj(&[("scope", wire::Schema::Dyn)]));
+static S_SKILLS_FOR_RUN_0: wire::Schema = wire::Schema::Dyn;
 static S_SKILLS_FOR_RUN_OUT: wire::Schema =
     wire::Schema::List(&wire::Schema::Obj(&[("scope", wire::Schema::Dyn)]));
 
@@ -249,9 +250,8 @@ static S_SKILLS_FOR_RUN_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "skillsForRunWire")]
 pub fn skills_for_run_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let skills: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SKILLS_FOR_RUN_0.inner()))?;
-        let run: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let skills: Value = wire::read_value(r, &S_SKILLS_FOR_RUN_0)?;
+        let run: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::skills_for_run(skills, run)?;
         w.tag(1);
         w.count(out.len());
@@ -263,27 +263,29 @@ pub fn skills_for_run_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_SKILL_AUTHOR_LABEL_0: wire::Schema = wire::Schema::Dyn;
+static S_SKILL_AUTHOR_LABEL_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `skillAuthorLabel` over the binary wire.
 #[wasm_bindgen(js_name = "skillAuthorLabelWire")]
 pub fn skill_author_label_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let author: serde_json::Value = wire::read_value(r, &S_SKILL_AUTHOR_LABEL_0)?;
+        let author: Value = wire::read_value(r, &S_SKILL_AUTHOR_LABEL_0)?;
         let out = &port::skill_author_label(author)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_SKILL_AUTHOR_LABEL_OUT)?;
         Ok(())
     })
 }
 
 static S_SKILL_VERSION_ACTION_LABEL_0: wire::Schema = wire::Schema::Dyn;
+static S_SKILL_VERSION_ACTION_LABEL_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `skillVersionActionLabel` over the binary wire.
 #[wasm_bindgen(js_name = "skillVersionActionLabelWire")]
 pub fn skill_version_action_label_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let action: serde_json::Value = wire::read_value(r, &S_SKILL_VERSION_ACTION_LABEL_0)?;
+        let action: Value = wire::read_value(r, &S_SKILL_VERSION_ACTION_LABEL_0)?;
         let out = &port::skill_version_action_label(action)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_SKILL_VERSION_ACTION_LABEL_OUT)?;
         Ok(())
     })
 }
@@ -294,7 +296,7 @@ static S_IS_AGENT_SKILL_AUTHOR_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "isAgentSkillAuthorWire")]
 pub fn is_agent_skill_author_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let author: serde_json::Value = wire::read_value(r, &S_IS_AGENT_SKILL_AUTHOR_0)?;
+        let author: Value = wire::read_value(r, &S_IS_AGENT_SKILL_AUTHOR_0)?;
         let out = &port::is_agent_skill_author(author)?;
         w.bool(*out);
         Ok(())
@@ -314,13 +316,28 @@ pub fn skill_author_from_acting_agent_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
+static S_SKILL_BODY_OVER_LIMIT_1: wire::Schema = wire::Schema::Dyn;
+
+/// `skillBodyOverLimit` over the binary wire.
+#[wasm_bindgen(js_name = "skillBodyOverLimitWire")]
+pub fn skill_body_over_limit_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let body: String = r.string16()?;
+        let before: Value = wire::read_value(r, &S_SKILL_BODY_OVER_LIMIT_1)?;
+        let max_chars: f64 = r.f64()?;
+        let out = &port::skill_body_over_limit(body, before, max_chars)?;
+        w.bool(*out);
+        Ok(())
+    })
+}
+
 static S_SKILL_AGES_AUTOMATICALLY_0: wire::Schema = wire::Schema::Dyn;
 
 /// `skillAgesAutomatically` over the binary wire.
 #[wasm_bindgen(js_name = "skillAgesAutomaticallyWire")]
 pub fn skill_ages_automatically_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let skill: serde_json::Value = wire::read_value(r, &S_SKILL_AGES_AUTOMATICALLY_0)?;
+        let skill: Value = wire::read_value(r, &S_SKILL_AGES_AUTOMATICALLY_0)?;
         let out = &port::skill_ages_automatically(skill)?;
         w.bool(*out);
         Ok(())
@@ -369,7 +386,7 @@ static S_READ_SKILL_DRAFT_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "readSkillDraftWire")]
 pub fn read_skill_draft_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let draft: serde_json::Value = wire::read_value(r, &S_READ_SKILL_DRAFT_0)?;
+        let draft: Value = wire::read_value(r, &S_READ_SKILL_DRAFT_0)?;
         let out = &port::read_skill_draft(draft)?;
         wire::write_value(w, out, &S_READ_SKILL_DRAFT_OUT)?;
         Ok(())
