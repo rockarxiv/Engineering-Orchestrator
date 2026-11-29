@@ -51,10 +51,8 @@ const specs = {
   criteriaField: [[1], 'json', false],
   criteriaOfferField: [[1], 'json', false],
   withoutEoKeywords: [[1], 'json', false],
-  specIssues: [[1, 1], 'json', false],
   typeOwnedSpec: [[1, 1], 'json', false],
   withShapeDefaults: [[1, 1], 'json', false],
-  missingSpecFields: [[1, 1], 'json', false],
   narrowEnvelopeField: [[1, 1], 'json', false],
 }
 const classes = {
@@ -597,75 +595,6 @@ module.exports.withoutEoKeywords = function withoutEoKeywords (a0) {
 }
 }
 
-// `specIssues`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.specIssues
-const call = native.specIssuesWire
-const encode = (a0, a1) => {
-at = 0
-if (!wDyn(a0)) return false
-if (!wDyn(a1)) return false
-return true
-}
-const decode = () => {
-let t
-if (rU8() === 0) t = null
-else {
-const n0 = rU32()
-const a0 = new Array(n0)
-for (let i0 = 0; i0 < n0; i0++) {
-let v0
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-if (rU8() === 0) v1 = null
-else {
-const n2 = rU32()
-const a2 = new Array(n2)
-for (let i2 = 0; i2 < n2; i2++) {
-let v2
-v2 = rDyn()
-a2[i2] = v2
-}
-v1 = a2
-}
-o1["path"] = v1
-break
-}
-case 1: {
-let v1
-v1 = rStr()
-o1["message"] = v1
-break
-}
-default: {
-const k1 = rStr()
-o1[k1] = rDyn()
-}
-}
-}
-v0 = o1
-}
-a0[i0] = v0
-}
-t = a0
-}
-return t
-}
-module.exports.specIssues = function specIssues (a0, a1) {
-  try {
-    if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
 // `typeOwnedSpec`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.typeOwnedSpec
@@ -729,137 +658,6 @@ t = o0
 return t
 }
 module.exports.withShapeDefaults = function withShapeDefaults (a0, a1) {
-  try {
-    if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `missingSpecFields`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.missingSpecFields
-const call = native.missingSpecFieldsWire
-const encode = (a0, a1) => {
-at = 0
-if (!wDyn(a0)) return false
-if (!wDyn(a1)) return false
-return true
-}
-const decode = () => {
-let t
-if (rU8() === 0) t = null
-else {
-const n0 = rU32()
-const a0 = new Array(n0)
-for (let i0 = 0; i0 < n0; i0++) {
-let v0
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-v1 = rStr()
-o1["name"] = v1
-break
-}
-case 1: {
-let v1
-v1 = rStr()
-o1["label"] = v1
-break
-}
-case 2: {
-let v1
-v1 = rStr()
-o1["phrase"] = v1
-break
-}
-case 3: {
-let v1
-v1 = rStr()
-o1["kind"] = v1
-break
-}
-case 4: {
-let v1
-v1 = rU8() === 1
-o1["required"] = v1
-break
-}
-case 5: {
-let v1
-{
-const g2 = rU8()
-if (g2 === 0) v1 = undefined
-else if (g2 === 2) v1 = null
-else {
-if (rU8() === 0) v1 = null
-else {
-const n3 = rU32()
-const a3 = new Array(n3)
-for (let i3 = 0; i3 < n3; i3++) {
-let v3
-v3 = rStr()
-a3[i3] = v3
-}
-v1 = a3
-}
-}
-}
-o1["values"] = v1
-break
-}
-case 6: {
-let v1
-{
-const g2 = rU8()
-if (g2 === 0) v1 = undefined
-else if (g2 === 2) v1 = null
-else {
-v1 = rStr()
-}
-}
-o1["description"] = v1
-break
-}
-case 7: {
-let v1
-v1 = rU8() === 1
-o1["criteria"] = v1
-break
-}
-case 8: {
-let v1
-v1 = rU8() === 1
-o1["offer"] = v1
-break
-}
-case 9: {
-let v1
-v1 = rU8() === 1
-o1["added"] = v1
-break
-}
-default: {
-const k1 = rStr()
-o1[k1] = rDyn()
-}
-}
-}
-v0 = o1
-}
-a0[i0] = v0
-}
-t = a0
-}
-return t
-}
-module.exports.missingSpecFields = function missingSpecFields (a0, a1) {
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)

@@ -1458,3 +1458,17 @@ export function actionSettingsOf(rows: readonly { role: string; action: string; 
   }
   return byRole;
 }
+
+// >>> rust: core-registry-index-rs — these functions run as the Rust port in rust/core-registry-index-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-registry-index-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-registry-index-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  qualifiedItemType = __rust.qualifiedItemType;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  parseQualifiedItemType = __rust.parseQualifiedItemType;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  actionSettingsOf = __rust.actionSettingsOf;
+}
+// <<< rust: core-registry-index-rs

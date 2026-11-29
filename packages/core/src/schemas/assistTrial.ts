@@ -232,3 +232,13 @@ export const AssistTrialCardSchema = z.object({
     .nullable(),
 });
 export type AssistTrialCard = z.infer<typeof AssistTrialCardSchema>;
+
+// >>> rust: core-schemas-assisttrial-rs — this function runs as the Rust port in rust/core-schemas-assisttrial-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-assisttrial-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-assisttrial-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  trialPlanProblems = __rust.trialPlanProblems;
+}
+// <<< rust: core-schemas-assisttrial-rs

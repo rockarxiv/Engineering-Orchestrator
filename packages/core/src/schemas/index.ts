@@ -419,3 +419,15 @@ export function validateResultAgainst(schema: OutputSchema, action: string, rawI
   }
   return { ok: true, value: stripBleed(parsed.data) };
 }
+
+// >>> rust: core-schemas-index-rs — these functions run as the Rust port in rust/core-schemas-index-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-index-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-index-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  actionDefinitionProviderSchema = __rust.actionDefinitionProviderSchema;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stripFieldTagBleed = __rust.stripFieldTagBleed;
+}
+// <<< rust: core-schemas-index-rs

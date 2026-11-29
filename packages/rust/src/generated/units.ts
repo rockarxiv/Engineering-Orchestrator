@@ -60,6 +60,34 @@ import { bind as desktop_skills_rs } from "./units/desktop_skills_rs.js";
 import { bind as desktop_identity_rs } from "./units/desktop_identity_rs.js";
 import { bind as desktop_messages_rs } from "./units/desktop_messages_rs.js";
 import { bind as desktop_attachments_rs } from "./units/desktop_attachments_rs.js";
+import { bind as core_ipc_rs } from "./units/core_ipc_rs.js";
+import { bind as core_registry_core_rs } from "./units/core_registry_core_rs.js";
+import { bind as core_registry_developer_rs } from "./units/core_registry_developer_rs.js";
+import { bind as core_registry_index_rs } from "./units/core_registry_index_rs.js";
+import { bind as core_schemas_actiondefinition_rs } from "./units/core_schemas_actiondefinition_rs.js";
+import { bind as core_schemas_assisttrial_rs } from "./units/core_schemas_assisttrial_rs.js";
+import { bind as core_schemas_clarification_rs } from "./units/core_schemas_clarification_rs.js";
+import { bind as core_schemas_clitools_rs } from "./units/core_schemas_clitools_rs.js";
+import { bind as core_schemas_commentoptions_rs } from "./units/core_schemas_commentoptions_rs.js";
+import { bind as core_schemas_connectorbindings_rs } from "./units/core_schemas_connectorbindings_rs.js";
+import { bind as core_schemas_connectors_rs } from "./units/core_schemas_connectors_rs.js";
+import { bind as core_schemas_dependencygates_rs } from "./units/core_schemas_dependencygates_rs.js";
+import { bind as core_schemas_environmentvariables_rs } from "./units/core_schemas_environmentvariables_rs.js";
+import { bind as core_schemas_httpurl_rs } from "./units/core_schemas_httpurl_rs.js";
+import { bind as core_schemas_index_rs } from "./units/core_schemas_index_rs.js";
+import { bind as core_schemas_intake_rs } from "./units/core_schemas_intake_rs.js";
+import { bind as core_schemas_jobs_rs } from "./units/core_schemas_jobs_rs.js";
+import { bind as core_schemas_mcpservers_rs } from "./units/core_schemas_mcpservers_rs.js";
+import { bind as core_schemas_modules_rs } from "./units/core_schemas_modules_rs.js";
+import { bind as core_schemas_outputschema_rs } from "./units/core_schemas_outputschema_rs.js";
+import { bind as core_schemas_pagedescriptor_rs } from "./units/core_schemas_pagedescriptor_rs.js";
+import { bind as core_schemas_pipelineexport_rs } from "./units/core_schemas_pipelineexport_rs.js";
+import { bind as core_schemas_priority_rs } from "./units/core_schemas_priority_rs.js";
+import { bind as core_schemas_refine_rs } from "./units/core_schemas_refine_rs.js";
+import { bind as core_schemas_skills_rs } from "./units/core_schemas_skills_rs.js";
+import { bind as core_schemas_specshape_rs } from "./units/core_schemas_specshape_rs.js";
+import { bind as core_schemas_verification_rs } from "./units/core_schemas_verification_rs.js";
+import { bind as core_schemas_workspaces_rs } from "./units/core_schemas_workspaces_rs.js";
 
 export interface UnitSpec {
   readonly prefix: string;
@@ -130,4 +158,32 @@ export const UNITS: Readonly<Record<string, UnitSpec>> = {
   "desktop-identity-rs": { prefix: "desktop_identity_rs__", source: "apps/desktop/src/main/identity/", exports: ["humanAuthor","actingDevice","personView"], bind: desktop_identity_rs },
   "desktop-messages-rs": { prefix: "desktop_messages_rs__", source: "apps/desktop/src/main/messages/", exports: ["messageHandlerOf"], bind: desktop_messages_rs },
   "desktop-attachments-rs": { prefix: "desktop_attachments_rs__", source: "apps/desktop/src/main/attachments/", exports: ["noDirectoryProblem"], bind: desktop_attachments_rs },
+  "core-ipc-rs": { prefix: "core_ipc_rs__", source: "packages/core/src/ipc.ts", exports: ["ipcRequestBytes","isMachineChannel","machineOnlyRefusal","sectionLockedRefusal","isDesktopOnlyChannel","notADesktopRefusal","isDeviceScopedChannel","withDeviceIdentity","isActorScopedChannel","withActingDevice","withMcpClient","isAgentActedChannel","withActingAgent","withPathsFrom","withoutWorkClaim","notADeviceRefusal","isUnauthenticatedChannel","isAdminOnlyChannel","notAnAdminRefusal","pushWireChannel"], bind: core_ipc_rs },
+  "core-registry-core-rs": { prefix: "core_registry_core_rs__", source: "packages/core/src/registry/core.ts", exports: ["coreBuiltins","isCoreBuiltin","parseZonedDateTime","waitUntilMoment"], bind: core_registry_core_rs },
+  "core-registry-developer-rs": { prefix: "core_registry_developer_rs__", source: "packages/core/src/registry/developer.ts", exports: ["developerType"], bind: core_registry_developer_rs },
+  "core-registry-index-rs": { prefix: "core_registry_index_rs__", source: "packages/core/src/registry/index.ts", exports: ["qualifiedItemType","parseQualifiedItemType","actionSettingsOf"], bind: core_registry_index_rs },
+  "core-schemas-actiondefinition-rs": { prefix: "core_schemas_actiondefinition_rs__", source: "packages/core/src/schemas/actionDefinition.ts", exports: ["isUndispatchedAction","fieldsFromList","proposedActionDraft","proposedActionChange","actionAnswerDocument","actionShapeFromSchema","renderActionDefinitionTask","actionAnswerSummary","keptDefinitionsNote"], bind: core_schemas_actiondefinition_rs },
+  "core-schemas-assisttrial-rs": { prefix: "core_schemas_assisttrial_rs__", source: "packages/core/src/schemas/assistTrial.ts", exports: ["trialPlanProblems"], bind: core_schemas_assisttrial_rs },
+  "core-schemas-clarification-rs": { prefix: "core_schemas_clarification_rs__", source: "packages/core/src/schemas/clarification.ts", exports: ["unwrapOutcome","parseIfFenced","asClarification"], bind: core_schemas_clarification_rs },
+  "core-schemas-clitools-rs": { prefix: "core_schemas_clitools_rs__", source: "packages/core/src/schemas/cliTools.ts", exports: ["cliToolCommandProblem","readCliToolDraft"], bind: core_schemas_clitools_rs },
+  "core-schemas-commentoptions-rs": { prefix: "core_schemas_commentoptions_rs__", source: "packages/core/src/schemas/commentOptions.ts", exports: ["isCommentAction","answerOptions","actionOptions","parseStoredCommentOptions"], bind: core_schemas_commentoptions_rs },
+  "core-schemas-connectorbindings-rs": { prefix: "core_schemas_connectorbindings_rs__", source: "packages/core/src/schemas/connectorBindings.ts", exports: ["isJiraBound","connectorDefinition"], bind: core_schemas_connectorbindings_rs },
+  "core-schemas-connectors-rs": { prefix: "core_schemas_connectors_rs__", source: "packages/core/src/schemas/connectors.ts", exports: ["connectorConnected","connectorProblem","connectorSetupProblems"], bind: core_schemas_connectors_rs },
+  "core-schemas-dependencygates-rs": { prefix: "core_schemas_dependencygates_rs__", source: "packages/core/src/schemas/dependencyGates.ts", exports: ["dependencyOnItem","dependencyOnStory","gateInWords"], bind: core_schemas_dependencygates_rs },
+  "core-schemas-environmentvariables-rs": { prefix: "core_schemas_environmentvariables_rs__", source: "packages/core/src/schemas/environmentVariables.ts", exports: ["reservedEnvironmentVariableProblem","withoutReservedEnvironmentVariables"], bind: core_schemas_environmentvariables_rs },
+  "core-schemas-httpurl-rs": { prefix: "core_schemas_httpurl_rs__", source: "packages/core/src/schemas/httpUrl.ts", exports: ["httpUrlFault"], bind: core_schemas_httpurl_rs },
+  "core-schemas-index-rs": { prefix: "core_schemas_index_rs__", source: "packages/core/src/schemas/index.ts", exports: ["actionDefinitionProviderSchema","stripFieldTagBleed"], bind: core_schemas_index_rs },
+  "core-schemas-intake-rs": { prefix: "core_schemas_intake_rs__", source: "packages/core/src/schemas/intake.ts", exports: ["specFromAnswer"], bind: core_schemas_intake_rs },
+  "core-schemas-jobs-rs": { prefix: "core_schemas_jobs_rs__", source: "packages/core/src/schemas/jobs.ts", exports: ["describeJobTrigger","describeItemOriginKind","describeJobSchedule"], bind: core_schemas_jobs_rs },
+  "core-schemas-mcpservers-rs": { prefix: "core_schemas_mcpservers_rs__", source: "packages/core/src/schemas/mcpServers.ts", exports: ["reservedMcpServerName","isDeliverableMcpServer","readMcpServerDraft"], bind: core_schemas_mcpservers_rs },
+  "core-schemas-modules-rs": { prefix: "core_schemas_modules_rs__", source: "packages/core/src/schemas/modules.ts", exports: ["moduleTestShortfalls","describeModuleTestShortfall","moduleInputProblems"], bind: core_schemas_modules_rs },
+  "core-schemas-outputschema-rs": { prefix: "core_schemas_outputschema_rs__", source: "packages/core/src/schemas/outputSchema.ts", exports: ["dialectOf","formatIssues"], bind: core_schemas_outputschema_rs },
+  "core-schemas-pagedescriptor-rs": { prefix: "core_schemas_pagedescriptor_rs__", source: "packages/core/src/schemas/pageDescriptor.ts", exports: ["proposedItemPath","pipelineChangesPath","changesShown","assistPageRouteOf","assistPageSubjectOf","isChatHomeRoute","isCanvasWindowSearch","pageDescriptorFor"], bind: core_schemas_pagedescriptor_rs },
+  "core-schemas-pipelineexport-rs": { prefix: "core_schemas_pipelineexport_rs__", source: "packages/core/src/schemas/pipelineExport.ts", exports: ["documentBoards","documentSteps","boardHolding","boardWithKey","sameBoard","roleAskingForAdminGrant"], bind: core_schemas_pipelineexport_rs },
+  "core-schemas-priority-rs": { prefix: "core_schemas_priority_rs__", source: "packages/core/src/schemas/priority.ts", exports: ["priorityLabel"], bind: core_schemas_priority_rs },
+  "core-schemas-refine-rs": { prefix: "core_schemas_refine_rs__", source: "packages/core/src/schemas/refine.ts", exports: ["refineChildren","childSpec","childrenFromStories"], bind: core_schemas_refine_rs },
+  "core-schemas-skills-rs": { prefix: "core_schemas_skills_rs__", source: "packages/core/src/schemas/skills.ts", exports: ["skillInRunScope","skillAuthorLabel","skillVersionActionLabel","isAgentSkillAuthor","skillAuthorFromActingAgent","runsWithoutLoadLabel","skillBodyOverLimit","skillAgesAutomatically","skillState","skillDueForArchive"], bind: core_schemas_skills_rs },
+  "core-schemas-specshape-rs": { prefix: "core_schemas_specshape_rs__", source: "packages/core/src/schemas/specShape.ts", exports: ["fieldLabel","specFields","criteriaField","criteriaOfferField","withoutEoKeywords","typeOwnedSpec","withShapeDefaults","narrowEnvelopeField"], bind: core_schemas_specshape_rs },
+  "core-schemas-verification-rs": { prefix: "core_schemas_verification_rs__", source: "packages/core/src/schemas/verification.ts", exports: ["saysWhatIsChecked","namesAnOwner","verificationLine"], bind: core_schemas_verification_rs },
+  "core-schemas-workspaces-rs": { prefix: "core_schemas_workspaces_rs__", source: "packages/core/src/schemas/workspaces.ts", exports: ["isAbsoluteHostPath","normaliseReviewers","stepWorkspaceChoice","declaredOutputs"], bind: core_schemas_workspaces_rs },
 };

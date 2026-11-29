@@ -407,3 +407,20 @@ export function declaredOutputs(inputs: Record<string, unknown> | undefined): st
     .map((path) => path.trim())
     .filter((path) => path !== "");
 }
+
+// >>> rust: core-schemas-workspaces-rs — these functions run as the Rust port in rust/core-schemas-workspaces-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-workspaces-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): parseWorkspaceConfig.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-workspaces-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isAbsoluteHostPath = __rust.isAbsoluteHostPath;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  normaliseReviewers = __rust.normaliseReviewers;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stepWorkspaceChoice = __rust.stepWorkspaceChoice;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  declaredOutputs = __rust.declaredOutputs;
+}
+// <<< rust: core-schemas-workspaces-rs

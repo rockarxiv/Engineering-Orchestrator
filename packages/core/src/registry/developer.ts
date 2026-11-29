@@ -765,3 +765,13 @@ export function developerRegistry(): Registry {
     entryRuleKinds: new Map([["jira_key", { noun: "a Jira key", extension: JIRA_EXTENSION, property: "key" }]]),
   });
 }
+
+// >>> rust: core-registry-developer-rs — this function runs as the Rust port in rust/core-registry-developer-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-registry-developer-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-registry-developer-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  developerType = __rust.developerType;
+}
+// <<< rust: core-registry-developer-rs

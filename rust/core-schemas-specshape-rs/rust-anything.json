@@ -97,30 +97,6 @@
       "uses_instanceof": false
     },
     {
-      "name": "specIssues",
-      "file": "packages/core/src/schemas/specShape.ts",
-      "line": 280,
-      "params": [
-        {
-          "name": "shape",
-          "ts_type": "z.infer<typeof SpecShapeSchema>",
-          "optional": false,
-          "rest": false
-        },
-        {
-          "name": "spec",
-          "ts_type": "Record<string, unknown> | null | undefined",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "SchemaIssue[]",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
       "name": "typeOwnedSpec",
       "file": "packages/core/src/schemas/specShape.ts",
       "line": 319,
@@ -169,30 +145,6 @@
       "uses_instanceof": false
     },
     {
-      "name": "missingSpecFields",
-      "file": "packages/core/src/schemas/specShape.ts",
-      "line": 359,
-      "params": [
-        {
-          "name": "shape",
-          "ts_type": "z.infer<typeof SpecShapeSchema>",
-          "optional": false,
-          "rest": false
-        },
-        {
-          "name": "spec",
-          "ts_type": "Record<string, unknown> | null | undefined",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "SpecField[]",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
       "name": "narrowEnvelopeField",
       "file": "packages/core/src/schemas/specShape.ts",
       "line": 397,
@@ -218,6 +170,19 @@
     }
   ],
   "classes": [],
-  "js_only": [],
+  "js_only": [
+    {
+      "name": "specIssues",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 280,
+      "reason": "validates through ajv, which has no faithful Rust equivalent (ARCHITECTURE.md 21.6)"
+    },
+    {
+      "name": "missingSpecFields",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 359,
+      "reason": "validates through ajv, which has no faithful Rust equivalent (ARCHITECTURE.md 21.6)"
+    }
+  ],
   "end_state": "scaffold"
 }
