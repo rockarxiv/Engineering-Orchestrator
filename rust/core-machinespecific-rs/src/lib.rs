@@ -96,8 +96,9 @@ pub fn pipeline_machine_specific_warnings(steps: String) -> Result<String, JsErr
 /// `instructionsMachineSpecificWarnings`.
 fn instructions_machine_specific_warnings_inner(
     instructions: String,
-    shipped: Option<String>,
+    shipped: String,
 ) -> Result<String, String> {
+    let shipped = crate::js::from_json(&shipped)?;
     let out = port::instructions_machine_specific_warnings(instructions, shipped)?;
     crate::js::to_json(&out)
 }
@@ -105,7 +106,7 @@ fn instructions_machine_specific_warnings_inner(
 #[wasm_bindgen(js_name = "instructionsMachineSpecificWarnings")]
 pub fn instructions_machine_specific_warnings(
     instructions: String,
-    shipped: Option<String>,
+    shipped: String,
 ) -> Result<String, JsError> {
     instructions_machine_specific_warnings_inner(instructions, shipped)
         .map_err(|e| JsError::new(&e))
@@ -126,7 +127,7 @@ pub fn skill_machine_specific_warnings(body: String) -> Result<String, JsError> 
 fn describe_machine_specific_place_inner(r#where: String) -> Result<String, String> {
     let r#where = crate::js::from_json(&r#where)?;
     let out = port::describe_machine_specific_place(r#where)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "describeMachineSpecificPlace")]
@@ -209,11 +210,7 @@ pub fn machine_specific_values_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let text: String = r.string16()?;
         let out = &port::machine_specific_values(text)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_MACHINE_SPECIFIC_VALUES_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_MACHINE_SPECIFIC_VALUES_OUT)?;
         Ok(())
     })
 }
@@ -226,11 +223,7 @@ pub fn code_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let code: String = r.string16()?;
         let out = &port::code_machine_specific_warnings(code)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_CODE_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_CODE_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
@@ -243,14 +236,9 @@ static S_MANIFEST_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "manifestMachineSpecificWarningsWire")]
 pub fn manifest_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let manifest: serde_json::Value =
-            wire::read_value(r, &S_MANIFEST_MACHINE_SPECIFIC_WARNINGS_0)?;
+        let manifest: Value = wire::read_value(r, &S_MANIFEST_MACHINE_SPECIFIC_WARNINGS_0)?;
         let out = &port::manifest_machine_specific_warnings(manifest)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_MANIFEST_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_MANIFEST_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
@@ -263,14 +251,9 @@ static S_TEST_CASE_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "testCaseMachineSpecificWarningsWire")]
 pub fn test_case_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let test: serde_json::Value =
-            wire::read_value(r, &S_TEST_CASE_MACHINE_SPECIFIC_WARNINGS_0)?;
+        let test: Value = wire::read_value(r, &S_TEST_CASE_MACHINE_SPECIFIC_WARNINGS_0)?;
         let out = &port::test_case_machine_specific_warnings(test)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_TEST_CASE_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_TEST_CASE_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
@@ -283,13 +266,9 @@ static S_MODULE_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "moduleMachineSpecificWarningsWire")]
 pub fn module_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let module: serde_json::Value = wire::read_value(r, &S_MODULE_MACHINE_SPECIFIC_WARNINGS_0)?;
+        let module: Value = wire::read_value(r, &S_MODULE_MACHINE_SPECIFIC_WARNINGS_0)?;
         let out = &port::module_machine_specific_warnings(module)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_MODULE_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_MODULE_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
@@ -302,27 +281,14 @@ static S_PIPELINE_STEP_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "pipelineStepMachineSpecificWarningsWire")]
 pub fn pipeline_step_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let step: serde_json::Value =
-            wire::read_value(r, &S_PIPELINE_STEP_MACHINE_SPECIFIC_WARNINGS_0)?;
+        let step: Value = wire::read_value(r, &S_PIPELINE_STEP_MACHINE_SPECIFIC_WARNINGS_0)?;
         let out = &port::pipeline_step_machine_specific_warnings(step)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_PIPELINE_STEP_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_PIPELINE_STEP_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
 
-static S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_0: wire::Schema =
-    wire::Schema::List(&wire::Schema::Obj(&[
-        ("name", wire::Schema::Str16),
-        (
-            "instructionsSummary",
-            wire::Schema::OptJs(&wire::Schema::Str16),
-        ),
-        ("inputs", wire::Schema::Dyn),
-    ]));
+static S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_0: wire::Schema = wire::Schema::Dyn;
 static S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
     wire::Schema::List(&wire::Schema::Dyn);
 
@@ -330,18 +296,14 @@ static S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "pipelineMachineSpecificWarningsWire")]
 pub fn pipeline_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let steps: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_0.inner()))?;
+        let steps: Value = wire::read_value(r, &S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_0)?;
         let out = &port::pipeline_machine_specific_warnings(steps)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_PIPELINE_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
 
+static S_INSTRUCTIONS_MACHINE_SPECIFIC_WARNINGS_1: wire::Schema = wire::Schema::Dyn;
 static S_INSTRUCTIONS_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
     wire::Schema::List(&wire::Schema::Dyn);
 
@@ -350,13 +312,9 @@ static S_INSTRUCTIONS_MACHINE_SPECIFIC_WARNINGS_OUT: wire::Schema =
 pub fn instructions_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let instructions: String = r.string16()?;
-        let shipped: Option<String> = r.opt_js(|r| r.string16())?;
+        let shipped: Value = wire::read_value(r, &S_INSTRUCTIONS_MACHINE_SPECIFIC_WARNINGS_1)?;
         let out = &port::instructions_machine_specific_warnings(instructions, shipped)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_INSTRUCTIONS_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_INSTRUCTIONS_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
@@ -369,24 +327,21 @@ pub fn skill_machine_specific_warnings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let body: String = r.string16()?;
         let out = &port::skill_machine_specific_warnings(body)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_SKILL_MACHINE_SPECIFIC_WARNINGS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_SKILL_MACHINE_SPECIFIC_WARNINGS_OUT)?;
         Ok(())
     })
 }
 
 static S_DESCRIBE_MACHINE_SPECIFIC_PLACE_0: wire::Schema = wire::Schema::Dyn;
+static S_DESCRIBE_MACHINE_SPECIFIC_PLACE_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `describeMachineSpecificPlace` over the binary wire.
 #[wasm_bindgen(js_name = "describeMachineSpecificPlaceWire")]
 pub fn describe_machine_specific_place_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let r#where: serde_json::Value = wire::read_value(r, &S_DESCRIBE_MACHINE_SPECIFIC_PLACE_0)?;
+        let r#where: Value = wire::read_value(r, &S_DESCRIBE_MACHINE_SPECIFIC_PLACE_0)?;
         let out = &port::describe_machine_specific_place(r#where)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_DESCRIBE_MACHINE_SPECIFIC_PLACE_OUT)?;
         Ok(())
     })
 }
@@ -397,8 +352,7 @@ static S_DESCRIBE_MACHINE_SPECIFIC_WARNING_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "describeMachineSpecificWarningWire")]
 pub fn describe_machine_specific_warning_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let warning: serde_json::Value =
-            wire::read_value(r, &S_DESCRIBE_MACHINE_SPECIFIC_WARNING_0)?;
+        let warning: Value = wire::read_value(r, &S_DESCRIBE_MACHINE_SPECIFIC_WARNING_0)?;
         let out = &port::describe_machine_specific_warning(warning)?;
         w.string16(out);
         Ok(())

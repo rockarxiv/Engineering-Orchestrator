@@ -102,7 +102,7 @@ fn entries(value: &Js<'_>) -> Result<Map<String, Value>, String> {
 fn collection<'v>(value: &Js<'v>) -> Option<(&'v [Value], bool)> {
     let o = value.input_json()?.as_object().filter(|o| o.len() == 1)?;
     let (tag, items) = o.iter().next()?;
-    Some((items.as_array()?.as_slice(), tag == "$map")).filter(|_| tag == "$set" || tag == "$map")
+    (tag == "$set" || tag == "$map").then_some((items.as_array()?.as_slice(), tag == "$map"))
 }
 
 /// `for (const each of value)`: arrays, a `Set`'s elements, a `Map`'s pairs, a string's code
@@ -270,11 +270,16 @@ pub fn spec_field_drafts(shape: Value) -> Result<Value, String> {
     Ok(drafts(spec_fields(&Js::of(&shape))?.into_iter(), None))
 }
 
-/// Port of `itemTypeDraftProblem` (`packages/core/src/itemTypeAuthoring.ts:187`).
+/// Port of `itemTypeDraftProblem` (`packages/core/src/itemTypeAuthoring.ts:187`): `null`
+/// as a value, since a `Set` argument sends the call down the JSON path.
 pub fn item_type_draft_problem(
     draft: Value,
     pack_field_names: Option<Value>,
-) -> Result<Option<String>, String> {
+) -> Result<Value, String> {
+    Ok(draft_problem(draft, pack_field_names)?.map_or(Value::Null, Value::String))
+}
+
+fn draft_problem(draft: Value, pack_field_names: Option<Value>) -> Result<Option<String>, String> {
     let empty = json!({ "$set": [] });
     let names = Js::opt(pack_field_names.as_ref());
     let names = if names.is_undefined() {
@@ -638,10 +643,13 @@ mod tests {
         assert!(
             item_type_draft_problem(draft.clone(), None)
                 .unwrap()
-                .is_some()
+                .is_string()
         );
         let own = json!({ "$set": ["constructor"] });
-        assert_eq!(item_type_draft_problem(draft, Some(own)).unwrap(), None);
+        assert_eq!(
+            item_type_draft_problem(draft, Some(own)).unwrap(),
+            Value::Null
+        );
     }
 
     #[test]

@@ -48,7 +48,8 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   serverAddressFault: [[0], 'json', false],
-  serverAddressProblem: [[1], 'raw', false],
+  serverAddressProblem: [[1], 'json', false],
+  serverAddressRefusal: [[0], 'json', false],
 }
 const classes = {
 
@@ -220,10 +221,42 @@ module.exports.serverAddressProblem = function serverAddressProblem (a0) {
   }
 }
 }
+
+// `serverAddressRefusal`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.serverAddressRefusal
+const call = native.serverAddressRefusalWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.serverAddressRefusal = function serverAddressRefusal (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of serverAddressRefusal has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
 const guards = {
   addressHost: [false, [0]],
   isLoopbackHost: [false, [0]],
-  serverAddressRefusal: [false, [0]],
   normalizeServerAddress: [false, [0]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/

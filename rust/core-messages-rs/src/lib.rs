@@ -14,7 +14,7 @@ use serde_json::Value;
 fn handled_by_words_inner(by: String, to_the_person: Option<bool>) -> Result<String, String> {
     let by = crate::js::from_json(&by)?;
     let out = port::handled_by_words(by, to_the_person)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "handledByWords")]
@@ -26,17 +26,17 @@ pub fn handled_by_words(by: String, to_the_person: Option<bool>) -> Result<Strin
 fn message_handled_words_inner(
     message: String,
     to_the_person: Option<bool>,
-) -> Result<Option<String>, String> {
+) -> Result<String, String> {
     let message = crate::js::from_json(&message)?;
     let out = port::message_handled_words(message, to_the_person)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "messageHandledWords")]
 pub fn message_handled_words(
     message: String,
     to_the_person: Option<bool>,
-) -> Result<Option<String>, JsError> {
+) -> Result<String, JsError> {
     message_handled_words_inner(message, to_the_person).map_err(|e| JsError::new(&e))
 }
 
@@ -92,35 +92,31 @@ fn wire_io(
 }
 
 static S_HANDLED_BY_WORDS_0: wire::Schema = wire::Schema::Dyn;
+static S_HANDLED_BY_WORDS_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `handledByWords` over the binary wire.
 #[wasm_bindgen(js_name = "handledByWordsWire")]
 pub fn handled_by_words_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let by: serde_json::Value = wire::read_value(r, &S_HANDLED_BY_WORDS_0)?;
+        let by: Value = wire::read_value(r, &S_HANDLED_BY_WORDS_0)?;
         let to_the_person: Option<bool> = r.opt_js(|r| r.bool())?;
         let out = &port::handled_by_words(by, to_the_person)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_HANDLED_BY_WORDS_OUT)?;
         Ok(())
     })
 }
 
 static S_MESSAGE_HANDLED_WORDS_0: wire::Schema = wire::Schema::Dyn;
+static S_MESSAGE_HANDLED_WORDS_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
 
 /// `messageHandledWords` over the binary wire.
 #[wasm_bindgen(js_name = "messageHandledWordsWire")]
 pub fn message_handled_words_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let message: serde_json::Value = wire::read_value(r, &S_MESSAGE_HANDLED_WORDS_0)?;
+        let message: Value = wire::read_value(r, &S_MESSAGE_HANDLED_WORDS_0)?;
         let to_the_person: Option<bool> = r.opt_js(|r| r.bool())?;
         let out = &port::message_handled_words(message, to_the_person)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.string16(x0);
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_MESSAGE_HANDLED_WORDS_OUT)?;
         Ok(())
     })
 }

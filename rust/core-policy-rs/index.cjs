@@ -52,9 +52,9 @@ const specs = {
   bindingRefusal: [[1], 'raw', false],
   personBudgetLine: [[1], 'raw', false],
   overPersonBudget: [[1], 'raw', false],
-  personBudgetAcross: [[0, 0], 'json', false],
+  personBudgetAcross: [[0, 1], 'json', false],
   personBudgetRefusal: [[1], 'raw', false],
-  managedServerIds: [[1], 'raw', false],
+  managedServerIds: [[1], 'json', false],
   isManagedServer: [[1, 0], 'raw', false],
 }
 const classes = {
@@ -309,14 +309,7 @@ const encode = (a0, a1) => {
 at = 0
 if (typeof a0 !== 'number') return false
 wF64(a0)
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (typeof v0 !== 'number') return false
-wF64(v0)
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {

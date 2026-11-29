@@ -47,8 +47,8 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  handledByWords: [[1, 0], 'raw', false],
-  messageHandledWords: [[1, 0], 'raw', false],
+  handledByWords: [[1, 0], 'json', false],
+  messageHandledWords: [[1, 0], 'json', false],
 }
 const classes = {
 

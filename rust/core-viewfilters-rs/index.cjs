@@ -47,9 +47,10 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  runStatusKeyOf: [[1], 'raw', false],
   matchesItemFilter: [[1, 1], 'raw', false],
   isEmptyItemFilter: [[1], 'raw', false],
-  parseItemSort: [[0], 'json', false],
+  parseItemSort: [[1], 'json', false],
   matchesArchiveFilter: [[1, 1], 'raw', false],
   matchesBoardQuery: [[1, 1], 'raw', false],
   showsAgentList: [[1], 'raw', false],
@@ -179,6 +180,30 @@ const rDyn = () => {
   }
 }
 
+// `runStatusKeyOf`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.runStatusKeyOf
+const call = native.runStatusKeyOfWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rStr()
+return t
+}
+module.exports.runStatusKeyOf = function runStatusKeyOf (a0) {
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `matchesItemFilter`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.matchesItemFilter
@@ -234,16 +259,7 @@ const json = module.exports.parseItemSort
 const call = native.parseItemSortWire
 const encode = (a0) => {
 at = 0
-if (a0 === undefined) {
-return false
-wU8(0)
-} else if (a0 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a0 !== 'string') return false
-wStr(a0)
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -283,7 +299,6 @@ t = o1
 return t
 }
 module.exports.parseItemSort = function parseItemSort (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of parseItemSort has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -398,74 +413,7 @@ const json = module.exports.orderAgents
 const call = native.orderAgentsWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "name": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "role": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "provider": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "enabled": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "archivedAt": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 5) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -573,80 +521,7 @@ const json = module.exports.orderInbox
 const call = native.orderInboxWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "itemKey": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "itemTitle": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "body": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "kind": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "blocking": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "createdAt": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-case "waitingOn": {
-wU8(6)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 6) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -728,7 +603,6 @@ module.exports.orderInbox = function orderInbox (a0) {
 }
 }
 const guards = {
-  runStatusKeyOf: [false, [0]],
   compareKeys: [false, [0, 1]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/

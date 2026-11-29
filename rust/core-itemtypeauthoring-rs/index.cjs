@@ -51,7 +51,7 @@ const specs = {
   fieldNameFor: [[0, 1], 'raw', false],
   specShapeFromFields: [[1], 'json', false],
   specFieldDrafts: [[1], 'json', false],
-  itemTypeDraftProblem: [[1, 1], 'raw', false],
+  itemTypeDraftProblem: [[1, 1], 'json', false],
   itemTypeHoldsItemsMessage: [[1, 0], 'raw', false],
   packItemTypeRefusal: [[1], 'raw', false],
   packItemTypeEditRefusal: [[1], 'raw', false],

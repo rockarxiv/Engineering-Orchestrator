@@ -32,7 +32,7 @@ fn entry_rule_words_inner(
     let kinds = crate::js::from_json(&kinds)?;
     let module_names = crate::js::from_json(&module_names)?;
     let out = port::entry_rule_words(rule, kinds, module_names)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "entryRuleWords")]
@@ -130,7 +130,7 @@ static S_HAS_ENTRY_VALUE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "hasEntryValueWire")]
 pub fn has_entry_value_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let value: serde_json::Value = wire::read_value(r, &S_HAS_ENTRY_VALUE_0)?;
+        let value: Value = wire::read_value(r, &S_HAS_ENTRY_VALUE_0)?;
         let out = &port::has_entry_value(value)?;
         w.bool(*out);
         Ok(())
@@ -138,16 +138,17 @@ pub fn has_entry_value_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_ENTRY_RULE_WORDS_0: wire::Schema = wire::Schema::Dyn;
+static S_ENTRY_RULE_WORDS_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `entryRuleWords` over the binary wire.
 #[wasm_bindgen(js_name = "entryRuleWordsWire")]
 pub fn entry_rule_words_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let rule: serde_json::Value = wire::read_value(r, &S_ENTRY_RULE_WORDS_0)?;
-        let kinds: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let module_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let rule: Value = wire::read_value(r, &S_ENTRY_RULE_WORDS_0)?;
+        let kinds: Option<Value> = wire::read_dyn_opt(r)?;
+        let module_names: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::entry_rule_words(rule, kinds, module_names)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_ENTRY_RULE_WORDS_OUT)?;
         Ok(())
     })
 }
@@ -158,7 +159,7 @@ static S_ENTRY_CHECK_MANIFEST_PROBLEMS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "entryCheckManifestProblemsWire")]
 pub fn entry_check_manifest_problems_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let manifest: serde_json::Value = wire::read_value(r, &S_ENTRY_CHECK_MANIFEST_PROBLEMS_0)?;
+        let manifest: Value = wire::read_value(r, &S_ENTRY_CHECK_MANIFEST_PROBLEMS_0)?;
         let out = &port::entry_check_manifest_problems(manifest)?;
         w.tag(1);
         w.count(out.len());

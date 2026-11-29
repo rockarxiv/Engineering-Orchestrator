@@ -16,12 +16,12 @@ fn resolved_graph_changes_inner(
     before: String,
     after: String,
     agent_names: String,
-) -> Result<Vec<String>, String> {
+) -> Result<String, String> {
     let before = crate::js::from_json(&before)?;
     let after = crate::js::from_json(&after)?;
     let agent_names = crate::js::from_json(&agent_names)?;
     let out = port::resolved_graph_changes(before, after, agent_names)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "resolvedGraphChanges")]
@@ -29,7 +29,7 @@ pub fn resolved_graph_changes(
     before: String,
     after: String,
     agent_names: String,
-) -> Result<Vec<String>, JsError> {
+) -> Result<String, JsError> {
     resolved_graph_changes_inner(before, after, agent_names).map_err(|e| JsError::new(&e))
 }
 
@@ -86,19 +86,20 @@ fn wire_io(
 
 static S_RESOLVED_GRAPH_CHANGES_0: wire::Schema = wire::Schema::Dyn;
 static S_RESOLVED_GRAPH_CHANGES_1: wire::Schema = wire::Schema::Dyn;
+static S_RESOLVED_GRAPH_CHANGES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Str16);
 
 /// `resolvedGraphChanges` over the binary wire.
 #[wasm_bindgen(js_name = "resolvedGraphChangesWire")]
 pub fn resolved_graph_changes_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let before: serde_json::Value = wire::read_value(r, &S_RESOLVED_GRAPH_CHANGES_0)?;
-        let after: serde_json::Value = wire::read_value(r, &S_RESOLVED_GRAPH_CHANGES_1)?;
-        let agent_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let before: Value = wire::read_value(r, &S_RESOLVED_GRAPH_CHANGES_0)?;
+        let after: Value = wire::read_value(r, &S_RESOLVED_GRAPH_CHANGES_1)?;
+        let agent_names: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::resolved_graph_changes(before, after, agent_names)?;
         w.tag(1);
         w.count(out.len());
         for x0 in out.iter() {
-            w.string16(x0);
+            wire::write_value(w, x0, S_RESOLVED_GRAPH_CHANGES_OUT.inner())?;
         }
         Ok(())
     })

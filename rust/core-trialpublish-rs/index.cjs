@@ -47,7 +47,7 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  resolvedGraphChanges: [[1, 1, 1], 'raw', false],
+  resolvedGraphChanges: [[1, 1, 1], 'json', false],
 }
 const classes = {
 

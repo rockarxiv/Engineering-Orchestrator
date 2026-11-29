@@ -48,6 +48,7 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   isQuotaRefusal: [[1], 'raw', false],
+  quotaResetAt: [[0, 0], 'json', false],
   quotaStopReason: [[1], 'raw', false],
 }
 const classes = {
@@ -195,6 +196,48 @@ module.exports.isQuotaRefusal = function isQuotaRefusal (a0) {
 }
 }
 
+// `quotaResetAt`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.quotaResetAt
+const call = native.quotaResetAtWire
+const encode = (a0, a1) => {
+at = 0
+if (a0 === undefined) {
+wU8(0)
+} else if (a0 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a0 !== 'number') return false
+wF64(a0)
+}
+if (typeof a1 !== 'number') return false
+wF64(a1)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rF64()
+}
+}
+return t
+}
+module.exports.quotaResetAt = function quotaResetAt (a0, a1) {
+  try {
+    if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `quotaStopReason`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.quotaStopReason
@@ -220,7 +263,6 @@ module.exports.quotaStopReason = function quotaStopReason (a0) {
 }
 const guards = {
   isUnnamedWindow: [false, [0]],
-  quotaResetAt: [false, []],
   describeQuotaReset: [false, []],
   quotaWindowPhrase: [false, [0]],
 }

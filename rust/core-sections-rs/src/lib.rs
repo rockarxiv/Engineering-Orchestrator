@@ -22,13 +22,13 @@ pub fn is_published_section(value: String) -> Result<bool, JsError> {
 }
 
 /// `lockedSectionsFor`.
-fn locked_sections_for_inner(channel: String) -> Result<String, String> {
+fn locked_sections_for_inner(channel: String) -> Result<Vec<String>, String> {
     let out = port::locked_sections_for(channel)?;
-    crate::js::to_json(&out)
+    Ok(out)
 }
 
 #[wasm_bindgen(js_name = "lockedSectionsFor")]
-pub fn locked_sections_for(channel: String) -> Result<String, JsError> {
+pub fn locked_sections_for(channel: String) -> Result<Vec<String>, JsError> {
     locked_sections_for_inner(channel).map_err(|e| JsError::new(&e))
 }
 
@@ -119,30 +119,13 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_LOCKED_SECTIONS_FOR_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
-
-/// `lockedSectionsFor` over the binary wire.
-#[wasm_bindgen(js_name = "lockedSectionsForWire")]
-pub fn locked_sections_for_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let channel: String = r.string16()?;
-        let out = &port::locked_sections_for(channel)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_LOCKED_SECTIONS_FOR_OUT.inner())?;
-        }
-        Ok(())
-    })
-}
-
 static S_SECTION_LOCKED_MESSAGE_0: wire::Schema = wire::Schema::Dyn;
 
 /// `sectionLockedMessage` over the binary wire.
 #[wasm_bindgen(js_name = "sectionLockedMessageWire")]
 pub fn section_locked_message_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let lock: serde_json::Value = wire::read_value(r, &S_SECTION_LOCKED_MESSAGE_0)?;
+        let lock: Value = wire::read_value(r, &S_SECTION_LOCKED_MESSAGE_0)?;
         let out = &port::section_locked_message(lock)?;
         w.string16(out);
         Ok(())
@@ -155,7 +138,7 @@ static S_SECTION_LOCKED_LINE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "sectionLockedLineWire")]
 pub fn section_locked_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let lock: serde_json::Value = wire::read_value(r, &S_SECTION_LOCKED_LINE_0)?;
+        let lock: Value = wire::read_value(r, &S_SECTION_LOCKED_LINE_0)?;
         let out = &port::section_locked_line(lock)?;
         w.string16(out);
         Ok(())
@@ -168,7 +151,7 @@ static S_PUBLISH_CONFIRMATION_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "publishConfirmationWire")]
 pub fn publish_confirmation_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_PUBLISH_CONFIRMATION_0)?;
+        let input: Value = wire::read_value(r, &S_PUBLISH_CONFIRMATION_0)?;
         let out = &port::publish_confirmation(input)?;
         w.string16(out);
         Ok(())

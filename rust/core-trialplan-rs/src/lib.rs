@@ -109,12 +109,14 @@ static S_IS_MOCKED_OUTPUT_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "isMockedOutputWire")]
 pub fn is_mocked_output_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let comment: serde_json::Value = wire::read_value(r, &S_IS_MOCKED_OUTPUT_0)?;
+        let comment: Value = wire::read_value(r, &S_IS_MOCKED_OUTPUT_0)?;
         let out = &port::is_mocked_output(comment)?;
         w.bool(*out);
         Ok(())
     })
 }
+
+static S_TRIAL_STOP_CHOICE_OF_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `trialStopChoiceOf` over the binary wire.
 #[wasm_bindgen(js_name = "trialStopChoiceOfWire")]
@@ -122,7 +124,7 @@ pub fn trial_stop_choice_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let reply: String = r.string16()?;
         let out = &port::trial_stop_choice_of(reply)?;
-        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        wire::write_value(w, out, &S_TRIAL_STOP_CHOICE_OF_OUT)?;
         Ok(())
     })
 }

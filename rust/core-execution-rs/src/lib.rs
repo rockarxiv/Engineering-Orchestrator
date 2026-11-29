@@ -73,13 +73,14 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_PARSED_RESULT_OF_0: wire::Schema = wire::Schema::Dyn;
 static S_PARSED_RESULT_OF_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `parsedResultOf` over the binary wire.
 #[wasm_bindgen(js_name = "parsedResultOfWire")]
 pub fn parsed_result_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let result: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let result: Value = wire::read_value(r, &S_PARSED_RESULT_OF_0)?;
         let out = &port::parsed_result_of(result)?;
         wire::write_value(w, out, &S_PARSED_RESULT_OF_OUT)?;
         Ok(())

@@ -49,7 +49,7 @@ module.exports = { ...native }
 const specs = {
   planUsageRuntimeQualifies: [[1], 'raw', false],
   shownPlanWindow: [[1, 0], 'json', false],
-  nextPlanUsageChange: [[1, 0], 'raw', false],
+  nextPlanUsageChange: [[1, 0], 'json', false],
 }
 const classes = {
 
@@ -284,13 +284,7 @@ const json = module.exports.nextPlanUsageChange
 const call = native.nextPlanUsageChangeWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
 if (typeof a1 !== 'number') return false
 wF64(a1)
 return true

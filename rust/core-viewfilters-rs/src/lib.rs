@@ -12,13 +12,14 @@ use serde_json::Value;
 pub mod utf16;
 
 /// `runStatusKeyOf`.
-fn run_status_key_of_inner(latest_run_status: Option<String>) -> Result<String, String> {
+fn run_status_key_of_inner(latest_run_status: String) -> Result<String, String> {
+    let latest_run_status = crate::js::from_json(&latest_run_status)?;
     let out = port::run_status_key_of(latest_run_status)?;
     Ok(out)
 }
 
 #[wasm_bindgen(js_name = "runStatusKeyOf")]
-pub fn run_status_key_of(latest_run_status: Option<String>) -> Result<String, JsError> {
+pub fn run_status_key_of(latest_run_status: String) -> Result<String, JsError> {
     run_status_key_of_inner(latest_run_status).map_err(|e| JsError::new(&e))
 }
 
@@ -59,13 +60,14 @@ pub fn compare_keys(a: String, b: String) -> Result<f64, JsError> {
 }
 
 /// `parseItemSort`.
-fn parse_item_sort_inner(sort: Option<String>) -> Result<String, String> {
+fn parse_item_sort_inner(sort: String) -> Result<String, String> {
+    let sort = crate::js::from_json(&sort)?;
     let out = port::parse_item_sort(sort)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "parseItemSort")]
-pub fn parse_item_sort(sort: Option<String>) -> Result<String, JsError> {
+pub fn parse_item_sort(sort: String) -> Result<String, JsError> {
     parse_item_sort_inner(sort).map_err(|e| JsError::new(&e))
 }
 
@@ -208,6 +210,19 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_RUN_STATUS_KEY_OF_0: wire::Schema = wire::Schema::Dyn;
+
+/// `runStatusKeyOf` over the binary wire.
+#[wasm_bindgen(js_name = "runStatusKeyOfWire")]
+pub fn run_status_key_of_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let latest_run_status: Value = wire::read_value(r, &S_RUN_STATUS_KEY_OF_0)?;
+        let out = &port::run_status_key_of(latest_run_status)?;
+        w.string16(out);
+        Ok(())
+    })
+}
+
 static S_MATCHES_ITEM_FILTER_0: wire::Schema = wire::Schema::Dyn;
 static S_MATCHES_ITEM_FILTER_1: wire::Schema = wire::Schema::Dyn;
 
@@ -215,8 +230,8 @@ static S_MATCHES_ITEM_FILTER_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "matchesItemFilterWire")]
 pub fn matches_item_filter_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let item: serde_json::Value = wire::read_value(r, &S_MATCHES_ITEM_FILTER_0)?;
-        let filter: serde_json::Value = wire::read_value(r, &S_MATCHES_ITEM_FILTER_1)?;
+        let item: Value = wire::read_value(r, &S_MATCHES_ITEM_FILTER_0)?;
+        let filter: Value = wire::read_value(r, &S_MATCHES_ITEM_FILTER_1)?;
         let out = &port::matches_item_filter(item, filter)?;
         w.bool(*out);
         Ok(())
@@ -229,13 +244,14 @@ static S_IS_EMPTY_ITEM_FILTER_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "isEmptyItemFilterWire")]
 pub fn is_empty_item_filter_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let filter: serde_json::Value = wire::read_value(r, &S_IS_EMPTY_ITEM_FILTER_0)?;
+        let filter: Value = wire::read_value(r, &S_IS_EMPTY_ITEM_FILTER_0)?;
         let out = &port::is_empty_item_filter(filter)?;
         w.bool(*out);
         Ok(())
     })
 }
 
+static S_PARSE_ITEM_SORT_0: wire::Schema = wire::Schema::Dyn;
 static S_PARSE_ITEM_SORT_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
     ("key", wire::Schema::Str16),
     ("direction", wire::Schema::Str16),
@@ -245,15 +261,9 @@ static S_PARSE_ITEM_SORT_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::
 #[wasm_bindgen(js_name = "parseItemSortWire")]
 pub fn parse_item_sort_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let sort: Option<String> = r.opt_js(|r| r.string16())?;
+        let sort: Value = wire::read_value(r, &S_PARSE_ITEM_SORT_0)?;
         let out = &port::parse_item_sort(sort)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_PARSE_ITEM_SORT_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_PARSE_ITEM_SORT_OUT)?;
         Ok(())
     })
 }
@@ -265,8 +275,8 @@ static S_MATCHES_ARCHIVE_FILTER_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "matchesArchiveFilterWire")]
 pub fn matches_archive_filter_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let item: serde_json::Value = wire::read_value(r, &S_MATCHES_ARCHIVE_FILTER_0)?;
-        let filter: serde_json::Value = wire::read_value(r, &S_MATCHES_ARCHIVE_FILTER_1)?;
+        let item: Value = wire::read_value(r, &S_MATCHES_ARCHIVE_FILTER_0)?;
+        let filter: Value = wire::read_value(r, &S_MATCHES_ARCHIVE_FILTER_1)?;
         let out = &port::matches_archive_filter(item, filter)?;
         w.bool(*out);
         Ok(())
@@ -280,8 +290,8 @@ static S_MATCHES_BOARD_QUERY_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "matchesBoardQueryWire")]
 pub fn matches_board_query_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let card: serde_json::Value = wire::read_value(r, &S_MATCHES_BOARD_QUERY_0)?;
-        let filter: serde_json::Value = wire::read_value(r, &S_MATCHES_BOARD_QUERY_1)?;
+        let card: Value = wire::read_value(r, &S_MATCHES_BOARD_QUERY_0)?;
+        let filter: Value = wire::read_value(r, &S_MATCHES_BOARD_QUERY_1)?;
         let out = &port::matches_board_query(card, filter)?;
         w.bool(*out);
         Ok(())
@@ -294,7 +304,7 @@ static S_SHOWS_AGENT_LIST_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "showsAgentListWire")]
 pub fn shows_agent_list_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let filter: serde_json::Value = wire::read_value(r, &S_SHOWS_AGENT_LIST_0)?;
+        let filter: Value = wire::read_value(r, &S_SHOWS_AGENT_LIST_0)?;
         let out = &port::shows_agent_list(filter)?;
         w.bool(*out);
         Ok(())
@@ -308,21 +318,15 @@ static S_MATCHES_AGENT_FILTER_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "matchesAgentFilterWire")]
 pub fn matches_agent_filter_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agent: serde_json::Value = wire::read_value(r, &S_MATCHES_AGENT_FILTER_0)?;
-        let filter: serde_json::Value = wire::read_value(r, &S_MATCHES_AGENT_FILTER_1)?;
+        let agent: Value = wire::read_value(r, &S_MATCHES_AGENT_FILTER_0)?;
+        let filter: Value = wire::read_value(r, &S_MATCHES_AGENT_FILTER_1)?;
         let out = &port::matches_agent_filter(agent, filter)?;
         w.bool(*out);
         Ok(())
     })
 }
 
-static S_ORDER_AGENTS_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("name", wire::Schema::Str16),
-    ("role", wire::Schema::Str16),
-    ("provider", wire::Schema::Str16),
-    ("enabled", wire::Schema::Bool),
-    ("archivedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-]));
+static S_ORDER_AGENTS_0: wire::Schema = wire::Schema::Dyn;
 static S_ORDER_AGENTS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
     ("name", wire::Schema::Str16),
     ("role", wire::Schema::Str16),
@@ -335,14 +339,9 @@ static S_ORDER_AGENTS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(
 #[wasm_bindgen(js_name = "orderAgentsWire")]
 pub fn order_agents_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agents: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_ORDER_AGENTS_0.inner()))?;
+        let agents: Value = wire::read_value(r, &S_ORDER_AGENTS_0)?;
         let out = &port::order_agents(agents)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_ORDER_AGENTS_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_ORDER_AGENTS_OUT)?;
         Ok(())
     })
 }
@@ -354,23 +353,15 @@ static S_MATCHES_INBOX_FILTER_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "matchesInboxFilterWire")]
 pub fn matches_inbox_filter_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let item: serde_json::Value = wire::read_value(r, &S_MATCHES_INBOX_FILTER_0)?;
-        let filter: serde_json::Value = wire::read_value(r, &S_MATCHES_INBOX_FILTER_1)?;
+        let item: Value = wire::read_value(r, &S_MATCHES_INBOX_FILTER_0)?;
+        let filter: Value = wire::read_value(r, &S_MATCHES_INBOX_FILTER_1)?;
         let out = &port::matches_inbox_filter(item, filter)?;
         w.bool(*out);
         Ok(())
     })
 }
 
-static S_ORDER_INBOX_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("itemKey", wire::Schema::Str16),
-    ("itemTitle", wire::Schema::Str16),
-    ("body", wire::Schema::Str16),
-    ("kind", wire::Schema::Str16),
-    ("blocking", wire::Schema::Bool),
-    ("createdAt", wire::Schema::Num),
-    ("waitingOn", wire::Schema::Dyn),
-]));
+static S_ORDER_INBOX_0: wire::Schema = wire::Schema::Dyn;
 static S_ORDER_INBOX_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
     ("itemKey", wire::Schema::Str16),
     ("itemTitle", wire::Schema::Str16),
@@ -385,14 +376,9 @@ static S_ORDER_INBOX_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&
 #[wasm_bindgen(js_name = "orderInboxWire")]
 pub fn order_inbox_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let items: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_ORDER_INBOX_0.inner()))?;
+        let items: Value = wire::read_value(r, &S_ORDER_INBOX_0)?;
         let out = &port::order_inbox(items)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_ORDER_INBOX_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_ORDER_INBOX_OUT)?;
         Ok(())
     })
 }
