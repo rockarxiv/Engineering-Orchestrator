@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import * as browser from "./browser.js";
 import { rustUnit, rustUnitDisabled, rustUnits } from "./index.js";
 
 // Every recorded case of every unit, replayed through the one module EO ships. rust-anything's
@@ -59,6 +60,12 @@ describe("@eo/rust", () => {
   it("carries at least one unit, and loads", () => {
     expect(rustUnits().length).toBeGreaterThan(0);
     expect(rustUnit(rustUnits()[0]!.crate)).not.toBeNull();
+  });
+
+  it("ports nothing in the preload and renderer build, where WebAssembly may not compile", () => {
+    expect(browser.rustUnit(rustUnits()[0]!.crate)).toBeNull();
+    expect(browser.rustUnits()).toEqual([]);
+    expect(browser.rustUnitDisabled("routing-rs")).toBe(true);
   });
 
   it("knows no unit it was not built with", () => {

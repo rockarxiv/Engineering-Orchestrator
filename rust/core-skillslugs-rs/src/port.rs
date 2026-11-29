@@ -93,6 +93,13 @@ fn set_of(taken: &Js<'_>) -> Result<HashSet<String>, String> {
             .map(|c| c.map_or_else(|_| "\u{FFFD}".to_owned(), String::from))
             .collect()),
         Kind::Array(items) => Ok(items.iter().filter_map(|v| Js::of(v).as_string()).collect()),
+        // A `Set` or `Map` crosses as `{"$set": [..]}` / `{"$map": [[k, v], ..]}`. Iterating a
+        // Set yields its elements; a Map yields `[k, v]` pairs, which are never strings.
+        Kind::Object(o) if o.len() == 1 && o.contains_key("$set") => Ok(o["$set"]
+            .as_array()
+            .map(|items| items.iter().filter_map(|v| Js::of(v).as_string()).collect())
+            .unwrap_or_default()),
+        Kind::Object(o) if o.len() == 1 && o.contains_key("$map") => Ok(HashSet::new()),
         Kind::Object(_) => not_iterable("object".into()),
         Kind::Bool(_) => not_iterable(format!("boolean {}", taken.to_js_string())),
         Kind::Number(_) => not_iterable(format!("number {}", taken.to_js_string())),

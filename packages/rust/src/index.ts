@@ -9,9 +9,12 @@
  * for: no file is read and no `node:*` module is touched, so this package is as pure as
  * `packages/engine` and `packages/core`, which import it (invariant 2).
  *
- * `EO_RUST=off` turns every port off; `EO_RUST_OFF=routing-rs,dag-rs` turns off the ones named.
- * Both are read once, from the environment of the process that loads the module (a renderer has
- * none, so its ports are always on).
+ * `EO_RUST=off` turns every port off; `EO_RUST_OFF=routing-rs,dag-rs` turns off the ones named,
+ * read from the environment of the process that loads the module.
+ *
+ * This entry runs in the Electron main process, the server and the tests. The preload and the
+ * renderer resolve `@eo/rust/browser` instead (`./browser.ts`): their Content-Security-Policy
+ * does not allow WebAssembly, so the core modules they import run their TypeScript there.
  */
 
 import { initSync } from "./generated/glue.js";
