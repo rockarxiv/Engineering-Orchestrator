@@ -430,3 +430,35 @@ export function managedServerRefusal(name: string): string {
     `Ask your admin to change the definition.`
   );
 }
+
+// >>> rust: core-policy-rs — these functions run as the Rust port in rust/core-policy-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-policy-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-policy-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  backendAllowed = __rust.backendAllowed;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  disallowedBackendRefusal = __rust.disallowedBackendRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  bindingRefusal = __rust.bindingRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  moneyLabel = __rust.moneyLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  personBudgetLine = __rust.personBudgetLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  overPersonBudget = __rust.overPersonBudget;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  personBudgetAcross = __rust.personBudgetAcross;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  personBudgetRefusal = __rust.personBudgetRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  managedServerIds = __rust.managedServerIds;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isManagedServer = __rust.isManagedServer;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  unavailableServerProblem = __rust.unavailableServerProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  managedServerRefusal = __rust.managedServerRefusal;
+}
+// <<< rust: core-policy-rs

@@ -149,13 +149,12 @@ export function resultUnlessUnchangedSinceApproval(input: UnchangedSinceApproval
 
 // >>> rust: routing-rs — these functions run as the Rust port in rust/routing-rs.
 // EO_RUST=off (or EO_RUST_OFF=routing-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): declaredResults.
 import { rustUnit as __rustUnit } from "@eo/rust";
 const __rust = /* @__PURE__ */ __rustUnit("routing-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   resolveRoute = __rust.resolveRoute;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  declaredResults = __rust.declaredResults;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   resultUnlessUnchangedSinceApproval = __rust.resultUnlessUnchangedSinceApproval;
 }

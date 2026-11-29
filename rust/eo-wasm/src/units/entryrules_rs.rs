@@ -6,7 +6,7 @@ use wasm_bindgen::prelude::*;
 pub use crate::js;
 #[path = "../../../entryrules-rs/src/port.rs"]
 pub mod port;
-#[path = "../../../entryrules-rs/src/wire.rs"]
+#[path = "entryrules_rs_wire.rs"]
 pub mod wire;
 
 #[allow(unused_imports)]

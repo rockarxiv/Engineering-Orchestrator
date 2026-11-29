@@ -6,7 +6,7 @@ use wasm_bindgen::prelude::*;
 pub use crate::js;
 #[path = "../../../refinegraph-rs/src/port.rs"]
 pub mod port;
-#[path = "../../../refinegraph-rs/src/wire.rs"]
+#[path = "refinegraph_rs_wire.rs"]
 pub mod wire;
 
 #[allow(unused_imports)]

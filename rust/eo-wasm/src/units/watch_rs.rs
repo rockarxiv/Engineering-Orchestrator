@@ -6,7 +6,7 @@ use wasm_bindgen::prelude::*;
 pub use crate::js;
 #[path = "../../../watch-rs/src/port.rs"]
 pub mod port;
-#[path = "../../../watch-rs/src/wire.rs"]
+#[path = "watch_rs_wire.rs"]
 pub mod wire;
 
 #[allow(unused_imports)]

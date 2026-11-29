@@ -1255,3 +1255,40 @@ export interface ItemDep {
   /** The step of the dependency's pipeline a `reached` edge waits for; null for `finished` and `none`. */
   waitStepId: string | null;
 }
+
+// >>> rust: core-domain-rs — these functions run as the Rust port in rust/core-domain-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-domain-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): staffingAgents, stepAgentOf, resultsFromRoutes.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-domain-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  agentSandboxed = __rust.agentSandboxed;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isDispatchable = __rust.isDispatchable;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isSystemAgent = __rust.isSystemAgent;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isBoundAgent = __rust.isBoundAgent;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isPreviewAgent = __rust.isPreviewAgent;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  servesProject = __rust.servesProject;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  staffsItem = __rust.staffsItem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  projectHasOwnAgent = __rust.projectHasOwnAgent;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stepAgentKind = __rust.stepAgentKind;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stepAgentRefusal = __rust.stepAgentRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stepAgentProblem = __rust.stepAgentProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  summarizeInstructions = __rust.summarizeInstructions;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isThreadPerConversationAction = __rust.isThreadPerConversationAction;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  acceptanceCriteriaOf = __rust.acceptanceCriteriaOf;
+}
+// <<< rust: core-domain-rs

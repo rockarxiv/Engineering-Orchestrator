@@ -134,3 +134,15 @@ export const INBOX_HANDLED_MESSAGES_SHOWN = 10;
 export const HANDLED_MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 /** How many handled messages each person keeps; the oldest handled go first. */
 export const HANDLED_MESSAGES_KEPT_PER_PERSON = 100;
+
+// >>> rust: core-messages-rs — these functions run as the Rust port in rust/core-messages-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-messages-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-messages-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  handledByWords = __rust.handledByWords;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  messageHandledWords = __rust.messageHandledWords;
+}
+// <<< rust: core-messages-rs

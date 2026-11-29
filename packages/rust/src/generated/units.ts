@@ -27,6 +27,34 @@ import { bind as core_stepholds_rs } from "./units/core_stepholds_rs.js";
 import { bind as core_templatestatus_rs } from "./units/core_templatestatus_rs.js";
 import { bind as core_watch_rs } from "./units/core_watch_rs.js";
 import { bind as core_webhook_rs } from "./units/core_webhook_rs.js";
+import { bind as core_agent_capabilities_rs } from "./units/core_agent_capabilities_rs.js";
+import { bind as core_debug_rs } from "./units/core_debug_rs.js";
+import { bind as core_deprecations_rs } from "./units/core_deprecations_rs.js";
+import { bind as core_domain_rs } from "./units/core_domain_rs.js";
+import { bind as core_entryrules_rs } from "./units/core_entryrules_rs.js";
+import { bind as core_execution_rs } from "./units/core_execution_rs.js";
+import { bind as core_itemtypeauthoring_rs } from "./units/core_itemtypeauthoring_rs.js";
+import { bind as core_live_output_rs } from "./units/core_live_output_rs.js";
+import { bind as core_machinespecific_rs } from "./units/core_machinespecific_rs.js";
+import { bind as core_memory_rs } from "./units/core_memory_rs.js";
+import { bind as core_messages_rs } from "./units/core_messages_rs.js";
+import { bind as core_outcome_shape_rs } from "./units/core_outcome_shape_rs.js";
+import { bind as core_people_rs } from "./units/core_people_rs.js";
+import { bind as core_pipelineversions_rs } from "./units/core_pipelineversions_rs.js";
+import { bind as core_planusage_rs } from "./units/core_planusage_rs.js";
+import { bind as core_policy_rs } from "./units/core_policy_rs.js";
+import { bind as core_portability_rs } from "./units/core_portability_rs.js";
+import { bind as core_quota_rs } from "./units/core_quota_rs.js";
+import { bind as core_record_rs } from "./units/core_record_rs.js";
+import { bind as core_sections_rs } from "./units/core_sections_rs.js";
+import { bind as core_serveraddress_rs } from "./units/core_serveraddress_rs.js";
+import { bind as core_stepbrief_rs } from "./units/core_stepbrief_rs.js";
+import { bind as core_suggestions_rs } from "./units/core_suggestions_rs.js";
+import { bind as core_trialdesign_rs } from "./units/core_trialdesign_rs.js";
+import { bind as core_trialplan_rs } from "./units/core_trialplan_rs.js";
+import { bind as core_trialpublish_rs } from "./units/core_trialpublish_rs.js";
+import { bind as core_turn_steps_rs } from "./units/core_turn_steps_rs.js";
+import { bind as core_viewfilters_rs } from "./units/core_viewfilters_rs.js";
 
 export interface UnitSpec {
   readonly prefix: string;
@@ -36,17 +64,17 @@ export interface UnitSpec {
 }
 
 export const UNITS: Readonly<Record<string, UnitSpec>> = {
-  "routing-rs": { prefix: "routing_rs__", source: "packages/engine/src/routing.ts", exports: ["resolveRoute","declaredResults","resultUnlessUnchangedSinceApproval"], bind: routing_rs },
+  "routing-rs": { prefix: "routing_rs__", source: "packages/engine/src/routing.ts", exports: ["resolveRoute","resultUnlessUnchangedSinceApproval"], bind: routing_rs },
   "replies-rs": { prefix: "replies_rs__", source: "packages/engine/src/replies.ts", exports: ["unwrapAnswer"], bind: replies_rs },
-  "modulepins-rs": { prefix: "modulepins_rs__", source: "packages/engine/src/modulePins.ts", exports: ["moduleAtPin"], bind: modulepins_rs },
+  "modulepins-rs": { prefix: "modulepins_rs__", source: "packages/engine/src/modulePins.ts", exports: [], bind: modulepins_rs },
   "decide-rs": { prefix: "decide_rs__", source: "packages/engine/src/decide.ts", exports: ["decisionRefusal"], bind: decide_rs },
   "archive-rs": { prefix: "archive_rs__", source: "packages/engine/src/archive.ts", exports: ["archivableItems"], bind: archive_rs },
-  "watch-rs": { prefix: "watch_rs__", source: "packages/engine/src/watch.ts", exports: ["watchRetryDelayMs","watchFailuresExhausted","watchIntervalMs","watchGiveUpAt","watchHasGivenUp","unseenNews","renderWatchNews"], bind: watch_rs },
+  "watch-rs": { prefix: "watch_rs__", source: "packages/engine/src/watch.ts", exports: ["watchRetryDelayMs","watchFailuresExhausted","watchIntervalMs","watchGiveUpAt","watchHasGivenUp","renderWatchNews"], bind: watch_rs },
   "reviewcoverage-rs": { prefix: "reviewcoverage_rs__", source: "packages/engine/src/reviewCoverage.ts", exports: ["summariseCriteriaCoverage","reviewCensus"], bind: reviewcoverage_rs },
   "templatemerge-rs": { prefix: "templatemerge_rs__", source: "packages/engine/src/templateMerge.ts", exports: ["classifyKey","compareThreeWay","mergeThreeWay","describeUpdateKey","sameValue"], bind: templatemerge_rs },
-  "dag-rs": { prefix: "dag_rs__", source: "packages/engine/src/dag.ts", exports: ["detectCycle","dependencyClosure","formatCyclePath","wouldCreateCycle","readySet","topoOrder","touchesOverlap","touchesOf","deriveDepsFromTouches"], bind: dag_rs },
+  "dag-rs": { prefix: "dag_rs__", source: "packages/engine/src/dag.ts", exports: ["detectCycle","dependencyClosure","formatCyclePath","wouldCreateCycle","touchesOverlap","touchesOf","deriveDepsFromTouches"], bind: dag_rs },
   "refinegraph-rs": { prefix: "refinegraph_rs__", source: "packages/engine/src/refineGraph.ts", exports: ["validateRefineGraph"], bind: refinegraph_rs },
-  "entryrules-rs": { prefix: "entryrules_rs__", source: "packages/engine/src/entryRules.ts", exports: ["unmetEntryRules","moduleEntryChecks","entryCheckModuleProblem","entryRefusal"], bind: entryrules_rs },
+  "entryrules-rs": { prefix: "entryrules_rs__", source: "packages/engine/src/entryRules.ts", exports: ["moduleEntryChecks","entryCheckModuleProblem","entryRefusal"], bind: entryrules_rs },
   "pipelinevalidation-rs": { prefix: "pipelinevalidation_rs__", source: "packages/engine/src/pipelineValidation.ts", exports: ["hasBlockingProblem"], bind: pipelinevalidation_rs },
   "context-rs": { prefix: "context_rs__", source: "packages/engine/src/context.ts", exports: ["estimateTokens","fitCommentThread"], bind: context_rs },
   "core-identity-rs": { prefix: "core_identity_rs__", source: "packages/core/src/identity.ts", exports: ["invitationPath","invitationCodeFrom","invitationLinkFrom"], bind: core_identity_rs },
@@ -57,11 +85,39 @@ export const UNITS: Readonly<Record<string, UnitSpec>> = {
   "core-modulereadiness-rs": { prefix: "core_modulereadiness_rs__", source: "packages/core/src/moduleReadiness.ts", exports: ["moduleReadinessProblems","moduleReadinessRefusal","unsetModuleEnvironment"], bind: core_modulereadiness_rs },
   "core-placement-rs": { prefix: "core_placement_rs__", source: "packages/core/src/placement.ts", exports: ["runsOnLabel","reasonsAgainst","placementAllows","placementStranded","placementReason","placementRefusal","placementSummary","jobMachineLine"], bind: core_placement_rs },
   "core-pushframes-rs": { prefix: "core_pushframes_rs__", source: "packages/core/src/pushFrames.ts", exports: ["parsePushFrame","readPushFrames"], bind: core_pushframes_rs },
-  "core-side-calls-rs": { prefix: "core_side_calls_rs__", source: "packages/core/src/side-calls.ts", exports: ["sideCallModelOfSystemAgent","spendGroupOf","centsOfMicrocents"], bind: core_side_calls_rs },
+  "core-side-calls-rs": { prefix: "core_side_calls_rs__", source: "packages/core/src/side-calls.ts", exports: ["spendGroupOf","centsOfMicrocents"], bind: core_side_calls_rs },
   "core-skillfrontmatter-rs": { prefix: "core_skillfrontmatter_rs__", source: "packages/core/src/skillFrontmatter.ts", exports: ["yamlQuoted","yamlUnquoted","skillFrontmatter","renderSkillMarkdown"], bind: core_skillfrontmatter_rs },
   "core-skillslugs-rs": { prefix: "core_skillslugs_rs__", source: "packages/core/src/skillSlugs.ts", exports: ["slugifySkillName","allocateSkillSlugs"], bind: core_skillslugs_rs },
   "core-stepholds-rs": { prefix: "core_stepholds_rs__", source: "packages/core/src/stepHolds.ts", exports: ["stepHoldsItemsMessage"], bind: core_stepholds_rs },
   "core-templatestatus-rs": { prefix: "core_templatestatus_rs__", source: "packages/core/src/templateStatus.ts", exports: ["templateVersionLabel","templateOriginLabel","templateUpdatedLabel","templateWaitingLabel","templateUpdateAuthor","templateUpdateOfAuthor"], bind: core_templatestatus_rs },
-  "core-watch-rs": { prefix: "core_watch_rs__", source: "packages/core/src/watch.ts", exports: ["watchNeverGivesUp","settledWatch","watchFindingsProblem","watchDurationWords","watchLine","watchIntervalWords","watchGiveUpWords"], bind: core_watch_rs },
+  "core-watch-rs": { prefix: "core_watch_rs__", source: "packages/core/src/watch.ts", exports: ["watchNeverGivesUp","watchFindingsProblem","watchDurationWords","watchLine","watchIntervalWords","watchGiveUpWords"], bind: core_watch_rs },
   "core-webhook-rs": { prefix: "core_webhook_rs__", source: "packages/core/src/webhook.ts", exports: ["webhookPath","webhookSigningString","describeJobEventOutcome","isJsonPointer","resolveJsonPointer","webhookFieldText","withJsonPointer","sampleWebhookPayload"], bind: core_webhook_rs },
+  "core-agent-capabilities-rs": { prefix: "core_agent_capabilities_rs__", source: "packages/core/src/agent-capabilities.ts", exports: ["allowedToolsOf","eoToolName","fullThreadEnabled","commentToolEnabled","memoryNoteEnabled","configToolsEnabled","mcpToolId","adminToolsEnabled","namesAdminServer","mcpServersNamedIn"], bind: core_agent_capabilities_rs },
+  "core-debug-rs": { prefix: "core_debug_rs__", source: "packages/core/src/debug.ts", exports: ["learningReviewActivityKind","isDebugWindowSearch"], bind: core_debug_rs },
+  "core-deprecations-rs": { prefix: "core_deprecations_rs__", source: "packages/core/src/deprecations.ts", exports: ["deprecationNotice","replacementToolName","deprecatedToolName","canonicalToolName","deprecatedToolNamesIn","withAliasedToolNames","aliasNotice","aliasRetirementReached","deprecatedToolsNamedIn","deprecatedContextMethodsCalledIn"], bind: core_deprecations_rs },
+  "core-domain-rs": { prefix: "core_domain_rs__", source: "packages/core/src/domain.ts", exports: ["agentSandboxed","isDispatchable","isSystemAgent","isBoundAgent","isPreviewAgent","servesProject","staffsItem","projectHasOwnAgent","stepAgentKind","stepAgentRefusal","stepAgentProblem","summarizeInstructions","isThreadPerConversationAction","acceptanceCriteriaOf"], bind: core_domain_rs },
+  "core-entryrules-rs": { prefix: "core_entryrules_rs__", source: "packages/core/src/entryRules.ts", exports: ["hasEntryValue","entryRuleWords","entryRefusalSentence","entryCheckManifestProblems"], bind: core_entryrules_rs },
+  "core-execution-rs": { prefix: "core_execution_rs__", source: "packages/core/src/execution.ts", exports: ["parsedResultOf"], bind: core_execution_rs },
+  "core-itemtypeauthoring-rs": { prefix: "core_itemtypeauthoring_rs__", source: "packages/core/src/itemTypeAuthoring.ts", exports: ["isPackShipped","toSlug","fieldNameFor","specShapeFromFields","specFieldDrafts","itemTypeDraftProblem","itemTypeHoldsItemsMessage","packItemTypeRefusal","packItemTypeEditRefusal","itemTypeActionOverridesRefusal","addedFieldDrafts","packItemTypeFieldsProblem","fieldHoldsValuesMessage","addedFieldCollisions","addedFieldCollisionMessage","itemTypeOptionLabel"], bind: core_itemtypeauthoring_rs },
+  "core-live-output-rs": { prefix: "core_live_output_rs__", source: "packages/core/src/live-output.ts", exports: ["liveMessageOf","answerWrittenPastMessage"], bind: core_live_output_rs },
+  "core-machinespecific-rs": { prefix: "core_machinespecific_rs__", source: "packages/core/src/machineSpecific.ts", exports: ["machineSpecificValues","codeMachineSpecificWarnings","manifestMachineSpecificWarnings","testCaseMachineSpecificWarnings","moduleMachineSpecificWarnings","pipelineStepMachineSpecificWarnings","pipelineMachineSpecificWarnings","instructionsMachineSpecificWarnings","skillMachineSpecificWarnings","describeMachineSpecificPlace","describeMachineSpecificWarning"], bind: core_machinespecific_rs },
+  "core-memory-rs": { prefix: "core_memory_rs__", source: "packages/core/src/memory.ts", exports: ["containerScopeName","checkMemoryNote","hasSkillSection","skillProposalFingerprint","summariseConsolidation","memoryEntryState","memorySearchWords"], bind: core_memory_rs },
+  "core-messages-rs": { prefix: "core_messages_rs__", source: "packages/core/src/messages.ts", exports: ["handledByWords","messageHandledWords"], bind: core_messages_rs },
+  "core-outcome-shape-rs": { prefix: "core_outcome_shape_rs__", source: "packages/core/src/outcome-shape.ts", exports: ["outcomeProse"], bind: core_outcome_shape_rs },
+  "core-people-rs": { prefix: "core_people_rs__", source: "packages/core/src/people.ts", exports: ["waitingOnLabel","firstName"], bind: core_people_rs },
+  "core-pipelineversions-rs": { prefix: "core_pipelineversions_rs__", source: "packages/core/src/pipelineVersions.ts", exports: ["versionLabel","moduleUpdateAuthor","moduleUpdateOfAuthor","pipelineUpdatedBanner","ghostColumnLabel","stepNotInVersionMessage","shownEntryRules","shownEntryRule","diffVersions"], bind: core_pipelineversions_rs },
+  "core-planusage-rs": { prefix: "core_planusage_rs__", source: "packages/core/src/planUsage.ts", exports: ["planUsageRuntimeQualifies","shownPlanWindow","nextPlanUsageChange"], bind: core_planusage_rs },
+  "core-policy-rs": { prefix: "core_policy_rs__", source: "packages/core/src/policy.ts", exports: ["backendAllowed","disallowedBackendRefusal","bindingRefusal","moneyLabel","personBudgetLine","overPersonBudget","personBudgetAcross","personBudgetRefusal","managedServerIds","isManagedServer","unavailableServerProblem","managedServerRefusal"], bind: core_policy_rs },
+  "core-portability-rs": { prefix: "core_portability_rs__", source: "packages/core/src/portability.ts", exports: ["portabilityWarnings"], bind: core_portability_rs },
+  "core-quota-rs": { prefix: "core_quota_rs__", source: "packages/core/src/quota.ts", exports: ["isQuotaRefusal","isUnnamedWindow","quotaResetAt","describeQuotaReset","quotaWindowPhrase","quotaStopReason"], bind: core_quota_rs },
+  "core-record-rs": { prefix: "core_record_rs__", source: "packages/core/src/record.ts", exports: ["supersededLine","claimDroppedLine","stepRefusalLine","editAwaitingHoldLine","takeoverLine"], bind: core_record_rs },
+  "core-sections-rs": { prefix: "core_sections_rs__", source: "packages/core/src/sections.ts", exports: ["isPublishedSection","lockedSectionsFor","sectionLockedMessage","sectionLockedLine","publishConfirmation"], bind: core_sections_rs },
+  "core-serveraddress-rs": { prefix: "core_serveraddress_rs__", source: "packages/core/src/serverAddress.ts", exports: ["addressHost","isLoopbackHost","serverAddressFault","serverAddressProblem","serverAddressRefusal","normalizeServerAddress"], bind: core_serveraddress_rs },
+  "core-stepbrief-rs": { prefix: "core_stepbrief_rs__", source: "packages/core/src/stepBrief.ts", exports: ["storedBrief","isCommentKind","briefPartWords","briefWords"], bind: core_stepbrief_rs },
+  "core-suggestions-rs": { prefix: "core_suggestions_rs__", source: "packages/core/src/suggestions.ts", exports: ["suggestionTitle","suggestionBody","divergedLine","editableWhenDiverged"], bind: core_suggestions_rs },
+  "core-trialdesign-rs": { prefix: "core_trialdesign_rs__", source: "packages/core/src/trialDesign.ts", exports: ["classifyDesignChange"], bind: core_trialdesign_rs },
+  "core-trialplan-rs": { prefix: "core_trialplan_rs__", source: "packages/core/src/trialPlan.ts", exports: ["mockedOutputBody","isMockedOutput","trialStopChoiceOf"], bind: core_trialplan_rs },
+  "core-trialpublish-rs": { prefix: "core_trialpublish_rs__", source: "packages/core/src/trialPublish.ts", exports: ["resolvedGraphChanges"], bind: core_trialpublish_rs },
+  "core-turn-steps-rs": { prefix: "core_turn_steps_rs__", source: "packages/core/src/turn-steps.ts", exports: ["turnStepsOf","answerArgsOf","isAnswerTool","toolLabel"], bind: core_turn_steps_rs },
+  "core-viewfilters-rs": { prefix: "core_viewfilters_rs__", source: "packages/core/src/viewFilters.ts", exports: ["runStatusKeyOf","matchesItemFilter","isEmptyItemFilter","compareKeys","parseItemSort","matchesArchiveFilter","matchesBoardQuery","showsAgentList","matchesAgentFilter","matchesInboxFilter"], bind: core_viewfilters_rs },
 };

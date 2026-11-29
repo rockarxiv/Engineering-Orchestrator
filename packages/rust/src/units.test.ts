@@ -38,6 +38,12 @@ function revive(v: unknown): unknown {
 function encode(v: unknown): string {
   return JSON.stringify(v, function (this: Record<string, unknown>, key: string, value: unknown) {
     const raw = this[key];
+    // A marker object that reached JS as an object (instead of the value it stands for) is a
+    // bindings bug: spell it differently, so it can never compare equal to the real value.
+    if (raw !== null && typeof raw === "object" && !Array.isArray(raw) && !(raw instanceof Map) && !(raw instanceof Set)) {
+      const keys = Object.keys(raw);
+      if (keys.length === 1 && ["$undefined", "$num", "$utf16", "$map", "$set"].includes(keys[0]!)) return { $leakedMarker: keys[0] };
+    }
     if (raw instanceof Map) return { $map: [...raw] };
     if (raw instanceof Set) return { $set: [...raw] };
     if (value === undefined) return { $undefined: true };
@@ -66,6 +72,19 @@ describe("@eo/rust", () => {
     expect(browser.rustUnit(rustUnits()[0]!.crate)).toBeNull();
     expect(browser.rustUnits()).toEqual([]);
     expect(browser.rustUnitDisabled("routing-rs")).toBe(true);
+  });
+
+  it("never hands JS a marker object for the value it stands for", () => {
+    // JS sorts `undefined` to the end without comparing it, so the result holds one. The binary
+    // wire once wrote it as a `{"$undefined": true}` object (scripts/rust-wasm.mjs, patchedWire).
+    const viewFilters = rustUnit("core-viewfilters-rs");
+    const orderInbox = viewFilters?.orderInbox as ((items: unknown[]) => unknown[]) | undefined;
+    expect(orderInbox).toBeTypeOf("function");
+    const item = { itemKey: "EO-1", itemTitle: "t", body: "b", kind: "question", blocking: false, createdAt: 1 };
+    const sorted = orderInbox!([undefined, item]);
+    expect(sorted).toHaveLength(2);
+    expect(sorted[0]).toEqual(item);
+    expect(sorted[1]).toBeUndefined();
   });
 
   it("knows no unit it was not built with", () => {
