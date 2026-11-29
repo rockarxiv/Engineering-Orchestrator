@@ -1,0 +1,272 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/runtimes/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-runtimes-rs",
+  "exports": [
+    {
+      "name": "runtimeSignedIn",
+      "file": "apps/desktop/src/main/runtimes/signedIn.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "CoreRuntimeId",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "void",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSafeEntryPath",
+      "file": "apps/desktop/src/main/runtimes/tar.ts",
+      "line": 90,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "storeApiKey",
+      "file": "apps/desktop/src/main/runtimes/apiKey.ts",
+      "line": 59,
+      "reason": "uses `ApiKeyStoreOptions`, which has function members"
+    },
+    {
+      "name": "readApiKey",
+      "file": "apps/desktop/src/main/runtimes/apiKey.ts",
+      "line": 83,
+      "reason": "uses `ApiKeyStoreOptions`, which has function members"
+    },
+    {
+      "name": "hasApiKey",
+      "file": "apps/desktop/src/main/runtimes/apiKey.ts",
+      "line": 116,
+      "reason": "uses `ApiKeyStoreOptions`, which has function members"
+    },
+    {
+      "name": "clearApiKey",
+      "file": "apps/desktop/src/main/runtimes/apiKey.ts",
+      "line": 121,
+      "reason": "uses `ApiKeyStoreOptions`, which has function members"
+    },
+    {
+      "name": "createAuthProbeRunner",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 96,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "authKindOf",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 142,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readClaudeAuth",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 181,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readCodexAuth",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 228,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "probeRuntimeAuth",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 292,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "cachedRuntimeAuth",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 363,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "runtimeAuth",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 375,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "invalidateRuntimeAuth",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 422,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "onRuntimeAuthInvalidated",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 451,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "checkRuntimeAuth",
+      "file": "apps/desktop/src/main/runtimes/auth.ts",
+      "line": 504,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "versionFor",
+      "file": "apps/desktop/src/main/runtimes/catalog.ts",
+      "line": 81,
+      "reason": "uses `RuntimeSpec`, which has function members"
+    },
+    {
+      "name": "resolveRelease",
+      "file": "apps/desktop/src/main/runtimes/install.ts",
+      "line": 53,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "matchesIntegrity",
+      "file": "apps/desktop/src/main/runtimes/install.ts",
+      "line": 70,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "runtimeRoot",
+      "file": "apps/desktop/src/main/runtimes/install.ts",
+      "line": 99,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "installDirectory",
+      "file": "apps/desktop/src/main/runtimes/install.ts",
+      "line": 104,
+      "reason": "uses `RuntimeSpec`, which has function members"
+    },
+    {
+      "name": "installRuntime",
+      "file": "apps/desktop/src/main/runtimes/install.ts",
+      "line": 115,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "packageSetDirectory",
+      "file": "apps/desktop/src/main/runtimes/packages.ts",
+      "line": 90,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolvePackageSet",
+      "file": "apps/desktop/src/main/runtimes/packages.ts",
+      "line": 95,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "installPackageSet",
+      "file": "apps/desktop/src/main/runtimes/packages.ts",
+      "line": 112,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "isExecutable",
+      "file": "apps/desktop/src/main/runtimes/resolve.ts",
+      "line": 43,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveRuntime",
+      "file": "apps/desktop/src/main/runtimes/resolve.ts",
+      "line": 53,
+      "reason": "uses `ResolveOptions`, which has function members"
+    },
+    {
+      "name": "findSignInUrl",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 219,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "findVerificationCode",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 239,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createSignInSpawner",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 270,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "startSignIn",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 397,
+      "reason": "uses `StartSignInOptions`, which has function members"
+    },
+    {
+      "name": "submitSignInCode",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 521,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "cancelSignIn",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 590,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "cancelSignInsFor",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 603,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "withoutSecret",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 663,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "signInWithApiKey",
+      "file": "apps/desktop/src/main/runtimes/signIn.ts",
+      "line": 668,
+      "reason": "uses `ApiKeySignInOptions`, which has function members"
+    },
+    {
+      "name": "onRuntimeSignedIn",
+      "file": "apps/desktop/src/main/runtimes/signedIn.ts",
+      "line": 23,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "TarError",
+      "file": "apps/desktop/src/main/runtimes/tar.ts",
+      "line": 25,
+      "reason": "class: extends another class"
+    },
+    {
+      "name": "extractTar",
+      "file": "apps/desktop/src/main/runtimes/tar.ts",
+      "line": 45,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,602 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/packs/developer/workspace/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-packs-developer-workspace-rs",
+  "exports": [
+    {
+      "name": "stacksOn",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackDecision.ts",
+      "line": 64,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"parentId\" | \"workspaceId\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "dependency",
+          "ts_type": "Pick<Item, \"parentId\" | \"workspaceId\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "wait",
+          "ts_type": "(typeof DEPENDENCY_WAITS)[number]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveStackTarget",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackDecision.ts",
+      "line": 139,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "Item",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "dependencies",
+          "ts_type": "StackDependency[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "answer",
+          "ts_type": "(| { kind: \"dependency\"; key: string }\n  | { kind: \"branch\"; branch: string }\n  | { kind: \"unusable\"; answer: string; problem: string })",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(| { kind: \"base\" }\n  /** `branch` is the dependency's, as its `StackDependency` named it. */\n  | { kind: \"stack\"; dependency: Item; branch: string }\n  /** A branch a person named, rather than one EO worked out for itself. */\n  | { kind: \"branch\"; branch: string }\n  /**\n   * The base branch a person set on the item itself (EO-364) — its\n   * `git` extension's `baseBranch`.\n   *\n   * Its own kind rather than `branch`, though it is handled the same way\n   * where the pull request is concerned (no rebase before it opens),\n   * because two things about it differ. It is also what the \"commits\n   * beyond the base\" check measures against, where a stacking answer is\n   * still judged against the repository's base. And a name the remote\n   * does not have is refused, where a stacking answer falls back to the\n   * local branch: this one was set before anything was cut, nobody has\n   * looked at the remote since, and quietly cutting from a stale local\n   * copy is the failure resolving on the remote exists to prevent.\n   */\n  | { kind: \"named-base\"; branch: string }\n  | {\n      kind: \"escalate\";\n      reason: string;\n      /**\n       * The dependencies a person may pick between, when that is what\n       * the escalation is asking. Empty when the escalation is not a\n       * choice at all (a dependency closed without merging), which is\n       * also what stops a caller offering buttons for a question EO is\n       * not asking.\n       */\n      choices: Item[];\n    })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readStackAnswer",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackDecision.ts",
+      "line": 262,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "choices",
+          "ts_type": "Item[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { kind: \"dependency\"; key: string }\n  | { kind: \"branch\"; branch: string }\n  | { kind: \"unusable\"; answer: string; problem: string }) | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "borrowedFromSiblings",
+      "file": "apps/desktop/src/main/packs/developer/workspace/borrowed.ts",
+      "line": 145,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readBranchHead",
+      "file": "apps/desktop/src/main/packs/developer/workspace/branchHead.ts",
+      "line": 37,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "recordBranchHead",
+      "file": "apps/desktop/src/main/packs/developer/workspace/branchHead.ts",
+      "line": 57,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "branchHeadsOfRuns",
+      "file": "apps/desktop/src/main/packs/developer/workspace/branchHead.ts",
+      "line": 66,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "sanitizeBranchPrefix",
+      "file": "apps/desktop/src/main/packs/developer/workspace/branchPrefix.ts",
+      "line": 23,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "defaultBranchPrefixFromEmail",
+      "file": "apps/desktop/src/main/packs/developer/workspace/branchPrefix.ts",
+      "line": 60,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "branchPrefix",
+      "file": "apps/desktop/src/main/packs/developer/workspace/branchPrefix.ts",
+      "line": 83,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "setBranchPrefix",
+      "file": "apps/desktop/src/main/packs/developer/workspace/branchPrefix.ts",
+      "line": 93,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "commitNamingFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/commitNaming.ts",
+      "line": 28,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "implementAppendix",
+      "file": "apps/desktop/src/main/packs/developer/workspace/commitNaming.ts",
+      "line": 46,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "namesKey",
+      "file": "apps/desktop/src/main/packs/developer/workspace/commitNaming.ts",
+      "line": 60,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "commitNamingCheck",
+      "file": "apps/desktop/src/main/packs/developer/workspace/commitNaming.ts",
+      "line": 77,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "worktreeConfigFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 149,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "allWorktreeConfigs",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 156,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createWorktreeWorkspace",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 178,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "releaseWorktree",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 443,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "forgetIndexesForReleasedWorktrees",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 496,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "releaseWorktreeFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 538,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stillOnItsWay",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 597,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "releaseStaleWorktrees",
+      "file": "apps/desktop/src/main/packs/developer/workspace/dispatchWorkspace.ts",
+      "line": 626,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "excludeGeneratedDirectories",
+      "file": "apps/desktop/src/main/packs/developer/workspace/excludes.ts",
+      "line": 130,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "canonicalPath",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 30,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "samePath",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 39,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "composeGitArgs",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 103,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "git",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 107,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "remoteUrl",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 161,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "showFile",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 166,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "listTree",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 171,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "pushBranch",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 255,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "pushFingerprint",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 364,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "pushDestination",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 369,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "commitsAhead",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 385,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "fetchBranch",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 413,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isAncestor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 437,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "rebaseOntoBase",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 515,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "checkGitAvailable",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 681,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isGitRepo",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 690,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "globalUserEmail",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 704,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "statusPorcelain",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 711,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "currentBranch",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 715,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "branchExists",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 720,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "refExists",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 736,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "listWorktrees",
+      "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+      "line": 752,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "gitWorkspaceKind",
+      "file": "apps/desktop/src/main/packs/developer/workspace/gitKind.ts",
+      "line": 93,
+      "reason": "uses `GitWorkspaceKindOptions`, which has function members"
+    },
+    {
+      "name": "isInsideGitRepository",
+      "file": "apps/desktop/src/main/packs/developer/workspace/gitKind.ts",
+      "line": 470,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "describeVerified",
+      "file": "apps/desktop/src/main/packs/developer/workspace/gitKind.ts",
+      "line": 487,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "borrowedFilesCheck",
+      "file": "apps/desktop/src/main/packs/developer/workspace/gitKind.ts",
+      "line": 561,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createVerifiedRange",
+      "file": "apps/desktop/src/main/packs/developer/workspace/implementationVerifier.ts",
+      "line": 51,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createImplementationVerifier",
+      "file": "apps/desktop/src/main/packs/developer/workspace/implementationVerifier.ts",
+      "line": 88,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "checkoutReference",
+      "file": "apps/desktop/src/main/packs/developer/workspace/referenceCheckouts.ts",
+      "line": 150,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "listReferenceCheckouts",
+      "file": "apps/desktop/src/main/packs/developer/workspace/referenceCheckouts.ts",
+      "line": 198,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "removeReferenceCheckout",
+      "file": "apps/desktop/src/main/packs/developer/workspace/referenceCheckouts.ts",
+      "line": 297,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "referenceCheckoutFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/referenceCheckouts.ts",
+      "line": 340,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "releaseReferenceCheckouts",
+      "file": "apps/desktop/src/main/packs/developer/workspace/referenceCheckouts.ts",
+      "line": 367,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "releaseStaleReferenceCheckouts",
+      "file": "apps/desktop/src/main/packs/developer/workspace/referenceCheckouts.ts",
+      "line": 387,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveRemoteRef",
+      "file": "apps/desktop/src/main/packs/developer/workspace/remoteRef.ts",
+      "line": 60,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "restackOnDependency",
+      "file": "apps/desktop/src/main/packs/developer/workspace/restack.ts",
+      "line": 51,
+      "reason": "uses `RestackOptions`, which has function members"
+    },
+    {
+      "name": "dependencyTip",
+      "file": "apps/desktop/src/main/packs/developer/workspace/restack.ts",
+      "line": 152,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "stackedDependencyNotes",
+      "file": "apps/desktop/src/main/packs/developer/workspace/restack.ts",
+      "line": 187,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "sandboxWritablePaths",
+      "file": "apps/desktop/src/main/packs/developer/workspace/sandboxWritable.ts",
+      "line": 43,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveStackTargetWithAnswer",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackAnswer.ts",
+      "line": 39,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "recordedStackAnswer",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackAnswer.ts",
+      "line": 86,
+      "reason": "uses `StackAnswerInput`, which has function members"
+    },
+    {
+      "name": "reachedGateWarning",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackGateWarning.ts",
+      "line": 25,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveItemStackTarget",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackTarget.ts",
+      "line": 51,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "branchFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackTarget.ts",
+      "line": 129,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "baseRefFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/stackTarget.ts",
+      "line": 171,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "verifyImplementation",
+      "file": "apps/desktop/src/main/packs/developer/workspace/verify.ts",
+      "line": 117,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "formatVerificationComment",
+      "file": "apps/desktop/src/main/packs/developer/workspace/verify.ts",
+      "line": 231,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isSkippedStep",
+      "file": "apps/desktop/src/main/packs/developer/workspace/verify.ts",
+      "line": 266,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "notCheckedSteps",
+      "file": "apps/desktop/src/main/packs/developer/workspace/verify.ts",
+      "line": 278,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "workNameOf",
+      "file": "apps/desktop/src/main/packs/developer/workspace/workName.ts",
+      "line": 29,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "workNameFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/workName.ts",
+      "line": 40,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "itemBranchName",
+      "file": "apps/desktop/src/main/packs/developer/workspace/workName.ts",
+      "line": 57,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "excludeEoDirectories",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 142,
+      "reason": "uses `WorktreeRunOptions`, which has function members"
+    },
+    {
+      "name": "defaultWorktreeRoot",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 159,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "branchNameFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 180,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "worktreePathFor",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 192,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createWorktree",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 292,
+      "reason": "uses `BranchNaming`, which has function members"
+    },
+    {
+      "name": "ensureWorktree",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 352,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "removalFailureReason",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 762,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "removeWorktree",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 1030,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "listStaleWorktrees",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 1221,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "listHeldWorktrees",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 1262,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "checkRepoReady",
+      "file": "apps/desktop/src/main/packs/developer/workspace/worktrees.ts",
+      "line": 1312,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}
