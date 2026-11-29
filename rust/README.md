@@ -1,6 +1,6 @@
 # EO's Rust ports
 
-Pure modules of `packages/engine` and `packages/core` (56 shipped), ported to Rust with
+Pure modules of `packages/engine` and `packages/core`, and the pure exports of five `apps/desktop/src/main` directories (61 units shipped), ported to Rust with
 [rust-anything](https://github.com/erkamyaman/rust-anything) and shipped as one WebAssembly module
 in `@eo/rust` (`packages/rust`). The TypeScript stays where it was. It is the reference every port
 was recorded against, and it runs whenever the Rust is off.
@@ -61,6 +61,11 @@ If the module ever fails to load, every unit falls back to its TypeScript and an
   - **A rest parameter**, which the bindings pass only the first of (`grantsTool`).
 
   Replaying every recorded case against the TypeScript showed that no ported function mutates its arguments, which is the other thing a data bridge cannot carry back.
+
+## Two things to keep in step
+
+- **Time-zone data.** `desktop-schedule-rs` answers `Intl.DateTimeFormat`'s time-zone questions from `jiff-tzdb`, pinned to `=0.1.9`, which is tzdata 2026e. That is the release Node 22 (ICU 78.3) and Electron 45 (ICU 78.2) ship. When an Electron upgrade brings a newer tzdata (`process.versions.tz`), move the pin to the `jiff-tzdb` release that carries the same one, record the unit again and gate it. Otherwise a zone whose rules changed answers differently in Rust than it did in TypeScript.
+- **rust-anything's `gate` on a directory unit.** In v5.0.2, `gate`'s `with_local_imports` never normalised `..`, so a directory unit whose imports cycle across folders (`skills/` → `messages/` ↔ `jobs/`) made it loop forever. The tool used here had that one closure patched to normalise the resolved path before remembering it. Until upstream has the fix, gate directory units with a build of rust-anything that has the patch.
 
 ## Speed
 
