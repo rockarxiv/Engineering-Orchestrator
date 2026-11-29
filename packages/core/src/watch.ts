@@ -268,13 +268,12 @@ export function itemWatchLines(watch: ItemWatchView, at: (ms: number) => string 
 
 // >>> rust: core-watch-rs — these functions run as the Rust port in rust/core-watch-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-watch-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): settledWatch.
 import { rustUnit as __rustUnit } from "@eo/rust";
 const __rust = /* @__PURE__ */ __rustUnit("core-watch-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   watchNeverGivesUp = __rust.watchNeverGivesUp;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  settledWatch = __rust.settledWatch;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   watchFindingsProblem = __rust.watchFindingsProblem;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port

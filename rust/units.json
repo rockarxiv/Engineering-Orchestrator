@@ -1,5 +1,5 @@
 {
-  "$comment": "The Rust ports scripts/rust-wasm.mjs builds into @eo/rust. A crate belongs here only once `rust-anything gate rust/<crate>` passes.",
+  "$comment": "The Rust ports scripts/rust-wasm.mjs builds into @eo/rust. A crate belongs here only once `rust-anything gate rust/<crate>` passes. rust/core-skill-write-tools-rs passes gate but is not shipped: its one export is an `export const` arrow function, which cannot be rebound.",
   "units": [
     {
       "crate": "routing-rs"
@@ -84,6 +84,93 @@
     },
     {
       "crate": "core-webhook-rs"
+    },
+    {
+      "crate": "core-agent-capabilities-rs",
+      "keep": [
+        "grantsTool"
+      ]
+    },
+    {
+      "crate": "core-debug-rs"
+    },
+    {
+      "crate": "core-deprecations-rs"
+    },
+    {
+      "crate": "core-domain-rs"
+    },
+    {
+      "crate": "core-entryrules-rs"
+    },
+    {
+      "crate": "core-execution-rs"
+    },
+    {
+      "crate": "core-itemtypeauthoring-rs"
+    },
+    {
+      "crate": "core-live-output-rs"
+    },
+    {
+      "crate": "core-machinespecific-rs"
+    },
+    {
+      "crate": "core-memory-rs"
+    },
+    {
+      "crate": "core-messages-rs"
+    },
+    {
+      "crate": "core-outcome-shape-rs"
+    },
+    {
+      "crate": "core-people-rs"
+    },
+    {
+      "crate": "core-pipelineversions-rs"
+    },
+    {
+      "crate": "core-planusage-rs"
+    },
+    {
+      "crate": "core-policy-rs"
+    },
+    {
+      "crate": "core-portability-rs"
+    },
+    {
+      "crate": "core-quota-rs"
+    },
+    {
+      "crate": "core-record-rs"
+    },
+    {
+      "crate": "core-sections-rs"
+    },
+    {
+      "crate": "core-serveraddress-rs"
+    },
+    {
+      "crate": "core-stepbrief-rs"
+    },
+    {
+      "crate": "core-suggestions-rs"
+    },
+    {
+      "crate": "core-trialdesign-rs"
+    },
+    {
+      "crate": "core-trialplan-rs"
+    },
+    {
+      "crate": "core-trialpublish-rs"
+    },
+    {
+      "crate": "core-turn-steps-rs"
+    },
+    {
+      "crate": "core-viewfilters-rs"
     }
   ]
 }

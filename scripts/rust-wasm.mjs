@@ -42,6 +42,39 @@ const args = new Set(process.argv.slice(2));
 const BEGIN = (crate) => `// >>> rust: ${crate}`;
 const END = (crate) => `// <<< rust: ${crate}`;
 
+const NOT_OBJECTS = new Set(["Uuid", "Record", "Readonly", "ReadonlyArray", "Array", "Promise", "Pick", "Omit", "Partial", "Exclude", "NonNullable"]);
+
+/** The object-shaped pieces of a TS type as `bridge` recorded it: named types, and each `{ ... }`. */
+function objectAtoms(type) {
+  const atoms = new Set((type.match(/[A-Za-z_$][\w$]*/g) ?? []).filter((w) => /^[A-Z]/.test(w) && !NOT_OBJECTS.has(w)));
+  for (let i = 0; i < type.length; i++) {
+    if (type[i] !== "{") continue;
+    for (let j = i, depth = 0; j < type.length; j++) {
+      if (type[j] === "{") depth++;
+      else if (type[j] === "}" && --depth === 0) {
+        const literal = type.slice(i, j + 1).replace(/\s+/g, " ");
+        if (!literal.includes("__brand")) atoms.add(literal);
+        break;
+      }
+    }
+  }
+  return atoms;
+}
+
+/**
+ * Whether an export may hand back one of the objects it was given: its return type shares an
+ * object type with a parameter (`stepAgentOf(agents) -> agent`, `orderInbox(items) -> items`).
+ * The bindings cross as data, so the Rust can only return a copy, and a caller that compares the
+ * result with `===`, keys a Map by it or mutates it would see the difference. The recordings
+ * compare values and cannot; `packages/core/src/domain.test.ts` caught it with `toBe`. Such an
+ * export stays TypeScript.
+ */
+function mayReturnInput(entry) {
+  const out = objectAtoms(entry.returns ?? "");
+  const ins = new Set(entry.params.flatMap((p) => [...objectAtoms(p.ts_type)]));
+  return [...out].some((atom) => ins.has(atom));
+}
+
 /** The units to ship: `rust/units.json`, each a crate whose `rust-anything gate` passes. */
 function units() {
   const list = JSON.parse(readFileSync(join(rustDir, "units.json"), "utf8")).units;
@@ -53,8 +86,14 @@ function units() {
     const mod = crate.replace(/-/g, "_");
     const unknown = keep.filter((name) => !meta.exports.some((e) => e.name === name));
     if (unknown.length) throw new Error(`${crate}: keep names exports it does not have: ${unknown.join(", ")}`);
-    const exports = meta.exports.map((e) => e.name).filter((name) => !keep.includes(name));
-    return { crate, dir, mod, meta, source: meta.unit, exports, kept: keep };
+    // Only a function declaration can be rebound: an `export const f = () => ...` is a constant,
+    // and assigning to it throws at module load. Those stay TypeScript, and the block says so.
+    const text = readFileSync(join(root, meta.unit), "utf8");
+    const declared = (name) => new RegExp(`^export (async )?function\\*? ?${name}\\b`, "m").test(text);
+    const stays = (e) => keep.includes(e.name) || !declared(e.name) || mayReturnInput(e);
+    const exports = meta.exports.filter((e) => !stays(e)).map((e) => e.name);
+    const kept = meta.exports.filter(stays).map((e) => e.name);
+    return { crate, dir, mod, meta, source: meta.unit, exports, kept };
   });
 }
 
@@ -67,10 +106,31 @@ function unitModule(u) {
   let out = lib
     .replace(/^pub mod js;$/m, "pub use crate::js;")
     .replace(/^pub mod utf16;$/m, "pub use crate::utf16;")
-    .replace(/^pub mod (port|wire);$/gm, (_, m) => `#[path = "${rel(`${m}.rs`)}"]\npub mod ${m};`)
+    .replace(/^pub mod port;$/m, `#[path = "${rel("port.rs")}"]\npub mod port;`)
+    .replace(/^pub mod wire;$/m, `#[path = "${u.mod}_wire.rs"]\npub mod wire;`)
     .replace(/js_name = "([^"]+)"/g, (_, name) => `js_name = "${u.mod}__${name}"`)
     .replace(/^\/\/!.*\n/gm, "");
   return `//! \`${u.source}\`: the bindings of rust/${u.crate}, generated from its lib.rs by scripts/rust-wasm.mjs.\n\n${out}`;
+}
+
+/**
+ * A unit's generated `wire.rs`, with one fix: the binary wire must never write a marker
+ * (`{"$undefined": true}`, `{"$num": "NaN"}`, `{"$utf16": [..]}`) as an object where its schema
+ * expects one, or JS receives the marker object instead of the value it stands for (an
+ * `undefined` element of a sorted list, for one). Such a value is a mismatch: the call falls back
+ * to the JSON path, which decodes markers. Only the schemas that cannot read a marker refuse it.
+ */
+function patchedWire(u) {
+  const wire = readFileSync(join(u.dir, "src", "wire.rs"), "utf8");
+  const head = "pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), String> {\n";
+  if (!wire.includes(head)) throw new Error(`${u.crate}/src/wire.rs: write_value not found`);
+  const guard = `${head}    if ["$undefined", "$num", "$utf16"].iter().any(|key| marker(v, key).is_some())
+        && !matches!(schema, Schema::Dyn | Schema::OptJs(_) | Schema::Num | Schema::F64 | Schema::Str16)
+    {
+        return Err(mismatch("a plain value", v));
+    }
+`;
+  return `// rust/${u.crate}/src/wire.rs with the marker guard in write_value (scripts/rust-wasm.mjs, patchedWire).\n${wire.replace(head, guard)}`;
 }
 
 /** The aggregate's dependencies: the union of the units'. */
@@ -139,7 +199,10 @@ opt-level = 3
     "",
   ].join("\n");
   writeFileSync(join(aggDir, "src", "lib.rs"), lib);
-  for (const u of list) writeFileSync(join(aggDir, "src", "units", `${u.mod}.rs`), unitModule(u));
+  for (const u of list) {
+    writeFileSync(join(aggDir, "src", "units", `${u.mod}.rs`), unitModule(u));
+    if (existsSync(join(u.dir, "src", "wire.rs"))) writeFileSync(join(aggDir, "src", "units", `${u.mod}_wire.rs`), patchedWire(u));
+  }
   writeFileSync(join(aggDir, ".gitignore"), "target/\npkg/\n");
 }
 
@@ -203,7 +266,7 @@ function block(u) {
   return [
     BEGIN(u.crate) + ` — ${names.length === 1 ? "this function runs" : "these functions run"} as the Rust port in rust/${u.crate}.`,
     "// EO_RUST=off (or EO_RUST_OFF=" + u.crate + ") runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.",
-    ...(u.kept.length ? [`// Kept in TypeScript (rust/units.json): ${u.kept.join(", ")}.`] : []),
+    ...(u.kept.length ? [`// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): ${u.kept.join(", ")}.`] : []),
     'import { rustUnit as __rustUnit } from "@eo/rust";',
     // Pure: a bundle that never calls this module's functions drops the block, and the module.
     `const __rust = /* @__PURE__ */ __rustUnit("${u.crate}");`,
@@ -229,7 +292,8 @@ function wire(list, on) {
   for (const u of list) {
     const file = join(root, u.source);
     const text = stripBlock(readFileSync(file, "utf8"), u.crate);
-    writeFileSync(file, on ? `${text.replace(/\n*$/, "\n")}\n${block(u)}` : text);
+    // A unit whose every export stays TypeScript is built and replayed, but wired nowhere.
+    writeFileSync(file, on && u.exports.length > 0 ? `${text.replace(/\n*$/, "\n")}\n${block(u)}` : text);
   }
 }
 

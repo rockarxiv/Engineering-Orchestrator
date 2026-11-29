@@ -172,3 +172,15 @@ export const DebugAgentSchema = z.object({
   runs: z.array(DebugRunSchema),
 });
 export type DebugAgent = z.infer<typeof DebugAgentSchema>;
+
+// >>> rust: core-debug-rs — these functions run as the Rust port in rust/core-debug-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-debug-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-debug-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  learningReviewActivityKind = __rust.learningReviewActivityKind;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isDebugWindowSearch = __rust.isDebugWindowSearch;
+}
+// <<< rust: core-debug-rs

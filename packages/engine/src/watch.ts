@@ -115,6 +115,7 @@ export function renderWatchNews(subject: string, entries: readonly WatchNews[], 
 
 // >>> rust: watch-rs — these functions run as the Rust port in rust/watch-rs.
 // EO_RUST=off (or EO_RUST_OFF=watch-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): unseenNews.
 import { rustUnit as __rustUnit } from "@eo/rust";
 const __rust = /* @__PURE__ */ __rustUnit("watch-rs");
 if (__rust) {
@@ -128,8 +129,6 @@ if (__rust) {
   watchGiveUpAt = __rust.watchGiveUpAt;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   watchHasGivenUp = __rust.watchHasGivenUp;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  unseenNews = __rust.unseenNews;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   renderWatchNews = __rust.renderWatchNews;
 }

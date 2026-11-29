@@ -311,3 +311,23 @@ export function quotaStopReason(input: {
       `in the same conversation from where this run stopped. Nobody needs to reply here.`,
   ].join("\n\n");
 }
+
+// >>> rust: core-quota-rs — these functions run as the Rust port in rust/core-quota-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-quota-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-quota-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isQuotaRefusal = __rust.isQuotaRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isUnnamedWindow = __rust.isUnnamedWindow;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  quotaResetAt = __rust.quotaResetAt;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeQuotaReset = __rust.describeQuotaReset;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  quotaWindowPhrase = __rust.quotaWindowPhrase;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  quotaStopReason = __rust.quotaStopReason;
+}
+// <<< rust: core-quota-rs

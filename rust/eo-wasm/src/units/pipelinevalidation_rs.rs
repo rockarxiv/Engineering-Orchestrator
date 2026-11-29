@@ -6,7 +6,7 @@ use wasm_bindgen::prelude::*;
 pub use crate::js;
 #[path = "../../../pipelinevalidation-rs/src/port.rs"]
 pub mod port;
-#[path = "../../../pipelinevalidation-rs/src/wire.rs"]
+#[path = "pipelinevalidation_rs_wire.rs"]
 pub mod wire;
 
 #[allow(unused_imports)]
