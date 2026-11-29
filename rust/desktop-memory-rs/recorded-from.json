@@ -2,17 +2,17 @@
   "unit": "apps/desktop/src/main/memory/",
   "files": 34,
   "fingerprint": "4422356ac6f57f66",
-  "cases": 5295,
-  "cases_hash": "ef332e1427d666ac",
+  "cases": 5080,
+  "cases_hash": "8b238aaa3775c0d8",
   "coverage": {
     "lines": 225,
-    "reached": 201,
+    "reached": 197,
     "files": [
       {
         "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
         "lines": 225,
-        "reached": 201,
-        "missed": "89-91, 157-160, 164-166, 193-201, 233, 235-238"
+        "reached": 197,
+        "missed": "89-91, 157-160, 164-166, 191-203, 233, 235-238"
       }
     ]
   }

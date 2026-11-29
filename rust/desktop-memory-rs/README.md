@@ -7,7 +7,6 @@ Rust port of `apps/desktop/src/main/memory/`, bridged with wasm-bindgen. Generat
 - `planBatches` (`apps/desktop/src/main/memory/consolidationBatches.ts:62`)
 - `planNewEntryBatches` (`apps/desktop/src/main/memory/consolidationBatches.ts:134`)
 - `firstLine` (`apps/desktop/src/main/memory/consolidationBatches.ts:181`)
-- `mergeCandidatesSchema` (`apps/desktop/src/main/memory/consolidationBatches.ts:190`)
 - `mergeCandidatesInput` (`apps/desktop/src/main/memory/consolidationBatches.ts:213`)
 - `pickCandidateGroups` (`apps/desktop/src/main/memory/consolidationBatches.ts:225`)
 - `learningReviewFor` (`apps/desktop/src/main/memory/learningReview.ts:76`)

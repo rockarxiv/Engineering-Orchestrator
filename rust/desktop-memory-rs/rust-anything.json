@@ -97,24 +97,6 @@
       "uses_instanceof": false
     },
     {
-      "name": "mergeCandidatesSchema",
-      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
-      "line": 190,
-      "params": [
-        {
-          "name": "entries",
-          "ts_type": "readonly { id: string }[]",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "z.ZodType<z.infer<typeof MemoryMergeCandidatesSchema>>",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
       "name": "mergeCandidatesInput",
       "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
       "line": 213,
@@ -625,7 +607,7 @@
       "name": "consolidationDue",
       "file": "apps/desktop/src/main/memory/consolidation.ts",
       "line": 188,
-      "reason": "takes or returns a function"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "consolidationAnswerSchema",
@@ -718,6 +700,12 @@
       "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
+      "name": "mergeCandidatesSchema",
+      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+      "line": 190,
+      "reason": "returns a zod schema, an object of functions"
+    },
+    {
       "name": "systemAgentSetup",
       "file": "apps/desktop/src/main/memory/consolidator.ts",
       "line": 305,
@@ -733,7 +721,7 @@
       "name": "createMemoryConsolidator",
       "file": "apps/desktop/src/main/memory/consolidator.ts",
       "line": 402,
-      "reason": "uses `MemoryConsolidatorOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "containerScopeOf",
@@ -775,7 +763,7 @@
       "name": "deliverMemory",
       "file": "apps/desktop/src/main/memory/dispatchMemory.ts",
       "line": 133,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "normalisedBody",
@@ -865,13 +853,13 @@
       "name": "extractMemory",
       "file": "apps/desktop/src/main/memory/extraction.ts",
       "line": 336,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "writeMemoryNote",
       "file": "apps/desktop/src/main/memory/memoryNote.ts",
       "line": 72,
-      "reason": "uses `ItemRecord`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "applyMemoryWrite",
@@ -883,7 +871,7 @@
       "name": "quietChatReview",
       "file": "apps/desktop/src/main/memory/quietChats.ts",
       "line": 55,
-      "reason": "takes or returns a function"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "reviewSkillState",
@@ -913,7 +901,7 @@
       "name": "chooseMemory",
       "file": "apps/desktop/src/main/memory/selection.ts",
       "line": 119,
-      "reason": "takes or returns a function"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "skillScopeOf",
@@ -943,7 +931,7 @@
       "name": "applySkillProposals",
       "file": "apps/desktop/src/main/memory/skillProposals.ts",
       "line": 286,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     }
   ],
   "end_state": "scaffold"

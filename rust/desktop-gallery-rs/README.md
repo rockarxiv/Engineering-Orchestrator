@@ -9,16 +9,11 @@ Rust port of `apps/desktop/src/main/gallery/`, bridged with wasm-bindgen. Genera
 - `galleryBlanks` (`apps/desktop/src/main/gallery/form.ts:120`)
 - `repositoryAnswer` (`apps/desktop/src/main/gallery/form.ts:204`)
 - `wantsRepository` (`apps/desktop/src/main/gallery/form.ts:227`)
-- `opensPullRequests` (`apps/desktop/src/main/gallery/form.ts:238`)
-- `forgeCardNeed` (`apps/desktop/src/main/gallery/form.ts:252`)
 - `gallerySteps` (`apps/desktop/src/main/gallery/form.ts:266`)
 - `galleryRoleSlots` (`apps/desktop/src/main/gallery/form.ts:273`)
 - `galleryNeeds` (`apps/desktop/src/main/gallery/form.ts:300`)
 - `stepInputValues` (`apps/desktop/src/main/gallery/form.ts:426`)
 - `runtimeName` (`apps/desktop/src/main/gallery/form.ts:486`)
-- `rememberListed` (`apps/desktop/src/main/gallery/session.ts:64`)
-- `listedTemplate` (`apps/desktop/src/main/gallery/session.ts:82`)
-- `listedByToken` (`apps/desktop/src/main/gallery/session.ts:87`)
 
 ## Loop
 
