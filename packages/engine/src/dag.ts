@@ -237,3 +237,29 @@ export function deriveDepsFromTouches(stories: StoryTouches[]): TouchesDependenc
 
   return dependencies;
 }
+
+// >>> rust: dag-rs — these functions run as the Rust port in rust/dag-rs.
+// EO_RUST=off (or EO_RUST_OFF=dag-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = __rustUnit("dag-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  detectCycle = __rust.detectCycle;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  dependencyClosure = __rust.dependencyClosure;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  formatCyclePath = __rust.formatCyclePath;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  wouldCreateCycle = __rust.wouldCreateCycle;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readySet = __rust.readySet;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  topoOrder = __rust.topoOrder;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  touchesOverlap = __rust.touchesOverlap;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  touchesOf = __rust.touchesOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  deriveDepsFromTouches = __rust.deriveDepsFromTouches;
+}
+// <<< rust: dag-rs

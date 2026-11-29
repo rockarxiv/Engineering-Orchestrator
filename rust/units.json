@@ -1,0 +1,89 @@
+{
+  "$comment": "The Rust ports scripts/rust-wasm.mjs builds into @eo/rust. A crate belongs here only once `rust-anything gate rust/<crate>` passes.",
+  "units": [
+    {
+      "crate": "routing-rs"
+    },
+    {
+      "crate": "replies-rs"
+    },
+    {
+      "crate": "modulepins-rs"
+    },
+    {
+      "crate": "decide-rs"
+    },
+    {
+      "crate": "archive-rs"
+    },
+    {
+      "crate": "watch-rs"
+    },
+    {
+      "crate": "reviewcoverage-rs"
+    },
+    {
+      "crate": "templatemerge-rs"
+    },
+    {
+      "crate": "dag-rs"
+    },
+    {
+      "crate": "refinegraph-rs"
+    },
+    {
+      "crate": "entryrules-rs"
+    },
+    {
+      "crate": "pipelinevalidation-rs"
+    },
+    {
+      "crate": "context-rs"
+    },
+    {
+      "crate": "core-identity-rs"
+    },
+    {
+      "crate": "core-itemextensions-rs"
+    },
+    {
+      "crate": "core-limits-rs"
+    },
+    {
+      "crate": "core-mcpconnect-rs"
+    },
+    {
+      "crate": "core-mentions-rs"
+    },
+    {
+      "crate": "core-modulereadiness-rs"
+    },
+    {
+      "crate": "core-placement-rs"
+    },
+    {
+      "crate": "core-pushframes-rs"
+    },
+    {
+      "crate": "core-side-calls-rs"
+    },
+    {
+      "crate": "core-skillfrontmatter-rs"
+    },
+    {
+      "crate": "core-skillslugs-rs"
+    },
+    {
+      "crate": "core-stepholds-rs"
+    },
+    {
+      "crate": "core-templatestatus-rs"
+    },
+    {
+      "crate": "core-watch-rs"
+    },
+    {
+      "crate": "core-webhook-rs"
+    }
+  ]
+}

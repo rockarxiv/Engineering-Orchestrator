@@ -2,5 +2,5 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./tsconfig.json",
   "exclude": ["src/**/*.test.ts"],
-  "references": [{ "path": "../core/tsconfig.build.json" }]
+  "references": [{ "path": "../core/tsconfig.build.json" }, { "path": "../rust/tsconfig.build.json" }]
 }

@@ -1,0 +1,4 @@
+# Regenerated from the committed cases.jsonl.br (`node scripts/rust-wasm.mjs --unpack`) or by
+# `rust-anything record`; see README.md.
+*-rs/cases.jsonl
+*-rs/test-inputs.jsonl

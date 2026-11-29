@@ -1,0 +1,55 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/reviewCoverage.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "reviewcoverage-rs",
+  "exports": [
+    {
+      "name": "summariseCriteriaCoverage",
+      "file": "packages/engine/src/reviewCoverage.ts",
+      "line": 99,
+      "params": [
+        {
+          "name": "criteria",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "coverage",
+          "ts_type": "z.infer<typeof CriterionResultSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CoverageSummary",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "reviewCensus",
+      "file": "packages/engine/src/reviewCoverage.ts",
+      "line": 212,
+      "params": [
+        {
+          "name": "byItem",
+          "ts_type": "ItemReviews[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReviewCensus",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

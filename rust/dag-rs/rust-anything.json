@@ -1,0 +1,205 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/dag.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "dag-rs",
+  "exports": [
+    {
+      "name": "detectCycle",
+      "file": "packages/engine/src/dag.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "edges",
+          "ts_type": "Edge[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" }[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dependencyClosure",
+      "file": "packages/engine/src/dag.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "edges",
+          "ts_type": "Edge[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "itemId",
+          "ts_type": "string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Set<string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" }>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formatCyclePath",
+      "file": "packages/engine/src/dag.ts",
+      "line": 102,
+      "params": [
+        {
+          "name": "cycle",
+          "ts_type": "string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "wouldCreateCycle",
+      "file": "packages/engine/src/dag.ts",
+      "line": 107,
+      "params": [
+        {
+          "name": "edges",
+          "ts_type": "Edge[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "candidate",
+          "ts_type": "Edge",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readySet",
+      "file": "packages/engine/src/dag.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "Item[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "edges",
+          "ts_type": "Edge[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Item[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "topoOrder",
+      "file": "packages/engine/src/dag.ts",
+      "line": 132,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "Item[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "edges",
+          "ts_type": "Edge[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Item[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "touchesOverlap",
+      "file": "packages/engine/src/dag.ts",
+      "line": 198,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "touchesOf",
+      "file": "packages/engine/src/dag.ts",
+      "line": 213,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"spec\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deriveDepsFromTouches",
+      "file": "packages/engine/src/dag.ts",
+      "line": 226,
+      "params": [
+        {
+          "name": "stories",
+          "ts_type": "StoryTouches[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "TouchesDependency[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

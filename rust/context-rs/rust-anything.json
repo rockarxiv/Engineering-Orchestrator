@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/context.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "context-rs",
+  "exports": [
+    {
+      "name": "estimateTokens",
+      "file": "packages/engine/src/context.ts",
+      "line": 462,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fitCommentThread",
+      "file": "packages/engine/src/context.ts",
+      "line": 1085,
+      "params": [
+        {
+          "name": "comments",
+          "ts_type": "AttributedComment[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tokenBudget",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "{ skipImpossible?: boolean; heading?: string }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "{ text: string; droppedCount: number }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "assembleContext",
+      "file": "packages/engine/src/context.ts",
+      "line": 1202,
+      "reason": "uses `AssembleContextInput`, which has function members"
+    },
+    {
+      "name": "assembleFollowUpContext",
+      "file": "packages/engine/src/context.ts",
+      "line": 1452,
+      "reason": "uses `AssembleFollowUpContextInput`, which has function members"
+    },
+    {
+      "name": "assembleSeedContext",
+      "file": "packages/engine/src/context.ts",
+      "line": 1817,
+      "reason": "uses `AssembleSeedContextInput`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

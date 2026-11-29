@@ -339,3 +339,17 @@ export type SessionStatus = z.infer<typeof SessionStatusSchema>;
 
 /** Both front-door channels answer this when they refuse, with the same envelope the rest use. */
 export const AuthProblemSchema = z.object({ ok: z.literal(false), error: z.object({ message: z.string() }) });
+
+// >>> rust: core-identity-rs — these functions run as the Rust port in rust/core-identity-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-identity-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = __rustUnit("core-identity-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  invitationPath = __rust.invitationPath;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  invitationCodeFrom = __rust.invitationCodeFrom;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  invitationLinkFrom = __rust.invitationLinkFrom;
+}
+// <<< rust: core-identity-rs

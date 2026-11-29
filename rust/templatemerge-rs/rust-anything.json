@@ -1,0 +1,145 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/templateMerge.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "templatemerge-rs",
+  "exports": [
+    {
+      "name": "classifyKey",
+      "file": "packages/engine/src/templateMerge.ts",
+      "line": 126,
+      "params": [
+        {
+          "name": "base",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "current",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "template",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| \"template\"\n  /** Only the person changed it: the merge keeps theirs. */\n  | \"person\"\n  /** Both changed it, to the same value: nothing to do. */\n  | \"same\"\n  /** Both changed it, differently: the update is held. */\n  | \"conflict\") | \"unchanged\"",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "compareThreeWay",
+      "file": "packages/engine/src/templateMerge.ts",
+      "line": 136,
+      "params": [
+        {
+          "name": "base",
+          "ts_type": "ComparableGraph",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "current",
+          "ts_type": "ComparableGraph",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "template",
+          "ts_type": "ComparableGraph",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ThreeWayComparison",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mergeThreeWay",
+      "file": "packages/engine/src/templateMerge.ts",
+      "line": 203,
+      "params": [
+        {
+          "name": "base",
+          "ts_type": "ComparableGraph<unknown, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "current",
+          "ts_type": "ComparableGraph<unknown, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "template",
+          "ts_type": "ComparableGraph<unknown, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ThreeWayMerge<unknown, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeUpdateKey",
+      "file": "packages/engine/src/templateMerge.ts",
+      "line": 297,
+      "params": [
+        {
+          "name": "key",
+          "ts_type": "(| { kind: \"step\"; stepId: string }\n  | { kind: \"setting\"; stepId: string; field: (typeof COMPARED_STEP_FIELDS)[number] }\n  | { kind: \"route\"; fromStepId: string; resultKey: string })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sameValue",
+      "file": "packages/engine/src/templateMerge.ts",
+      "line": 309,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

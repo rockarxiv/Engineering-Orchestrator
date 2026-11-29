@@ -1421,7 +1421,7 @@ Installers are built per platform: a `.dmg` for macOS on each architecture, one 
 
 ## 21. The stack
 
-Electron 45 · TypeScript (strict) · React 19 · Tailwind CSS v4 · Base UI · @dnd-kit · TanStack Query · react-router · react-virtuoso · react-markdown with remark-gfm · SQLite through better-sqlite3 and Drizzle · Zod, and ajv for schemas that arrive as data · the Model Context Protocol SDK · pnpm workspaces and Turborepo · Vitest and Playwright.
+Electron 45 · TypeScript (strict) · React 19 · Tailwind CSS v4 · Base UI · @dnd-kit · TanStack Query · react-router · react-virtuoso · react-markdown with remark-gfm · SQLite through better-sqlite3 and Drizzle · Zod, and ajv for schemas that arrive as data · the Model Context Protocol SDK · Rust compiled to WebAssembly for the ported pure modules (§21.11) · pnpm workspaces and Turborepo · Vitest and Playwright.
 
 Each choice below is stated with what it was chosen over, because the reasons are the part that cannot be read off the code.
 
@@ -1494,6 +1494,18 @@ electron-vite builds, electron-builder packages. The agent CLIs are excluded fro
 Everything a person or an agent writes is drawn by one renderer, `Markdown` in `packages/ui`, and it parses with react-markdown and remark-gfm (EO-707). It replaced a hand-written parser of line patterns and one inline regular expression, which got ordinary markdown wrong in ways people met daily: a numbered list with a blank line between its items became several lists each restarting at 1, and an identifier such as `max_retry_count` lost its underscores to italics. Patching it would have meant growing it, case by case, into a CommonMark parser nobody set out to maintain. Where the two disagree, CommonMark and GFM win: an underlined line is a heading, a `~~~` fence is code, and a line under a table with no blank line between is one more row of it.
 
 The safety argument did not need the homemade parser either. react-markdown builds React elements and never uses `dangerouslySetInnerHTML`, and it shows raw HTML in the source as the text it was; no plugin that parses HTML is added. What is EO's own is one small remark pass over the parsed tree, written by hand rather than with a tree-walking package: a link to anything but http(s), and every image, is shown as the source it was typed as, and prose text is marked for item references, which are found at draw time so that a new catalog redraws text without parsing again. A source is parsed once (EO-551), by an inner component memoised on it with constant plugins and components. Strikethrough takes two tildes only, because one tilde is a home directory far more often than it is a deletion.
+
+### 21.11 Rust ports of the pure modules, through one WebAssembly module
+
+The pure modules of `packages/engine` and `packages/core` have Rust ports (`rust/`, ported and gated with rust-anything), and EO runs them: one WebAssembly module in `@eo/rust`, which each ported TypeScript module asks for in a marked block at its end and rebinds its functions to. Everything §21.1–21.3 says still holds. The agent tooling, the supervisor, the providers and the main process stay TypeScript. What moved is the part §21.3 said would port anywhere: data in, data out.
+
+- **The TypeScript stays, as the reference and the fallback.** Each port was recorded against its original's own test suite plus generated edge cases, and held to every case by `rust-anything gate`. `EO_RUST=off` (or `EO_RUST_OFF=<crate>,…`) runs the TypeScript instead, and so does a module that fails to load, which says so.
+- **One module, instantiated from embedded bytes.** No file is read and no `node:*` module touched, so the engine stays pure (invariant 2) and the module runs unchanged in the main process, a renderer, a bundle and a test. One module rather than one per crate, because each bridged crate links its own serde_json and exports the same wire helpers.
+- **JavaScript semantics, not Rust's.** Every port reads its inputs through `rust/eo-js` (`===`, `ToNumber`, property reads that throw on `null`, V8's sort), so an input the types never promised answers as the TypeScript answers it.
+- **What it costs.** Called one function at a time, almost every port is slower than V8, because each call crosses into WebAssembly as data and these functions do microseconds of work. At the rate EO calls them that is invisible, but it is the reason no function whose input carries a callback was ported, and the reason a caller that wants speed should move with its callees rather than call across per item.
+- **Rejected: a Rust Claude Agent SDK.** None is official, and the most-starred community crate lacks rate-limit events, `effort` and `persistSession`, which EO relies on (§12.2). The provider adapters stay on `@anthropic-ai/claude-agent-sdk`.
+
+How to change a port, and what each file is: `rust/README.md`.
 
 ---
 

@@ -18,6 +18,8 @@
     "design:check": "node scripts/design-tokens.mjs --check",
     "report:index-benefit": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./scripts/local-typescript.mjs scripts/index-benefit.mts",
     "install:local": "bash scripts/install-local.sh",
+    "rust:build": "node scripts/rust-wasm.mjs --wire",
+    "rust:check": "node scripts/rust-wasm.mjs --check",
     "postinstall": "node scripts/fix-electron-install.mjs"
   },
   "devDependencies": {

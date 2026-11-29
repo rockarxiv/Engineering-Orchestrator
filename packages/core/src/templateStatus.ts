@@ -121,3 +121,23 @@ export function templateUpdateOfAuthor(createdBy: string | null): { slug: string
   if (at <= 0) return { slug: named, version: null };
   return { slug: named.slice(0, at), version: named.slice(at + 1) };
 }
+
+// >>> rust: core-templatestatus-rs — these functions run as the Rust port in rust/core-templatestatus-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-templatestatus-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = __rustUnit("core-templatestatus-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  templateVersionLabel = __rust.templateVersionLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  templateOriginLabel = __rust.templateOriginLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  templateUpdatedLabel = __rust.templateUpdatedLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  templateWaitingLabel = __rust.templateWaitingLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  templateUpdateAuthor = __rust.templateUpdateAuthor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  templateUpdateOfAuthor = __rust.templateUpdateOfAuthor;
+}
+// <<< rust: core-templatestatus-rs

@@ -1,0 +1,43 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/modulePins.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "modulepins-rs",
+  "exports": [
+    {
+      "name": "moduleAtPin",
+      "file": "packages/engine/src/modulePins.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "module",
+          "ts_type": "(Pick<CustomModule, \"id\" | \"manifest\" | \"approvedAt\">)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "version",
+          "ts_type": "number | null | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "versions",
+          "ts_type": "readonly ModuleVersionFacts[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ module: (Pick<CustomModule, \"id\" | \"manifest\" | \"approvedAt\">); missing: boolean }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

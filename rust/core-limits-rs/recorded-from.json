@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/limits.ts",
+  "files": 1,
+  "fingerprint": "b4c40f1a60df35f6",
+  "cases": 267,
+  "cases_hash": "5d75b7efb908bb6f",
+  "coverage": {
+    "lines": 83,
+    "reached": 83,
+    "files": [
+      {
+        "file": "packages/core/src/limits.ts",
+        "lines": 83,
+        "reached": 83,
+        "missed": ""
+      }
+    ]
+  }
+}
