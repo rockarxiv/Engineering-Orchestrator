@@ -87,6 +87,17 @@ describe("@eo/rust", () => {
     expect(sorted[1]).toBeUndefined();
   });
 
+  it("keeps an own `__proto__` key on the way back from Rust", () => {
+    // `{ ...JSON.parse('{"__proto__": "1"}') }` has an own `__proto__`. The decoders once set the
+    // prototype instead (scripts/rust-wasm.mjs, unitBindings), and the variable was lost.
+    const unit = rustUnit("core-schemas-environmentvariables-rs");
+    const strip = unit?.withoutReservedEnvironmentVariables as ((v: Record<string, string>) => Record<string, string>) | undefined;
+    expect(strip).toBeTypeOf("function");
+    const kept = strip!(JSON.parse('{"__proto__": "1", "REGION": "eu-west-1"}') as Record<string, string>);
+    expect(Object.keys(kept)).toEqual(["__proto__", "REGION"]);
+    expect(Object.getPrototypeOf(kept)).toBe(Object.prototype);
+  });
+
   it("knows no unit it was not built with", () => {
     expect(rustUnit("no-such-rs")).toBeNull();
   });
