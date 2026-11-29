@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/registry/developer.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-registry-developer-rs",
+  "exports": [
+    {
+      "name": "developerType",
+      "file": "packages/core/src/registry/developer.ts",
+      "line": 438,
+      "params": [
+        {
+          "name": "slug",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ItemTypeRef",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "developerRegistry",
+      "file": "packages/core/src/registry/developer.ts",
+      "line": 701,
+      "reason": "uses `RegistryOf`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

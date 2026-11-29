@@ -1,0 +1,79 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/dependencyGates.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-dependencygates-rs",
+  "exports": [
+    {
+      "name": "dependencyOnItem",
+      "file": "packages/core/src/schemas/dependencyGates.ts",
+      "line": 59,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "z.infer<typeof DependencyOnItemSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ reference: string; gate: DependencyGateRequest }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dependencyOnStory",
+      "file": "packages/core/src/schemas/dependencyGates.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "z.infer<typeof DependencyOnStorySchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ story: number; gate: DependencyGateRequest }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gateInWords",
+      "file": "packages/core/src/schemas/dependencyGates.ts",
+      "line": 75,
+      "params": [
+        {
+          "name": "dependencyKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "wait",
+          "ts_type": "(typeof DEPENDENCY_WAITS)[number]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "stepName",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

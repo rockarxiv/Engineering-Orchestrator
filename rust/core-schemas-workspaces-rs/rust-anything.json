@@ -1,0 +1,109 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/workspaces.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-workspaces-rs",
+  "exports": [
+    {
+      "name": "isAbsoluteHostPath",
+      "file": "packages/core/src/schemas/workspaces.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normaliseReviewers",
+      "file": "packages/core/src/schemas/workspaces.ts",
+      "line": 156,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ ok: true; reviewers: string[] } | { ok: false; problem: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepWorkspaceChoice",
+      "file": "packages/core/src/schemas/workspaces.ts",
+      "line": 321,
+      "params": [
+        {
+          "name": "workspaceId",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ pick: \"inherit\" } | { pick: \"none\" } | { pick: \"workspace\"; workspaceId: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseWorkspaceConfig",
+      "file": "packages/core/src/schemas/workspaces.ts",
+      "line": 382,
+      "params": [
+        {
+          "name": "kind",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "raw",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(z.infer<typeof GitWorkspaceConfigSchema> | z.infer<typeof FolderWorkspaceConfigSchema> | Record<string, unknown>)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "declaredOutputs",
+      "file": "packages/core/src/schemas/workspaces.ts",
+      "line": 402,
+      "params": [
+        {
+          "name": "inputs",
+          "ts_type": "Record<string, unknown> | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

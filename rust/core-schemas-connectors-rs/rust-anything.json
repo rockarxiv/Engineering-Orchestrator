@@ -1,0 +1,79 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/connectors.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-connectors-rs",
+  "exports": [
+    {
+      "name": "connectorConnected",
+      "file": "packages/core/src/schemas/connectors.ts",
+      "line": 175,
+      "params": [
+        {
+          "name": "setup",
+          "ts_type": "z.infer<typeof ConnectorSetupSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "secretsSet",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorProblem",
+      "file": "packages/core/src/schemas/connectors.ts",
+      "line": 188,
+      "params": [
+        {
+          "name": "setup",
+          "ts_type": "z.infer<typeof ConnectorSetupSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "secretsSet",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorSetupProblems",
+      "file": "packages/core/src/schemas/connectors.ts",
+      "line": 206,
+      "params": [
+        {
+          "name": "setup",
+          "ts_type": "z.infer<typeof ConnectorSetupSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}
