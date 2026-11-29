@@ -120,32 +120,32 @@ fn differs_or_none(value: &Js<'_>, wanted: &Js<'_>) -> bool {
 /// Port of `matchesItemFilter` (`packages/core/src/viewFilters.ts:107`).
 pub fn matches_item_filter(item: Value, filter: Value) -> Result<bool, String> {
     let (item, filter) = (Js::of(&item), Js::of(&filter));
-    if let Some(wanted) = set_facet(&filter, "type")? {
-        if !item.get("type")?.strict_eq(&wanted) {
-            return Ok(false);
-        }
+    if let Some(wanted) = set_facet(&filter, "type")?
+        && !item.get("type")?.strict_eq(&wanted)
+    {
+        return Ok(false);
     }
     for (name, field) in [("parent", "parentId"), ("pipeline", "pipelineId")] {
-        if let Some(wanted) = set_facet(&filter, name)? {
-            if differs_or_none(&item.get(field)?, &wanted) {
-                return Ok(false);
-            }
-        }
-    }
-    if let Some(wanted) = set_facet(&filter, "step")? {
-        if item.get("stepId")?.is_null() || !item.get("stepName")?.strict_eq(&wanted) {
+        if let Some(wanted) = set_facet(&filter, name)?
+            && differs_or_none(&item.get(field)?, &wanted)
+        {
             return Ok(false);
         }
     }
-    if let Some(wanted) = set_facet(&filter, "repository")? {
-        if differs_or_none(&item.get("repositoryId")?, &wanted) {
-            return Ok(false);
-        }
+    if let Some(wanted) = set_facet(&filter, "step")?
+        && (item.get("stepId")?.is_null() || !item.get("stepName")?.strict_eq(&wanted))
+    {
+        return Ok(false);
     }
-    if let Some(wanted) = set_facet(&filter, "status")? {
-        if !wanted.is_str(status_key(&item.get("latestRunStatus")?)) {
-            return Ok(false);
-        }
+    if let Some(wanted) = set_facet(&filter, "repository")?
+        && differs_or_none(&item.get("repositoryId")?, &wanted)
+    {
+        return Ok(false);
+    }
+    if let Some(wanted) = set_facet(&filter, "status")?
+        && !wanted.is_str(status_key(&item.get("latestRunStatus")?))
+    {
+        return Ok(false);
     }
     if facet(&filter, "attention")?.is_str("true") && !item.get("needsAttention")?.truthy() {
         return Ok(false);
@@ -208,10 +208,10 @@ fn key_parts(key: &str) -> Option<(&str, &str)> {
 
 /// Port of `compareKeys` (`packages/core/src/viewFilters.ts:170`).
 pub fn compare_keys(a: String, b: String) -> Result<f64, String> {
-    if let (Some((lp, ld)), Some((rp, rd))) = (key_parts(&a), key_parts(&b)) {
-        if lp == rp {
-            return Ok(eo_js::string_to_number(ld) - eo_js::string_to_number(rd));
-        }
+    if let (Some((lp, ld)), Some((rp, rd))) = (key_parts(&a), key_parts(&b))
+        && lp == rp
+    {
+        return Ok(eo_js::string_to_number(ld) - eo_js::string_to_number(rd));
     }
     Ok(collate(&a, &b))
 }
@@ -378,8 +378,9 @@ fn spread(items: &Js<'_>) -> Result<Vec<Value>, String> {
 /// Port of `orderInbox` (`packages/core/src/viewFilters.ts:463`).
 pub fn order_inbox(items: Value) -> Result<Value, String> {
     // `sort` moves `undefined` to the end without ever handing it to the comparator.
-    let (mut items, undefined): (Vec<Value>, Vec<Value>) =
-        spread(&Js::of(&items))?.into_iter().partition(|v| !Js::of(v).is_undefined());
+    let (mut items, undefined): (Vec<Value>, Vec<Value>) = spread(&Js::of(&items))?
+        .into_iter()
+        .partition(|v| !Js::of(v).is_undefined());
     eo_js::sort(&mut items, |a, b| {
         let later = Js::of(b).get("createdAt")?.to_number();
         Ok(later - Js::of(a).get("createdAt")?.to_number())
@@ -439,7 +440,9 @@ fn variant(c: char) -> Option<String> {
                 "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "l", "c",
                 "d", "m",
             ];
-            ROMAN.get(usize::try_from(cp & 0xF).ok()?).map(|r| (*r).to_owned())
+            ROMAN
+                .get(usize::try_from(cp & 0xF).ok()?)
+                .map(|r| (*r).to_owned())
         }
         0x17F => Some("s".into()),
         0x1C4..=0x1C6 => Some("dz\u{30C}".into()),
