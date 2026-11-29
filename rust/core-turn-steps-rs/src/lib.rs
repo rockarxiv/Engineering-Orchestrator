@@ -50,7 +50,7 @@ pub fn is_answer_tool(name: String) -> Result<bool, JsError> {
 fn tool_label_inner(name: String, args: String) -> Result<String, String> {
     let args = crate::js::from_json(&args)?;
     let out = port::tool_label(name, args)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "toolLabel")]
@@ -109,41 +109,28 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_TURN_STEPS_OF_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("seq", wire::Schema::Num),
-    ("type", wire::Schema::Str16),
-    ("payload", wire::Schema::Dyn),
-]));
+static S_TURN_STEPS_OF_0: wire::Schema = wire::Schema::Dyn;
 static S_TURN_STEPS_OF_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
 
 /// `turnStepsOf` over the binary wire.
 #[wasm_bindgen(js_name = "turnStepsOfWire")]
 pub fn turn_steps_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let events: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_TURN_STEPS_OF_0.inner()))?;
+        let events: Value = wire::read_value(r, &S_TURN_STEPS_OF_0)?;
         let out = &port::turn_steps_of(events)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_TURN_STEPS_OF_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_TURN_STEPS_OF_OUT)?;
         Ok(())
     })
 }
 
-static S_ANSWER_ARGS_OF_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("type", wire::Schema::Str16),
-    ("payload", wire::Schema::Dyn),
-]));
+static S_ANSWER_ARGS_OF_0: wire::Schema = wire::Schema::Dyn;
 static S_ANSWER_ARGS_OF_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `answerArgsOf` over the binary wire.
 #[wasm_bindgen(js_name = "answerArgsOfWire")]
 pub fn answer_args_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let events: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_ANSWER_ARGS_OF_0.inner()))?;
+        let events: Value = wire::read_value(r, &S_ANSWER_ARGS_OF_0)?;
         let out = &port::answer_args_of(events)?;
         wire::write_value(w, out, &S_ANSWER_ARGS_OF_OUT)?;
         Ok(())
@@ -151,15 +138,16 @@ pub fn answer_args_of_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_TOOL_LABEL_1: wire::Schema = wire::Schema::Dyn;
+static S_TOOL_LABEL_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `toolLabel` over the binary wire.
 #[wasm_bindgen(js_name = "toolLabelWire")]
 pub fn tool_label_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let name: String = r.string16()?;
-        let args: serde_json::Value = wire::read_value(r, &S_TOOL_LABEL_1)?;
+        let args: Value = wire::read_value(r, &S_TOOL_LABEL_1)?;
         let out = &port::tool_label(name, args)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_TOOL_LABEL_OUT)?;
         Ok(())
     })
 }

@@ -377,11 +377,14 @@ fn spread(items: &Js<'_>) -> Result<Vec<Value>, String> {
 
 /// Port of `orderInbox` (`packages/core/src/viewFilters.ts:463`).
 pub fn order_inbox(items: Value) -> Result<Value, String> {
-    let mut items = spread(&Js::of(&items))?;
+    // `sort` moves `undefined` to the end without ever handing it to the comparator.
+    let (mut items, undefined): (Vec<Value>, Vec<Value>) =
+        spread(&Js::of(&items))?.into_iter().partition(|v| !Js::of(v).is_undefined());
     eo_js::sort(&mut items, |a, b| {
         let later = Js::of(b).get("createdAt")?.to_number();
         Ok(later - Js::of(a).get("createdAt")?.to_number())
     })?;
+    items.extend(undefined);
     Ok(Value::Array(items))
 }
 
@@ -408,12 +411,59 @@ const VARIABLE: &str = "\t\n\u{b}\u{c}\r\u{85} \u{a0}_-,;:!?.'\"()[]{}@*/\\&#%`^
 const MARKS: &str = "\u{301}\u{300}\u{306}\u{302}\u{30C}\u{30A}\u{308}\u{30B}\u{303}\u{307}";
 const COMMON: u32 = 5;
 
+/// The first code point of each run of ten decimal digits outside ASCII: Arabic-Indic, the
+/// Indic scripts, Thai, Lao, Tibetan, Myanmar, Khmer, Mongolian, fullwidth and the
+/// mathematical digits.
+const DIGIT_ZEROS: [u32; 26] = [
+    0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xDE6,
+    0xE50, 0xED0, 0xF20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10, 0x1D7CE, 0x1D7D8, 0x1D7E2,
+    0x1D7EC, 0x1D7F6,
+];
+
+/// What the root collation sorts a compatibility variant as, a tertiary difference apart:
+/// other scripts' digits, superscript, subscript and circled digits, the long s and the Latin
+/// digraph letters.
+fn variant(c: char) -> Option<String> {
+    let cp = u32::from(c);
+    let digit = |d: u32| char::from_digit(d, 10).map(String::from);
+    if let Some(zero) = DIGIT_ZEROS.iter().find(|&&z| (z..z + 10).contains(&cp)) {
+        return digit(cp - zero);
+    }
+    match cp {
+        0xB9 => digit(1),
+        0xB2 | 0xB3 => digit(cp - 0xB0),
+        0x2070 | 0x2074..=0x2079 | 0x2080..=0x2089 => digit(cp & 0xF),
+        0x2460..=0x2468 => digit(cp - 0x245F),
+        0x2160..=0x217F => {
+            const ROMAN: [&str; 16] = [
+                "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "l", "c",
+                "d", "m",
+            ];
+            ROMAN.get(usize::try_from(cp & 0xF).ok()?).map(|r| (*r).to_owned())
+        }
+        0x17F => Some("s".into()),
+        0x1C4..=0x1C6 => Some("dz\u{30C}".into()),
+        0x1C7..=0x1C9 => Some("lj".into()),
+        0x1CA..=0x1CC => Some("nj".into()),
+        0x1F1..=0x1F3 => Some("dz".into()),
+        _ => None,
+    }
+}
+
 /// The collation elements of one character, as `[primary, secondary, tertiary]`.
 fn weights(c: char, out: &mut Vec<[u32; 3]>) {
     let cp = u32::from(c);
     if matches!(cp, 0..=8 | 0xE..=0x1F | 0x7F..=0x84 | 0x86..=0x9F | 0x200B..=0x200F | 0x2060..=0x2064 | 0xFEFF)
     {
         return; // ignorable: controls and format characters, the byte order mark among them
+    }
+    if let Some(bases) = variant(c) {
+        let start = out.len();
+        bases.chars().for_each(|b| weights(b, out));
+        for w in out[start..].iter_mut().filter(|w| w[0] != 0) {
+            w[2] = COMMON + 3;
+        }
+        return;
     }
     if (0x300..=0x36F).contains(&cp) {
         let rank = MARKS
@@ -443,6 +493,8 @@ fn weights(c: char, out: &mut Vec<[u32; 3]>) {
     let lc = u32::from(lower);
     let primary = if lower.is_ascii_lowercase() {
         0x30_0000 + (lc - u32::from('a')) * 2
+    } else if c == 'ı' {
+        0x30_0000 + (u32::from('i') - u32::from('a')) * 2 + 1 // dotless i: between i and j
     } else if c.is_ascii_digit() {
         0x20_0000 + cp
     } else if let Some(i) = VARIABLE.chars().position(|x| x == c) {
@@ -454,11 +506,13 @@ fn weights(c: char, out: &mut Vec<[u32; 3]>) {
     } else if (0x3041..=0x3096).contains(&cp) || (0x30A1..=0x30F6).contains(&cp) {
         let kana = if cp >= 0x30A1 { cp - 0x60 } else { cp };
         out.push([
-            0x32_0000 + kana,
+            0x50_0000 + kana, // after the other scripts, before Han
             COMMON,
             if cp >= 0x30A1 { COMMON + 1 } else { COMMON },
         ]);
         return;
+    } else if (0x3400..=0x9FFF).contains(&cp) || (0x2_0000..=0x3_FFFF).contains(&cp) {
+        0x60_0000 + cp // Han: last of the letters
     } else if c.is_alphanumeric() {
         0x40_0000 + lc
     } else {
@@ -544,6 +598,8 @@ mod tests {
             json!([{ "createdAt": 3 }, { "createdAt": 2 }, { "createdAt": 1 }])
         );
         assert!(order_inbox(json!(null)).is_err());
+        let holes = json!([eo_js::undefined_value(), { "createdAt": 1 }]);
+        assert_eq!(order_inbox(holes).unwrap()[1], eo_js::undefined_value());
     }
 
     #[test]

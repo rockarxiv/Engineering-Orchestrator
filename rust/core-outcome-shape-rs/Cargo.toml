@@ -12,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 wasm-bindgen = "0.2"
 eo-js = { path = "../eo-js" }
-serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "arbitrary_precision"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 serde = "1"
 
 [profile.release]
