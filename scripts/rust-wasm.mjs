@@ -45,11 +45,16 @@ const END = (crate) => `// <<< rust: ${crate}`;
 /** The units to ship: `rust/units.json`, each a crate whose `rust-anything gate` passes. */
 function units() {
   const list = JSON.parse(readFileSync(join(rustDir, "units.json"), "utf8")).units;
-  return list.map(({ crate }) => {
+  // `keep` names exports that stay TypeScript although the crate ports them: a rest parameter
+  // the bindings pass only the first of (`grantsTool(config, ...names)`), for one.
+  return list.map(({ crate, keep = [] }) => {
     const dir = join(rustDir, crate);
     const meta = JSON.parse(readFileSync(join(dir, "rust-anything.json"), "utf8"));
     const mod = crate.replace(/-/g, "_");
-    return { crate, dir, mod, meta, source: meta.unit, exports: meta.exports.map((e) => e.name) };
+    const unknown = keep.filter((name) => !meta.exports.some((e) => e.name === name));
+    if (unknown.length) throw new Error(`${crate}: keep names exports it does not have: ${unknown.join(", ")}`);
+    const exports = meta.exports.map((e) => e.name).filter((name) => !keep.includes(name));
+    return { crate, dir, mod, meta, source: meta.unit, exports, kept: keep };
   });
 }
 
@@ -198,6 +203,7 @@ function block(u) {
   return [
     BEGIN(u.crate) + ` — ${names.length === 1 ? "this function runs" : "these functions run"} as the Rust port in rust/${u.crate}.`,
     "// EO_RUST=off (or EO_RUST_OFF=" + u.crate + ") runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.",
+    ...(u.kept.length ? [`// Kept in TypeScript (rust/units.json): ${u.kept.join(", ")}.`] : []),
     'import { rustUnit as __rustUnit } from "@eo/rust";',
     // Pure: a bundle that never calls this module's functions drops the block, and the module.
     `const __rust = /* @__PURE__ */ __rustUnit("${u.crate}");`,
