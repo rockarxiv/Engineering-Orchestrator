@@ -47,16 +47,18 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  describeAgentRemoval: [[1], 'raw', false],
-  guideNamed: [[0], 'json', false],
+  isVoidChannel: [[1], 'raw', false],
+  inputSchemaFor: [[1], 'json', false],
   itemIdArgumentsOf: [[1], 'raw', false],
-  withKeyAcceptingProperties: [[1, 0], 'json', false],
+  withKeyAcceptingProperties: [[1, 1], 'json', false],
   boundaryArguments: [[1, 0], 'json', false],
   toLegacyShape: [[1], 'json', false],
+  guideNamed: [[0], 'json', false],
+  describeAgentRemoval: [[1], 'raw', false],
   narrowingKeysFor: [[0], 'json', false],
   withNarrowingProperties: [[1, 0], 'json', false],
   splitArguments: [[1, 1], 'json', false],
-  matches: [[1, 1], 'raw', false],
+  matches: [[1, 1], 'json', false],
   narrowAnswer: [[1, 0, 1], 'json', false],
   answerSize: [[0, 1], 'raw', false],
   withinBudget: [[0, 1, 0, 0], 'json', false],
@@ -66,14 +68,14 @@ const specs = {
   renderItems: [[1], 'raw', false],
   renderItem: [[1, 1], 'raw', false],
   renderInbox: [[1], 'raw', false],
-  renderMessageHandled: [[1], 'raw', false],
+  renderMessageHandled: [[1], 'json', false],
   renderRunEvents: [[1], 'raw', false],
   renderRuns: [[1], 'raw', false],
   renderRunSummary: [[1], 'raw', false],
   renderMemorySearch: [[1], 'raw', false],
-  renderMemoryEntry: [[1], 'raw', false],
+  renderMemoryEntry: [[1], 'json', false],
   renderMemoryConsolidations: [[1], 'raw', false],
-  renderMemoryConsolidateNow: [[1], 'raw', false],
+  renderMemoryConsolidateNow: [[1], 'json', false],
   renderMemoryConsolidationRestored: [[1], 'raw', false],
   renderEngineStatus: [[1], 'raw', false],
   renderAgents: [[1], 'raw', false],
@@ -83,10 +85,10 @@ const specs = {
   renderPipeline: [[1], 'raw', false],
   renderModules: [[1], 'raw', false],
   renderMachineSpecific: [[1, 0], 'raw', false],
-  renderModuleTests: [[1], 'raw', false],
-  renderModuleVersions: [[1], 'raw', false],
-  renderModuleVersion: [[1], 'raw', false],
-  kindBindingLine: [[1], 'raw', false],
+  renderModuleTests: [[1], 'json', false],
+  renderModuleVersions: [[1], 'json', false],
+  renderModuleVersion: [[1], 'json', false],
+  kindBindingLine: [[1], 'json', false],
   renderModuleTestRun: [[1], 'raw', false],
   renderMcpServers: [[1], 'raw', false],
   renderMcpServerSaved: [[1], 'raw', false],
@@ -95,7 +97,7 @@ const specs = {
   renderSkills: [[1], 'raw', false],
   renderSkillSaved: [[1], 'raw', false],
   renderSkillSwitched: [[1], 'raw', false],
-  renderSkillVersions: [[1], 'raw', false],
+  renderSkillVersions: [[1], 'json', false],
   renderSkillRestored: [[1], 'raw', false],
   renderSkillLocked: [[1], 'raw', false],
   renderAgentAttachments: [[1], 'raw', false],
@@ -109,7 +111,7 @@ const specs = {
   renderWorktrees: [[1], 'raw', false],
   renderRuntimes: [[1], 'raw', false],
   renderRuntimeDescription: [[1, 1], 'raw', false],
-  renderCommentPosted: [[1], 'raw', false],
+  renderCommentPosted: [[1], 'json', false],
   renderCommentPinned: [[1], 'raw', false],
   renderItemUpdated: [[1], 'raw', false],
   renderMoved: [[1], 'raw', false],
@@ -126,7 +128,7 @@ const specs = {
   renderStepItemsMoved: [[1], 'raw', false],
   renderSettingsWritten: [[1], 'raw', false],
   renderGuardsWritten: [[1], 'raw', false],
-  renderAgentSaved: [[1], 'raw', false],
+  renderAgentSaved: [[1], 'json', false],
   renderProjectWritten: [[1, 0], 'raw', false],
   renderRepositoryCreated: [[1], 'raw', false],
   renderWorkspaces: [[1], 'raw', false],
@@ -139,14 +141,12 @@ const specs = {
   renderJiraStatuses: [[1], 'raw', false],
   renderJiraOutbox: [[1], 'raw', false],
   renderForgeDetection: [[1], 'raw', false],
-  renderUpdateConflict: [[1], 'raw', false],
+  renderUpdateConflict: [[1], 'json', false],
   agentJobTrigger: [[1], 'json', false],
   agentJob: [[1], 'json', false],
   renderJobs: [[1], 'raw', false],
   renderJob: [[1], 'raw', false],
   renderJobSaved: [[0, 1], 'raw', false],
-  isVoidChannel: [[1], 'raw', false],
-  inputSchemaFor: [[1], 'json', false],
 }
 const classes = {
 
@@ -269,10 +269,10 @@ const rDyn = () => {
   }
 }
 
-// `describeAgentRemoval`: binary wire; the JSON version handles inputs of other shapes.
+// `isVoidChannel`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.describeAgentRemoval
-const call = native.describeAgentRemovalWire
+const json = module.exports.isVoidChannel
+const call = native.isVoidChannelWire
 const encode = (a0) => {
 at = 0
 if (!wDyn(a0)) return false
@@ -280,10 +280,10 @@ return true
 }
 const decode = () => {
 let t
-t = rStr()
+t = rU8() === 1
 return t
 }
-module.exports.describeAgentRemoval = function describeAgentRemoval (a0) {
+module.exports.isVoidChannel = function isVoidChannel (a0) {
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -293,66 +293,32 @@ module.exports.describeAgentRemoval = function describeAgentRemoval (a0) {
 }
 }
 
-// `guideNamed`: binary wire; the JSON version handles inputs of other shapes.
+// `inputSchemaFor`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.guideNamed
-const call = native.guideNamedWire
+const json = module.exports.inputSchemaFor
+const call = native.inputSchemaForWire
 const encode = (a0) => {
 at = 0
-if (typeof a0 !== 'string') return false
-wStr(a0)
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
 let t
-{
-const g0 = rU8()
-if (g0 === 0) t = undefined
-else if (g0 === 2) t = null
+if (rU8() === 0) t = null
 else {
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-v1 = rStr()
-o1["name"] = v1
-break
+const n0 = rU32()
+const o0 = {}
+for (let i0 = 0; i0 < n0; i0++) {
+const k0 = rStr()
+let v0
+v0 = rDyn()
+o0[k0] = v0
 }
-case 1: {
-let v1
-v1 = rStr()
-o1["title"] = v1
-break
-}
-case 2: {
-let v1
-v1 = rStr()
-o1["description"] = v1
-break
-}
-case 3: {
-let v1
-v1 = rStr()
-o1["body"] = v1
-break
-}
-default: {
-const k1 = rStr()
-o1[k1] = rDyn()
-}
-}
-}
-t = o1
-}
-}
+t = o0
 }
 return t
 }
-module.exports.guideNamed = function guideNamed (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of guideNamed has a lone surrogate, which a Rust String cannot hold')
+module.exports.inputSchemaFor = function inputSchemaFor (a0) {
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -403,14 +369,7 @@ const call = native.withKeyAcceptingPropertiesWire
 const encode = (a0, a1) => {
 at = 0
 if (!wDyn(a0)) return false
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (typeof v0 !== 'string') return false
-wStr(v0)
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -430,7 +389,6 @@ t = o0
 return t
 }
 module.exports.withKeyAcceptingProperties = function withKeyAcceptingProperties (a0, a1) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of withKeyAcceptingProperties has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)
@@ -512,6 +470,99 @@ t = rDyn()
 return t
 }
 module.exports.toLegacyShape = function toLegacyShape (a0) {
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `guideNamed`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.guideNamed
+const call = native.guideNamedWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["name"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rStr()
+o1["title"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rStr()
+o1["description"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rStr()
+o1["body"] = v1
+break
+}
+default: {
+const k1 = rStr()
+o1[k1] = rDyn()
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.guideNamed = function guideNamed (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of guideNamed has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `describeAgentRemoval`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.describeAgentRemoval
+const call = native.describeAgentRemovalWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rStr()
+return t
+}
+module.exports.describeAgentRemoval = function describeAgentRemoval (a0) {
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -618,13 +669,7 @@ const call = native.splitArgumentsWire
 const encode = (a0, a1) => {
 at = 0
 if (!wDyn(a0)) return false
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -1383,13 +1428,7 @@ const json = module.exports.renderMachineSpecific
 const call = native.renderMachineSpecificWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
 if (a1 === undefined) {
 wU8(0)
 } else if (a1 === null) {
@@ -1857,21 +1896,7 @@ const call = native.renderAgentCliToolSetWire
 const encode = (a0, a1) => {
 at = 0
 if (!wDyn(a0)) return false
-if (a1 === undefined) {
-return false
-wU8(0)
-} else if (a1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (!wDyn(v0)) return false
-}
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -1896,36 +1921,8 @@ const call = native.renderAgentAttachmentSetWire
 const encode = (a0, a1, a2) => {
 at = 0
 if (!wDyn(a0)) return false
-if (a1 === undefined) {
-return false
-wU8(0)
-} else if (a1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (!wDyn(v0)) return false
-}
-}
-if (a2 === undefined) {
-return false
-wU8(0)
-} else if (a2 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a2)) return false
-wU8(1)
-wU32(a2.length)
-for (let i0 = 0; i0 < a2.length; i0++) {
-const v0 = a2[i0]
-if (!wDyn(v0)) return false
-}
-}
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -2045,40 +2042,7 @@ const json = module.exports.renderRuntimes
 const call = native.renderRuntimesWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "provider": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "runtime": {
-wU8(1)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -2984,65 +2948,6 @@ module.exports.renderJobSaved = function renderJobSaved (a0, a1) {
   if (illFormed(a0)) throw new TypeError('argument 1 of renderJobSaved has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `isVoidChannel`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.isVoidChannel
-const call = native.isVoidChannelWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-t = rU8() === 1
-return t
-}
-module.exports.isVoidChannel = function isVoidChannel (a0) {
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `inputSchemaFor`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.inputSchemaFor
-const call = native.inputSchemaForWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-if (rU8() === 0) t = null
-else {
-const n0 = rU32()
-const o0 = {}
-for (let i0 = 0; i0 < n0; i0++) {
-const k0 = rStr()
-let v0
-v0 = rDyn()
-o0[k0] = v0
-}
-t = o0
-}
-return t
-}
-module.exports.inputSchemaFor = function inputSchemaFor (a0) {
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
   } catch (e) {
     throw jsError(e)

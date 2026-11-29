@@ -11,38 +11,28 @@ pub mod wire;
 use serde_json::Value;
 pub mod utf16;
 
-/// `advertisedSpelling`.
-fn advertised_spelling_inner(name: String) -> Result<String, String> {
-    let out = port::advertised_spelling(name)?;
+/// `isVoidChannel`.
+fn is_void_channel_inner(channel: String) -> Result<bool, String> {
+    let channel = crate::js::from_json(&channel)?;
+    let out = port::is_void_channel(channel)?;
     Ok(out)
 }
 
-#[wasm_bindgen(js_name = "advertisedSpelling")]
-pub fn advertised_spelling(name: String) -> Result<String, JsError> {
-    advertised_spelling_inner(name).map_err(|e| JsError::new(&e))
+#[wasm_bindgen(js_name = "isVoidChannel")]
+pub fn is_void_channel(channel: String) -> Result<bool, JsError> {
+    is_void_channel_inner(channel).map_err(|e| JsError::new(&e))
 }
 
-/// `describeAgentRemoval`.
-fn describe_agent_removal_inner(impact: String) -> Result<String, String> {
-    let impact = crate::js::from_json(&impact)?;
-    let out = port::describe_agent_removal(impact)?;
-    Ok(out)
-}
-
-#[wasm_bindgen(js_name = "describeAgentRemoval")]
-pub fn describe_agent_removal(impact: String) -> Result<String, JsError> {
-    describe_agent_removal_inner(impact).map_err(|e| JsError::new(&e))
-}
-
-/// `guideNamed`.
-fn guide_named_inner(name: String) -> Result<String, String> {
-    let out = port::guide_named(name)?;
+/// `inputSchemaFor`.
+fn input_schema_for_inner(schema: String) -> Result<String, String> {
+    let schema = crate::js::from_json(&schema)?;
+    let out = port::input_schema_for(schema)?;
     crate::js::to_json(&out)
 }
 
-#[wasm_bindgen(js_name = "guideNamed")]
-pub fn guide_named(name: String) -> Result<String, JsError> {
-    guide_named_inner(name).map_err(|e| JsError::new(&e))
+#[wasm_bindgen(js_name = "inputSchemaFor")]
+pub fn input_schema_for(schema: String) -> Result<String, JsError> {
+    input_schema_for_inner(schema).map_err(|e| JsError::new(&e))
 }
 
 /// `itemIdArgumentsOf`.
@@ -58,20 +48,15 @@ pub fn item_id_arguments_of(schema: String) -> Result<Vec<String>, JsError> {
 }
 
 /// `withKeyAcceptingProperties`.
-fn with_key_accepting_properties_inner(
-    schema: String,
-    names: Vec<String>,
-) -> Result<String, String> {
+fn with_key_accepting_properties_inner(schema: String, names: String) -> Result<String, String> {
     let schema = crate::js::from_json(&schema)?;
+    let names = crate::js::from_json(&names)?;
     let out = port::with_key_accepting_properties(schema, names)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "withKeyAcceptingProperties")]
-pub fn with_key_accepting_properties(
-    schema: String,
-    names: Vec<String>,
-) -> Result<String, JsError> {
+pub fn with_key_accepting_properties(schema: String, names: String) -> Result<String, JsError> {
     with_key_accepting_properties_inner(schema, names).map_err(|e| JsError::new(&e))
 }
 
@@ -97,6 +82,40 @@ fn to_legacy_shape_inner(value: String) -> Result<String, String> {
 #[wasm_bindgen(js_name = "toLegacyShape")]
 pub fn to_legacy_shape(value: String) -> Result<String, JsError> {
     to_legacy_shape_inner(value).map_err(|e| JsError::new(&e))
+}
+
+/// `guideNamed`.
+fn guide_named_inner(name: String) -> Result<String, String> {
+    let out = port::guide_named(name)?;
+    crate::js::to_json(&out)
+}
+
+#[wasm_bindgen(js_name = "guideNamed")]
+pub fn guide_named(name: String) -> Result<String, JsError> {
+    guide_named_inner(name).map_err(|e| JsError::new(&e))
+}
+
+/// `advertisedSpelling`.
+fn advertised_spelling_inner(name: String) -> Result<String, String> {
+    let out = port::advertised_spelling(name)?;
+    Ok(out)
+}
+
+#[wasm_bindgen(js_name = "advertisedSpelling")]
+pub fn advertised_spelling(name: String) -> Result<String, JsError> {
+    advertised_spelling_inner(name).map_err(|e| JsError::new(&e))
+}
+
+/// `describeAgentRemoval`.
+fn describe_agent_removal_inner(impact: String) -> Result<String, String> {
+    let impact = crate::js::from_json(&impact)?;
+    let out = port::describe_agent_removal(impact)?;
+    Ok(out)
+}
+
+#[wasm_bindgen(js_name = "describeAgentRemoval")]
+pub fn describe_agent_removal(impact: String) -> Result<String, JsError> {
+    describe_agent_removal_inner(impact).map_err(|e| JsError::new(&e))
 }
 
 /// `narrowingKeysFor`.
@@ -136,15 +155,15 @@ pub fn split_arguments(args: String, keys: String) -> Result<String, JsError> {
 }
 
 /// `matches`.
-fn matches_inner(element: String, condition: String) -> Result<bool, String> {
+fn matches_inner(element: String, condition: String) -> Result<String, String> {
     let element = crate::js::from_json(&element)?;
     let condition = crate::js::from_json(&condition)?;
     let out = port::matches(element, condition)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "matches")]
-pub fn matches(element: String, condition: String) -> Result<bool, JsError> {
+pub fn matches(element: String, condition: String) -> Result<String, JsError> {
     matches_inner(element, condition).map_err(|e| JsError::new(&e))
 }
 
@@ -280,7 +299,7 @@ pub fn render_inbox(data: String) -> Result<String, JsError> {
 fn render_message_handled_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_message_handled(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderMessageHandled")]
@@ -340,7 +359,7 @@ pub fn render_memory_search(data: String) -> Result<String, JsError> {
 fn render_memory_entry_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_memory_entry(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderMemoryEntry")]
@@ -364,7 +383,7 @@ pub fn render_memory_consolidations(data: String) -> Result<String, JsError> {
 fn render_memory_consolidate_now_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_memory_consolidate_now(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderMemoryConsolidateNow")]
@@ -501,7 +520,7 @@ pub fn render_machine_specific(
 fn render_module_tests_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_module_tests(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderModuleTests")]
@@ -513,7 +532,7 @@ pub fn render_module_tests(data: String) -> Result<String, JsError> {
 fn render_module_versions_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_module_versions(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderModuleVersions")]
@@ -525,7 +544,7 @@ pub fn render_module_versions(data: String) -> Result<String, JsError> {
 fn render_module_version_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_module_version(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderModuleVersion")]
@@ -537,7 +556,7 @@ pub fn render_module_version(data: String) -> Result<String, JsError> {
 fn kind_binding_line_inner(slot: String) -> Result<String, String> {
     let slot = crate::js::from_json(&slot)?;
     let out = port::kind_binding_line(slot)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "kindBindingLine")]
@@ -645,7 +664,7 @@ pub fn render_skill_switched(data: String) -> Result<String, JsError> {
 fn render_skill_versions_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_skill_versions(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderSkillVersions")]
@@ -825,7 +844,7 @@ pub fn render_runtime_description(runtime: String, data: String) -> Result<Strin
 fn render_comment_posted_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_comment_posted(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderCommentPosted")]
@@ -1029,7 +1048,7 @@ pub fn render_guards_written(data: String) -> Result<String, JsError> {
 fn render_agent_saved_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_agent_saved(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderAgentSaved")]
@@ -1185,7 +1204,7 @@ pub fn render_forge_detection(data: String) -> Result<String, JsError> {
 fn render_update_conflict_inner(data: String) -> Result<String, String> {
     let data = crate::js::from_json(&data)?;
     let out = port::render_update_conflict(data)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "renderUpdateConflict")]
@@ -1253,30 +1272,6 @@ pub fn render_job_saved(verb: String, data: String) -> Result<String, JsError> {
     render_job_saved_inner(verb, data).map_err(|e| JsError::new(&e))
 }
 
-/// `isVoidChannel`.
-fn is_void_channel_inner(channel: String) -> Result<bool, String> {
-    let channel = crate::js::from_json(&channel)?;
-    let out = port::is_void_channel(channel)?;
-    Ok(out)
-}
-
-#[wasm_bindgen(js_name = "isVoidChannel")]
-pub fn is_void_channel(channel: String) -> Result<bool, JsError> {
-    is_void_channel_inner(channel).map_err(|e| JsError::new(&e))
-}
-
-/// `inputSchemaFor`.
-fn input_schema_for_inner(schema: String) -> Result<String, String> {
-    let schema = crate::js::from_json(&schema)?;
-    let out = port::input_schema_for(schema)?;
-    crate::js::to_json(&out)
-}
-
-#[wasm_bindgen(js_name = "inputSchemaFor")]
-pub fn input_schema_for(schema: String) -> Result<String, JsError> {
-    input_schema_for_inner(schema).map_err(|e| JsError::new(&e))
-}
-
 // ---- the binary wire ------------------------------------------------------------------------
 
 thread_local! {
@@ -1328,15 +1323,95 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_DESCRIBE_AGENT_REMOVAL_0: wire::Schema = wire::Schema::Dyn;
+static S_IS_VOID_CHANNEL_0: wire::Schema = wire::Schema::Dyn;
 
-/// `describeAgentRemoval` over the binary wire.
-#[wasm_bindgen(js_name = "describeAgentRemovalWire")]
-pub fn describe_agent_removal_wire(len: u32) -> Result<u32, JsError> {
+/// `isVoidChannel` over the binary wire.
+#[wasm_bindgen(js_name = "isVoidChannelWire")]
+pub fn is_void_channel_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let impact: serde_json::Value = wire::read_value(r, &S_DESCRIBE_AGENT_REMOVAL_0)?;
-        let out = &port::describe_agent_removal(impact)?;
-        w.string16(out);
+        let channel: Value = wire::read_value(r, &S_IS_VOID_CHANNEL_0)?;
+        let out = &port::is_void_channel(channel)?;
+        w.bool(*out);
+        Ok(())
+    })
+}
+
+static S_INPUT_SCHEMA_FOR_0: wire::Schema = wire::Schema::Dyn;
+static S_INPUT_SCHEMA_FOR_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Dyn);
+
+/// `inputSchemaFor` over the binary wire.
+#[wasm_bindgen(js_name = "inputSchemaForWire")]
+pub fn input_schema_for_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let schema: Value = wire::read_value(r, &S_INPUT_SCHEMA_FOR_0)?;
+        let out = &port::input_schema_for(schema)?;
+        wire::write_value(w, out, &S_INPUT_SCHEMA_FOR_OUT)?;
+        Ok(())
+    })
+}
+
+static S_ITEM_ID_ARGUMENTS_OF_0: wire::Schema = wire::Schema::Dyn;
+
+/// `itemIdArgumentsOf` over the binary wire.
+#[wasm_bindgen(js_name = "itemIdArgumentsOfWire")]
+pub fn item_id_arguments_of_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let schema: Value = wire::read_value(r, &S_ITEM_ID_ARGUMENTS_OF_0)?;
+        let out = &port::item_id_arguments_of(schema)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            w.string16(x0);
+        }
+        Ok(())
+    })
+}
+
+static S_WITH_KEY_ACCEPTING_PROPERTIES_0: wire::Schema = wire::Schema::Dyn;
+static S_WITH_KEY_ACCEPTING_PROPERTIES_1: wire::Schema = wire::Schema::Dyn;
+static S_WITH_KEY_ACCEPTING_PROPERTIES_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Dyn);
+
+/// `withKeyAcceptingProperties` over the binary wire.
+#[wasm_bindgen(js_name = "withKeyAcceptingPropertiesWire")]
+pub fn with_key_accepting_properties_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let schema: Value = wire::read_value(r, &S_WITH_KEY_ACCEPTING_PROPERTIES_0)?;
+        let names: Value = wire::read_value(r, &S_WITH_KEY_ACCEPTING_PROPERTIES_1)?;
+        let out = &port::with_key_accepting_properties(schema, names)?;
+        wire::write_value(w, out, &S_WITH_KEY_ACCEPTING_PROPERTIES_OUT)?;
+        Ok(())
+    })
+}
+
+static S_BOUNDARY_ARGUMENTS_0: wire::Schema = wire::Schema::Dyn;
+static S_BOUNDARY_ARGUMENTS_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("advertised", wire::Schema::Dyn),
+    ("accepts", wire::Schema::Dyn),
+    ("translated", wire::Schema::Bool),
+]);
+
+/// `boundaryArguments` over the binary wire.
+#[wasm_bindgen(js_name = "boundaryArgumentsWire")]
+pub fn boundary_arguments_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let schema: Value = wire::read_value(r, &S_BOUNDARY_ARGUMENTS_0)?;
+        let spelling: String = r.string16()?;
+        let out = &port::boundary_arguments(schema, spelling)?;
+        wire::write_value(w, out, &S_BOUNDARY_ARGUMENTS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_TO_LEGACY_SHAPE_0: wire::Schema = wire::Schema::Dyn;
+static S_TO_LEGACY_SHAPE_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `toLegacyShape` over the binary wire.
+#[wasm_bindgen(js_name = "toLegacyShapeWire")]
+pub fn to_legacy_shape_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let value: Value = wire::read_value(r, &S_TO_LEGACY_SHAPE_0)?;
+        let out = &port::to_legacy_shape(value)?;
+        wire::write_value(w, out, &S_TO_LEGACY_SHAPE_OUT)?;
         Ok(())
     })
 }
@@ -1365,67 +1440,15 @@ pub fn guide_named_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_ITEM_ID_ARGUMENTS_OF_0: wire::Schema = wire::Schema::Dyn;
+static S_DESCRIBE_AGENT_REMOVAL_0: wire::Schema = wire::Schema::Dyn;
 
-/// `itemIdArgumentsOf` over the binary wire.
-#[wasm_bindgen(js_name = "itemIdArgumentsOfWire")]
-pub fn item_id_arguments_of_wire(len: u32) -> Result<u32, JsError> {
+/// `describeAgentRemoval` over the binary wire.
+#[wasm_bindgen(js_name = "describeAgentRemovalWire")]
+pub fn describe_agent_removal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let schema: serde_json::Value = wire::read_value(r, &S_ITEM_ID_ARGUMENTS_OF_0)?;
-        let out = &port::item_id_arguments_of(schema)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            w.string16(x0);
-        }
-        Ok(())
-    })
-}
-
-static S_WITH_KEY_ACCEPTING_PROPERTIES_0: wire::Schema = wire::Schema::Dyn;
-static S_WITH_KEY_ACCEPTING_PROPERTIES_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Dyn);
-
-/// `withKeyAcceptingProperties` over the binary wire.
-#[wasm_bindgen(js_name = "withKeyAcceptingPropertiesWire")]
-pub fn with_key_accepting_properties_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let schema: serde_json::Value = wire::read_value(r, &S_WITH_KEY_ACCEPTING_PROPERTIES_0)?;
-        let names: Vec<String> = r.list(|r| r.string16())?;
-        let out = &port::with_key_accepting_properties(schema, names)?;
-        wire::write_value(w, out, &S_WITH_KEY_ACCEPTING_PROPERTIES_OUT)?;
-        Ok(())
-    })
-}
-
-static S_BOUNDARY_ARGUMENTS_0: wire::Schema = wire::Schema::Dyn;
-static S_BOUNDARY_ARGUMENTS_OUT: wire::Schema = wire::Schema::Obj(&[
-    ("advertised", wire::Schema::Dyn),
-    ("accepts", wire::Schema::Dyn),
-    ("translated", wire::Schema::Bool),
-]);
-
-/// `boundaryArguments` over the binary wire.
-#[wasm_bindgen(js_name = "boundaryArgumentsWire")]
-pub fn boundary_arguments_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let schema: serde_json::Value = wire::read_value(r, &S_BOUNDARY_ARGUMENTS_0)?;
-        let spelling: String = r.string16()?;
-        let out = &port::boundary_arguments(schema, spelling)?;
-        wire::write_value(w, out, &S_BOUNDARY_ARGUMENTS_OUT)?;
-        Ok(())
-    })
-}
-
-static S_TO_LEGACY_SHAPE_0: wire::Schema = wire::Schema::Dyn;
-static S_TO_LEGACY_SHAPE_OUT: wire::Schema = wire::Schema::Dyn;
-
-/// `toLegacyShape` over the binary wire.
-#[wasm_bindgen(js_name = "toLegacyShapeWire")]
-pub fn to_legacy_shape_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let value: serde_json::Value = wire::read_value(r, &S_TO_LEGACY_SHAPE_0)?;
-        let out = &port::to_legacy_shape(value)?;
-        wire::write_value(w, out, &S_TO_LEGACY_SHAPE_OUT)?;
+        let impact: Value = wire::read_value(r, &S_DESCRIBE_AGENT_REMOVAL_0)?;
+        let out = &port::describe_agent_removal(impact)?;
+        w.string16(out);
         Ok(())
     })
 }
@@ -1454,7 +1477,7 @@ static S_WITH_NARROWING_PROPERTIES_OUT: wire::Schema = wire::Schema::Map16(&wire
 #[wasm_bindgen(js_name = "withNarrowingPropertiesWire")]
 pub fn with_narrowing_properties_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let schema: serde_json::Value = wire::read_value(r, &S_WITH_NARROWING_PROPERTIES_0)?;
+        let schema: Value = wire::read_value(r, &S_WITH_NARROWING_PROPERTIES_0)?;
         let list: Option<String> = r.opt_js(|r| r.string16())?;
         let out = &port::with_narrowing_properties(schema, list)?;
         wire::write_value(w, out, &S_WITH_NARROWING_PROPERTIES_OUT)?;
@@ -1463,16 +1486,15 @@ pub fn with_narrowing_properties_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_SPLIT_ARGUMENTS_0: wire::Schema = wire::Schema::Dyn;
-static S_SPLIT_ARGUMENTS_1: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_SPLIT_ARGUMENTS_1: wire::Schema = wire::Schema::Dyn;
 static S_SPLIT_ARGUMENTS_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `splitArguments` over the binary wire.
 #[wasm_bindgen(js_name = "splitArgumentsWire")]
 pub fn split_arguments_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let args: serde_json::Value = wire::read_value(r, &S_SPLIT_ARGUMENTS_0)?;
-        let keys: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SPLIT_ARGUMENTS_1.inner()))?;
+        let args: Value = wire::read_value(r, &S_SPLIT_ARGUMENTS_0)?;
+        let keys: Value = wire::read_value(r, &S_SPLIT_ARGUMENTS_1)?;
         let out = &port::split_arguments(args, keys)?;
         wire::write_value(w, out, &S_SPLIT_ARGUMENTS_OUT)?;
         Ok(())
@@ -1481,15 +1503,16 @@ pub fn split_arguments_wire(len: u32) -> Result<u32, JsError> {
 
 static S_MATCHES_0: wire::Schema = wire::Schema::Dyn;
 static S_MATCHES_1: wire::Schema = wire::Schema::Dyn;
+static S_MATCHES_OUT: wire::Schema = wire::Schema::Bool;
 
 /// `matches` over the binary wire.
 #[wasm_bindgen(js_name = "matchesWire")]
 pub fn matches_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let element: serde_json::Value = wire::read_value(r, &S_MATCHES_0)?;
-        let condition: serde_json::Value = wire::read_value(r, &S_MATCHES_1)?;
+        let element: Value = wire::read_value(r, &S_MATCHES_0)?;
+        let condition: Value = wire::read_value(r, &S_MATCHES_1)?;
         let out = &port::matches(element, condition)?;
-        w.bool(*out);
+        wire::write_value(w, out, &S_MATCHES_OUT)?;
         Ok(())
     })
 }
@@ -1505,9 +1528,9 @@ static S_NARROW_ANSWER_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "narrowAnswerWire")]
 pub fn narrow_answer_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_NARROW_ANSWER_0)?;
+        let data: Value = wire::read_value(r, &S_NARROW_ANSWER_0)?;
         let list: Option<String> = r.opt_js(|r| r.string16())?;
-        let narrowing: serde_json::Value = wire::read_value(r, &S_NARROW_ANSWER_2)?;
+        let narrowing: Value = wire::read_value(r, &S_NARROW_ANSWER_2)?;
         let out = &port::narrow_answer(data, list, narrowing)?;
         wire::write_value(w, out, &S_NARROW_ANSWER_OUT)?;
         Ok(())
@@ -1521,7 +1544,7 @@ static S_ANSWER_SIZE_1: wire::Schema = wire::Schema::Dyn;
 pub fn answer_size_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let text: String = r.string16()?;
-        let data: serde_json::Value = wire::read_value(r, &S_ANSWER_SIZE_1)?;
+        let data: Value = wire::read_value(r, &S_ANSWER_SIZE_1)?;
         let out = &port::answer_size(text, data)?;
         w.f64(*out);
         Ok(())
@@ -1539,7 +1562,7 @@ static S_WITHIN_BUDGET_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Ob
 pub fn within_budget_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let text: String = r.string16()?;
-        let data: serde_json::Value = wire::read_value(r, &S_WITHIN_BUDGET_1)?;
+        let data: Value = wire::read_value(r, &S_WITHIN_BUDGET_1)?;
         let list: Option<String> = r.opt_js(|r| r.string16())?;
         let tool: String = r.string16()?;
         let out = &port::within_budget(text, data, list, tool)?;
@@ -1560,7 +1583,7 @@ static S_RENDER_PROJECTS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderProjectsWire")]
 pub fn render_projects_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_PROJECTS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_PROJECTS_0)?;
         let out = &port::render_projects(data)?;
         w.string16(out);
         Ok(())
@@ -1573,7 +1596,7 @@ static S_RENDER_REPOSITORIES_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRepositoriesWire")]
 pub fn render_repositories_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_REPOSITORIES_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_REPOSITORIES_0)?;
         let out = &port::render_repositories(data)?;
         w.string16(out);
         Ok(())
@@ -1586,7 +1609,7 @@ static S_RENDER_CURRENT_VIEW_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderCurrentViewWire")]
 pub fn render_current_view_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_CURRENT_VIEW_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_CURRENT_VIEW_0)?;
         let out = &port::render_current_view(data)?;
         w.string16(out);
         Ok(())
@@ -1599,7 +1622,7 @@ static S_RENDER_ITEMS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderItemsWire")]
 pub fn render_items_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_ITEMS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_ITEMS_0)?;
         let out = &port::render_items(data)?;
         w.string16(out);
         Ok(())
@@ -1607,13 +1630,14 @@ pub fn render_items_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_ITEM_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_ITEM_1: wire::Schema = wire::Schema::Dyn;
 
 /// `renderItem` over the binary wire.
 #[wasm_bindgen(js_name = "renderItemWire")]
 pub fn render_item_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_ITEM_0)?;
-        let request: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let data: Value = wire::read_value(r, &S_RENDER_ITEM_0)?;
+        let request: Value = wire::read_value(r, &S_RENDER_ITEM_1)?;
         let out = &port::render_item(data, request)?;
         w.string16(out);
         Ok(())
@@ -1626,7 +1650,7 @@ static S_RENDER_INBOX_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderInboxWire")]
 pub fn render_inbox_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_INBOX_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_INBOX_0)?;
         let out = &port::render_inbox(data)?;
         w.string16(out);
         Ok(())
@@ -1634,14 +1658,15 @@ pub fn render_inbox_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_MESSAGE_HANDLED_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_MESSAGE_HANDLED_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderMessageHandled` over the binary wire.
 #[wasm_bindgen(js_name = "renderMessageHandledWire")]
 pub fn render_message_handled_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MESSAGE_HANDLED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MESSAGE_HANDLED_0)?;
         let out = &port::render_message_handled(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_MESSAGE_HANDLED_OUT)?;
         Ok(())
     })
 }
@@ -1652,7 +1677,7 @@ static S_RENDER_RUN_EVENTS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRunEventsWire")]
 pub fn render_run_events_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_RUN_EVENTS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_RUN_EVENTS_0)?;
         let out = &port::render_run_events(data)?;
         w.string16(out);
         Ok(())
@@ -1665,7 +1690,7 @@ static S_RENDER_RUNS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRunsWire")]
 pub fn render_runs_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_RUNS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_RUNS_0)?;
         let out = &port::render_runs(data)?;
         w.string16(out);
         Ok(())
@@ -1678,7 +1703,7 @@ static S_RENDER_RUN_SUMMARY_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRunSummaryWire")]
 pub fn render_run_summary_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_RUN_SUMMARY_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_RUN_SUMMARY_0)?;
         let out = &port::render_run_summary(data)?;
         w.string16(out);
         Ok(())
@@ -1691,7 +1716,7 @@ static S_RENDER_MEMORY_SEARCH_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMemorySearchWire")]
 pub fn render_memory_search_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MEMORY_SEARCH_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MEMORY_SEARCH_0)?;
         let out = &port::render_memory_search(data)?;
         w.string16(out);
         Ok(())
@@ -1699,14 +1724,15 @@ pub fn render_memory_search_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_MEMORY_ENTRY_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_MEMORY_ENTRY_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderMemoryEntry` over the binary wire.
 #[wasm_bindgen(js_name = "renderMemoryEntryWire")]
 pub fn render_memory_entry_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MEMORY_ENTRY_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MEMORY_ENTRY_0)?;
         let out = &port::render_memory_entry(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_MEMORY_ENTRY_OUT)?;
         Ok(())
     })
 }
@@ -1717,7 +1743,7 @@ static S_RENDER_MEMORY_CONSOLIDATIONS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMemoryConsolidationsWire")]
 pub fn render_memory_consolidations_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MEMORY_CONSOLIDATIONS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MEMORY_CONSOLIDATIONS_0)?;
         let out = &port::render_memory_consolidations(data)?;
         w.string16(out);
         Ok(())
@@ -1725,14 +1751,15 @@ pub fn render_memory_consolidations_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_MEMORY_CONSOLIDATE_NOW_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_MEMORY_CONSOLIDATE_NOW_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderMemoryConsolidateNow` over the binary wire.
 #[wasm_bindgen(js_name = "renderMemoryConsolidateNowWire")]
 pub fn render_memory_consolidate_now_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MEMORY_CONSOLIDATE_NOW_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MEMORY_CONSOLIDATE_NOW_0)?;
         let out = &port::render_memory_consolidate_now(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_MEMORY_CONSOLIDATE_NOW_OUT)?;
         Ok(())
     })
 }
@@ -1743,8 +1770,7 @@ static S_RENDER_MEMORY_CONSOLIDATION_RESTORED_0: wire::Schema = wire::Schema::Dy
 #[wasm_bindgen(js_name = "renderMemoryConsolidationRestoredWire")]
 pub fn render_memory_consolidation_restored_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value =
-            wire::read_value(r, &S_RENDER_MEMORY_CONSOLIDATION_RESTORED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MEMORY_CONSOLIDATION_RESTORED_0)?;
         let out = &port::render_memory_consolidation_restored(data)?;
         w.string16(out);
         Ok(())
@@ -1757,7 +1783,7 @@ static S_RENDER_ENGINE_STATUS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderEngineStatusWire")]
 pub fn render_engine_status_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_ENGINE_STATUS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_ENGINE_STATUS_0)?;
         let out = &port::render_engine_status(data)?;
         w.string16(out);
         Ok(())
@@ -1770,7 +1796,7 @@ static S_RENDER_AGENTS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderAgentsWire")]
 pub fn render_agents_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_AGENTS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_AGENTS_0)?;
         let out = &port::render_agents(data)?;
         w.string16(out);
         Ok(())
@@ -1783,7 +1809,7 @@ static S_RENDER_ITEM_TYPES_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderItemTypesWire")]
 pub fn render_item_types_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_ITEM_TYPES_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_ITEM_TYPES_0)?;
         let out = &port::render_item_types(data)?;
         w.string16(out);
         Ok(())
@@ -1796,7 +1822,7 @@ static S_RENDER_REGISTRY_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRegistryWire")]
 pub fn render_registry_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_REGISTRY_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_REGISTRY_0)?;
         let out = &port::render_registry(data)?;
         w.string16(out);
         Ok(())
@@ -1809,7 +1835,7 @@ static S_RENDER_PIPELINES_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderPipelinesWire")]
 pub fn render_pipelines_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_PIPELINES_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_PIPELINES_0)?;
         let out = &port::render_pipelines(data)?;
         w.string16(out);
         Ok(())
@@ -1822,7 +1848,7 @@ static S_RENDER_PIPELINE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderPipelineWire")]
 pub fn render_pipeline_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_PIPELINE_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_PIPELINE_0)?;
         let out = &port::render_pipeline(data)?;
         w.string16(out);
         Ok(())
@@ -1835,21 +1861,20 @@ static S_RENDER_MODULES_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderModulesWire")]
 pub fn render_modules_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MODULES_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MODULES_0)?;
         let out = &port::render_modules(data)?;
         w.string16(out);
         Ok(())
     })
 }
 
-static S_RENDER_MACHINE_SPECIFIC_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_RENDER_MACHINE_SPECIFIC_0: wire::Schema = wire::Schema::Dyn;
 
 /// `renderMachineSpecific` over the binary wire.
 #[wasm_bindgen(js_name = "renderMachineSpecificWire")]
 pub fn render_machine_specific_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let warnings: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_RENDER_MACHINE_SPECIFIC_0.inner()))?;
+        let warnings: Value = wire::read_value(r, &S_RENDER_MACHINE_SPECIFIC_0)?;
         let subject: Option<String> = r.opt_js(|r| r.string16())?;
         let out = &port::render_machine_specific(warnings, subject)?;
         w.string16(out);
@@ -1858,53 +1883,57 @@ pub fn render_machine_specific_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_MODULE_TESTS_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_MODULE_TESTS_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderModuleTests` over the binary wire.
 #[wasm_bindgen(js_name = "renderModuleTestsWire")]
 pub fn render_module_tests_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MODULE_TESTS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MODULE_TESTS_0)?;
         let out = &port::render_module_tests(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_MODULE_TESTS_OUT)?;
         Ok(())
     })
 }
 
 static S_RENDER_MODULE_VERSIONS_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_MODULE_VERSIONS_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderModuleVersions` over the binary wire.
 #[wasm_bindgen(js_name = "renderModuleVersionsWire")]
 pub fn render_module_versions_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MODULE_VERSIONS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MODULE_VERSIONS_0)?;
         let out = &port::render_module_versions(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_MODULE_VERSIONS_OUT)?;
         Ok(())
     })
 }
 
 static S_RENDER_MODULE_VERSION_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_MODULE_VERSION_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderModuleVersion` over the binary wire.
 #[wasm_bindgen(js_name = "renderModuleVersionWire")]
 pub fn render_module_version_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MODULE_VERSION_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MODULE_VERSION_0)?;
         let out = &port::render_module_version(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_MODULE_VERSION_OUT)?;
         Ok(())
     })
 }
 
 static S_KIND_BINDING_LINE_0: wire::Schema = wire::Schema::Dyn;
+static S_KIND_BINDING_LINE_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `kindBindingLine` over the binary wire.
 #[wasm_bindgen(js_name = "kindBindingLineWire")]
 pub fn kind_binding_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let slot: serde_json::Value = wire::read_value(r, &S_KIND_BINDING_LINE_0)?;
+        let slot: Value = wire::read_value(r, &S_KIND_BINDING_LINE_0)?;
         let out = &port::kind_binding_line(slot)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_KIND_BINDING_LINE_OUT)?;
         Ok(())
     })
 }
@@ -1915,7 +1944,7 @@ static S_RENDER_MODULE_TEST_RUN_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderModuleTestRunWire")]
 pub fn render_module_test_run_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let run: serde_json::Value = wire::read_value(r, &S_RENDER_MODULE_TEST_RUN_0)?;
+        let run: Value = wire::read_value(r, &S_RENDER_MODULE_TEST_RUN_0)?;
         let out = &port::render_module_test_run(run)?;
         w.string16(out);
         Ok(())
@@ -1928,7 +1957,7 @@ static S_RENDER_MCP_SERVERS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMcpServersWire")]
 pub fn render_mcp_servers_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MCP_SERVERS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MCP_SERVERS_0)?;
         let out = &port::render_mcp_servers(data)?;
         w.string16(out);
         Ok(())
@@ -1941,7 +1970,7 @@ static S_RENDER_MCP_SERVER_SAVED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMcpServerSavedWire")]
 pub fn render_mcp_server_saved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MCP_SERVER_SAVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MCP_SERVER_SAVED_0)?;
         let out = &port::render_mcp_server_saved(data)?;
         w.string16(out);
         Ok(())
@@ -1954,7 +1983,7 @@ static S_RENDER_MCP_SERVER_SWITCHED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMcpServerSwitchedWire")]
 pub fn render_mcp_server_switched_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MCP_SERVER_SWITCHED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MCP_SERVER_SWITCHED_0)?;
         let out = &port::render_mcp_server_switched(data)?;
         w.string16(out);
         Ok(())
@@ -1967,7 +1996,7 @@ static S_SKILL_USAGE_LINE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "skillUsageLineWire")]
 pub fn skill_usage_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let usage: serde_json::Value = wire::read_value(r, &S_SKILL_USAGE_LINE_0)?;
+        let usage: Value = wire::read_value(r, &S_SKILL_USAGE_LINE_0)?;
         let out = &port::skill_usage_line(usage)?;
         w.string16(out);
         Ok(())
@@ -1980,7 +2009,7 @@ static S_RENDER_SKILLS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSkillsWire")]
 pub fn render_skills_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SKILLS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SKILLS_0)?;
         let out = &port::render_skills(data)?;
         w.string16(out);
         Ok(())
@@ -1993,7 +2022,7 @@ static S_RENDER_SKILL_SAVED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSkillSavedWire")]
 pub fn render_skill_saved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SKILL_SAVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SKILL_SAVED_0)?;
         let out = &port::render_skill_saved(data)?;
         w.string16(out);
         Ok(())
@@ -2006,7 +2035,7 @@ static S_RENDER_SKILL_SWITCHED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSkillSwitchedWire")]
 pub fn render_skill_switched_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SKILL_SWITCHED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SKILL_SWITCHED_0)?;
         let out = &port::render_skill_switched(data)?;
         w.string16(out);
         Ok(())
@@ -2014,14 +2043,15 @@ pub fn render_skill_switched_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_SKILL_VERSIONS_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_SKILL_VERSIONS_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderSkillVersions` over the binary wire.
 #[wasm_bindgen(js_name = "renderSkillVersionsWire")]
 pub fn render_skill_versions_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SKILL_VERSIONS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SKILL_VERSIONS_0)?;
         let out = &port::render_skill_versions(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_SKILL_VERSIONS_OUT)?;
         Ok(())
     })
 }
@@ -2032,7 +2062,7 @@ static S_RENDER_SKILL_RESTORED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSkillRestoredWire")]
 pub fn render_skill_restored_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SKILL_RESTORED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SKILL_RESTORED_0)?;
         let out = &port::render_skill_restored(data)?;
         w.string16(out);
         Ok(())
@@ -2045,7 +2075,7 @@ static S_RENDER_SKILL_LOCKED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSkillLockedWire")]
 pub fn render_skill_locked_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SKILL_LOCKED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SKILL_LOCKED_0)?;
         let out = &port::render_skill_locked(data)?;
         w.string16(out);
         Ok(())
@@ -2058,7 +2088,7 @@ static S_RENDER_AGENT_ATTACHMENTS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderAgentAttachmentsWire")]
 pub fn render_agent_attachments_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_AGENT_ATTACHMENTS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_AGENT_ATTACHMENTS_0)?;
         let out = &port::render_agent_attachments(data)?;
         w.string16(out);
         Ok(())
@@ -2071,7 +2101,7 @@ static S_RENDER_CLI_TOOLS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderCliToolsWire")]
 pub fn render_cli_tools_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_CLI_TOOLS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_CLI_TOOLS_0)?;
         let out = &port::render_cli_tools(data)?;
         w.string16(out);
         Ok(())
@@ -2084,7 +2114,7 @@ static S_RENDER_CLI_TOOL_SAVED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderCliToolSavedWire")]
 pub fn render_cli_tool_saved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_CLI_TOOL_SAVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_CLI_TOOL_SAVED_0)?;
         let out = &port::render_cli_tool_saved(data)?;
         w.string16(out);
         Ok(())
@@ -2092,17 +2122,14 @@ pub fn render_cli_tool_saved_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_AGENT_CLI_TOOL_SET_0: wire::Schema = wire::Schema::Dyn;
-static S_RENDER_AGENT_CLI_TOOL_SET_1: wire::Schema =
-    wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn));
+static S_RENDER_AGENT_CLI_TOOL_SET_1: wire::Schema = wire::Schema::Dyn;
 
 /// `renderAgentCliToolSet` over the binary wire.
 #[wasm_bindgen(js_name = "renderAgentCliToolSetWire")]
 pub fn render_agent_cli_tool_set_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_AGENT_CLI_TOOL_SET_0)?;
-        let tools: Option<Vec<serde_json::Value>> = r.opt_js(|r| {
-            r.list(|r| wire::read_value(r, S_RENDER_AGENT_CLI_TOOL_SET_1.inner().inner()))
-        })?;
+        let data: Value = wire::read_value(r, &S_RENDER_AGENT_CLI_TOOL_SET_0)?;
+        let tools: Value = wire::read_value(r, &S_RENDER_AGENT_CLI_TOOL_SET_1)?;
         let out = &port::render_agent_cli_tool_set(data, tools)?;
         w.string16(out);
         Ok(())
@@ -2110,22 +2137,16 @@ pub fn render_agent_cli_tool_set_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_AGENT_ATTACHMENT_SET_0: wire::Schema = wire::Schema::Dyn;
-static S_RENDER_AGENT_ATTACHMENT_SET_1: wire::Schema =
-    wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn));
-static S_RENDER_AGENT_ATTACHMENT_SET_2: wire::Schema =
-    wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn));
+static S_RENDER_AGENT_ATTACHMENT_SET_1: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_AGENT_ATTACHMENT_SET_2: wire::Schema = wire::Schema::Dyn;
 
 /// `renderAgentAttachmentSet` over the binary wire.
 #[wasm_bindgen(js_name = "renderAgentAttachmentSetWire")]
 pub fn render_agent_attachment_set_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_AGENT_ATTACHMENT_SET_0)?;
-        let servers: Option<Vec<serde_json::Value>> = r.opt_js(|r| {
-            r.list(|r| wire::read_value(r, S_RENDER_AGENT_ATTACHMENT_SET_1.inner().inner()))
-        })?;
-        let skills: Option<Vec<serde_json::Value>> = r.opt_js(|r| {
-            r.list(|r| wire::read_value(r, S_RENDER_AGENT_ATTACHMENT_SET_2.inner().inner()))
-        })?;
+        let data: Value = wire::read_value(r, &S_RENDER_AGENT_ATTACHMENT_SET_0)?;
+        let servers: Value = wire::read_value(r, &S_RENDER_AGENT_ATTACHMENT_SET_1)?;
+        let skills: Value = wire::read_value(r, &S_RENDER_AGENT_ATTACHMENT_SET_2)?;
         let out = &port::render_agent_attachment_set(data, servers, skills)?;
         w.string16(out);
         Ok(())
@@ -2138,7 +2159,7 @@ static S_RENDER_SETTINGS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSettingsWire")]
 pub fn render_settings_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SETTINGS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SETTINGS_0)?;
         let out = &port::render_settings(data)?;
         w.string16(out);
         Ok(())
@@ -2151,7 +2172,7 @@ static S_RENDER_GUARDS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderGuardsWire")]
 pub fn render_guards_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_GUARDS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_GUARDS_0)?;
         let out = &port::render_guards(data)?;
         w.string16(out);
         Ok(())
@@ -2164,7 +2185,7 @@ static S_RENDER_SPEND_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSpendWire")]
 pub fn render_spend_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let report: serde_json::Value = wire::read_value(r, &S_RENDER_SPEND_0)?;
+        let report: Value = wire::read_value(r, &S_RENDER_SPEND_0)?;
         let out = &port::render_spend(report)?;
         w.string16(out);
         Ok(())
@@ -2177,24 +2198,20 @@ static S_RENDER_WORKTREES_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderWorktreesWire")]
 pub fn render_worktrees_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_WORKTREES_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_WORKTREES_0)?;
         let out = &port::render_worktrees(data)?;
         w.string16(out);
         Ok(())
     })
 }
 
-static S_RENDER_RUNTIMES_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("provider", wire::Schema::Str16),
-    ("runtime", wire::Schema::Dyn),
-]));
+static S_RENDER_RUNTIMES_0: wire::Schema = wire::Schema::Dyn;
 
 /// `renderRuntimes` over the binary wire.
 #[wasm_bindgen(js_name = "renderRuntimesWire")]
 pub fn render_runtimes_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entries: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_RENDER_RUNTIMES_0.inner()))?;
+        let entries: Value = wire::read_value(r, &S_RENDER_RUNTIMES_0)?;
         let out = &port::render_runtimes(entries)?;
         w.string16(out);
         Ok(())
@@ -2208,8 +2225,8 @@ static S_RENDER_RUNTIME_DESCRIPTION_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRuntimeDescriptionWire")]
 pub fn render_runtime_description_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: serde_json::Value = wire::read_value(r, &S_RENDER_RUNTIME_DESCRIPTION_0)?;
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_RUNTIME_DESCRIPTION_1)?;
+        let runtime: Value = wire::read_value(r, &S_RENDER_RUNTIME_DESCRIPTION_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_RUNTIME_DESCRIPTION_1)?;
         let out = &port::render_runtime_description(runtime, data)?;
         w.string16(out);
         Ok(())
@@ -2217,14 +2234,15 @@ pub fn render_runtime_description_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_COMMENT_POSTED_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_COMMENT_POSTED_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderCommentPosted` over the binary wire.
 #[wasm_bindgen(js_name = "renderCommentPostedWire")]
 pub fn render_comment_posted_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_COMMENT_POSTED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_COMMENT_POSTED_0)?;
         let out = &port::render_comment_posted(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_COMMENT_POSTED_OUT)?;
         Ok(())
     })
 }
@@ -2235,7 +2253,7 @@ static S_RENDER_COMMENT_PINNED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderCommentPinnedWire")]
 pub fn render_comment_pinned_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_COMMENT_PINNED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_COMMENT_PINNED_0)?;
         let out = &port::render_comment_pinned(data)?;
         w.string16(out);
         Ok(())
@@ -2248,7 +2266,7 @@ static S_RENDER_ITEM_UPDATED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderItemUpdatedWire")]
 pub fn render_item_updated_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_ITEM_UPDATED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_ITEM_UPDATED_0)?;
         let out = &port::render_item_updated(data)?;
         w.string16(out);
         Ok(())
@@ -2261,7 +2279,7 @@ static S_RENDER_MOVED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMovedWire")]
 pub fn render_moved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MOVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MOVED_0)?;
         let out = &port::render_moved(data)?;
         w.string16(out);
         Ok(())
@@ -2274,7 +2292,7 @@ static S_RENDER_MOVED_TO_VERSION_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderMovedToVersionWire")]
 pub fn render_moved_to_version_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_MOVED_TO_VERSION_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_MOVED_TO_VERSION_0)?;
         let out = &port::render_moved_to_version(data)?;
         w.string16(out);
         Ok(())
@@ -2287,7 +2305,7 @@ static S_RENDER_DECIDED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderDecidedWire")]
 pub fn render_decided_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_DECIDED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_DECIDED_0)?;
         let out = &port::render_decided(data)?;
         w.string16(out);
         Ok(())
@@ -2300,7 +2318,7 @@ static S_RENDER_HELD_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderHeldWire")]
 pub fn render_held_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_HELD_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_HELD_0)?;
         let out = &port::render_held(data)?;
         w.string16(out);
         Ok(())
@@ -2313,7 +2331,7 @@ static S_RENDER_RESUMED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderResumedWire")]
 pub fn render_resumed_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_RESUMED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_RESUMED_0)?;
         let out = &port::render_resumed(data)?;
         w.string16(out);
         Ok(())
@@ -2326,7 +2344,7 @@ static S_RENDER_ARCHIVED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderArchivedWire")]
 pub fn render_archived_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_ARCHIVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_ARCHIVED_0)?;
         let out = &port::render_archived(data)?;
         w.string16(out);
         Ok(())
@@ -2339,7 +2357,7 @@ static S_RENDER_RUN_CANCELLED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRunCancelledWire")]
 pub fn render_run_cancelled_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_RUN_CANCELLED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_RUN_CANCELLED_0)?;
         let out = &port::render_run_cancelled(data)?;
         w.string16(out);
         Ok(())
@@ -2352,7 +2370,7 @@ static S_RENDER_PIPELINE_PROBLEMS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderPipelineProblemsWire")]
 pub fn render_pipeline_problems_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_PIPELINE_PROBLEMS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_PIPELINE_PROBLEMS_0)?;
         let out = &port::render_pipeline_problems(data)?;
         w.string16(out);
         Ok(())
@@ -2365,7 +2383,7 @@ static S_RENDER_PIPELINE_SAVED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderPipelineSavedWire")]
 pub fn render_pipeline_saved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_PIPELINE_SAVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_PIPELINE_SAVED_0)?;
         let out = &port::render_pipeline_saved(data)?;
         w.string16(out);
         Ok(())
@@ -2378,7 +2396,7 @@ static S_RENDER_SUGGESTED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSuggestedWire")]
 pub fn render_suggested_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SUGGESTED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SUGGESTED_0)?;
         let out = &port::render_suggested(data)?;
         w.string16(out);
         Ok(())
@@ -2391,7 +2409,7 @@ static S_RENDER_PIPELINE_VERSIONS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderPipelineVersionsWire")]
 pub fn render_pipeline_versions_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_PIPELINE_VERSIONS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_PIPELINE_VERSIONS_0)?;
         let out = &port::render_pipeline_versions(data)?;
         w.string16(out);
         Ok(())
@@ -2404,7 +2422,7 @@ static S_RENDER_STEP_ITEMS_MOVED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderStepItemsMovedWire")]
 pub fn render_step_items_moved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_STEP_ITEMS_MOVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_STEP_ITEMS_MOVED_0)?;
         let out = &port::render_step_items_moved(data)?;
         w.string16(out);
         Ok(())
@@ -2417,7 +2435,7 @@ static S_RENDER_SETTINGS_WRITTEN_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderSettingsWrittenWire")]
 pub fn render_settings_written_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_SETTINGS_WRITTEN_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_SETTINGS_WRITTEN_0)?;
         let out = &port::render_settings_written(data)?;
         w.string16(out);
         Ok(())
@@ -2430,7 +2448,7 @@ static S_RENDER_GUARDS_WRITTEN_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderGuardsWrittenWire")]
 pub fn render_guards_written_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_GUARDS_WRITTEN_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_GUARDS_WRITTEN_0)?;
         let out = &port::render_guards_written(data)?;
         w.string16(out);
         Ok(())
@@ -2438,14 +2456,15 @@ pub fn render_guards_written_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_AGENT_SAVED_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_AGENT_SAVED_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderAgentSaved` over the binary wire.
 #[wasm_bindgen(js_name = "renderAgentSavedWire")]
 pub fn render_agent_saved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_AGENT_SAVED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_AGENT_SAVED_0)?;
         let out = &port::render_agent_saved(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_AGENT_SAVED_OUT)?;
         Ok(())
     })
 }
@@ -2456,7 +2475,7 @@ static S_RENDER_PROJECT_WRITTEN_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderProjectWrittenWire")]
 pub fn render_project_written_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_PROJECT_WRITTEN_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_PROJECT_WRITTEN_0)?;
         let done: String = r.string16()?;
         let out = &port::render_project_written(data, done)?;
         w.string16(out);
@@ -2470,7 +2489,7 @@ static S_RENDER_REPOSITORY_CREATED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRepositoryCreatedWire")]
 pub fn render_repository_created_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_REPOSITORY_CREATED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_REPOSITORY_CREATED_0)?;
         let out = &port::render_repository_created(data)?;
         w.string16(out);
         Ok(())
@@ -2483,7 +2502,7 @@ static S_RENDER_WORKSPACES_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderWorkspacesWire")]
 pub fn render_workspaces_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_WORKSPACES_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_WORKSPACES_0)?;
         let out = &port::render_workspaces(data)?;
         w.string16(out);
         Ok(())
@@ -2496,7 +2515,7 @@ static S_RENDER_WORKSPACE_CREATED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderWorkspaceCreatedWire")]
 pub fn render_workspace_created_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_WORKSPACE_CREATED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_WORKSPACE_CREATED_0)?;
         let out = &port::render_workspace_created(data)?;
         w.string16(out);
         Ok(())
@@ -2509,7 +2528,7 @@ static S_RENDER_WORKSPACE_UPDATED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderWorkspaceUpdatedWire")]
 pub fn render_workspace_updated_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_WORKSPACE_UPDATED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_WORKSPACE_UPDATED_0)?;
         let out = &port::render_workspace_updated(data)?;
         w.string16(out);
         Ok(())
@@ -2522,7 +2541,7 @@ static S_RENDER_REPOSITORY_UPDATED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderRepositoryUpdatedWire")]
 pub fn render_repository_updated_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_REPOSITORY_UPDATED_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_REPOSITORY_UPDATED_0)?;
         let out = &port::render_repository_updated(data)?;
         w.string16(out);
         Ok(())
@@ -2535,7 +2554,7 @@ static S_RENDER_JIRA_CONNECTIONS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderJiraConnectionsWire")]
 pub fn render_jira_connections_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JIRA_CONNECTIONS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JIRA_CONNECTIONS_0)?;
         let out = &port::render_jira_connections(data)?;
         w.string16(out);
         Ok(())
@@ -2548,7 +2567,7 @@ static S_RENDER_JIRA_CHECK_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderJiraCheckWire")]
 pub fn render_jira_check_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JIRA_CHECK_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JIRA_CHECK_0)?;
         let out = &port::render_jira_check(data)?;
         w.string16(out);
         Ok(())
@@ -2561,7 +2580,7 @@ static S_RENDER_JIRA_FIELDS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderJiraFieldsWire")]
 pub fn render_jira_fields_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JIRA_FIELDS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JIRA_FIELDS_0)?;
         let out = &port::render_jira_fields(data)?;
         w.string16(out);
         Ok(())
@@ -2574,7 +2593,7 @@ static S_RENDER_JIRA_STATUSES_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderJiraStatusesWire")]
 pub fn render_jira_statuses_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JIRA_STATUSES_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JIRA_STATUSES_0)?;
         let out = &port::render_jira_statuses(data)?;
         w.string16(out);
         Ok(())
@@ -2587,7 +2606,7 @@ static S_RENDER_JIRA_OUTBOX_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderJiraOutboxWire")]
 pub fn render_jira_outbox_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JIRA_OUTBOX_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JIRA_OUTBOX_0)?;
         let out = &port::render_jira_outbox(data)?;
         w.string16(out);
         Ok(())
@@ -2600,7 +2619,7 @@ static S_RENDER_FORGE_DETECTION_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderForgeDetectionWire")]
 pub fn render_forge_detection_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_FORGE_DETECTION_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_FORGE_DETECTION_0)?;
         let out = &port::render_forge_detection(data)?;
         w.string16(out);
         Ok(())
@@ -2608,14 +2627,15 @@ pub fn render_forge_detection_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RENDER_UPDATE_CONFLICT_0: wire::Schema = wire::Schema::Dyn;
+static S_RENDER_UPDATE_CONFLICT_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `renderUpdateConflict` over the binary wire.
 #[wasm_bindgen(js_name = "renderUpdateConflictWire")]
 pub fn render_update_conflict_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_UPDATE_CONFLICT_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_UPDATE_CONFLICT_0)?;
         let out = &port::render_update_conflict(data)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RENDER_UPDATE_CONFLICT_OUT)?;
         Ok(())
     })
 }
@@ -2627,7 +2647,7 @@ static S_AGENT_JOB_TRIGGER_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "agentJobTriggerWire")]
 pub fn agent_job_trigger_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let trigger: serde_json::Value = wire::read_value(r, &S_AGENT_JOB_TRIGGER_0)?;
+        let trigger: Value = wire::read_value(r, &S_AGENT_JOB_TRIGGER_0)?;
         let out = &port::agent_job_trigger(trigger)?;
         wire::write_value(w, out, &S_AGENT_JOB_TRIGGER_OUT)?;
         Ok(())
@@ -2641,7 +2661,7 @@ static S_AGENT_JOB_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "agentJobWire")]
 pub fn agent_job_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let job: serde_json::Value = wire::read_value(r, &S_AGENT_JOB_0)?;
+        let job: Value = wire::read_value(r, &S_AGENT_JOB_0)?;
         let out = &port::agent_job(job)?;
         wire::write_value(w, out, &S_AGENT_JOB_OUT)?;
         Ok(())
@@ -2654,7 +2674,7 @@ static S_RENDER_JOBS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderJobsWire")]
 pub fn render_jobs_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JOBS_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JOBS_0)?;
         let out = &port::render_jobs(data)?;
         w.string16(out);
         Ok(())
@@ -2667,7 +2687,7 @@ static S_RENDER_JOB_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "renderJobWire")]
 pub fn render_job_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JOB_0)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JOB_0)?;
         let out = &port::render_job(data)?;
         w.string16(out);
         Ok(())
@@ -2681,36 +2701,9 @@ static S_RENDER_JOB_SAVED_1: wire::Schema = wire::Schema::Dyn;
 pub fn render_job_saved_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let verb: String = r.string16()?;
-        let data: serde_json::Value = wire::read_value(r, &S_RENDER_JOB_SAVED_1)?;
+        let data: Value = wire::read_value(r, &S_RENDER_JOB_SAVED_1)?;
         let out = &port::render_job_saved(verb, data)?;
         w.string16(out);
-        Ok(())
-    })
-}
-
-static S_IS_VOID_CHANNEL_0: wire::Schema = wire::Schema::Dyn;
-
-/// `isVoidChannel` over the binary wire.
-#[wasm_bindgen(js_name = "isVoidChannelWire")]
-pub fn is_void_channel_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let channel: serde_json::Value = wire::read_value(r, &S_IS_VOID_CHANNEL_0)?;
-        let out = &port::is_void_channel(channel)?;
-        w.bool(*out);
-        Ok(())
-    })
-}
-
-static S_INPUT_SCHEMA_FOR_0: wire::Schema = wire::Schema::Dyn;
-static S_INPUT_SCHEMA_FOR_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Dyn);
-
-/// `inputSchemaFor` over the binary wire.
-#[wasm_bindgen(js_name = "inputSchemaForWire")]
-pub fn input_schema_for_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let schema: serde_json::Value = wire::read_value(r, &S_INPUT_SCHEMA_FOR_0)?;
-        let out = &port::input_schema_for(schema)?;
-        wire::write_value(w, out, &S_INPUT_SCHEMA_FOR_OUT)?;
         Ok(())
     })
 }
