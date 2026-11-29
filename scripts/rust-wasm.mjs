@@ -199,7 +199,8 @@ function block(u) {
     BEGIN(u.crate) + ` — ${names.length === 1 ? "this function runs" : "these functions run"} as the Rust port in rust/${u.crate}.`,
     "// EO_RUST=off (or EO_RUST_OFF=" + u.crate + ") runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.",
     'import { rustUnit as __rustUnit } from "@eo/rust";',
-    `const __rust = __rustUnit("${u.crate}");`,
+    // Pure: a bundle that never calls this module's functions drops the block, and the module.
+    `const __rust = /* @__PURE__ */ __rustUnit("${u.crate}");`,
     "if (__rust) {",
     ...names.map((n) => `  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port\n  ${n} = __rust.${n};`),
     "}",

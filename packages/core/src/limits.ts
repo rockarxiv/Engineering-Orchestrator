@@ -88,7 +88,7 @@ export function timeLimitBoundProblem(input: { stepName: string; timeoutMs: numb
 // >>> rust: core-limits-rs — these functions run as the Rust port in rust/core-limits-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-limits-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";
-const __rust = __rustUnit("core-limits-rs");
+const __rust = /* @__PURE__ */ __rustUnit("core-limits-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   stepTimeoutMs = __rust.stepTimeoutMs;

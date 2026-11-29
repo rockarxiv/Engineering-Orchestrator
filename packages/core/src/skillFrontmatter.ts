@@ -140,7 +140,7 @@ export function renderSkillMarkdown(skill: SkillFrontmatterInput & { body: strin
 // >>> rust: core-skillfrontmatter-rs — these functions run as the Rust port in rust/core-skillfrontmatter-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-skillfrontmatter-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";
-const __rust = __rustUnit("core-skillfrontmatter-rs");
+const __rust = /* @__PURE__ */ __rustUnit("core-skillfrontmatter-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   yamlQuoted = __rust.yamlQuoted;

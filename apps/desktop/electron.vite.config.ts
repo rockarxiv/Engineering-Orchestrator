@@ -15,8 +15,9 @@ export default defineConfig({
     // direct dependency of this app, externalizeDepsPlugin started
     // leaving it out, and the preload failed at runtime with "module not
     // found: zod" — taking window.eo, and so the whole renderer, with it.
-    // Anything @eo/core gains a dependency on has to be added here too.
-    plugins: [externalizeDepsPlugin({ exclude: ["@eo/core", "zod"] })],
+    // Anything @eo/core gains a dependency on has to be added here too:
+    // @eo/rust is the Rust ports of core's pure modules (rust/README.md).
+    plugins: [externalizeDepsPlugin({ exclude: ["@eo/core", "@eo/rust", "zod"] })],
     build: {
       // Electron's sandboxed preload loader (sandbox: true, required by
       // this app) cannot execute ES modules — force CJS output even though

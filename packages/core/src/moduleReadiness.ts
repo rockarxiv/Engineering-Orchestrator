@@ -151,7 +151,7 @@ export function unsetModuleEnvironment(readiness: ModuleReadiness): string[] {
 // >>> rust: core-modulereadiness-rs — these functions run as the Rust port in rust/core-modulereadiness-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-modulereadiness-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";
-const __rust = __rustUnit("core-modulereadiness-rs");
+const __rust = /* @__PURE__ */ __rustUnit("core-modulereadiness-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   moduleReadinessProblems = __rust.moduleReadinessProblems;
