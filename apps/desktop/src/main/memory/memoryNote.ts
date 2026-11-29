@@ -94,3 +94,17 @@ export async function writeMemoryNote(input: {
     ...(input.id === undefined ? {} : { id: input.id }),
   });
 }
+
+// >>> rust: desktop-memory-rs — these functions run as the Rust port in rust/desktop-memory-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-memory-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-memory-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  noteScopes = __rust.noteScopes;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  closestEntriesAnswer = __rust.closestEntriesAnswer;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  checkMemoryNoteArgs = __rust.checkMemoryNoteArgs;
+}
+// <<< rust: desktop-memory-rs

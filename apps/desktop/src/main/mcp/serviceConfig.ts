@@ -145,3 +145,13 @@ export function eoMcpStdioConfig(config: EoMcpServiceConfig): EoMcpStdioConfig {
     },
   };
 }
+
+// >>> rust: desktop-mcp-rs — this function runs as the Rust port in rust/desktop-mcp-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-mcp-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-mcp-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  agentMcpStdioConfig = __rust.agentMcpStdioConfig;
+}
+// <<< rust: desktop-mcp-rs

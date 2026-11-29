@@ -94,3 +94,15 @@ export async function resolveItemKeys(dispatch: Dispatch, args: unknown, names: 
   }
   return { ok: true, args: resolved ?? args };
 }
+
+// >>> rust: desktop-mcphost-rs — these functions run as the Rust port in rust/desktop-mcphost-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-mcphost-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-mcphost-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  itemIdArgumentsOf = __rust.itemIdArgumentsOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  withKeyAcceptingProperties = __rust.withKeyAcceptingProperties;
+}
+// <<< rust: desktop-mcphost-rs

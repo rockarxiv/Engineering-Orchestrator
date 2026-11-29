@@ -99,4 +99,17 @@ pub mod units {
     pub mod core_schemas_specshape_rs;
     pub mod core_schemas_verification_rs;
     pub mod core_schemas_workspaces_rs;
+    pub mod desktop_agentattachments_rs;
+    pub mod desktop_gallery_rs;
+    pub mod desktop_mcp_rs;
+    pub mod desktop_mcphost_rs;
+    pub mod desktop_memory_rs;
+    pub mod desktop_packs_developer_forge_rs;
+    pub mod desktop_packs_developer_jira_rs;
+    pub mod desktop_packs_developer_repositoryintelligence_codewiki_rs;
+    pub mod desktop_packs_developer_repositoryintelligence_rs;
+    pub mod desktop_packs_developer_workspace_rs;
+    pub mod desktop_record_rs;
+    pub mod desktop_runtimes_rs;
+    pub mod desktop_supervisor_rs;
 }

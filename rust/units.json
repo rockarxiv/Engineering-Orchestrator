@@ -273,6 +273,60 @@
       "keep": [
         "parseWorkspaceConfig"
       ]
+    },
+    {
+      "crate": "desktop-agentattachments-rs"
+    },
+    {
+      "crate": "desktop-gallery-rs"
+    },
+    {
+      "crate": "desktop-mcp-rs"
+    },
+    {
+      "crate": "desktop-mcphost-rs",
+      "keep": [
+        "inputSchemaFor",
+        "boundaryArguments",
+        "isVoidChannel"
+      ]
+    },
+    {
+      "crate": "desktop-memory-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-forge-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-jira-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-repositoryintelligence-codewiki-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-repositoryintelligence-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-workspace-rs"
+    },
+    {
+      "crate": "desktop-record-rs"
+    },
+    {
+      "crate": "desktop-runtimes-rs"
+    },
+    {
+      "crate": "desktop-supervisor-rs",
+      "keep": [
+        "archivedAgentRefusal",
+        "blockerWords",
+        "mentionDepthRefusal",
+        "pullRequestHoldNote",
+        "rerunRefusal",
+        "resumeOutlook",
+        "touchesHoldNote",
+        "unrunnableStepNote"
+      ]
     }
   ]
 }

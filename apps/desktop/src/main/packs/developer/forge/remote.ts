@@ -74,3 +74,15 @@ export function guessForge(host: string): ForgeKind | null {
   if (lower === "gitlab.com" || lower === "www.gitlab.com") return "gitlab";
   return null;
 }
+
+// >>> rust: desktop-packs-developer-forge-rs — these functions run as the Rust port in rust/desktop-packs-developer-forge-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-forge-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-forge-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  parseRemoteUrl = __rust.parseRemoteUrl;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  guessForge = __rust.guessForge;
+}
+// <<< rust: desktop-packs-developer-forge-rs

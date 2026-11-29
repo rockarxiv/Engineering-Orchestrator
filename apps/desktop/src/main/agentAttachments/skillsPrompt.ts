@@ -61,3 +61,17 @@ export function skillsPromptSection(offered: readonly OfferedSkill[], howToOpen:
 export function withSkillsSection(context: string, section: string): string {
   return section ? `${context}\n\n${section}` : context;
 }
+
+// >>> rust: desktop-agentattachments-rs — these functions run as the Rust port in rust/desktop-agentattachments-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-agentattachments-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-agentattachments-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  oneLine = __rust.oneLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillsPromptSection = __rust.skillsPromptSection;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  withSkillsSection = __rust.withSkillsSection;
+}
+// <<< rust: desktop-agentattachments-rs

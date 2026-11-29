@@ -90,3 +90,15 @@ export function canTransitionIndex(from: RepositoryIndexStatus, to: RepositoryIn
 export function refuseIndexTransition(from: RepositoryIndexStatus, to: RepositoryIndexStatus): string {
   return `An index cannot move from ${from} to ${to}. From ${from} the legal moves are: ${LEGAL_INDEX_TRANSITIONS[from].join(", ")}.`;
 }
+
+// >>> rust: desktop-packs-developer-repositoryintelligence-rs — these functions run as the Rust port in rust/desktop-packs-developer-repositoryintelligence-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-repositoryintelligence-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-repositoryintelligence-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  canTransitionIndex = __rust.canTransitionIndex;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  refuseIndexTransition = __rust.refuseIndexTransition;
+}
+// <<< rust: desktop-packs-developer-repositoryintelligence-rs
