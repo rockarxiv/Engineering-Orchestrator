@@ -177,6 +177,9 @@ importers:
       '@eo/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@eo/rust':
+        specifier: workspace:*
+        version: link:../../packages/rust
       '@eo/ui':
         specifier: workspace:*
         version: link:../../packages/ui

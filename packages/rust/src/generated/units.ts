@@ -55,6 +55,11 @@ import { bind as core_trialplan_rs } from "./units/core_trialplan_rs.js";
 import { bind as core_trialpublish_rs } from "./units/core_trialpublish_rs.js";
 import { bind as core_turn_steps_rs } from "./units/core_turn_steps_rs.js";
 import { bind as core_viewfilters_rs } from "./units/core_viewfilters_rs.js";
+import { bind as desktop_schedule_rs } from "./units/desktop_schedule_rs.js";
+import { bind as desktop_skills_rs } from "./units/desktop_skills_rs.js";
+import { bind as desktop_identity_rs } from "./units/desktop_identity_rs.js";
+import { bind as desktop_messages_rs } from "./units/desktop_messages_rs.js";
+import { bind as desktop_attachments_rs } from "./units/desktop_attachments_rs.js";
 
 export interface UnitSpec {
   readonly prefix: string;
@@ -120,4 +125,9 @@ export const UNITS: Readonly<Record<string, UnitSpec>> = {
   "core-trialpublish-rs": { prefix: "core_trialpublish_rs__", source: "packages/core/src/trialPublish.ts", exports: ["resolvedGraphChanges"], bind: core_trialpublish_rs },
   "core-turn-steps-rs": { prefix: "core_turn_steps_rs__", source: "packages/core/src/turn-steps.ts", exports: ["turnStepsOf","answerArgsOf","isAnswerTool","toolLabel"], bind: core_turn_steps_rs },
   "core-viewfilters-rs": { prefix: "core_viewfilters_rs__", source: "packages/core/src/viewFilters.ts", exports: ["runStatusKeyOf","matchesItemFilter","isEmptyItemFilter","compareKeys","parseItemSort","matchesArchiveFilter","matchesBoardQuery","showsAgentList","matchesAgentFilter","matchesInboxFilter"], bind: core_viewfilters_rs },
+  "desktop-schedule-rs": { prefix: "desktop_schedule_rs__", source: "apps/desktop/src/main/schedule/", exports: ["parseCronExpression","compileSchedule","nextOccurrenceAfter","isKnownTimeZone","zonedPartsOf","offsetAt","instantOfZoned","formatZonedClock"], bind: desktop_schedule_rs },
+  "desktop-skills-rs": { prefix: "desktop_skills_rs__", source: "apps/desktop/src/main/skills/", exports: ["unifiedDiff"], bind: desktop_skills_rs },
+  "desktop-identity-rs": { prefix: "desktop_identity_rs__", source: "apps/desktop/src/main/identity/", exports: ["humanAuthor","actingDevice","personView"], bind: desktop_identity_rs },
+  "desktop-messages-rs": { prefix: "desktop_messages_rs__", source: "apps/desktop/src/main/messages/", exports: ["messageHandlerOf"], bind: desktop_messages_rs },
+  "desktop-attachments-rs": { prefix: "desktop_attachments_rs__", source: "apps/desktop/src/main/attachments/", exports: ["noDirectoryProblem"], bind: desktop_attachments_rs },
 };

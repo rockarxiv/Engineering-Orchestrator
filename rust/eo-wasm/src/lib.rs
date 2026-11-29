@@ -66,4 +66,9 @@ pub mod units {
     pub mod core_trialpublish_rs;
     pub mod core_turn_steps_rs;
     pub mod core_viewfilters_rs;
+    pub mod desktop_schedule_rs;
+    pub mod desktop_skills_rs;
+    pub mod desktop_identity_rs;
+    pub mod desktop_messages_rs;
+    pub mod desktop_attachments_rs;
 }

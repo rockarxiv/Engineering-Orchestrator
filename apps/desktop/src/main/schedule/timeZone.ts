@@ -109,3 +109,21 @@ export function formatZonedClock(instant: number, timeZone: string): string {
   const parts = zonedPartsOf(instant, timeZone);
   return `${String(parts.hour).padStart(2, "0")}:${String(parts.minute).padStart(2, "0")}`;
 }
+
+// >>> rust: desktop-schedule-rs — these functions run as the Rust port in rust/desktop-schedule-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-schedule-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-schedule-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isKnownTimeZone = __rust.isKnownTimeZone;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  zonedPartsOf = __rust.zonedPartsOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  offsetAt = __rust.offsetAt;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  instantOfZoned = __rust.instantOfZoned;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  formatZonedClock = __rust.formatZonedClock;
+}
+// <<< rust: desktop-schedule-rs
