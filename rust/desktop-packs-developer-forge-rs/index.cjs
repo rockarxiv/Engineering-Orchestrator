@@ -49,7 +49,9 @@ module.exports = { ...native }
 const specs = {
   buildPullRequestTitle: [[1], 'raw', false],
   buildPullRequestBody: [[1], 'json', false],
+  normaliseForgeState: [[0], 'json', false],
   parseRemoteUrl: [[0], 'json', false],
+  guessForge: [[0], 'json', false],
 }
 const classes = {
 
@@ -244,6 +246,39 @@ module.exports.buildPullRequestBody = function buildPullRequestBody (a0) {
 }
 }
 
+// `normaliseForgeState`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.normaliseForgeState
+const call = native.normaliseForgeStateWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.normaliseForgeState = function normaliseForgeState (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of normaliseForgeState has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `parseRemoteUrl`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.parseRemoteUrl
@@ -300,9 +335,41 @@ module.exports.parseRemoteUrl = function parseRemoteUrl (a0) {
   }
 }
 }
+
+// `guessForge`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.guessForge
+const call = native.guessForgeWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.guessForge = function guessForge (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of guessForge has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
 const guards = {
-  normaliseForgeState: [false, [0]],
-  guessForge: [false, [0]],
+
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

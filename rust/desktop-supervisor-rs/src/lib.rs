@@ -41,11 +41,26 @@ pub fn is_attempt_limit_stop(body: String) -> Result<bool, JsError> {
     is_attempt_limit_stop_inner(body).map_err(|e| JsError::new(&e))
 }
 
+/// `blockedByActiveRunRefusal`.
+fn blocked_by_active_run_refusal_inner(
+    action: String,
+    interrupt: String,
+) -> Result<String, String> {
+    let interrupt = crate::js::from_json(&interrupt)?;
+    let out = port::blocked_by_active_run_refusal(action, interrupt)?;
+    Ok(out)
+}
+
+#[wasm_bindgen(js_name = "blockedByActiveRunRefusal")]
+pub fn blocked_by_active_run_refusal(action: String, interrupt: String) -> Result<String, JsError> {
+    blocked_by_active_run_refusal_inner(action, interrupt).map_err(|e| JsError::new(&e))
+}
+
 /// `gateRefusalLine`.
 fn gate_refusal_line_inner(refusal: String) -> Result<String, String> {
     let refusal = crate::js::from_json(&refusal)?;
     let out = port::gate_refusal_line(refusal)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "gateRefusalLine")]
@@ -219,35 +234,15 @@ pub fn resume_outlook(step_name: String, blocker: String) -> Result<String, JsEr
 }
 
 /// `stoppedByHandNote`.
-fn stopped_by_hand_note_inner(
-    step_name: String,
-    rerun_with: Option<String>,
-) -> Result<String, String> {
+fn stopped_by_hand_note_inner(step_name: String, rerun_with: String) -> Result<String, String> {
+    let rerun_with = crate::js::from_json(&rerun_with)?;
     let out = port::stopped_by_hand_note(step_name, rerun_with)?;
     Ok(out)
 }
 
 #[wasm_bindgen(js_name = "stoppedByHandNote")]
-pub fn stopped_by_hand_note(
-    step_name: String,
-    rerun_with: Option<String>,
-) -> Result<String, JsError> {
+pub fn stopped_by_hand_note(step_name: String, rerun_with: String) -> Result<String, JsError> {
     stopped_by_hand_note_inner(step_name, rerun_with).map_err(|e| JsError::new(&e))
-}
-
-/// `blockedByActiveRunRefusal`.
-fn blocked_by_active_run_refusal_inner(
-    action: String,
-    interrupt: String,
-) -> Result<String, String> {
-    let interrupt = crate::js::from_json(&interrupt)?;
-    let out = port::blocked_by_active_run_refusal(action, interrupt)?;
-    Ok(out)
-}
-
-#[wasm_bindgen(js_name = "blockedByActiveRunRefusal")]
-pub fn blocked_by_active_run_refusal(action: String, interrupt: String) -> Result<String, JsError> {
-    blocked_by_active_run_refusal_inner(action, interrupt).map_err(|e| JsError::new(&e))
 }
 
 /// `runtimeOf`.
@@ -266,7 +261,7 @@ pub fn runtime_of(agent: String) -> Result<String, JsError> {
 fn runtime_label_inner(runtime: String) -> Result<String, String> {
     let runtime = crate::js::from_json(&runtime)?;
     let out = port::runtime_label(runtime)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "runtimeLabel")]
@@ -298,13 +293,14 @@ pub fn sign_in_stop_error(message: String) -> Result<String, JsError> {
 }
 
 /// `isSignInStop`.
-fn is_sign_in_stop_inner(error: Option<String>) -> Result<bool, String> {
+fn is_sign_in_stop_inner(error: String) -> Result<bool, String> {
+    let error = crate::js::from_json(&error)?;
     let out = port::is_sign_in_stop(error)?;
     Ok(out)
 }
 
 #[wasm_bindgen(js_name = "isSignInStop")]
-pub fn is_sign_in_stop(error: Option<String>) -> Result<bool, JsError> {
+pub fn is_sign_in_stop(error: String) -> Result<bool, JsError> {
     is_sign_in_stop_inner(error).map_err(|e| JsError::new(&e))
 }
 
@@ -478,15 +474,30 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_BLOCKED_BY_ACTIVE_RUN_REFUSAL_1: wire::Schema = wire::Schema::Dyn;
+
+/// `blockedByActiveRunRefusal` over the binary wire.
+#[wasm_bindgen(js_name = "blockedByActiveRunRefusalWire")]
+pub fn blocked_by_active_run_refusal_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let action: String = r.string16()?;
+        let interrupt: Value = wire::read_value(r, &S_BLOCKED_BY_ACTIVE_RUN_REFUSAL_1)?;
+        let out = &port::blocked_by_active_run_refusal(action, interrupt)?;
+        w.string16(out);
+        Ok(())
+    })
+}
+
 static S_GATE_REFUSAL_LINE_0: wire::Schema = wire::Schema::Dyn;
+static S_GATE_REFUSAL_LINE_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `gateRefusalLine` over the binary wire.
 #[wasm_bindgen(js_name = "gateRefusalLineWire")]
 pub fn gate_refusal_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let refusal: serde_json::Value = wire::read_value(r, &S_GATE_REFUSAL_LINE_0)?;
+        let refusal: Value = wire::read_value(r, &S_GATE_REFUSAL_LINE_0)?;
         let out = &port::gate_refusal_line(refusal)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_GATE_REFUSAL_LINE_OUT)?;
         Ok(())
     })
 }
@@ -497,7 +508,7 @@ static S_TOUCHES_HOLD_LINE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "touchesHoldLineWire")]
 pub fn touches_hold_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let blocker: serde_json::Value = wire::read_value(r, &S_TOUCHES_HOLD_LINE_0)?;
+        let blocker: Value = wire::read_value(r, &S_TOUCHES_HOLD_LINE_0)?;
         let out = &port::touches_hold_line(blocker)?;
         w.string16(out);
         Ok(())
@@ -510,7 +521,7 @@ static S_GATE_WORDS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "gateWordsWire")]
 pub fn gate_words_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let blocker: serde_json::Value = wire::read_value(r, &S_GATE_WORDS_0)?;
+        let blocker: Value = wire::read_value(r, &S_GATE_WORDS_0)?;
         let out = &port::gate_words(blocker)?;
         match out {
             Some(x0) => {
@@ -533,7 +544,7 @@ static S_BLOCKER_WORDS_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "blockerWordsWire")]
 pub fn blocker_words_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let blocker: serde_json::Value = wire::read_value(r, &S_BLOCKER_WORDS_0)?;
+        let blocker: Value = wire::read_value(r, &S_BLOCKER_WORDS_0)?;
         let out = &port::blocker_words(blocker)?;
         wire::write_value(w, out, &S_BLOCKER_WORDS_OUT)?;
         Ok(())
@@ -547,7 +558,7 @@ static S_UNRUNNABLE_STEP_NOTE_1: wire::Schema = wire::Schema::Dyn;
 pub fn unrunnable_step_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let step_name: String = r.string16()?;
-        let blocker: serde_json::Value = wire::read_value(r, &S_UNRUNNABLE_STEP_NOTE_1)?;
+        let blocker: Value = wire::read_value(r, &S_UNRUNNABLE_STEP_NOTE_1)?;
         let out = &port::unrunnable_step_note(step_name, blocker)?;
         w.string16(out);
         Ok(())
@@ -561,8 +572,8 @@ static S_RERUN_REFUSAL_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "rerunRefusalWire")]
 pub fn rerun_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let step: serde_json::Value = wire::read_value(r, &S_RERUN_REFUSAL_0)?;
-        let blocker: serde_json::Value = wire::read_value(r, &S_RERUN_REFUSAL_1)?;
+        let step: Value = wire::read_value(r, &S_RERUN_REFUSAL_0)?;
+        let blocker: Value = wire::read_value(r, &S_RERUN_REFUSAL_1)?;
         let out = &port::rerun_refusal(step, blocker)?;
         w.string16(out);
         Ok(())
@@ -576,7 +587,7 @@ static S_PULL_REQUEST_HOLD_NOTE_1: wire::Schema = wire::Schema::Dyn;
 pub fn pull_request_hold_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let step_name: String = r.string16()?;
-        let blocker: serde_json::Value = wire::read_value(r, &S_PULL_REQUEST_HOLD_NOTE_1)?;
+        let blocker: Value = wire::read_value(r, &S_PULL_REQUEST_HOLD_NOTE_1)?;
         let out = &port::pull_request_hold_note(step_name, blocker)?;
         w.string16(out);
         Ok(())
@@ -590,7 +601,7 @@ static S_TOUCHES_HOLD_NOTE_1: wire::Schema = wire::Schema::Dyn;
 pub fn touches_hold_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let step_name: String = r.string16()?;
-        let blocker: serde_json::Value = wire::read_value(r, &S_TOUCHES_HOLD_NOTE_1)?;
+        let blocker: Value = wire::read_value(r, &S_TOUCHES_HOLD_NOTE_1)?;
         let out = &port::touches_hold_note(step_name, blocker)?;
         w.string16(out);
         Ok(())
@@ -603,7 +614,7 @@ static S_ARCHIVED_AGENT_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "archivedAgentRefusalWire")]
 pub fn archived_agent_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let blocker: serde_json::Value = wire::read_value(r, &S_ARCHIVED_AGENT_REFUSAL_0)?;
+        let blocker: Value = wire::read_value(r, &S_ARCHIVED_AGENT_REFUSAL_0)?;
         let did: String = r.string16()?;
         let out = &port::archived_agent_refusal(blocker, did)?;
         w.string16(out);
@@ -617,7 +628,7 @@ static S_OUT_OF_PROJECT_MENTION_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "outOfProjectMentionRefusalWire")]
 pub fn out_of_project_mention_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let words: serde_json::Value = wire::read_value(r, &S_OUT_OF_PROJECT_MENTION_REFUSAL_0)?;
+        let words: Value = wire::read_value(r, &S_OUT_OF_PROJECT_MENTION_REFUSAL_0)?;
         let out = &port::out_of_project_mention_refusal(words)?;
         w.string16(out);
         Ok(())
@@ -630,7 +641,7 @@ static S_OUT_OF_PROJECT_DISPATCH_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "outOfProjectDispatchRefusalWire")]
 pub fn out_of_project_dispatch_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let words: serde_json::Value = wire::read_value(r, &S_OUT_OF_PROJECT_DISPATCH_REFUSAL_0)?;
+        let words: Value = wire::read_value(r, &S_OUT_OF_PROJECT_DISPATCH_REFUSAL_0)?;
         let out = &port::out_of_project_dispatch_refusal(words)?;
         w.string16(out);
         Ok(())
@@ -643,7 +654,7 @@ static S_OUT_OF_PROJECT_RECOVERY_NOTE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "outOfProjectRecoveryNoteWire")]
 pub fn out_of_project_recovery_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let words: serde_json::Value = wire::read_value(r, &S_OUT_OF_PROJECT_RECOVERY_NOTE_0)?;
+        let words: Value = wire::read_value(r, &S_OUT_OF_PROJECT_RECOVERY_NOTE_0)?;
         let what: String = r.string16()?;
         let role: String = r.string16()?;
         let out = &port::out_of_project_recovery_note(words, what, role)?;
@@ -658,32 +669,36 @@ static S_MENTION_DEPTH_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "mentionDepthRefusalWire")]
 pub fn mention_depth_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let blocker: serde_json::Value = wire::read_value(r, &S_MENTION_DEPTH_REFUSAL_0)?;
+        let blocker: Value = wire::read_value(r, &S_MENTION_DEPTH_REFUSAL_0)?;
         let out = &port::mention_depth_refusal(blocker)?;
         w.string16(out);
         Ok(())
     })
 }
 
+static S_RESUME_OUTLOOK_1: wire::Schema = wire::Schema::Dyn;
+
 /// `resumeOutlook` over the binary wire.
 #[wasm_bindgen(js_name = "resumeOutlookWire")]
 pub fn resume_outlook_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let step_name: String = r.string16()?;
-        let blocker: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let blocker: Value = wire::read_value(r, &S_RESUME_OUTLOOK_1)?;
         let out = &port::resume_outlook(step_name, blocker)?;
         w.string16(out);
         Ok(())
     })
 }
 
-/// `blockedByActiveRunRefusal` over the binary wire.
-#[wasm_bindgen(js_name = "blockedByActiveRunRefusalWire")]
-pub fn blocked_by_active_run_refusal_wire(len: u32) -> Result<u32, JsError> {
+static S_STOPPED_BY_HAND_NOTE_1: wire::Schema = wire::Schema::Dyn;
+
+/// `stoppedByHandNote` over the binary wire.
+#[wasm_bindgen(js_name = "stoppedByHandNoteWire")]
+pub fn stopped_by_hand_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let action: String = r.string16()?;
-        let interrupt: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let out = &port::blocked_by_active_run_refusal(action, interrupt)?;
+        let step_name: String = r.string16()?;
+        let rerun_with: Value = wire::read_value(r, &S_STOPPED_BY_HAND_NOTE_1)?;
+        let out = &port::stopped_by_hand_note(step_name, rerun_with)?;
         w.string16(out);
         Ok(())
     })
@@ -695,7 +710,7 @@ static S_RUNTIME_OF_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "runtimeOfWire")]
 pub fn runtime_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agent: serde_json::Value = wire::read_value(r, &S_RUNTIME_OF_0)?;
+        let agent: Value = wire::read_value(r, &S_RUNTIME_OF_0)?;
         let out = &port::runtime_of(agent)?;
         wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
         Ok(())
@@ -703,14 +718,15 @@ pub fn runtime_of_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_RUNTIME_LABEL_0: wire::Schema = wire::Schema::Dyn;
+static S_RUNTIME_LABEL_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `runtimeLabel` over the binary wire.
 #[wasm_bindgen(js_name = "runtimeLabelWire")]
 pub fn runtime_label_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: serde_json::Value = wire::read_value(r, &S_RUNTIME_LABEL_0)?;
+        let runtime: Value = wire::read_value(r, &S_RUNTIME_LABEL_0)?;
         let out = &port::runtime_label(runtime)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_RUNTIME_LABEL_OUT)?;
         Ok(())
     })
 }
@@ -721,9 +737,22 @@ static S_RUNTIME_HOLD_NOTE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "runtimeHoldNoteWire")]
 pub fn runtime_hold_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: serde_json::Value = wire::read_value(r, &S_RUNTIME_HOLD_NOTE_0)?;
+        let runtime: Value = wire::read_value(r, &S_RUNTIME_HOLD_NOTE_0)?;
         let out = &port::runtime_hold_note(runtime)?;
         w.string16(out);
+        Ok(())
+    })
+}
+
+static S_IS_SIGN_IN_STOP_0: wire::Schema = wire::Schema::Dyn;
+
+/// `isSignInStop` over the binary wire.
+#[wasm_bindgen(js_name = "isSignInStopWire")]
+pub fn is_sign_in_stop_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let error: Value = wire::read_value(r, &S_IS_SIGN_IN_STOP_0)?;
+        let out = &port::is_sign_in_stop(error)?;
+        w.bool(*out);
         Ok(())
     })
 }
@@ -734,7 +763,7 @@ static S_RUNTIME_SIGN_IN_STOP_NOTE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "runtimeSignInStopNoteWire")]
 pub fn runtime_sign_in_stop_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: serde_json::Value = wire::read_value(r, &S_RUNTIME_SIGN_IN_STOP_NOTE_0)?;
+        let runtime: Value = wire::read_value(r, &S_RUNTIME_SIGN_IN_STOP_NOTE_0)?;
         let said: String = r.string16()?;
         let out = &port::runtime_sign_in_stop_note(runtime, said)?;
         w.string16(out);
@@ -749,7 +778,7 @@ static S_TOLD_OF_RUNTIME_HOLD_1: wire::Schema = wire::Schema::Dyn;
 pub fn told_of_runtime_hold_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let body: String = r.string16()?;
-        let runtime: serde_json::Value = wire::read_value(r, &S_TOLD_OF_RUNTIME_HOLD_1)?;
+        let runtime: Value = wire::read_value(r, &S_TOLD_OF_RUNTIME_HOLD_1)?;
         let out = &port::told_of_runtime_hold(body, runtime)?;
         w.bool(*out);
         Ok(())
@@ -766,7 +795,7 @@ static S_RUNTIME_SIGN_IN_MESSAGE_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "runtimeSignInMessageWire")]
 pub fn runtime_sign_in_message_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let facts: serde_json::Value = wire::read_value(r, &S_RUNTIME_SIGN_IN_MESSAGE_0)?;
+        let facts: Value = wire::read_value(r, &S_RUNTIME_SIGN_IN_MESSAGE_0)?;
         let out = &port::runtime_sign_in_message(facts)?;
         wire::write_value(w, out, &S_RUNTIME_SIGN_IN_MESSAGE_OUT)?;
         Ok(())
@@ -779,7 +808,7 @@ static S_RUNTIME_LIMIT_HOLD_PREFIX_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "runtimeLimitHoldPrefixWire")]
 pub fn runtime_limit_hold_prefix_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: serde_json::Value = wire::read_value(r, &S_RUNTIME_LIMIT_HOLD_PREFIX_0)?;
+        let runtime: Value = wire::read_value(r, &S_RUNTIME_LIMIT_HOLD_PREFIX_0)?;
         let out = &port::runtime_limit_hold_prefix(runtime)?;
         w.string16(out);
         Ok(())
@@ -793,8 +822,8 @@ static S_RUNTIME_LIMIT_HOLD_NOTE_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "runtimeLimitHoldNoteWire")]
 pub fn runtime_limit_hold_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: serde_json::Value = wire::read_value(r, &S_RUNTIME_LIMIT_HOLD_NOTE_0)?;
-        let quota: serde_json::Value = wire::read_value(r, &S_RUNTIME_LIMIT_HOLD_NOTE_1)?;
+        let runtime: Value = wire::read_value(r, &S_RUNTIME_LIMIT_HOLD_NOTE_0)?;
+        let quota: Value = wire::read_value(r, &S_RUNTIME_LIMIT_HOLD_NOTE_1)?;
         let now: f64 = r.f64()?;
         let out = &port::runtime_limit_hold_note(runtime, quota, now)?;
         w.string16(out);
@@ -808,7 +837,7 @@ static S_RUNTIME_LIMIT_STOP_NOTE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "runtimeLimitStopNoteWire")]
 pub fn runtime_limit_stop_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: serde_json::Value = wire::read_value(r, &S_RUNTIME_LIMIT_STOP_NOTE_0)?;
+        let runtime: Value = wire::read_value(r, &S_RUNTIME_LIMIT_STOP_NOTE_0)?;
         let reason: String = r.string16()?;
         let out = &port::runtime_limit_stop_note(runtime, reason)?;
         w.string16(out);
@@ -826,48 +855,15 @@ static S_RUNTIME_LIMIT_MESSAGE_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "runtimeLimitMessageWire")]
 pub fn runtime_limit_message_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let facts: serde_json::Value = wire::read_value(r, &S_RUNTIME_LIMIT_MESSAGE_0)?;
+        let facts: Value = wire::read_value(r, &S_RUNTIME_LIMIT_MESSAGE_0)?;
         let out = &port::runtime_limit_message(facts)?;
         wire::write_value(w, out, &S_RUNTIME_LIMIT_MESSAGE_OUT)?;
         Ok(())
     })
 }
 
-static S_HUMAN_COMMENTS_SINCE_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("itemId", wire::Schema::Str16),
-    ("authorType", wire::Schema::Str16),
-    ("authorId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("runId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("parentId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("body", wire::Schema::Str16),
-    ("kind", wire::Schema::Dyn),
-    (
-        "options",
-        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn)),
-    ),
-    (
-        "attachments",
-        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
-            ("id", wire::Schema::Dyn),
-            ("itemId", wire::Schema::Dyn),
-            ("commentId", wire::Schema::Dyn),
-            ("kind", wire::Schema::Str16),
-            ("path", wire::Schema::Str16),
-            ("name", wire::Schema::Str16),
-            ("mimeType", wire::Schema::Str16),
-            ("size", wire::Schema::Num),
-            ("origin", wire::Schema::OptJs(&wire::Schema::Str16)),
-            (
-                "synchronizationState",
-                wire::Schema::OptJs(&wire::Schema::Str16),
-            ),
-        ]))),
-    ),
-    ("pinned", wire::Schema::Bool),
-    ("jiraCommentId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("createdAt", wire::Schema::Num),
-]));
+static S_HUMAN_COMMENTS_SINCE_0: wire::Schema = wire::Schema::Dyn;
+static S_HUMAN_COMMENTS_SINCE_1: wire::Schema = wire::Schema::Dyn;
 static S_HUMAN_COMMENTS_SINCE_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
     ("id", wire::Schema::Str16),
     ("itemId", wire::Schema::Str16),
@@ -908,73 +904,15 @@ static S_HUMAN_COMMENTS_SINCE_OUT: wire::Schema = wire::Schema::List(&wire::Sche
 #[wasm_bindgen(js_name = "humanCommentsSinceWire")]
 pub fn human_comments_since_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let comments: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_HUMAN_COMMENTS_SINCE_0.inner()))?;
-        let prior_run: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let comments: Value = wire::read_value(r, &S_HUMAN_COMMENTS_SINCE_0)?;
+        let prior_run: Value = wire::read_value(r, &S_HUMAN_COMMENTS_SINCE_1)?;
         let out = &port::human_comments_since(comments, prior_run)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_HUMAN_COMMENTS_SINCE_OUT.inner())?;
-        }
+        wire::write_value(w, out, &S_HUMAN_COMMENTS_SINCE_OUT)?;
         Ok(())
     })
 }
 
-static S_LAST_RUN_OF_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("itemId", wire::Schema::Str16),
-    ("agentId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("action", wire::Schema::Str16),
-    ("stepId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("status", wire::Schema::Str16),
-    ("threadId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("provider", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("runtimeSource", wire::Schema::OptJs(&wire::Schema::Str16)),
-    (
-        "instructionsHash",
-        wire::Schema::OptJs(&wire::Schema::Str16),
-    ),
-    (
-        "agentAttachmentsHash",
-        wire::Schema::OptJs(&wire::Schema::Str16),
-    ),
-    ("itemFilesHash", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("threadLost", wire::Schema::Bool),
-    ("interruption", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("cwd", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("pid", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("initiationId", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("attempt", wire::Schema::Num),
-    (
-        "result",
-        wire::Schema::OptJs(&wire::Schema::Map16(&wire::Schema::Dyn)),
-    ),
-    (
-        "verification",
-        wire::Schema::OptJs(&wire::Schema::Map16(&wire::Schema::Dyn)),
-    ),
-    (
-        "checks",
-        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
-            ("key", wire::Schema::Dyn),
-            ("passed", wire::Schema::Dyn),
-            ("describes", wire::Schema::Dyn),
-        ]))),
-    ),
-    ("error", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("tokensIn", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("tokensOut", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("cacheReadTokens", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("cacheWriteTokens", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("turns", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("turnsScope", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("costCents", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("startedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("endedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("dryRun", wire::Schema::Bool),
-    ("updatedAt", wire::Schema::Num),
-]));
+static S_LAST_RUN_OF_0: wire::Schema = wire::Schema::Dyn;
 static S_LAST_RUN_OF_1: wire::Schema = wire::Schema::Dyn;
 static S_LAST_RUN_OF_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
     ("id", wire::Schema::Str16),
@@ -1035,17 +973,10 @@ static S_LAST_RUN_OF_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(
 #[wasm_bindgen(js_name = "lastRunOfWire")]
 pub fn last_run_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runs: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_LAST_RUN_OF_0.inner()))?;
-        let agent_id: serde_json::Value = wire::read_value(r, &S_LAST_RUN_OF_1)?;
+        let runs: Value = wire::read_value(r, &S_LAST_RUN_OF_0)?;
+        let agent_id: Value = wire::read_value(r, &S_LAST_RUN_OF_1)?;
         let out = &port::last_run_of(runs, agent_id)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_LAST_RUN_OF_OUT.inner())?;
-            }
-            None => w.tag(0),
-        }
+        wire::write_value(w, out, &S_LAST_RUN_OF_OUT)?;
         Ok(())
     })
 }

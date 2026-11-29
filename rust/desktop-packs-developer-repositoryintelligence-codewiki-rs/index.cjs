@@ -49,6 +49,8 @@ module.exports = { ...native }
 const specs = {
   readIndexReport: [[0], 'json', false],
   readSyncReport: [[0], 'json', false],
+  readVersion: [[0], 'json', false],
+  readCommitSha: [[0], 'json', false],
   readSymbolListing: [[0], 'json', false],
   readFileListing: [[0], 'json', false],
 }
@@ -305,6 +307,72 @@ module.exports.readSyncReport = function readSyncReport (a0) {
 }
 }
 
+// `readVersion`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.readVersion
+const call = native.readVersionWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.readVersion = function readVersion (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of readVersion has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `readCommitSha`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.readCommitSha
+const call = native.readCommitShaWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.readCommitSha = function readCommitSha (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of readCommitSha has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `readSymbolListing`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.readSymbolListing
@@ -440,8 +508,6 @@ module.exports.readFileListing = function readFileListing (a0) {
 }
 const guards = {
   matchesFilePattern: [false, [0, 1]],
-  readVersion: [false, [0]],
-  readCommitSha: [false, [0]],
   explainOutput: [false, [0, 1]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/

@@ -36,13 +36,13 @@ pub fn build_pull_request_body(input: String) -> Result<String, JsError> {
 }
 
 /// `normaliseForgeState`.
-fn normalise_forge_state_inner(raw: String) -> Result<Option<String>, String> {
+fn normalise_forge_state_inner(raw: String) -> Result<String, String> {
     let out = port::normalise_forge_state(raw)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "normaliseForgeState")]
-pub fn normalise_forge_state(raw: String) -> Result<Option<String>, JsError> {
+pub fn normalise_forge_state(raw: String) -> Result<String, JsError> {
     normalise_forge_state_inner(raw).map_err(|e| JsError::new(&e))
 }
 
@@ -58,13 +58,13 @@ pub fn parse_remote_url(url: String) -> Result<String, JsError> {
 }
 
 /// `guessForge`.
-fn guess_forge_inner(host: String) -> Result<Option<String>, String> {
+fn guess_forge_inner(host: String) -> Result<String, String> {
     let out = port::guess_forge(host)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "guessForge")]
-pub fn guess_forge(host: String) -> Result<Option<String>, JsError> {
+pub fn guess_forge(host: String) -> Result<String, JsError> {
     guess_forge_inner(host).map_err(|e| JsError::new(&e))
 }
 
@@ -125,7 +125,7 @@ static S_BUILD_PULL_REQUEST_TITLE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "buildPullRequestTitleWire")]
 pub fn build_pull_request_title_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let facts: serde_json::Value = wire::read_value(r, &S_BUILD_PULL_REQUEST_TITLE_0)?;
+        let facts: Value = wire::read_value(r, &S_BUILD_PULL_REQUEST_TITLE_0)?;
         let out = &port::build_pull_request_title(facts)?;
         w.string16(out);
         Ok(())
@@ -142,9 +142,22 @@ static S_BUILD_PULL_REQUEST_BODY_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "buildPullRequestBodyWire")]
 pub fn build_pull_request_body_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_BUILD_PULL_REQUEST_BODY_0)?;
+        let input: Value = wire::read_value(r, &S_BUILD_PULL_REQUEST_BODY_0)?;
         let out = &port::build_pull_request_body(input)?;
         wire::write_value(w, out, &S_BUILD_PULL_REQUEST_BODY_OUT)?;
+        Ok(())
+    })
+}
+
+static S_NORMALISE_FORGE_STATE_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `normaliseForgeState` over the binary wire.
+#[wasm_bindgen(js_name = "normaliseForgeStateWire")]
+pub fn normalise_forge_state_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let raw: String = r.string16()?;
+        let out = &port::normalise_forge_state(raw)?;
+        wire::write_value(w, out, &S_NORMALISE_FORGE_STATE_OUT)?;
         Ok(())
     })
 }
@@ -160,13 +173,20 @@ pub fn parse_remote_url_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let url: String = r.string16()?;
         let out = &port::parse_remote_url(url)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_PARSE_REMOTE_URL_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_PARSE_REMOTE_URL_OUT)?;
+        Ok(())
+    })
+}
+
+static S_GUESS_FORGE_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `guessForge` over the binary wire.
+#[wasm_bindgen(js_name = "guessForgeWire")]
+pub fn guess_forge_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let host: String = r.string16()?;
+        let out = &port::guess_forge(host)?;
+        wire::write_value(w, out, &S_GUESS_FORGE_OUT)?;
         Ok(())
     })
 }

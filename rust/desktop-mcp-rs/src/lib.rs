@@ -23,18 +23,6 @@ pub fn agent_mcp_stdio_config(server: String) -> Result<String, JsError> {
     agent_mcp_stdio_config_inner(server).map_err(|e| JsError::new(&e))
 }
 
-/// `eoMcpStdioConfig`.
-fn eo_mcp_stdio_config_inner(config: String) -> Result<String, String> {
-    let config = crate::js::from_json(&config)?;
-    let out = port::eo_mcp_stdio_config(config)?;
-    crate::js::to_json(&out)
-}
-
-#[wasm_bindgen(js_name = "eoMcpStdioConfig")]
-pub fn eo_mcp_stdio_config(config: String) -> Result<String, JsError> {
-    eo_mcp_stdio_config_inner(config).map_err(|e| JsError::new(&e))
-}
-
 // ---- the binary wire ------------------------------------------------------------------------
 
 thread_local! {
@@ -100,27 +88,9 @@ static S_AGENT_MCP_STDIO_CONFIG_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "agentMcpStdioConfigWire")]
 pub fn agent_mcp_stdio_config_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let server: serde_json::Value = wire::read_value(r, &S_AGENT_MCP_STDIO_CONFIG_0)?;
+        let server: Value = wire::read_value(r, &S_AGENT_MCP_STDIO_CONFIG_0)?;
         let out = &port::agent_mcp_stdio_config(server)?;
         wire::write_value(w, out, &S_AGENT_MCP_STDIO_CONFIG_OUT)?;
-        Ok(())
-    })
-}
-
-static S_EO_MCP_STDIO_CONFIG_0: wire::Schema = wire::Schema::Dyn;
-static S_EO_MCP_STDIO_CONFIG_OUT: wire::Schema = wire::Schema::Obj(&[
-    ("command", wire::Schema::Str16),
-    ("args", wire::Schema::List(&wire::Schema::Str16)),
-    ("env", wire::Schema::Map16(&wire::Schema::Str16)),
-]);
-
-/// `eoMcpStdioConfig` over the binary wire.
-#[wasm_bindgen(js_name = "eoMcpStdioConfigWire")]
-pub fn eo_mcp_stdio_config_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let config: serde_json::Value = wire::read_value(r, &S_EO_MCP_STDIO_CONFIG_0)?;
-        let out = &port::eo_mcp_stdio_config(config)?;
-        wire::write_value(w, out, &S_EO_MCP_STDIO_CONFIG_OUT)?;
         Ok(())
     })
 }

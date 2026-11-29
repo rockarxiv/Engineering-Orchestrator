@@ -47,7 +47,8 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  gateRefusalLine: [[1], 'raw', false],
+  blockedByActiveRunRefusal: [[0, 1], 'raw', false],
+  gateRefusalLine: [[1], 'json', false],
   touchesHoldLine: [[1], 'raw', false],
   gateWords: [[1], 'raw', false],
   blockerWords: [[1], 'json', false],
@@ -61,10 +62,11 @@ const specs = {
   outOfProjectRecoveryNote: [[1, 0, 0], 'raw', false],
   mentionDepthRefusal: [[1], 'raw', false],
   resumeOutlook: [[0, 1], 'raw', false],
-  blockedByActiveRunRefusal: [[0, 1], 'raw', false],
+  stoppedByHandNote: [[0, 1], 'raw', false],
   runtimeOf: [[1], 'json', false],
-  runtimeLabel: [[1], 'raw', false],
+  runtimeLabel: [[1], 'json', false],
   runtimeHoldNote: [[1], 'raw', false],
+  isSignInStop: [[1], 'raw', false],
   runtimeSignInStopNote: [[1, 0], 'raw', false],
   toldOfRuntimeHold: [[0, 1], 'raw', false],
   runtimeSignInMessage: [[1], 'json', false],
@@ -194,6 +196,33 @@ const rDyn = () => {
     case 6: { const n = rU32(); const a = new Array(n); for (let i = 0; i < n; i++) a[i] = rDyn(); return a }
     case 7: { const n = rU32(); const o = {}; for (let i = 0; i < n; i++) { const k = rUnits(false); o[k] = rDyn() } return o }
   }
+}
+
+// `blockedByActiveRunRefusal`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.blockedByActiveRunRefusal
+const call = native.blockedByActiveRunRefusalWire
+const encode = (a0, a1) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+t = rStr()
+return t
+}
+module.exports.blockedByActiveRunRefusal = function blockedByActiveRunRefusal (a0, a1) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of blockedByActiveRunRefusal has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
 }
 
 // `gateRefusalLine`: binary wire; the JSON version handles inputs of other shapes.
@@ -585,10 +614,10 @@ module.exports.resumeOutlook = function resumeOutlook (a0, a1) {
 }
 }
 
-// `blockedByActiveRunRefusal`: binary wire; the JSON version handles inputs of other shapes.
+// `stoppedByHandNote`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.blockedByActiveRunRefusal
-const call = native.blockedByActiveRunRefusalWire
+const json = module.exports.stoppedByHandNote
+const call = native.stoppedByHandNoteWire
 const encode = (a0, a1) => {
 at = 0
 if (typeof a0 !== 'string') return false
@@ -601,8 +630,8 @@ let t
 t = rStr()
 return t
 }
-module.exports.blockedByActiveRunRefusal = function blockedByActiveRunRefusal (a0, a1) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of blockedByActiveRunRefusal has a lone surrogate, which a Rust String cannot hold')
+module.exports.stoppedByHandNote = function stoppedByHandNote (a0, a1) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of stoppedByHandNote has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)
@@ -675,6 +704,30 @@ t = rStr()
 return t
 }
 module.exports.runtimeHoldNote = function runtimeHoldNote (a0) {
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `isSignInStop`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.isSignInStop
+const call = native.isSignInStopWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rU8() === 1
+return t
+}
+module.exports.isSignInStop = function isSignInStop (a0) {
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -938,286 +991,7 @@ const json = module.exports.humanCommentsSince
 const call = native.humanCommentsSinceWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "itemId": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "authorType": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "authorId": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "runId": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "parentId": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "body": {
-wU8(6)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "kind": {
-wU8(7)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "options": {
-wU8(8)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(f1)) return false
-wU8(1)
-wU32(f1.length)
-for (let i2 = 0; i2 < f1.length; i2++) {
-const v2 = f1[i2]
-if (!wDyn(v2)) return false
-}
-}
-break
-}
-case "attachments": {
-wU8(9)
-const f1 = v0[k1]
-if (f1 === undefined) {
-wU8(0)
-} else if (f1 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(f1)) return false
-wU8(1)
-wU32(f1.length)
-for (let i2 = 0; i2 < f1.length; i2++) {
-const v2 = f1[i2]
-if (v2 === null || typeof v2 !== 'object' || Array.isArray(v2)) return false
-{
-const at3 = at
-wU8(0)
-let n3 = 0, r3 = 0
-for (const k3 in v2) {
-switch (k3) {
-case "id": {
-wU8(0)
-const f3 = v2[k3]
-if (!wDyn(f3)) return false
-break
-}
-case "itemId": {
-wU8(1)
-const f3 = v2[k3]
-if (!wDyn(f3)) return false
-break
-}
-case "commentId": {
-wU8(2)
-const f3 = v2[k3]
-if (!wDyn(f3)) return false
-break
-}
-case "kind": {
-wU8(3)
-r3++
-const f3 = v2[k3]
-if (typeof f3 !== 'string') return false
-wStr(f3)
-break
-}
-case "path": {
-wU8(4)
-r3++
-const f3 = v2[k3]
-if (typeof f3 !== 'string') return false
-wStr(f3)
-break
-}
-case "name": {
-wU8(5)
-r3++
-const f3 = v2[k3]
-if (typeof f3 !== 'string') return false
-wStr(f3)
-break
-}
-case "mimeType": {
-wU8(6)
-r3++
-const f3 = v2[k3]
-if (typeof f3 !== 'string') return false
-wStr(f3)
-break
-}
-case "size": {
-wU8(7)
-r3++
-const f3 = v2[k3]
-if (typeof f3 !== 'number') return false
-wF64(f3)
-break
-}
-case "origin": {
-wU8(8)
-const f3 = v2[k3]
-if (f3 === undefined) {
-wU8(0)
-} else if (f3 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (typeof f3 !== 'string') return false
-wStr(f3)
-}
-break
-}
-case "synchronizationState": {
-wU8(9)
-const f3 = v2[k3]
-if (f3 === undefined) {
-wU8(0)
-} else if (f3 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (typeof f3 !== 'string') return false
-wStr(f3)
-}
-break
-}
-default: return false
-}
-if (++n3 > 255) return false
-}
-if (r3 !== 5) return false
-iv.setUint8(at3, n3)
-}
-}
-}
-break
-}
-case "pinned": {
-wU8(10)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "jiraCommentId": {
-wU8(11)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "createdAt": {
-wU8(12)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 11) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 return true
 }
@@ -1490,544 +1264,7 @@ const json = module.exports.lastRunOf
 const call = native.lastRunOfWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "itemId": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "agentId": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "action": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "stepId": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "status": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "threadId": {
-wU8(6)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "provider": {
-wU8(7)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "runtimeSource": {
-wU8(8)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "instructionsHash": {
-wU8(9)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "agentAttachmentsHash": {
-wU8(10)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "itemFilesHash": {
-wU8(11)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "threadLost": {
-wU8(12)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "interruption": {
-wU8(13)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "cwd": {
-wU8(14)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "pid": {
-wU8(15)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "initiationId": {
-wU8(16)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "attempt": {
-wU8(17)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-case "result": {
-wU8(18)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (f1 === null || typeof f1 !== 'object' || Array.isArray(f1)) return false
-{
-const k2 = Object.keys(f1)
-wU8(1)
-wU32(k2.length)
-for (const key2 of k2) {
-wStr(key2)
-const v2 = f1[key2]
-if (!wDyn(v2)) return false
-}
-}
-}
-break
-}
-case "verification": {
-wU8(19)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (f1 === null || typeof f1 !== 'object' || Array.isArray(f1)) return false
-{
-const k2 = Object.keys(f1)
-wU8(1)
-wU32(k2.length)
-for (const key2 of k2) {
-wStr(key2)
-const v2 = f1[key2]
-if (!wDyn(v2)) return false
-}
-}
-}
-break
-}
-case "checks": {
-wU8(20)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(f1)) return false
-wU8(1)
-wU32(f1.length)
-for (let i2 = 0; i2 < f1.length; i2++) {
-const v2 = f1[i2]
-if (v2 === null || typeof v2 !== 'object' || Array.isArray(v2)) return false
-{
-const at3 = at
-wU8(0)
-let n3 = 0, r3 = 0
-for (const k3 in v2) {
-switch (k3) {
-case "key": {
-wU8(0)
-const f3 = v2[k3]
-if (!wDyn(f3)) return false
-break
-}
-case "passed": {
-wU8(1)
-const f3 = v2[k3]
-if (!wDyn(f3)) return false
-break
-}
-case "describes": {
-wU8(2)
-const f3 = v2[k3]
-if (!wDyn(f3)) return false
-break
-}
-default: return false
-}
-if (++n3 > 255) return false
-}
-if (r3 !== 0) return false
-iv.setUint8(at3, n3)
-}
-}
-}
-break
-}
-case "error": {
-wU8(21)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "tokensIn": {
-wU8(22)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "tokensOut": {
-wU8(23)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "cacheReadTokens": {
-wU8(24)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "cacheWriteTokens": {
-wU8(25)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "turns": {
-wU8(26)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "turnsScope": {
-wU8(27)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "costCents": {
-wU8(28)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "startedAt": {
-wU8(29)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "endedAt": {
-wU8(30)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "dryRun": {
-wU8(31)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "updatedAt": {
-wU8(32)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 33) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 return true
 }
@@ -2502,9 +1739,7 @@ module.exports.lastRunOf = function lastRunOf (a0, a1) {
 const guards = {
   attemptLimitStop: [false, [1]],
   isAttemptLimitStop: [false, [0]],
-  stoppedByHandNote: [false, [0, 1]],
   signInStopError: [false, [0]],
-  isSignInStop: [false, [0]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

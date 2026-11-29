@@ -179,50 +179,7 @@ const json = module.exports.cliToolsPromptSection
 const call = native.cliToolsPromptSectionWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "command": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "description": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "path": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 3) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -250,58 +207,7 @@ if (typeof a0 !== 'string') return false
 wStr(a0)
 if (typeof a1 !== 'string') return false
 wStr(a1)
-if (a2 === undefined) {
-wU8(0)
-} else if (a2 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a2)) return false
-wU8(1)
-wU32(a2.length)
-for (let i0 = 0; i0 < a2.length; i0++) {
-const v0 = a2[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "command": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "description": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "path": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 3) return false
-iv.setUint8(at1, n1)
-}
-}
-}
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -354,42 +260,7 @@ const json = module.exports.skillsPromptSection
 const call = native.skillsPromptSectionWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "name": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "description": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 2) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 if (typeof a1 !== 'string') return false
 wStr(a1)
 return true

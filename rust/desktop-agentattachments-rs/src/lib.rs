@@ -140,30 +140,20 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_CLI_TOOLS_PROMPT_SECTION_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("command", wire::Schema::Str16),
-    ("description", wire::Schema::Str16),
-    ("path", wire::Schema::Str16),
-]));
+static S_CLI_TOOLS_PROMPT_SECTION_0: wire::Schema = wire::Schema::Dyn;
 
 /// `cliToolsPromptSection` over the binary wire.
 #[wasm_bindgen(js_name = "cliToolsPromptSectionWire")]
 pub fn cli_tools_prompt_section_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let tools: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_CLI_TOOLS_PROMPT_SECTION_0.inner()))?;
+        let tools: Value = wire::read_value(r, &S_CLI_TOOLS_PROMPT_SECTION_0)?;
         let out = &port::cli_tools_prompt_section(tools)?;
         w.string16(out);
         Ok(())
     })
 }
 
-static S_OPENING_PROMPT_2: wire::Schema =
-    wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
-        ("command", wire::Schema::Str16),
-        ("description", wire::Schema::Str16),
-        ("path", wire::Schema::Str16),
-    ])));
+static S_OPENING_PROMPT_2: wire::Schema = wire::Schema::Dyn;
 
 /// `openingPrompt` over the binary wire.
 #[wasm_bindgen(js_name = "openingPromptWire")]
@@ -171,8 +161,7 @@ pub fn opening_prompt_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let context: String = r.string16()?;
         let skills_section: String = r.string16()?;
-        let cli_tools: Option<Vec<serde_json::Value>> =
-            r.opt_js(|r| r.list(|r| wire::read_value(r, S_OPENING_PROMPT_2.inner().inner())))?;
+        let cli_tools: Value = wire::read_value(r, &S_OPENING_PROMPT_2)?;
         let out = &port::opening_prompt(context, skills_section, cli_tools)?;
         w.string16(out);
         Ok(())
@@ -185,7 +174,7 @@ static S_MISSING_CLI_TOOL_NOTICE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "missingCliToolNoticeWire")]
 pub fn missing_cli_tool_notice_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let tool: serde_json::Value = wire::read_value(r, &S_MISSING_CLI_TOOL_NOTICE_0)?;
+        let tool: Value = wire::read_value(r, &S_MISSING_CLI_TOOL_NOTICE_0)?;
         let agent_name: String = r.string16()?;
         let out = &port::missing_cli_tool_notice(tool, agent_name)?;
         w.string16(out);
@@ -193,17 +182,13 @@ pub fn missing_cli_tool_notice_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_SKILLS_PROMPT_SECTION_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("name", wire::Schema::Str16),
-    ("description", wire::Schema::Str16),
-]));
+static S_SKILLS_PROMPT_SECTION_0: wire::Schema = wire::Schema::Dyn;
 
 /// `skillsPromptSection` over the binary wire.
 #[wasm_bindgen(js_name = "skillsPromptSectionWire")]
 pub fn skills_prompt_section_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let offered: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SKILLS_PROMPT_SECTION_0.inner()))?;
+        let offered: Value = wire::read_value(r, &S_SKILLS_PROMPT_SECTION_0)?;
         let how_to_open: String = r.string16()?;
         let out = &port::skills_prompt_section(offered, how_to_open)?;
         w.string16(out);
