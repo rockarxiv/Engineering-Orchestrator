@@ -186,7 +186,7 @@ export type SmallModelView = z.infer<typeof SmallModelViewSchema>;
 // >>> rust: core-side-calls-rs — these functions run as the Rust port in rust/core-side-calls-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-side-calls-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";
-const __rust = __rustUnit("core-side-calls-rs");
+const __rust = /* @__PURE__ */ __rustUnit("core-side-calls-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   sideCallModelOfSystemAgent = __rust.sideCallModelOfSystemAgent;

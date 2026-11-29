@@ -101,7 +101,7 @@ export function mcpConnectCommand(client: McpConnectCommand, url: string, token:
 // >>> rust: core-mcpconnect-rs — these functions run as the Rust port in rust/core-mcpconnect-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-mcpconnect-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";
-const __rust = __rustUnit("core-mcpconnect-rs");
+const __rust = /* @__PURE__ */ __rustUnit("core-mcpconnect-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   claudeCodeAddArgs = __rust.claudeCodeAddArgs;

@@ -454,7 +454,7 @@ export function sampleWebhookPayload(mapping: WebhookMapping, nonce: string): Re
 // >>> rust: core-webhook-rs — these functions run as the Rust port in rust/core-webhook-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-webhook-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";
-const __rust = __rustUnit("core-webhook-rs");
+const __rust = /* @__PURE__ */ __rustUnit("core-webhook-rs");
 if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   webhookPath = __rust.webhookPath;
