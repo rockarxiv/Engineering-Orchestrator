@@ -101,6 +101,11 @@ import { bind as desktop_packs_developer_workspace_rs } from "./units/desktop_pa
 import { bind as desktop_record_rs } from "./units/desktop_record_rs.js";
 import { bind as desktop_runtimes_rs } from "./units/desktop_runtimes_rs.js";
 import { bind as desktop_supervisor_rs } from "./units/desktop_supervisor_rs.js";
+import { bind as desktop_codespan_rs } from "./units/desktop_codespan_rs.js";
+import { bind as desktop_preview_rs } from "./units/desktop_preview_rs.js";
+import { bind as desktop_roles_conversationsteps_rs } from "./units/desktop_roles_conversationsteps_rs.js";
+import { bind as desktop_roles_pipelineread_rs } from "./units/desktop_roles_pipelineread_rs.js";
+import { bind as desktop_stepagents_rs } from "./units/desktop_stepagents_rs.js";
 
 export interface UnitSpec {
   readonly prefix: string;
@@ -212,4 +217,9 @@ export const UNITS: Readonly<Record<string, UnitSpec>> = {
   "desktop-record-rs": { prefix: "desktop_record_rs__", source: "apps/desktop/src/main/record/", exports: ["asRunCommand","runPatchFrom","runCommandId"], bind: desktop_record_rs },
   "desktop-runtimes-rs": { prefix: "desktop_runtimes_rs__", source: "apps/desktop/src/main/runtimes/", exports: ["isSafeEntryPath"], bind: desktop_runtimes_rs },
   "desktop-supervisor-rs": { prefix: "desktop_supervisor_rs__", source: "apps/desktop/src/main/supervisor/", exports: ["attemptLimitStop","isAttemptLimitStop","gateRefusalLine","touchesHoldLine","gateWords","outOfProjectMentionRefusal","outOfProjectDispatchRefusal","outOfProjectRecoveryNote","stoppedByHandNote","blockedByActiveRunRefusal","runtimeOf","runtimeLabel","runtimeHoldNote","signInStopError","isSignInStop","runtimeSignInStopNote","toldOfRuntimeHold","runtimeSignInMessage","runtimeLimitHoldPrefix","runtimeLimitHoldNote","runtimeLimitStopNote","runtimeLimitMessage"], bind: desktop_supervisor_rs },
+  "desktop-codespan-rs": { prefix: "desktop_codespan_rs__", source: "apps/desktop/src/main/codeSpan.ts", exports: ["codeSpan","cutKeepingCodeSpans"], bind: desktop_codespan_rs },
+  "desktop-preview-rs": { prefix: "desktop_preview_rs__", source: "apps/desktop/src/main/preview.ts", exports: ["wouldHaveSentLine","contextIsPreview"], bind: desktop_preview_rs },
+  "desktop-roles-conversationsteps-rs": { prefix: "desktop_roles_conversationsteps_rs__", source: "apps/desktop/src/main/roles/conversationSteps.ts", exports: ["conversationTurnOptions"], bind: desktop_roles_conversationsteps_rs },
+  "desktop-roles-pipelineread-rs": { prefix: "desktop_roles_pipelineread_rs__", source: "apps/desktop/src/main/roles/pipelineRead.ts", exports: ["pipelineReadToolOf","adminToolOf","pipelineReadVerdict"], bind: desktop_roles_pipelineread_rs },
+  "desktop-stepagents-rs": { prefix: "desktop_stepagents_rs__", source: "apps/desktop/src/main/stepAgents.ts", exports: ["agentNamed"], bind: desktop_stepagents_rs },
 };

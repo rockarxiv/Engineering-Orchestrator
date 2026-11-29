@@ -327,6 +327,21 @@
         "touchesHoldNote",
         "unrunnableStepNote"
       ]
+    },
+    {
+      "crate": "desktop-codespan-rs"
+    },
+    {
+      "crate": "desktop-preview-rs"
+    },
+    {
+      "crate": "desktop-roles-conversationsteps-rs"
+    },
+    {
+      "crate": "desktop-roles-pipelineread-rs"
+    },
+    {
+      "crate": "desktop-stepagents-rs"
     }
   ]
 }

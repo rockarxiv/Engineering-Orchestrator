@@ -15595,6 +15595,99 @@ export function desktop_attachments_rs__rustAnythingWireOut() {
 }
 
 /**
+ * @param {string} text
+ * @returns {string}
+ */
+export function desktop_codespan_rs__codeSpan(text) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.desktop_codespan_rs__codeSpan(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * @param {string} line
+ * @param {number} limit
+ * @returns {string}
+ */
+export function desktop_codespan_rs__cutKeepingCodeSpans(line, limit) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +limit;
+        const ptr0 = passStringToWasm0(line, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.desktop_codespan_rs__cutKeepingCodeSpans(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * `cutKeepingCodeSpans` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_codespan_rs__cutKeepingCodeSpansWire(len) {
+    const ret = wasm.desktop_codespan_rs__cutKeepingCodeSpansWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * The address of an argument buffer of `len` bytes.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_codespan_rs__rustAnythingWireIn(len) {
+    const ret = wasm.desktop_codespan_rs__rustAnythingWireIn(len);
+    return ret >>> 0;
+}
+
+/**
+ * This module's memory, where `index.cjs` reads and writes the wire buffers.
+ * @returns {any}
+ */
+export function desktop_codespan_rs__rustAnythingWireMemory() {
+    const ret = wasm.desktop_codespan_rs__rustAnythingWireMemory();
+    return ret;
+}
+
+/**
+ * The address of the last result.
+ * @returns {number}
+ */
+export function desktop_codespan_rs__rustAnythingWireOut() {
+    const ret = wasm.desktop_codespan_rs__rustAnythingWireOut();
+    return ret >>> 0;
+}
+
+/**
  * @param {string} input
  * @returns {string}
  */
@@ -22977,6 +23070,96 @@ export function desktop_packs_developer_workspace_rs__stacksOnWire(len) {
 }
 
 /**
+ * @param {string} context
+ * @returns {boolean}
+ */
+export function desktop_preview_rs__contextIsPreview(context) {
+    const ptr0 = passStringToWasm0(context, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.desktop_preview_rs__contextIsPreview(ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] !== 0;
+}
+
+/**
+ * The address of an argument buffer of `len` bytes.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_preview_rs__rustAnythingWireIn(len) {
+    const ret = wasm.desktop_preview_rs__rustAnythingWireIn(len);
+    return ret >>> 0;
+}
+
+/**
+ * This module's memory, where `index.cjs` reads and writes the wire buffers.
+ * @returns {any}
+ */
+export function desktop_preview_rs__rustAnythingWireMemory() {
+    const ret = wasm.desktop_preview_rs__rustAnythingWireMemory();
+    return ret;
+}
+
+/**
+ * The address of the last result.
+ * @returns {number}
+ */
+export function desktop_preview_rs__rustAnythingWireOut() {
+    const ret = wasm.desktop_preview_rs__rustAnythingWireOut();
+    return ret >>> 0;
+}
+
+/**
+ * @param {string} name
+ * @param {string} inputs
+ * @returns {string}
+ */
+export function desktop_preview_rs__wouldHaveSentLine(name, inputs) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(inputs, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.desktop_preview_rs__wouldHaveSentLine(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * `wouldHaveSentLine` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_preview_rs__wouldHaveSentLineWire(len) {
+    const ret = wasm.desktop_preview_rs__wouldHaveSentLineWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
  * @param {string} run
  * @param {string} id
  * @param {number} updated_at
@@ -23137,6 +23320,224 @@ export function desktop_record_rs__rustAnythingWireMemory() {
  */
 export function desktop_record_rs__rustAnythingWireOut() {
     const ret = wasm.desktop_record_rs__rustAnythingWireOut();
+    return ret >>> 0;
+}
+
+/**
+ * @param {string} item
+ * @returns {string}
+ */
+export function desktop_roles_conversationsteps_rs__conversationTurnOptions(item) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(item, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.desktop_roles_conversationsteps_rs__conversationTurnOptions(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * `conversationTurnOptions` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_roles_conversationsteps_rs__conversationTurnOptionsWire(len) {
+    const ret = wasm.desktop_roles_conversationsteps_rs__conversationTurnOptionsWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * The address of an argument buffer of `len` bytes.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_roles_conversationsteps_rs__rustAnythingWireIn(len) {
+    const ret = wasm.desktop_roles_conversationsteps_rs__rustAnythingWireIn(len);
+    return ret >>> 0;
+}
+
+/**
+ * This module's memory, where `index.cjs` reads and writes the wire buffers.
+ * @returns {any}
+ */
+export function desktop_roles_conversationsteps_rs__rustAnythingWireMemory() {
+    const ret = wasm.desktop_roles_conversationsteps_rs__rustAnythingWireMemory();
+    return ret;
+}
+
+/**
+ * The address of the last result.
+ * @returns {number}
+ */
+export function desktop_roles_conversationsteps_rs__rustAnythingWireOut() {
+    const ret = wasm.desktop_roles_conversationsteps_rs__rustAnythingWireOut();
+    return ret >>> 0;
+}
+
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+export function desktop_roles_pipelineread_rs__adminToolOf(name) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.desktop_roles_pipelineread_rs__adminToolOf(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * `adminToolOf` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_roles_pipelineread_rs__adminToolOfWire(len) {
+    const ret = wasm.desktop_roles_pipelineread_rs__adminToolOfWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+export function desktop_roles_pipelineread_rs__pipelineReadToolOf(name) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.desktop_roles_pipelineread_rs__pipelineReadToolOf(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * `pipelineReadToolOf` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_roles_pipelineread_rs__pipelineReadToolOfWire(len) {
+    const ret = wasm.desktop_roles_pipelineread_rs__pipelineReadToolOfWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * @param {string} events
+ * @param {string} pipeline_id
+ * @returns {string}
+ */
+export function desktop_roles_pipelineread_rs__pipelineReadVerdict(events, pipeline_id) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(events, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(pipeline_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.desktop_roles_pipelineread_rs__pipelineReadVerdict(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * `pipelineReadVerdict` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_roles_pipelineread_rs__pipelineReadVerdictWire(len) {
+    const ret = wasm.desktop_roles_pipelineread_rs__pipelineReadVerdictWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * The address of an argument buffer of `len` bytes.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_roles_pipelineread_rs__rustAnythingWireIn(len) {
+    const ret = wasm.desktop_roles_pipelineread_rs__rustAnythingWireIn(len);
+    return ret >>> 0;
+}
+
+/**
+ * This module's memory, where `index.cjs` reads and writes the wire buffers.
+ * @returns {any}
+ */
+export function desktop_roles_pipelineread_rs__rustAnythingWireMemory() {
+    const ret = wasm.desktop_roles_pipelineread_rs__rustAnythingWireMemory();
+    return ret;
+}
+
+/**
+ * The address of the last result.
+ * @returns {number}
+ */
+export function desktop_roles_pipelineread_rs__rustAnythingWireOut() {
+    const ret = wasm.desktop_roles_pipelineread_rs__rustAnythingWireOut();
     return ret >>> 0;
 }
 
@@ -23518,6 +23919,294 @@ export function desktop_skills_rs__unifiedDiff(before, after, names, context) {
  */
 export function desktop_skills_rs__unifiedDiffWire(len) {
     const ret = wasm.desktop_skills_rs__unifiedDiffWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * @param {string} agents
+ * @param {string} kind
+ * @param {string} project_id
+ * @param {string} options
+ * @returns {string}
+ */
+export function desktop_stepagents_rs__agentForKind(agents, kind, project_id, options) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passStringToWasm0(agents, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(project_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passStringToWasm0(options, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.desktop_stepagents_rs__agentForKind(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
+        if (ret[3]) {
+            ptr5 = 0; len5 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
+ * `agentForKind` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_stepagents_rs__agentForKindWire(len) {
+    const ret = wasm.desktop_stepagents_rs__agentForKindWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * @param {string} agents
+ * @param {string} name
+ * @param {string} project_id
+ * @returns {string}
+ */
+export function desktop_stepagents_rs__agentNamed(agents, name, project_id) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(agents, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(project_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.desktop_stepagents_rs__agentNamed(ptr0, len0, ptr1, len1, ptr2, len2);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * @param {string} agents
+ * @param {string} steps
+ * @param {string} kind
+ * @returns {string}
+ */
+export function desktop_stepagents_rs__agentNamedForKind(agents, steps, kind) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(agents, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(steps, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.desktop_stepagents_rs__agentNamedForKind(ptr0, len0, ptr1, len1, ptr2, len2);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * `agentNamedForKind` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_stepagents_rs__agentNamedForKindWire(len) {
+    const ret = wasm.desktop_stepagents_rs__agentNamedForKindWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * `agentNamed` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_stepagents_rs__agentNamedWire(len) {
+    const ret = wasm.desktop_stepagents_rs__agentNamedWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * @param {string} agents
+ * @param {string} kind
+ * @param {string} project
+ * @returns {string}
+ */
+export function desktop_stepagents_rs__kindCandidates(agents, kind, project) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(agents, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(project, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.desktop_stepagents_rs__kindCandidates(ptr0, len0, ptr1, len1, ptr2, len2);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * `kindCandidates` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_stepagents_rs__kindCandidatesWire(len) {
+    const ret = wasm.desktop_stepagents_rs__kindCandidatesWire(len);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] >>> 0;
+}
+
+/**
+ * The address of an argument buffer of `len` bytes.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_stepagents_rs__rustAnythingWireIn(len) {
+    const ret = wasm.desktop_stepagents_rs__rustAnythingWireIn(len);
+    return ret >>> 0;
+}
+
+/**
+ * This module's memory, where `index.cjs` reads and writes the wire buffers.
+ * @returns {any}
+ */
+export function desktop_stepagents_rs__rustAnythingWireMemory() {
+    const ret = wasm.desktop_stepagents_rs__rustAnythingWireMemory();
+    return ret;
+}
+
+/**
+ * The address of the last result.
+ * @returns {number}
+ */
+export function desktop_stepagents_rs__rustAnythingWireOut() {
+    const ret = wasm.desktop_stepagents_rs__rustAnythingWireOut();
+    return ret >>> 0;
+}
+
+/**
+ * @param {string} agents
+ * @param {string} step
+ * @returns {string}
+ */
+export function desktop_stepagents_rs__withKind(agents, step) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(agents, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(step, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.desktop_stepagents_rs__withKind(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * `withKind` over the binary wire.
+ * @param {number} len
+ * @returns {number}
+ */
+export function desktop_stepagents_rs__withKindWire(len) {
+    const ret = wasm.desktop_stepagents_rs__withKindWire(len);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }

@@ -23,13 +23,13 @@ pub fn pipeline_read_tool_of(name: String) -> Result<String, JsError> {
 }
 
 /// `adminToolOf`.
-fn admin_tool_of_inner(name: String) -> Result<Option<String>, String> {
+fn admin_tool_of_inner(name: String) -> Result<String, String> {
     let out = port::admin_tool_of(name)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "adminToolOf")]
-pub fn admin_tool_of(name: String) -> Result<Option<String>, JsError> {
+pub fn admin_tool_of(name: String) -> Result<String, JsError> {
     admin_tool_of_inner(name).map_err(|e| JsError::new(&e))
 }
 
@@ -107,21 +107,27 @@ pub fn pipeline_read_tool_of_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_PIPELINE_READ_VERDICT_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("runId", wire::Schema::Str16),
-    ("seq", wire::Schema::Num),
-    ("ts", wire::Schema::Num),
-    ("type", wire::Schema::Str16),
-    ("payload", wire::Schema::Dyn),
-]));
+static S_ADMIN_TOOL_OF_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `adminToolOf` over the binary wire.
+#[wasm_bindgen(js_name = "adminToolOfWire")]
+pub fn admin_tool_of_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let name: String = r.string16()?;
+        let out = &port::admin_tool_of(name)?;
+        wire::write_value(w, out, &S_ADMIN_TOOL_OF_OUT)?;
+        Ok(())
+    })
+}
+
+static S_PIPELINE_READ_VERDICT_0: wire::Schema = wire::Schema::Dyn;
 static S_PIPELINE_READ_VERDICT_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `pipelineReadVerdict` over the binary wire.
 #[wasm_bindgen(js_name = "pipelineReadVerdictWire")]
 pub fn pipeline_read_verdict_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let events: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_PIPELINE_READ_VERDICT_0.inner()))?;
+        let events: Value = wire::read_value(r, &S_PIPELINE_READ_VERDICT_0)?;
         let pipeline_id: String = r.string16()?;
         let out = &port::pipeline_read_verdict(events, pipeline_id)?;
         wire::write_value(w, out, &S_PIPELINE_READ_VERDICT_OUT)?;

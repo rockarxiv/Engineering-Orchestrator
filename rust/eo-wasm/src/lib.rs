@@ -112,4 +112,9 @@ pub mod units {
     pub mod desktop_record_rs;
     pub mod desktop_runtimes_rs;
     pub mod desktop_supervisor_rs;
+    pub mod desktop_codespan_rs;
+    pub mod desktop_preview_rs;
+    pub mod desktop_roles_conversationsteps_rs;
+    pub mod desktop_roles_pipelineread_rs;
+    pub mod desktop_stepagents_rs;
 }

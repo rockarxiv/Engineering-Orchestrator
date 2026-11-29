@@ -14,11 +14,13 @@ pub mod utf16;
 /// `agentForKind`.
 fn agent_for_kind_inner(
     agents: String,
-    kind: Option<String>,
-    project_id: Option<String>,
+    kind: String,
+    project_id: String,
     options: String,
 ) -> Result<String, String> {
     let agents = crate::js::from_json(&agents)?;
+    let kind = crate::js::from_json(&kind)?;
+    let project_id = crate::js::from_json(&project_id)?;
     let options = crate::js::from_json(&options)?;
     let out = port::agent_for_kind(agents, kind, project_id, options)?;
     crate::js::to_json(&out)
@@ -27,41 +29,36 @@ fn agent_for_kind_inner(
 #[wasm_bindgen(js_name = "agentForKind")]
 pub fn agent_for_kind(
     agents: String,
-    kind: Option<String>,
-    project_id: Option<String>,
+    kind: String,
+    project_id: String,
     options: String,
 ) -> Result<String, JsError> {
     agent_for_kind_inner(agents, kind, project_id, options).map_err(|e| JsError::new(&e))
 }
 
 /// `kindCandidates`.
-fn kind_candidates_inner(
-    agents: String,
-    kind: String,
-    project_id: Option<String>,
-) -> Result<String, String> {
+fn kind_candidates_inner(agents: String, kind: String, project: String) -> Result<String, String> {
     let agents = crate::js::from_json(&agents)?;
-    let out = port::kind_candidates(agents, kind, project_id)?;
+    let kind = crate::js::from_json(&kind)?;
+    let project = crate::js::from_json(&project)?;
+    let out = port::kind_candidates(agents, kind, project)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "kindCandidates")]
-pub fn kind_candidates(
-    agents: String,
-    kind: String,
-    project_id: Option<String>,
-) -> Result<String, JsError> {
-    kind_candidates_inner(agents, kind, project_id).map_err(|e| JsError::new(&e))
+pub fn kind_candidates(agents: String, kind: String, project: String) -> Result<String, JsError> {
+    kind_candidates_inner(agents, kind, project).map_err(|e| JsError::new(&e))
 }
 
 /// `agentNamedForKind`.
 fn agent_named_for_kind_inner(
     agents: String,
     steps: String,
-    kind: Option<String>,
+    kind: String,
 ) -> Result<String, String> {
     let agents = crate::js::from_json(&agents)?;
     let steps = crate::js::from_json(&steps)?;
+    let kind = crate::js::from_json(&kind)?;
     let out = port::agent_named_for_kind(agents, steps, kind)?;
     crate::js::to_json(&out)
 }
@@ -70,7 +67,7 @@ fn agent_named_for_kind_inner(
 pub fn agent_named_for_kind(
     agents: String,
     steps: String,
-    kind: Option<String>,
+    kind: String,
 ) -> Result<String, JsError> {
     agent_named_for_kind_inner(agents, steps, kind).map_err(|e| JsError::new(&e))
 }
@@ -89,22 +86,16 @@ pub fn with_kind(agents: String, step: String) -> Result<String, JsError> {
 }
 
 /// `agentNamed`.
-fn agent_named_inner(
-    agents: String,
-    name: Option<String>,
-    project_id: Option<String>,
-) -> Result<String, String> {
+fn agent_named_inner(agents: String, name: String, project_id: String) -> Result<String, String> {
     let agents = crate::js::from_json(&agents)?;
+    let name = crate::js::from_json(&name)?;
+    let project_id = crate::js::from_json(&project_id)?;
     let out = port::agent_named(agents, name, project_id)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "agentNamed")]
-pub fn agent_named(
-    agents: String,
-    name: Option<String>,
-    project_id: Option<String>,
-) -> Result<String, JsError> {
+pub fn agent_named(agents: String, name: String, project_id: String) -> Result<String, JsError> {
     agent_named_inner(agents, name, project_id).map_err(|e| JsError::new(&e))
 }
 
@@ -159,20 +150,10 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-static S_AGENT_FOR_KIND_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("name", wire::Schema::Str16),
-    ("role", wire::Schema::Str16),
-    ("provider", wire::Schema::Str16),
-    ("model", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("instructions", wire::Schema::Str16),
-    ("promptHash", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("config", wire::Schema::Map16(&wire::Schema::Dyn)),
-    ("enabled", wire::Schema::Bool),
-    ("archivedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("deletedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("projectId", wire::Schema::OptJs(&wire::Schema::Str16)),
-]));
+static S_AGENT_FOR_KIND_0: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_FOR_KIND_1: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_FOR_KIND_2: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_FOR_KIND_3: wire::Schema = wire::Schema::Dyn;
 static S_AGENT_FOR_KIND_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
     ("id", wire::Schema::Str16),
     ("name", wire::Schema::Str16),
@@ -192,11 +173,10 @@ static S_AGENT_FOR_KIND_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::O
 #[wasm_bindgen(js_name = "agentForKindWire")]
 pub fn agent_for_kind_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agents: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_AGENT_FOR_KIND_0.inner()))?;
-        let kind: Option<String> = r.opt_js(|r| r.string16())?;
-        let project_id: Option<String> = r.opt_js(|r| r.string16())?;
-        let options: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let agents: Value = wire::read_value(r, &S_AGENT_FOR_KIND_0)?;
+        let kind: Value = wire::read_value(r, &S_AGENT_FOR_KIND_1)?;
+        let project_id: Value = wire::read_value(r, &S_AGENT_FOR_KIND_2)?;
+        let options: Value = wire::read_value(r, &S_AGENT_FOR_KIND_3)?;
         let out = &port::agent_for_kind(agents, kind, project_id, options)?;
         match out {
             Some(x0) => {
@@ -209,20 +189,9 @@ pub fn agent_for_kind_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_KIND_CANDIDATES_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("name", wire::Schema::Str16),
-    ("role", wire::Schema::Str16),
-    ("provider", wire::Schema::Str16),
-    ("model", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("instructions", wire::Schema::Str16),
-    ("promptHash", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("config", wire::Schema::Map16(&wire::Schema::Dyn)),
-    ("enabled", wire::Schema::Bool),
-    ("archivedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("deletedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("projectId", wire::Schema::OptJs(&wire::Schema::Str16)),
-]));
+static S_KIND_CANDIDATES_0: wire::Schema = wire::Schema::Dyn;
+static S_KIND_CANDIDATES_1: wire::Schema = wire::Schema::Dyn;
+static S_KIND_CANDIDATES_2: wire::Schema = wire::Schema::Dyn;
 static S_KIND_CANDIDATES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
     ("id", wire::Schema::Str16),
     ("name", wire::Schema::Str16),
@@ -242,11 +211,10 @@ static S_KIND_CANDIDATES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::O
 #[wasm_bindgen(js_name = "kindCandidatesWire")]
 pub fn kind_candidates_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agents: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_KIND_CANDIDATES_0.inner()))?;
-        let kind: String = r.string16()?;
-        let project_id: Option<String> = r.opt_js(|r| r.string16())?;
-        let out = &port::kind_candidates(agents, kind, project_id)?;
+        let agents: Value = wire::read_value(r, &S_KIND_CANDIDATES_0)?;
+        let kind: Value = wire::read_value(r, &S_KIND_CANDIDATES_1)?;
+        let project: Value = wire::read_value(r, &S_KIND_CANDIDATES_2)?;
+        let out = &port::kind_candidates(agents, kind, project)?;
         w.tag(1);
         w.count(out.len());
         for x0 in out.iter() {
@@ -256,24 +224,9 @@ pub fn kind_candidates_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_AGENT_NAMED_FOR_KIND_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("name", wire::Schema::Str16),
-    ("role", wire::Schema::Str16),
-    ("provider", wire::Schema::Str16),
-    ("model", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("instructions", wire::Schema::Str16),
-    ("promptHash", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("config", wire::Schema::Map16(&wire::Schema::Dyn)),
-    ("enabled", wire::Schema::Bool),
-    ("archivedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("deletedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("projectId", wire::Schema::OptJs(&wire::Schema::Str16)),
-]));
-static S_AGENT_NAMED_FOR_KIND_1: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("type", wire::Schema::Str16),
-    ("agentId", wire::Schema::OptJs(&wire::Schema::Str16)),
-]));
+static S_AGENT_NAMED_FOR_KIND_0: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_NAMED_FOR_KIND_1: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_NAMED_FOR_KIND_2: wire::Schema = wire::Schema::Dyn;
 static S_AGENT_NAMED_FOR_KIND_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
     ("id", wire::Schema::Str16),
     ("name", wire::Schema::Str16),
@@ -293,11 +246,9 @@ static S_AGENT_NAMED_FOR_KIND_OUT: wire::Schema = wire::Schema::OptJs(&wire::Sch
 #[wasm_bindgen(js_name = "agentNamedForKindWire")]
 pub fn agent_named_for_kind_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agents: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_AGENT_NAMED_FOR_KIND_0.inner()))?;
-        let steps: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_AGENT_NAMED_FOR_KIND_1.inner()))?;
-        let kind: Option<String> = r.opt_js(|r| r.string16())?;
+        let agents: Value = wire::read_value(r, &S_AGENT_NAMED_FOR_KIND_0)?;
+        let steps: Value = wire::read_value(r, &S_AGENT_NAMED_FOR_KIND_1)?;
+        let kind: Value = wire::read_value(r, &S_AGENT_NAMED_FOR_KIND_2)?;
         let out = &port::agent_named_for_kind(agents, steps, kind)?;
         match out {
             Some(x0) => {
@@ -310,7 +261,7 @@ pub fn agent_named_for_kind_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_WITH_KIND_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_WITH_KIND_0: wire::Schema = wire::Schema::Dyn;
 static S_WITH_KIND_1: wire::Schema = wire::Schema::Dyn;
 static S_WITH_KIND_OUT: wire::Schema = wire::Schema::Obj(&[
     ("type", wire::Schema::Str16),
@@ -322,40 +273,28 @@ static S_WITH_KIND_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "withKindWire")]
 pub fn with_kind_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agents: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_WITH_KIND_0.inner()))?;
-        let step: serde_json::Value = wire::read_value(r, &S_WITH_KIND_1)?;
+        let agents: Value = wire::read_value(r, &S_WITH_KIND_0)?;
+        let step: Value = wire::read_value(r, &S_WITH_KIND_1)?;
         let out = &port::with_kind(agents, step)?;
         wire::write_value(w, out, &S_WITH_KIND_OUT)?;
         Ok(())
     })
 }
 
-static S_AGENT_NAMED_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("id", wire::Schema::Str16),
-    ("name", wire::Schema::Str16),
-    ("role", wire::Schema::Str16),
-    ("provider", wire::Schema::Str16),
-    ("model", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("instructions", wire::Schema::Str16),
-    ("promptHash", wire::Schema::OptJs(&wire::Schema::Str16)),
-    ("config", wire::Schema::Map16(&wire::Schema::Dyn)),
-    ("enabled", wire::Schema::Bool),
-    ("archivedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("deletedAt", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("projectId", wire::Schema::OptJs(&wire::Schema::Str16)),
-]));
+static S_AGENT_NAMED_0: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_NAMED_1: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_NAMED_2: wire::Schema = wire::Schema::Dyn;
+static S_AGENT_NAMED_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `agentNamed` over the binary wire.
 #[wasm_bindgen(js_name = "agentNamedWire")]
 pub fn agent_named_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let agents: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_AGENT_NAMED_0.inner()))?;
-        let name: Option<String> = r.opt_js(|r| r.string16())?;
-        let project_id: Option<String> = r.opt_js(|r| r.string16())?;
+        let agents: Value = wire::read_value(r, &S_AGENT_NAMED_0)?;
+        let name: Value = wire::read_value(r, &S_AGENT_NAMED_1)?;
+        let project_id: Value = wire::read_value(r, &S_AGENT_NAMED_2)?;
         let out = &port::agent_named(agents, name, project_id)?;
-        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        wire::write_value(w, out, &S_AGENT_NAMED_OUT)?;
         Ok(())
     })
 }

@@ -47,11 +47,11 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  agentForKind: [[1, 0, 0, 1], 'json', false],
-  kindCandidates: [[1, 0, 0], 'json', false],
-  agentNamedForKind: [[1, 1, 0], 'json', false],
+  agentForKind: [[1, 1, 1, 1], 'json', false],
+  kindCandidates: [[1, 1, 1], 'json', false],
+  agentNamedForKind: [[1, 1, 1], 'json', false],
   withKind: [[1, 1], 'json', false],
-  agentNamed: [[1, 0, 0], 'json', false],
+  agentNamed: [[1, 1, 1], 'json', false],
 }
 const classes = {
 
@@ -180,191 +180,9 @@ const json = module.exports.agentForKind
 const call = native.agentForKindWire
 const encode = (a0, a1, a2, a3) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "role": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "provider": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "model": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "instructions": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "promptHash": {
-wU8(6)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "config": {
-wU8(7)
-r1++
-const f1 = v0[k1]
-if (f1 === null || typeof f1 !== 'object' || Array.isArray(f1)) return false
-{
-const k2 = Object.keys(f1)
-wU8(1)
-wU32(k2.length)
-for (const key2 of k2) {
-wStr(key2)
-const v2 = f1[key2]
-if (!wDyn(v2)) return false
-}
-}
-break
-}
-case "enabled": {
-wU8(8)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "archivedAt": {
-wU8(9)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "deletedAt": {
-wU8(10)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "projectId": {
-wU8(11)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 12) return false
-iv.setUint8(at1, n1)
-}
-}
-if (a1 === undefined) {
-return false
-wU8(0)
-} else if (a1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a1 !== 'string') return false
-wStr(a1)
-}
-if (a2 === undefined) {
-return false
-wU8(0)
-} else if (a2 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a2 !== 'string') return false
-wStr(a2)
-}
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 if (!wDyn(a3)) return false
 return true
 }
@@ -511,8 +329,6 @@ t = o1
 return t
 }
 module.exports.agentForKind = function agentForKind (a0, a1, a2, a3) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of agentForKind has a lone surrogate, which a Rust String cannot hold')
-  if (illFormed(a2)) throw new TypeError('argument 3 of agentForKind has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 4 && encode(a0, a1, a2, a3) && wireCall(call)) return decode()
     return json(...arguments)
@@ -528,183 +344,9 @@ const json = module.exports.kindCandidates
 const call = native.kindCandidatesWire
 const encode = (a0, a1, a2) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "role": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "provider": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "model": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "instructions": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "promptHash": {
-wU8(6)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "config": {
-wU8(7)
-r1++
-const f1 = v0[k1]
-if (f1 === null || typeof f1 !== 'object' || Array.isArray(f1)) return false
-{
-const k2 = Object.keys(f1)
-wU8(1)
-wU32(k2.length)
-for (const key2 of k2) {
-wStr(key2)
-const v2 = f1[key2]
-if (!wDyn(v2)) return false
-}
-}
-break
-}
-case "enabled": {
-wU8(8)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "archivedAt": {
-wU8(9)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "deletedAt": {
-wU8(10)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "projectId": {
-wU8(11)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 12) return false
-iv.setUint8(at1, n1)
-}
-}
-if (typeof a1 !== 'string') return false
-wStr(a1)
-if (a2 === undefined) {
-return false
-wU8(0)
-} else if (a2 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a2 !== 'string') return false
-wStr(a2)
-}
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -853,8 +495,6 @@ t = a0
 return t
 }
 module.exports.kindCandidates = function kindCandidates (a0, a1, a2) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of kindCandidates has a lone surrogate, which a Rust String cannot hold')
-  if (illFormed(a2)) throw new TypeError('argument 3 of kindCandidates has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 3 && encode(a0, a1, a2) && wireCall(call)) return decode()
     return json(...arguments)
@@ -870,225 +510,9 @@ const json = module.exports.agentNamedForKind
 const call = native.agentNamedForKindWire
 const encode = (a0, a1, a2) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "role": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "provider": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "model": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "instructions": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "promptHash": {
-wU8(6)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "config": {
-wU8(7)
-r1++
-const f1 = v0[k1]
-if (f1 === null || typeof f1 !== 'object' || Array.isArray(f1)) return false
-{
-const k2 = Object.keys(f1)
-wU8(1)
-wU32(k2.length)
-for (const key2 of k2) {
-wStr(key2)
-const v2 = f1[key2]
-if (!wDyn(v2)) return false
-}
-}
-break
-}
-case "enabled": {
-wU8(8)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "archivedAt": {
-wU8(9)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "deletedAt": {
-wU8(10)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "projectId": {
-wU8(11)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 12) return false
-iv.setUint8(at1, n1)
-}
-}
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "type": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "agentId": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 2) return false
-iv.setUint8(at1, n1)
-}
-}
-if (a2 === undefined) {
-return false
-wU8(0)
-} else if (a2 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a2 !== 'string') return false
-wStr(a2)
-}
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -1234,7 +658,6 @@ t = o1
 return t
 }
 module.exports.agentNamedForKind = function agentNamedForKind (a0, a1, a2) {
-  if (illFormed(a2)) throw new TypeError('argument 3 of agentNamedForKind has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 3 && encode(a0, a1, a2) && wireCall(call)) return decode()
     return json(...arguments)
@@ -1250,13 +673,7 @@ const json = module.exports.withKind
 const call = native.withKindWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 return true
 }
@@ -1325,191 +742,9 @@ const json = module.exports.agentNamed
 const call = native.agentNamedWire
 const encode = (a0, a1, a2) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "role": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "provider": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "model": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "instructions": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "promptHash": {
-wU8(6)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "config": {
-wU8(7)
-r1++
-const f1 = v0[k1]
-if (f1 === null || typeof f1 !== 'object' || Array.isArray(f1)) return false
-{
-const k2 = Object.keys(f1)
-wU8(1)
-wU32(k2.length)
-for (const key2 of k2) {
-wStr(key2)
-const v2 = f1[key2]
-if (!wDyn(v2)) return false
-}
-}
-break
-}
-case "enabled": {
-wU8(8)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "archivedAt": {
-wU8(9)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "deletedAt": {
-wU8(10)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'number') return false
-wF64(f1)
-}
-break
-}
-case "projectId": {
-wU8(11)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 12) return false
-iv.setUint8(at1, n1)
-}
-}
-if (a1 === undefined) {
-return false
-wU8(0)
-} else if (a1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a1 !== 'string') return false
-wStr(a1)
-}
-if (a2 === undefined) {
-return false
-wU8(0)
-} else if (a2 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a2 !== 'string') return false
-wStr(a2)
-}
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -1518,8 +753,6 @@ t = rDyn()
 return t
 }
 module.exports.agentNamed = function agentNamed (a0, a1, a2) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of agentNamed has a lone surrogate, which a Rust String cannot hold')
-  if (illFormed(a2)) throw new TypeError('argument 3 of agentNamed has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 3 && encode(a0, a1, a2) && wireCall(call)) return decode()
     return json(...arguments)
