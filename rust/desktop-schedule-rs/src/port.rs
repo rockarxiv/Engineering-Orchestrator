@@ -64,13 +64,21 @@ const ICU_LINKS: &[(&str, &str)] = &[
 ];
 
 /// ICU's `SystemV/` zones: a fixed standard offset, and for the `..DT` ones the old US rule
-/// (last Sunday of April to last Sunday of October, at 02:00) from 1902 on.
+/// (last Sunday of April to last Sunday of October, at 02:00) from 1902 on, but for 1974 and
+/// 1975, when daylight time ran through the winter.
 const SYSTEM_V: &[&str] = &[
     "AST4", "AST4ADT", "CST6", "CST6CDT", "EST5", "EST5EDT", "HST10", "MST7", "MST7MDT", "PST8",
     "PST8PDT", "YST9", "YST9YDT",
 ];
-/// 1902-01-01T00:00Z: before it a `SystemV/` zone keeps standard time.
+/// 1902-01-01T00:00 local standard time: before it a `SystemV/` zone keeps standard time.
 const SYSTEM_V_RULES_FROM: i64 = -2_145_916_800_000;
+/// 1974 and 1975 in local standard time, and their daylight time: 6 January to 24 November
+/// 1974 and 23 February to 26 October 1975, from 02:00 standard to 02:00 daylight.
+const SYSTEM_V_WINTERS: (i64, i64) = (126_230_400_000, 189_302_400_000);
+const SYSTEM_V_WINTER_DAYLIGHT: [(i64, i64); 2] = [
+    (126_669_600_000, 154_486_800_000),
+    (162_352_800_000, 183_517_200_000),
+];
 
 const MS_PER_MINUTE: i64 = 60_000;
 const MS_PER_DAY: i64 = 86_400_000;
@@ -80,8 +88,8 @@ const MS_PER_400_YEARS: i64 = 146_097 * MS_PER_DAY;
 #[derive(Clone)]
 struct Zone {
     tz: TimeZone,
-    /// For a `SystemV/` rule zone: its standard offset in ms, kept before 1902.
-    standard_before_1902: Option<i64>,
+    /// For a `SystemV/` rule zone: its standard offset in ms, for the years its rule skips.
+    system_v_standard: Option<i64>,
 }
 
 /// `±HH`, `±HHMM` or `±HH:MM`, the offset time zones V8 accepts.
@@ -112,7 +120,7 @@ fn offset_zone(name: &str) -> Option<i64> {
 fn resolve_zone(name: &str) -> Option<Zone> {
     let plain = |tz| Zone {
         tz,
-        standard_before_1902: None,
+        system_v_standard: None,
     };
     if let Some(ms) = offset_zone(name) {
         let seconds = i32::try_from(ms / 1000).ok()?;
@@ -144,7 +152,7 @@ fn resolve_zone(name: &str) -> Option<Zone> {
         let standard = tz.to_offset(Timestamp::UNIX_EPOCH);
         return Some(Zone {
             tz,
-            standard_before_1902: has_dst.then_some(i64::from(standard.seconds()) * 1000),
+            system_v_standard: has_dst.then_some(i64::from(standard.seconds()) * 1000),
         });
     }
     if name.eq_ignore_ascii_case("Factory") || name.eq_ignore_ascii_case("Etc/Unknown") {
@@ -172,9 +180,16 @@ fn formatter_for(time_zone: &str) -> Result<Zone, String> {
 /// The zone's offset at a UTC millisecond, in ms. Beyond the years the table spans, the
 /// earliest offset holds before and the final rule (which repeats every 400 years) after.
 fn offset_ms(zone: &Zone, ms: i64) -> i64 {
-    if let Some(standard) = zone.standard_before_1902 {
-        if ms < SYSTEM_V_RULES_FROM {
+    if let Some(standard) = zone.system_v_standard {
+        let local = ms + standard;
+        if local < SYSTEM_V_RULES_FROM {
             return standard;
+        }
+        if (SYSTEM_V_WINTERS.0..SYSTEM_V_WINTERS.1).contains(&local) {
+            let daylight = SYSTEM_V_WINTER_DAYLIGHT
+                .iter()
+                .any(|(from, to)| (*from..*to).contains(&local));
+            return standard + if daylight { 3_600_000 } else { 0 };
         }
     }
     let (min, max) = (
@@ -430,14 +445,20 @@ fn set_value(values: &[Value]) -> Value {
     json!({ "$set": values })
 }
 
-/// A result holding a `Set`. A type of its own only so that the generated binary wire, which
-/// has no way to return a `Set`, leaves the function on the JSON bridge, where the
-/// `{"$set": [..]}` markers become the `Set`s the original returns.
+/// A result holding `Set`s, as `{"$set": [..]}` markers. The generated binary wire has no way
+/// to return a `Set` (it would arrive as a plain object), so this refuses to serialize into a
+/// `serde_json::Value`, which is what the wire does, with the wire's "returned another shape"
+/// error: the JS bindings then run the call through the JSON bridge, which revives the markers.
 #[derive(Debug, Default, PartialEq)]
 pub struct WithSets(pub Value);
 
 impl serde::Serialize for WithSets {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if std::any::type_name::<S::Ok>() == std::any::type_name::<Value>() {
+            return Err(serde::ser::Error::custom(
+                "TypeError: the port returned a Set, which only the JSON bridge carries",
+            ));
+        }
         self.0.serialize(s)
     }
 }
@@ -642,13 +663,20 @@ fn has(set: &Js<'_>, name: &str, n: f64) -> Result<bool, String> {
 }
 
 /// Port of `nextOccurrenceAfter` (`apps/desktop/src/main/schedule/cron.ts:186`).
+///
+/// The result is a number or `null` as a `Value`: an `Option<f64>` reaches JS as `undefined`
+/// on the JSON bridge, which a call with `Set`s in its `fields` takes.
 pub fn next_occurrence_after(
     fields: Value,
     after: f64,
     time_zone: String,
-) -> Result<Option<f64>, String> {
-    let fields = Js::of(&fields);
-    let mut candidate = add_minutes(&zoned_parts(after, &time_zone)?, 1.0);
+) -> Result<Value, String> {
+    next_occurrence(&Js::of(&fields), after, &time_zone)
+        .map(|found| found.map_or(Value::Null, number_value))
+}
+
+fn next_occurrence(fields: &Js<'_>, after: f64, time_zone: &str) -> Result<Option<f64>, String> {
+    let mut candidate = add_minutes(&zoned_parts(after, time_zone)?, 1.0);
     let limit = add_days(
         &ZonedParts {
             hour: 0.0,
@@ -664,7 +692,7 @@ pub fn next_occurrence_after(
             candidate = start_of_next_month(&candidate);
             continue;
         }
-        if !day_matches(&fields, &candidate)? {
+        if !day_matches(fields, &candidate)? {
             candidate = add_days(&candidate, 1.0);
             continue;
         }
@@ -684,9 +712,9 @@ pub fn next_occurrence_after(
             continue;
         }
 
-        let instant = instant_of(&candidate, &time_zone)?;
+        let instant = instant_of(&candidate, time_zone)?;
         // The wall time daylight saving skipped over is passed over.
-        let reads_back = zoned_parts(instant, &time_zone)?;
+        let reads_back = zoned_parts(instant, time_zone)?;
         if instant > after && compare(&reads_back, &candidate) == 0.0 {
             return Ok(Some(instant));
         }
@@ -798,6 +826,35 @@ mod tests {
     }
 
     #[test]
+    fn system_v_zones_keep_the_1974_and_1975_winters() {
+        // 1974-02-01 and 1975-03-01 were daylight time, 1975-04-01 was the rule's own.
+        for (instant, offset) in [
+            (129_000_000_000.0, -14_400_000.0),
+            (160_000_000_000.0, -18_000_000.0),
+            (163_000_000_000.0, -14_400_000.0),
+        ] {
+            assert_eq!(offset_at(instant, "SystemV/EST5EDT".into()), Ok(offset));
+        }
+        assert_eq!(
+            offset_at(-2_200_000_000_000.0, "SystemV/EST5EDT".into()),
+            Ok(-18_000_000.0)
+        );
+    }
+
+    #[test]
+    fn a_set_result_refuses_the_binary_wire() {
+        let parsed = parse_cron_expression("0 8 * * *".into()).unwrap_or_default();
+        assert!(
+            serde_json::to_value(&parsed)
+                .is_err_and(|e| e.to_string().starts_with("TypeError: the port returned "))
+        );
+        assert!(
+            serde_json::to_string(&parsed)
+                .is_ok_and(|text| text.contains(r#""hour":{"$set":[8]}"#))
+        );
+    }
+
+    #[test]
     fn date_utc_reads_two_digit_years_as_1900s() {
         assert_eq!(date_utc(50.0, 0.0, 1.0, 0.0, 0.0), -631_152_000_000.0);
         assert!(date_utc(f64::NAN, 0.0, 1.0, 0.0, 0.0).is_nan());
@@ -811,13 +868,14 @@ mod tests {
         assert_eq!(has(&Js::of(&map), "fields.hour", 8.0), Ok(true));
         assert!(has(&Js::of(&json!([0])), "fields.minute", 0.0).is_err());
         let daily = compile_schedule(json!({ "kind": "daily", "hour": 8, "minute": 0 }))
-            .unwrap_or_default();
+            .unwrap_or_default()
+            .0;
         let next = next_occurrence_after(
             daily["fields"].clone(),
             1_780_293_599_999.0,
             "Europe/Berlin".into(),
         );
-        assert_eq!(next, Ok(Some(1_780_293_600_000.0)));
+        assert_eq!(next, Ok(json!(1_780_293_600_000_i64)));
     }
 
     #[test]

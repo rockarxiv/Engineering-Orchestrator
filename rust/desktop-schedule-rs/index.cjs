@@ -51,7 +51,7 @@ const specs = {
   instantOfZoned: [[1, 0], 'raw', false],
   parseCronExpression: [[0], 'json', false],
   compileSchedule: [[1], 'json', false],
-  nextOccurrenceAfter: [[1, 0, 0], 'raw', false],
+  nextOccurrenceAfter: [[1, 0, 0], 'json', false],
 }
 const classes = {
 

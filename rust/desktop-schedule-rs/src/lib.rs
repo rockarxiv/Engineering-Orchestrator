@@ -95,10 +95,10 @@ fn next_occurrence_after_inner(
     fields: String,
     after: f64,
     time_zone: String,
-) -> Result<Option<f64>, String> {
+) -> Result<String, String> {
     let fields = crate::js::from_json(&fields)?;
     let out = port::next_occurrence_after(fields, after, time_zone)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "nextOccurrenceAfter")]
@@ -106,7 +106,7 @@ pub fn next_occurrence_after(
     fields: String,
     after: f64,
     time_zone: String,
-) -> Result<Option<f64>, JsError> {
+) -> Result<String, JsError> {
     next_occurrence_after_inner(fields, after, time_zone).map_err(|e| JsError::new(&e))
 }
 
@@ -220,6 +220,7 @@ pub fn compile_schedule_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_NEXT_OCCURRENCE_AFTER_0: wire::Schema = wire::Schema::Dyn;
+static S_NEXT_OCCURRENCE_AFTER_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Num);
 
 /// `nextOccurrenceAfter` over the binary wire.
 #[wasm_bindgen(js_name = "nextOccurrenceAfterWire")]
@@ -229,13 +230,7 @@ pub fn next_occurrence_after_wire(len: u32) -> Result<u32, JsError> {
         let after: f64 = r.f64()?;
         let time_zone: String = r.string16()?;
         let out = &port::next_occurrence_after(fields, after, time_zone)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.f64(*x0);
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_NEXT_OCCURRENCE_AFTER_OUT)?;
         Ok(())
     })
 }
