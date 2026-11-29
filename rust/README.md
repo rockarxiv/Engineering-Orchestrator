@@ -1,6 +1,6 @@
 # EO's Rust ports
 
-Pure modules of `packages/engine` and `packages/core`, ported to Rust with
+Pure modules of `packages/engine` and `packages/core` (56 shipped), ported to Rust with
 [rust-anything](https://github.com/erkamyaman/rust-anything) and shipped as one WebAssembly module
 in `@eo/rust` (`packages/rust`). The TypeScript stays where it was. It is the reference every port
 was recorded against, and it runs whenever the Rust is off.
@@ -31,7 +31,7 @@ Each crate went through the rust-anything loop:
 `scripts/rust-wasm.mjs` builds `eo-wasm` from the units in `units.json`:
 
 - Each unit's generated `lib.rs` becomes a module of `eo-wasm`, with its exports renamed `<unit>__<name>`. Two bridged crates cannot be linked directly, because their generated wire helpers have the same names.
-- The unit's `port.rs` and `wire.rs` are included by path, not copied.
+- The unit's `port.rs` is included by path, not copied. Its `wire.rs` is copied with one fix: rust-anything's binary wire wrote a marker such as `{"$undefined": true}` as an object where its schema expected one, so JS received the marker object instead of `undefined`. The copy refuses such a value, and the call falls back to the JSON path, which decodes markers (`patchedWire`).
 - wasm-bindgen's `web` glue, the module's bytes (base64), and rust-anything's own bindings for each unit (`index.cjs`, reused unchanged) are written to `packages/rust/src/generated`.
 
 The module is instantiated synchronously from those bytes. Nothing reads a file, resolves a path or imports `node:*`, so the same code runs in the Electron main process, a renderer, a bundle and a test, and `packages/engine` stays pure (invariant 2).
@@ -55,6 +55,12 @@ If the module ever fails to load, every unit falls back to its TypeScript and an
 - **The renderer.** rust-anything keeps UI code in its source language, and the UI is unchanged.
 - **Functions whose inputs carry functions.** The bindings cross as data, so these stay in TypeScript: `scheduler.ts` (`tick` and the dispatch checks), `stepBrief.ts`, `assembleContext` and its siblings, `validatePipeline`, `entryRuleProblems`, and `itemWatchLines`.
 - **Zod schemas.** They are values, not functions, and they are the boundary contract, so they stay in `packages/core`.
+- **Exports where the Rust could not behave identically.** These are built and replayed but not rebound (`scripts/rust-wasm.mjs`, `units()`, and each block's "Kept in TypeScript" line):
+  - **An export that may return one of its inputs' objects**, because its return type shares an object type with a parameter. Examples are `stepAgentOf`, `readySet`, `orderInbox` and `declaredResults`. The bindings cross as data, so the Rust returns a copy, and `result === input` would no longer hold. The recordings compare values and cannot see this; `domain.test.ts` caught it with `toBe`.
+  - **An `export const` arrow function.** It cannot be rebound. This is why `core-skill-write-tools-rs` is gated but not in `units.json`.
+  - **A rest parameter**, which the bindings pass only the first of (`grantsTool`).
+
+  Replaying every recorded case against the TypeScript showed that no ported function mutates its arguments, which is the other thing a data bridge cannot carry back.
 
 ## Speed
 
