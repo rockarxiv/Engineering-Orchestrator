@@ -1,0 +1,194 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/actionDefinition.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-actiondefinition-rs",
+  "exports": [
+    {
+      "name": "isUndispatchedAction",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "action",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fieldsFromList",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 337,
+      "params": [
+        {
+          "name": "fields",
+          "ts_type": "readonly z.infer<typeof ProposedActionFieldSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "proposedActionDraft",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 349,
+      "params": [
+        {
+          "name": "proposed",
+          "ts_type": "z.infer<typeof ProposedActionShape>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.output<typeof ActionDefinitionDraftSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "proposedActionChange",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 426,
+      "params": [
+        {
+          "name": "existing",
+          "ts_type": "Pick<z.infer<typeof ActionDefinitionSchema>, \"description\" | \"results\" | \"fields\"> | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "proposed",
+          "ts_type": "Pick<z.infer<typeof ActionDefinitionSchema>, \"description\" | \"results\" | \"fields\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ kind: \"new\" } | { kind: \"same\" } | { kind: \"changed\"; added: string[]; removed: string[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "actionAnswerDocument",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 457,
+      "params": [
+        {
+          "name": "definition",
+          "ts_type": "Pick<z.infer<typeof ActionDefinitionSchema>, \"results\" | \"fields\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "actionShapeFromSchema",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 509,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "(Record<string, unknown> | boolean)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ results: z.infer<typeof ActionResultSchema>[]; fields: Record<string, unknown> }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderActionDefinitionTask",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 547,
+      "params": [
+        {
+          "name": "definition",
+          "ts_type": "Pick<z.infer<typeof ActionDefinitionSchema>, \"action\" | \"description\" | \"results\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "actionAnswerSummary",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 560,
+      "params": [
+        {
+          "name": "answer",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "keptDefinitionsNote",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 576,
+      "params": [
+        {
+          "name": "kept",
+          "ts_type": "readonly { role: string; action: string }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "readActionDefinitionDraft",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 236,
+      "reason": "uses `ActionDefinitionDraftContext`, which has function members"
+    },
+    {
+      "name": "actionDefinitionOutputSchema",
+      "file": "packages/core/src/schemas/actionDefinition.ts",
+      "line": 486,
+      "reason": "uses `OutputSchema`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

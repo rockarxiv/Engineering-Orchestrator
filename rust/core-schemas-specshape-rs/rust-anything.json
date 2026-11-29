@@ -1,0 +1,223 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/specShape.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-specshape-rs",
+  "exports": [
+    {
+      "name": "fieldLabel",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 193,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "specFields",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 205,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SpecField[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "criteriaField",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 224,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SpecField | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "criteriaOfferField",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 229,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SpecField | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withoutEoKeywords",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 243,
+      "params": [
+        {
+          "name": "property",
+          "ts_type": "z.infer<typeof SpecPropertySchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "specIssues",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 280,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spec",
+          "ts_type": "Record<string, unknown> | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SchemaIssue[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "typeOwnedSpec",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 319,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spec",
+          "ts_type": "Record<string, unknown> | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withShapeDefaults",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 341,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spec",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "missingSpecFields",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 359,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spec",
+          "ts_type": "Record<string, unknown> | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SpecField[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "narrowEnvelopeField",
+      "file": "packages/core/src/schemas/specShape.ts",
+      "line": 397,
+      "params": [
+        {
+          "name": "envelope",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "declared",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

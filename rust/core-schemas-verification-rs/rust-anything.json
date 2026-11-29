@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/verification.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-verification-rs",
+  "exports": [
+    {
+      "name": "saysWhatIsChecked",
+      "file": "packages/core/src/schemas/verification.ts",
+      "line": 138,
+      "params": [
+        {
+          "name": "steps",
+          "ts_type": "readonly VerifiableStep[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "verification",
+          "ts_type": "readonly z.infer<typeof StepVerificationSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "namesAnOwner",
+      "file": "packages/core/src/schemas/verification.ts",
+      "line": 170,
+      "params": [
+        {
+          "name": "step",
+          "ts_type": "VerifiableStep",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "verification",
+          "ts_type": "readonly z.infer<typeof StepVerificationSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "verificationLine",
+      "file": "packages/core/src/schemas/verification.ts",
+      "line": 174,
+      "params": [
+        {
+          "name": "step",
+          "ts_type": "VerifiableStep",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "verification",
+          "ts_type": "readonly z.infer<typeof StepVerificationSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

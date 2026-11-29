@@ -1,0 +1,182 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/pageDescriptor.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-pagedescriptor-rs",
+  "exports": [
+    {
+      "name": "proposedItemPath",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "messageId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "index",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pipelineChangesPath",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 116,
+      "params": [
+        {
+          "name": "pipelineId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "compared",
+          "ts_type": "({ kind: \"local\" } | { kind: \"versions\"; from: number | null; to: number | null })",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "changesShown",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 150,
+      "params": [
+        {
+          "name": "compared",
+          "ts_type": "({ kind: \"local\" } | { kind: \"versions\"; from: number | null; to: number | null })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ local: boolean; versions: boolean }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assistPageRouteOf",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 239,
+      "params": [
+        {
+          "name": "page",
+          "ts_type": "z.infer<typeof PageDescriptorSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "AssistPageRoute | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assistPageSubjectOf",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 259,
+      "params": [
+        {
+          "name": "page",
+          "ts_type": "z.infer<typeof PageDescriptorSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "implied",
+          "ts_type": "Readonly<Record<string, string | null>>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isChatHomeRoute",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 319,
+      "params": [
+        {
+          "name": "pathname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isCanvasWindowSearch",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 339,
+      "params": [
+        {
+          "name": "search",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pageDescriptorFor",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 358,
+      "params": [
+        {
+          "name": "pathname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof PageDescriptorSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "changesComparedOf",
+      "file": "packages/core/src/schemas/pageDescriptor.ts",
+      "line": 137,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

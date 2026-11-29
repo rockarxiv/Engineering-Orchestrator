@@ -1,0 +1,433 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/ipc.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-ipc-rs",
+  "exports": [
+    {
+      "name": "ipcRequestBytes",
+      "file": "packages/core/src/ipc.ts",
+      "line": 508,
+      "params": [
+        {
+          "name": "payload",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isMachineChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8091,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "channel is keyof typeof machineContract",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "machineOnlyRefusal",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8108,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "keyof typeof machineContract",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IpcErr",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sectionLockedRefusal",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8127,
+      "params": [
+        {
+          "name": "lock",
+          "ts_type": "SectionLock",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IpcErr",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isDesktopOnlyChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8200,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "channel is (typeof DESKTOP_ONLY_CHANNELS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "notADesktopRefusal",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8205,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IpcErr",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isDeviceScopedChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8217,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "channel is (typeof DEVICE_SCOPED_CHANNELS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withDeviceIdentity",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8238,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "payload",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "deviceId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isActorScopedChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8339,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "channel is (typeof ACTOR_SCOPED_CHANNELS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withActingDevice",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8360,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "payload",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "deviceId",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withMcpClient",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8408,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "payload",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAgentActedChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8414,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "channel is (typeof AGENT_ACTED_CHANNELS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withActingAgent",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8428,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "payload",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "agentId",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withPathsFrom",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8449,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "payload",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "from",
+          "ts_type": "z.infer<typeof PathsFromSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withoutWorkClaim",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8480,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "payload",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "notADeviceRefusal",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8495,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IpcErr",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isUnauthenticatedChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8529,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAdminOnlyChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8594,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "notAnAdminRefusal",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8605,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IpcErr",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pushWireChannel",
+      "file": "packages/core/src/ipc.ts",
+      "line": 8843,
+      "params": [
+        {
+          "name": "pushChannel",
+          "ts_type": "keyof typeof ipcPushContract",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}
