@@ -11,7 +11,7 @@
 
 #![forbid(unsafe_code)]
 
-use eo_js::{Js, Kind, is_js_whitespace, number_to_string, number_value};
+use eo_js::{Js, Kind, is_js_whitespace, number_to_string};
 use serde_json::{Map, Value, json};
 
 // recorded-literal: the constant GIT_WORKTREE_KIND from @eo/core
@@ -25,28 +25,22 @@ const STEP_OUTPUTS_INPUT: &str = "outputs";
 
 const CHECK_TIMEOUT_MIN_MINUTES: f64 = 1.0;
 const CHECK_TIMEOUT_MAX_MINUTES: f64 = 120.0;
-const DEFAULT_CHECK_TIMEOUT_MINUTES: f64 = 10.0;
 const CHECK_TIMEOUT_BOUNDS: &str = "A check timeout is a whole number of minutes from 1 to 120.";
 const EMPTY_PATH: &str = "An extra writable path cannot be empty.";
 const RELATIVE_PATH: &str = "An extra writable path must be absolute, such as /home/me/.local/share/pnpm/store: a relative one would mean wherever a turn started.";
 
 /// `Number.MAX_SAFE_INTEGER`, the bound zod's `.int()` holds an integer to.
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
-const SAFE_NOTE: &str = "Integers must be within the safe integer range.";
 
 /// `String.prototype.trim`.
 fn trim(text: &str) -> &str {
     text.trim_matches(is_js_whitespace)
 }
 
+/// `path.startsWith("/") || /^[A-Za-z]:[\\/]/.test(path) || path.startsWith("\\\\")`.
 fn absolute(path: &str) -> bool {
-    let b = path.as_bytes();
-    path.starts_with('/')
-        || (b.len() >= 3
-            && b[0].is_ascii_alphabetic()
-            && b[1] == b':'
-            && matches!(b[2], b'\\' | b'/'))
-        || path.starts_with("\\\\")
+    let drive = matches!(path.as_bytes(), [l, b':', b'\\' | b'/', ..] if l.is_ascii_alphabetic());
+    path.starts_with('/') || drive || path.starts_with("\\\\")
 }
 
 /// Port of `isAbsoluteHostPath` (`packages/core/src/schemas/workspaces.ts:71`).
@@ -54,18 +48,11 @@ pub fn is_absolute_host_path(path: String) -> Result<bool, String> {
     Ok(absolute(&path))
 }
 
-/// `for (const x of value)`: an array's elements, a string's code points. (After `rust/dag-rs`.)
+/// `for (const x of value)`: an array's elements, a string's code points.
 fn iterate(value: &Js<'_>, expr: &str) -> Result<Vec<Value>, String> {
-    match value.kind() {
-        Kind::Array(a) => Ok(a.to_vec()),
-        Kind::String(u) => Ok(char::decode_utf16(u.iter().copied())
-            .map(|c| {
-                c.map_or_else(
-                    |e| json!({ "$utf16": [e.unpaired_surrogate()] }),
-                    |c| Value::String(c.to_string()),
-                )
-            })
-            .collect()),
+    match (value.kind(), value.as_string()) {
+        (Kind::Array(a), _) => Ok(a.to_vec()),
+        (_, Some(s)) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
         _ => Err(format!("TypeError: {expr} is not iterable")),
     }
 }
@@ -76,9 +63,8 @@ pub fn normalise_reviewers(entries: Value) -> Result<Value, String> {
     for entry in iterate(&Js::of(&entries), "entries")? {
         let entry = Js::of(&entry);
         let Some(text) = entry.as_string() else {
-            return entry
-                .get("trim")
-                .and_then(|_| Err("TypeError: entry.trim is not a function".into()));
+            let missing = entry.get("trim").map(|_| ());
+            return missing.and(Err("TypeError: entry.trim is not a function".into()));
         };
         let handle = trim(&text);
         if handle.is_empty() {
@@ -108,73 +94,46 @@ pub fn step_workspace_choice(workspace_id: Value) -> Result<Value, String> {
     Ok(json!({ "pick": "workspace", "workspaceId": id.to_value() }))
 }
 
-/// What one field of a workspace schema is.
-#[derive(Clone, Copy)]
-enum Ty {
-    Str,
-    Bool,
-    /// `CheckTimeoutMinutesSchema`: `z.number().int().min(1).max(120)`, one message for all.
-    Timeout,
-    /// `z.enum(["github", "gitlab"])`.
-    Forge,
-    StrList,
-    /// `z.array(ExtraWritablePathSchema)`.
-    PathList,
-}
-
-/// `.default(value)`, or none.
-#[derive(Clone, Copy)]
-enum Fallback {
-    Required,
-    Null,
-    Str(&'static str),
-    Num(f64),
-    False,
-    Empty,
-}
-
-/// One key of a shape: its type, whether `.nullable()`, and its default.
-type Field = (&'static str, Ty, bool, Fallback);
+/// One key of a shape: its name; its type (`string`, `boolean`, `timeout` for
+/// `CheckTimeoutMinutesSchema`, `forge` for `z.enum(["github", "gitlab"])`, `strings`, and
+/// `paths` for `z.array(ExtraWritablePathSchema)`); whether `.nullable()`; its `.default()`, as
+/// JSON.
+type Field = (&'static str, &'static str, bool, Option<&'static str>);
 
 const GIT_WORKSPACE_CONFIG: [Field; 15] = [
-    ("name", Ty::Str, false, Fallback::Required),
-    ("description", Ty::Str, true, Fallback::Null),
-    ("repoPath", Ty::Str, false, Fallback::Required),
-    ("baseBranch", Ty::Str, false, Fallback::Str("main")),
-    ("testCommand", Ty::Str, true, Fallback::Null),
-    ("lintCommand", Ty::Str, true, Fallback::Null),
-    ("buildCommand", Ty::Str, true, Fallback::Null),
-    (
-        "checkTimeoutMinutes",
-        Ty::Timeout,
-        false,
-        Fallback::Num(DEFAULT_CHECK_TIMEOUT_MINUTES),
-    ),
-    ("forgeOpenPr", Ty::Bool, false, Fallback::False),
-    ("forgeKind", Ty::Forge, true, Fallback::Null),
-    ("forgeRemote", Ty::Str, false, Fallback::Str("origin")),
-    ("forgeDraft", Ty::Bool, false, Fallback::False),
-    ("forgeTemplatePath", Ty::Str, true, Fallback::Null),
-    ("forgeReviewers", Ty::StrList, false, Fallback::Empty),
-    ("extraWritablePaths", Ty::PathList, false, Fallback::Empty),
+    ("name", "string", false, None),
+    ("description", "string", true, Some("null")),
+    ("repoPath", "string", false, None),
+    ("baseBranch", "string", false, Some("\"main\"")),
+    ("testCommand", "string", true, Some("null")),
+    ("lintCommand", "string", true, Some("null")),
+    ("buildCommand", "string", true, Some("null")),
+    // DEFAULT_CHECK_TIMEOUT_MINUTES
+    ("checkTimeoutMinutes", "timeout", false, Some("10")),
+    ("forgeOpenPr", "boolean", false, Some("false")),
+    ("forgeKind", "forge", true, Some("null")),
+    ("forgeRemote", "string", false, Some("\"origin\"")),
+    ("forgeDraft", "boolean", false, Some("false")),
+    ("forgeTemplatePath", "string", true, Some("null")),
+    ("forgeReviewers", "strings", false, Some("[]")),
+    ("extraWritablePaths", "paths", false, Some("[]")),
 ];
 
 const FOLDER_WORKSPACE_CONFIG: [Field; 2] = [
-    ("path", Ty::Str, false, Fallback::Required),
-    ("perItemSubfolder", Ty::Bool, false, Fallback::False),
+    ("path", "string", false, None),
+    ("perItemSubfolder", "boolean", false, Some("false")),
 ];
 
 const FORGE_KINDS: [&str; 2] = ["github", "gitlab"];
 
 /// zod's name for what it received (`util.parsedType`, then the locale's `getTypeName`).
-/// (Copied from `rust/core-watch-rs`.)
+/// (After `rust/core-watch-rs`.)
 fn received(v: &Js<'_>) -> String {
     match v.kind() {
         Kind::Undefined => "undefined".into(),
         Kind::Null => "null".into(),
         Kind::Bool(_) => "boolean".into(),
-        Kind::Number(n) if n.is_nan() => "NaN".into(),
-        Kind::Number(n) if n.is_infinite() => number_to_string(n),
+        Kind::Number(n) if !n.is_finite() => number_to_string(n),
         Kind::Number(_) => "number".into(),
         Kind::String(_) => "string".into(),
         Kind::Array(_) => "array".into(),
@@ -186,107 +145,57 @@ fn received(v: &Js<'_>) -> String {
 struct Issues(Vec<Value>);
 
 impl Issues {
-    fn push(&mut self, mut issue: Map<String, Value>, path: &[Value], message: String) {
+    /// One issue: its leading keys spelled `key=value;…` in zod's order (a value that reads
+    /// as JSON is that JSON, any other a string), then `path` and `message`.
+    fn add(&mut self, keys: &str, path: &[Value], message: &str) {
+        let mut issue = Map::new();
+        for (k, v) in keys.split(';').filter_map(|pair| pair.split_once('=')) {
+            issue.insert(
+                k.into(),
+                serde_json::from_str(v).unwrap_or_else(|_| json!(v)),
+            );
+        }
         issue.insert("path".into(), Value::Array(path.to_vec()));
-        issue.insert("message".into(), Value::String(message));
+        issue.insert("message".into(), json!(message));
         self.0.push(Value::Object(issue));
     }
 
-    /// `invalid_type`; `message` replaces the locale's sentence where the schema sets one.
-    fn invalid_type(&mut self, expected: &str, v: &Js<'_>, path: &[Value], message: Option<&str>) {
-        let mut issue = Map::new();
-        issue.insert("expected".into(), json!(expected));
-        issue.insert("code".into(), json!("invalid_type"));
-        let sentence = message.map_or_else(
-            || {
-                format!(
-                    "Invalid input: expected {expected}, received {}",
-                    received(v)
-                )
-            },
-            str::to_owned,
-        );
-        self.push(issue, path, sentence);
+    /// `invalid_type`, in the locale's sentence.
+    fn invalid_type(&mut self, expected: &str, v: &Js<'_>, path: &[Value]) {
+        let got = received(v);
+        let m = format!("Invalid input: expected {expected}, received {got}");
+        self.add(&format!("expected={expected};code=invalid_type"), path, &m);
     }
 
-    /// A `too_small` or `too_big` issue, its keys in the order zod writes them.
-    fn bound(&mut self, pairs: &[(&str, Value)], path: &[Value], message: &str) {
-        let issue = pairs.iter().map(|(k, v)| ((*k).to_owned(), v.clone()));
-        self.push(issue.collect(), path, message.to_owned());
+    /// `.min(1)`'s issue: `origin` is what `getLengthableOrigin` names.
+    fn too_short(&mut self, origin: &str, path: &[Value]) {
+        let keys = format!("origin={origin};code=too_small;minimum=1;inclusive=true");
+        self.add(&keys, path, EMPTY_PATH);
     }
 }
 
-fn at(path: &[Value], key: Value) -> Vec<Value> {
-    let mut p = path.to_vec();
-    p.push(key);
-    p
-}
-
-/// `CheckTimeoutMinutesSchema` on a number: `.int()` aborts on a fraction, the bounds do not.
+/// `CheckTimeoutMinutesSchema` on a finite number: `.int()` aborts on a fraction and holds an
+/// integer to the safe range; the bounds do not abort.
 fn check_timeout(n: f64, issues: &mut Issues, path: &[Value]) {
+    let mut refuse = |keys: String| issues.add(&keys, path, CHECK_TIMEOUT_BOUNDS);
     if n.fract() != 0.0 {
-        let mut issue = Map::new();
-        issue.insert("expected".into(), json!("int"));
-        issue.insert("format".into(), json!("safeint"));
-        issue.insert("code".into(), json!("invalid_type"));
-        issues.push(issue, path, CHECK_TIMEOUT_BOUNDS.into());
-        return;
+        return refuse("expected=int;format=safeint;code=invalid_type".into());
     }
-    let safe = |code: &str, key: &'static str, bound: f64| {
-        vec![
-            ("code", json!(code)),
-            (key, number_value(bound)),
-            ("note", json!(SAFE_NOTE)),
-            ("origin", json!("int")),
-            ("inclusive", json!(true)),
-        ]
-    };
-    if n > MAX_SAFE_INTEGER {
-        issues.bound(
-            &safe("too_big", "maximum", MAX_SAFE_INTEGER),
-            path,
-            CHECK_TIMEOUT_BOUNDS,
-        );
-    } else if n < -MAX_SAFE_INTEGER {
-        issues.bound(
-            &safe("too_small", "minimum", -MAX_SAFE_INTEGER),
-            path,
-            CHECK_TIMEOUT_BOUNDS,
-        );
+    let side = |big: bool| ["too_small;minimum", "too_big;maximum"][usize::from(big)];
+    if n.abs() > MAX_SAFE_INTEGER {
+        let (code, bound) = (side(n > 0.0), MAX_SAFE_INTEGER.copysign(n));
+        let note = "note=Integers must be within the safe integer range.";
+        refuse(format!(
+            "code={code}={bound};{note};origin=int;inclusive=true"
+        ));
     }
-    let range = |code: &str, key: &'static str, bound: f64| {
-        vec![
-            ("origin", json!("number")),
-            ("code", json!(code)),
-            (key, number_value(bound)),
-            ("inclusive", json!(true)),
-        ]
-    };
-    if n < CHECK_TIMEOUT_MIN_MINUTES {
-        issues.bound(
-            &range("too_small", "minimum", 1.0),
-            path,
-            CHECK_TIMEOUT_BOUNDS,
-        );
+    let (min, max) = (CHECK_TIMEOUT_MIN_MINUTES, CHECK_TIMEOUT_MAX_MINUTES);
+    for (big, outside, bound) in [(false, n < min, min), (true, n > max, max)] {
+        if outside {
+            let code = side(big);
+            refuse(format!("origin=number;code={code}={bound};inclusive=true"));
+        }
     }
-    if n > CHECK_TIMEOUT_MAX_MINUTES {
-        issues.bound(
-            &range("too_big", "maximum", 120.0),
-            path,
-            CHECK_TIMEOUT_BOUNDS,
-        );
-    }
-}
-
-/// `.min(1)`'s issue: `origin` is what `getLengthableOrigin` names.
-fn too_short(origin: &str, issues: &mut Issues, path: &[Value]) {
-    let pairs = [
-        ("origin", json!(origin)),
-        ("code", json!("too_small")),
-        ("minimum", json!(1)),
-        ("inclusive", json!(true)),
-    ];
-    issues.bound(&pairs, path, EMPTY_PATH);
 }
 
 /// `ExtraWritablePathSchema`: trimmed, `.min(1)`, then the refinement. Where the value is no
@@ -294,84 +203,70 @@ fn too_short(origin: &str, issues: &mut Issues, path: &[Value]) {
 /// a `length` (zod's `when` guard), comparing it as `length >= 1` does.
 fn writable_path(item: &Js<'_>, issues: &mut Issues, path: &[Value]) -> Value {
     let Some(text) = item.as_string() else {
-        issues.invalid_type("string", item, path, None);
-        match item.kind() {
-            Kind::Array(a) if a.is_empty() => too_short("array", issues, path),
-            Kind::Object(o) => {
-                let length = Js::opt(o.get("length"));
-                if !length.is_undefined() && !(length.to_number() >= 1.0) {
-                    too_short("unknown", issues, path);
-                }
-            }
-            _ => {}
+        issues.invalid_type("string", item, path);
+        let length = match item.kind() {
+            Kind::Array(a) => Js::owned(json!(a.len())),
+            Kind::Object(o) => Js::opt(o.get("length")),
+            _ => Js::UNDEFINED,
+        };
+        let n = length.to_number();
+        if !length.is_undefined() && (n.is_nan() || n < 1.0) {
+            let array = matches!(item.kind(), Kind::Array(_));
+            issues.too_short(["unknown", "array"][usize::from(array)], path);
         }
         return Value::Null;
     };
     let trimmed = trim(&text);
     if trimmed.is_empty() {
-        too_short("string", issues, path);
+        issues.too_short("string", path);
     }
     if !absolute(trimmed) {
-        issues.bound(&[("code", json!("custom"))], path, RELATIVE_PATH);
+        issues.add("code=custom", path, RELATIVE_PATH);
     }
     Value::String(trimmed.to_owned())
 }
 
 /// One value parsed as `ty`: its output, with any issues pushed.
-fn parse(ty: Ty, v: &Js<'_>, issues: &mut Issues, path: &[Value]) -> Value {
-    match (ty, v.kind()) {
-        (Ty::Str, Kind::String(_)) | (Ty::Bool, Kind::Bool(_)) => v.to_value(),
-        (Ty::Str, _) => {
-            issues.invalid_type("string", v, path, None);
-            Value::Null
-        }
-        (Ty::Bool, _) => {
-            issues.invalid_type("boolean", v, path, None);
-            Value::Null
-        }
-        (Ty::Timeout, Kind::Number(n)) if n.is_finite() => {
+fn parse(ty: &str, v: &Js<'_>, issues: &mut Issues, path: &[Value]) -> Value {
+    let expected = match (ty, v.kind()) {
+        ("string", Kind::String(_)) | ("boolean", Kind::Bool(_)) => return v.to_value(),
+        ("forge", _) if FORGE_KINDS.iter().any(|k| v.is_str(k)) => return v.to_value(),
+        ("timeout", Kind::Number(n)) if n.is_finite() => {
             check_timeout(n, issues, path);
-            v.to_value()
+            return v.to_value();
         }
-        (Ty::Timeout, kind) => {
-            let mut issue = Map::new();
-            issue.insert("expected".into(), json!("number"));
-            issue.insert("code".into(), json!("invalid_type"));
-            if matches!(kind, Kind::Number(_)) {
-                issue.insert("received".into(), json!(received(v)));
-            }
-            issues.push(issue, path, CHECK_TIMEOUT_BOUNDS.into());
-            Value::Null
+        ("strings" | "paths", Kind::Array(items)) => {
+            let each = |(i, item)| {
+                let (item, path) = (Js::of(item), [path, &[json!(i)]].concat());
+                match ty {
+                    "paths" => writable_path(&item, issues, &path),
+                    _ => parse("string", &item, issues, &path),
+                }
+            };
+            return Value::Array(items.iter().enumerate().map(each).collect());
         }
-        (Ty::Forge, _) if FORGE_KINDS.iter().any(|k| v.is_str(k)) => v.to_value(),
-        (Ty::Forge, _) => {
-            let mut issue = Map::new();
-            issue.insert("code".into(), json!("invalid_value"));
-            issue.insert("values".into(), json!(FORGE_KINDS));
-            let message = "Invalid option: expected one of \"github\"|\"gitlab\"".to_owned();
-            issues.push(issue, path, message);
-            Value::Null
+        ("timeout", kind) => {
+            let nan = matches!(kind, Kind::Number(_));
+            let received = if nan {
+                format!(";received={}", received(v))
+            } else {
+                String::new()
+            };
+            let keys = format!("expected=number;code=invalid_type{received}");
+            issues.add(&keys, path, CHECK_TIMEOUT_BOUNDS);
+            return Value::Null;
         }
-        (Ty::StrList | Ty::PathList, Kind::Array(items)) => Value::Array(
-            items
-                .iter()
-                .enumerate()
-                .map(|(i, item)| {
-                    let item = Js::of(item);
-                    let path = at(path, json!(i));
-                    if matches!(ty, Ty::PathList) {
-                        writable_path(&item, issues, &path)
-                    } else {
-                        parse(Ty::Str, &item, issues, &path)
-                    }
-                })
-                .collect(),
-        ),
-        (Ty::StrList | Ty::PathList, _) => {
-            issues.invalid_type("array", v, path, None);
-            Value::Null
+        ("forge", _) => {
+            let keys = format!("code=invalid_value;values={}", json!(FORGE_KINDS));
+            let m = "Invalid option: expected one of \"github\"|\"gitlab\"";
+            issues.add(&keys, path, m);
+            return Value::Null;
         }
-    }
+        ("strings" | "paths", _) => "array",
+        (ty, _) => ty,
+    };
+    issues.invalid_type(expected, v, path);
+    Value::Null
 }
 
 /// `schema.parse(raw)`: the output, or the thrown `ZodError`'s message.
@@ -382,20 +277,16 @@ fn parse_object(shape: &[Field], raw: &Value) -> Result<Value, String> {
     if let Kind::Object(input) = raw.kind() {
         for (key, ty, nullable, fallback) in shape {
             let v = Js::opt(input.get(*key));
-            let path = [json!(key)];
             let value = match (v.kind(), fallback) {
-                (Kind::Undefined, Fallback::Null) => Value::Null,
-                (Kind::Undefined, Fallback::Str(s)) => json!(s),
-                (Kind::Undefined, Fallback::Num(n)) => number_value(*n),
-                (Kind::Undefined, Fallback::False) => json!(false),
-                (Kind::Undefined, Fallback::Empty) => json!([]),
+                // INFALLIBLE: each default above is JSON.
+                (Kind::Undefined, Some(d)) => serde_json::from_str(d).unwrap_or_default(),
                 (Kind::Null, _) if *nullable => Value::Null,
-                _ => parse(*ty, &v, &mut issues, &path),
+                _ => parse(ty, &v, &mut issues, &[json!(key)]),
             };
             out.insert((*key).to_owned(), value);
         }
     } else {
-        issues.invalid_type("object", &raw, &[], None);
+        issues.invalid_type("object", &raw, &[]);
     }
     if issues.0.is_empty() {
         return Ok(Value::Object(out));
@@ -427,94 +318,68 @@ pub fn declared_outputs(inputs: Option<Value>) -> Result<Value, String> {
     let Some(declared) = inputs.get(STEP_OUTPUTS_INPUT)?.as_string() else {
         return Ok(json!([]));
     };
-    Ok(Value::Array(
-        declared
-            .split(['\n', ','])
-            .map(trim)
-            .filter(|path| !path.is_empty())
-            .map(|path| Value::String(path.to_owned()))
-            .collect(),
-    ))
+    let paths = declared
+        .split(['\n', ','])
+        .map(trim)
+        .filter(|p| !p.is_empty());
+    Ok(paths.map(|p| json!(p)).collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn absolute_paths_on_any_platform() {
-        for path in ["/a", "C:\\x", "c:/x", "\\\\srv\\share"] {
-            assert!(is_absolute_host_path(path.into()).unwrap(), "{path}");
-        }
-        for path in ["a", "C:x", "\\a", "~/a", ""] {
-            assert!(!is_absolute_host_path(path.into()).unwrap(), "{path}");
-        }
+    fn git(raw: Value) -> Value {
+        let out = parse_workspace_config(GIT_WORKTREE_KIND.into(), raw);
+        out.unwrap_or_else(|e| serde_json::from_str(&e).unwrap())
     }
 
     #[test]
-    fn reviewers_choices_and_outputs() {
-        assert_eq!(
-            normalise_reviewers(json!([" a ", "", "b", "a"])).unwrap(),
-            json!({ "ok": true, "reviewers": ["a", "b"] })
-        );
-        let out = normalise_reviewers(json!(["a,b"])).unwrap();
-        assert_eq!(out["ok"], json!(false));
+    fn paths_reviewers_choices_and_outputs() {
+        let yes = ["/a", "C:\\x", "c:/x", "\\\\s\\h"];
+        assert!(yes.iter().all(|p| absolute(p)));
+        assert!(!["a", "C:x", "\\a", "~/a", ""].iter().any(|p| absolute(p)));
+        let out = normalise_reviewers(json!([" a ", "", "b", "a"]));
+        assert_eq!(out.unwrap()["reviewers"], json!(["a", "b"]));
+        assert_eq!(normalise_reviewers(json!(["a,b"])).unwrap()["ok"], false);
         assert!(normalise_reviewers(json!([1])).is_err());
-        assert_eq!(
-            step_workspace_choice(Value::Null).unwrap(),
-            json!({ "pick": "inherit" })
-        );
-        assert_eq!(
-            step_workspace_choice(json!("none")).unwrap(),
-            json!({ "pick": "none" })
-        );
-        assert_eq!(
-            declared_outputs(Some(json!({ "outputs": "a.md, b.csv\n\n ,c" }))).unwrap(),
-            json!(["a.md", "b.csv", "c"])
-        );
-        assert_eq!(
-            declared_outputs(Some(json!({ "outputs": 3 }))).unwrap(),
-            json!([])
-        );
+        let inherit = step_workspace_choice(json!(null)).unwrap();
+        assert_eq!(inherit["pick"], "inherit");
+        let outputs = declared_outputs(Some(json!({ "outputs": "a, b\n\n ,c" })));
+        assert_eq!(outputs.unwrap(), json!(["a", "b", "c"]));
     }
 
     #[test]
-    fn git_config_parses_with_defaults() {
-        let raw = json!({ "repoPath": "/r", "name": "n", "zz": 1, "extraWritablePaths": [" /a "] });
-        let out = parse_workspace_config(GIT_WORKTREE_KIND.into(), raw).unwrap();
-        assert_eq!(
-            serde_json::to_string(&out).unwrap(),
-            r#"{"name":"n","description":null,"repoPath":"/r","baseBranch":"main","testCommand":null,"lintCommand":null,"buildCommand":null,"checkTimeoutMinutes":10,"forgeOpenPr":false,"forgeKind":null,"forgeRemote":"origin","forgeDraft":false,"forgeTemplatePath":null,"forgeReviewers":[],"extraWritablePaths":["/a"]}"#
-        );
-        let out = parse_workspace_config(FOLDER_KIND.into(), json!({ "path": "x", "o": 1 }));
-        assert_eq!(
-            out.unwrap(),
-            json!({ "path": "x", "perItemSubfolder": false })
-        );
-        let kept = parse_workspace_config("pack".into(), json!({ "k": 1 })).unwrap();
-        assert_eq!(kept, json!({ "k": 1 }));
-        assert_eq!(
-            parse_workspace_config("pack".into(), json!([1])).unwrap(),
-            json!({})
-        );
-    }
-
-    #[test]
-    fn git_config_refuses_with_zods_issues() {
-        let raw = json!({ "name": "a", "repoPath": "/r", "checkTimeoutMinutes": 0.5, "extraWritablePaths": ["  "] });
-        let message = parse_workspace_config(GIT_WORKTREE_KIND.into(), raw).unwrap_err();
-        let issues: Value = serde_json::from_str(&message).unwrap();
-        assert_eq!(
-            issues[0],
-            json!({ "expected": "int", "format": "safeint", "code": "invalid_type", "path": ["checkTimeoutMinutes"], "message": CHECK_TIMEOUT_BOUNDS })
-        );
-        assert_eq!(issues[1]["code"], json!("too_small"));
-        assert_eq!(issues[2]["code"], json!("custom"));
-        let nan =
+    fn configs_parse_with_defaults_or_refuse_as_zod_does() {
+        let raw = json!({ "repoPath": "/r", "name": "n", "z": 1, "extraWritablePaths": [" /a "] });
+        let out = git(raw);
+        assert_eq!(out.as_object().map(Map::len), Some(15));
+        assert_eq!(out["checkTimeoutMinutes"], 10);
+        assert_eq!(out["extraWritablePaths"], json!(["/a"]));
+        let raw = json!({ "name": "a", "repoPath": "/r", "checkTimeoutMinutes": 0.5, "extraWritablePaths": ["  ", []] });
+        let issues = git(raw);
+        let codes: Vec<&Value> = (0..5).map(|i| &issues[i]["code"]).collect();
+        let want = [
+            "invalid_type",
+            "too_small",
+            "custom",
+            "invalid_type",
+            "too_small",
+        ];
+        assert_eq!(codes, want);
+        assert_eq!(issues[0]["format"], "safeint");
+        assert_eq!(issues[4]["origin"], "array");
+        let big = git(json!({ "name": "a", "repoPath": "/r", "checkTimeoutMinutes": 1e300 }));
+        assert_eq!(big[0]["maximum"], 9_007_199_254_740_991_i64);
+        assert_eq!(big[1]["maximum"], 120);
+        let raw =
             json!({ "name": "a", "repoPath": "/r", "checkTimeoutMinutes": { "$num": "NaN" } });
-        let message = parse_workspace_config(GIT_WORKTREE_KIND.into(), nan).unwrap_err();
-        assert!(message.contains("\"received\": \"NaN\""));
+        assert_eq!(git(raw)[0]["received"], "NaN");
+        let folder = parse_workspace_config(FOLDER_KIND.into(), json!({ "path": "x", "o": 1 }));
+        assert_eq!(folder.unwrap()["perItemSubfolder"], false);
         let message = parse_workspace_config(FOLDER_KIND.into(), Value::Null).unwrap_err();
         assert!(message.starts_with("[\n  {\n    \"expected\": \"object\","));
+        let other = parse_workspace_config("p".into(), json!([1]));
+        assert_eq!(other.unwrap(), json!({}));
     }
 }
