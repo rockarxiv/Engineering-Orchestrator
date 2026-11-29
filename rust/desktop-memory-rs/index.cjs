@@ -49,19 +49,19 @@ module.exports = { ...native }
 const specs = {
   planBatches: [[1, 1, 1, 1], 'json', false],
   planNewEntryBatches: [[1, 1, 1, 1], 'json', false],
-  mergeCandidatesSchema: [[1], 'json', false],
-  mergeCandidatesInput: [[1], 'raw', false],
+  firstLine: [[1], 'json', false],
+  mergeCandidatesInput: [[1], 'json', false],
   pickCandidateGroups: [[1, 1, 1], 'json', false],
-  learningReviewFor: [[1, 1, 1, 1, 0], 'json', false],
-  learningReviewSkippedEvent: [[1, 0, 0], 'json', false],
+  learningReviewFor: [[1, 1, 1, 1, 1], 'json', false],
+  learningReviewSkippedEvent: [[1, 1, 1], 'json', false],
   learningReviewPrompt: [[1, 1], 'raw', false],
   learningReviewSkillsPrompt: [[1], 'raw', false],
   learningReviewEvent: [[1, 1], 'json', false],
   noteScopes: [[1], 'json', false],
-  closestEntriesAnswer: [[0, 1], 'raw', false],
+  closestEntriesAnswer: [[1, 1], 'raw', false],
   checkMemoryNoteArgs: [[1, 1], 'json', false],
   heldToDelivered: [[1, 1], 'json', false],
-  totalChars: [[1], 'raw', false],
+  totalChars: [[1], 'json', false],
   recentlyDeliveredFirst: [[1, 1], 'json', false],
   fallbackWithin: [[1, 1, 0], 'json', false],
   selectionInput: [[1, 1, 1], 'raw', false],
@@ -197,94 +197,10 @@ const json = module.exports.planBatches
 const call = native.planBatchesWire
 const encode = (a0, a1, a2, a3) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "body": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "createdAt": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 3) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 if (!wDyn(a2)) return false
-if (a3 === undefined) {
-wU8(0)
-} else if (a3 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a3)) return false
-wU8(1)
-wU32(a3.length)
-for (let i0 = 0; i0 < a3.length; i0++) {
-const v0 = a3[i0]
-if (!Array.isArray(v0)) return false
-wU8(1)
-wU32(v0.length)
-for (let i1 = 0; i1 < v0.length; i1++) {
-const v1 = v0[i1]
-if (v1 === null || typeof v1 !== 'object' || Array.isArray(v1)) return false
-{
-const at2 = at
-wU8(0)
-let n2 = 0, r2 = 0
-for (const k2 in v1) {
-switch (k2) {
-case "id": {
-wU8(0)
-r2++
-const f2 = v1[k2]
-if (typeof f2 !== 'string') return false
-wStr(f2)
-break
-}
-default: return false
-}
-if (++n2 > 255) return false
-}
-if (r2 !== 1) return false
-iv.setUint8(at2, n2)
-}
-}
-}
-}
+if (!wDyn(a3)) return false
 return true
 }
 const decode = () => {
@@ -358,94 +274,8 @@ const json = module.exports.planNewEntryBatches
 const call = native.planNewEntryBatchesWire
 const encode = (a0, a1, a2, a3) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "body": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "createdAt": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 3) return false
-iv.setUint8(at1, n1)
-}
-}
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "body": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "createdAt": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 3) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
 if (!wDyn(a2)) return false
 if (!wDyn(a3)) return false
 return true
@@ -515,48 +345,21 @@ module.exports.planNewEntryBatches = function planNewEntryBatches (a0, a1, a2, a
 }
 }
 
-// `mergeCandidatesSchema`: binary wire; the JSON version handles inputs of other shapes.
+// `firstLine`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.mergeCandidatesSchema
-const call = native.mergeCandidatesSchemaWire
+const json = module.exports.firstLine
+const call = native.firstLineWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
 let t
-t = rDyn()
+t = rStr()
 return t
 }
-module.exports.mergeCandidatesSchema = function mergeCandidatesSchema (a0) {
+module.exports.firstLine = function firstLine (a0) {
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -596,84 +399,8 @@ const json = module.exports.pickCandidateGroups
 const call = native.pickCandidateGroupsWire
 const encode = (a0, a1, a2) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "ids": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (!Array.isArray(f1)) return false
-wU8(1)
-wU32(f1.length)
-for (let i2 = 0; i2 < f1.length; i2++) {
-const v2 = f1[i2]
-if (typeof v2 !== 'string') return false
-wStr(v2)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "id": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "body": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "createdAt": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'number') return false
-wF64(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 3) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
 if (!wDyn(a2)) return false
 return true
 }
@@ -751,42 +478,8 @@ at = 0
 if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 if (!wDyn(a2)) return false
-if (!Array.isArray(a3)) return false
-wU8(1)
-wU32(a3.length)
-for (let i0 = 0; i0 < a3.length; i0++) {
-const v0 = a3[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
-if (typeof a4 !== 'boolean') return false
-wU8(a4 ? 1 : 0)
+if (!wDyn(a3)) return false
+if (!wDyn(a4)) return false
 return true
 }
 const decode = () => {
@@ -811,10 +504,8 @@ const call = native.learningReviewSkippedEventWire
 const encode = (a0, a1, a2) => {
 at = 0
 if (!wDyn(a0)) return false
-if (typeof a1 !== 'string') return false
-wStr(a1)
-if (typeof a2 !== 'string') return false
-wStr(a2)
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -823,8 +514,6 @@ t = rDyn()
 return t
 }
 module.exports.learningReviewSkippedEvent = function learningReviewSkippedEvent (a0, a1, a2) {
-  if (illFormed(a1)) throw new TypeError('argument 2 of learningReviewSkippedEvent has a lone surrogate, which a Rust String cannot hold')
-  if (illFormed(a2)) throw new TypeError('argument 3 of learningReviewSkippedEvent has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 3 && encode(a0, a1, a2) && wireCall(call)) return decode()
     return json(...arguments)
@@ -840,40 +529,7 @@ const json = module.exports.learningReviewPrompt
 const call = native.learningReviewPromptWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 return true
 }
@@ -947,40 +603,7 @@ const json = module.exports.noteScopes
 const call = native.noteScopesWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -1044,15 +667,8 @@ const json = module.exports.closestEntriesAnswer
 const call = native.closestEntriesAnswerWire
 const encode = (a0, a1) => {
 at = 0
-if (typeof a0 !== 'string') return false
-wStr(a0)
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -1061,7 +677,6 @@ t = rStr()
 return t
 }
 module.exports.closestEntriesAnswer = function closestEntriesAnswer (a0, a1) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of closestEntriesAnswer has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)
@@ -1078,40 +693,7 @@ const call = native.checkMemoryNoteArgsWire
 const encode = (a0, a1) => {
 at = 0
 if (!wDyn(a0)) return false
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -1184,13 +766,7 @@ const json = module.exports.totalChars
 const call = native.totalCharsWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -1214,13 +790,7 @@ const json = module.exports.recentlyDeliveredFirst
 const call = native.recentlyDeliveredFirstWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 return true
 }
@@ -1255,13 +825,7 @@ const json = module.exports.fallbackWithin
 const call = native.fallbackWithinWire
 const encode = (a0, a1, a2) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 if (typeof a2 !== 'number') return false
 wF64(a2)
@@ -1299,47 +863,8 @@ const call = native.selectionInputWire
 const encode = (a0, a1, a2) => {
 at = 0
 if (!wDyn(a0)) return false
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (!wDyn(v0)) return false
-}
-if (!Array.isArray(a2)) return false
-wU8(1)
-wU32(a2.length)
-for (let i0 = 0; i0 < a2.length; i0++) {
-const v0 = a2[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -1418,40 +943,7 @@ const json = module.exports.scopeLines
 const call = native.scopeLinesWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -1485,40 +977,7 @@ const json = module.exports.renderMemoryWritingSection
 const call = native.renderMemoryWritingSectionWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "scope": {
-wU8(0)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "name": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -1543,7 +1002,6 @@ module.exports.renderMemoryWritingSection = function renderMemoryWritingSection 
 }
 }
 const guards = {
-  firstLine: [false, [0]],
   describeAge: [false, []],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/

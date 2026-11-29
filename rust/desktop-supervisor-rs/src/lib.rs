@@ -534,23 +534,6 @@ pub fn gate_words_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_BLOCKER_WORDS_0: wire::Schema = wire::Schema::Dyn;
-static S_BLOCKER_WORDS_OUT: wire::Schema = wire::Schema::Obj(&[
-    ("condition", wire::Schema::Str16),
-    ("fix", wire::Schema::Str16),
-]);
-
-/// `blockerWords` over the binary wire.
-#[wasm_bindgen(js_name = "blockerWordsWire")]
-pub fn blocker_words_wire(len: u32) -> Result<u32, JsError> {
-    wire_io(len, |r, w| {
-        let blocker: Value = wire::read_value(r, &S_BLOCKER_WORDS_0)?;
-        let out = &port::blocker_words(blocker)?;
-        wire::write_value(w, out, &S_BLOCKER_WORDS_OUT)?;
-        Ok(())
-    })
-}
-
 static S_UNRUNNABLE_STEP_NOTE_1: wire::Schema = wire::Schema::Dyn;
 
 /// `unrunnableStepNote` over the binary wire.
