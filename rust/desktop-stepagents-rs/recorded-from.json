@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/stepAgents.ts",
+  "files": 1,
+  "fingerprint": "82d2b0429e98579d",
+  "cases": 1123,
+  "cases_hash": "e0ca8c454d79cb0e",
+  "coverage": {
+    "lines": 126,
+    "reached": 113,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/stepAgents.ts",
+        "lines": 126,
+        "reached": 113,
+        "missed": "93-105"
+      }
+    ]
+  }
+}
