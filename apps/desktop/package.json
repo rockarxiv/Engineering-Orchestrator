@@ -41,6 +41,7 @@
     "@dnd-kit/utilities": "catalog:",
     "@eo/core": "workspace:*",
     "@eo/engine": "workspace:*",
+    "@eo/rust": "workspace:*",
     "@eo/ui": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "@tanstack/react-query": "catalog:",

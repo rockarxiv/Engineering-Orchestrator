@@ -171,6 +171,21 @@
     },
     {
       "crate": "core-viewfilters-rs"
+    },
+    {
+      "crate": "desktop-schedule-rs"
+    },
+    {
+      "crate": "desktop-skills-rs"
+    },
+    {
+      "crate": "desktop-identity-rs"
+    },
+    {
+      "crate": "desktop-messages-rs"
+    },
+    {
+      "crate": "desktop-attachments-rs"
     }
   ]
 }

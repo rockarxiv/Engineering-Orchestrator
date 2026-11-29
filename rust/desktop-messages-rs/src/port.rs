@@ -25,7 +25,10 @@ pub fn message_handler_of(payload: Value) -> Result<Value, String> {
     if !agent_id.is_undefined() {
         return Ok(json!({ "kind": "assistant", "agentId": agent_id.to_value() }));
     }
-    if payload.get("actingMcpClient")?.strict_eq(&Js::owned(Value::Bool(true))) {
+    if payload
+        .get("actingMcpClient")?
+        .strict_eq(&Js::owned(Value::Bool(true)))
+    {
         return Ok(json!({ "kind": "mcp_client" }));
     }
     Ok(handled_by_person())
@@ -68,7 +71,10 @@ mod tests {
             message_handler_of(json!({ "actingAgentId": undef })),
             Ok(json!({ "kind": "person" }))
         );
-        assert_eq!(message_handler_of(json!(0)), Ok(json!({ "kind": "person" })));
+        assert_eq!(
+            message_handler_of(json!(0)),
+            Ok(json!({ "kind": "person" }))
+        );
     }
 
     #[test]
