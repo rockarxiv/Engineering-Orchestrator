@@ -364,6 +364,7 @@ fn issues_of(shape: &Js<'_>, spec: &Js<'_>) -> Result<Vec<Issue>, String> {
         docs: vec![("", document)],
         dialect,
         meta: false,
+        depth: Default::default(),
     };
     let mut issues = Vec::new();
     engine.validate(0, document, D::V(&owned), &mut Vec::new(), &mut issues)?;
@@ -395,7 +396,8 @@ pub fn type_owned_spec(shape: Value, spec: Option<Value>) -> Result<Value, Strin
 pub fn with_shape_defaults(shape: Value, spec: Value) -> Result<Value, String> {
     let mut filled = spread(&Js::of(&spec));
     for (name, property) in object_entries(&Js::of(&shape).get("properties")?)? {
-        let fallback = Js::of(&property).get("default")?;
+        let fallback = Js::of(&property).get("default")?.to_value();
+        let fallback = Js::owned(fallback);
         if !fallback.is_undefined() && matches!(member(&filled, &name).kind(), K::Undef) {
             define(&mut filled, name, fallback.to_value());
         }
@@ -492,13 +494,13 @@ fn compile<'a>(shape: &'a Js<'_>) -> Result<(usize, &'a Value), String> {
     let key = declared.strip_suffix('#').unwrap_or(&declared);
     let dialect = DIALECTS.iter().position(|d| *d == key).ok_or_else(|| {
         format!(
-            "Error: This JSON Schema document declares the dialect \"{declared}\", which EO cannot read. Supported: {}.",
+            "This JSON Schema document declares the dialect \"{declared}\", which EO cannot read. Supported: {}.",
             DIALECTS.join(", ")
         )
     })?;
     let document = match (shape.kind(), shape.input_json()) {
         (Kind::Object(_) | Kind::Array(_) | Kind::Bool(_), Some(document)) => document,
-        _ => return Err("Error: schema must be object or boolean".into()),
+        _ => return Err("schema must be object or boolean".into()),
     };
     if let Value::Object(o) = document {
         let id = Js::opt(o.get("$id"));
@@ -506,7 +508,7 @@ fn compile<'a>(shape: &'a Js<'_>) -> Result<(usize, &'a Value), String> {
             return Err("TypeError: id.replace is not a function".into());
         }
         if kw(o, "$schema").is_some_and(|s| !s.is_string()) {
-            return Err("Error: $schema must be a string".into());
+            return Err("$schema must be a string".into());
         }
     }
     // `validateSchema`: the document against its dialect's meta-schema.
@@ -515,6 +517,7 @@ fn compile<'a>(shape: &'a Js<'_>) -> Result<(usize, &'a Value), String> {
         docs: docs.iter().map(|(id, doc)| (id.as_str(), doc)).collect(),
         dialect,
         meta: true,
+        depth: Default::default(),
     };
     let mut errors = Vec::new();
     meta.validate(0, &docs[0].1, D::V(document), &mut Vec::new(), &mut errors)?;
@@ -523,12 +526,13 @@ fn compile<'a>(shape: &'a Js<'_>) -> Result<(usize, &'a Value), String> {
             .iter()
             .map(|e| format!("data{} {}", pointer(&e.path), e.message))
             .collect();
-        return Err(format!("Error: schema is invalid: {}", text.join(", ")));
+        return Err(format!("schema is invalid: {}", text.join(", ")));
     }
     let user = Engine {
         docs: vec![("", document)],
         dialect,
         meta: false,
+        depth: Default::default(),
     };
     user.check(document, &mut Vec::new())?;
     Ok((dialect, document))
@@ -658,11 +662,11 @@ fn schema_types(o: &Map<String, Value>) -> Result<Vec<String>, String> {
     let nullable = kw(o, "nullable");
     if types.iter().any(|t| t == "null") {
         if nullable == Some(&Value::Bool(false)) {
-            return Err("Error: type: null contradicts nullable: false".into());
+            return Err("type: null contradicts nullable: false".into());
         }
     } else {
         if types.is_empty() && nullable.is_some() {
-            return Err("Error: \"nullable\" cannot be used without \"type\"".into());
+            return Err("\"nullable\" cannot be used without \"type\"".into());
         }
         if nullable == Some(&Value::Bool(true)) {
             types.push("null".into());
@@ -722,6 +726,9 @@ struct Engine<'a> {
     docs: Vec<(&'a str, &'a Value)>,
     dialect: usize,
     meta: bool,
+    /// Nested validations so far: a `$ref` back to its own schema recurses until JS's stack
+    /// runs out, and so does this, with the same error.
+    depth: std::cell::Cell<u32>,
 }
 
 type Out = Result<(), String>;
@@ -763,7 +770,7 @@ fn count_limits(
 impl<'a> Engine<'a> {
     /// A `$ref`'s target: another meta-schema by URI, or a JSON pointer in the same document.
     fn resolve(&self, doc: usize, reference: &str) -> Result<(usize, &'a Value), String> {
-        let missing = || format!("Error: can't resolve reference {reference} from id #");
+        let missing = || format!("can't resolve reference {reference} from id #");
         let (base, fragment) = reference.split_once('#').unwrap_or((reference, ""));
         let at = if base.is_empty() {
             doc
@@ -808,7 +815,7 @@ impl<'a> Engine<'a> {
         }
         seen.push(std::ptr::from_ref(schema));
         if kw(o, "id").is_some() {
-            return Err("Error: NOT SUPPORTED: keyword \"id\", use \"$id\" for schema ID".into());
+            return Err("NOT SUPPORTED: keyword \"id\", use \"$id\" for schema ID".into());
         }
         let next = if self.dialect < 2 {
             &UNSUPPORTED_NEXT[..]
@@ -819,21 +826,21 @@ impl<'a> Engine<'a> {
         let prefix = self.dialect == 0 && kw(o, "prefixItems").is_some();
         if let Some(k) = UNSUPPORTED.iter().chain(next).find(|k| kw(o, k).is_some()) {
             return Err(format!(
-                "Error: the Rust port of ajv does not support the keyword \"{k}\""
+                "the Rust port of ajv does not support the keyword \"{k}\""
             ));
         }
         if tuple || prefix {
-            return Err("Error: the Rust port of ajv does not support tuple items".into());
+            return Err("the Rust port of ajv does not support tuple items".into());
         }
         schema_types(o)?;
         if kw(o, "nullable").is_some_and(|n| !n.is_boolean()) {
-            return Err("Error: nullable value must be \"boolean\"".into());
+            return Err("nullable value must be \"boolean\"".into());
         }
         if kw(o, "enum")
             .and_then(Value::as_array)
             .is_some_and(Vec::is_empty)
         {
-            return Err("Error: enum must have non-empty array".into());
+            return Err("enum must have non-empty array".into());
         }
         if let Some(Value::String(p)) = kw(o, "pattern") {
             js_regex(p)?;
@@ -865,6 +872,23 @@ impl<'a> Engine<'a> {
 
     /// One schema against one value, every error appended in the order ajv reports it.
     fn validate(
+        &self,
+        doc: usize,
+        schema: &'a Value,
+        data: D<'_>,
+        path: &mut Vec<String>,
+        errs: &mut Vec<Issue>,
+    ) -> Out {
+        if self.depth.get() > 400 {
+            return Err("RangeError: Maximum call stack size exceeded".into());
+        }
+        self.depth.set(self.depth.get() + 1);
+        let out = self.validate_at(doc, schema, data, path, errs);
+        self.depth.set(self.depth.get() - 1);
+        out
+    }
+
+    fn validate_at(
         &self,
         doc: usize,
         schema: &'a Value,
@@ -961,14 +985,18 @@ impl<'a> Engine<'a> {
         }
         if let Some(Value::Array(list)) = kw(o, "oneOf") {
             let (start, mut valid) = (errs.len(), false);
-            for (i, sub) in list.iter().enumerate() {
+            for sub in list {
                 let before = errs.len();
                 if !always_valid(sub) {
                     self.validate(doc, sub, data, path, errs)?;
                 }
-                // ajv's own bookkeeping: a third passing schema makes it valid again.
+                // A second passing schema ends it: ajv nests the rest in the branch not taken.
                 if errs.len() == before {
-                    valid = !(i > 0 && valid);
+                    if valid {
+                        valid = false;
+                        break;
+                    }
+                    valid = true;
                 }
             }
             if valid {
@@ -1328,24 +1356,22 @@ mod tests {
                 .err()
                 .unwrap_or_default()
         };
-        assert_eq!(err(json!("x")), "Error: schema must be object or boolean");
-        assert!(
-            err(json!([])).starts_with("Error: schema is invalid: data must be object,boolean, ")
-        );
+        assert_eq!(err(json!("x")), "schema must be object or boolean");
+        assert!(err(json!([])).starts_with("schema is invalid: data must be object,boolean, "));
         assert_eq!(
             err(json!({ "properties": { "a": { "minLength": -1, "type": "strin" } } })),
-            "Error: schema is invalid: data/properties/a/minLength must be >= 0, data/properties/a/type must be equal to one of the allowed values, data/properties/a/type must be array, data/properties/a/type must match a schema in anyOf"
+            "schema is invalid: data/properties/a/type must be equal to one of the allowed values, data/properties/a/type must be array, data/properties/a/type must match a schema in anyOf, data/properties/a/minLength must be >= 0"
         );
         assert_eq!(
             err(json!({ "required": ["a", "a"] })),
-            "Error: schema is invalid: data/required must NOT have duplicate items (items ## 1 and 0 are identical)"
+            "schema is invalid: data/required must NOT have duplicate items (items ## 1 and 0 are identical)"
         );
         assert!(
             err(json!({ "$schema": "http://json-schema.org/draft-04/schema#" }))
                 .contains("EO cannot read")
         );
         assert!(err(json!({ "properties": {}, "if": {} })).contains("does not support"));
-        assert!(err(json!({ "$schema": "http://json-schema.org/draft-07/schema#", "properties": {}, "items": 1 })).starts_with("Error: schema is invalid: data/items must be object,boolean"));
+        assert!(err(json!({ "$schema": "http://json-schema.org/draft-07/schema#", "properties": {}, "items": 1 })).starts_with("schema is invalid: data/items must be object,boolean"));
     }
 
     #[test]
