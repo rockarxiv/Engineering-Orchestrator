@@ -48,7 +48,7 @@ pub fn server_address_fault(address: String) -> Result<String, JsError> {
 fn server_address_problem_inner(fault: String) -> Result<String, String> {
     let fault = crate::js::from_json(&fault)?;
     let out = port::server_address_problem(fault)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "serverAddressProblem")]
@@ -57,13 +57,13 @@ pub fn server_address_problem(fault: String) -> Result<String, JsError> {
 }
 
 /// `serverAddressRefusal`.
-fn server_address_refusal_inner(address: String) -> Result<Option<String>, String> {
+fn server_address_refusal_inner(address: String) -> Result<String, String> {
     let out = port::server_address_refusal(address)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "serverAddressRefusal")]
-pub fn server_address_refusal(address: String) -> Result<Option<String>, JsError> {
+pub fn server_address_refusal(address: String) -> Result<String, JsError> {
     server_address_refusal_inner(address).map_err(|e| JsError::new(&e))
 }
 
@@ -129,26 +129,42 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_SERVER_ADDRESS_FAULT_OUT: wire::Schema = wire::Schema::Dyn;
+
 /// `serverAddressFault` over the binary wire.
 #[wasm_bindgen(js_name = "serverAddressFaultWire")]
 pub fn server_address_fault_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let address: String = r.string16()?;
         let out = &port::server_address_fault(address)?;
-        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        wire::write_value(w, out, &S_SERVER_ADDRESS_FAULT_OUT)?;
         Ok(())
     })
 }
 
 static S_SERVER_ADDRESS_PROBLEM_0: wire::Schema = wire::Schema::Dyn;
+static S_SERVER_ADDRESS_PROBLEM_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `serverAddressProblem` over the binary wire.
 #[wasm_bindgen(js_name = "serverAddressProblemWire")]
 pub fn server_address_problem_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let fault: serde_json::Value = wire::read_value(r, &S_SERVER_ADDRESS_PROBLEM_0)?;
+        let fault: Value = wire::read_value(r, &S_SERVER_ADDRESS_PROBLEM_0)?;
         let out = &port::server_address_problem(fault)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_SERVER_ADDRESS_PROBLEM_OUT)?;
+        Ok(())
+    })
+}
+
+static S_SERVER_ADDRESS_REFUSAL_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `serverAddressRefusal` over the binary wire.
+#[wasm_bindgen(js_name = "serverAddressRefusalWire")]
+pub fn server_address_refusal_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let address: String = r.string16()?;
+        let out = &port::server_address_refusal(address)?;
+        wire::write_value(w, out, &S_SERVER_ADDRESS_REFUSAL_OUT)?;
         Ok(())
     })
 }

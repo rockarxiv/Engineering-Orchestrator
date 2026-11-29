@@ -118,19 +118,9 @@ static S_STORED_BRIEF_OUT: wire::Schema =
 #[wasm_bindgen(js_name = "storedBriefWire")]
 pub fn stored_brief_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let value: serde_json::Value = wire::read_value(r, &S_STORED_BRIEF_0)?;
+        let value: Value = wire::read_value(r, &S_STORED_BRIEF_0)?;
         let out = &port::stored_brief(value)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.tag(1);
-                w.count(x0.len());
-                for x1 in x0.iter() {
-                    wire::write_value(w, x1, S_STORED_BRIEF_OUT.inner().inner())?;
-                }
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_STORED_BRIEF_OUT)?;
         Ok(())
     })
 }
@@ -141,23 +131,20 @@ static S_BRIEF_PART_WORDS_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "briefPartWordsWire")]
 pub fn brief_part_words_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let part: serde_json::Value = wire::read_value(r, &S_BRIEF_PART_WORDS_0)?;
-        let step_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let part: Value = wire::read_value(r, &S_BRIEF_PART_WORDS_0)?;
+        let step_names: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::brief_part_words(part, step_names)?;
         w.string16(out);
         Ok(())
     })
 }
 
-static S_BRIEF_WORDS_0: wire::Schema = wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn));
-
 /// `briefWords` over the binary wire.
 #[wasm_bindgen(js_name = "briefWordsWire")]
 pub fn brief_words_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let brief: Option<Vec<serde_json::Value>> =
-            r.opt_js(|r| r.list(|r| wire::read_value(r, S_BRIEF_WORDS_0.inner().inner())))?;
-        let step_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let brief: Option<Value> = wire::read_dyn_opt(r)?;
+        let step_names: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::brief_words(brief, step_names)?;
         w.string16(out);
         Ok(())

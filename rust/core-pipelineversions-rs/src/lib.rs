@@ -34,13 +34,14 @@ pub fn module_update_author(slug: String, number: f64) -> Result<String, JsError
 }
 
 /// `moduleUpdateOfAuthor`.
-fn module_update_of_author_inner(created_by: Option<String>) -> Result<String, String> {
+fn module_update_of_author_inner(created_by: String) -> Result<String, String> {
+    let created_by = crate::js::from_json(&created_by)?;
     let out = port::module_update_of_author(created_by)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "moduleUpdateOfAuthor")]
-pub fn module_update_of_author(created_by: Option<String>) -> Result<String, JsError> {
+pub fn module_update_of_author(created_by: String) -> Result<String, JsError> {
     module_update_of_author_inner(created_by).map_err(|e| JsError::new(&e))
 }
 
@@ -191,6 +192,7 @@ fn wire_io(
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
+static S_MODULE_UPDATE_OF_AUTHOR_0: wire::Schema = wire::Schema::Dyn;
 static S_MODULE_UPDATE_OF_AUTHOR_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
     ("slug", wire::Schema::Str16),
     ("version", wire::Schema::OptJs(&wire::Schema::Num)),
@@ -200,15 +202,9 @@ static S_MODULE_UPDATE_OF_AUTHOR_OUT: wire::Schema = wire::Schema::OptJs(&wire::
 #[wasm_bindgen(js_name = "moduleUpdateOfAuthorWire")]
 pub fn module_update_of_author_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let created_by: Option<String> = r.opt_js(|r| r.string16())?;
+        let created_by: Value = wire::read_value(r, &S_MODULE_UPDATE_OF_AUTHOR_0)?;
         let out = &port::module_update_of_author(created_by)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_MODULE_UPDATE_OF_AUTHOR_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_MODULE_UPDATE_OF_AUTHOR_OUT)?;
         Ok(())
     })
 }
@@ -219,7 +215,7 @@ static S_PIPELINE_UPDATED_BANNER_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "pipelineUpdatedBannerWire")]
 pub fn pipeline_updated_banner_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_PIPELINE_UPDATED_BANNER_0)?;
+        let input: Value = wire::read_value(r, &S_PIPELINE_UPDATED_BANNER_0)?;
         let out = &port::pipeline_updated_banner(input)?;
         w.string16(out);
         Ok(())
@@ -232,7 +228,7 @@ static S_GHOST_COLUMN_LABEL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "ghostColumnLabelWire")]
 pub fn ghost_column_label_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_GHOST_COLUMN_LABEL_0)?;
+        let input: Value = wire::read_value(r, &S_GHOST_COLUMN_LABEL_0)?;
         let out = &port::ghost_column_label(input)?;
         w.string16(out);
         Ok(())
@@ -245,22 +241,21 @@ static S_STEP_NOT_IN_VERSION_MESSAGE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "stepNotInVersionMessageWire")]
 pub fn step_not_in_version_message_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_STEP_NOT_IN_VERSION_MESSAGE_0)?;
+        let input: Value = wire::read_value(r, &S_STEP_NOT_IN_VERSION_MESSAGE_0)?;
         let out = &port::step_not_in_version_message(input)?;
         w.string16(out);
         Ok(())
     })
 }
 
-static S_SHOWN_ENTRY_RULES_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_SHOWN_ENTRY_RULES_0: wire::Schema = wire::Schema::Dyn;
 
 /// `shownEntryRules` over the binary wire.
 #[wasm_bindgen(js_name = "shownEntryRulesWire")]
 pub fn shown_entry_rules_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let rules: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_SHOWN_ENTRY_RULES_0.inner()))?;
-        let module_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let rules: Value = wire::read_value(r, &S_SHOWN_ENTRY_RULES_0)?;
+        let module_names: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::shown_entry_rules(rules, module_names)?;
         w.string16(out);
         Ok(())
@@ -273,9 +268,9 @@ static S_SHOWN_ENTRY_RULE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "shownEntryRuleWire")]
 pub fn shown_entry_rule_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let rule: serde_json::Value = wire::read_value(r, &S_SHOWN_ENTRY_RULE_0)?;
-        let module_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let kinds: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let rule: Value = wire::read_value(r, &S_SHOWN_ENTRY_RULE_0)?;
+        let module_names: Option<Value> = wire::read_dyn_opt(r)?;
+        let kinds: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::shown_entry_rule(rule, module_names, kinds)?;
         w.string16(out);
         Ok(())
@@ -290,10 +285,10 @@ static S_DIFF_VERSIONS_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "diffVersionsWire")]
 pub fn diff_versions_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let from: serde_json::Value = wire::read_value(r, &S_DIFF_VERSIONS_0)?;
-        let to: serde_json::Value = wire::read_value(r, &S_DIFF_VERSIONS_1)?;
-        let module_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let agent_names: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let from: Value = wire::read_value(r, &S_DIFF_VERSIONS_0)?;
+        let to: Value = wire::read_value(r, &S_DIFF_VERSIONS_1)?;
+        let module_names: Option<Value> = wire::read_dyn_opt(r)?;
+        let agent_names: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::diff_versions(from, to, module_names, agent_names)?;
         wire::write_value(w, out, &S_DIFF_VERSIONS_OUT)?;
         Ok(())

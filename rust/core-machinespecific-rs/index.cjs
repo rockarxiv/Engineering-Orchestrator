@@ -54,9 +54,9 @@ const specs = {
   moduleMachineSpecificWarnings: [[1], 'json', false],
   pipelineStepMachineSpecificWarnings: [[1], 'json', false],
   pipelineMachineSpecificWarnings: [[1], 'json', false],
-  instructionsMachineSpecificWarnings: [[0, 0], 'json', false],
+  instructionsMachineSpecificWarnings: [[0, 1], 'json', false],
   skillMachineSpecificWarnings: [[0], 'json', false],
-  describeMachineSpecificPlace: [[1], 'raw', false],
+  describeMachineSpecificPlace: [[1], 'json', false],
   describeMachineSpecificWarning: [[1], 'raw', false],
 }
 const classes = {
@@ -424,54 +424,7 @@ const json = module.exports.pipelineMachineSpecificWarnings
 const call = native.pipelineMachineSpecificWarningsWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "name": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "instructionsSummary": {
-wU8(1)
-const f1 = v0[k1]
-if (f1 === undefined) {
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-case "inputs": {
-wU8(2)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 1) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -507,15 +460,7 @@ const encode = (a0, a1) => {
 at = 0
 if (typeof a0 !== 'string') return false
 wStr(a0)
-if (a1 === undefined) {
-wU8(0)
-} else if (a1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a1 !== 'string') return false
-wStr(a1)
-}
+if (!wDyn(a1)) return false
 return true
 }
 const decode = () => {
@@ -535,7 +480,6 @@ return t
 }
 module.exports.instructionsMachineSpecificWarnings = function instructionsMachineSpecificWarnings (a0, a1) {
   if (illFormed(a0)) throw new TypeError('argument 1 of instructionsMachineSpecificWarnings has a lone surrogate, which a Rust String cannot hold')
-  if (illFormed(a1)) throw new TypeError('argument 2 of instructionsMachineSpecificWarnings has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && encode(a0, a1) && wireCall(call)) return decode()
     return json(...arguments)

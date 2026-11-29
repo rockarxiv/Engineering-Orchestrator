@@ -48,7 +48,7 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   hasEntryValue: [[1], 'raw', false],
-  entryRuleWords: [[1, 1, 1], 'raw', false],
+  entryRuleWords: [[1, 1, 1], 'json', false],
   entryCheckManifestProblems: [[1], 'raw', false],
 }
 const classes = {

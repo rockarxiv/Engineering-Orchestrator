@@ -47,7 +47,6 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  lockedSectionsFor: [[0], 'json', false],
   sectionLockedMessage: [[1], 'raw', false],
   sectionLockedLine: [[1], 'raw', false],
   publishConfirmation: [[1], 'raw', false],
@@ -173,42 +172,6 @@ const rDyn = () => {
   }
 }
 
-// `lockedSectionsFor`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.lockedSectionsFor
-const call = native.lockedSectionsForWire
-const encode = (a0) => {
-at = 0
-if (typeof a0 !== 'string') return false
-wStr(a0)
-return true
-}
-const decode = () => {
-let t
-if (rU8() === 0) t = null
-else {
-const n0 = rU32()
-const a0 = new Array(n0)
-for (let i0 = 0; i0 < n0; i0++) {
-let v0
-v0 = rDyn()
-a0[i0] = v0
-}
-t = a0
-}
-return t
-}
-module.exports.lockedSectionsFor = function lockedSectionsFor (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of lockedSectionsFor has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
 // `sectionLockedMessage`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.sectionLockedMessage
@@ -282,6 +245,7 @@ module.exports.publishConfirmation = function publishConfirmation (a0) {
 }
 const guards = {
   isPublishedSection: [false, [0]],
+  lockedSectionsFor: [false, [0]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

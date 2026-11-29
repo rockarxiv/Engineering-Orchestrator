@@ -73,18 +73,15 @@ pub fn spec_field_drafts(shape: String) -> Result<String, JsError> {
 fn item_type_draft_problem_inner(
     draft: String,
     pack_field_names: String,
-) -> Result<Option<String>, String> {
+) -> Result<String, String> {
     let draft = crate::js::from_json(&draft)?;
     let pack_field_names = crate::js::from_json(&pack_field_names)?;
     let out = port::item_type_draft_problem(draft, pack_field_names)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "itemTypeDraftProblem")]
-pub fn item_type_draft_problem(
-    draft: String,
-    pack_field_names: String,
-) -> Result<Option<String>, JsError> {
+pub fn item_type_draft_problem(draft: String, pack_field_names: String) -> Result<String, JsError> {
     item_type_draft_problem_inner(draft, pack_field_names).map_err(|e| JsError::new(&e))
 }
 
@@ -360,6 +357,7 @@ pub fn spec_field_drafts_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_ITEM_TYPE_DRAFT_PROBLEM_0: wire::Schema = wire::Schema::Dyn;
+static S_ITEM_TYPE_DRAFT_PROBLEM_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
 
 /// `itemTypeDraftProblem` over the binary wire.
 #[wasm_bindgen(js_name = "itemTypeDraftProblemWire")]
@@ -368,13 +366,7 @@ pub fn item_type_draft_problem_wire(len: u32) -> Result<u32, JsError> {
         let draft: Value = wire::read_value(r, &S_ITEM_TYPE_DRAFT_PROBLEM_0)?;
         let pack_field_names: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::item_type_draft_problem(draft, pack_field_names)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.string16(x0);
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_ITEM_TYPE_DRAFT_PROBLEM_OUT)?;
         Ok(())
     })
 }

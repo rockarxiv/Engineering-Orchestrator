@@ -83,13 +83,14 @@ pub fn over_person_budget(budget: String) -> Result<bool, JsError> {
 }
 
 /// `personBudgetAcross`.
-fn person_budget_across_inner(budget_cents: f64, readings: Vec<f64>) -> Result<String, String> {
+fn person_budget_across_inner(budget_cents: f64, readings: String) -> Result<String, String> {
+    let readings = crate::js::from_json(&readings)?;
     let out = port::person_budget_across(budget_cents, readings)?;
     crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "personBudgetAcross")]
-pub fn person_budget_across(budget_cents: f64, readings: Vec<f64>) -> Result<String, JsError> {
+pub fn person_budget_across(budget_cents: f64, readings: String) -> Result<String, JsError> {
     person_budget_across_inner(budget_cents, readings).map_err(|e| JsError::new(&e))
 }
 
@@ -106,14 +107,14 @@ pub fn person_budget_refusal(budget: String) -> Result<String, JsError> {
 }
 
 /// `managedServerIds`.
-fn managed_server_ids_inner(policy: String) -> Result<Vec<String>, String> {
+fn managed_server_ids_inner(policy: String) -> Result<String, String> {
     let policy = crate::js::from_json(&policy)?;
     let out = port::managed_server_ids(policy)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "managedServerIds")]
-pub fn managed_server_ids(policy: String) -> Result<Vec<String>, JsError> {
+pub fn managed_server_ids(policy: String) -> Result<String, JsError> {
     managed_server_ids_inner(policy).map_err(|e| JsError::new(&e))
 }
 
@@ -208,7 +209,7 @@ static S_BACKEND_ALLOWED_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "backendAllowedWire")]
 pub fn backend_allowed_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let policy: serde_json::Value = wire::read_value(r, &S_BACKEND_ALLOWED_0)?;
+        let policy: Value = wire::read_value(r, &S_BACKEND_ALLOWED_0)?;
         let provider: String = r.string16()?;
         let out = &port::backend_allowed(policy, provider)?;
         w.bool(*out);
@@ -222,7 +223,7 @@ static S_DISALLOWED_BACKEND_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "disallowedBackendRefusalWire")]
 pub fn disallowed_backend_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_DISALLOWED_BACKEND_REFUSAL_0)?;
+        let input: Value = wire::read_value(r, &S_DISALLOWED_BACKEND_REFUSAL_0)?;
         let out = &port::disallowed_backend_refusal(input)?;
         w.string16(out);
         Ok(())
@@ -235,7 +236,7 @@ static S_BINDING_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "bindingRefusalWire")]
 pub fn binding_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_BINDING_REFUSAL_0)?;
+        let input: Value = wire::read_value(r, &S_BINDING_REFUSAL_0)?;
         let out = &port::binding_refusal(input)?;
         w.string16(out);
         Ok(())
@@ -248,7 +249,7 @@ static S_PERSON_BUDGET_LINE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "personBudgetLineWire")]
 pub fn person_budget_line_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let budget: serde_json::Value = wire::read_value(r, &S_PERSON_BUDGET_LINE_0)?;
+        let budget: Value = wire::read_value(r, &S_PERSON_BUDGET_LINE_0)?;
         let out = &port::person_budget_line(budget)?;
         w.string16(out);
         Ok(())
@@ -261,13 +262,14 @@ static S_OVER_PERSON_BUDGET_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "overPersonBudgetWire")]
 pub fn over_person_budget_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let budget: serde_json::Value = wire::read_value(r, &S_OVER_PERSON_BUDGET_0)?;
+        let budget: Value = wire::read_value(r, &S_OVER_PERSON_BUDGET_0)?;
         let out = &port::over_person_budget(budget)?;
         w.bool(*out);
         Ok(())
     })
 }
 
+static S_PERSON_BUDGET_ACROSS_1: wire::Schema = wire::Schema::Dyn;
 static S_PERSON_BUDGET_ACROSS_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `personBudgetAcross` over the binary wire.
@@ -275,7 +277,7 @@ static S_PERSON_BUDGET_ACROSS_OUT: wire::Schema = wire::Schema::Dyn;
 pub fn person_budget_across_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let budget_cents: f64 = r.f64()?;
-        let readings: Vec<f64> = r.list(|r| r.f64())?;
+        let readings: Value = wire::read_value(r, &S_PERSON_BUDGET_ACROSS_1)?;
         let out = &port::person_budget_across(budget_cents, readings)?;
         wire::write_value(w, out, &S_PERSON_BUDGET_ACROSS_OUT)?;
         Ok(())
@@ -288,7 +290,7 @@ static S_PERSON_BUDGET_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "personBudgetRefusalWire")]
 pub fn person_budget_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let budget: serde_json::Value = wire::read_value(r, &S_PERSON_BUDGET_REFUSAL_0)?;
+        let budget: Value = wire::read_value(r, &S_PERSON_BUDGET_REFUSAL_0)?;
         let out = &port::person_budget_refusal(budget)?;
         w.string16(out);
         Ok(())
@@ -296,18 +298,15 @@ pub fn person_budget_refusal_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_MANAGED_SERVER_IDS_0: wire::Schema = wire::Schema::Dyn;
+static S_MANAGED_SERVER_IDS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Str16);
 
 /// `managedServerIds` over the binary wire.
 #[wasm_bindgen(js_name = "managedServerIdsWire")]
 pub fn managed_server_ids_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let policy: serde_json::Value = wire::read_value(r, &S_MANAGED_SERVER_IDS_0)?;
+        let policy: Value = wire::read_value(r, &S_MANAGED_SERVER_IDS_0)?;
         let out = &port::managed_server_ids(policy)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            w.string16(x0);
-        }
+        wire::write_value(w, out, &S_MANAGED_SERVER_IDS_OUT)?;
         Ok(())
     })
 }
@@ -318,7 +317,7 @@ static S_IS_MANAGED_SERVER_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "isManagedServerWire")]
 pub fn is_managed_server_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let policy: serde_json::Value = wire::read_value(r, &S_IS_MANAGED_SERVER_0)?;
+        let policy: Value = wire::read_value(r, &S_IS_MANAGED_SERVER_0)?;
         let id: String = r.string16()?;
         let out = &port::is_managed_server(policy, id)?;
         w.bool(*out);

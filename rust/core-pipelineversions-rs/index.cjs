@@ -47,7 +47,7 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  moduleUpdateOfAuthor: [[0], 'json', false],
+  moduleUpdateOfAuthor: [[1], 'json', false],
   pipelineUpdatedBanner: [[1], 'raw', false],
   ghostColumnLabel: [[1], 'raw', false],
   stepNotInVersionMessage: [[1], 'raw', false],
@@ -182,16 +182,7 @@ const json = module.exports.moduleUpdateOfAuthor
 const call = native.moduleUpdateOfAuthorWire
 const encode = (a0) => {
 at = 0
-if (a0 === undefined) {
-return false
-wU8(0)
-} else if (a0 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a0 !== 'string') return false
-wStr(a0)
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -238,7 +229,6 @@ t = o1
 return t
 }
 module.exports.moduleUpdateOfAuthor = function moduleUpdateOfAuthor (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of moduleUpdateOfAuthor has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -326,13 +316,7 @@ const json = module.exports.shownEntryRules
 const call = native.shownEntryRulesWire
 const encode = (a0, a1) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (!wDyn(v0)) return false
-}
+if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 return true
 }

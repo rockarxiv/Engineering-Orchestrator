@@ -417,7 +417,7 @@ mod tests {
     use super::*;
 
     fn agent(project: Value, preview: bool) -> Value {
-        json!({ "role": "dev", "enabled": true, "archivedAt": null, "projectId": project, "config": { "eoPreviewAgent": preview } })
+        json!({ "role": "dev", "enabled": true, "archivedAt": null, "deletedAt": null, "projectId": project, "config": { "eoPreviewAgent": preview } })
     }
 
     #[test]
@@ -478,7 +478,8 @@ mod tests {
         let text = "<!-- v1 -->\n# Title\n\n  Reviews code.  \nmore".to_owned();
         assert_eq!(
             summarize_instructions(text).unwrap(),
-            Some("Reviews code.".into())
+            json!("Reviews code.")
         );
+        assert_eq!(summarize_instructions(String::new()).unwrap(), Value::Null);
     }
 }

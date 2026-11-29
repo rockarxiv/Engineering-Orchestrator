@@ -35,14 +35,14 @@ pub fn shown_plan_window(reading: String, now: f64) -> Result<String, JsError> {
 }
 
 /// `nextPlanUsageChange`.
-fn next_plan_usage_change_inner(backends: String, now: f64) -> Result<Option<f64>, String> {
+fn next_plan_usage_change_inner(backends: String, now: f64) -> Result<String, String> {
     let backends = crate::js::from_json(&backends)?;
     let out = port::next_plan_usage_change(backends, now)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "nextPlanUsageChange")]
-pub fn next_plan_usage_change(backends: String, now: f64) -> Result<Option<f64>, JsError> {
+pub fn next_plan_usage_change(backends: String, now: f64) -> Result<String, JsError> {
     next_plan_usage_change_inner(backends, now).map_err(|e| JsError::new(&e))
 }
 
@@ -101,7 +101,7 @@ fn wire_io(
 #[wasm_bindgen(js_name = "planUsageRuntimeQualifiesWire")]
 pub fn plan_usage_runtime_qualifies_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let runtime: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let runtime: Option<Value> = wire::read_dyn_opt(r)?;
         let out = &port::plan_usage_runtime_qualifies(runtime)?;
         w.bool(*out);
         Ok(())
@@ -121,7 +121,7 @@ static S_SHOWN_PLAN_WINDOW_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "shownPlanWindowWire")]
 pub fn shown_plan_window_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let reading: serde_json::Value = wire::read_value(r, &S_SHOWN_PLAN_WINDOW_0)?;
+        let reading: Value = wire::read_value(r, &S_SHOWN_PLAN_WINDOW_0)?;
         let now: f64 = r.f64()?;
         let out = &port::shown_plan_window(reading, now)?;
         wire::write_value(w, out, &S_SHOWN_PLAN_WINDOW_OUT)?;
@@ -129,23 +129,17 @@ pub fn shown_plan_window_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_NEXT_PLAN_USAGE_CHANGE_0: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+static S_NEXT_PLAN_USAGE_CHANGE_0: wire::Schema = wire::Schema::Dyn;
+static S_NEXT_PLAN_USAGE_CHANGE_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Num);
 
 /// `nextPlanUsageChange` over the binary wire.
 #[wasm_bindgen(js_name = "nextPlanUsageChangeWire")]
 pub fn next_plan_usage_change_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let backends: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_NEXT_PLAN_USAGE_CHANGE_0.inner()))?;
+        let backends: Value = wire::read_value(r, &S_NEXT_PLAN_USAGE_CHANGE_0)?;
         let now: f64 = r.f64()?;
         let out = &port::next_plan_usage_change(backends, now)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.f64(*x0);
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_NEXT_PLAN_USAGE_CHANGE_OUT)?;
         Ok(())
     })
 }

@@ -150,7 +150,7 @@ static S_CONTAINER_SCOPE_NAME_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "containerScopeNameWire")]
 pub fn container_scope_name_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let item: serde_json::Value = wire::read_value(r, &S_CONTAINER_SCOPE_NAME_0)?;
+        let item: Value = wire::read_value(r, &S_CONTAINER_SCOPE_NAME_0)?;
         let out = &port::container_scope_name(item)?;
         w.string16(out);
         Ok(())
@@ -158,20 +158,15 @@ pub fn container_scope_name_wire(len: u32) -> Result<u32, JsError> {
 }
 
 static S_CHECK_MEMORY_NOTE_0: wire::Schema = wire::Schema::Dyn;
-static S_CHECK_MEMORY_NOTE_1: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("kind", wire::Schema::Dyn),
-    ("id", wire::Schema::Str16),
-    ("name", wire::Schema::Str16),
-]));
+static S_CHECK_MEMORY_NOTE_1: wire::Schema = wire::Schema::Dyn;
 static S_CHECK_MEMORY_NOTE_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `checkMemoryNote` over the binary wire.
 #[wasm_bindgen(js_name = "checkMemoryNoteWire")]
 pub fn check_memory_note_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let note: serde_json::Value = wire::read_value(r, &S_CHECK_MEMORY_NOTE_0)?;
-        let scopes: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_CHECK_MEMORY_NOTE_1.inner()))?;
+        let note: Value = wire::read_value(r, &S_CHECK_MEMORY_NOTE_0)?;
+        let scopes: Value = wire::read_value(r, &S_CHECK_MEMORY_NOTE_1)?;
         let out = &port::check_memory_note(note, scopes)?;
         wire::write_value(w, out, &S_CHECK_MEMORY_NOTE_OUT)?;
         Ok(())
@@ -184,7 +179,7 @@ static S_SKILL_PROPOSAL_FINGERPRINT_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "skillProposalFingerprintWire")]
 pub fn skill_proposal_fingerprint_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let proposal: serde_json::Value = wire::read_value(r, &S_SKILL_PROPOSAL_FINGERPRINT_0)?;
+        let proposal: Value = wire::read_value(r, &S_SKILL_PROPOSAL_FINGERPRINT_0)?;
         let out = &port::skill_proposal_fingerprint(proposal)?;
         w.string16(out);
         Ok(())
@@ -198,7 +193,7 @@ static S_SUMMARISE_CONSOLIDATION_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "summariseConsolidationWire")]
 pub fn summarise_consolidation_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let view: serde_json::Value = wire::read_value(r, &S_SUMMARISE_CONSOLIDATION_0)?;
+        let view: Value = wire::read_value(r, &S_SUMMARISE_CONSOLIDATION_0)?;
         let out = &port::summarise_consolidation(view)?;
         wire::write_value(w, out, &S_SUMMARISE_CONSOLIDATION_OUT)?;
         Ok(())
@@ -212,7 +207,7 @@ static S_MEMORY_ENTRY_STATE_OUT: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "memoryEntryStateWire")]
 pub fn memory_entry_state_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let entry: serde_json::Value = wire::read_value(r, &S_MEMORY_ENTRY_STATE_0)?;
+        let entry: Value = wire::read_value(r, &S_MEMORY_ENTRY_STATE_0)?;
         let out = &port::memory_entry_state(entry)?;
         wire::write_value(w, out, &S_MEMORY_ENTRY_STATE_OUT)?;
         Ok(())

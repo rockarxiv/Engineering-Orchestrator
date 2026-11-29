@@ -35,13 +35,13 @@ pub fn is_unnamed_window(window: String) -> Result<bool, JsError> {
 }
 
 /// `quotaResetAt`.
-fn quota_reset_at_inner(resets_at: Option<f64>, now: f64) -> Result<Option<f64>, String> {
+fn quota_reset_at_inner(resets_at: Option<f64>, now: f64) -> Result<String, String> {
     let out = port::quota_reset_at(resets_at, now)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "quotaResetAt")]
-pub fn quota_reset_at(resets_at: Option<f64>, now: f64) -> Result<Option<f64>, JsError> {
+pub fn quota_reset_at(resets_at: Option<f64>, now: f64) -> Result<String, JsError> {
     quota_reset_at_inner(resets_at, now).map_err(|e| JsError::new(&e))
 }
 
@@ -136,9 +136,23 @@ static S_IS_QUOTA_REFUSAL_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "isQuotaRefusalWire")]
 pub fn is_quota_refusal_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let event: serde_json::Value = wire::read_value(r, &S_IS_QUOTA_REFUSAL_0)?;
+        let event: Value = wire::read_value(r, &S_IS_QUOTA_REFUSAL_0)?;
         let out = &port::is_quota_refusal(event)?;
         w.bool(*out);
+        Ok(())
+    })
+}
+
+static S_QUOTA_RESET_AT_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Num);
+
+/// `quotaResetAt` over the binary wire.
+#[wasm_bindgen(js_name = "quotaResetAtWire")]
+pub fn quota_reset_at_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let resets_at: Option<f64> = r.opt_js(|r| r.f64())?;
+        let now: f64 = r.f64()?;
+        let out = &port::quota_reset_at(resets_at, now)?;
+        wire::write_value(w, out, &S_QUOTA_RESET_AT_OUT)?;
         Ok(())
     })
 }
@@ -149,7 +163,7 @@ static S_QUOTA_STOP_REASON_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "quotaStopReasonWire")]
 pub fn quota_stop_reason_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let input: serde_json::Value = wire::read_value(r, &S_QUOTA_STOP_REASON_0)?;
+        let input: Value = wire::read_value(r, &S_QUOTA_STOP_REASON_0)?;
         let out = &port::quota_stop_reason(input)?;
         w.string16(out);
         Ok(())
