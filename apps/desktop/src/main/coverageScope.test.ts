@@ -99,7 +99,7 @@ describe("the coverage denominator is the production source and nothing else", (
 
   it("finds the packages it is supposed to be checking", () => {
     // Non-vacuous: an empty map would satisfy every loop below.
-    expect(Object.keys(suites).sort()).toEqual(["apps/desktop", "packages/core", "packages/engine", "packages/ui"]);
+    expect(Object.keys(suites).sort()).toEqual(["apps/desktop", "packages/core", "packages/engine", "packages/rust", "packages/ui"]);
   });
 
   it.each(Object.entries(suites))("%s counts every production file and only those", (_name, packageDir) => {

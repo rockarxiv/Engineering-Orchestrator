@@ -2,6 +2,12 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 
+// The renderer's Content-Security-Policy does not allow WebAssembly ('wasm-unsafe-eval'), so the
+// preload and renderer get `@eo/rust/browser`: @eo/core's ported modules run their TypeScript
+// there, and neither bundle carries the module. The Rust runs in the main process, which loads
+// @eo/rust itself (packages/rust/src/browser.ts, rust/README.md).
+const RUST_STUB = [{ find: /^@eo\/rust$/, replacement: "@eo/rust/browser" }];
+
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
@@ -18,6 +24,7 @@ export default defineConfig({
     // Anything @eo/core gains a dependency on has to be added here too:
     // @eo/rust is the Rust ports of core's pure modules (rust/README.md).
     plugins: [externalizeDepsPlugin({ exclude: ["@eo/core", "@eo/rust", "zod"] })],
+    resolve: { alias: RUST_STUB },
     build: {
       // Electron's sandboxed preload loader (sandbox: true, required by
       // this app) cannot execute ES modules — force CJS output even though
@@ -32,5 +39,6 @@ export default defineConfig({
   },
   renderer: {
     plugins: [react(), tailwindcss()],
+    resolve: { alias: RUST_STUB },
   },
 });

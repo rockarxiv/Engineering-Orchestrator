@@ -38,6 +38,8 @@ The module is instantiated synchronously from those bytes. Nothing reads a file,
 `--wire` ends each ported TypeScript module with a marked block (`// >>> rust: <crate>` …
 `// <<< rust: <crate>`). The block asks `@eo/rust` for its unit and, when it gets one, rebinds the module's functions to the Rust. Callers, including the module's own internal calls, reach the port without any import changing.
 
+The ports run in the Electron main process, which is where the engine and EO's logic run, and in tests. The preload and the renderer resolve `@eo/rust/browser`, a stub with no ports and no module bytes (`apps/desktop/electron.vite.config.ts`), because the renderer's Content-Security-Policy (`script-src 'self'`, with no `'wasm-unsafe-eval'`) does not let Chromium compile WebAssembly. The core modules the UI imports therefore run their TypeScript there, and the UI is unchanged. Letting the renderer run the ports too would mean adding `'wasm-unsafe-eval'` to that policy, which is a decision for a person to make, not a side effect of a port.
+
 Two environment variables switch the ports off:
 
 - `EO_RUST=off` turns every port off.
