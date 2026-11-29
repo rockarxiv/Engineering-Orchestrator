@@ -42,7 +42,10 @@ pub fn core_builtins() -> Result<Value, String> {
         "sideEffects": false,
         "watch": true,
     });
-    let entries: Vec<Value> = CORE_BUILTIN_ACTIONS.iter().map(|a| json!([a, entry])).collect();
+    let entries: Vec<Value> = CORE_BUILTIN_ACTIONS
+        .iter()
+        .map(|a| json!([a, entry]))
+        .collect();
     Ok(json!({ "$map": entries }))
 }
 
@@ -55,15 +58,32 @@ pub fn is_core_builtin(action: Option<String>) -> Result<bool, String> {
 
 /// ICU's legacy IDs that the IANA table no longer (or never did) carry, and the zone each is.
 const ICU_LINKS: &[(&str, &str)] = &[
-    ("ACT", "Australia/Darwin"), ("AET", "Australia/Sydney"), ("AGT", "America/Buenos_Aires"),
-    ("ART", "Africa/Cairo"), ("AST", "America/Anchorage"), ("BET", "America/Sao_Paulo"),
-    ("BST", "Asia/Dhaka"), ("CAT", "Africa/Maputo"), ("CNT", "America/St_Johns"),
-    ("CST", "America/Chicago"), ("CTT", "Asia/Shanghai"), ("EAT", "Africa/Nairobi"),
-    ("ECT", "Europe/Paris"), ("IET", "America/Indianapolis"), ("IST", "Asia/Calcutta"),
-    ("JST", "Asia/Tokyo"), ("MIT", "Pacific/Apia"), ("NET", "Asia/Yerevan"),
-    ("NST", "Pacific/Auckland"), ("PLT", "Asia/Karachi"), ("PNT", "America/Phoenix"),
-    ("PRT", "America/Puerto_Rico"), ("PST", "America/Los_Angeles"), ("SST", "Pacific/Guadalcanal"),
-    ("VST", "Asia/Saigon"), ("Canada/East-Saskatchewan", "America/Regina"),
+    ("ACT", "Australia/Darwin"),
+    ("AET", "Australia/Sydney"),
+    ("AGT", "America/Buenos_Aires"),
+    ("ART", "Africa/Cairo"),
+    ("AST", "America/Anchorage"),
+    ("BET", "America/Sao_Paulo"),
+    ("BST", "Asia/Dhaka"),
+    ("CAT", "Africa/Maputo"),
+    ("CNT", "America/St_Johns"),
+    ("CST", "America/Chicago"),
+    ("CTT", "Asia/Shanghai"),
+    ("EAT", "Africa/Nairobi"),
+    ("ECT", "Europe/Paris"),
+    ("IET", "America/Indianapolis"),
+    ("IST", "Asia/Calcutta"),
+    ("JST", "Asia/Tokyo"),
+    ("MIT", "Pacific/Apia"),
+    ("NET", "Asia/Yerevan"),
+    ("NST", "Pacific/Auckland"),
+    ("PLT", "Asia/Karachi"),
+    ("PNT", "America/Phoenix"),
+    ("PRT", "America/Puerto_Rico"),
+    ("PST", "America/Los_Angeles"),
+    ("SST", "Pacific/Guadalcanal"),
+    ("VST", "Asia/Saigon"),
+    ("Canada/East-Saskatchewan", "America/Regina"),
     ("US/Pacific-New", "America/Los_Angeles"),
 ];
 
@@ -75,8 +95,10 @@ const SYSTEM_V: &[&str] = &[
 ];
 const SYSTEM_V_RULES_FROM: i64 = -2_145_916_800_000;
 const SYSTEM_V_WINTERS: (i64, i64) = (126_230_400_000, 189_302_400_000);
-const SYSTEM_V_WINTER_DAYLIGHT: [(i64, i64); 2] =
-    [(126_669_600_000, 154_486_800_000), (162_352_800_000, 183_517_200_000)];
+const SYSTEM_V_WINTER_DAYLIGHT: [(i64, i64); 2] = [
+    (126_669_600_000, 154_486_800_000),
+    (162_352_800_000, 183_517_200_000),
+];
 const MS_PER_DAY: i64 = 86_400_000;
 const MS_PER_400_YEARS: i64 = 146_097 * MS_PER_DAY;
 
@@ -102,30 +124,50 @@ fn offset_zone(name: &str) -> Option<i64> {
         return None;
     }
     let hours: i64 = digits[..2].parse().ok()?;
-    let minutes: i64 = digits.get(2..).filter(|m| !m.is_empty()).map_or(Some(0), |m| m.parse().ok())?;
+    let minutes: i64 = digits
+        .get(2..)
+        .filter(|m| !m.is_empty())
+        .map_or(Some(0), |m| m.parse().ok())?;
     (hours <= 23 && minutes <= 59).then_some(sign * (hours * 60 + minutes) * 60_000)
 }
 
 /// What `new Intl.DateTimeFormat("en-US", { timeZone })` accepts, and the zone it formats in.
 fn resolve_zone(name: &str) -> Option<Zone> {
-    let plain = |tz| Zone { tz, system_v_standard: None };
+    let plain = |tz| Zone {
+        tz,
+        system_v_standard: None,
+    };
     if let Some(ms) = offset_zone(name) {
         let seconds = i32::try_from(ms / 1000).ok()?;
         return Some(plain(TimeZone::fixed(Offset::from_seconds(seconds).ok()?)));
     }
-    if let Some((_, target)) = ICU_LINKS.iter().find(|(id, _)| id.eq_ignore_ascii_case(name)) {
+    if let Some((_, target)) = ICU_LINKS
+        .iter()
+        .find(|(id, _)| id.eq_ignore_ascii_case(name))
+    {
         return jiff::tz::db().get(target).ok().map(plain);
     }
     let system_v = name
         .get(..8)
         .filter(|p| p.eq_ignore_ascii_case("SystemV/"))
-        .and_then(|_| SYSTEM_V.iter().find(|id| id.eq_ignore_ascii_case(&name[8..])));
+        .and_then(|_| {
+            SYSTEM_V
+                .iter()
+                .find(|id| id.eq_ignore_ascii_case(&name[8..]))
+        });
     if let Some(id) = system_v {
         let has_dst = id.ends_with("DT");
-        let rule = if has_dst { format!("{id},M4.5.0,M10.5.0") } else { (*id).to_owned() };
+        let rule = if has_dst {
+            format!("{id},M4.5.0,M10.5.0")
+        } else {
+            (*id).to_owned()
+        };
         let tz = TimeZone::posix(&rule).ok()?;
         let standard = tz.to_offset(Timestamp::UNIX_EPOCH);
-        return Some(Zone { tz, system_v_standard: has_dst.then_some(i64::from(standard.seconds()) * 1000) });
+        return Some(Zone {
+            tz,
+            system_v_standard: has_dst.then_some(i64::from(standard.seconds()) * 1000),
+        });
     }
     if name.eq_ignore_ascii_case("Factory") || name.eq_ignore_ascii_case("Etc/Unknown") {
         return None;
@@ -142,16 +184,22 @@ fn offset_ms(zone: &Zone, ms: i64) -> i64 {
             return standard;
         }
         if (SYSTEM_V_WINTERS.0..SYSTEM_V_WINTERS.1).contains(&local) {
-            let daylight = SYSTEM_V_WINTER_DAYLIGHT.iter().any(|(from, to)| (*from..*to).contains(&local));
+            let daylight = SYSTEM_V_WINTER_DAYLIGHT
+                .iter()
+                .any(|(from, to)| (*from..*to).contains(&local));
             return standard + if daylight { 3_600_000 } else { 0 };
         }
     }
-    let (min, max) = (Timestamp::MIN.as_millisecond(), Timestamp::MAX.as_millisecond());
+    let (min, max) = (
+        Timestamp::MIN.as_millisecond(),
+        Timestamp::MAX.as_millisecond(),
+    );
     let mut at = ms;
     if at > max {
         at -= ((at - max) / MS_PER_400_YEARS + 1) * MS_PER_400_YEARS;
     }
-    Timestamp::from_millisecond(at.max(min)).map_or(0, |ts| i64::from(zone.tz.to_offset(ts).seconds()) * 1000)
+    Timestamp::from_millisecond(at.max(min))
+        .map_or(0, |ts| i64::from(zone.tz.to_offset(ts).seconds()) * 1000)
 }
 
 /// The proleptic Gregorian date of a day number since 1970-01-01.
@@ -170,12 +218,19 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
 /// V8's `Date.UTC(year, month, day, hours, minutes, seconds, ms)` over whole numbers, with
 /// `TimeClip`: `None` for NaN.
 fn date_utc(year: i64, month: i64, day: i64, h: i64, m: i64, s: i64, ms: i64) -> Option<i64> {
-    let year = if (0..=99).contains(&year) { 1900 + year } else { year };
+    let year = if (0..=99).contains(&year) {
+        1900 + year
+    } else {
+        year
+    };
     let (y, m0) = (year + month.div_euclid(12), month.rem_euclid(12));
-    let days_to = |y: i64| 365 * (y + 399_999) + (y + 399_999) / 4 - (y + 399_999) / 100 + (y + 399_999) / 400;
+    let days_to = |y: i64| {
+        365 * (y + 399_999) + (y + 399_999) / 4 - (y + 399_999) / 100 + (y + 399_999) / 400
+    };
     let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
-    let before = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][usize::try_from(m0).ok()?];
-    let days = days_to(y - 1) - days_to(1969) + before + i64::from(leap && m0 >= 2) + day - 1;
+    let before =
+        [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][usize::try_from(m0).ok()?];
+    let days = days_to(y) - days_to(1970) + before + i64::from(leap && m0 >= 2) + day - 1;
     let time = days * MS_PER_DAY + h * 3_600_000 + m * 60_000 + s * 1000 + ms;
     (time.abs() <= 8_640_000_000_000_000).then_some(time)
 }
@@ -189,7 +244,15 @@ fn zone_offset_ms(utc: i64, zone: &str) -> Option<i64> {
     // ICU writes a year before 1 AD as its era year (1 BC is 1).
     let year = if year < 1 { 1 - year } else { year };
     let in_day = local.rem_euclid(MS_PER_DAY) / 1000;
-    let wall = date_utc(year, month - 1, day, in_day / 3600, in_day / 60 % 60, in_day % 60, 0)?;
+    let wall = date_utc(
+        year,
+        month - 1,
+        day,
+        in_day / 3600,
+        in_day / 60 % 60,
+        in_day % 60,
+        0,
+    )?;
     Some(wall - utc.div_euclid(1000) * 1000)
 }
 
@@ -197,7 +260,11 @@ fn zone_offset_ms(utc: i64, zone: &str) -> Option<i64> {
 
 /// Up to `max` leading ASCII digits (at least `min`), and the rest.
 fn digits(text: &str, min: usize, max: usize) -> Option<(&str, &str)> {
-    let n = text.bytes().take(max).take_while(u8::is_ascii_digit).count();
+    let n = text
+        .bytes()
+        .take(max)
+        .take_while(u8::is_ascii_digit)
+        .count();
     (n >= min).then(|| text.split_at(n))
 }
 
@@ -224,7 +291,15 @@ fn date_time(text: &str) -> Option<([i64; 7], &str)> {
     if zone.contains(['\n', '\r', '\u{2028}', '\u{2029}']) {
         return None;
     }
-    let parts = [number(year)?, number(month)? - 1, number(day)?, number(hour)?, number(minute)?, second, fraction];
+    let parts = [
+        number(year)?,
+        number(month)? - 1,
+        number(day)?,
+        number(hour)?,
+        number(minute)?,
+        second,
+        fraction,
+    ];
     Some((parts, zone))
 }
 
@@ -240,7 +315,9 @@ fn offset(zone: &str) -> Option<Option<(i64, i64, i64)>> {
     };
     let (hours, rest) = digits(&zone[1..], 2, 2)?;
     let (minutes, rest) = digits(rest.strip_prefix(':').unwrap_or(rest), 2, 2)?;
-    rest.is_empty().then(|| Some((sign, hours.parse().ok()?, minutes.parse().ok()?)))?.map(Some)
+    rest.is_empty()
+        .then(|| Some((sign, hours.parse().ok()?, minutes.parse().ok()?)))?
+        .map(Some)
 }
 
 /// `ZONE_NAME`: `[name]`, or a bare name.
@@ -266,7 +343,9 @@ fn parse_zoned(text: &str) -> Option<i64> {
     }
 
     if let Some(offset) = offset(zone) {
-        let Some((sign, hours, minutes)) = offset else { return Some(wall) };
+        let Some((sign, hours, minutes)) = offset else {
+            return Some(wall);
+        };
         if hours > 23 || minutes > 59 {
             return None;
         }
@@ -285,7 +364,10 @@ fn parse_zoned(text: &str) -> Option<i64> {
 }
 
 /// Port of `parseZonedDateTime` (`packages/core/src/registry/core.ts:155`).
-#[expect(clippy::cast_precision_loss, reason = "a clipped time value is below 2^53")]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a clipped time value is below 2^53"
+)]
 pub fn parse_zoned_date_time(text: String) -> Result<Option<f64>, String> {
     Ok(parse_zoned(&text).map(|ms| ms as f64))
 }
@@ -293,12 +375,22 @@ pub fn parse_zoned_date_time(text: String) -> Result<Option<f64>, String> {
 /// `JSON.stringify(value)`, for the values a step input or a spec field holds; `None` where it
 /// writes nothing.
 fn stringify(value: &Js<'_>, out: &mut String) -> Result<bool, String> {
-    if let Some(o) = value.json().and_then(Value::as_object).filter(|o| o.len() == 1) {
+    if let Some(o) = value
+        .json()
+        .and_then(Value::as_object)
+        .filter(|o| o.len() == 1)
+    {
         match o.iter().next() {
             Some((tag, _)) if tag == "$map" || tag == "$set" => out.push_str("{}"),
-            Some((tag, Value::String(d))) if tag == "$date" && d == "Invalid" => out.push_str("null"),
-            Some((tag, Value::String(d))) if tag == "$date" => write_string(&d.encode_utf16().collect::<Vec<_>>(), out),
-            Some((tag, _)) if tag == "$bigint" => return Err("TypeError: Do not know how to serialize a BigInt".into()),
+            Some((tag, Value::String(d))) if tag == "$date" && d == "Invalid" => {
+                out.push_str("null")
+            }
+            Some((tag, Value::String(d))) if tag == "$date" => {
+                write_string(&d.encode_utf16().collect::<Vec<_>>(), out)
+            }
+            Some((tag, _)) if tag == "$bigint" => {
+                return Err("TypeError: Do not know how to serialize a BigInt".into());
+            }
             _ => return stringify_plain(value, out),
         }
         return Ok(true);
@@ -363,7 +455,11 @@ fn write_string(units: &[u16], out: &mut String) {
 /// `shown`: how a value reads back in a sentence, the text quoted, anything else as JSON.
 fn shown(value: &Js<'_>) -> Result<String, String> {
     let mut out = String::new();
-    Ok(if stringify(value, &mut out)? { out } else { value.to_js_string() })
+    Ok(if stringify(value, &mut out)? {
+        out
+    } else {
+        value.to_js_string()
+    })
 }
 
 const ZONED_EXAMPLE: &str = "a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\"";
@@ -373,17 +469,32 @@ fn moment_of(value: &Js<'_>) -> Option<i64> {
     value.as_string().and_then(|text| parse_zoned(&text))
 }
 
-#[expect(clippy::cast_precision_loss, reason = "a clipped time value is below 2^53")]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a clipped time value is below 2^53"
+)]
 fn reached(at: i64, source: String) -> Value {
     json!({ "ok": true, "at": number_value(at as f64), "source": source })
 }
 
 /// `Object.hasOwn(spec, field) ? spec[field] : undefined`.
 fn own(spec: &Js<'_>, field: &str) -> Result<Value, String> {
-    let index = field.parse::<usize>().ok().filter(|i| i.to_string() == field);
+    let index = field
+        .parse::<usize>()
+        .ok()
+        .filter(|i| i.to_string() == field);
     let found = match spec.kind() {
-        Kind::Undefined | Kind::Null => return Err("TypeError: Cannot convert undefined or null to object".into()),
-        Kind::Object(o) if o.len() == 1 && (o.contains_key("$map") || o.contains_key("$set") || o.contains_key("$date")) => None,
+        Kind::Undefined | Kind::Null => {
+            return Err("TypeError: Cannot convert undefined or null to object".into());
+        }
+        Kind::Object(o)
+            if o.len() == 1
+                && (o.contains_key("$map")
+                    || o.contains_key("$set")
+                    || o.contains_key("$date")) =>
+        {
+            None
+        }
         Kind::Object(o) => o.get(field).cloned(),
         Kind::Array(a) if field == "length" => Some(Value::from(a.len())),
         Kind::Array(a) => index.and_then(|i| a.get(i)).cloned(),
@@ -407,24 +518,38 @@ pub fn wait_until_moment(inputs: Value, spec: Option<Value>) -> Result<Value, St
     let refuse = |reason: String| json!({ "ok": false, "reason": reason });
 
     if has_at && has_field {
-        return Ok(refuse(format!("This step sets both the \"{a}\" and the \"{f}\" inputs, so it cannot tell which moment to wait for. Set one of them.")));
+        return Ok(refuse(format!(
+            "This step sets both the \"{a}\" and the \"{f}\" inputs, so it cannot tell which moment to wait for. Set one of them."
+        )));
     }
     if !has_at && !has_field {
-        return Ok(refuse(format!("This step has nothing to wait for: set its \"{a}\" input to {ZONED_EXAMPLE}, or its \"{f}\" input to the name of a field that holds one.")));
+        return Ok(refuse(format!(
+            "This step has nothing to wait for: set its \"{a}\" input to {ZONED_EXAMPLE}, or its \"{f}\" input to the name of a field that holds one."
+        )));
     }
 
     if has_at {
         return Ok(match moment_of(&at) {
-            None => refuse(format!("The \"{a}\" input is {}, which is not {ZONED_EXAMPLE}.", shown(&at)?)),
+            None => refuse(format!(
+                "The \"{a}\" input is {}, which is not {ZONED_EXAMPLE}.",
+                shown(&at)?
+            )),
             Some(moment) => reached(moment, format!("the \"{a}\" input")),
         });
     }
 
     let Some(name) = field.as_string() else {
-        return Ok(refuse(format!("The \"{f}\" input is {}, which is not the name of a field.", shown(&field)?)));
+        return Ok(refuse(format!(
+            "The \"{f}\" input is {}, which is not the name of a field.",
+            shown(&field)?
+        )));
     };
     let spec = Js::opt(spec.as_ref());
-    let value = if spec.is_null() { eo_js::undefined_value() } else { own(&spec, &name)? };
+    let value = if spec.is_null() {
+        eo_js::undefined_value()
+    } else {
+        own(&spec, &name)?
+    };
     let value = Js::of(&value);
     let missing = |reason: String| {
         let mut out = Map::new();
@@ -434,10 +559,113 @@ pub fn wait_until_moment(inputs: Value, spec: Option<Value>) -> Result<Value, St
         Value::Object(out)
     };
     if value.is_nullish() || value.is_str("") {
-        return Ok(missing(format!("The \"{name}\" field is not set on this item, so there is no date to wait for.")));
+        return Ok(missing(format!(
+            "The \"{name}\" field is not set on this item, so there is no date to wait for."
+        )));
     }
     Ok(match moment_of(&value) {
-        None => missing(format!("The \"{name}\" field holds {}, which is not {ZONED_EXAMPLE}.", shown(&value)?)),
+        None => missing(format!(
+            "The \"{name}\" field holds {}, which is not {ZONED_EXAMPLE}.",
+            shown(&value)?
+        )),
         Some(moment) => reached(moment, format!("the \"{name}\" field")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(text: &str) -> Option<f64> {
+        parse_zoned_date_time(text.into()).ok().flatten()
+    }
+
+    #[test]
+    fn reads_offsets_and_named_zones() {
+        assert_eq!(parse("2026-11-01T09:00Z"), Some(1_793_523_600_000.0));
+        assert_eq!(
+            parse("2026-11-01T09:00:30+01:00"),
+            Some(1_793_520_030_000.0)
+        );
+        assert_eq!(parse("2026-11-01 09:00-0530"), Some(1_793_543_400_000.0));
+        assert_eq!(parse("2026-11-01T09:00:00.25Z"), Some(1_793_523_600_250.0));
+        assert_eq!(
+            parse("2026-11-01T09:00[Europe/Paris]"),
+            Some(1_793_520_000_000.0)
+        );
+        assert_eq!(
+            parse("2026-11-01T09:00 America/New_York"),
+            Some(1_793_541_600_000.0)
+        );
+        assert_eq!(parse("2026-03-08T02:30[America/New_York]"), None);
+        assert_eq!(
+            parse("2026-03-08T01:30[America/New_York]"),
+            Some(1_772_951_400_000.0)
+        );
+        assert_eq!(parse("1970-01-01T00:00\n Z"), Some(0.0));
+        assert_eq!(parse("1970-01-01T00:00 Z\n"), Some(0.0));
+        assert_eq!(parse("1970-01-01T00:00 [UTC\n]"), None);
+    }
+
+    #[test]
+    fn refuses_what_is_out_of_range_or_zoneless() {
+        for text in [
+            "2026-11-01T09:00",
+            "2026-11-01",
+            "2026-11-01T09:00[Mars/Olympus]",
+            "2026-02-30T09:00Z",
+            "2026-11-01T25:00Z",
+            "0050-01-01T00:00Z",
+            "2026-11-01T09:00+24:00",
+            "",
+        ] {
+            assert_eq!(parse(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn reads_the_moment_from_an_input_or_a_field() {
+        let at = json!({ "ok": true, "at": 1_793_520_000_000_i64, "source": "the \"at\" input" });
+        assert_eq!(
+            wait_until_moment(json!({ "at": "2026-11-01T09:00+01:00" }), None),
+            Ok(at)
+        );
+        let due = wait_until_moment(
+            json!({ "field": "due" }),
+            Some(json!({ "due": "2026-11-01T09:00[Europe/Paris]" })),
+        );
+        assert_eq!(
+            due.map(|d| d["source"].clone()),
+            Ok(json!("the \"due\" field"))
+        );
+        let number = wait_until_moment(json!({ "field": "due" }), Some(json!({ "due": 17 })));
+        assert_eq!(
+            number.map(|d| d["reason"].clone()),
+            Ok(json!(format!(
+                "The \"due\" field holds 17, which is not {ZONED_EXAMPLE}."
+            )))
+        );
+        let set = wait_until_moment(json!({ "at": { "$set": [1] } }), None);
+        assert_eq!(
+            set.map(|d| d["reason"].clone()),
+            Ok(json!(format!(
+                "The \"at\" input is {{}}, which is not {ZONED_EXAMPLE}."
+            )))
+        );
+        assert!(
+            wait_until_moment(
+                json!({ "field": "due" }),
+                Some(json!({ "$undefined": true }))
+            )
+            .is_err()
+        );
+        assert!(wait_until_moment(Value::Null, None).is_err());
+        let missing = wait_until_moment(
+            json!({ "field": "due" }),
+            Some(json!({ "$map": [["due", "x"]] })),
+        );
+        assert_eq!(missing.map(|d| d["field"].clone()), Ok(json!("due")));
+        assert_eq!(is_core_builtin(Some("wait_until".into())), Ok(true));
+        assert_eq!(is_core_builtin(None), Ok(false));
+    }
 }
