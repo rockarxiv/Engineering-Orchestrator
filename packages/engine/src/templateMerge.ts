@@ -368,6 +368,7 @@ function unionInOrder(...lists: readonly (readonly string[])[]): string[] {
 
 // >>> rust: templatemerge-rs — these functions run as the Rust port in rust/templatemerge-rs.
 // EO_RUST=off (or EO_RUST_OFF=templatemerge-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): mergeThreeWay.
 import { rustUnit as __rustUnit } from "@eo/rust";
 const __rust = /* @__PURE__ */ __rustUnit("templatemerge-rs");
 if (__rust) {
@@ -375,8 +376,6 @@ if (__rust) {
   classifyKey = __rust.classifyKey;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   compareThreeWay = __rust.compareThreeWay;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  mergeThreeWay = __rust.mergeThreeWay;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   describeUpdateKey = __rust.describeUpdateKey;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port

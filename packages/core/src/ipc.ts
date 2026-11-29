@@ -8918,6 +8918,7 @@ export const PUSH_STREAM_REFETCH_EVENT = "refetch";
 
 // >>> rust: core-ipc-rs — these functions run as the Rust port in rust/core-ipc-rs.
 // EO_RUST=off (or EO_RUST_OFF=core-ipc-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): withDeviceIdentity, withActingDevice, withMcpClient, withActingAgent, withPathsFrom, withoutWorkClaim.
 import { rustUnit as __rustUnit } from "@eo/rust";
 const __rust = /* @__PURE__ */ __rustUnit("core-ipc-rs");
 if (__rust) {
@@ -8936,21 +8937,9 @@ if (__rust) {
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   isDeviceScopedChannel = __rust.isDeviceScopedChannel;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  withDeviceIdentity = __rust.withDeviceIdentity;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   isActorScopedChannel = __rust.isActorScopedChannel;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  withActingDevice = __rust.withActingDevice;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  withMcpClient = __rust.withMcpClient;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   isAgentActedChannel = __rust.isAgentActedChannel;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  withActingAgent = __rust.withActingAgent;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  withPathsFrom = __rust.withPathsFrom;
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  withoutWorkClaim = __rust.withoutWorkClaim;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
   notADeviceRefusal = __rust.notADeviceRefusal;
   // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
