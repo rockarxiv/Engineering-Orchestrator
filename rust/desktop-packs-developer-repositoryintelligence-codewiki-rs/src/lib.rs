@@ -45,24 +45,24 @@ pub fn read_sync_report(stdout: String) -> Result<String, JsError> {
 }
 
 /// `readVersion`.
-fn read_version_inner(stdout: String) -> Result<Option<String>, String> {
+fn read_version_inner(stdout: String) -> Result<String, String> {
     let out = port::read_version(stdout)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "readVersion")]
-pub fn read_version(stdout: String) -> Result<Option<String>, JsError> {
+pub fn read_version(stdout: String) -> Result<String, JsError> {
     read_version_inner(stdout).map_err(|e| JsError::new(&e))
 }
 
 /// `readCommitSha`.
-fn read_commit_sha_inner(stdout: String) -> Result<Option<String>, String> {
+fn read_commit_sha_inner(stdout: String) -> Result<String, String> {
     let out = port::read_commit_sha(stdout)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "readCommitSha")]
-pub fn read_commit_sha(stdout: String) -> Result<Option<String>, JsError> {
+pub fn read_commit_sha(stdout: String) -> Result<String, JsError> {
     read_commit_sha_inner(stdout).map_err(|e| JsError::new(&e))
 }
 
@@ -162,13 +162,7 @@ pub fn read_index_report_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let stdout: String = r.string16()?;
         let out = &port::read_index_report(stdout)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_READ_INDEX_REPORT_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_READ_INDEX_REPORT_OUT)?;
         Ok(())
     })
 }
@@ -186,13 +180,33 @@ pub fn read_sync_report_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let stdout: String = r.string16()?;
         let out = &port::read_sync_report(stdout)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_READ_SYNC_REPORT_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_READ_SYNC_REPORT_OUT)?;
+        Ok(())
+    })
+}
+
+static S_READ_VERSION_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `readVersion` over the binary wire.
+#[wasm_bindgen(js_name = "readVersionWire")]
+pub fn read_version_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let stdout: String = r.string16()?;
+        let out = &port::read_version(stdout)?;
+        wire::write_value(w, out, &S_READ_VERSION_OUT)?;
+        Ok(())
+    })
+}
+
+static S_READ_COMMIT_SHA_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `readCommitSha` over the binary wire.
+#[wasm_bindgen(js_name = "readCommitShaWire")]
+pub fn read_commit_sha_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let stdout: String = r.string16()?;
+        let out = &port::read_commit_sha(stdout)?;
+        wire::write_value(w, out, &S_READ_COMMIT_SHA_OUT)?;
         Ok(())
     })
 }
@@ -209,17 +223,7 @@ pub fn read_symbol_listing_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let stdout: String = r.string16()?;
         let out = &port::read_symbol_listing(stdout)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.tag(1);
-                w.count(x0.len());
-                for x1 in x0.iter() {
-                    wire::write_value(w, x1, S_READ_SYMBOL_LISTING_OUT.inner().inner())?;
-                }
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_READ_SYMBOL_LISTING_OUT)?;
         Ok(())
     })
 }
@@ -236,17 +240,7 @@ pub fn read_file_listing_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let stdout: String = r.string16()?;
         let out = &port::read_file_listing(stdout)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.tag(1);
-                w.count(x0.len());
-                for x1 in x0.iter() {
-                    wire::write_value(w, x1, S_READ_FILE_LISTING_OUT.inner().inner())?;
-                }
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_READ_FILE_LISTING_OUT)?;
         Ok(())
     })
 }

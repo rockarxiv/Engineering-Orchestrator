@@ -52,15 +52,11 @@ const specs = {
   galleryBlanks: [[1], 'json', false],
   repositoryAnswer: [[1, 1], 'raw', false],
   wantsRepository: [[1], 'raw', false],
-  opensPullRequests: [[1], 'raw', false],
-  forgeCardNeed: [[1], 'json', false],
   gallerySteps: [[1], 'json', false],
   galleryRoleSlots: [[1], 'json', false],
   galleryNeeds: [[1, 1, 1], 'json', false],
   stepInputValues: [[1, 1, 1], 'json', false],
-  rememberListed: [[1], 'raw', false],
-  listedTemplate: [[0], 'json', false],
-  listedByToken: [[0], 'json', false],
+  runtimeName: [[0], 'json', false],
 }
 const classes = {
 
@@ -381,64 +377,6 @@ module.exports.wantsRepository = function wantsRepository (a0) {
 }
 }
 
-// `opensPullRequests`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.opensPullRequests
-const call = native.opensPullRequestsWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-t = rU8() === 1
-return t
-}
-module.exports.opensPullRequests = function opensPullRequests (a0) {
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `forgeCardNeed`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.forgeCardNeed
-const call = native.forgeCardNeedWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-if (rU8() === 0) t = null
-else {
-const n0 = rU32()
-const a0 = new Array(n0)
-for (let i0 = 0; i0 < n0; i0++) {
-let v0
-v0 = rDyn()
-a0[i0] = v0
-}
-t = a0
-}
-return t
-}
-module.exports.forgeCardNeed = function forgeCardNeed (a0) {
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
 // `gallerySteps`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.gallerySteps
@@ -538,37 +476,8 @@ const call = native.galleryNeedsWire
 const encode = (a0, a1, a2) => {
 at = 0
 if (!wDyn(a0)) return false
-if (a1 === undefined) {
-wU8(0)
-} else if (a1 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (!wDyn(v0)) return false
-}
-}
-if (a2 === undefined) {
-wU8(0)
-} else if (a2 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (!Array.isArray(a2)) return false
-wU8(1)
-wU32(a2.length)
-for (let i0 = 0; i0 < a2.length; i0++) {
-const v0 = a2[i0]
-if (typeof v0 !== 'string') return false
-wStr(v0)
-}
-}
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
 return true
 }
 const decode = () => {
@@ -603,94 +512,7 @@ const call = native.stepInputValuesWire
 const encode = (a0, a1, a2) => {
 at = 0
 if (!wDyn(a0)) return false
-if (!Array.isArray(a1)) return false
-wU8(1)
-wU32(a1.length)
-for (let i0 = 0; i0 < a1.length; i0++) {
-const v0 = a1[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "key": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "kind": {
-wU8(1)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "label": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "help": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "required": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "default": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "valueType": {
-wU8(6)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "connector": {
-wU8(7)
-r1++
-const f1 = v0[k1]
-if (f1 === undefined) {
-return false
-wU8(0)
-} else if (f1 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof f1 !== 'string') return false
-wStr(f1)
-}
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 6) return false
-iv.setUint8(at1, n1)
-}
-}
+if (!wDyn(a1)) return false
 if (!wDyn(a2)) return false
 return true
 }
@@ -709,120 +531,10 @@ module.exports.stepInputValues = function stepInputValues (a0, a1, a2) {
 }
 }
 
-// `rememberListed`: binary wire; the JSON version handles inputs of other shapes.
+// `runtimeName`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.rememberListed
-const call = native.rememberListedWire
-const encode = (a0) => {
-at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
-{
-const at1 = at
-wU8(0)
-let n1 = 0, r1 = 0
-for (const k1 in v0) {
-switch (k1) {
-case "slug": {
-wU8(0)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "token": {
-wU8(1)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "title": {
-wU8(2)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "description": {
-wU8(3)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "version": {
-wU8(4)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "source": {
-wU8(5)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'string') return false
-wStr(f1)
-break
-}
-case "bundled": {
-wU8(6)
-r1++
-const f1 = v0[k1]
-if (typeof f1 !== 'boolean') return false
-wU8(f1 ? 1 : 0)
-break
-}
-case "document": {
-wU8(7)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-case "template": {
-wU8(8)
-const f1 = v0[k1]
-if (!wDyn(f1)) return false
-break
-}
-default: return false
-}
-if (++n1 > 255) return false
-}
-if (r1 !== 7) return false
-iv.setUint8(at1, n1)
-}
-}
-return true
-}
-const decode = () => {
-let t
-return t
-}
-module.exports.rememberListed = function rememberListed (a0) {
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `listedTemplate`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.listedTemplate
-const call = native.listedTemplateWire
+const json = module.exports.runtimeName
+const call = native.runtimeNameWire
 const encode = (a0) => {
 at = 0
 if (typeof a0 !== 'string') return false
@@ -831,183 +543,11 @@ return true
 }
 const decode = () => {
 let t
-{
-const g0 = rU8()
-if (g0 === 0) t = undefined
-else if (g0 === 2) t = null
-else {
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-v1 = rStr()
-o1["slug"] = v1
-break
-}
-case 1: {
-let v1
-v1 = rStr()
-o1["token"] = v1
-break
-}
-case 2: {
-let v1
-v1 = rStr()
-o1["title"] = v1
-break
-}
-case 3: {
-let v1
-v1 = rStr()
-o1["description"] = v1
-break
-}
-case 4: {
-let v1
-v1 = rStr()
-o1["version"] = v1
-break
-}
-case 5: {
-let v1
-v1 = rStr()
-o1["source"] = v1
-break
-}
-case 6: {
-let v1
-v1 = rU8() === 1
-o1["bundled"] = v1
-break
-}
-case 7: {
-let v1
-v1 = rDyn()
-o1["document"] = v1
-break
-}
-case 8: {
-let v1
-v1 = rDyn()
-o1["template"] = v1
-break
-}
-default: {
-const k1 = rStr()
-o1[k1] = rDyn()
-}
-}
-}
-t = o1
-}
-}
-}
+t = rStr()
 return t
 }
-module.exports.listedTemplate = function listedTemplate (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of listedTemplate has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `listedByToken`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.listedByToken
-const call = native.listedByTokenWire
-const encode = (a0) => {
-at = 0
-if (typeof a0 !== 'string') return false
-wStr(a0)
-return true
-}
-const decode = () => {
-let t
-{
-const g0 = rU8()
-if (g0 === 0) t = undefined
-else if (g0 === 2) t = null
-else {
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-v1 = rStr()
-o1["slug"] = v1
-break
-}
-case 1: {
-let v1
-v1 = rStr()
-o1["token"] = v1
-break
-}
-case 2: {
-let v1
-v1 = rStr()
-o1["title"] = v1
-break
-}
-case 3: {
-let v1
-v1 = rStr()
-o1["description"] = v1
-break
-}
-case 4: {
-let v1
-v1 = rStr()
-o1["version"] = v1
-break
-}
-case 5: {
-let v1
-v1 = rStr()
-o1["source"] = v1
-break
-}
-case 6: {
-let v1
-v1 = rU8() === 1
-o1["bundled"] = v1
-break
-}
-case 7: {
-let v1
-v1 = rDyn()
-o1["document"] = v1
-break
-}
-case 8: {
-let v1
-v1 = rDyn()
-o1["template"] = v1
-break
-}
-default: {
-const k1 = rStr()
-o1[k1] = rDyn()
-}
-}
-}
-t = o1
-}
-}
-}
-return t
-}
-module.exports.listedByToken = function listedByToken (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of listedByToken has a lone surrogate, which a Rust String cannot hold')
+module.exports.runtimeName = function runtimeName (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of runtimeName has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -1017,7 +557,7 @@ module.exports.listedByToken = function listedByToken (a0) {
 }
 }
 const guards = {
-  runtimeName: [false, [0]],
+
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

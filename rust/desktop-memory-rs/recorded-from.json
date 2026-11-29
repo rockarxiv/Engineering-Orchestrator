@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/memory/",
+  "files": 34,
+  "fingerprint": "4422356ac6f57f66",
+  "cases": 5295,
+  "cases_hash": "ef332e1427d666ac",
+  "coverage": {
+    "lines": 225,
+    "reached": 201,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+        "lines": 225,
+        "reached": 201,
+        "missed": "89-91, 157-160, 164-166, 193-201, 233, 235-238"
+      }
+    ]
+  }
+}

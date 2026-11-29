@@ -1,0 +1,37 @@
+{
+  "unit": "apps/desktop/src/main/runtimes/",
+  "files": 20,
+  "fingerprint": "73c4c0dcf1a273d2",
+  "cases": 249,
+  "cases_hash": "0c1680188c75441c",
+  "coverage": {
+    "lines": 676,
+    "reached": 426,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/runtimes/auth.ts",
+        "lines": 482,
+        "reached": 290,
+        "missed": "97-114, 118-120, 143-147, 149-151, 153-161, 164-171, 182-184, 186-204, 229-232, 234-236, 238-239, 241-249, 287-289, 293-299, 301-303, 305-313, 315-316, 351-353, 364-372, 376-377, 379-380, 382-385, 387-406, 427-428, 432-433, 435-436, 452-456, 462-467, 505-512, 514-520, 522-531"
+      },
+      {
+        "file": "apps/desktop/src/main/runtimes/catalog.ts",
+        "lines": 79,
+        "reached": 68,
+        "missed": "48-52, 62-63, 82-85"
+      },
+      {
+        "file": "apps/desktop/src/main/runtimes/signedIn.ts",
+        "lines": 36,
+        "reached": 25,
+        "missed": "24-28, 34-39"
+      },
+      {
+        "file": "apps/desktop/src/main/runtimes/tar.ts",
+        "lines": 79,
+        "reached": 43,
+        "missed": "27-31, 33-36, 46-47, 49-50, 52-53, 55-60, 62, 64-70, 72-73, 75-76, 78-80"
+      }
+    ]
+  }
+}
