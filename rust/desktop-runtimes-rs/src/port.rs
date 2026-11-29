@@ -7,44 +7,27 @@
 
 #![forbid(unsafe_code)]
 
-use eo_js::{Js, Kind};
-use serde_json::Value;
-
-/// `path.startsWith(prefix)` on a value read from the input: throws as V8 does for a
-/// receiver that is not a string.
-fn starts_with(path: &Js<'_>, prefix: &str) -> Result<bool, String> {
-    match path.kind() {
-        Kind::String(_) => Ok(path.to_js_string().starts_with(prefix)),
-        Kind::Undefined | Kind::Null => path.get("startsWith").map(|_| false),
-        _ => Err("TypeError: path.startsWith is not a function".into()),
-    }
-}
-
 /// Port of `isSafeEntryPath` (`apps/desktop/src/main/runtimes/tar.ts:90`).
-pub fn is_safe_entry_path(path: Value) -> Result<bool, String> {
-    let path = Js::of(&path);
-    if path.is_str("") || starts_with(&path, "/")? || starts_with(&path, "\\")? {
+pub fn is_safe_entry_path(path: String) -> Result<bool, String> {
+    if path.is_empty() || path.starts_with('/') || path.starts_with('\\') {
         return Ok(false);
     }
-    // Only strings get this far: `startsWith` threw for everything else.
-    let text = path.to_js_string();
     // `/^[A-Za-z]:/`
-    if let [first, b':', ..] = text.as_bytes()
+    if let [first, b':', ..] = path.as_bytes()
         && first.is_ascii_alphabetic()
     {
         return Ok(false);
     }
     // `!path.split(/[/\\]/).includes("..")`
-    Ok(!text.split(['/', '\\']).any(|segment| segment == ".."))
+    Ok(!path.split(['/', '\\']).any(|segment| segment == ".."))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     fn safe(path: &str) -> Result<bool, String> {
-        is_safe_entry_path(json!(path))
+        is_safe_entry_path(path.into())
     }
 
     #[test]
@@ -55,14 +38,5 @@ mod tests {
         for path in ["a/b", "..a/b", "a/...", "1:x", "é:x", "a/.b/c"] {
             assert_eq!(safe(path), Ok(true), "{path}");
         }
-    }
-
-    #[test]
-    fn non_strings_throw_as_v8_does() {
-        assert!(is_safe_entry_path(json!(null)).is_err_and(|e| e.contains("reading 'startsWith'")));
-        assert_eq!(
-            is_safe_entry_path(json!(1)),
-            Err("TypeError: path.startsWith is not a function".into())
-        );
     }
 }
