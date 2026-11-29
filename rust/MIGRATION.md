@@ -24,9 +24,9 @@ The app stays runnable and shippable after every step.
 
 There are 28 modules of `packages/engine` and `packages/core` in `rust/*-rs`, each gated against its recording, and they run in the main process through `@eo/rust`.
 
-### 1. The two agent backends in Rust (in progress)
+### 1. The two agent backends in Rust (Claude SDK done; adapters and Codex next)
 
-- **Claude:** `rust/claude-agent-sdk`, vendored from `tyrchen/claude-agent-sdk-rs` (MIT). It is being completed to everything EO's adapter uses (`EO-REQUIREMENTS.md`), following Anthropic's MIT Python SDK where the Rust crate fell short. It drives the same `claude` binary EO already downloads, so nothing about runtimes changes.
+- **Claude:** `rust/claude-agent-sdk`, vendored from `tyrchen/claude-agent-sdk-rs` (MIT) and completed to everything EO's adapter uses (`EO-REQUIREMENTS.md`, `EO-CHANGES.md`), following Anthropic's MIT Python SDK where the Rust crate fell short. It has 445 tests, among them an end-to-end turn through a real child process. It drives the same `claude` binary EO already downloads, so nothing about runtimes changes. What remains is the Rust adapter on top of it, which is the TypeScript `providers/claude*.ts` ported to this crate's types.
 - **Codex:** a Rust client for `codex app-server`'s JSON-RPC, replacing `providers/codexAppServer.ts` and `codexClient.ts`. EO already speaks this protocol itself (§21.7), so it is a straight port.
 - **Exit criterion:** `providerParity.test.ts`'s capability list passes against both Rust adapters, driven by the fake CLI and the recorded streams, before either is wired in.
 
