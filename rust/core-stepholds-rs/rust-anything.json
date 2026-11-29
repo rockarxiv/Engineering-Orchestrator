@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/stepHolds.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-stepholds-rs",
+  "exports": [
+    {
+      "name": "stepHoldsItemsMessage",
+      "file": "packages/core/src/stepHolds.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "hold",
+          "ts_type": "Pick<z.infer<typeof StepHoldingItemsSchema>, \"stepName\" | \"count\" | \"archived\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

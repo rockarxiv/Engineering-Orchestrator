@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/skillFrontmatter.ts",
+  "files": 1,
+  "fingerprint": "f73724df13e692b4",
+  "cases": 891,
+  "cases_hash": "77f948fcbdddbceb",
+  "coverage": {
+    "lines": 133,
+    "reached": 133,
+    "files": [
+      {
+        "file": "packages/core/src/skillFrontmatter.ts",
+        "lines": 133,
+        "reached": 133,
+        "missed": ""
+      }
+    ]
+  }
+}

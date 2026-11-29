@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/itemExtensions.ts",
+  "files": 1,
+  "fingerprint": "bca0d9009efbf279",
+  "cases": 1458,
+  "cases_hash": "49c599faab586758",
+  "coverage": {
+    "lines": 491,
+    "reached": 491,
+    "files": [
+      {
+        "file": "packages/core/src/itemExtensions.ts",
+        "lines": 491,
+        "reached": 491,
+        "missed": ""
+      }
+    ]
+  }
+}

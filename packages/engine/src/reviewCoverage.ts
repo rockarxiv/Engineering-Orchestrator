@@ -239,3 +239,15 @@ export function reviewCensus(byItem: ItemReviews[]): ReviewCensus {
     fullCoverageShare: share(full.length, withCriteria.length),
   };
 }
+
+// >>> rust: reviewcoverage-rs — these functions run as the Rust port in rust/reviewcoverage-rs.
+// EO_RUST=off (or EO_RUST_OFF=reviewcoverage-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = __rustUnit("reviewcoverage-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  summariseCriteriaCoverage = __rust.summariseCriteriaCoverage;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  reviewCensus = __rust.reviewCensus;
+}
+// <<< rust: reviewcoverage-rs

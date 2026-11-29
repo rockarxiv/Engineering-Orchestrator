@@ -20,6 +20,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@eo/rust": "workspace:*",
     "ajv": "catalog:",
     "zod": "catalog:"
   },

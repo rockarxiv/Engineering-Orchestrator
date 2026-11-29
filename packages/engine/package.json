@@ -20,7 +20,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@eo/core": "workspace:*"
+    "@eo/core": "workspace:*",
+    "@eo/rust": "workspace:*"
   },
   "devDependencies": {
     "@eo/eslint-config": "workspace:*",

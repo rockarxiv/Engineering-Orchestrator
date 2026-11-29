@@ -177,3 +177,19 @@ export function entryRuleProblems(
     return problems;
   });
 }
+
+// >>> rust: entryrules-rs — these functions run as the Rust port in rust/entryrules-rs.
+// EO_RUST=off (or EO_RUST_OFF=entryrules-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = __rustUnit("entryrules-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  unmetEntryRules = __rust.unmetEntryRules;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  moduleEntryChecks = __rust.moduleEntryChecks;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  entryCheckModuleProblem = __rust.entryCheckModuleProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  entryRefusal = __rust.entryRefusal;
+}
+// <<< rust: entryrules-rs

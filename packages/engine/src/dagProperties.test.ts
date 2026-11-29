@@ -167,8 +167,13 @@ describe("detectCycle", () => {
   });
 });
 
+// One `wouldCreateCycle` call per ordered pair of nodes of every graph: tens of thousands of
+// calls, each crossing into the Rust port (rust/dag-rs) as data. About 6s on a laptop where the
+// TypeScript took 1s (rust/README.md, "Speed"), so this one test is given more than the default.
+const EVERY_PAIR_TIMEOUT_MS = 60_000;
+
 describe("wouldCreateCycle", () => {
-  it("says yes exactly when the new dependency is already reachable the other way", () => {
+  it("says yes exactly when the new dependency is already reachable the other way", { timeout: EVERY_PAIR_TIMEOUT_MS }, () => {
     // The independent characterisation: adding "a depends on b" closes a
     // loop precisely when a is already reachable from b, or a is b.
     for (const { seed, size, density, edges } of GRAPHS) {

@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/skillSlugs.ts",
+  "files": 1,
+  "fingerprint": "66201e734f047fe3",
+  "cases": 447,
+  "cases_hash": "16ea1154967a8eb7",
+  "coverage": {
+    "lines": 133,
+    "reached": 133,
+    "files": [
+      {
+        "file": "packages/core/src/skillSlugs.ts",
+        "lines": 133,
+        "reached": 133,
+        "missed": ""
+      }
+    ]
+  }
+}
