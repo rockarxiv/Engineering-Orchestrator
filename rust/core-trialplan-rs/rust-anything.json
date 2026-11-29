@@ -1,0 +1,79 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/trialPlan.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-trialplan-rs",
+  "exports": [
+    {
+      "name": "mockedOutputBody",
+      "file": "packages/core/src/trialPlan.ts",
+      "line": 122,
+      "params": [
+        {
+          "name": "stepName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "resultKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "output",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isMockedOutput",
+      "file": "packages/core/src/trialPlan.ts",
+      "line": 128,
+      "params": [
+        {
+          "name": "comment",
+          "ts_type": "{ authorType: string; kind: string; body: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "trialStopChoiceOf",
+      "file": "packages/core/src/trialPlan.ts",
+      "line": 165,
+      "params": [
+        {
+          "name": "reply",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(typeof TRIAL_STOP_CHOICES)[number] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,103 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/sections.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-sections-rs",
+  "exports": [
+    {
+      "name": "isPublishedSection",
+      "file": "packages/core/src/sections.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is (typeof PUBLISHED_SECTIONS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "lockedSectionsFor",
+      "file": "packages/core/src/sections.ts",
+      "line": 438,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(typeof PUBLISHED_SECTIONS)[number][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sectionLockedMessage",
+      "file": "packages/core/src/sections.ts",
+      "line": 468,
+      "params": [
+        {
+          "name": "lock",
+          "ts_type": "SectionLock",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sectionLockedLine",
+      "file": "packages/core/src/sections.ts",
+      "line": 496,
+      "params": [
+        {
+          "name": "lock",
+          "ts_type": "SectionLock",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "publishConfirmation",
+      "file": "packages/core/src/sections.ts",
+      "line": 517,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ items: number; devices: number; finishOn: number | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}
