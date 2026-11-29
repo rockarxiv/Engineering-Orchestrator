@@ -241,13 +241,3 @@ export function specFromAnswer(shape: SpecShape, answer: Record<string, unknown>
   }
   return spec;
 }
-
-// >>> rust: core-schemas-intake-rs — this function runs as the Rust port in rust/core-schemas-intake-rs.
-// EO_RUST=off (or EO_RUST_OFF=core-schemas-intake-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
-import { rustUnit as __rustUnit } from "@eo/rust";
-const __rust = /* @__PURE__ */ __rustUnit("core-schemas-intake-rs");
-if (__rust) {
-  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
-  specFromAnswer = __rust.specFromAnswer;
-}
-// <<< rust: core-schemas-intake-rs

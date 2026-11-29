@@ -72,7 +72,12 @@ function objectAtoms(type) {
 function mayReturnInput(entry) {
   const out = objectAtoms(entry.returns ?? "");
   const ins = new Set(entry.params.flatMap((p) => [...objectAtoms(p.ts_type)]));
-  return [...out].some((atom) => ins.has(atom));
+  if ([...out].some((atom) => ins.has(atom))) return true;
+  // An `unknown` that goes in and an `unknown` that comes out may be the same value: whatever the
+  // caller passed, a Date or a class instance included, handed back as it was (`toLegacyShape`,
+  // `splitArguments`). The Rust can only hand back data.
+  const unknownIn = entry.params.some((p) => /\bunknown\b/.test(p.ts_type));
+  return unknownIn && /\bunknown\b/.test(entry.returns ?? "");
 }
 
 /** The units to ship: `rust/units.json`, each a crate whose `rust-anything gate` passes. */
