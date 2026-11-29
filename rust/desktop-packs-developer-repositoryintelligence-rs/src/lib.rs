@@ -163,7 +163,7 @@ pub fn index_cost_of(items: String) -> Result<String, JsError> {
 /// `sayable`.
 fn sayable_inner(reason: String, fallback: String) -> Result<String, String> {
     let out = port::sayable(reason, fallback)?;
-    Ok(out)
+    crate::js::to_json(&out)
 }
 
 #[wasm_bindgen(js_name = "sayable")]
@@ -281,13 +281,7 @@ pub fn broad_search_in_command_wire(len: u32) -> Result<u32, JsError> {
         let command: String = r.string16()?;
         let root: Option<String> = r.opt_js(|r| r.string16())?;
         let out = &port::broad_search_in_command(command, root)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_BROAD_SEARCH_IN_COMMAND_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_BROAD_SEARCH_IN_COMMAND_OUT)?;
         Ok(())
     })
 }
@@ -303,16 +297,10 @@ static S_BROAD_SEARCH_IN_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::
 #[wasm_bindgen(js_name = "broadSearchInWire")]
 pub fn broad_search_in_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let candidate: serde_json::Value = wire::read_value(r, &S_BROAD_SEARCH_IN_0)?;
+        let candidate: Value = wire::read_value(r, &S_BROAD_SEARCH_IN_0)?;
         let root: Option<String> = r.opt_js(|r| r.string16())?;
         let out = &port::broad_search_in(candidate, root)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_BROAD_SEARCH_IN_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_BROAD_SEARCH_IN_OUT)?;
         Ok(())
     })
 }
@@ -324,7 +312,7 @@ static S_TOOL_CALL_KIND_1: wire::Schema = wire::Schema::Dyn;
 pub fn tool_call_kind_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let name: String = r.string16()?;
-        let args: serde_json::Value = wire::read_value(r, &S_TOOL_CALL_KIND_1)?;
+        let args: Value = wire::read_value(r, &S_TOOL_CALL_KIND_1)?;
         let out = &port::tool_call_kind(name, args)?;
         w.string16(out);
         Ok(())
@@ -338,7 +326,7 @@ static S_IS_INDEX_ANSWERABLE_SEARCH_1: wire::Schema = wire::Schema::Dyn;
 pub fn is_index_answerable_search_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
         let name: String = r.string16()?;
-        let args: serde_json::Value = wire::read_value(r, &S_IS_INDEX_ANSWERABLE_SEARCH_1)?;
+        let args: Value = wire::read_value(r, &S_IS_INDEX_ANSWERABLE_SEARCH_1)?;
         let out = &port::is_index_answerable_search(name, args)?;
         w.bool(*out);
         Ok(())
@@ -384,7 +372,7 @@ static S_MEASURE_RUN_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "measureRunWire")]
 pub fn measure_run_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let run: serde_json::Value = wire::read_value(r, &S_MEASURE_RUN_0)?;
+        let run: Value = wire::read_value(r, &S_MEASURE_RUN_0)?;
         let out = &port::measure_run(run)?;
         wire::write_value(w, out, &S_MEASURE_RUN_OUT)?;
         Ok(())
@@ -471,7 +459,7 @@ static S_MEASURE_ITEM_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "measureItemWire")]
 pub fn measure_item_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let item: serde_json::Value = wire::read_value(r, &S_MEASURE_ITEM_0)?;
+        let item: Value = wire::read_value(r, &S_MEASURE_ITEM_0)?;
         let out = &port::measure_item(item)?;
         wire::write_value(w, out, &S_MEASURE_ITEM_OUT)?;
         Ok(())
@@ -729,7 +717,7 @@ static S_COMPARE_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "compareWire")]
 pub fn compare_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let items: Vec<serde_json::Value> = r.list(|r| wire::read_value(r, S_COMPARE_0.inner()))?;
+        let items: Vec<Value> = r.list(|r| wire::read_value(r, S_COMPARE_0.inner()))?;
         let out = &port::compare(items)?;
         wire::write_value(w, out, &S_COMPARE_OUT)?;
         Ok(())
@@ -848,10 +836,23 @@ static S_INDEX_COST_OF_OUT: wire::Schema = wire::Schema::Obj(&[
 #[wasm_bindgen(js_name = "indexCostOfWire")]
 pub fn index_cost_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let items: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_INDEX_COST_OF_0.inner()))?;
+        let items: Vec<Value> = r.list(|r| wire::read_value(r, S_INDEX_COST_OF_0.inner()))?;
         let out = &port::index_cost_of(items)?;
         wire::write_value(w, out, &S_INDEX_COST_OF_OUT)?;
+        Ok(())
+    })
+}
+
+static S_SAYABLE_OUT: wire::Schema = wire::Schema::Str16;
+
+/// `sayable` over the binary wire.
+#[wasm_bindgen(js_name = "sayableWire")]
+pub fn sayable_wire(len: u32) -> Result<u32, JsError> {
+    wire_io(len, |r, w| {
+        let reason: String = r.string16()?;
+        let fallback: String = r.string16()?;
+        let out = &port::sayable(reason, fallback)?;
+        wire::write_value(w, out, &S_SAYABLE_OUT)?;
         Ok(())
     })
 }
@@ -863,8 +864,8 @@ static S_CAN_TRANSITION_INDEX_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "canTransitionIndexWire")]
 pub fn can_transition_index_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let from: serde_json::Value = wire::read_value(r, &S_CAN_TRANSITION_INDEX_0)?;
-        let to: serde_json::Value = wire::read_value(r, &S_CAN_TRANSITION_INDEX_1)?;
+        let from: Value = wire::read_value(r, &S_CAN_TRANSITION_INDEX_0)?;
+        let to: Value = wire::read_value(r, &S_CAN_TRANSITION_INDEX_1)?;
         let out = &port::can_transition_index(from, to)?;
         w.bool(*out);
         Ok(())
@@ -878,8 +879,8 @@ static S_REFUSE_INDEX_TRANSITION_1: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "refuseIndexTransitionWire")]
 pub fn refuse_index_transition_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let from: serde_json::Value = wire::read_value(r, &S_REFUSE_INDEX_TRANSITION_0)?;
-        let to: serde_json::Value = wire::read_value(r, &S_REFUSE_INDEX_TRANSITION_1)?;
+        let from: Value = wire::read_value(r, &S_REFUSE_INDEX_TRANSITION_0)?;
+        let to: Value = wire::read_value(r, &S_REFUSE_INDEX_TRANSITION_1)?;
         let out = &port::refuse_index_transition(from, to)?;
         w.string16(out);
         Ok(())

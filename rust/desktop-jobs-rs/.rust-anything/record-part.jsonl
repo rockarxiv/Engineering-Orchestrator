@@ -1,0 +1,356 @@
+{"fn":"fillTemplate","args":["emoji 👍🏽 mix",{"dueAt":42,"job":"ünïcödé"}],"ok":"emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"dueAt":3,"job":"helloa:b:c"}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mix",{"dueAt":9007199254740992,"job":"a..b"}],"ok":"emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":[":",{"dueAt":0,"job":"日本語のテキスト"}],"ok":":"}
+{"fn":"fillTemplate","args":["trailing.",{"a":"b"}],"ok":"trailing."}
+{"fn":"fillTemplate","args":["tab\tseparated",{"dueAt":-1,"job":"😀ünïcödé"}],"ok":"tab\tseparated"}
+{"fn":"fillTemplate","args":["line1\nline2﻿bom",{"dueAt":{"$num":"-Infinity"},"job":"﻿bom"}],"ok":"line1\nline2﻿bom"}
+{"fn":"fillTemplate","args":["a",{"dueAt":-2.5,"job":"ünïcödé"}],"ok":"a"}
+{"fn":"fillTemplate","args":["trailing.",{"dueAt":-2.5,"job":"line1\nline2"}],"ok":"trailing."}
+{"fn":"fillTemplate","args":["﻿bom:",{"dueAt":2,"job":"ΣΊΣΥΦΟΣ"}],"ok":"﻿bom:"}
+{"fn":"fillTemplate","args":["ünïcödéstraße",{"dueAt":9007199254740992,"job":"😀"}],"ok":"ünïcödéstraße"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mix",{"dueAt":10,"job":"a😀b😀ca"}],"ok":"emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["ünïcödé",{"dueAt":3,"job":"😀"}],"ok":"ünïcödé"}
+{"fn":"fillTemplate","args":["ns:key.path",{"dueAt":3,"job":"ünïcödé"}],"ok":"ns:key.path"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"dueAt":100,"job":"ΣΊΣΥΦΟΣ"}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["ns:key.path",{"dueAt":-2.5,"job":"﻿bom"}],"ok":"ns:key.path"}
+{"fn":"fillTemplate","args":["abctab\tseparated",{"dueAt":1000,"job":"./x/**/*.json"}],"ok":"abctab\tseparated"}
+{"fn":"fillTemplate","args":["straße",{"dueAt":0.5,"job":"İstanbul"}],"ok":"straße"}
+{"fn":"fillTemplate","args":["😀",{"dueAt":1,"job":"ünïcödéstraße"}],"ok":"😀"}
+{"fn":"fillTemplate","args":["  padded  ",{"dueAt":{"$num":"-Infinity"},"job":"a..bHELLO"}],"ok":"  padded  "}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":9007199254740992,"job":"ns:key.pathΣΊΣΥΦΟΣ"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["a",{"dueAt":100,"job":"😀abc"}],"ok":"a"}
+{"fn":"fillTemplate","args":["😀",{"dueAt":0,"job":"日本語のテキスト"}],"ok":"😀"}
+{"fn":"fillTemplate","args":["",{"dueAt":0,"job":"ΣΊΣΥΦΟΣ"}],"ok":""}
+{"fn":"fillTemplate","args":["tab\tseparated",{"dueAt":-2.5,"job":"trailing."}],"ok":"tab\tseparated"}
+{"fn":"fillTemplate","args":["ünïcödé",{"dueAt":{"$num":"-0"},"job":"a"}],"ok":"ünïcödé"}
+{"fn":"fillTemplate","args":["a.b.cé",{"a":"b"}],"ok":"a.b.cé"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mix",{"dueAt":2,"job":"straßeHELLO"}],"ok":"emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"dueAt":{"$num":"-0"},"job":"{name} has {count} items"}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":{"$num":"Infinity"},"job":"Hello World"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["ns:key.path",{"dueAt":-2.5,"job":"src/a/b.ts"}],"ok":"ns:key.path"}
+{"fn":"fillTemplate","args":["",{"dueAt":{"$num":"-0"},"job":"  padded  "}],"ok":""}
+{"fn":"fillTemplate","args":[":",{"dueAt":2147483648,"job":"helloemoji 👍🏽 mix"}],"ok":":"}
+{"fn":"fillTemplate","args":["日本語のテキスト",["a",1]],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":3,"job":"HELLO"}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["line1\nline2./x/**/*.json",{"dueAt":2,"job":"hello worlda😀b😀c"}],"ok":"line1\nline2./x/**/*.json"}
+{"fn":"fillTemplate","args":["{name} has {count} items",{"dueAt":-2.5,"job":"ünïcödé"}],"ok":"{name} has {count} items"}
+{"fn":"fillTemplate","args":["İstanbultab\tseparated",{"dueAt":2,"job":"a"}],"ok":"İstanbultab\tseparated"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"dueAt":0,"job":"straßetrailing."}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":-2.5,"job":"😀İstanbul"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["hello world",{"dueAt":{"$num":"NaN"},"job":""}],"ok":"hello world"}
+{"fn":"fillTemplate","args":["tab\tseparated",{"dueAt":{"$num":"-Infinity"},"job":"ab"}],"ok":"tab\tseparated"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"dueAt":2147483648,"job":"ab"}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["line1\nline2",{"dueAt":10,"job":""}],"ok":"line1\nline2"}
+{"fn":"fillTemplate","args":["hello",{"dueAt":0,"job":"src/a/b.ts.leading"}],"ok":"hello"}
+{"fn":"fillTemplate","args":["{name} has {count} items",{"dueAt":3,"job":"a.b.c"}],"ok":"{name} has {count} items"}
+{"fn":"fillTemplate","args":["日本語のテキストé",{"dueAt":3,"job":"./x/**/*.jsonhello"}],"ok":"日本語のテキストé"}
+{"fn":"fillTemplate","args":["😀",{"dueAt":3,"job":"a..b"}],"ok":"😀"}
+{"fn":"fillTemplate","args":["ΣΊΣΥΦΟΣ",{"dueAt":3,"job":""}],"ok":"ΣΊΣΥΦΟΣ"}
+{"fn":"fillTemplate","args":["{name} has {count} items",{"dueAt":9007199254740992,"job":"a..b"}],"ok":"{name} has {count} items"}
+{"fn":"fillTemplate","args":["HELLO",{"dueAt":0,"job":"hello"}],"ok":"HELLO"}
+{"fn":"fillTemplate","args":["a😀b😀c",{"dueAt":{"$num":"-Infinity"},"job":"HELLO"}],"ok":"a😀b😀c"}
+{"fn":"fillTemplate","args":[":",{"dueAt":1000000,"job":"line1\nline2"}],"ok":":"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":{"$num":"-Infinity"},"job":"tab\tseparatedabc"}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["straßea:b:c",[]],"ok":"straßea:b:c"}
+{"fn":"fillTemplate","args":["helloabc",{"dueAt":42,"job":"a.b.c"}],"ok":"helloabc"}
+{"fn":"fillTemplate","args":["trailing.",{"dueAt":0.5,"job":"ünïcödé"}],"ok":"trailing."}
+{"fn":"fillTemplate","args":["ΣΊΣΥΦΟΣ",{"dueAt":0.5,"job":"{name} has {count} itemsline1\nline2"}],"ok":"ΣΊΣΥΦΟΣ"}
+{"fn":"fillTemplate","args":["😀",{"dueAt":3,"job":"line1\nline2Hello World"}],"ok":"😀"}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":{"$num":"-Infinity"},"job":"a"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":["hello worldünïcödé",{"dueAt":2147483648,"job":"HELLO"}],"ok":"hello worldünïcödé"}
+{"fn":"fillTemplate","args":["tab\tseparated",{"dueAt":{"$num":"-0"},"job":"é"}],"ok":"tab\tseparated"}
+{"fn":"fillTemplate","args":["trailing.",{"dueAt":{"$num":"Infinity"},"job":"﻿bom"}],"ok":"trailing."}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":3,"job":"key_name-1"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mixa:b:c",{"dueAt":9007199254740992,"job":"😀"}],"ok":"emoji 👍🏽 mixa:b:c"}
+{"fn":"fillTemplate","args":["é😀",{"dueAt":{"$num":"-Infinity"},"job":"emoji 👍🏽 mix"}],"ok":"é😀"}
+{"fn":"fillTemplate","args":["line1\nline2",{"dueAt":-1,"job":"line1\nline2"}],"ok":"line1\nline2"}
+{"fn":"fillTemplate","args":["a😀b😀ca..b",{"dueAt":0.5,"job":"ab"}],"ok":"a😀b😀ca..b"}
+{"fn":"fillTemplate","args":["ΣΊΣΥΦΟΣ  padded  ",{"dueAt":-2.5,"job":"日本語のテキストtrailing."}],"ok":"ΣΊΣΥΦΟΣ  padded  "}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":100,"job":"emoji 👍🏽 mixkey_name-1"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["é",null],"ok":"é"}
+{"fn":"fillTemplate","args":["a..b",{"dueAt":{"$num":"-Infinity"},"job":"a:b:c"}],"ok":"a..b"}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":3,"job":"helloabc"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":[".leading",{"dueAt":2147483648,"job":"a😀b😀c"}],"ok":".leading"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":1000,"job":"./x/**/*.jsona:b:c"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":42,"job":"﻿bom"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["",{"dueAt":1000,"job":"  padded  "}],"ok":""}
+{"fn":"fillTemplate","args":["key_name-1line1\nline2",{"dueAt":{"$num":"-Infinity"},"job":"tab\tseparated"}],"ok":"key_name-1line1\nline2"}
+{"fn":"fillTemplate","args":["src/a/b.ts",{"dueAt":0,"job":"line1\nline2"}],"ok":"src/a/b.ts"}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":9007199254740992,"job":"İstanbul"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mix",{}],"ok":"emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["é",{"dueAt":10,"job":":"}],"ok":"é"}
+{"fn":"fillTemplate","args":["ünïcödé",{"dueAt":100,"job":"ΣΊΣΥΦΟΣ"}],"ok":"ünïcödé"}
+{"fn":"fillTemplate","args":["éa..b",{"dueAt":{"$num":"-0"},"job":"abc"}],"ok":"éa..b"}
+{"fn":"fillTemplate","args":["a.b.cline1\nline2",{"dueAt":42,"job":"ünïcödé"}],"ok":"a.b.cline1\nline2"}
+{"fn":"fillTemplate","args":["abc",{"dueAt":9007199254740992,"job":"hello"}],"ok":"abc"}
+{"fn":"fillTemplate","args":[".leading",{"dueAt":42,"job":"a..b"}],"ok":".leading"}
+{"fn":"fillTemplate","args":["a:b:c",{"dueAt":100,"job":"line1\nline2"}],"ok":"a:b:c"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":{"$num":"Infinity"},"job":"İstanbul"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["abc",{"dueAt":100,"job":"日本語のテキスト"}],"ok":"abc"}
+{"fn":"fillTemplate","args":["trailing.",{"dueAt":10,"job":"key_name-1"}],"ok":"trailing."}
+{"fn":"fillTemplate","args":["Hello World",{"dueAt":{"$num":"-Infinity"},"job":"日本語のテキスト"}],"ok":"Hello World"}
+{"fn":"fillTemplate","args":["HELLO",{"dueAt":1,"job":""}],"ok":"HELLO"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":100,"job":".leading"}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["",null],"ok":""}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":-2.5,"job":"a:b:c"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":["a..b:",{"dueAt":100,"job":"ns:key.path./x/**/*.json"}],"ok":"a..b:"}
+{"fn":"fillTemplate","args":["é",{"dueAt":{"$num":"NaN"},"job":"src/a/b.ts"}],"ok":"é"}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":{"$num":"Infinity"},"job":":"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":["HELLO",{"dueAt":1000000,"job":"trailing.ΣΊΣΥΦΟΣ"}],"ok":"HELLO"}
+{"fn":"fillTemplate","args":["straße",{"dueAt":1,"job":"{name} has {count} items"}],"ok":"straße"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":3,"job":"straße"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["a..b",{"dueAt":1,"job":"a"}],"ok":"a..b"}
+{"fn":"fillTemplate","args":[".leading",{"dueAt":{"$num":"NaN"},"job":"hello"}],"ok":".leading"}
+{"fn":"fillTemplate","args":["é",{"dueAt":1,"job":"ünïcödé"}],"ok":"é"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mix",{"dueAt":{"$num":"-Infinity"},"job":":"}],"ok":"emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["src/a/b.ts",{"dueAt":1000000,"job":"ünïcödé"}],"ok":"src/a/b.ts"}
+{"fn":"fillTemplate","args":[".leadingkey_name-1",["a",1]],"ok":".leadingkey_name-1"}
+{"fn":"fillTemplate","args":["helloa.b.c",{"dueAt":3,"job":"a"}],"ok":"helloa.b.c"}
+{"fn":"fillTemplate","args":["tab\tseparated",{"dueAt":1000000,"job":"{name} has {count} items"}],"ok":"tab\tseparated"}
+{"fn":"fillTemplate","args":["hello world",{"dueAt":0,"job":"straße"}],"ok":"hello world"}
+{"fn":"fillTemplate","args":["HELLO",{"dueAt":{"$num":"-Infinity"},"job":"hello"}],"ok":"HELLO"}
+{"fn":"fillTemplate","args":["ünïcödé",{"dueAt":2147483648,"job":"ns:key.path"}],"ok":"ünïcödé"}
+{"fn":"fillTemplate","args":["ns:key.path",{"dueAt":1,"job":""}],"ok":"ns:key.path"}
+{"fn":"fillTemplate","args":["hello world",{"dueAt":2,"job":"  padded    padded  "}],"ok":"hello world"}
+{"fn":"fillTemplate","args":["ns:key.path",{"dueAt":10,"job":"a.b.c"}],"ok":"ns:key.path"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mix",true],"ok":"emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":2,"job":"İstanbul"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":["a",{"a":{"b":"c"}}],"ok":"a"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":2,"job":"İstanbul"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["",{"dueAt":10,"job":"é"}],"ok":""}
+{"fn":"fillTemplate","args":[".leading",{"dueAt":{"$num":"-Infinity"},"job":"{name} has {count} itemsa..b"}],"ok":".leading"}
+{"fn":"fillTemplate","args":["trailing.",{"dueAt":10,"job":"tab\tseparated"}],"ok":"trailing."}
+{"fn":"fillTemplate","args":["abc",{"a":"b"}],"ok":"abc"}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":42,"job":"line1\nline2"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["😀emoji 👍🏽 mix",true],"ok":"😀emoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["",{"dueAt":1000,"job":"trailing.日本語のテキスト"}],"ok":""}
+{"fn":"fillTemplate","args":["hello world{name} has {count} items",{"dueAt":2,"job":"./x/**/*.json"}],"ok":"hello world{name} has {count} items"}
+{"fn":"fillTemplate","args":["hello world",{"dueAt":2147483648,"job":"😀key_name-1"}],"ok":"hello world"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":1000,"job":"a"}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["éünïcödé",{"dueAt":2147483648,"job":"hello world"}],"ok":"éünïcödé"}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":3,"job":"İstanbul"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["HELLO",{"dueAt":0.5,"job":"a.b.c"}],"ok":"HELLO"}
+{"fn":"fillTemplate","args":["abc",{"dueAt":-2.5,"job":"ünïcödé"}],"ok":"abc"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mixHELLO",{"dueAt":2147483648,"job":"abc😀"}],"ok":"emoji 👍🏽 mixHELLO"}
+{"fn":"fillTemplate","args":["",{"dueAt":1000,"job":"HELLO"}],"ok":""}
+{"fn":"fillTemplate","args":["ünïcödé",{"dueAt":2147483648,"job":"a😀b😀c"}],"ok":"ünïcödé"}
+{"fn":"fillTemplate","args":["key_name-1",{"dueAt":1000,"job":"a😀b😀c"}],"ok":"key_name-1"}
+{"fn":"fillTemplate","args":["src/a/b.tshello",{"dueAt":9007199254740992,"job":"ab"}],"ok":"src/a/b.tshello"}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":3,"job":"ns:key.path"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":2,"job":""}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["ünïcödé",{"dueAt":{"$num":"NaN"},"job":"ünïcödé"}],"ok":"ünïcödé"}
+{"fn":"fillTemplate","args":["{name} has {count} items",{"dueAt":{"$num":"-0"},"job":"a"}],"ok":"{name} has {count} items"}
+{"fn":"fillTemplate","args":["ab",{"dueAt":0,"job":"./x/**/*.json"}],"ok":"ab"}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":2147483648,"job":"./x/**/*.jsonHELLO"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["line1\nline2",{"dueAt":100,"job":"trailing."}],"ok":"line1\nline2"}
+{"fn":"fillTemplate","args":["src/a/b.ts",null],"ok":"src/a/b.ts"}
+{"fn":"fillTemplate","args":["a",{"dueAt":{"$num":"Infinity"},"job":"a..bstraße"}],"ok":"a"}
+{"fn":"fillTemplate","args":["straßekey_name-1",{"dueAt":3,"job":"line1\nline2"}],"ok":"straßekey_name-1"}
+{"fn":"fillTemplate","args":["./x/**/*.json:",[]],"ok":"./x/**/*.json:"}
+{"fn":"fillTemplate","args":["abc",{"dueAt":-1,"job":"a"}],"ok":"abc"}
+{"fn":"fillTemplate","args":["trailing.",{"dueAt":2147483648,"job":"ab  padded  "}],"ok":"trailing."}
+{"fn":"fillTemplate","args":["a.b.c  padded  ",{"dueAt":{"$num":"NaN"},"job":":abc"}],"ok":"a.b.c  padded  "}
+{"fn":"fillTemplate","args":["  padded  ",true],"ok":"  padded  "}
+{"fn":"fillTemplate","args":["ab",{"dueAt":3,"job":"straße"}],"ok":"ab"}
+{"fn":"fillTemplate","args":["Hello World",{"dueAt":2147483648,"job":"日本語のテキスト"}],"ok":"Hello World"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":9007199254740992,"job":"ns:key.path"}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["😀",{"dueAt":1000000,"job":"😀"}],"ok":"😀"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":100,"job":"abc"}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"a":"b"}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["ünïcödé{name} has {count} items",{"dueAt":2147483648,"job":""}],"ok":"ünïcödé{name} has {count} items"}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":100,"job":"Hello World"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":[".leading./x/**/*.json",["a",1]],"ok":".leading./x/**/*.json"}
+{"fn":"fillTemplate","args":["HELLO",{"dueAt":-1,"job":"./x/**/*.jsonline1\nline2"}],"ok":"HELLO"}
+{"fn":"fillTemplate","args":["line1\nline2","x"],"ok":"line1\nline2"}
+{"fn":"fillTemplate","args":["src/a/b.ts",[]],"ok":"src/a/b.ts"}
+{"fn":"fillTemplate","args":["a😀b😀c",["a",1]],"ok":"a😀b😀c"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"dueAt":-1,"job":"ΣΊΣΥΦΟΣ"}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["é",{"dueAt":1000,"job":"straße"}],"ok":"é"}
+{"fn":"fillTemplate","args":["a..b",{"a":{"b":"c"}}],"ok":"a..b"}
+{"fn":"fillTemplate","args":["ünïcödé",{"dueAt":100,"job":"emoji 👍🏽 mix"}],"ok":"ünïcödé"}
+{"fn":"fillTemplate","args":["a.b.cemoji 👍🏽 mix",true],"ok":"a.b.cemoji 👍🏽 mix"}
+{"fn":"fillTemplate","args":["  padded  ",{"dueAt":10,"job":"a.b.c"}],"ok":"  padded  "}
+{"fn":"fillTemplate","args":["{name} has {count} items",{"dueAt":9007199254740992,"job":"line1\nline2  padded  "}],"ok":"{name} has {count} items"}
+{"fn":"fillTemplate","args":["a😀b😀c",{"dueAt":3,"job":"{name} has {count} items"}],"ok":"a😀b😀c"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":2,"job":"trailing."}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":-1,"job":"src/a/b.ts"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["  padded  ",{"dueAt":1000,"job":"a..b"}],"ok":"  padded  "}
+{"fn":"fillTemplate","args":["a😀b😀c",{"dueAt":{"$num":"-Infinity"},"job":""}],"ok":"a😀b😀c"}
+{"fn":"fillTemplate","args":["hello日本語のテキスト",{"dueAt":9007199254740992,"job":"{name} has {count} items"}],"ok":"hello日本語のテキスト"}
+{"fn":"fillTemplate","args":[":",{"dueAt":2,"job":"key_name-1"}],"ok":":"}
+{"fn":"fillTemplate","args":["a😀b😀c",{"dueAt":{"$num":"-0"},"job":"İstanbul"}],"ok":"a😀b😀c"}
+{"fn":"fillTemplate","args":[":",{"dueAt":{"$num":"-Infinity"},"job":"hello world"}],"ok":":"}
+{"fn":"fillTemplate","args":["é:",{"dueAt":100,"job":"HELLO"}],"ok":"é:"}
+{"fn":"fillTemplate","args":["a",0],"ok":"a"}
+{"fn":"fillTemplate","args":["key_name-1",{"dueAt":0.5,"job":"Hello World"}],"ok":"key_name-1"}
+{"fn":"fillTemplate","args":["a..bab",{"dueAt":10,"job":"a"}],"ok":"a..bab"}
+{"fn":"fillTemplate","args":["a",{"dueAt":2147483648,"job":"tab\tseparatedabc"}],"ok":"a"}
+{"fn":"fillTemplate","args":["a",{"dueAt":1,"job":"hello"}],"ok":"a"}
+{"fn":"fillTemplate","args":["emoji 👍🏽 mixtab\tseparated",{"dueAt":{"$num":"-0"},"job":"abc:"}],"ok":"emoji 👍🏽 mixtab\tseparated"}
+{"fn":"fillTemplate","args":["ab",{"dueAt":10,"job":"tab\tseparated"}],"ok":"ab"}
+{"fn":"fillTemplate","args":["a.b.c",{"dueAt":0,"job":"line1\nline2"}],"ok":"a.b.c"}
+{"fn":"fillTemplate","args":["😀straße",{"dueAt":{"$num":"-0"},"job":"a:b:c"}],"ok":"😀straße"}
+{"fn":"fillTemplate","args":["straße  padded  ",{"dueAt":42,"job":"é  padded  "}],"ok":"straße  padded  "}
+{"fn":"fillTemplate","args":["hello world",{"dueAt":1000000,"job":"é"}],"ok":"hello world"}
+{"fn":"fillTemplate","args":["😀",{"dueAt":100,"job":"é"}],"ok":"😀"}
+{"fn":"fillTemplate","args":["日本語のテキスト",{"dueAt":-1,"job":"é"}],"ok":"日本語のテキスト"}
+{"fn":"fillTemplate","args":["a:b:c",{"dueAt":9007199254740992,"job":"a:b:c"}],"ok":"a:b:c"}
+{"fn":"fillTemplate","args":["./x/**/*.json",{"dueAt":-2.5,"job":"tab\tseparated"}],"ok":"./x/**/*.json"}
+{"fn":"fillTemplate","args":["hello world",{"dueAt":3,"job":"日本語のテキスト"}],"ok":"hello world"}
+{"fn":"fillTemplate","args":["héllo wörld",{"dueAt":42,"job":"ünïcödé"}],"ok":"héllo wörld"}
+{"fn":"fillTemplate","args":["👍🏽 thumbs",{"dueAt":42,"job":"ünïcödé"}],"ok":"👍🏽 thumbs"}
+{"fn":"fillTemplate","args":["日本語",{"dueAt":42,"job":"ünïcödé"}],"ok":"日本語"}
+{"fn":"fillTemplate","args":["",{"dueAt":42,"job":"ünïcödé"}],"ok":""}
+{"fn":"fillTemplate","args":["é",{"dueAt":42,"job":"ünïcödé"}],"ok":"é"}
+{"fn":"fillTemplate","args":["İstanbul",{"dueAt":42,"job":"ünïcödé"}],"ok":"İstanbul"}
+{"fn":"fillTemplate","args":["straße",{"dueAt":42,"job":"ünïcödé"}],"ok":"straße"}
+{"fn":"fillTemplate","args":["ılık ırmak",{"dueAt":42,"job":"ünïcödé"}],"ok":"ılık ırmak"}
+{"fn":"fillTemplate","args":["👨‍👩‍👧 family",{"dueAt":42,"job":"ünïcödé"}],"ok":"👨‍👩‍👧 family"}
+{"fn":"fillTemplate","args":["a b",{"dueAt":42,"job":"ünïcödé"}],"ok":"a b"}
+{"fn":"fillTemplate","args":["ΣΊΣΥΦΟΣ",{"dueAt":42,"job":"ünïcödé"}],"ok":"ΣΊΣΥΦΟΣ"}
+{"fn":"fillTemplate","args":["a😀b",{"dueAt":42,"job":"ünïcödé"}],"ok":"a😀b"}
+{"fn":"fillTemplate","args":["﻿bom",{"dueAt":42,"job":"ünïcödé"}],"ok":"﻿bom"}
+{"fn":"fillTemplate","args":["a²b x½ y①",{"dueAt":42,"job":"ünïcödé"}],"ok":"a²b x½ y①"}
+{"fn":"fillTemplate","args":["aⅠb Ⅻ",{"dueAt":42,"job":"ünïcödé"}],"ok":"aⅠb Ⅻ"}
+{"fn":"fillTemplate","args":["a𐐀b 𝐀bc",{"dueAt":42,"job":"ünïcödé"}],"ok":"a𐐀b 𝐀bc"}
+{"fn":"fillTemplate","args":["कि ٣٤",{"dueAt":42,"job":"ünïcödé"}],"ok":"कि ٣٤"}
+{"fn":"fillTemplate","args":["Iı İi",{"dueAt":42,"job":"ünïcödé"}],"ok":"Iı İi"}
+{"fn":"fillTemplate","args":["K K k",{"dueAt":42,"job":"ünïcödé"}],"ok":"K K k"}
+{"fn":"fillTemplate","args":["ſ s S",{"dueAt":42,"job":"ünïcödé"}],"ok":"ſ s S"}
+{"fn":"fillTemplate","args":["x‍y 👨‍👩‍👧",{"dueAt":42,"job":"ünïcödé"}],"ok":"x‍y 👨‍👩‍👧"}
+{"fn":"fillTemplate","args":["a b c　d",{"dueAt":42,"job":"ünïcödé"}],"ok":"a b c　d"}
+{"fn":"fillTemplate","args":["١٢٣ ٤٥",{"dueAt":42,"job":"ünïcödé"}],"ok":"١٢٣ ٤٥"}
+{"fn":"fillTemplate","args":["𝟘𝟙 ²³",{"dueAt":42,"job":"ünïcödé"}],"ok":"𝟘𝟙 ²³"}
+{"fn":"fillTemplate","args":["snake_case foo-bar o'neil",{"dueAt":42,"job":"ünïcödé"}],"ok":"snake_case foo-bar o'neil"}
+{"fn":"fillTemplate","args":["ǅungla Ǆ",{"dueAt":42,"job":"ünïcödé"}],"ok":"ǅungla Ǆ"}
+{"fn":"fillTemplate","args":["one\r\ntwo threefour",{"dueAt":42,"job":"ünïcödé"}],"ok":"one\r\ntwo threefour"}
+{"fn":"fillTemplate","args":["café café",{"dueAt":42,"job":"ünïcödé"}],"ok":"café café"}
+{"fn":"fillTemplate","args":["ΣΑΣ σας ς",{"dueAt":42,"job":"ünïcödé"}],"ok":"ΣΑΣ σας ς"}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067600000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067600000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795985394623,"job":"Weekly sweep"}],"ok":"Weekly sweep for 2026-11-29"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795985394623,"job":"Weekly sweep"}],"ok":"Filed by Weekly sweep."}
+{"fn":"fillTemplate","args":["Template body.",{"dueAt":1794474000000,"job":"PR intake"}],"ok":"Template body."}
+{"fn":"fillTemplate","args":["Template body.",{"dueAt":1794477600000,"job":"PR intake"}],"ok":"Template body."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795075200000,"job":"Morning sweep"}],"ok":"Morning sweep for 2026-11-19"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795075200000,"job":"Morning sweep"}],"ok":"Filed by Morning sweep."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795985395777,"job":"Weekly sweep"}],"ok":"Weekly sweep for 2026-11-29"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795985395777,"job":"Weekly sweep"}],"ok":"Filed by Weekly sweep."}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795078800000,"job":"Dependabot"}],"ok":"Filed by Dependabot."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067601000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067601000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067602000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067602000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067603000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067603000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067604000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067604000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067605000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067605000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067606000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067606000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067607000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067607000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067608000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067608000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067609000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067609000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067610000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067610000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067611000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067611000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067612000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067612000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067613000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067613000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067614000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067614000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067615000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067615000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067616000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067616000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067617000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067617000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067618000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067618000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067619000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067619000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067620000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067620000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067621000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067621000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067622000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067622000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067623000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067623000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067624000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067624000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067625000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067625000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067626000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067626000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067627000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067627000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067628000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067628000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067629000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067629000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067630000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067630000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067631000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067631000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067632000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067632000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067633000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067633000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067634000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067634000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067635000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067635000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067636000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067636000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067637000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067637000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067638000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067638000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067639000,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1790067639000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067600001,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["Deploy for {{date}}",{"dueAt":1790067600002,"job":"Deploys"}],"ok":"Deploy for 2026-09-22"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795985399448,"job":"Weekly sweep"}],"ok":"Weekly sweep for 2026-11-29"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795985399448,"job":"Weekly sweep"}],"ok":"Filed by Weekly sweep."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795075200000,"job":"Weekly sweep"}],"ok":"Weekly sweep for 2026-11-19"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795075200000,"job":"Weekly sweep"}],"ok":"Filed by Weekly sweep."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795078800000,"job":"Deploys"}],"ok":"Deploys for 2026-11-19"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795078800000,"job":"Deploys"}],"ok":"Filed by Deploys."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1780293600000,"job":"Monday report"}],"ok":"Monday report for 2026-06-01"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795985403893,"job":"Monday report"}],"ok":"Monday report for 2026-11-29"}
+{"fn":"fillTemplate","args":["Written by {{job}}.",{"dueAt":1795985403893,"job":"Monday report"}],"ok":"Written by Monday report."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795985403905,"job":"Monday report"}],"ok":"Monday report for 2026-11-29"}
+{"fn":"fillTemplate","args":["Written by {{job}}.",{"dueAt":1795985403905,"job":"Monday report"}],"ok":"Written by Monday report."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795985404113,"job":"Monday report"}],"ok":"Monday report for 2026-11-29"}
+{"fn":"fillTemplate","args":["Written by {{job}}.",{"dueAt":1795985404113,"job":"Monday report"}],"ok":"Written by Monday report."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1781503200000,"job":"Monday report"}],"ok":"Monday report for 2026-06-15"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1780898400000,"job":"Monday report"}],"ok":"Monday report for 2026-06-08"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1772802000000,"job":"Monday report"}],"ok":"Monday report for 2026-03-06"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1772888400000,"job":"Monday report"}],"ok":"Monday report for 2026-03-07"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1772971200000,"job":"Monday report"}],"ok":"Monday report for 2026-03-08"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1773057600000,"job":"Monday report"}],"ok":"Monday report for 2026-03-09"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1780315200000,"job":"Monday report"}],"ok":"Monday report for 2026-06-01"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1780466400000,"job":"Morning report"}],"ok":"Morning report for 2026-06-03"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1780380000000,"job":"Morning report"}],"ok":"Morning report for 2026-06-02"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1780293600000,"job":"Morning report"}],"ok":"Morning report for 2026-06-01"}
+{"fn":"fillTemplate","args":["Monday report",{"dueAt":1780293600000,"job":"Monday report"}],"ok":"Monday report"}
+{"fn":"fillTemplate","args":["Monday numbers",{"dueAt":1780293600000,"job":"Monday numbers"}],"ok":"Monday numbers"}
+{"fn":"fillTemplate","args":["Deploy",{"dueAt":1795985408697,"job":"Deploys"}],"ok":"Deploy"}
+{"fn":"fillTemplate","args":["Report for {{date}}",{"dueAt":1789378200000,"job":"Monday report"}],"ok":"Report for 2026-09-14"}
+{"fn":"fillTemplate","args":["{{job}} — {{date}}",{"dueAt":1789378200000,"job":"Monday report"}],"ok":"Monday report — 2026-09-14"}
+{"fn":"fillTemplate","args":["{{ job }} on {{  date  }}",{"dueAt":1789378200000,"job":"Monday report"}],"ok":"Monday report on 2026-09-14"}
+{"fn":"fillTemplate","args":["{{owner}}'s {{job}}",{"dueAt":1789378200000,"job":"Monday report"}],"ok":"{{owner}}'s Monday report"}
+{"fn":"fillTemplate","args":["Deploy { staging } — no substitution here",{"dueAt":1789378200000,"job":"Monday report"}],"ok":"Deploy { staging } — no substitution here"}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1789376400000,"job":"Monday report"}],"ok":"Monday report for 2026-09-14"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1789376400000,"job":"Monday report"}],"ok":"Filed by Monday report."}
+{"fn":"fillTemplate","args":["{{job}} for {{date}}",{"dueAt":1795985412235,"job":"Monday report"}],"ok":"Monday report for 2026-11-29"}
+{"fn":"fillTemplate","args":["Filed by {{job}}.",{"dueAt":1795985412235,"job":"Monday report"}],"ok":"Filed by Monday report."}
+{"fn":"fillTemplate","args":["{{job}}",{"dueAt":1795985412924,"job":"Monday report"}],"ok":"Monday report"}

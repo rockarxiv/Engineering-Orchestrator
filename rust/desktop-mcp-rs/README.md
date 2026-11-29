@@ -5,7 +5,6 @@ Rust port of `apps/desktop/src/main/mcp/`, bridged with wasm-bindgen. Generated 
 ## Functions
 
 - `agentMcpStdioConfig` (`apps/desktop/src/main/mcp/serviceConfig.ts:109`)
-- `eoMcpStdioConfig` (`apps/desktop/src/main/mcp/serviceConfig.ts:123`)
 
 ## Loop
 

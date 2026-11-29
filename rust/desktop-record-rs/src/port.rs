@@ -73,7 +73,11 @@ pub fn as_run_command(run: Value, id: String, updated_at: f64) -> Result<Value, 
     out.insert("runId".into(), run.get("id")?.to_value());
     for (field, nullish) in RUN_FIELDS {
         let value = run.get(field)?;
-        let value = if nullish { or_null(&value) } else { value.to_value() };
+        let value = if nullish {
+            or_null(&value)
+        } else {
+            value.to_value()
+        };
         out.insert(field.into(), value);
     }
     out.insert("updatedAt".into(), number_value(updated_at));
@@ -131,7 +135,10 @@ mod tests {
 
     #[test]
     fn report_ids() {
-        assert_eq!(run_command_id(json!("r1"), "done".into()).unwrap(), "r1:row:done");
+        assert_eq!(
+            run_command_id(json!("r1"), "done".into()).unwrap(),
+            "r1:row:done"
+        );
         assert_eq!(
             run_command_id(json!({ "a": 1 }), "x".into()).unwrap(),
             "[object Object]:row:x"

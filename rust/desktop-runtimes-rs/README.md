@@ -4,7 +4,6 @@ Rust port of `apps/desktop/src/main/runtimes/`, bridged with wasm-bindgen. Gener
 
 ## Functions
 
-- `runtimeSignedIn` (`apps/desktop/src/main/runtimes/signedIn.ts:31`)
 - `isSafeEntryPath` (`apps/desktop/src/main/runtimes/tar.ts:90`)
 
 ## Loop

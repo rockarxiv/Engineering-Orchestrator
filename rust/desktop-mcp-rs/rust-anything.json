@@ -23,24 +23,6 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    },
-    {
-      "name": "eoMcpStdioConfig",
-      "file": "apps/desktop/src/main/mcp/serviceConfig.ts",
-      "line": 123,
-      "params": [
-        {
-          "name": "config",
-          "ts_type": "EoMcpServiceConfig",
-          "optional": false,
-          "rest": false
-        }
-      ],
-      "returns": "EoMcpStdioConfig",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -109,61 +91,67 @@
       "name": "mcpKeychainStatus",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 66,
-      "reason": "uses `SecretStore`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "storeMcpServerSecret",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 156,
-      "reason": "uses `McpServerSecretsOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "readMcpServerSecretEntry",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 202,
-      "reason": "uses `McpServerSecretsOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "readMcpServerSecret",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 223,
-      "reason": "uses `McpServerSecretsOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "listMcpServerSecretNames",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 241,
-      "reason": "uses `McpServerSecretsOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "listMcpServerUnreadableNames",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 254,
-      "reason": "uses `McpServerSecretsOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "clearMcpServerSecret",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 275,
-      "reason": "uses `McpServerSecretsOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "clearMcpServerSecrets",
       "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
       "line": 290,
-      "reason": "uses `McpServerSecretsOptions`, which has function members"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "eoMcpStdioConfig",
+      "file": "apps/desktop/src/main/mcp/serviceConfig.ts",
+      "line": 123,
+      "reason": "its command is process.execPath, which a WebAssembly port cannot read"
     },
     {
       "name": "startAgentWriteBridge",
       "file": "apps/desktop/src/main/mcp/writeBridge.ts",
       "line": 64,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "sendAgentWrite",
       "file": "apps/desktop/src/main/mcp/writeBridge.ts",
       "line": 169,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
     },
     {
       "name": "agentWriteToolResult",
