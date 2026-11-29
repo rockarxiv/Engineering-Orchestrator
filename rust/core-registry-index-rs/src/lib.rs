@@ -103,7 +103,7 @@ static S_QUALIFIED_ITEM_TYPE_0: wire::Schema = wire::Schema::Dyn;
 #[wasm_bindgen(js_name = "qualifiedItemTypeWire")]
 pub fn qualified_item_type_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let r#ref: serde_json::Value = wire::read_value(r, &S_QUALIFIED_ITEM_TYPE_0)?;
+        let r#ref: Value = wire::read_value(r, &S_QUALIFIED_ITEM_TYPE_0)?;
         let out = &port::qualified_item_type(r#ref)?;
         w.string16(out);
         Ok(())
@@ -132,21 +132,15 @@ pub fn parse_qualified_item_type_wire(len: u32) -> Result<u32, JsError> {
     })
 }
 
-static S_ACTION_SETTINGS_OF_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("role", wire::Schema::Str16),
-    ("action", wire::Schema::Str16),
-    ("learningReview", wire::Schema::Bool),
-]));
-static S_ACTION_SETTINGS_OF_OUT: wire::Schema = wire::Schema::Dyn;
+static S_ACTION_SETTINGS_OF_0: wire::Schema = wire::Schema::Dyn;
 
 /// `actionSettingsOf` over the binary wire.
 #[wasm_bindgen(js_name = "actionSettingsOfWire")]
 pub fn action_settings_of_wire(len: u32) -> Result<u32, JsError> {
     wire_io(len, |r, w| {
-        let rows: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_ACTION_SETTINGS_OF_0.inner()))?;
+        let rows: Value = wire::read_value(r, &S_ACTION_SETTINGS_OF_0)?;
         let out = &port::action_settings_of(rows)?;
-        wire::write_value(w, out, &S_ACTION_SETTINGS_OF_OUT)?;
+        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
         Ok(())
     })
 }

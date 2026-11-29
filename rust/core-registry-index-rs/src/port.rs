@@ -13,7 +13,11 @@ use std::borrow::Cow;
 
 /// A template literal's `${value}`: `ToString`, with a `Set` or `Map` as JS writes one.
 fn tpl(value: &Js<'_>) -> String {
-    if let Some(o) = value.json().and_then(Value::as_object).filter(|o| o.len() == 1) {
+    if let Some(o) = value
+        .json()
+        .and_then(Value::as_object)
+        .filter(|o| o.len() == 1)
+    {
         if o.contains_key("$set") {
             return "[object Set]".into();
         }
@@ -95,28 +99,82 @@ impl<'v, T> JsMap<'v, T> {
     }
 
     fn into_value(self, each: impl Fn(T) -> Value) -> Value {
-        let entries: Vec<Value> = self.0.into_iter().map(|(_, k, v)| json!([k, each(v)])).collect();
+        let entries: Vec<Value> = self
+            .0
+            .into_iter()
+            .map(|(_, k, v)| json!([k, each(v)]))
+            .collect();
         json!({ "$map": entries })
     }
 }
 
 /// `row.key`, borrowed from the input so an object key keeps its identity.
-fn field<'v>(row: &'v Value, name: &str) -> Result<Js<'v>, String> {
-    Js::of(row).get(name)?;
-    Ok(Js::opt(row.as_object().and_then(|o| o.get(name))))
+fn field<'v>(row: &Js<'v>, name: &str) -> Result<Js<'v>, String> {
+    row.get(name)?;
+    Ok(match row.input_json() {
+        Some(Value::Object(o)) => Js::opt(o.get(name)),
+        _ => Js::UNDEFINED,
+    })
+}
+
+/// `for (const each of value)`: arrays, a `Set`'s elements, a `Map`'s pairs, a string's code
+/// points.
+fn iterate<'v>(value: &Js<'v>, name: &str) -> Result<Vec<Js<'v>>, String> {
+    if let Some(o) = value
+        .input_json()
+        .and_then(Value::as_object)
+        .filter(|o| o.len() == 1)
+    {
+        if let Some(Value::Array(items)) = o.get("$set").or_else(|| o.get("$map")) {
+            return Ok(items.iter().map(Js::of).collect());
+        }
+    }
+    match (value.input_json(), value.kind()) {
+        (Some(Value::Array(a)), _) => Ok(a.iter().map(Js::of).collect()),
+        (_, Kind::String(u)) => Ok(char::decode_utf16(u.iter().copied())
+            .map(|c| {
+                Js::owned(c.map_or_else(
+                    |e| json!({ "$utf16": [e.unpaired_surrogate()] }),
+                    |c| Value::String(c.to_string()),
+                ))
+            })
+            .collect()),
+        _ => Err(format!("TypeError: {name} is not iterable")),
+    }
+}
+
+/// A result holding `Map`s, as `{"$map": [..]}` markers (as `rust/desktop-schedule-rs` returns
+/// its `Set`s). The generated binary wire has no way to return a `Map` (it would arrive as a
+/// plain object), so this refuses to serialize into a `serde_json::Value`, which is what the wire
+/// does: the JS bindings then run the call through the JSON bridge, which revives the markers.
+#[derive(Debug, Default, PartialEq)]
+pub struct WithMaps(pub Value);
+
+impl serde::Serialize for WithMaps {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if std::any::type_name::<S::Ok>() == std::any::type_name::<Value>() {
+            return Err(serde::ser::Error::custom(
+                "TypeError: the port returned a Map, which only the JSON bridge carries",
+            ));
+        }
+        self.0.serialize(s)
+    }
 }
 
 /// Port of `actionSettingsOf` (`packages/core/src/registry/index.ts:1452`).
-pub fn action_settings_of(rows: Vec<Value>) -> Result<Value, String> {
+pub fn action_settings_of(rows: Value) -> Result<WithMaps, String> {
     let mut by_role: JsMap<'_, JsMap<'_, Value>> = JsMap(Vec::new());
-    for row in &rows {
+    let rows = Js::of(&rows);
+    for row in &iterate(&rows, "rows")? {
         let role = field(row, "role")?;
         let action = field(row, "action")?;
         let learning_review = field(row, "learningReview")?.to_value();
         let of_role = by_role.entry(&role, || JsMap(Vec::new()));
         *of_role.entry(&action, || Value::Null) = json!({ "learningReview": learning_review });
     }
-    Ok(by_role.into_value(|of_role| of_role.into_value(|setting| setting)))
+    Ok(WithMaps(by_role.into_value(|of_role| {
+        of_role.into_value(|setting| setting)
+    })))
 }
 
 #[cfg(test)]
@@ -127,7 +185,10 @@ mod tests {
     fn qualified_names_round_trip() {
         let r = json!({ "packSlug": "developer", "slug": "story" });
         assert_eq!(qualified_item_type(r.clone()), Ok("developer:story".into()));
-        assert_eq!(parse_qualified_item_type("developer:story".into()), Ok(Some(r)));
+        assert_eq!(
+            parse_qualified_item_type("developer:story".into()),
+            Ok(Some(r))
+        );
         assert_eq!(parse_qualified_item_type(":story".into()), Ok(None));
         assert_eq!(parse_qualified_item_type("developer:".into()), Ok(None));
         assert_eq!(parse_qualified_item_type("story".into()), Ok(None));
@@ -144,24 +205,32 @@ mod tests {
 
     #[test]
     fn settings_group_by_role_last_write_wins() {
-        let rows = vec![
-            json!({ "role": "r", "action": "a", "learningReview": true }),
-            json!({ "role": "s", "action": "a", "learningReview": false }),
-            json!({ "role": "r", "action": "a", "learningReview": false }),
-            json!({ "role": "r", "action": "b", "learningReview": true }),
-        ];
+        let rows = json!([
+            { "role": "r", "action": "a", "learningReview": true },
+            { "role": "s", "action": "a", "learningReview": false },
+            { "role": "r", "action": "a", "learningReview": false },
+            { "role": "r", "action": "b", "learningReview": true },
+        ]);
         assert_eq!(
-            action_settings_of(rows),
+            action_settings_of(rows).map(|m| m.0),
             Ok(json!({ "$map": [
                 ["r", { "$map": [["a", { "learningReview": false }], ["b", { "learningReview": true }]] }],
                 ["s", { "$map": [["a", { "learningReview": false }]] }],
             ] }))
         );
-        assert!(action_settings_of(vec![Value::Null]).is_err());
-        let missing = action_settings_of(vec![json!({})]);
+        assert!(action_settings_of(json!([null])).is_err());
+        assert!(action_settings_of(json!(5)).is_err());
+        let set = json!({ "$set": [{ "role": "r", "action": "a", "learningReview": true }] });
+        assert_eq!(
+            action_settings_of(set).map(|m| m.0),
+            Ok(json!({ "$map": [["r", { "$map": [["a", { "learningReview": true }]] }]] }))
+        );
+        let missing = action_settings_of(json!([{}])).map(|m| m.0);
         assert_eq!(
             missing,
-            Ok(json!({ "$map": [[{ "$undefined": true }, { "$map": [[{ "$undefined": true }, { "learningReview": { "$undefined": true } }]] }]] }))
+            Ok(
+                json!({ "$map": [[{ "$undefined": true }, { "$map": [[{ "$undefined": true }, { "learningReview": { "$undefined": true } }]] }]] })
+            )
         );
     }
 }
