@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/skills/",
+  "files": 9,
+  "fingerprint": "d8ff6eaa25aa2da8",
+  "cases": 247,
+  "cases_hash": "13e5580b6528662e",
+  "coverage": {
+    "lines": 79,
+    "reached": 79,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/skills/unifiedDiff.ts",
+        "lines": 79,
+        "reached": 79,
+        "missed": ""
+      }
+    ]
+  }
+}
