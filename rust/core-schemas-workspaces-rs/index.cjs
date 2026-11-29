@@ -47,10 +47,10 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  normaliseReviewers: [[0], 'json', false],
-  stepWorkspaceChoice: [[0], 'json', false],
+  normaliseReviewers: [[1], 'json', false],
+  stepWorkspaceChoice: [[1], 'json', false],
   parseWorkspaceConfig: [[0, 1], 'json', false],
-  declaredOutputs: [[1], 'raw', false],
+  declaredOutputs: [[1], 'json', false],
 }
 const classes = {
 
@@ -179,14 +179,7 @@ const json = module.exports.normaliseReviewers
 const call = native.normaliseReviewersWire
 const encode = (a0) => {
 at = 0
-if (!Array.isArray(a0)) return false
-wU8(1)
-wU32(a0.length)
-for (let i0 = 0; i0 < a0.length; i0++) {
-const v0 = a0[i0]
-if (typeof v0 !== 'string') return false
-wStr(v0)
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -195,7 +188,6 @@ t = rDyn()
 return t
 }
 module.exports.normaliseReviewers = function normaliseReviewers (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of normaliseReviewers has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)
@@ -211,16 +203,7 @@ const json = module.exports.stepWorkspaceChoice
 const call = native.stepWorkspaceChoiceWire
 const encode = (a0) => {
 at = 0
-if (a0 === undefined) {
-return false
-wU8(0)
-} else if (a0 === null) {
-wU8(2)
-} else {
-wU8(1)
-if (typeof a0 !== 'string') return false
-wStr(a0)
-}
+if (!wDyn(a0)) return false
 return true
 }
 const decode = () => {
@@ -229,7 +212,6 @@ t = rDyn()
 return t
 }
 module.exports.stepWorkspaceChoice = function stepWorkspaceChoice (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of stepWorkspaceChoice has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
     return json(...arguments)

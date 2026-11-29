@@ -48,6 +48,7 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   coreBuiltins: [[], 'json', false],
+  parseZonedDateTime: [[0], 'json', false],
   waitUntilMoment: [[1, 1], 'json', false],
 }
 const classes = {
@@ -194,6 +195,39 @@ module.exports.coreBuiltins = function coreBuiltins () {
 }
 }
 
+// `parseZonedDateTime`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseZonedDateTime
+const call = native.parseZonedDateTimeWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rF64()
+}
+}
+return t
+}
+module.exports.parseZonedDateTime = function parseZonedDateTime (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseZonedDateTime has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && encode(a0) && wireCall(call)) return decode()
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `waitUntilMoment`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.waitUntilMoment
@@ -220,7 +254,6 @@ module.exports.waitUntilMoment = function waitUntilMoment (a0, a1) {
 }
 const guards = {
   isCoreBuiltin: [false, [0]],
-  parseZonedDateTime: [false, [0]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

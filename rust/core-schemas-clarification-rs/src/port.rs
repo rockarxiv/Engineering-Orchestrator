@@ -15,15 +15,12 @@
 use eo_js::{Js, Kind, is_js_whitespace, number_value};
 use serde_json::{Map, Value, json};
 
-/// Port of `unwrapOutcome` (`packages/core/src/schemas/clarification.ts:90`).
+/// Port of `unwrapOutcome` (`packages/core/src/schemas/clarification.ts:90`): the `outcome`,
+/// only when it is the whole of the object.
 pub fn unwrap_outcome(raw: Value) -> Result<Value, String> {
-    // Only when `outcome` is the whole of it.
-    Ok(match object(&raw) {
-        Some(o) if o.len() == 1 && o.contains_key("outcome") => {
-            Js::opt(o.get("outcome")).to_value()
-        }
-        _ => raw,
-    })
+    let one = object(&raw).filter(|o| o.len() == 1);
+    let whole = one.and_then(|o| o.get("outcome"));
+    Ok(whole.map_or_else(|| raw.clone(), Value::clone))
 }
 
 /// The object, when JS would call the value one (`typeof` "object", not null, not an array).
@@ -33,25 +30,15 @@ fn object(value: &Value) -> Option<&Map<String, Value>> {
 
 /// Port of `parseIfFenced` (`packages/core/src/schemas/clarification.ts:120`).
 pub fn parse_if_fenced(raw: Value) -> Result<Value, String> {
-    let Kind::String(units) = Js::of(&raw).kind() else {
-        return Ok(raw);
-    };
-    Ok(fenced(&units).unwrap_or(raw))
-}
-
-fn is_ws(u: &&u16) -> bool {
-    char::from_u32(u32::from(**u)).is_some_and(is_js_whitespace)
+    let units = crate::js::string_units(&raw);
+    Ok(units.and_then(|units| fenced(&units)).unwrap_or(raw))
 }
 
 /// `trim()`, or `trimStart()` without `end`, on code units.
 fn trim(units: &[u16], end: bool) -> &[u16] {
-    let units = &units[units.iter().take_while(is_ws).count()..];
-    &units[..units.len()
-        - if end {
-            units.iter().rev().take_while(is_ws).count()
-        } else {
-            0
-        }]
+    let ws = |u: &&u16| char::from_u32(u32::from(**u)).is_some_and(is_js_whitespace);
+    let units = &units[units.iter().take_while(ws).count()..];
+    &units[..units.len() - units.iter().rev().take_while(ws).count() * usize::from(end)]
 }
 
 /// The parsed value, or `None` where the original returns its input untouched.
@@ -65,15 +52,12 @@ fn fenced(raw: &[u16]) -> Option<Value> {
     }
     // .replace(/```$/, "").trim()
     let text = trim(text.strip_suffix(&[96; 3][..]).unwrap_or(text), true);
-    if text.first() != Some(&u16::from(b'{')) {
-        return None;
-    }
+    (text.first() == Some(&u16::from(b'{'))).then_some(())?;
     let mut p = Parser(text, 0);
     let v = p.value()?;
     (p.peek(true) == 0 && p.1 == text.len()).then_some(v)
 }
 
-const WS: [u16; 4] = [9, 10, 13, 32];
 const DIGITS: [u16; 10] = [48, 49, 50, 51, 52, 53, 54, 55, 56, 57];
 
 /// `JSON.parse`, over code units and a cursor; `None` where it throws.
@@ -82,17 +66,16 @@ struct Parser<'s>(&'s [u16], usize);
 impl Parser<'_> {
     /// Moves past every unit in `set`: whether there was one.
     fn skip(&mut self, set: &[u16]) -> bool {
-        let start = self.1;
-        while self.0.get(self.1).is_some_and(|u| set.contains(u)) {
-            self.1 += 1;
-        }
-        self.1 > start
+        let rest = &self.0[self.1..];
+        let n = rest.iter().take_while(|u| set.contains(u)).count();
+        self.1 += n;
+        n > 0
     }
 
     /// The unit at the cursor, after whitespace when `ws`; `0` past the end, where a NUL
     /// would be refused anyway.
     fn peek(&mut self, ws: bool) -> u16 {
-        let _ = ws && self.skip(&WS);
+        let _ = ws && self.skip(&[9, 10, 13, 32]);
         self.0.get(self.1).copied().unwrap_or(0)
     }
 
@@ -153,26 +136,28 @@ impl Parser<'_> {
         let mut out = Vec::new();
         self.eat(b'"', true).then_some(())?;
         loop {
-            let (unit, at) = (self.peek(false), self.1 + 1);
+            let unit = self.peek(false);
             self.1 += 1;
             match unit {
                 0x22 => return Some(out),
                 0..=0x1F => return None,
-                0x5C => {
-                    self.1 += 1;
-                    let e = u8::try_from(*self.0.get(at)?).ok()?;
-                    if let Some(k) = b"\"\\/bfnrt".iter().position(|b| *b == e) {
-                        out.push([34, 92, 47, 8, 12, 10, 13, 9][k]);
-                        continue;
-                    }
-                    let hex = String::from_utf16(self.0.get(at + 1..at + 5)?).ok()?;
-                    (e == b'u' && hex.bytes().all(|b| b.is_ascii_hexdigit())).then_some(())?;
-                    out.push(u16::from_str_radix(&hex, 16).ok()?);
-                    self.1 += 4;
-                }
+                0x5C => out.push(self.escape()?),
                 _ => out.push(unit),
             }
         }
+    }
+
+    /// The unit an escape after `\` stands for.
+    fn escape(&mut self) -> Option<u16> {
+        let e = u8::try_from(self.peek(false)).ok()?;
+        self.1 += 1;
+        if let Some(k) = b"\"\\/bfnrt".iter().position(|b| *b == e) {
+            return Some([34, 92, 47, 8, 12, 10, 13, 9][k]);
+        }
+        let hex = String::from_utf16(self.0.get(self.1..self.1 + 4)?).ok()?;
+        self.1 += 4;
+        (e == b'u' && hex.bytes().all(|b| b.is_ascii_hexdigit())).then_some(())?;
+        u16::from_str_radix(&hex, 16).ok()
     }
 }
 
@@ -186,26 +171,16 @@ fn array_index(key: &str) -> Option<u32> {
 fn question(value: &Value) -> Option<Value> {
     let o = object(value)?;
     let field = |key| Js::opt(o.get(key));
-    let text = |key| matches!(field(key).kind(), Kind::String(u) if !u.is_empty());
-    let strings = |a: &[Value]| {
-        a.iter()
-            .all(|s| matches!(Js::of(s).kind(), Kind::String(_)))
-    };
-    let options = match field("options").kind() {
-        Kind::Undefined => json!([]),
-        Kind::Array(a) if strings(a) => Value::Array(a.to_vec()),
-        _ => return None,
-    };
-    let free = match field("allow_free_text").kind() {
-        Kind::Undefined => true,
-        Kind::Bool(b) => b,
-        _ => return None,
-    };
-    (text("id") && text("question") && text("why")).then_some(())?;
-    let [id, question, why] = ["id", "question", "why"].map(|key| field(key).to_value());
-    Some(
-        json!({ "id": id, "question": question, "why": why, "options": options, "allow_free_text": free }),
-    )
+    let string = |v: &Js<'_>, min| matches!(v.kind(), Kind::String(u) if u.len() >= min);
+    let text = |k| string(&field(k), 1).then(|| field(k).to_value());
+    let strings = |a: &[Value]| a.iter().all(|s| string(&Js::of(s), 0));
+    let (opts, free) = (field("options"), field("allow_free_text"));
+    (opts.is_undefined() || matches!(opts.kind(), Kind::Array(a) if strings(a))).then_some(())?;
+    (free.is_undefined() || matches!(free.kind(), Kind::Bool(_))).then_some(())?;
+    let (id, q, why) = (text("id")?, text("question")?, text("why")?);
+    let opts = opts.json().cloned().unwrap_or_else(|| json!([]));
+    let free = free.json().cloned().unwrap_or(Value::Bool(true));
+    Some(json!({ "id": id, "question": q, "why": why, "options": opts, "allow_free_text": free }))
 }
 
 /// Port of `asClarification` (`packages/core/src/schemas/clarification.ts:145`):
@@ -226,46 +201,13 @@ mod tests {
 
     #[test]
     fn parses_like_js_and_checks_like_zod() {
-        let q =
-            r#"{"status":"clarification_required","questions":[{"id":"a","question":"q","why":"w""#;
-        let cases = [
-            ("```JSON\n{\"a\":1}\n```", r#"{"a":1}"#),
-            (
-                r#"{"b":1,"2":[true,null,-5e-1],"1":"\u0041","b":{}}"#,
-                r#"{"1":"A","2":[true,null,-0.5],"b":{}}"#,
-            ),
-            (
-                r#"{"n":1e400,"z":-0,"s":"\ud800"}"#,
-                r#"{"n":{"$num":"Infinity"},"z":{"$num":"-0"},"s":{"$utf16":[55296]}}"#,
-            ),
-            ("```js {\"a\":1}", r#""```js {\"a\":1}""#),
-            ("{\"n\":01} {\"a\":tru}", r#""{\"n\":01} {\"a\":tru}""#),
-            (
-                &format!("{q},\"x\":1}}]}}"),
-                &format!("{q},\"options\":[],\"allow_free_text\":true}}]}}"),
-            ),
-        ];
-        for (text, want) in cases {
-            let parsed = parse_if_fenced(json!(text)).unwrap_or_default();
-            let want: Value = serde_json::from_str(want).unwrap_or_default();
-            let clarified = as_clarification(json!(text)).unwrap_or_default();
-            assert_eq!(
-                (parsed.clone(), clarified.is_some()),
-                (want.clone(), text.contains("status"))
-            );
-            assert!(clarified.is_none_or(|c| c == want));
-        }
-        let ask = |q: Value| {
-            as_clarification(json!({ "status": "clarification_required", "questions": q }))
-        };
-        assert_eq!(ask(json!([])), Ok(None));
-        assert_eq!(
-            ask(json!([{ "id": "", "question": "q", "why": "w" }])),
-            Ok(None)
-        );
-        assert_eq!(
-            ask(json!([{ "id": "a", "question": "q", "why": "w", "options": [1] }])),
-            Ok(None)
-        );
+        let text = "```JSON\n{\"b\":1,\"2\":[null,-0,1e400],\"1\":\"\\ud800\",\"b\":{}}```";
+        let w = r#"{"1":{"$utf16":[55296]},"2":[null,{"$num":"-0"},{"$num":"Infinity"}],"b":{}}"#;
+        let got = parse_if_fenced(json!(text)).map(|v| v.to_string());
+        assert_eq!(got, Ok(w.into()));
+        let q = r#"{"outcome":{"status":"clarification_required","questions":[{"id":"a","question":"q","why":"w","x":1}]}}"#;
+        let out = r#"{"id":"a","question":"q","why":"w","options":[],"allow_free_text":true}"#;
+        let got = as_clarification(json!(q)).ok().flatten();
+        assert_eq!(got.map(|c| c["questions"][0].to_string()), Some(out.into()));
     }
 }

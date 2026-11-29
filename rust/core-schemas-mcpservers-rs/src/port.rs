@@ -166,6 +166,17 @@ fn object_keys(value: &Js<'_>) -> Result<Vec<String>, String> {
     Ok(keys)
 }
 
+/// What `RESERVED_MCP_SERVER_NAMES[key]` finds on `Object.prototype` for a lower-case key:
+/// the `Object` function (no JSON value; `null` is how `JSON.stringify` writes it in an
+/// array) and the prototype itself (an empty object).
+fn inherited(name: &str) -> Option<Value> {
+    match trim(name).to_lowercase().as_str() {
+        "constructor" => Some(Value::Null),
+        "__proto__" => Some(json!({})),
+        _ => None,
+    }
+}
+
 /// The refusal for a name EO has taken, or `None` when the name is free.
 fn reserved_name(name: &str) -> Option<String> {
     let key = trim(name).to_lowercase();
@@ -181,7 +192,7 @@ fn reserved_name(name: &str) -> Option<String> {
 
 /// Port of `reservedMcpServerName` (`packages/core/src/schemas/mcpServers.ts:141`).
 pub fn reserved_mcp_server_name(name: String) -> Result<Value, String> {
-    Ok(reserved_name(&name).map_or(Value::Null, Value::String))
+    Ok(reserved_name(&name).map_or_else(|| inherited(&name).unwrap_or(Value::Null), Value::String))
 }
 
 /// Port of `isDeliverableMcpServer` (`packages/core/src/schemas/mcpServers.ts:193`): the value
@@ -196,7 +207,9 @@ pub fn is_deliverable_mcp_server(server: Value) -> Result<Value, String> {
         return Ok(Value::Bool(false));
     }
     let name = trim_call(&server.get("name")?, "name")?;
-    Ok(Value::Bool(reserved_name(&name).is_none()))
+    Ok(Value::Bool(
+        reserved_name(&name).is_none() && inherited(&name).is_none(),
+    ))
 }
 
 /// `HttpUrlFault`.
@@ -412,10 +425,13 @@ pub fn read_mcp_server_draft(draft: Value) -> Result<Value, String> {
 
     let name = trim_call(&draft.get("name")?, "draft.name")?;
     let reserved = reserved_name(&name);
+    // A refusal `Object.prototype` answered with, which is no string: it leads `problems`.
+    let lead = inherited(&name).filter(|_| !name.is_empty());
     if name.is_empty() {
         problems.push("A server needs a name.".to_owned());
     } else if let Some(reserved) = reserved {
         problems.push(reserved);
+    } else if lead.is_some() {
     } else if !server_name_ok(&name) {
         problems.push(format!("\"{name}\" cannot be a server name: it is the key the model sees in every tool id, so use lowercase letters, digits, hyphens and underscores, starting with a letter or digit."));
     }
@@ -460,8 +476,11 @@ pub fn read_mcp_server_draft(draft: Value) -> Result<Value, String> {
         remote_config(&draft, &mut problems, &mut env_names)?
     };
 
-    let Some(config) = config.filter(|_| problems.is_empty()) else {
-        return Ok(json!({ "ok": false, "problems": problems }));
+    let Some(config) = config.filter(|_| problems.is_empty() && lead.is_none()) else {
+        let problems = lead
+            .into_iter()
+            .chain(problems.into_iter().map(Value::String));
+        return Ok(json!({ "ok": false, "problems": problems.collect::<Vec<_>>() }));
     };
     let description = draft.get("description")?;
     let description = if description.is_nullish() {
@@ -509,6 +528,10 @@ mod tests {
         let server = json!({ "name": "gh", "enabled": 0, "archivedAt": null });
         assert_eq!(is_deliverable_mcp_server(server).unwrap(), json!(0));
         assert!(is_deliverable_mcp_server(json!({ "enabled": true, "archivedAt": null })).is_err());
+        let server = json!({ "name": " Constructor", "enabled": true, "archivedAt": null });
+        assert_eq!(is_deliverable_mcp_server(server).unwrap(), json!(false));
+        let out = read_mcp_server_draft(json!({ "name": "constructor", "transport": "stdio", "command": "c", "args": [], "headers": {}, "envNames": [] })).unwrap();
+        assert_eq!(out, json!({ "ok": false, "problems": [null] }));
     }
 
     #[test]

@@ -24,8 +24,26 @@ const WAIT_UNTIL_FIELD_INPUT: &str = "field";
 const FAILED_RESULT: &str = "failed";
 const CORE_BUILTIN_ACTIONS: [&str; 1] = [WAIT_UNTIL_ACTION];
 
+/// A result holding a `Map`, as a `{"$map": [..]}` marker (as `rust/desktop-schedule-rs`
+/// returns its `Set`s). The generated binary wire has no way to return a `Map`, so this refuses
+/// to serialize into a `serde_json::Value`, which is what the wire does: the JS bindings then
+/// run the call through the JSON bridge, which revives the marker.
+#[derive(Debug, Default, PartialEq)]
+pub struct WithMaps(pub Value);
+
+impl serde::Serialize for WithMaps {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if std::any::type_name::<S::Ok>() == std::any::type_name::<Value>() {
+            return Err(serde::ser::Error::custom(
+                "TypeError: the port returned a Map, which only the JSON bridge carries",
+            ));
+        }
+        self.0.serialize(s)
+    }
+}
+
 /// Port of `coreBuiltins` (`packages/core/src/registry/core.ts:83`).
-pub fn core_builtins() -> Result<Value, String> {
+pub fn core_builtins() -> Result<WithMaps, String> {
     let entry = json!({
         "label": "Wait until a date and time",
         "results": [WAIT_UNTIL_REACHED_RESULT, FAILED_RESULT],
@@ -46,7 +64,7 @@ pub fn core_builtins() -> Result<Value, String> {
         .iter()
         .map(|a| json!([a, entry]))
         .collect();
-    Ok(json!({ "$map": entries }))
+    Ok(WithMaps(json!({ "$map": entries })))
 }
 
 /// Port of `isCoreBuiltin` (`packages/core/src/registry/core.ts:88`).
@@ -368,8 +386,8 @@ fn parse_zoned(text: &str) -> Option<i64> {
     clippy::cast_precision_loss,
     reason = "a clipped time value is below 2^53"
 )]
-pub fn parse_zoned_date_time(text: String) -> Result<Option<f64>, String> {
-    Ok(parse_zoned(&text).map(|ms| ms as f64))
+pub fn parse_zoned_date_time(text: String) -> Result<Value, String> {
+    Ok(parse_zoned(&text).map_or(Value::Null, |ms| number_value(ms as f64)))
 }
 
 /// `JSON.stringify(value)`, for the values a step input or a spec field holds; `None` where it
@@ -510,9 +528,11 @@ fn own(spec: &Js<'_>, field: &str) -> Result<Value, String> {
 /// Port of `waitUntilMoment` (`packages/core/src/registry/core.ts:211`).
 pub fn wait_until_moment(inputs: Value, spec: Option<Value>) -> Result<Value, String> {
     let inputs = Js::of(&inputs);
+    // A string's and an array's `at` is the method their prototype has.
+    let method = matches!(inputs.kind(), Kind::String(_) | Kind::Array(_));
     let at = inputs.get(WAIT_UNTIL_AT_INPUT)?;
     let field = inputs.get(WAIT_UNTIL_FIELD_INPUT)?;
-    let has_at = !at.is_undefined() && !at.is_str("");
+    let has_at = method || (!at.is_undefined() && !at.is_str(""));
     let has_field = !field.is_undefined() && !field.is_str("");
     let (a, f) = (WAIT_UNTIL_AT_INPUT, WAIT_UNTIL_FIELD_INPUT);
     let refuse = |reason: String| json!({ "ok": false, "reason": reason });
@@ -528,6 +548,12 @@ pub fn wait_until_moment(inputs: Value, spec: Option<Value>) -> Result<Value, St
         )));
     }
 
+    if method {
+        let shown = "function at() { [native code] }";
+        return Ok(refuse(format!(
+            "The \"{a}\" input is {shown}, which is not {ZONED_EXAMPLE}."
+        )));
+    }
     if has_at {
         return Ok(match moment_of(&at) {
             None => refuse(format!(
@@ -544,7 +570,8 @@ pub fn wait_until_moment(inputs: Value, spec: Option<Value>) -> Result<Value, St
             shown(&field)?
         )));
     };
-    let spec = Js::opt(spec.as_ref());
+    let spec = spec.unwrap_or(Value::Null);
+    let spec = Js::of(&spec);
     let value = if spec.is_null() {
         eo_js::undefined_value()
     } else {
@@ -577,7 +604,9 @@ mod tests {
     use super::*;
 
     fn parse(text: &str) -> Option<f64> {
-        parse_zoned_date_time(text.into()).ok().flatten()
+        parse_zoned_date_time(text.into())
+            .ok()
+            .and_then(|v| v.as_f64())
     }
 
     #[test]

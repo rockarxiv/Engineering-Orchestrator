@@ -11,28 +11,27 @@ use eo_js::{Js, Kind};
 use serde_json::{Value, json};
 use std::borrow::Cow;
 
+/// A one-key `Set` or `Map` marker's elements, and whether it is a `Map`.
+fn collection<'v>(value: &Js<'v>) -> Option<(&'v [Value], bool)> {
+    let o = value.input_json()?.as_object().filter(|o| o.len() == 1)?;
+    let (tag, items) = o.iter().next()?;
+    (tag == "$set" || tag == "$map").then_some((items.as_array()?.as_slice(), tag == "$map"))
+}
+
 /// A template literal's `${value}`: `ToString`, with a `Set` or `Map` as JS writes one.
 fn tpl(value: &Js<'_>) -> String {
-    if let Some(o) = value
-        .json()
-        .and_then(Value::as_object)
-        .filter(|o| o.len() == 1)
-    {
-        if o.contains_key("$set") {
-            return "[object Set]".into();
-        }
-        if o.contains_key("$map") {
-            return "[object Map]".into();
-        }
+    match collection(value) {
+        Some((_, true)) => "[object Map]".into(),
+        Some((_, false)) => "[object Set]".into(),
+        None => value.to_js_string(),
     }
-    value.to_js_string()
 }
 
 /// Port of `qualifiedItemType` (`packages/core/src/registry/index.ts:368`).
 pub fn qualified_item_type(r#ref: Value) -> Result<String, String> {
     let r#ref = Js::of(&r#ref);
-    let pack_slug = tpl(&r#ref.get("packSlug")?);
-    let slug = tpl(&r#ref.get("slug")?);
+    let pack_slug = tpl(&field(&r#ref, "packSlug")?);
+    let slug = tpl(&field(&r#ref, "slug")?);
     Ok(format!("{pack_slug}:{slug}"))
 }
 
@@ -40,8 +39,7 @@ pub fn qualified_item_type(r#ref: Value) -> Result<String, String> {
 pub fn parse_qualified_item_type(qualified: String) -> Result<Option<Value>, String> {
     // `:` is one byte and one UTF-16 unit, so its byte offset answers both of the original's
     // tests: first in the string, and last in it.
-    let at = qualified.find(':');
-    match at {
+    match qualified.find(':') {
         Some(at) if at > 0 && at != qualified.len() - 1 => Ok(Some(json!({
             "packSlug": &qualified[..at],
             "slug": &qualified[at + 1..],
@@ -110,24 +108,19 @@ impl<'v, T> JsMap<'v, T> {
 
 /// `row.key`, borrowed from the input so an object key keeps its identity.
 fn field<'v>(row: &Js<'v>, name: &str) -> Result<Js<'v>, String> {
-    row.get(name)?;
+    let read = row.get(name)?;
     Ok(match row.input_json() {
-        Some(Value::Object(o)) => Js::opt(o.get(name)),
-        _ => Js::UNDEFINED,
+        Some(Value::Object(o)) if collection(row).is_none() => Js::opt(o.get(name)),
+        Some(Value::Object(_)) => Js::UNDEFINED,
+        _ => Js::owned(read.to_value()),
     })
 }
 
 /// `for (const each of value)`: arrays, a `Set`'s elements, a `Map`'s pairs, a string's code
 /// points.
 fn iterate<'v>(value: &Js<'v>, name: &str) -> Result<Vec<Js<'v>>, String> {
-    if let Some(o) = value
-        .input_json()
-        .and_then(Value::as_object)
-        .filter(|o| o.len() == 1)
-    {
-        if let Some(Value::Array(items)) = o.get("$set").or_else(|| o.get("$map")) {
-            return Ok(items.iter().map(Js::of).collect());
-        }
+    if let Some((items, _)) = collection(value) {
+        return Ok(items.iter().map(Js::of).collect());
     }
     match (value.input_json(), value.kind()) {
         (Some(Value::Array(a)), _) => Ok(a.iter().map(Js::of).collect()),
