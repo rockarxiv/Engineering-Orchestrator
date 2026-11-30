@@ -11,6 +11,8 @@
 //! (EO's MCP hosts, the assistant) still reach them there, and both sides answer alike.
 
 pub mod platform;
+pub mod settings;
+pub mod store;
 
 use std::sync::Arc;
 
@@ -19,8 +21,9 @@ use serde_json::{Value, json};
 use crate::router::{Answer, Router};
 
 /// Every ported channel.
-pub fn router(platform: Arc<dyn platform::Platform>) -> Router {
-    platform::register(Router::default(), platform)
+pub fn router(platform: Arc<dyn platform::Platform>, store: Arc<dyn store::Store>) -> Router {
+    let router = platform::register(Router::default(), platform);
+    settings::register(router, store)
 }
 
 /// `{ ok: true, data }`.

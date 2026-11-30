@@ -213,6 +213,17 @@ async function main() {
     check("a real projects:list comes back ok", projects?.ok === true && Array.isArray(projects.data?.projects), JSON.stringify(projects).slice(0, 200));
     const refused = await invoke("projects:list", "not an object");
     check("a payload the contract refuses comes back in the envelope", refused?.ok === false, JSON.stringify(refused).slice(0, 200));
+    // Read in Rust from the backend's own file (src/ported/settings.rs), beside its writes.
+    const before = await invoke("debug:getMode");
+    check("debug:getMode is read in Rust from the backend's database", same(before, { ok: true, data: { enabled: false } }), JSON.stringify(before));
+    const set = await invoke("debug:setMode", { enabled: true });
+    const after = await invoke("debug:getMode");
+    check("a write the backend commits is read in Rust at once", set?.ok === true && same(after, { ok: true, data: { enabled: true } }), JSON.stringify({ set, after }));
+    await invoke("debug:setMode", { enabled: false });
+    const firstRun = await invoke("firstRun:state");
+    check("firstRun:state is read in Rust", same(firstRun, { ok: true, data: { done: false, mode: null } }), JSON.stringify(firstRun));
+    const tour = await invoke("firstRun:tourState");
+    check("firstRun:tourState is read in Rust", same(tour, { ok: true, data: { due: false } }), JSON.stringify(tour));
     const text = await run("return document.body.innerText");
     check("the renderer shows EO, not a transport error", text.length > 0 && !text.includes("could not reach") && !text.includes("has not finished starting"), text.slice(0, 120).replace(/\s+/g, " "));
     await closeLikeAPerson();
