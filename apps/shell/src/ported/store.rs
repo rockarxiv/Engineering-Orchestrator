@@ -18,22 +18,13 @@ use std::sync::Mutex;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::Value;
 
-/// What a ported read needs of the database.
-pub trait Store: Send + Sync {
-    /// `getSetting(db, key, fallback)` before the fallback: the stored JSON, or `None` when there
-    /// is no row.
-    fn setting(&self, key: &str) -> Result<Option<Value>, String>;
-    /// The ids of every project, oldest first (`listProjects`).
-    fn project_ids(&self) -> Result<Vec<String>, String>;
-}
-
 /// The database file, read-only.
-pub struct SqliteStore {
+pub struct Store {
     path: PathBuf,
     connection: Mutex<Option<Connection>>,
 }
 
-impl SqliteStore {
+impl Store {
     pub fn new(path: PathBuf) -> Self {
         Self {
             path,
@@ -50,7 +41,11 @@ impl SqliteStore {
         })
     }
 
-    fn with<T>(&self, read: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {
+    /// Runs `read` on the connection, opening it first if this is the first read.
+    pub fn read<T>(
+        &self,
+        read: impl FnOnce(&Connection) -> rusqlite::Result<T>,
+    ) -> Result<T, String> {
         let mut slot = self
             .connection
             .lock()
@@ -62,12 +57,39 @@ impl SqliteStore {
             )
             .map_err(|error| format!("{}: {error}", self.path.display()))?;
             configure(&connection)?;
+            register_functions(&connection)?;
             *slot = Some(connection);
         }
         let Some(connection) = slot.as_ref() else {
             return Err("the database is not open".into());
         };
         read(connection).map_err(|error| error.to_string())
+    }
+
+    /// `getSetting(db, key, fallback)` before the fallback: the stored JSON, or `None` when there
+    /// is no row. Drizzle's json column is `JSON.parse` of the text.
+    pub fn setting(&self, key: &str) -> Result<Option<Value>, String> {
+        let text: Option<String> = self.read(|connection| {
+            connection
+                .query_row(
+                    "SELECT value FROM app_settings WHERE key = ?1",
+                    [key],
+                    |row| row.get(0),
+                )
+                .optional()
+        })?;
+        text.map(|text| serde_json::from_str(&text).map_err(|error| format!("{key}: {error}")))
+            .transpose()
+    }
+
+    /// The ids of every project, oldest first (`listProjects`).
+    pub fn project_ids(&self) -> Result<Vec<String>, String> {
+        self.read(|connection| {
+            let mut statement =
+                connection.prepare_cached("SELECT id FROM projects ORDER BY created_at ASC")?;
+            let ids = statement.query_map([], |row| row.get::<_, String>(0))?;
+            ids.collect()
+        })
     }
 }
 
@@ -80,28 +102,47 @@ fn configure(connection: &Connection) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-impl Store for SqliteStore {
-    fn setting(&self, key: &str) -> Result<Option<Value>, String> {
-        let text: Option<String> = self.with(|connection| {
-            connection
-                .query_row(
-                    "SELECT value FROM app_settings WHERE key = ?1",
-                    [key],
-                    |row| row.get(0),
-                )
-                .optional()
-        })?;
-        // Drizzle's json column is `JSON.parse` of the text.
-        text.map(|text| serde_json::from_str(&text).map_err(|error| format!("{key}: {error}")))
-            .transpose()
-    }
+/// The SQL functions the backend registers on its connection (`db/client.ts`), so a query
+/// ported from it runs unchanged here. Tests register the same on their own connections
+/// through [`Store::from_connection`]'s caller.
+pub fn register_functions(connection: &Connection) -> Result<(), String> {
+    connection
+        .create_scalar_function(
+            "eo_fold_case",
+            1,
+            rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
+            |context| {
+                Ok(match context.get_raw(0) {
+                    rusqlite::types::ValueRef::Text(text) => {
+                        Some(fold_case(&String::from_utf8_lossy(text)))
+                    }
+                    _ => None,
+                })
+            },
+        )
+        .map_err(|error| error.to_string())
+}
 
-    fn project_ids(&self) -> Result<Vec<String>, String> {
-        self.with(|connection| {
-            let mut statement =
-                connection.prepare_cached("SELECT id FROM projects ORDER BY created_at ASC")?;
-            let ids = statement.query_map([], |row| row.get::<_, String>(0))?;
-            ids.collect()
-        })
+/// `foldCase` (`db/textFold.ts`): NFKC, then upper case, then lower case, JavaScript's nearest
+/// to Unicode case folding. Rust's case mappings are Unicode's defaults, as V8's are, final
+/// sigma included.
+pub fn fold_case(text: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    text.nfkc()
+        .collect::<String>()
+        .to_uppercase()
+        .to_lowercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fold_case;
+
+    #[test]
+    fn folds_as_the_backend_does() {
+        assert_eq!(fold_case("Échec"), "échec");
+        assert_eq!(fold_case("STRASSE"), fold_case("straße"));
+        assert_eq!(fold_case("ﬁ"), "fi");
+        assert_eq!(fold_case("ΟΔΟΣ"), "οδος");
     }
 }
