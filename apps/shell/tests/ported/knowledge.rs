@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-mod common;
+use super::common;
 
 use common::{Unreachable, fixture, load, migrated};
 use eo_shell::ported::{self, store::Store};

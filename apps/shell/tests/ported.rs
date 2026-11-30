@@ -9,6 +9,20 @@ use std::sync::{Arc, Mutex};
 
 mod common;
 
+// Each group's replay, in this one test binary: a binary per group links the whole shell again.
+#[path = "ported/agents.rs"]
+mod agents;
+#[path = "ported/items.rs"]
+mod items;
+#[path = "ported/knowledge.rs"]
+mod knowledge;
+#[path = "ported/pipelines.rs"]
+mod pipelines;
+#[path = "ported/projects.rs"]
+mod projects;
+#[path = "ported/runs.rs"]
+mod runs;
+
 use common::{Unreachable, fixture};
 use eo_shell::ported::store::Store;
 use eo_shell::ported::{self, platform::Platform};

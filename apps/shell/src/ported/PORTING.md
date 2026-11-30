@@ -7,6 +7,15 @@ TypeScript backend (`apps/desktop/src/main`), which still runs everything else.
 
 ## What may be ported today
 
+**Writes**, where the handler only writes the database and emits pushes (`src/ported/write.rs`
+explains why that is safe beside the backend). Use `Writer::write` for one transaction,
+`Writer::now()` for `Date.now()`, `write::new_id()` for `uuidv7()`, and `Writer::push` for
+`emitPush`. A write that calls the engine, the supervisor, the outbox, the file system or the
+network stays with the backend. `transitionItem` stays with it too: only the engine moves an
+item (invariant 1).
+
+**Reads**:
+
 Only **pure reads**. That means a handler that:
 
 - reads the database, and nothing else: no `setSetting`, no insert, update or delete, no
@@ -49,8 +58,13 @@ answers.
    - Add the channel to `CHANNELS` and register it in `register`.
    - Use `super::answer(request, check, read)`, or `super::answer_void` for a `z.void()`
      payload.
-   - Read through `store.read(|connection| …)` with SQL equivalent to what drizzle runs, and
-     `store.setting(key)` for a setting.
+   - Read through `store.read(|connection| …)` with SQL equivalent to what drizzle runs.
+     Use `store.setting(key)` for a setting, or `store::setting_in(connection, key)` inside a
+     read.
+   - JavaScript's own semantics are in `src/ported/js.rs`, each held to what Node answers:
+     `Number(…)`, drizzle's booleans, `Math.round`, `<` on strings (UTF-16), truthiness,
+     `.length`, and how a number is written. `js_trim`, `object` and `expected` (zod's
+     messages) are in `mod.rs`. Use these rather than writing your own.
    - Shared pure logic belongs beside the handlers. Several of these functions already have
      Rust ports in `rust/` (see `rust/units.json`), and those can be depended on rather than
      rewritten.
@@ -68,8 +82,10 @@ answers.
    - Finish with `holdTo("ported-<group>.json", { cases })`.
    - Record with `EO_UPDATE_PORTED=1 npx vitest run src/main/shell/ported.<group>.test.ts`.
    - The test must pass without the variable too.
-4. **Replay it in Rust**: in `apps/shell/tests/ported_<group>.rs` add `mod common;` and
+4. **Replay it in Rust**: in `apps/shell/tests/ported/<group>.rs` (a module of the one
+   `tests/ported.rs` binary, declared there with `#[path]`), write `use super::common;` and
    `common::replay("ported-<group>.json", &ported::<group>::CHANNELS, ported::<group>::register).await`.
+   For writes, use `common::replay_writes`, recorded with `write(...)` from the harness.
    It loads each case's rows into a database built from the backend's own migrations and
    must give every recorded answer.
 5. **Check:**
