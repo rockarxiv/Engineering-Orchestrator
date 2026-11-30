@@ -114,6 +114,13 @@ function graphs(): { seed: number; size: number; density: number; edges: Edge[];
 
 const GRAPHS = graphs();
 
+// Tests that call a dag function thousands of times, each call crossing into the Rust port
+// (rust/dag-rs) as data. `wouldCreateCycle` once per ordered pair of nodes of every graph took
+// about 6s on a laptop where the TypeScript took 1s, and `dependencyClosure` once per edge 1.2s
+// against 0.07s — past the default 5s on a loaded CI runner (rust/README.md, "Speed"). What they
+// check is the answers, so they are given room rather than a budget.
+const EVERY_PAIR_TIMEOUT_MS = 60_000;
+
 describe("detectCycle", () => {
   it("finds no cycle in a graph that cannot have one", () => {
     for (const { seed, size, density, edges } of GRAPHS) {
@@ -167,11 +174,6 @@ describe("detectCycle", () => {
   });
 });
 
-// One `wouldCreateCycle` call per ordered pair of nodes of every graph: tens of thousands of
-// calls, each crossing into the Rust port (rust/dag-rs) as data. About 6s on a laptop where the
-// TypeScript took 1s (rust/README.md, "Speed"), so this one test is given more than the default.
-const EVERY_PAIR_TIMEOUT_MS = 60_000;
-
 describe("wouldCreateCycle", () => {
   it("says yes exactly when the new dependency is already reachable the other way", { timeout: EVERY_PAIR_TIMEOUT_MS }, () => {
     // The independent characterisation: adding "a depends on b" closes a
@@ -199,7 +201,7 @@ describe("dependencyClosure", () => {
     }
   });
 
-  it("contains every direct dependency", () => {
+  it("contains every direct dependency", { timeout: EVERY_PAIR_TIMEOUT_MS }, () => {
     for (const { edges } of GRAPHS) {
       for (const edge of edges) {
         if (edge.itemId === edge.dependsOnId) continue;
