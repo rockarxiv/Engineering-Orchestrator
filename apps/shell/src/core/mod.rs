@@ -6,9 +6,12 @@
 //! - [`actor`]: the single-threaded actor that will hold the core's state, and the registry
 //!   Node's `call core.<subsystem>.<method>` reaches.
 //! - [`clock`] and [`ids`]: `Date.now()` and `uuidv7()`, injected, shared with the ported
-//!   writes (`ported::write`).
+//!   writes (`ported::write`); and [`timers`], `setTimeout`, injected the same way.
+//! - [`jobs`]: W1, the job scheduler, the watch intake and their module launcher.
 //! - [`bus`]: the write announcements of `db/*Events.ts`, held as `withEventsHeld` holds them,
 //!   and forwarded to Node as the link's `effect` while Node still holds the listeners.
+//! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
+//!   `mixed:<owns>` configuration (rust/CORE.md §3.1, LINK.md "The core host").
 //!
 //! A module of the shell rather than a crate of its own: everything it touches today is here
 //! (the link it forwards over, the ported writes whose clock and ids it shares), and the shell
@@ -22,14 +25,18 @@
 pub mod actor;
 pub mod bus;
 pub mod clock;
+pub mod host;
 pub mod ids;
+pub mod jobs;
 pub mod owns;
+pub mod timers;
 
 pub use actor::{
-    Answer, Config, Core, CoreHandle, Install, LocalAnswer, Subsystem, is_core_method,
-    no_such_method, start,
+    Answer, Busy, Config, Core, CoreHandle, Install, LocalAnswer, Quiet, Subsystem, is_core_method,
+    no_such_method, start, start_hosted,
 };
 pub use bus::{Announcement, Bus, Kind, Relay, Subscription};
 pub use clock::{Clock, ManualClock, SystemClock, VirtualClock};
 pub use ids::{Ids, Sequential, Uuidv7, uuidv7};
 pub use owns::RustOwns;
+pub use timers::{Sleep, Timers, TokioTimers, VirtualTime};

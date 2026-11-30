@@ -1,0 +1,116 @@
+{
+  "name": "pause-and-resume-job",
+  "description": "A daily job paused before its occurrence is skipped and its owner told once; resumed, its next occurrence files an item and the paused one is not caught up.",
+  "liftedFrom": [
+    "jobs/budget.test.ts",
+    "jobs/catchUp.test.ts",
+    "jobs/jobs.test.ts"
+  ],
+  "start": 1793609880000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipelines",
+      "rows": [
+        {
+          "id": "intake",
+          "name": "Intake",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "entry_step_id": "triage",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipeline_steps",
+      "rows": [
+        {
+          "id": "triage",
+          "pipeline_id": "intake",
+          "position": 0,
+          "name": "Triage",
+          "type": "user",
+          "is_terminal": 0
+        },
+        {
+          "id": "done",
+          "pipeline_id": "intake",
+          "position": 1,
+          "name": "Done",
+          "type": "user",
+          "is_terminal": 1
+        }
+      ]
+    },
+    {
+      "table": "jobs",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000b3",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Inbox sweep",
+          "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"daily\",\"hour\":10,\"minute\":0},\"timeZone\":\"Europe/Berlin\",\"catchUpWithinMinutes\":180}",
+          "pipeline_id": "intake",
+          "template": "{\"type\":\"story\",\"title\":\"Sweep the inbox\",\"body\":null}",
+          "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    }
+  ],
+  "sql": [],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "invoke",
+      "channel": "jobs:pause",
+      "payload": {
+        "jobId": "01900000-0000-7000-8000-0000000000b3"
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "sleep",
+      "ms": 86400000
+    },
+    {
+      "do": "invoke",
+      "channel": "jobs:resume",
+      "payload": {
+        "jobId": "01900000-0000-7000-8000-0000000000b3"
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    }
+  ]
+}

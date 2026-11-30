@@ -1,3 +1,4 @@
+import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -50,6 +51,16 @@ import { OBSERVED_TABLES, type Observation, type ProcessObservation, type Row, t
  * Linux only for now: quiescence reads the process table from `/proc`, and the recordings are
  * Linux's (as the ported fixtures are). `EO_SCENARIO_DEBUG=1` prints what keeps the event loop
  * busy on every quiescence check.
+ *
+ * Two configurations (rust/CORE.md §3.1), held to the same recording:
+ *
+ * - `ts`: the reference. The harness is the shell: it answers the backend's link itself.
+ * - `mixed:<owns>`: the shell is `eo-core-host` (apps/shell/src/core/host.rs), the Rust core
+ *   owning the subsystems named (none for `mixed:`), with its router of ported channels. The
+ *   backend's link runs through it, and the harness plays only the windows and the person over
+ *   its `harness` lines (apps/shell/LINK.md, "The core host"). Its clock is moved to each instant
+ *   before either side's timers fire there, its ids are this harness's (`scenarioUuidv7`, one
+ *   counter for both sides), and quiescence asks it whether it is quiet.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -60,6 +71,7 @@ export const FAKE_CODEX = join(here, "fakeCodexAppServer.mjs");
 
 /** Taken before any test fakes the timers: real waiting, for real children. */
 const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
 /** Read before a scenario replaces the environment. */
 const DEBUG = process.env.EO_SCENARIO_DEBUG === "1";
 const realDelay = (ms: number): Promise<void> => new Promise((done) => realSetTimeout(done, ms));
@@ -101,7 +113,8 @@ export function scenarioUuidv7(): string {
   return `${time.slice(0, 8)}-${time.slice(8)}-7${count.slice(0, 3)}-8${count.slice(3, 6)}-${count.slice(6)}${state.salt}`;
 }
 
-function resetIds(): void {
+/** A fresh counter, and a fresh salt: what a scenario's ids start from. */
+export function resetScenarioIds(): void {
   const state = idState();
   state.counter = 0;
   state.last = 0;
@@ -126,10 +139,10 @@ function nextTimerAt(): number | null {
 
 // ─── The process table ───
 
-/** This process's live children and their state letters (`/proc`). */
-function childProcesses(): Map<number, string> {
+/** This process's live children, or another's, and their state letters (`/proc`). */
+function childProcesses(parent: number = process.pid): Map<number, string> {
   const children = new Map<number, string>();
-  const tasks = `/proc/${process.pid}/task`;
+  const tasks = `/proc/${parent}/task`;
   let pids: number[];
   try {
     pids = readdirSync(tasks).flatMap((task) => {
@@ -222,6 +235,198 @@ function realpathOr(path: string): string {
   }
 }
 
+// ─── The core host (`mixed:<owns>`) ───
+
+export const SHELL = join(REPOSITORY, "apps/shell");
+
+/** Which side owns what (rust/CORE.md §3.1): `ts`, or `mixed:` and the subsystems the Rust core owns, comma-separated. */
+export type Configuration = "ts" | `mixed:${string}`;
+
+/** The subsystems a configuration's core host owns, or null when there is no core host (`ts`). */
+export function ownsOf(configuration: Configuration): string[] | null {
+  if (configuration === "ts") return null;
+  return configuration
+    .slice("mixed:".length)
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+}
+
+/**
+ * `eo-core-host`, built: `EO_CORE_HOST` when set, otherwise apps/shell's, brought up to date.
+ * Built as apps/shell's own tests build it (`cargo test` builds every binary beside its
+ * integration tests), so where those have run — CI runs them first — this is a no-op.
+ */
+export function buildCoreHost(): string {
+  if (process.env.EO_CORE_HOST) return process.env.EO_CORE_HOST;
+  execFileSync("cargo", ["test", "--quiet", "--no-run", "--test", "scenarios"], { cwd: SHELL, stdio: ["ignore", "ignore", "inherit"] });
+  return join(process.env.CARGO_TARGET_DIR ?? join(SHELL, "target"), "debug", "eo-core-host");
+}
+
+/** What the core host answers a quiescence query with (apps/shell/LINK.md, "The core host"). */
+export interface CoreQuiet {
+  /** Work a subsystem holds (`Core::busy`): the core is not quiet while there is any. */
+  busy: number;
+  /** Backend calls of `core.*` not answered yet: maybe waiting on a timer, so not work. */
+  calls: number;
+  /** Invokes and calls the host is still answering. */
+  pending: number;
+  /** Everything it has done, which a quiet host does not change. */
+  activity: number;
+  /** When its next timer is due, in virtual wall time. */
+  nextDue: number | null;
+}
+
+export interface CoreHost {
+  readonly pid: number;
+  /** What it said that the harness found wrong: each one fails the scenario. */
+  readonly problems: string[];
+  /** Lines either way, quiescence queries apart. */
+  readonly lines: number;
+  /** Every line it writes for the backend, verbatim. */
+  onBackendLine(listener: (text: string) => void): void;
+  /** Every harness line it writes, except the `id` and `quiet` this answers itself. */
+  onHarnessLine(listener: (line: Record<string, unknown>) => void): void;
+  /** A line the backend wrote, for the shell. */
+  fromBackend(text: string): void;
+  /** A harness line: `hello`, `invoke`, `reply`, `event`, `time`, `sleep`. */
+  send(op: string, fields?: Record<string, unknown>): void;
+  /** Whether it is quiet, once its timers due now have fired. */
+  quiet(): Promise<CoreQuiet>;
+  /** Its input closed, as the shell's quit closes the backend's; killed if it lingers. */
+  close(): Promise<void>;
+  /** Gone at once, as a crash takes the shell with the backend. */
+  kill(): Promise<void>;
+}
+
+export interface CoreHostOptions {
+  binary: string;
+  owns: string[];
+  /** Virtual wall time now. */
+  start: number;
+  prompts: string;
+  /** Where its ids come from: the harness's one counter. */
+  ids: () => string;
+}
+
+export function startCoreHost(options: CoreHostOptions): CoreHost {
+  const child = spawn(options.binary, ["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts], {
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const problems: string[] = [];
+  let gone = false;
+  let ending = false;
+  const exited = new Promise<void>((done) => {
+    child.once("exit", (code, signal) => {
+      gone = true;
+      if (!ending) problems.push(`the core host stopped by itself (${signal ?? `code ${String(code)}`})`);
+      done();
+    });
+    child.once("error", (error) => {
+      gone = true;
+      problems.push(`the core host could not start: ${error.message}`);
+      done();
+    });
+  });
+  const backendListeners: ((text: string) => void)[] = [];
+  const harnessListeners: ((line: Record<string, unknown>) => void)[] = [];
+  const quiets = new Map<number, (quiet: CoreQuiet) => void>();
+  let nextQuiet = 1;
+  let lines = 0;
+  const write = (line: Record<string, unknown>): void => {
+    if (gone || !child.stdin.writable) return;
+    child.stdin.write(JSON.stringify(line) + "\n");
+  };
+  child.stdin.on("error", () => undefined);
+  createInterface({ input: child.stdout }).on("line", (text) => {
+    if (text.trim() === "") return;
+    let line: Record<string, unknown>;
+    try {
+      line = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      problems.push(`the core host wrote a line that is not JSON: ${text.slice(0, 200)}`);
+      return;
+    }
+    if (line.t !== "harness") {
+      lines += 1;
+      for (const listener of backendListeners) listener(text);
+      return;
+    }
+    if (line.op === "quiet") {
+      const answered = quiets.get(line.id as number);
+      quiets.delete(line.id as number);
+      answered?.(line as unknown as CoreQuiet);
+      return;
+    }
+    lines += 1;
+    if (line.op === "id") {
+      // Answered at once, from the counter the backend mints from: what was minted, by whom,
+      // in what order, is what the TypeScript alone would have minted.
+      write({ t: "harness", op: "id", id: line.id, value: options.ids() });
+      return;
+    }
+    for (const listener of harnessListeners) listener(line);
+  });
+  const stopped = async (wait: number): Promise<void> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([exited, new Promise<void>((done) => (timer = realSetTimeout(done, wait)))]);
+    realClearTimeout(timer);
+    if (!gone) {
+      child.kill("SIGKILL");
+      await exited;
+    }
+  };
+  return {
+    pid: child.pid ?? -1,
+    problems,
+    get lines() {
+      return lines;
+    },
+    onBackendLine: (listener) => void backendListeners.push(listener),
+    onHarnessLine: (listener) => void harnessListeners.push(listener),
+    fromBackend(text) {
+      lines += 1;
+      if (!gone && child.stdin.writable) child.stdin.write(text + "\n");
+    },
+    send(op, fields = {}) {
+      lines += 1;
+      write({ t: "harness", op, ...fields });
+    },
+    quiet() {
+      if (gone) return Promise.reject(new Error("the core host has stopped"));
+      const id = nextQuiet++;
+      return new Promise<CoreQuiet>((resolveQuiet, reject) => {
+        const timer = realSetTimeout(() => {
+          quiets.delete(id);
+          reject(new Error("the core host never said whether it was quiet"));
+        }, 30_000);
+        quiets.set(id, (quiet) => {
+          realClearTimeout(timer);
+          resolveQuiet(quiet);
+        });
+        write({ t: "harness", op: "quiet", id });
+      });
+    },
+    async close() {
+      ending = true;
+      child.stdin.end();
+      await stopped(10_000);
+    },
+    async kill() {
+      ending = true;
+      child.kill("SIGKILL");
+      await stopped(10_000);
+    },
+  };
+}
+
+/** The earlier of two due times, either of which may be none. */
+function earliest(a: number | null, b: number | null): number | null {
+  if (a === null) return b;
+  if (b === null) return a;
+  return Math.min(a, b);
+}
+
 // ─── The backend ───
 
 /** The modules a backend is started from, imported afresh at every start (`vi.resetModules`), as a relaunch would. */
@@ -254,7 +459,11 @@ interface Traffic {
   lines: number;
 }
 
-async function startBackend(userDataPath: string, traffic: Traffic, ready: { opened: boolean }): Promise<Backend> {
+/**
+ * A backend on the scenario's data directory, its link answered by the harness (`ts`) or run
+ * through the core host (`mixed`), which then answers it as the shell does.
+ */
+async function startBackend(userDataPath: string, traffic: Traffic, ready: { opened: boolean }, host: CoreHost | null): Promise<Backend> {
   const modules = await freshModules();
   const toBackend = new PassThrough();
   const fromBackend = new PassThrough();
@@ -264,20 +473,58 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     traffic.lines += 1;
     toBackend.write(JSON.stringify(line) + "\n");
   };
-  createInterface({ input: fromBackend }).on("line", (text) => {
-    if (!attached) return;
-    traffic.lines += 1;
-    const line = JSON.parse(text) as Record<string, unknown>;
-    if (line.t === "call") {
-      const method = String(line.method);
-      traffic.calls.push({ method, args: line.args ?? null });
-      // The shell's answers: no window choice is ever made, and a question is dismissed.
-      send({ t: "reply", id: line.id, value: null });
-      if (method === "openUserInterface") ready.opened = true;
-    }
-    if (line.t === "result") waiting.get(line.id as number)?.(line.result);
-    if (line.t === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
-  });
+  if (host === null) {
+    createInterface({ input: fromBackend }).on("line", (text) => {
+      if (!attached) return;
+      traffic.lines += 1;
+      const line = JSON.parse(text) as Record<string, unknown>;
+      if (line.t === "call") {
+        const method = String(line.method);
+        traffic.calls.push({ method, args: line.args ?? null });
+        // The shell's answers: no window choice is ever made, and a question is dismissed.
+        send({ t: "reply", id: line.id, value: null });
+        if (method === "openUserInterface") ready.opened = true;
+      }
+      if (line.t === "result") waiting.get(line.id as number)?.(line.result);
+      if (line.t === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
+    });
+  } else {
+    // The core host is the shell: every line the backend writes goes to it, and what it writes
+    // back is either for the backend, verbatim, or for the windows and the person, who are
+    // this harness. The answers are the same ones.
+    //
+    // Except a Platform call (a dialog, a notification, the window): that is the windows' to
+    // answer, and the windows are this harness, so it is answered here, as `ts` answers it, and
+    // the host is told it was made (`called`). Sent through the host, its answer would come a
+    // pipe's round trip later than in the recording, and the backend's startup is not
+    // indifferent to that: `engine.start()` waits on `openUserInterface`, and whether the agent
+    // write bridge is listening by then decides what a reconciled run is given.
+    createInterface({ input: fromBackend }).on("line", (text) => {
+      if (!attached) return;
+      traffic.lines += 1;
+      const line = JSON.parse(text) as Record<string, unknown>;
+      if (line.t === "call" && !String(line.method).startsWith("core.")) {
+        const method = String(line.method);
+        traffic.calls.push({ method, args: line.args ?? null });
+        send({ t: "reply", id: line.id, value: null });
+        if (method === "openUserInterface") ready.opened = true;
+        host.send("called", { method, args: line.args ?? null });
+        return;
+      }
+      host.fromBackend(text);
+    });
+    host.onBackendLine((text) => {
+      if (!attached) return;
+      traffic.lines += 1;
+      toBackend.write(text + "\n");
+    });
+    host.onHarnessLine((line) => {
+      if (!attached) return;
+      traffic.lines += 1;
+      if (line.op === "result") waiting.get(line.id as number)?.(line.result);
+      if (line.op === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
+    });
+  }
   const hello: ShellHello = {
     t: "hello",
     userDataPath,
@@ -289,7 +536,9 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     window: { fullScreen: false, canvas: false, online: true },
   };
   const link = modules.createShellLink(toBackend, fromBackend);
-  send(hello);
+  // Through the core host, which adds the `rustOwns` it was started with, as the shell does.
+  if (host === null) send(hello);
+  else host.send("hello", { hello });
   const main = modules.startMain(modules.createShellPlatform({ link, hello: await link.hello, resources: sourceTreeResources() }));
   const stopObserving = main.observeEffects((effect) => traffic.effects.push(effect));
   let nextId = 1;
@@ -298,11 +547,14 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
       const id = nextId++;
       return new Promise((resolveResult) => {
         waiting.set(id, resolveResult);
-        send({ t: "invoke", id, window, channel, ...(payload === undefined ? {} : { payload }) });
+        const invoke = { id, window, channel, ...(payload === undefined ? {} : { payload }) };
+        if (host === null) send({ t: "invoke", ...invoke });
+        else host.send("invoke", invoke);
       });
     },
     event(event) {
-      send({ t: "event", ...event });
+      if (host === null) send({ t: "event", ...event });
+      else host.send("event", { event });
     },
     detach() {
       attached = false;
@@ -311,6 +563,9 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     async stop() {
       stopObserving();
       await main.stop();
+      // What the backend said on its way out is still on its way through the core host: a
+      // quiescence query is answered after every line before it.
+      if (host !== null) await host.quiet().catch(() => undefined);
       modules.clearHandlerRegistry();
       attached = false;
     },
@@ -429,8 +684,11 @@ function resolveLatest(db: Db, value: unknown): unknown {
   return value;
 }
 
-/** What the harness reads to know whether anything is still happening. */
-function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<string, FakeProcess>): { text: string; settled: boolean } {
+/**
+ * What the harness reads to know whether anything is still happening. In `mixed`, the core host
+ * too: what it last said of itself, and its children, held to the rule the backend's are.
+ */
+function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<string, FakeProcess>, core: { host: CoreHost; quiet: CoreQuiet } | null): { text: string; settled: boolean } {
   const version = side.get<{ data_version: number }>(sql`PRAGMA data_version`)?.data_version ?? 0;
   const parts: string[] = [String(version), String(traffic.lines), String(traffic.pushes.length), String(traffic.effects.length)];
   let settled = true;
@@ -439,10 +697,19 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
     if (name.endsWith(".jsonl")) parts.push(`${name}:${statSync(path).size}`);
     if (!/^(claude|codex)-\d+$/.test(name)) continue;
     let state = "starting";
+    let consumed = 0;
     try {
-      state = (JSON.parse(readFileSync(join(path, "state"), "utf8")) as { state: string }).state;
+      ({ state, consumed } = JSON.parse(readFileSync(join(path, "state"), "utf8")) as { state: string; consumed: number });
     } catch {
       // Not written yet: still starting.
+    }
+    // A fake polls for its releases: one released and not yet taken is a line still to come,
+    // however `waiting` it says it is.
+    let released = 0;
+    try {
+      released = statSync(join(path, "release")).size;
+    } catch {
+      // Nothing released yet.
     }
     let size = 0;
     try {
@@ -453,7 +720,7 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
     parts.push(`${name}:${state}:${size}`);
     const fake = fakes.get(name);
     const alive = fake === undefined ? true : running(fake.pid);
-    if (alive && !fake?.orphaned && state !== "idle" && state !== "waiting") settled = false;
+    if (alive && !fake?.orphaned && ((state !== "idle" && state !== "waiting") || (state === "waiting" && released > consumed))) settled = false;
   }
   // Work in flight inside this process that nothing else shows: a read of the process table
   // (process/processTree.ts) is hundreds of file reads and changes nothing until they are done.
@@ -461,7 +728,15 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
   if (DEBUG) process.stderr.write(`resources ${JSON.stringify(resources)}\n`);
   if (resources.some((resource) => IN_FLIGHT.test(resource))) settled = false;
   const known = new Set([...fakes.values()].map((fake) => fake.pid));
-  for (const [pid, state] of childProcesses()) {
+  const children = childProcesses();
+  if (core !== null) {
+    known.add(core.host.pid);
+    for (const [pid, state] of childProcesses(core.host.pid)) children.set(pid, state);
+    const { busy, calls, pending, activity, nextDue } = core.quiet;
+    parts.push(`core:${core.host.lines}:${activity}:${busy}:${calls}:${pending}:${String(nextDue)}`);
+    if (busy > 0) settled = false;
+  }
+  for (const [pid, state] of children) {
     parts.push(`${pid}:${state}`);
     if (state === "Z") settled = false;
     else if (!known.has(pid)) settled = false;
@@ -469,7 +744,17 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
   return { text: parts.join("|"), settled };
 }
 
-export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
+export interface RunOptions {
+  /** `ts` unless said. */
+  configuration?: Configuration;
+  /** `eo-core-host`, for a `mixed` configuration (`buildCoreHost`). */
+  coreHost?: string;
+}
+
+export async function runScenario(scenario: Scenario, options: RunOptions = {}): Promise<ScenarioRun> {
+  const owns = ownsOf(options.configuration ?? "ts");
+  const coreHost = options.coreHost;
+  if (owns !== null && coreHost === undefined) throw new Error(`${scenario.name}: ${String(options.configuration)} needs eo-core-host (buildCoreHost)`);
   const scratch = mkdtempSync(join(tmpdir(), "eo-scenario-"));
   const userData = join(scratch, "EO");
   const home = join(scratch, "home");
@@ -535,7 +820,7 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
   });
   spies.push(fetchSpy);
 
-  resetIds();
+  resetScenarioIds();
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate"], now: scenario.start });
 
   const normalise = normaliser({ scratch, repository: REPOSITORY, node: process.execPath });
@@ -545,6 +830,8 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
   const observations: Observation[] = [];
   let probesSeen = 0;
   let backend: Backend | null = null;
+  let host: CoreHost | null = null;
+  const hostProblems: string[] = [];
   const orphans: Backend[] = [];
   const dbPath = join(userData, "eo.db");
 
@@ -586,9 +873,11 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
     for (let round = 0; round < 4000; round++) {
       await vi.advanceTimersByTimeAsync(0);
       await realDelay(round < 4 ? 1 : 5);
+      // In `mixed`, the core host fires its timers due now, as the line above fires Node's.
+      const core = host === null ? null : { host, quiet: await host.quiet() };
       discoverFakes();
-      const now = fingerprint(side.db, traffic, stepDir, fakes);
-      const due = nextTimerAt();
+      const now = fingerprint(side.db, traffic, stepDir, fakes, core);
+      const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
         stable += 1;
         if (stable >= 3) return;
@@ -624,25 +913,45 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
     return value as T;
   }
 
+  /**
+   * Virtual time to `target`, timer by timer. In `mixed` the next timer is whichever side's is
+   * due first, and the core host's clock is moved to that instant before Node's, so a call the
+   * backend makes from a timer reads the time the backend does; the host's own timers due then
+   * fire at the quiescence that follows.
+   */
   async function advance(ms: number): Promise<void> {
     const target = Date.now() + ms;
     for (let fired = 0; fired < 50_000; fired++) {
-      const next = nextTimerAt();
+      const next = earliest(nextTimerAt(), host === null ? null : (await host.quiet()).nextDue);
       if (next === null || next > target) break;
+      host?.send("time", { now: Math.max(next, Date.now()) });
       await vi.advanceTimersByTimeAsync(Math.max(0, next - Date.now()));
       await quiesce();
     }
-    if (Date.now() < target) await vi.advanceTimersByTimeAsync(target - Date.now());
+    if (Date.now() < target) {
+      host?.send("time", { now: target });
+      await vi.advanceTimersByTimeAsync(target - Date.now());
+    }
   }
 
   async function start(): Promise<void> {
     const ready = { opened: false };
-    backend = await startBackend(userData, traffic, ready);
+    if (owns !== null && coreHost !== undefined) host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: sourceTreeResources().prompts, ids: scenarioUuidv7 });
+    backend = await startBackend(userData, traffic, ready, host);
     await settle(
       (async () => {
         while (!ready.opened) await realDelay(2);
       })(),
     );
+  }
+
+  /** Ends the core host, if there is one, and keeps what it found wrong. */
+  async function endHost(how: "close" | "kill"): Promise<void> {
+    if (host === null) return;
+    const ending = host;
+    host = null;
+    await (how === "close" ? ending.close() : ending.kill());
+    hostProblems.push(...ending.problems);
   }
 
   function fakeNamed(name: string): FakeProcess {
@@ -747,6 +1056,7 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
       }
       case "sleep":
         vi.setSystemTime(Date.now() + step.ms);
+        host?.send("sleep", { ms: step.ms });
         return undefined;
       case "wake":
         backend?.event({ name: "wake" });
@@ -765,6 +1075,8 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
         backend.detach();
         orphans.push(backend);
         backend = null;
+        // The shell goes with its backend (shell.rs, `watch_exit`), and the core with the shell.
+        await endHost("kill");
         discoverFakes();
         for (const fake of fakes.values()) {
           if (fake.orphaned || !running(fake.pid)) continue;
@@ -777,6 +1089,7 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
         if (!backend) throw new Error("restart before start");
         await settle(backend.stop());
         backend = null;
+        await endHost("close");
         await start();
         return undefined;
       }
@@ -802,6 +1115,7 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
     } catch (error) {
       failures.push(`stopping the backend failed: ${String(error)}`);
     }
+    await endHost("close");
     vi.clearAllTimers();
     vi.useRealTimers();
     for (const spy of spies) spy.mockRestore();
@@ -813,6 +1127,7 @@ export async function runScenario(scenario: Scenario): Promise<ScenarioRun> {
 
   const timeline: Timeline = { scenario: scenario.name, keys: TABLES, observations };
   failures.push(...checkTimeline(timeline));
+  failures.push(...hostProblems);
   for (const line of consoleErrors) if (line.includes(APPEND_ONLY)) failures.push(`invariant 3: ${line.split("\n")[0]}`);
   return { timeline, failures };
 }

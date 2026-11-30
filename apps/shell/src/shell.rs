@@ -106,14 +106,43 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
 
     // One clock for the ported writes and the core, so both read the same `Date.now()`.
     let clock: Arc<dyn eo_core::Clock> = Arc::new(eo_core::SystemClock);
+    let ids: Arc<dyn eo_core::Ids> = Arc::new(eo_core::Uuidv7);
+    // Each wave installs its subsystem here when `rust_owns` names it (CORE.md §2).
+    let mut subsystems = Vec::new();
+    if rust_owns.has(eo_core::jobs::NAME) {
+        // W1: the job scheduler and the watch intake, on the backend's database, telling the
+        // backend what their writes owe over the same link the ported writes use.
+        let database = user_data.join("eo.db");
+        subsystems.push(eo_core::jobs::install(eo_core::jobs::Config {
+            store: Arc::new(ported::store::Store::new(database.clone())),
+            writer: Arc::new(
+                ported::write::Writer::new(
+                    database,
+                    Arc::clone(&clock),
+                    Arc::new(BackendPusher(Arc::clone(&link))),
+                )
+                .with_ids(Arc::clone(&ids)),
+            ),
+            clock: Arc::clone(&clock),
+            ids: Arc::clone(&ids),
+            check: Arc::new(eo_core::jobs::module_host::NoModuleHost {
+                command: Some(
+                    eo_core::jobs::module_host::ModuleHostCommand::beside_backend(
+                        command.node.clone(),
+                        &command.entry,
+                    ),
+                ),
+            }),
+            attachments: Some(user_data.join("attachments")),
+            interval: eo_core::jobs::MINUTE,
+        }));
+    }
     let core = eo_core::start(eo_core::Config {
         owns: rust_owns,
         clock: Arc::clone(&clock),
-        ids: Arc::new(eo_core::Uuidv7),
+        ids,
         relay: Arc::new(BackendPusher(Arc::clone(&link))),
-        // Nothing has moved yet (CORE.md §2): each wave installs its subsystem here when
-        // `rust_owns` names it.
-        subsystems: Vec::new(),
+        subsystems,
     });
 
     let shell = Arc::new(Shell {
@@ -210,7 +239,12 @@ impl Shell {
     async fn read(self: Arc<Self>, mut lines: tokio::sync::mpsc::UnboundedReceiver<FromBackend>) {
         while let Some(line) = lines.recv().await {
             match line {
-                FromBackend::Ready => eprintln!("[eo-shell] the backend is ready"),
+                FromBackend::Ready => {
+                    eprintln!("[eo-shell] the backend is ready");
+                    // The backend has migrated the database and served IPC: the core's loops may
+                    // read it now, as `startMain` starts its own only after its migrations.
+                    self.core.run(|_| eo_core::jobs::start_installed());
+                }
                 FromBackend::Result { id, result } => self.link.resolve(id, result),
                 FromBackend::Push { channel, payload } => self.push(&channel, payload.as_ref()),
                 FromBackend::Decided { id, prevented } => self.decided(id, prevented),

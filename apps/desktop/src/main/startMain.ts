@@ -28,7 +28,7 @@ import { deviceIdentity, markRevoked, readSecretsKey, readToken, sessionStatus }
 import { createPushClient, type PushClient } from "./managed/pushClient.js";
 import { createDeviceRecord } from "./record/deviceRecord.js";
 import { organisationSecretValues } from "./policy/organisationSecrets.js";
-import { configuredWatchCheck, startWatchIntake } from "./jobs/watch.js";
+import { configuredWatchCheck, kickWatchIntakeWith, startWatchIntake } from "./jobs/watch.js";
 import { forgetOrganisationState } from "./policy/forget.js";
 import { createPolicySync } from "./policy/sync.js";
 import { persistEnginePause } from "./engineActivity.js";
@@ -753,18 +753,30 @@ export function startMain(platform: Platform): RunningMain {
   // skipped out loud. At launch as well as every minute, which is what
   // makes a laptop opened at 09:10 file the 08:00 report within
   // seconds (ARCHITECTURE.md, "Schedules, and a machine that was off").
-  const stopJobScheduler = startJobScheduler(db, {
-    // Where a released webhook event's payload is kept (EO-332, ARCHITECTURE.md, "Webhooks").
-    // The same instance everything else attaches through — two would be
-    // two views of one directory.
-    webhooks: { storage: attachmentStorage },
-  });
+  // While the Rust core owns `jobs` (rust/CORE.md §2, W1) it runs this loop and the watch intake
+  // below, and a resumed watch job's kick goes to it; `EO_RUST_OFF=jobs` brings both back here.
+  const jobsInRust = rust.has("jobs");
+  const stopJobScheduler = jobsInRust
+    ? () => {}
+    : startJobScheduler(db, {
+        // Where a released webhook event's payload is kept (EO-332, ARCHITECTURE.md, "Webhooks").
+        // The same instance everything else attaches through — two would be
+        // two views of one directory.
+        webhooks: { storage: attachmentStorage },
+      });
+  const stopRustWatchKick = jobsInRust
+    ? kickWatchIntakeWith(() => {
+        platform.callCore?.("core.jobs.kickWatch", {}).catch((error: unknown) => {
+          console.error("[eo] the Rust core's watch intake could not be kicked:", error);
+        });
+      })
+    : () => {};
 
   // EO-753: each watch job's module, run as an intake check while EO is
   // open, and what it finds filed on the job's pipeline. On a machine
   // only — a watch job runs on the person's, never the organisation
   // server — and outside the dispatcher, so it takes no item's slot.
-  const startWatches = (): (() => void) => platform.hasMachine
+  const startWatches = (): (() => void) => platform.hasMachine && !jobsInRust
     ? startWatchIntake(db, {
         check: configuredWatchCheck(db),
         onFiled: (itemId) => {
@@ -883,6 +895,7 @@ export function startMain(platform: Platform): RunningMain {
     stopArchiveSweep();
     stopMessageSweep();
     stopJobScheduler();
+    stopRustWatchKick();
     stopTrialLoop();
     updates.current().stop();
     // An MCP client holding the notification stream open would

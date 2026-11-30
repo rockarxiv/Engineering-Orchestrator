@@ -30,7 +30,7 @@ import { jobEntryVerdicts } from "./fire.js";
 import { createJob, deleteJob, updateJob } from "./jobs.js";
 import { originOfItem } from "./origin.js";
 import { placementForJob } from "./placement.js";
-import { checkWatchJob, createWatchCheck, runWatchTick, startWatchIntake, type WatchCheck } from "./watch.js";
+import { checkWatchJob, createWatchCheck, kickWatchIntake, kickWatchIntakeWith, runWatchTick, startWatchIntake, type WatchCheck } from "./watch.js";
 
 /**
  * A watch job (EO-753): its module run as an intake check, and what it
@@ -688,4 +688,17 @@ describe("the real intake check", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+describe("a watch intake the Rust core runs (rust/CORE.md §2, W1)", () => {
+  it("sends every kick to the core while it owns jobs, and stops when told", () => {
+    const sent: string[] = [];
+    const stop = kickWatchIntakeWith(() => sent.push("core.jobs.kickWatch"));
+    kickWatchIntake();
+    kickWatchIntake();
+    expect(sent).toEqual(["core.jobs.kickWatch", "core.jobs.kickWatch"]);
+    stop();
+    kickWatchIntake();
+    expect(sent).toHaveLength(2);
+  });
 });

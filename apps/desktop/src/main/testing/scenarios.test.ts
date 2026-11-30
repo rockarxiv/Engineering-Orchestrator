@@ -1,15 +1,29 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
-import { asFileText, runScenario, scenarioPath, scenarioUuidv7, timelinePath } from "../testing/scenarioRunner.js";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { linuxBasicKey } from "../secrets/osCrypt.js";
+import { asFileText, buildCoreHost, resetScenarioIds, runScenario, scenarioPath, scenarioUuidv7, startCoreHost, timelinePath, type Configuration, type CoreHost } from "../testing/scenarioRunner.js";
+import { sourceTreeResources } from "../testing/platform.js";
+import { removeScratch } from "../testing/scratch.js";
 import type { Scenario } from "../testing/scenarios/format.js";
 
 /**
- * The scenario harness in its `ts` configuration (rust/CORE.md §3): every scenario under
- * `testing/scenarios/` runs against the real backend and is held to its recorded timeline in
- * apps/shell/tests/scenarios/, as the ported channels are held to their fixtures. The oracles
- * (scenarios/oracles.ts) run on every observation and fail the scenario on their own.
+ * The scenario harness (rust/CORE.md §3): every scenario under `testing/scenarios/` runs against
+ * the real backend and is held to its recorded timeline in apps/shell/tests/scenarios/, as the
+ * ported channels are held to their fixtures. The oracles (scenarios/oracles.ts) run on every
+ * observation and fail the scenario on their own.
+ *
+ * In the `ts` configuration, which records; and in each `mixed` one, with the Rust core host
+ * (`eo-core-host`) as the shell, held to the same recording:
+ *
+ *   mixed:       the core owns nothing, so every invoke goes through the Rust router and back;
+ *   mixed:test   the core owns W0's test subsystem, which the backend never calls.
+ *
+ * Each wave adds its own (`mixed:jobs`) and keeps the earlier ones (CORE.md §3.1). The core
+ * host is built from apps/shell (`buildCoreHost`), or taken from `EO_CORE_HOST`.
  *
  *   EO_UPDATE_SCENARIOS=1   rewrites each scenario's compiled JSON and its timeline
  *   EO_SCENARIO_DUMP=<dir>  writes every observed timeline there, failing or not
@@ -36,7 +50,9 @@ for (const file of files) {
 scenarios.sort((a, b) => a.name.localeCompare(b.name));
 const updating = process.env.EO_UPDATE_SCENARIOS === "1";
 
-describe.skipIf(process.platform !== "linux")("scenarios, against the TypeScript backend (Linux: the recordings are Linux's, and quiescence reads /proc)", () => {
+const linux = process.platform === "linux";
+
+describe.skipIf(!linux)("scenarios, against the TypeScript backend (Linux: the recordings are Linux's, and quiescence reads /proc)", () => {
   it("names every scenario after its file, once", () => {
     const kebab = (file: string): string => file.replace(/\.scenario\.ts$/, "").replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
     expect(scenarios.map((scenario) => scenario.name)).toEqual(files.map(kebab).sort());
@@ -57,5 +73,91 @@ describe.skipIf(process.platform !== "linux")("scenarios, against the TypeScript
     if (updating) writeFileSync(recorded, asFileText(timeline));
     expect(existsSync(recorded), `${recorded} is missing: run with EO_UPDATE_SCENARIOS=1`).toBe(true);
     expect(timeline, `${name} is not what the TypeScript did when it was recorded: rerun with EO_UPDATE_SCENARIOS=1, then apps/shell's cargo test --test scenarios`).toEqual(JSON.parse(readFileSync(recorded, "utf8")));
+  });
+});
+
+// Where there is no Rust toolchain and nobody asked for the scenarios, the mixed configurations
+// are skipped rather than failed: CI's scenario job (EO_SCENARIOS=1) always runs them.
+const coreHostBuildable = process.env.EO_CORE_HOST !== undefined || spawnSync("cargo", ["--version"], { stdio: "ignore" }).status === 0;
+const MIXED: Configuration[] = ["mixed:", "mixed:test"];
+
+describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1"))("scenarios, with the Rust core host as the shell (rust/CORE.md §3.1, mixed)", () => {
+  let coreHost = "";
+  beforeAll(() => {
+    coreHost = buildCoreHost();
+  }, 1_800_000);
+
+  describe.each(MIXED)("%s", (configuration) => {
+    // Never recorded here: a mixed run is held to what the TypeScript alone did.
+    it.each(scenarios.map((scenario) => [scenario.name, scenario] as const))("%s", { timeout: 180_000 }, async (name, scenario) => {
+      const { timeline, failures } = await runScenario(scenario, { configuration, coreHost });
+      if (process.env.EO_SCENARIO_DUMP) writeFileSync(join(process.env.EO_SCENARIO_DUMP, `${name}.${configuration.replace(/[:,]/g, "_")}.observed.json`), asFileText({ timeline, failures }));
+      expect(failures, `${name} broke an invariant in ${configuration}`).toEqual([]);
+      expect(timeline, `${name} in ${configuration} is not what the TypeScript did when it was recorded`).toEqual(JSON.parse(readFileSync(timelinePath(name), "utf8")));
+    });
+  });
+
+  it("keeps the core's clock and ids in lockstep with the harness's (core.test, W0's test subsystem)", { timeout: 60_000 }, async () => {
+    const start = 1_767_225_600_000;
+    resetScenarioIds();
+    vi.useFakeTimers({ toFake: ["Date"], now: start });
+    const scratch = mkdtempSync(join(tmpdir(), "eo-core-host-"));
+    let host: CoreHost | null = null;
+    try {
+      host = startCoreHost({ binary: coreHost, owns: ["test"], start, prompts: sourceTreeResources().prompts, ids: scenarioUuidv7 });
+      const running = host;
+      // A backend, as far as the host can tell: what it writes for the backend, by line.
+      const said: Record<string, unknown>[] = [];
+      running.onBackendLine((text) => said.push(JSON.parse(text) as Record<string, unknown>));
+      const next = async (): Promise<Record<string, unknown>> => {
+        // Real time (only Date is faked here): the host is a process, and may still be starting.
+        for (let wait = 0; said.length === 0 && wait < 2000; wait++) await new Promise((done) => setTimeout(done, 5));
+        const line = said.shift();
+        if (line === undefined) throw new Error("the core host said nothing");
+        return line;
+      };
+      const call = async (id: number, method: string, args: Record<string, unknown> = {}): Promise<unknown> => {
+        running.fromBackend(JSON.stringify({ t: "call", id, method, args }));
+        const reply = await next();
+        expect(reply).toMatchObject({ t: "reply", id });
+        return reply.value;
+      };
+      // The counter in the middle of a scenario id (`scenarioUuidv7`), and its time.
+      const counter = (id: unknown): number => Number.parseInt(String(id).slice(15, 18) + String(id).slice(20, 23) + String(id).slice(24, 28), 16);
+      const time = (id: unknown): number => Number.parseInt(String(id).slice(0, 8) + String(id).slice(9, 13), 16);
+
+      running.send("hello", { hello: { t: "hello", userDataPath: join(scratch, "EO"), version: "9.9.9", isPackaged: false, resourcesPath: null, platform: "linux", keychain: { scheme: "linux", v10: linuxBasicKey().toString("base64"), v11: null, backend: "basic_text", available: false }, window: { fullScreen: false, canvas: false, online: true } } });
+      expect(await next()).toMatchObject({ t: "hello", version: "9.9.9", rustOwns: ["test"] });
+
+      expect(await call(1, "core.test.now")).toBe(start);
+      // An id the core mints is the next of the backend's own: one counter, either side.
+      const before = scenarioUuidv7();
+      const minted = await call(2, "core.test.id");
+      const after = scenarioUuidv7();
+      expect([counter(minted) - counter(before), counter(after) - counter(minted)]).toEqual([1, 1]);
+
+      // A timer in the core is due on the harness's time, and fires when the harness moves it there.
+      running.fromBackend(JSON.stringify({ t: "call", id: 3, method: "core.test.sleep", args: { ms: 60_000 } }));
+      expect(await running.quiet()).toMatchObject({ busy: 0, calls: 1, nextDue: start + 60_000 });
+      vi.setSystemTime(start + 60_000);
+      running.send("time", { now: Date.now() });
+      await running.quiet();
+      const woke = (await next()) as { id: number; value: { now: number; id: string } };
+      expect(woke.id).toBe(3);
+      expect(woke.value.now).toBe(start + 60_000);
+      expect(time(woke.value.id)).toBe(start + 60_000);
+      expect(counter(woke.value.id)).toBe(counter(after) + 1);
+      expect(await running.quiet()).toMatchObject({ busy: 0, calls: 0, nextDue: null });
+
+      // A sleep of the machine moves the core's wall time too.
+      vi.setSystemTime(Date.now() + 3_600_000);
+      running.send("sleep", { ms: 3_600_000 });
+      expect(await call(4, "core.test.now")).toBe(Date.now());
+      expect(running.problems).toEqual([]);
+    } finally {
+      await host?.close();
+      vi.useRealTimers();
+      removeScratch(scratch);
+    }
   });
 });

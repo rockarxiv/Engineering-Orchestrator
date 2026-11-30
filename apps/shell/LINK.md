@@ -144,6 +144,69 @@ Announcements cross in both directions in one vocabulary, `ShellEffectSchema`
 `effect` event while the backend still holds that kind's listeners, and what the backend writes
 reaches the core as the backend's `effect` line.
 
+## The core host
+
+`eo-core-host` (`src/bin/eo-core-host.rs`, `src/core/host.rs`) is the shell without windows, for
+the scenario harness's `mixed:<owns>` configuration (rust/CORE.md §3.1). It is never shipped. It
+starts the core with the subsystems it is told to own, opens the scenario's database through the
+same ported `Store` and `Writer`, and does what `shell.rs` does with the backend's lines: it
+answers `call core.*`, hears `effect`, sends the core's `effect`s and the ported writes' `pushed`,
+asks `ask`, and carries a window's `invoke` through the same router (ported channels in Rust, the
+rest to the backend).
+
+```
+eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>]
+             [--ids uuidv7 | --ids harness] [--prompts <dir>]
+```
+
+- `--owns`: what Rust owns (empty: nothing, `mixed:`). The host refuses to start when it names a
+  subsystem the core cannot install (`core::host::subsystems`), and sends the set as
+  `hello.rustOwns`, as the shell does.
+- `--clock virtual --start <ms>`: `Date.now()` and the core's timers (`core::timers`) are the
+  harness's virtual time, moved only by `time` and `sleep` below.
+- `--ids harness`: every id the core or a ported write mints is asked of the harness (`id`), which
+  answers from the counter the TypeScript backend mints from, so both sides share one sequence.
+- `--prompts`: the role prompts the ported agent channels read.
+
+Its stdin and stdout carry two kinds of line, one JSON object each. The backend's lines (the
+"Backend → shell" section) go in verbatim, and its lines to the backend ("Shell → backend") come
+out verbatim; the harness relays both between the host and an in-process `startMain`. Beside them
+are the harness's own lines, `{ "t": "harness", "op": … }`:
+
+```jsonc
+// harness → host
+{ "t": "harness", "op": "hello", "hello": { …ShellHello } } // first line; sent on with rustOwns
+{ "t": "harness", "op": "invoke", "id": 1, "window": "main", "channel": "…", "payload": … } // payload absent = undefined
+{ "t": "harness", "op": "reply", "id": 3, "value": null }   // answers a `call` below (or "error")
+{ "t": "harness", "op": "called", "method": "openUserInterface", "args": {} } // a Platform call the harness answered itself
+{ "t": "harness", "op": "event", "event": { "name": "wake" } } // a shell event: wake, state, closeRequested, notificationClicked
+{ "t": "harness", "op": "time", "now": 1793610001000 }     // virtual wall time moves to `now`; nothing fires yet
+{ "t": "harness", "op": "sleep", "ms": 7200000 }           // the machine slept: wall time jumps, timers do not
+{ "t": "harness", "op": "quiet", "id": 9 }                 // fires timers due now, then asks the core
+{ "t": "harness", "op": "id", "id": 4, "value": "<uuid>" } // the answer to an `id` request
+
+// host → harness
+{ "t": "harness", "op": "result", "id": 1, "result": { "ok": true, "data": … } }
+{ "t": "harness", "op": "push", "channel": "push:items:changed", "payload": … } // to every window
+{ "t": "harness", "op": "call", "id": 3, "method": "notify", "args": { … } }    // a Platform call
+{ "t": "harness", "op": "decided", "id": 9, "prevented": false }
+{ "t": "harness", "op": "id", "id": 4 }                                         // mint one id
+{ "t": "harness", "op": "quiet", "id": 9, "busy": 0, "calls": 1, "pending": 1, "fired": 0,
+  "activity": 41, "nextDue": 1793610060000 }
+```
+
+The quiescence answer comes after every line sent before the query has been taken, and after
+whatever those lines or the fired timers woke on the actor has run as far as it can without
+waiting. `busy` counts work a subsystem holds (`Core::busy`), and the core is not quiet while it is
+above zero. `calls` counts `core.*` calls not yet answered, which may be waiting on a timer and so
+are not work. `pending` counts the invokes and calls the host is still answering. `activity`
+changes whenever the host or the core did anything, but not when a query is answered. `nextDue` is
+the virtual wall time of the core's next timer, or `null`.
+
+The harness advances time timer by timer, to whichever side's timer is due first. It sends `time`
+before moving Node's fake timers, so a call the backend makes from a timer reads the same time on
+both sides. The host's timers due at that instant then fire at the `quiet` that follows.
+
 ## The renderer's side
 
 The shell gives each window a `window.eo` before any page script runs, with the preload's shape
