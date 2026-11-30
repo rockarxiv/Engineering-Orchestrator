@@ -1,0 +1,770 @@
+{
+  "head": [
+    {
+      "name": "item_detail",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read one ticket: what it is, its acceptance criteria, what it waits on and what it shipped. Use it on a dependency key to find out what that work produced. It does not return the discussion — search that with comment_search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The ticket key, like \"EO-42\"."
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ticket_detail",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Deprecated: use item_detail; retired after v0.1. Read one ticket: what it is, its acceptance criteria, what it waits on and what it shipped. Use it on a dependency key to find out what that work produced. It does not return the discussion — search that with comment_search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The ticket key, like \"EO-42\"."
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "attachment_read",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read one EO attachment by its stable attachment ID. Returns text, image data, or a binary resource using the attachment's stored MIME type. Use only when the file's content is needed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "type": "string",
+            "description": "The stable attachment ID shown beside its owning comment, or among the item's own files."
+          }
+        },
+        "required": [
+          "attachmentId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "attachmentAdd": [
+    {
+      "name": "attachment_add",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Attach files from the directory you are working in to the ticket you are working on: a screenshot, a test log, a report. Each call posts one comment on the ticket carrying the files, with the caption as its text. Takes one to eight paths, relative to your working directory. Regular files only, never a symbolic link or a path outside that directory, at most 20 MB each and 16 files per run. The caption is plain text: it notifies nobody and asks nothing. The answer is EO's own: the files it attached, or which file it refused and why, in which case nothing was attached.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One to eight files, each relative to your working directory."
+          },
+          "caption": {
+            "type": "string",
+            "description": "What these files are, as plain text. Posted as the comment's body."
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "tail": [
+    {
+      "name": "comment_read",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read one comment and the replies filed under it, by its comment ID. Use it to follow an exchange that was collapsed to a pointer, instead of re-reading the whole ticket.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string",
+            "description": "The comment ID shown where the exchange was collapsed."
+          }
+        },
+        "required": [
+          "commentId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "comment_search",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Search one ticket's comments for a regular expression. Answers with the id, author, kind and a short excerpt of each match, newest first — not whole comments and not their replies. Open an exchange with comment_read once you know which one you want.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The ticket whose comments to search, like \"EO-42\"."
+          },
+          "pattern": {
+            "type": "string",
+            "description": "A JavaScript regular expression. Matching is case-insensitive."
+          }
+        },
+        "required": [
+          "key",
+          "pattern"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "repositoryCheckout": [
+    {
+      "name": "repository_checkout",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "description": "Check out a branch of a repository on the ticket's project, to read: another repository, or another branch of the one you are working in. `repository` is a name as your prompt lists it; `branch` is the branch's name. EO fetches the repository's remote and checks out the remote branch, or the local branch of that name when the remote has none, detached, in a checkout made for this ticket and removed when the ticket is finished. Asking again for the same branch brings that checkout up to the branch's newest commit. The answer is EO's own: the checkout's path, the commit and where that commit came from, or why nothing was checked out. Read it; do not write to it — EO checks it before removing it and says on the ticket what was changed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "A repository on the ticket's project, by the name your prompt lists it under."
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch to check out, like \"main\" or \"release/2.4\"."
+          }
+        },
+        "required": [
+          "repository",
+          "branch"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "skillRead": [
+    {
+      "name": "skill_read",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Load one of the skills EO gave this run: answers with the skill's instructions, which you then follow. `slug` is the skill's name as your prompt lists it. Where the skill has supporting files, the answer says where in your working directory they are. A skill this run was not given is refused, and nothing is loaded.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The skill's name, as your prompt lists it."
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "memoryRead": [
+    {
+      "name": "memory_read",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read EO's memory of this project, the workspace you are in and the container your item is filed under: what earlier runs and people recorded. Your prompt carries the entries chosen for this task; this reaches the rest. With no arguments, lists the scopes you may read and how many entries each holds. With `scope` (a scope id), lists that scope's entries: each one's id and first line. With `entryId`, returns that entry in full. An entry was true when it was written; check it against the workspace before you act on it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "description": "A scope id, as the Memory section or a call with no arguments shows it."
+          },
+          "entryId": {
+            "type": "string",
+            "description": "An entry id, as a scope's listing shows it."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "memoryNote": [
+    {
+      "name": "memory_note",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Write one entry into EO's memory, which later runs on this project's other items are given. Memory is for what will still be true on the next run — how to run the tests, a convention the team enforces, where something lives, a trap you fell into — not notes about this run, its progress or this ticket. `scope` is \"project\" (or the project's scope id) for what is true across the whole project, the id of a workspace this run works in for what is true of that workspace only, or the id of the container this run's item is filed under for what is only true while the work under it is in progress. `text` is the fact itself, at most 1,000 characters. `replaces`, optional, lists the ids of entries this note corrects or says again: each must be an active entry an agent wrote, in a scope this run works in — never a person's — and EO retires them as superseded when it writes this one. It takes effect at once; a person can edit or retire it, and restore what it replaced. The answer is EO's own: noted, with the active entries in its scope closest to it, or refused with the reason, in which case nothing was written and nothing was retired.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "description": "\"project\" (or the project's scope id), or the id of a workspace or container this run works in."
+          },
+          "text": {
+            "type": "string",
+            "description": "The fact to keep, at most 1,000 characters."
+          },
+          "replaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ids of memory entries this note corrects or says again, which EO retires as superseded. Agent-written entries only."
+          }
+        },
+        "required": [
+          "scope",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "skillTools": [
+    {
+      "name": "skill_view",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read one of the skills this run's agent is given: with only `slug`, its description, who wrote it, whether a person locked it, its files and its body; with `file` as well, that one file's content. A skill must be read here before skill_patch changes it, and a file before skill_file_write overwrites it or skill_file_remove removes it. Only a learning review may read or write skills with this tool: on any other turn EO refuses the call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The skill's slug, as the review prompt lists it."
+          },
+          "file": {
+            "type": "string",
+            "description": "One of the skill's files, by its path relative to the skill's folder. Omit it to read the body."
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "skill_create",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Create a skill for this project and give it to this run's agent. `slug` names the kind of task it is for, in lowercase words joined by hyphens — never a ticket, an error string or a date. `description` says when an agent should load it; `body` says how the task is done. Refused where the slug is taken; patch that skill instead. Only a learning review may read or write skills with this tool: on any other turn EO refuses the call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Lowercase letters and digits with single hyphens between them, naming the kind of task."
+          },
+          "description": {
+            "type": "string",
+            "description": "When an agent should load this skill."
+          },
+          "body": {
+            "type": "string",
+            "description": "The instructions, in markdown."
+          }
+        },
+        "required": [
+          "slug",
+          "description",
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "skill_patch",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Change a skill's description, its body, or both, in one write. `description`, when given, becomes the skill's description: change it when a change widens or narrows what the skill covers, since it is what an agent reads to decide whether to load the skill. The body changes either by `old_text`, which the body holds exactly once, becoming `new_text`, or by `edits`, a list of such pairs applied in order, each matched against the body the edits before it left — not both. If any edit does not match exactly once, nothing is written. Refused unless this review read the skill with skill_view first, and for a skill a person locked. Only a learning review may read or write skills with this tool: on any other turn EO refuses the call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The skill's slug, as the review prompt lists it."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the skill's description becomes: when an agent should load it."
+          },
+          "old_text": {
+            "type": "string",
+            "description": "Text the body holds exactly once, copied exactly."
+          },
+          "new_text": {
+            "type": "string",
+            "description": "What it becomes. Empty removes it."
+          },
+          "edits": {
+            "type": "array",
+            "description": "Several changes to the body, applied in order, instead of `old_text` and `new_text`.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "old_text": {
+                  "type": "string",
+                  "description": "Text the body, as the edits before this one left it, holds exactly once."
+                },
+                "new_text": {
+                  "type": "string",
+                  "description": "What it becomes. Empty removes it."
+                }
+              },
+              "required": [
+                "old_text",
+                "new_text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "skill_file_write",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Write one file in a skill's folder, such as `references/<topic>.md`, adding it or replacing it whole. Replacing a file is refused unless this review read it with skill_view first, and any write to a skill a person locked is refused. Only a learning review may read or write skills with this tool: on any other turn EO refuses the call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The skill's slug, as the review prompt lists it."
+          },
+          "path": {
+            "type": "string",
+            "description": "Relative to the skill's folder, in letters, digits, dots, hyphens, underscores and forward slashes."
+          },
+          "content": {
+            "type": "string",
+            "description": "The file's whole content."
+          }
+        },
+        "required": [
+          "slug",
+          "path",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "skill_file_remove",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Remove one file from a skill's folder. Refused unless this review read that file with skill_view first, and for a skill a person locked. Only a learning review may read or write skills with this tool: on any other turn EO refuses the call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The skill's slug, as the review prompt lists it."
+          },
+          "path": {
+            "type": "string",
+            "description": "The file's path, relative to the skill's folder."
+          }
+        },
+        "required": [
+          "slug",
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "moduleChanges": [
+    {
+      "name": "module_change_prepare",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Stage an existing module, as it is saved, for a change you will propose: EO writes its code (`module.js`), its manifest (`manifest.json`) and, in the assistant's chat, its test cases (`tests/<id>.js`) into a staging directory of this run's, and answers with a staging id, the directory and its files. Then change only what the change needs with module_change_edit, and freeze it with module_change_freeze — you never restate what you leave alone. `moduleId` is the module's id as modules_list gives it; a scenario chat may leave it out, and may stage only its own module. Nothing about the installed module changes: it is changed only when the person presses Apply on the card.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "moduleId": {
+            "type": "string",
+            "description": "The module's id, as modules_list gives it. Optional in a scenario chat."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "module_change_edit",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Change one file staged by module_change_prepare: `file` is its path relative to the staging directory, and either `edits` — exact replacements applied in order, each `old_text` occurring exactly once in the text the edits before it left — or `content`, the file's whole new text (which also adds a new file beside the staged ones). If any edit does not match exactly once, nothing is changed. Nothing about the installed module changes: it is changed only when the person presses Apply on the card.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "stagingId": {
+            "type": "string",
+            "description": "The staging id module_change_prepare gave."
+          },
+          "file": {
+            "type": "string",
+            "description": "A path relative to the staging directory, like \"module.js\"."
+          },
+          "edits": {
+            "type": "array",
+            "description": "Exact replacements, applied in order.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "old_text": {
+                  "type": "string",
+                  "description": "Text the file holds exactly once."
+                },
+                "new_text": {
+                  "type": "string",
+                  "description": "What it becomes."
+                }
+              },
+              "required": [
+                "old_text",
+                "new_text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "content": {
+            "type": "string",
+            "description": "The file's whole new text, instead of `edits`."
+          }
+        },
+        "required": [
+          "stagingId",
+          "file"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "module_change_freeze",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Freeze the staged module as a proposed change: EO reads the staged code and manifest, holds them to the rules a module-change card is held to, and keeps the whole result as an immutable proposal, answering with its proposal id — or refusing with what to fix, in which case nothing is kept. Later edits to the staging files do not change a frozen proposal. `summary` says what the change does and why. In the assistant's chat, `tests` are the cases to add or replace on Apply, matched by description, each with its `source` or a staged `file`, and `removeTests` the ids of cases to delete; a scenario chat gives neither. Nothing about the installed module changes: it is changed only when the person presses Apply on the card.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "stagingId": {
+            "type": "string",
+            "description": "The staging id module_change_prepare gave."
+          },
+          "summary": {
+            "type": "string",
+            "description": "What the change does and why, in a sentence or two."
+          },
+          "tests": {
+            "type": "array",
+            "description": "Assistant's chat only: test cases to add or replace on Apply, matched by description.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "description": {
+                  "type": "string",
+                  "description": "What the case checks."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The case's whole source. Give this or `file`."
+                },
+                "file": {
+                  "type": "string",
+                  "description": "A staged file holding the case's source, relative to the staging directory. Give this or `source`."
+                }
+              },
+              "required": [
+                "description"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "removeTests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Assistant's chat only: ids of the module's test cases to delete on Apply."
+          }
+        },
+        "required": [
+          "stagingId",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "fullThread": [
+    {
+      "name": "thread_read",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read one ticket and every comment on it. Unbounded: on a long-running ticket this is the largest answer any tool here gives. Use it when the conversation itself is what you are working on.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The ticket key, like \"EO-42\"."
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "comment": [
+    {
+      "name": "comment",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "description": "Post a comment on the ticket you are working on. Mention @user to ask the human something you cannot resolve, or @<agent> to ask a teammate. If you mention someone and set blocking, your run ends here and resumes when they reply.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "The comment, in markdown."
+          },
+          "mentions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Who to notify: [\"user\"] or a configured agent name."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "note",
+              "question",
+              "decision",
+              "approval"
+            ],
+            "default": "note"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Choices to offer the reader, rendered as buttons."
+          },
+          "blocking": {
+            "type": "boolean",
+            "default": false,
+            "description": "End your run here and wait for a reply."
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "config": [
+    {
+      "name": "pipeline_list",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "List every pipeline that holds work, with its step count and where work enters it. Use it to see what already exists before proposing a new pipeline or a change to one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "pipeline_read",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read one pipeline in full: every step, who owns it, what it runs, and where each declared result routes. Read the pipeline you are changing before you change it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pipelineId": {
+            "type": "string",
+            "description": "The pipeline's id, as `pipeline_list` reports it."
+          }
+        },
+        "required": [
+          "pipelineId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "agents_list",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "List every configured agent: its role, backend, model, whether it is enabled, what it does, and which pipeline steps it already owns. Use it to decide whether an agent that exists can own a step before proposing a new one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "agent_read",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "Read one agent's full instructions. Use it when the one-line summary from `agents_list` is not enough to judge whether it can do a job.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The agent's display name, as `agents_list` reports it."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "runtimes_list",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "description": "List the agent runtimes EO can run, and whether each is installed on this machine and enabled. EO ships a fixed set; a runtime that is not installed can be installed, but only the person can agree to that.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
