@@ -22,6 +22,7 @@
     "rust:check": "node scripts/rust-wasm.mjs --check",
     "rust:bridge": "node scripts/rust-bridge.mjs",
     "rust:mcp": "node scripts/rust-mcp-server.mjs",
+    "rust:mcp-supervisor": "node scripts/rust-mcp-supervisor.mjs",
     "postinstall": "node scripts/fix-electron-install.mjs"
   },
   "devDependencies": {
