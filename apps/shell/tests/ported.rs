@@ -18,6 +18,8 @@ mod agents_writes;
 mod items;
 #[path = "ported/items_writes.rs"]
 mod items_writes;
+#[path = "ported/jobs.rs"]
+mod jobs;
 #[path = "ported/knowledge.rs"]
 mod knowledge;
 #[path = "ported/knowledge_writes.rs"]
@@ -34,6 +36,8 @@ mod projects;
 mod projects_writes;
 #[path = "ported/runs.rs"]
 mod runs;
+#[path = "ported/secrets.rs"]
+mod secrets;
 
 use common::{Unreachable, fixture};
 use eo_shell::ported::store::Store;
