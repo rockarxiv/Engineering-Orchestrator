@@ -1,0 +1,27 @@
+//! `eo-core-host`: EO's Rust core without windows, for the scenario harness's `mixed:<owns>`
+//! configuration (rust/CORE.md §3.1). It speaks the link to a backend the harness runs, and the
+//! harness's own lines beside it, on stdin and stdout (LINK.md, "The core host"); what it does
+//! is `eo_shell::core::host`.
+
+use std::process::ExitCode;
+use std::sync::Arc;
+
+use eo_shell::core::host;
+
+fn main() -> ExitCode {
+    let options = match host::parse_args(std::env::args().skip(1)) {
+        Ok(options) => options,
+        Err(error) => {
+            eprintln!("eo-core-host: {error}\n{}", host::USAGE);
+            return ExitCode::from(2);
+        }
+    };
+    let input = Box::new(std::io::BufReader::new(std::io::stdin()));
+    match host::run(options, input, Arc::new(host::StdoutLines::default())) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("eo-core-host: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}

@@ -28,9 +28,17 @@ pub struct OnByDefault {
     pub on: &'static [&'static str],
 }
 
-/// What Rust owns when nothing turns it off. Empty until a wave ships (CORE.md §2): W1 adds
-/// `jobs`, W2 `outbound`, `notifier` and `view`, and so on.
-pub const DEFAULTS: &[OnByDefault] = &[];
+/// What Rust owns when nothing turns it off, wave by wave (CORE.md §2): W1 `jobs`, then W2
+/// `outbound`, `notifier` and `view`, and so on.
+pub const DEFAULTS: &[OnByDefault] = &[
+    // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`). On no
+    // OS yet: the default flips, per OS, once every scenario passes in the harness's `mixed:jobs`
+    // configuration and in every earlier one (CORE.md §3.1), the module host included.
+    OnByDefault {
+        subsystem: "jobs",
+        on: &[],
+    },
+];
 
 /// The file a kill switch can be written to, in the data directory.
 pub const RUST_OFF_FILE: &str = "rust-off";
@@ -175,8 +183,10 @@ mod tests {
 
     #[test]
     fn nothing_is_owned_today() {
-        assert!(DEFAULTS.is_empty());
-        assert!(decide(DEFAULTS, "linux", &env(&[]), None).is_empty());
+        assert!(DEFAULTS.iter().all(|default| default.on.is_empty()));
+        for platform in ["linux", "darwin", "win32"] {
+            assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
+        }
         let scratch = std::env::temp_dir().join(format!("eo-rust-owns-{}", std::process::id()));
         assert!(this_launch(&scratch, "linux").is_empty());
     }

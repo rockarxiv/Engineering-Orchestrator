@@ -15,6 +15,12 @@ path = "src/lib.rs"
 name = "eo-shell"
 path = "src/main.rs"
 
+# The core without windows, for the scenario harness's `mixed:<owns>` configuration
+# (rust/CORE.md §3.1, LINK.md "The core host"). Never shipped.
+[[bin]]
+name = "eo-core-host"
+path = "src/bin/eo-core-host.rs"
+
 [build-dependencies]
 tauri-build = { version = "=2.8.0", features = [] }
 
@@ -42,6 +48,14 @@ desktop-schedule-rs = { path = "../../rust/desktop-schedule-rs" }
 core-schemas-jobs-rs = { path = "../../rust/core-schemas-jobs-rs" }
 core-limits-rs = { path = "../../rust/core-limits-rs" }
 core-schemas-clitools-rs = { path = "../../rust/core-schemas-clitools-rs" }
+# The core's job loops (src/core/jobs, rust/CORE.md W1): entry rules, webhook payload pointers and
+# a watch's backoff, as the pure crates hold them (CORE.md rule 6: used, not rewritten).
+entryrules-rs = { path = "../../rust/entryrules-rs" }
+core-webhook-rs = { path = "../../rust/core-webhook-rs" }
+watch-rs = { path = "../../rust/watch-rs" }
+# Process trees (rust/eo-process): the one crate that starts and ends children, the module host
+# among them.
+eo-process = { path = "../../rust/eo-process" }
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
 # RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.

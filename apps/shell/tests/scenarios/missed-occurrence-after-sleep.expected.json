@@ -1,0 +1,432 @@
+{
+  "scenario": "missed-occurrence-after-sleep",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793609880000",
+              "updated_at": 1793609880000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793609880000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 1,
+      "at": 60000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 2,
+      "at": 10860000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 3,
+      "at": 10860000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 4,
+      "at": 10920000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [
+            {
+              "id": "<id#1>",
+              "recipient_id": "<id#2>",
+              "project_id": "<id#3>",
+              "job_id": "<id#4>",
+              "source": "job_skipped",
+              "body": "\"Daily standup notes\" was skipped: EO was not open within an hour of 10:00. Run it now?",
+              "options": "[\"Run it now\",\"Leave it\"]",
+              "created_at": 1793620800000,
+              "handled_at": null,
+              "handled_how": null,
+              "answer": null,
+              "subject": null,
+              "handled_by": null,
+              "from_record": 0
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "messages:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 1
+          }
+        },
+        {
+          "method": "notify",
+          "args": {
+            "title": "EO needs you",
+            "body": "\"Daily standup notes\" was skipped: EO was not open within an hour of 10:00. Run it now?",
+            "id": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 5,
+      "at": 10980000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    }
+  ]
+}

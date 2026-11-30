@@ -1,0 +1,650 @@
+{
+  "scenario": "pause-and-resume-job",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793609880000",
+              "updated_at": 1793609880000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793609880000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 1,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "job": {
+            "id": "<id#1>",
+            "projectId": "<id#2>",
+            "name": "Inbox sweep",
+            "trigger": {
+              "kind": "schedule",
+              "schedule": {
+                "kind": "daily",
+                "hour": 10,
+                "minute": 0
+              },
+              "timeZone": "Europe/Berlin",
+              "catchUpWithinMinutes": 180
+            },
+            "pipelineId": "intake",
+            "template": {
+              "type": "story",
+              "title": "Sweep the inbox",
+              "body": null
+            },
+            "ownerId": "<id#3>",
+            "pausedAt": 1793609880000,
+            "pausedReason": "by hand",
+            "budgetPerOccurrenceCents": null,
+            "maxItemsPerHour": null,
+            "runsOn": "device",
+            "workspaceId": null,
+            "deletedAt": null,
+            "createdAt": 1793606400000,
+            "updatedAt": 1793609880000,
+            "nextRunAt": 1793610000000,
+            "lastRunAt": null,
+            "lastStatus": null,
+            "watch": null,
+            "workspaceName": null
+          }
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 2,
+      "at": 60000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 3,
+      "at": 120000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [
+            {
+              "id": "<id#4>",
+              "recipient_id": "<id#3>",
+              "project_id": "<id#2>",
+              "job_id": "<id#1>",
+              "source": "job_skipped",
+              "body": "\"Inbox sweep\" is paused, so nothing was filed for 10:00. Occurrences are recorded while it is paused and not run; resume it and the next one runs as usual.",
+              "options": null,
+              "created_at": 1793610000000,
+              "handled_at": null,
+              "handled_how": null,
+              "answer": null,
+              "subject": null,
+              "handled_by": null,
+              "from_record": 0
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "messages:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 1
+          }
+        },
+        {
+          "method": "notify",
+          "args": {
+            "title": "EO needs you",
+            "body": "\"Inbox sweep\" is paused, so nothing was filed for 10:00. Occurrences are recorded while it is paused and not run; resume it and the next on…",
+            "id": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 4,
+      "at": 86520000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 5,
+      "at": 86520000,
+      "answer": {
+        "ok": true,
+        "data": {
+          "job": {
+            "id": "<id#1>",
+            "projectId": "<id#2>",
+            "name": "Inbox sweep",
+            "trigger": {
+              "kind": "schedule",
+              "schedule": {
+                "kind": "daily",
+                "hour": 10,
+                "minute": 0
+              },
+              "timeZone": "Europe/Berlin",
+              "catchUpWithinMinutes": 180
+            },
+            "pipelineId": "intake",
+            "template": {
+              "type": "story",
+              "title": "Sweep the inbox",
+              "body": null
+            },
+            "ownerId": "<id#3>",
+            "pausedAt": null,
+            "pausedReason": null,
+            "budgetPerOccurrenceCents": null,
+            "maxItemsPerHour": null,
+            "runsOn": "device",
+            "workspaceId": null,
+            "deletedAt": null,
+            "createdAt": 1793606400000,
+            "updatedAt": 1793696400000,
+            "nextRunAt": 1793782800000,
+            "lastRunAt": null,
+            "lastStatus": "skipped",
+            "watch": null,
+            "workspaceName": null
+          }
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 6,
+      "at": 86580000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [
+            {
+              "id": "<id#5>",
+              "key": "SC-1",
+              "type_id": "<id#6>",
+              "parent_id": null,
+              "workspace_id": null,
+              "project_id": "<id#2>",
+              "title": "Sweep the inbox",
+              "body": null,
+              "spec": null,
+              "pipeline_id": "intake",
+              "step_id": "triage",
+              "priority": 0,
+              "archived_at": null,
+              "created_at": 1793696460000,
+              "updated_at": 1793696460000,
+              "held_at": null,
+              "created_by": "<id#3>",
+              "assignee_id": "<id#3>",
+              "preview_at": null,
+              "pipeline_version_id": "<id#7>",
+              "trial_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 7,
+      "at": 86640000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    }
+  ]
+}

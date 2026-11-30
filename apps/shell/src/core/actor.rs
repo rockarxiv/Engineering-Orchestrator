@@ -15,8 +15,13 @@
 //! The rest of the shell reaches it through a [`CoreHandle`], which is `Send` and cheap to
 //! clone: a backend `call core.<subsystem>.<method>` ([`CoreHandle::call`]), an effect Node
 //! announced ([`CoreHandle::heard`]), or a piece of work to run on the actor ([`CoreHandle::run`]).
+//!
+//! The scenario harness also asks it whether it is quiet ([`CoreHandle::quiet`]): whether any work
+//! a subsystem has said it is doing ([`Core::busy`]) is still going, and how much has happened, so
+//! a step is observed only once the core has nothing left to do at the current virtual time
+//! (rust/CORE.md §3.1, LINK.md "The core host").
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -30,6 +35,7 @@ use super::bus::{Announcement, Bus, Relay};
 use super::clock::Clock;
 use super::ids::Ids;
 use super::owns::RustOwns;
+use super::timers::{Timers, TokioTimers};
 
 /// What a subsystem's method answers, on the actor: a value for the `reply`, or its `error`.
 pub type LocalAnswer = Pin<Box<dyn Future<Output = Result<Value, String>>>>;
@@ -71,30 +77,99 @@ pub struct Config {
     pub subsystems: Vec<(String, Install)>,
 }
 
+/// What the harness reads to know whether the core is still doing something (rust/CORE.md
+/// §3.1): kept apart from the state, so a [`Busy`] can outlive a borrow of the core.
+#[derive(Default)]
+struct Pulse {
+    busy: Cell<usize>,
+    calls: Cell<usize>,
+    activity: Cell<u64>,
+}
+
+impl Pulse {
+    fn stir(&self) {
+        self.activity.set(self.activity.get().wrapping_add(1));
+    }
+}
+
+/// Work a subsystem is doing, from [`Core::busy`] until it is dropped. The core is not quiet
+/// while one is held, so a step is not observed halfway through it.
+pub struct Busy(Rc<Pulse>);
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        self.0.busy.set(self.0.busy.get().saturating_sub(1));
+        self.0.stir();
+    }
+}
+
+/// The core's answer to [`CoreHandle::quiet`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Quiet {
+    /// [`Busy`]s held: work that will end without anything else happening.
+    pub busy: usize,
+    /// Backend calls not answered yet. Not work: a call may be waiting on a timer, and the
+    /// harness moves time only once the core is quiet.
+    pub calls: usize,
+    /// Everything the actor has done so far (messages taken, work begun and ended), so the
+    /// harness can tell a core that did something between two looks from one that did not.
+    pub activity: u64,
+}
+
 /// The core's state. Only ever on the actor's thread.
 pub struct Core {
     pub owns: RustOwns,
     pub clock: Arc<dyn Clock>,
     pub ids: Arc<dyn Ids>,
+    /// What a subsystem waits on between looks: tokio's timers in the shell, the harness's
+    /// virtual time in `eo-core-host` (`timers.rs`). Never `tokio::time` directly.
+    pub timers: Arc<dyn Timers>,
     pub bus: Bus,
     subsystems: RefCell<BTreeMap<String, Rc<dyn Subsystem>>>,
+    pulse: Rc<Pulse>,
 }
 
 impl Core {
-    /// The core, with its subsystems installed in the order given.
+    /// The core, with its subsystems installed in the order given, on tokio's timers.
     pub fn new(config: Config) -> Rc<Self> {
+        Self::hosted(config, Arc::new(TokioTimers))
+    }
+
+    /// [`Core::new`] on the timers given: the harness's virtual time, in `eo-core-host`.
+    pub fn hosted(config: Config, timers: Arc<dyn Timers>) -> Rc<Self> {
         let core = Rc::new(Self {
             bus: Bus::new(config.owns.clone(), config.relay),
             owns: config.owns,
             clock: config.clock,
             ids: config.ids,
+            timers,
             subsystems: RefCell::new(BTreeMap::new()),
+            pulse: Rc::default(),
         });
         for (name, install) in config.subsystems {
             let subsystem = install(&core);
             core.subsystems.borrow_mut().insert(name, subsystem);
         }
         core
+    }
+
+    /// Says the core is doing something until the guard is dropped: a module host starting, an
+    /// intake reading. Held across awaits, which a borrow of the state never is. A loop waiting
+    /// on a timer or a channel between passes holds none while it waits: the harness sees its
+    /// timer instead, and moves time to it.
+    pub fn busy(&self) -> Busy {
+        self.pulse.busy.set(self.pulse.busy.get().saturating_add(1));
+        self.pulse.stir();
+        Busy(Rc::clone(&self.pulse))
+    }
+
+    /// Whether the core is quiet, as [`CoreHandle::quiet`] answers.
+    pub fn quiet(&self) -> Quiet {
+        Quiet {
+            busy: self.pulse.busy.get(),
+            calls: self.pulse.calls.get(),
+            activity: self.pulse.activity.get(),
+        }
     }
 
     /// `core.<subsystem>.<method>`, answered. Everything after the subsystem's name is the
@@ -141,6 +216,7 @@ enum Message {
     },
     Heard(Value),
     Run(Work),
+    Quiet(oneshot::Sender<Quiet>),
 }
 
 /// The way into the core from any thread.
@@ -191,7 +267,24 @@ impl CoreHandle {
     pub fn run(&self, work: impl FnOnce(&Rc<Core>) + Send + 'static) -> bool {
         self.messages.send(Message::Run(Box::new(work))).is_ok()
     }
+
+    /// Whether the core is quiet, once every message sent before this one has been taken and
+    /// whatever they woke has run as far as it can without waiting: the harness's quiescence
+    /// query (LINK.md, "The core host"). `None` when the core is not running. Asking changes
+    /// nothing, the activity count included.
+    pub fn quiet(&self) -> Pin<Box<dyn Future<Output = Option<Quiet>> + Send>> {
+        let (reply, replied) = oneshot::channel();
+        if self.messages.send(Message::Quiet(reply)).is_err() {
+            return Box::pin(std::future::ready(None));
+        }
+        Box::pin(async move { replied.await.ok() })
+    }
 }
+
+/// How many times a quiescence query lets the tasks a message or a timer woke run before it
+/// answers. A task woken before the query was sent is ahead of it in the `LocalSet`'s queue, so
+/// one turn is enough; the rest are for a task that wakes another.
+const QUIET_TURNS: usize = 4;
 
 /// The actor's loop: one message at a time, until every handle is gone. Runs inside a
 /// `LocalSet`, which the answers are spawned on.
@@ -204,13 +297,33 @@ pub async fn serve(core: Rc<Core>, inbox: Inbox) {
                 args,
                 reply,
             } => {
+                core.pulse.stir();
+                let pulse = Rc::clone(&core.pulse);
+                pulse.calls.set(pulse.calls.get().saturating_add(1));
                 let answer = core.call(&method, args);
                 tokio::task::spawn_local(async move {
                     let _ = reply.send(answer.await);
+                    pulse.calls.set(pulse.calls.get().saturating_sub(1));
+                    pulse.stir();
                 });
             }
-            Message::Heard(effect) => core.heard(effect),
-            Message::Run(work) => work(&core),
+            Message::Heard(effect) => {
+                core.pulse.stir();
+                core.heard(effect);
+            }
+            Message::Run(work) => {
+                core.pulse.stir();
+                work(&core);
+            }
+            Message::Quiet(reply) => {
+                let core = Rc::clone(&core);
+                tokio::task::spawn_local(async move {
+                    for _ in 0..QUIET_TURNS {
+                        tokio::task::yield_now().await;
+                    }
+                    let _ = reply.send(core.quiet());
+                });
+            }
         }
     }
 }
@@ -218,6 +331,11 @@ pub async fn serve(core: Rc<Core>, inbox: Inbox) {
 /// Starts the core on a thread of its own, named `eo-core`. If that thread cannot be made the
 /// handle answers every call with an error, and the shell runs on as it did before the core.
 pub fn start(config: Config) -> CoreHandle {
+    start_hosted(config, Arc::new(TokioTimers))
+}
+
+/// [`start`], on the timers given: `eo-core-host` hands it the harness's virtual time.
+pub fn start_hosted(config: Config, timers: Arc<dyn Timers>) -> CoreHandle {
     let (handle, inbox) = channel();
     let spawned = std::thread::Builder::new()
         .name("eo-core".into())
@@ -233,7 +351,7 @@ pub fn start(config: Config) -> CoreHandle {
                 }
             };
             let local = tokio::task::LocalSet::new();
-            local.block_on(&runtime, serve(Core::new(config), inbox));
+            local.block_on(&runtime, serve(Core::hosted(config, timers), inbox));
         });
     if let Err(error) = spawned {
         eprintln!("[eo-core] the core's thread could not start: {error}");
@@ -247,6 +365,8 @@ pub fn start(config: Config) -> CoreHandle {
 /// - `echo` answers with its arguments.
 /// - `fail` answers with an error that says its arguments.
 /// - `now` and `id` answer with the core's [`Clock`] and [`Ids`], read on the actor.
+/// - `sleep {ms}` answers once the core's [`Timers`] say `ms` have passed, with the time then
+///   and an id minted then: how the harness shows a hosted core keeps its time and ids.
 pub struct Echo;
 
 impl Subsystem for Echo {
@@ -256,6 +376,15 @@ impl Subsystem for Echo {
             "fail" => Err(format!("asked to fail with {args}")),
             "now" => Ok(core.clock.now_ms().into()),
             "id" => Ok(core.ids.new_id().into()),
+            "sleep" => {
+                let ms = args.get("ms").and_then(Value::as_u64).unwrap_or(0);
+                let slept = core.timers.sleep(ms);
+                let core = Rc::clone(core);
+                return Some(Box::pin(async move {
+                    slept.await;
+                    Ok(serde_json::json!({ "now": core.clock.now_ms(), "id": core.ids.new_id() }))
+                }));
+            }
             _ => return None,
         };
         Some(Box::pin(std::future::ready(answer)))
@@ -421,6 +550,62 @@ mod tests {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .is_empty()
         );
+    }
+
+    #[tokio::test]
+    async fn the_core_is_quiet_unless_work_is_held_and_says_what_it_did() {
+        let (handle, inbox) = channel();
+        let time = Arc::new(crate::core::timers::VirtualTime::new(1_000));
+        let mut config = config(vec![echo()], Arc::default());
+        config.clock = Arc::clone(&time) as Arc<dyn Clock>;
+        let core = Core::hosted(config, Arc::clone(&time) as Arc<dyn Timers>);
+        let local = tokio::task::LocalSet::new();
+        let served = local.spawn_local(serve(Rc::clone(&core), inbox));
+        local
+            .run_until(async {
+                let quiet = handle.quiet().await;
+                assert_eq!(
+                    quiet,
+                    Some(Quiet {
+                        busy: 0,
+                        calls: 0,
+                        activity: 0
+                    })
+                );
+                assert_eq!(handle.quiet().await, quiet, "asking is not activity");
+
+                // A call waiting on a timer is not work: the harness has to move time for it.
+                let slept = handle.call("core.test.sleep", json!({ "ms": 250 }));
+                let waiting = handle.quiet().await.expect("running");
+                assert_eq!((waiting.busy, waiting.calls), (0, 1));
+                assert!(waiting.activity > 0);
+                assert_eq!(time.next_due(), Some(1_250));
+                time.advance_to(1_250);
+                assert_eq!(time.fire_due(), 1);
+                let slept = slept.await.expect("answered");
+                assert_eq!(slept["now"], json!(1_250));
+                assert!(slept["id"].as_str().is_some_and(|id| id.len() == 36));
+                let answered = handle.quiet().await.expect("running");
+                assert_eq!(answered.calls, 0);
+                assert!(answered.activity > waiting.activity);
+
+                // Work a subsystem holds keeps it busy, across awaits, until dropped.
+                let (release, released) = oneshot::channel::<()>();
+                handle.run(move |core| {
+                    let busy = core.busy();
+                    tokio::task::spawn_local(async move {
+                        let _ = released.await;
+                        drop(busy);
+                    });
+                });
+                assert_eq!(handle.quiet().await.map(|quiet| quiet.busy), Some(1));
+                let _ = release.send(());
+                assert_eq!(handle.quiet().await.map(|quiet| quiet.busy), Some(0));
+                assert_eq!(handle.quiet().await.map(|quiet| quiet.busy), Some(0));
+            })
+            .await;
+        drop(handle);
+        local.run_until(served).await.ok();
     }
 
     #[tokio::test(flavor = "multi_thread")]
