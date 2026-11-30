@@ -40,6 +40,8 @@ mod registry;
 mod runs;
 #[path = "ported/workspaces.rs"]
 mod workspaces;
+#[path = "ported/connectors.rs"]
+mod connectors;
 #[path = "ported/secrets.rs"]
 mod secrets;
 

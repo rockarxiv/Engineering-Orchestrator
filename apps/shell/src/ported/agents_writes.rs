@@ -87,15 +87,11 @@
 //! - `agents:save` and `agents:setBinding` ask the runtimes whether this machine's sandbox can
 //!   start (`saveAgentChecked`, `setAgentBindingChecked`: they spawn the backend's binary);
 //!   `agents:archive` and `agents:delete` cancel the agent's runs through the engine.
-//! - `mcpServers:save`, `mcpServers:setEnabled`, `mcpServers:setSecret`,
-//!   `mcpServers:clearSecret`, `mcpServers:revealSecret`, `connectors:connectToken`,
-//!   `connectors:connectOAuth` and `connectors:disconnect`: the secrets store and the keychain
-//!   (`mcpServerSecrets`: each answer's server view lists the stored secret names, and a connect
-//!   or disconnect writes or clears values there); `connectors:connectOAuth` also opens a browser
-//!   and waits on the network.
-//! - `mcpServers:archive` (and `mcpServers:save`): whether a published server may be archived
-//!   is `policyProtectingCopies(db, isTheRecord())`, and `isTheRecord` asks the backend's memory
-//!   whether a managed client is signed in.
+//! - `mcpServers:save`, `mcpServers:setEnabled`, `mcpServers:archive`, `connectors:connectToken`
+//!   and `connectors:disconnect` have moved to `connectors.rs`; the server-secret writes
+//!   (`mcpServers:setSecret`, `clearSecret`, `revealSecret`) to `secrets.rs`.
+//!   `connectors:connectOAuth` stays with the backend: it opens a browser and waits on the
+//!   network.
 //! - `mcp:setConfig`, `mcp:regenerateToken` and `mcp:registerWith`: EO's own MCP server, held in
 //!   the backend's memory (`resources.mcp`), its token, and other programs' configuration files
 //!   on disk.

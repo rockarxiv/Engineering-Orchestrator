@@ -27,12 +27,8 @@
 //!
 //! Left with the backend, because each needs what only the backend holds:
 //!
-//! - `mcpServers:list` — `listMcpServerViews` reports the keychain's status
-//!   (`mcpKeychainStatus`), each server's stored secret names from the secrets store, the
-//!   organisation's secret names and the module secrets' environment variables: the keychain and
-//!   the file system, none of it in the database.
-//! - `connectors:list` — `listConnectorsCommand` reads the same secrets store and keychain, and
-//!   each connector's setup from the packs' registry (`packConnectors()`).
+//! - `mcpServers:list` and `connectors:list` have moved to `connectors.rs`, on the ported secret
+//!   store and the connectors fold in `registry.rs`.
 //! - `jiraConnections:list` — `credentialsConfigured` is `hasToken(credentials, …)`, asked of the
 //!   Jira credential store rather than the database.
 //!
