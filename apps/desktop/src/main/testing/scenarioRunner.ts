@@ -307,10 +307,14 @@ export interface CoreHostOptions {
   prompts: string;
   /** Where its ids come from: the harness's one counter. */
   ids: () => string;
+  /** The Node a module host runs on, and `moduleHost.mjs`: what the backend's own launcher runs. */
+  node: string;
+  moduleHost: string;
 }
 
 export function startCoreHost(options: CoreHostOptions): CoreHost {
-  const child = spawn(options.binary, ["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts], {
+  const args = ["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost];
+  const child = spawn(options.binary, args, {
     stdio: ["pipe", "pipe", "inherit"],
   });
   const problems: string[] = [];
@@ -662,7 +666,18 @@ function delta(before: Map<string, Row>, after: Row[], columns: readonly string[
   return result;
 }
 
-const TABLES: Record<string, string[]> = { agents: ["id"], ...OBSERVED_TABLES };
+/**
+ * The tables observed: `OBSERVED_TABLES`, and what the jobs subsystem writes (rust/CORE.md W1),
+ * so `mixed:jobs` is held to every row the TypeScript's loops wrote.
+ */
+const JOB_TABLES: Record<string, string[]> = {
+  job_occurrences: ["id"],
+  job_events: ["id"],
+  job_watch_states: ["job_id"],
+  job_watch_checks: ["id"],
+  attachments: ["id"],
+};
+const TABLES: Record<string, string[]> = { agents: ["id"], ...OBSERVED_TABLES, ...JOB_TABLES };
 
 /** libuv requests that mean an operation has not finished yet (`process.getActiveResourcesInfo`). */
 const IN_FLIGHT = /^(FSReq|FileHandle|GetAddrInfo|GetNameInfo|QueryReqWrap|ConnectWrap|ShutdownWrap|WriteWrap|Immediate$)/;
@@ -936,7 +951,10 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
 
   async function start(): Promise<void> {
     const ready = { opened: false };
-    if (owns !== null && coreHost !== undefined) host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: sourceTreeResources().prompts, ids: scenarioUuidv7 });
+    if (owns !== null && coreHost !== undefined) {
+      const resources = sourceTreeResources();
+      host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: resources.prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: resources.moduleHost });
+    }
     backend = await startBackend(userData, traffic, ready, host);
     await settle(
       (async () => {

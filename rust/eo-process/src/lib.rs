@@ -14,6 +14,7 @@
 //! | `cgroupContainment.ts`      | [`cgroup`]         |
 //! | `runScope.ts`               | [`run_scope`]      |
 //! | `killTree.ts`               | [`kill_tree`]      |
+//! | `runModule.ts`'s `spawn`    | [`pipes`]          |
 //! | `runCommand.ts`             | [`run_command`]    |
 //! | `searchPath.ts`             | [`search_path`]    |
 //! | `systemTar.ts`              | [`system_exe`]     |
@@ -39,6 +40,7 @@
 pub mod cgroup;
 pub mod end_process;
 pub mod kill_tree;
+pub mod pipes;
 pub mod platform;
 pub mod run_command;
 pub mod run_scope;
@@ -53,6 +55,7 @@ pub use cgroup::{ContainedLaunch, Containment, contain, contained_launch, contai
 pub use end_process::{
     ChildProcess, END_PROCESS_GRACE_MS, EndableProcess, ExitStatus, Signal, end_process,
 };
+pub use pipes::{Pipe, PipedChild, PipedCommand, spawn_with_pipes};
 pub use platform::Platform;
 pub use run_scope::{RunProcessScope, RunScopes, launch_tree};
 pub use table::{ProcessRow, ProcessTable, read_process_table, read_process_table_sync};

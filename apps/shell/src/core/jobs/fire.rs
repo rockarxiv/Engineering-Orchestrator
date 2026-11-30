@@ -38,6 +38,9 @@ pub struct FireOptions {
     pub overrides: Overrides,
     /// Tell nobody about a refusal (the `failed` occurrence is written all the same).
     pub quiet: bool,
+    /// What the pipeline's module entry rules said of this firing's item, worked out beforehand
+    /// (`Jobs::job_entry_verdicts`); `None` where nobody asked, and a module rule then refuses.
+    pub entry_verdicts: Option<super::entry::Verdicts>,
 }
 
 /// `FireResult`.
@@ -213,6 +216,103 @@ pub fn fire_job(
     }
 }
 
+/// `firingInput(job, dueAt, overrides, pipelineId, entryStepId, workspaceId)`: the template
+/// with its blanks filled, on the pipeline's entry step, in the repository the firing files on.
+fn firing_input(
+    job: &Job,
+    template: &Value,
+    options: &FireOptions,
+    pipeline_id: &str,
+    entry_step_id: String,
+    workspace_id: Option<String>,
+) -> NewItem {
+    let title_template = template["title"].as_str().unwrap_or_default();
+    NewItem {
+        type_name: template["type"].as_str().unwrap_or_default().to_owned(),
+        title: options
+            .overrides
+            .title
+            .clone()
+            .unwrap_or_else(|| item::fill_template(title_template, options.due_at, &job.name)),
+        body: match &options.overrides.body {
+            Some(body) => Some(body.clone()),
+            None => template["body"]
+                .as_str()
+                .map(|body| item::fill_template(body, options.due_at, &job.name)),
+        },
+        spec: options.overrides.spec.clone(),
+        project_id: job.project_id.clone(),
+        workspace_id,
+        pipeline_id: pipeline_id.to_owned(),
+        step_id: entry_step_id,
+        created_by: job.owner_id.clone(),
+        git: options
+            .overrides
+            .existing_branch
+            .as_deref()
+            .map(super::branch::story_git_state),
+    }
+}
+
+/// What `jobEntryVerdicts` judges: the item this firing would file, as `createItem` would be
+/// asked for it, or `None` where there is nothing to judge — no template or pipeline, no entry
+/// step, a repository that cannot be answered.
+pub fn input_to_judge(
+    connection: &Connection,
+    job: &Job,
+    options: &FireOptions,
+) -> Fallible<Option<NewItem>> {
+    let (Some(template), Some(pipeline_id)) = (&job.template, &job.pipeline_id) else {
+        return Ok(None);
+    };
+    let Some(pipeline) = rows::pipeline(connection, pipeline_id)? else {
+        return Ok(None);
+    };
+    let Some(entry_step_id) = pipeline.entry_step_id.clone() else {
+        return Ok(None);
+    };
+    let workspace_id = match &options.overrides.workspace_id {
+        Some(named) => Some(named.clone()),
+        None => match item::job_repository(connection, job)? {
+            Ok(found) => found,
+            Err(_) => return Ok(None),
+        },
+    };
+    Ok(Some(firing_input(
+        job,
+        template,
+        options,
+        &pipeline.id,
+        entry_step_id,
+        workspace_id,
+    )))
+}
+
+/// `existingBranchProblem(db, input, branch)`: the check `ctx.createItem`'s door makes, asked of
+/// the item as it would be created; a type that does not resolve is left to `createItem`.
+fn existing_branch_problem(
+    connection: &rusqlite::Connection,
+    input: &NewItem,
+    branch: &str,
+) -> Fallible<Option<String>> {
+    let Ok(item_type) =
+        item::resolve_item_type(connection, input.project_id.as_deref(), &input.type_name)?
+    else {
+        return Ok(None);
+    };
+    super::branch::existing_branch_refusal(
+        connection,
+        &input.title,
+        branch,
+        &super::branch::Subject {
+            container: item_type.container,
+            workspace_id: input.workspace_id.as_deref(),
+            project_id: input.project_id.as_deref(),
+            step_id: &input.step_id,
+        },
+    )
+}
+
 /// The transaction's half of `fireJob`: the guards, the item and the `fired` occurrence.
 fn file_it(tx: &mut Tx<'_>, job: &Job, options: &FireOptions) -> Fallible<Result<String, Refused>> {
     if job.paused() {
@@ -260,35 +360,26 @@ fn file_it(tx: &mut Tx<'_>, job: &Job, options: &FireOptions) -> Fallible<Result
             }
         },
     };
-    if options.overrides.existing_branch.is_some() {
-        // `existingBranchRefusal` and `storyGitState` are the developer pack's (`roles/refine.ts`)
-        // and are not ported: a finding naming a branch is refused, never filed without it.
-        return Ok(Err(Refused::because(
-            "It names an existing branch to work on, which EO's core cannot check yet, so it was not filed.",
-        )));
-    }
-    let title_template = template["title"].as_str().unwrap_or_default();
-    let input = NewItem {
-        type_name: template["type"].as_str().unwrap_or_default().to_owned(),
-        title: options
-            .overrides
-            .title
-            .clone()
-            .unwrap_or_else(|| item::fill_template(title_template, options.due_at, &job.name)),
-        body: match &options.overrides.body {
-            Some(body) => Some(body.clone()),
-            None => template["body"]
-                .as_str()
-                .map(|body| item::fill_template(body, options.due_at, &job.name)),
-        },
-        spec: options.overrides.spec.clone(),
-        project_id: job.project_id.clone(),
+    let input = firing_input(
+        job,
+        template,
+        options,
+        &pipeline.id,
+        entry_step_id,
         workspace_id,
-        pipeline_id: pipeline.id.clone(),
-        step_id: entry_step_id,
-        created_by: job.owner_id.clone(),
-    };
-    match item::create_item(tx.connection, tx.ids, tx.now, &input)? {
+    );
+    if let Some(branch) = &options.overrides.existing_branch
+        && let Some(problem) = existing_branch_problem(tx.connection, &input, branch)?
+    {
+        return Ok(Err(Refused::because(problem)));
+    }
+    match item::create_item(
+        tx.connection,
+        tx.ids,
+        tx.now,
+        &input,
+        options.entry_verdicts.as_ref(),
+    )? {
         Created::Refused { problem, at_entry } => Ok(Err(Refused {
             reason: problem,
             at_entry,

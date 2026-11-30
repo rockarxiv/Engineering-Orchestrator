@@ -88,7 +88,13 @@ impl Scripted {
 }
 
 impl WatchCheck for Scripted {
-    fn check(&self, _job: &rows::Job, _module: &rows::Module, _trigger: &Value) -> CheckFuture {
+    fn check(
+        &self,
+        _env: &module_host::CheckEnv,
+        _job: &rows::Job,
+        _module: &rows::Module,
+        _trigger: &Value,
+    ) -> CheckFuture {
         *lock(&self.asked) += 1;
         let answer = lock(&self.answers)
             .pop()
@@ -739,6 +745,8 @@ fn waiting(findings: &[(&str, &str)]) -> Result<CheckRun, String> {
                     })
                     .collect(),
             ),
+            news: None,
+            reason: None,
         },
         output: "checked\n".into(),
     })
@@ -836,6 +844,8 @@ fn a_declared_result_pauses_at_once_and_an_undeclared_one_is_a_failure() {
             result: "broken".into(),
             detail: " Token expired. ".into(),
             findings: None,
+            news: None,
+            reason: None,
         },
         output: String::new(),
     });
@@ -861,6 +871,8 @@ fn a_declared_result_pauses_at_once_and_an_undeclared_one_is_a_failure() {
             result: "odd".into(),
             detail: String::new(),
             findings: None,
+            news: None,
+            reason: None,
         },
         output: String::new(),
     });
@@ -991,4 +1003,170 @@ fn both_loops_tick_at_launch_and_every_minute_and_a_kick_is_remembered() {
         harness.jobs.stop();
     });
     assert_eq!(*checked.borrow(), vec![1, 1, 2]);
+}
+
+// ── Module entry rules at a job's door ──────────────────────────────
+
+/// The real module host, run by `node`, or `None` where this machine has no Node.
+fn real_host(harness_path: &std::path::Path) -> Option<Arc<dyn WatchCheck + Send + Sync>> {
+    let host_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../desktop/src/main/modules/moduleHost.mjs");
+    let node = std::process::Command::new("node")
+        .arg("--version")
+        .output()
+        .is_ok_and(|output| output.status.success());
+    (node && host_path.exists()).then(|| {
+        Arc::new(module_host::ModuleHost::new(
+            module_host::ModuleHostCommand {
+                node: "node".into(),
+                host_path,
+            },
+            harness_path
+                .parent()
+                .map(std::path::Path::to_path_buf)
+                .unwrap_or_default(),
+            module_host::KeychainSource::Known(crate::link::Keychain {
+                scheme: "linux",
+                v10: None,
+                v11: None,
+                backend: "basic_text".into(),
+                available: false,
+            }),
+        )) as Arc<dyn WatchCheck + Send + Sync>
+    })
+}
+
+/// A schedule job onto `default`, whose entry rule runs an entry check answering with `answer`.
+fn gated(check: Option<Arc<dyn WatchCheck + Send + Sync>>, answer: &str) -> Option<Harness> {
+    let probe = migrated_file();
+    let check = match check {
+        Some(check) => check,
+        None => real_host(&probe)?,
+    };
+    for suffix in ["", "-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{}{suffix}", probe.display()));
+    }
+    let harness = Harness::new(NINE_BERLIN + MINUTE_MS, check);
+    harness.schedule_job(NINE_BERLIN - DAY_MS, "Report", 60);
+    let code = format!("export default async function run(ctx) {{ return {answer}; }}");
+    let manifest = json!({
+        "name": "Gate", "description": "", "inputs": {},
+        "needs": { "bin": [], "env": [], "network": false, "item": false, "comment": false, "attach": false, "create": false },
+        "results": [], "entryCheck": true,
+    });
+    let db = harness.db();
+    db.execute(
+        "INSERT INTO modules (id, slug, name, description, code, manifest, approved_at, created_at, updated_at) \
+         VALUES (?1, 'gate', 'Gate', 'Gates.', ?2, ?3, 1, 1, 1)",
+        rusqlite::params![MODULE, code, manifest.to_string()],
+    )
+    .expect("the module");
+    db.execute(
+        "UPDATE pipelines SET entry_rules = ?1 WHERE id = 'default'",
+        rusqlite::params![json!([{ "kind": "module", "module": MODULE }]).to_string()],
+    )
+    .expect("the rule");
+    Some(harness)
+}
+
+#[test]
+fn a_module_entry_rule_is_run_before_the_firing_and_its_refusal_is_the_occurrence_s() {
+    let Some(harness) = gated(
+        None,
+        "{ ok: true, result: \"refuse\", detail: \"\", reason: \"Not on a Monday.  \" }",
+    ) else {
+        return;
+    };
+    block_on(harness.jobs.run_job_tick());
+    assert!(harness.rows("SELECT id FROM items").is_empty());
+    assert_eq!(
+        harness.rows("SELECT status, reason FROM job_occurrences"),
+        vec![vec![
+            json!("failed"),
+            json!(
+                "\"Delivery\" needs these before work can enter it: a pass from \"Gate\", which refused it: Not on a Monday."
+            )
+        ]]
+    );
+}
+
+#[test]
+fn a_module_entry_rule_that_passes_lets_the_item_in() {
+    let Some(harness) = gated(None, "{ ok: true, result: \"pass\", detail: \"\" }") else {
+        return;
+    };
+    block_on(harness.jobs.run_job_tick());
+    assert_eq!(
+        harness.rows("SELECT status FROM job_occurrences"),
+        vec![vec![json!("fired")]]
+    );
+    assert_eq!(
+        harness.rows("SELECT title FROM items"),
+        vec![vec![json!("Report")]]
+    );
+}
+
+#[test]
+fn with_no_module_host_a_module_entry_rule_refuses_saying_so() {
+    let Some(harness) = gated(
+        Some(no_host()),
+        "{ ok: true, result: \"pass\", detail: \"\" }",
+    ) else {
+        return;
+    };
+    block_on(harness.jobs.run_job_tick());
+    assert_eq!(
+        harness.rows("SELECT reason FROM job_occurrences"),
+        vec![vec![json!(
+            "\"Delivery\" needs these before work can enter it: a pass from \"Gate\", which cannot run here: EO here has no module host to run it on."
+        )]]
+    );
+}
+
+#[test]
+fn a_finding_naming_an_existing_branch_is_judged_as_create_item_judges_it() {
+    let check = Scripted::new(vec![Ok(CheckRun {
+        outcome: ModuleOutcome::answered(
+            "waiting",
+            "",
+            Some(vec![
+                Finding {
+                    key: "a".into(),
+                    title: "Bad".into(),
+                    body: None,
+                    spec: None,
+                    existing_branch: Some("a..b".into()),
+                    repository: None,
+                },
+                Finding {
+                    key: "b".into(),
+                    title: "Nowhere".into(),
+                    body: None,
+                    spec: None,
+                    existing_branch: Some("fix/7".into()),
+                    repository: None,
+                },
+            ]),
+        ),
+        output: String::new(),
+    })]);
+    let harness = watch_harness(check, 10, false);
+    block_on(harness.jobs.run_watch_tick());
+    assert_eq!(
+        harness.rows("SELECT event_key, reason FROM job_events ORDER BY event_key"),
+        vec![
+            vec![
+                json!("a"),
+                json!(
+                    "\"Bad\" names an existing branch EO cannot use. \"a..b\" is not a branch name git would accept: it contains \"..\", \"@{\" or \"//\"."
+                )
+            ],
+            vec![
+                json!("b"),
+                json!(
+                    "\"Nowhere\" names `fix/7` as the branch to work on, but it would land on a step that does not work on a branch of a git repository, so there is nothing to check it out in. Leave the branch out, or put it on a pipeline that works on a branch."
+                )
+            ],
+        ]
+    );
 }

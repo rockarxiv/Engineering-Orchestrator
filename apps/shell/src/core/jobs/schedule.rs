@@ -81,7 +81,24 @@ pub fn due_since(fields: &Value, zone: &str, since: f64, now: f64) -> Fallible<V
 
 /// `catchUpJob(db, job, { now })`. `replica` is the backend's `isProjectReplica` for the job's
 /// project, asked before the transaction.
-pub fn catch_up_job(tx: &mut Tx<'_>, job: &Job, replica: bool) -> Fallible<CaughtUp> {
+/// The occurrences `catchUpJob` would consider for this job at `now`: `dueSince(compiled,
+/// trigger, startingFrom(db, job), now)`; none where its schedule does not compile.
+pub fn due_for(connection: &rusqlite::Connection, job: &Job, now: f64) -> Fallible<Vec<f64>> {
+    let Ok(fields) = compile(&job.trigger["schedule"])? else {
+        return Ok(Vec::new());
+    };
+    let zone = job.trigger["timeZone"].as_str().unwrap_or_default();
+    let since = rows::latest_occurrence(connection, &job.id)?
+        .map_or(job.created_at, |latest| latest.due_at);
+    due_since(&fields, zone, since, now)
+}
+
+pub fn catch_up_job(
+    tx: &mut Tx<'_>,
+    job: &Job,
+    replica: bool,
+    entry_verdicts: Option<&super::entry::Verdicts>,
+) -> Fallible<CaughtUp> {
     let mut result = CaughtUp::default();
     if job.kind() != "schedule" {
         return Ok(result);
@@ -122,6 +139,7 @@ pub fn catch_up_job(tx: &mut Tx<'_>, job: &Job, replica: bool) -> Fallible<Caugh
             replica,
             &FireOptions {
                 due_at,
+                entry_verdicts: entry_verdicts.cloned(),
                 ..FireOptions::default()
             },
         )?;

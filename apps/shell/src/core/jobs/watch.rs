@@ -64,7 +64,7 @@ pub fn unfit_watch_module(module: Option<&Module>, module_id: &str) -> Option<St
 /// `answerOf`: what a check answered, as its `job_watch_checks` row says it.
 fn answer_of(outcome: &ModuleOutcome, module: Option<&Module>) -> (String, String) {
     match outcome {
-        ModuleOutcome::Failed { reason } => (WATCH_FAILED_ANSWER.to_owned(), reason.clone()),
+        ModuleOutcome::Failed { reason, .. } => (WATCH_FAILED_ANSWER.to_owned(), reason.clone()),
         ModuleOutcome::Answered { result, detail, .. }
             if result == WAITING_RESULT || module.is_some_and(|module| module.declares(result)) =>
         {
@@ -231,14 +231,23 @@ impl Jobs {
             (Some(_), _) | (None, None) => CheckRun {
                 outcome: ModuleOutcome::Failed {
                     reason: unfit.clone().unwrap_or_else(|| reason_for_none(&module_id)),
+                    options: None,
+                    timed_out: false,
                 },
                 output: String::new(),
             },
-            (None, Some(module)) => match self.deps.check.check(job, module, &job.trigger).await {
+            (None, Some(module)) => match self
+                .deps
+                .check
+                .check(&self.check_env(), job, module, &job.trigger)
+                .await
+            {
                 Ok(run) => run,
                 Err(error) => CheckRun {
                     outcome: ModuleOutcome::Failed {
                         reason: format!("The check crashed: {error}"),
+                        options: None,
+                        timed_out: false,
                     },
                     output: String::new(),
                 },
@@ -300,7 +309,7 @@ impl Jobs {
                 return Ok(Next::Done);
             };
             match &run.outcome {
-                ModuleOutcome::Failed { reason } => {
+                ModuleOutcome::Failed { reason, .. } => {
                     failed(tx, &current, before.as_ref(), reason, ended)?;
                     record(tx, &[], ended)?;
                     Ok(Next::Done)
@@ -419,11 +428,11 @@ impl Jobs {
         let Some(replica) = self.replica_of_job(job_id).await else {
             return Finding_::Stopped;
         };
-        // The repository a finding names, matched by name (`findingWorkspace`; see `mod.rs` for
-        // the forge path this cannot read yet).
+        // The repository a finding names, by name or by its remote's forge path
+        // (`findingWorkspace`).
         let named = match &finding.repository {
             None => Ok(None),
-            Some(wanted) => match self.read(|c| finding_workspace(c, job_id, wanted)) {
+            Some(wanted) => match self.finding_workspace(job_id, wanted).await {
                 Ok(found) => found.map(Some),
                 Err(error) => {
                     eprintln!("[eo] a watch finding could not be filed: {error}");
@@ -434,6 +443,32 @@ impl Jobs {
         let at = self.deps.clock.now_ms();
         #[allow(clippy::cast_precision_loss)]
         let at_f64 = at as f64;
+        let options = FireOptions {
+            due_at: at_f64,
+            fired_at: Some(at_f64),
+            quiet: true,
+            overrides: Overrides {
+                title: Some(finding.title.clone()),
+                body: finding.body.clone(),
+                spec: finding.spec.clone(),
+                existing_branch: finding.existing_branch.clone(),
+                workspace_id: named.as_ref().ok().cloned().flatten(),
+            },
+            entry_verdicts: None,
+        };
+        // What the pipeline's module entry rules say of the item, before the transaction that
+        // files it (`entryVerdictsOf(db, before, options)`).
+        let before = self.read(|c| rows::get_job(c, job_id)).ok().flatten();
+        let entry_verdicts = match (&before, &named) {
+            (Some(before), Ok(_))
+                if !self
+                    .read(|c| rows::has_created_event(c, job_id, &finding.key))
+                    .unwrap_or(true) =>
+            {
+                Some(self.job_entry_verdicts(before, &options).await)
+            }
+            _ => None,
+        };
         let outcome = self.write(|tx| -> Fallible<FindingOutcome> {
             let Some(job) = live_watch_job(tx.connection, job_id, replica)? else {
                 return Ok(FindingOutcome::Stopped);
@@ -460,16 +495,8 @@ impl Jobs {
                         &job,
                         replica,
                         &FireOptions {
-                            due_at: at_f64,
-                            fired_at: Some(at_f64),
-                            quiet: true,
-                            overrides: Overrides {
-                                title: Some(finding.title.clone()),
-                                body: finding.body.clone(),
-                                spec: finding.spec.clone(),
-                                existing_branch: finding.existing_branch.clone(),
-                                workspace_id: workspace_id.clone(),
-                            },
+                            entry_verdicts: entry_verdicts.clone(),
+                            ..options.clone()
                         },
                     )?)
                 } else {
@@ -715,50 +742,70 @@ fn departed_repository_problem(
     )))
 }
 
-/// `findingWorkspace`, by name: the one repository of the job's project whose name is the value,
-/// without regard to case; or the refusal naming them. A repository's forge path (`forgePathOf`,
-/// read from its git remote) is not read here, so a finding that names one by path is refused
-/// as matching none.
-fn finding_workspace(
-    connection: &rusqlite::Connection,
-    job_id: &str,
-    wanted: &str,
-) -> Fallible<Result<String, String>> {
-    let project = rows::get_job(connection, job_id)?.and_then(|job| job.project_id);
-    let members = super::item::project_workspaces(connection, project.as_deref())?;
-    if members.is_empty() {
-        return Ok(Err(format!(
-            "It names the repository \"{wanted}\", and this job's project has no repositories to file it on."
-        )));
-    }
-    let sought = wanted.to_lowercase();
-    let matches: Vec<&super::item::Workspace> = members
-        .iter()
-        .filter(|member| member.label.to_lowercase() == sought)
-        .collect();
-    if let [only] = matches.as_slice() {
-        return Ok(Ok(only.id.clone()));
-    }
-    let described = |workspace: &super::item::Workspace| format!("\"{}\"", workspace.label);
-    let listed = format!(
-        "This project's repositories are {}; a finding names one by its name or by its forge path.",
-        members.iter().map(described).collect::<Vec<_>>().join(", ")
-    );
-    Ok(Err(if matches.is_empty() {
-        format!(
-            "It names the repository \"{wanted}\", which is neither the name nor the forge path of any repository on this project. {listed}"
-        )
-    } else {
-        format!(
-            "It names the repository \"{wanted}\", which matches {} repositories on this project ({}), so EO cannot tell which to file it on. {listed}",
-            matches.len(),
-            matches
-                .iter()
-                .map(|workspace| described(workspace))
+impl Jobs {
+    /// `findingWorkspace(db, job, wanted)`: the one repository of the job's project whose name,
+    /// or whose forge path as its kind reads its remote, is the value, without regard to case;
+    /// or the refusal naming them. A value that is one's name and another's path names two.
+    async fn finding_workspace(
+        &self,
+        job_id: &str,
+        wanted: &str,
+    ) -> Result<Result<String, String>, String> {
+        let members = self.read(|c| {
+            let project = rows::get_job(c, job_id)?.and_then(|job| job.project_id);
+            match project {
+                None => Ok(Vec::new()),
+                Some(project) => super::context::project_workspace_rows(c, &project),
+            }
+        })?;
+        if members.is_empty() {
+            return Ok(Err(format!(
+                "It names the repository \"{wanted}\", and this job's project has no repositories to file it on."
+            )));
+        }
+        let mut paths = Vec::with_capacity(members.len());
+        for member in &members {
+            paths.push(super::forge::forge_path_of(member).await);
+        }
+        let sought = wanted.to_lowercase();
+        let matches: Vec<usize> = (0..members.len())
+            .filter(|&index| {
+                members[index].label().to_lowercase() == sought
+                    || paths[index]
+                        .as_deref()
+                        .is_some_and(|path| path.to_lowercase() == sought)
+            })
+            .collect();
+        if let [only] = matches.as_slice() {
+            return Ok(Ok(members[*only].id.clone()));
+        }
+        let described = |index: usize| match &paths[index] {
+            None => format!("\"{}\"", members[index].label()),
+            Some(path) => format!("\"{}\" ({path})", members[index].label()),
+        };
+        let listed = format!(
+            "This project's repositories are {}; a finding names one by its name or by its forge path.",
+            (0..members.len())
+                .map(described)
                 .collect::<Vec<_>>()
                 .join(", ")
-        )
-    }))
+        );
+        Ok(Err(if matches.is_empty() {
+            format!(
+                "It names the repository \"{wanted}\", which is neither the name nor the forge path of any repository on this project. {listed}"
+            )
+        } else {
+            format!(
+                "It names the repository \"{wanted}\", which matches {} repositories on this project ({}), so EO cannot tell which to file it on. {listed}",
+                matches.len(),
+                matches
+                    .iter()
+                    .map(|&index| described(index))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }))
+    }
 }
 
 /// A finding read from a host's JSON, for tests and the launcher.

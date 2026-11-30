@@ -1,10 +1,11 @@
 //! The operating-system calls std does not offer, and nothing else: signalling a pid std did not
 //! spawn (`process.kill(pid, sig)`), asking whether a path can be executed as `spawn` would
 //! (`accessSync(path, X_OK)`), starting a child in a session of its own (Node's `detached`), the
-//! machine's memory (`os.totalmem()`), and errno's name as Node gives it (`error.code`).
+//! machine's memory (`os.totalmem()`), the operating system's random bytes (`crypto.randomBytes`),
+//! and errno's name as Node gives it (`error.code`).
 //!
 //! Declared by hand, as `rust/eo-mcp-supervisor` declares the same calls, so the crate carries no
-//! binding crate for five functions.
+//! binding crate for a handful of functions.
 
 use std::io;
 
@@ -46,6 +47,12 @@ pub fn total_memory() -> u64 {
 /// creation flag, set where it is wanted.
 pub fn detach(command: &mut tokio::process::Command) {
     imp::detach(command);
+}
+
+/// `crypto.randomBytes(buffer.length)`: the operating system's own random bytes — `getrandom(2)`
+/// on Linux, `arc4random_buf(3)` on macOS, `RtlGenRandom` on Windows — never a seeded generator.
+pub fn random_bytes(buffer: &mut [u8]) -> io::Result<()> {
+    imp::random_bytes(buffer)
 }
 
 /// `windowsHide: true` on Windows: no console window for the child. A no-op elsewhere.
@@ -135,6 +142,45 @@ mod imp {
         fn access(path: *const c_char, mode: c_int) -> c_int;
         /// No arguments; it changes only the calling process's session.
         safe fn setsid() -> i32;
+    }
+
+    #[cfg(target_os = "linux")]
+    // SAFETY: getrandom(2) as glibc and musl declare it.
+    unsafe extern "C" {
+        fn getrandom(buffer: *mut u8, length: usize, flags: u32) -> isize;
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    // SAFETY: arc4random_buf(3) as macOS's libc declares it.
+    unsafe extern "C" {
+        fn arc4random_buf(buffer: *mut u8, length: usize);
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn random_bytes(buffer: &mut [u8]) -> io::Result<()> {
+        const EINTR: i32 = 4;
+        let mut filled = 0;
+        while filled < buffer.len() {
+            let rest = &mut buffer[filled..];
+            // SAFETY: `rest` is writable for `rest.len()` bytes, which is all getrandom writes.
+            let got = unsafe { getrandom(rest.as_mut_ptr(), rest.len(), 0) };
+            if got < 0 {
+                let error = io::Error::last_os_error();
+                if error.raw_os_error() == Some(EINTR) {
+                    continue;
+                }
+                return Err(error);
+            }
+            filled += got.unsigned_abs();
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    pub fn random_bytes(buffer: &mut [u8]) -> io::Result<()> {
+        // SAFETY: `buffer` is writable for `buffer.len()` bytes; arc4random_buf cannot fail.
+        unsafe { arc4random_buf(buffer.as_mut_ptr(), buffer.len()) };
+        Ok(())
     }
 
     const SIGTERM: c_int = 15;
@@ -298,6 +344,25 @@ mod imp {
         fn GlobalMemoryStatusEx(status: *mut MemoryStatusEx) -> i32;
     }
 
+    // SAFETY: RtlGenRandom, exported by advapi32 as SystemFunction036, as the Windows SDK
+    // declares it.
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        #[link_name = "SystemFunction036"]
+        fn RtlGenRandom(buffer: *mut u8, length: u32) -> u8;
+    }
+
+    pub fn random_bytes(buffer: &mut [u8]) -> io::Result<()> {
+        for chunk in buffer.chunks_mut(u32::MAX as usize) {
+            let length = u32::try_from(chunk.len()).unwrap_or(u32::MAX);
+            // SAFETY: `chunk` is writable for `length` bytes, which is all RtlGenRandom writes.
+            if unsafe { RtlGenRandom(chunk.as_mut_ptr(), length) } == 0 {
+                return Err(io::Error::other("RtlGenRandom failed"));
+            }
+        }
+        Ok(())
+    }
+
     /// Opens `pid` as libuv's `uv_kill` does, runs `act` on it, and closes it; the error the
     /// open failed with otherwise.
     fn with_process<T>(pid: i64, act: impl FnOnce(Handle) -> T) -> Result<T, i32> {
@@ -385,5 +450,18 @@ mod imp {
         } else {
             0
         }
+    }
+}
+
+#[cfg(test)]
+mod random_tests {
+    #[test]
+    fn random_bytes_fill_the_buffer_differently_each_time() {
+        let mut first = [0_u8; 32];
+        let mut second = [0_u8; 32];
+        assert!(super::random_bytes(&mut first).is_ok());
+        assert!(super::random_bytes(&mut second).is_ok());
+        assert_ne!(first, second);
+        assert_ne!(first, [0_u8; 32]);
     }
 }

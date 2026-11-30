@@ -63,6 +63,7 @@ aes = "0.8"
 cbc = { version = "0.1", features = ["alloc"] }
 aes-gcm = "0.10"
 sha2 = "0.10"
+hmac = "0.12"
 
 # os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
 [target.'cfg(not(windows))'.dependencies]

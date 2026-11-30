@@ -150,6 +150,7 @@ pub fn release_one(
     replica: bool,
     held: &HeldEvent,
     told_owner_of_repository: bool,
+    entry_verdicts: Option<super::entry::Verdicts>,
 ) -> Fallible<Filed> {
     let now = tx.now_f64();
     // Still held? A delivery the backend filed meanwhile has released its key.
@@ -184,6 +185,7 @@ pub fn release_one(
                 fired_at: Some(now),
                 overrides,
                 quiet,
+                entry_verdicts,
             },
         )?;
         if fired.item_id.is_none() && fired.refused_at_entry {
