@@ -155,6 +155,10 @@ fn no_writer() -> Arc<eo_shell::ported::write::Writer> {
         fn effect(&self, effect: serde_json::Value) {
             panic!("{effect} was announced")
         }
+
+        fn ask(&self, question: &str, _: serde_json::Value) -> eo_shell::ported::write::Asked {
+            panic!("{question} was asked")
+        }
     }
     Arc::new(eo_shell::ported::write::Writer::new(
         "/nonexistent/eo.db".into(),

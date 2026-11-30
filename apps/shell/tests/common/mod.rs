@@ -215,6 +215,17 @@ impl eo_shell::ported::write::Pusher for Pushes {
             effects.push(effect);
         }
     }
+
+    /// As a solo desktop answers, which is what every recording is made on: nobody's replica,
+    /// so no published section locks anything.
+    fn ask(&self, question: &str, _args: Value) -> eo_shell::ported::write::Asked {
+        let answer = match question {
+            "isReplica" | "isProjectReplica" => Ok(Value::Bool(false)),
+            "sectionLock" => Ok(Value::Null),
+            other => Err(format!("no answer to {other}")),
+        };
+        Box::pin(std::future::ready(answer))
+    }
 }
 
 /// The frozen `Date.now()` a recording ran at.

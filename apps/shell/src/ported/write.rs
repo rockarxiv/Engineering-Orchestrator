@@ -27,7 +27,13 @@ pub trait Pusher: Send + Sync {
     fn push(&self, channel: &str, payload: Value);
     /// One of `ShellEffectSchema`'s effects: `{ "kind": "commentPosted", … }`.
     fn effect(&self, effect: Value);
+    /// One of `shellAnswers`' questions about the backend's memory (`isReplica`,
+    /// `isProjectReplica`, `sectionLock`), answered by the backend.
+    fn ask(&self, question: &str, args: Value) -> Asked;
 }
+
+/// The backend's answer to an `ask`, when it comes.
+pub type Asked = std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + Send>>;
 
 /// `Date.now()`, which a recording freezes.
 pub trait Clock: Send + Sync {
@@ -112,6 +118,28 @@ impl Writer {
         let result = write(&transaction).map_err(|error| error.to_string())?;
         transaction.commit().map_err(|error| error.to_string())?;
         Ok(result)
+    }
+
+    /// Asks the backend what it holds in memory (`ipc/shellAnswers.ts`).
+    pub fn ask(&self, question: &str, args: Value) -> Asked {
+        self.pusher.ask(question, args)
+    }
+
+    /// `handleIpcRequest`'s first check for a lockable channel: the section-locked refusal the
+    /// backend would give, or `None`. Asked of the backend, since whether this desktop is a
+    /// replica of an organisation's record is in its memory.
+    pub async fn section_lock(
+        &self,
+        channel: &str,
+        payload: Option<&Value>,
+    ) -> Result<Option<Value>, String> {
+        let refusal = self
+            .ask(
+                "sectionLock",
+                serde_json::json!({ "channel": channel, "payload": payload.cloned().unwrap_or(Value::Null) }),
+            )
+            .await?;
+        Ok((!refusal.is_null()).then_some(refusal))
     }
 
     /// `emitPush(channel, payload)`, by way of the backend.

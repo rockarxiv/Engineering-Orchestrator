@@ -54,6 +54,8 @@ export interface ShellLink {
   /** Every contract call a window makes; the answer is written back as its `result`. */
   onInvoke(handler: (invoke: ShellInvoke) => Promise<unknown>): void;
   onEvent(listener: (event: ShellEvent) => void): void;
+  /** A question a handler answered in Rust asks of this backend; the answer is written back as `answered`. */
+  onAsk(handler: (question: string, args: unknown) => unknown): void;
   /** A Platform method the shell performs; resolves with its reply. */
   call(method: string, args?: Record<string, unknown>): Promise<unknown>;
   push(wireChannel: string, payload: unknown): void;
@@ -72,6 +74,7 @@ export function createShellLink(input: Readable, output: Writable): ShellLink {
   });
   hello.catch(() => undefined);
   let invokeHandler: ((invoke: ShellInvoke) => Promise<unknown>) | null = null;
+  let askHandler: ((question: string, args: unknown) => unknown) | null = null;
   const early: ShellInvoke[] = [];
   const eventListeners: ((event: ShellEvent) => void)[] = [];
   const replies = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
@@ -118,6 +121,20 @@ export function createShellLink(input: Readable, output: Writable): ShellLink {
         else early.push(invoke);
         break;
       }
+      case "ask": {
+        // Answered at once, from what this process holds: the questions are about its memory
+        // (whether it is linked to a record), which is why the shell asks rather than knows.
+        let value: unknown = null;
+        let error: string | undefined;
+        try {
+          if (askHandler === null) error = "the backend is not serving yet";
+          else value = askHandler(String(message.question), message.args ?? null);
+        } catch (thrown) {
+          error = thrown instanceof Error ? thrown.message : String(thrown);
+        }
+        write(error === undefined ? { t: "answered", id: message.id, value: value ?? null } : { t: "answered", id: message.id, error });
+        break;
+      }
       case "reply": {
         const pending = replies.get(message.id as number);
         replies.delete(message.id as number);
@@ -153,6 +170,9 @@ export function createShellLink(input: Readable, output: Writable): ShellLink {
     },
     onEvent(listener) {
       eventListeners.push(listener);
+    },
+    onAsk(handler) {
+      askHandler = handler;
     },
     call(method, args = {}) {
       if (!open) return Promise.reject(new Error("The shell has closed the link."));

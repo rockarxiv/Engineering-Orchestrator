@@ -14,6 +14,28 @@ explains why that is safe beside the backend). Use `Writer::write` for one trans
 network stays with the backend. `transitionItem` stays with it too: only the engine moves an
 item (invariant 1).
 
+Two things widen what a write may do:
+
+- **Effects.** A write whose TypeScript announces something after committing may call
+  `Writer::effect(json!({ "kind": … }))` after `Writer::write` returns. Announcements include
+  `notifyCommentPosted`, `notifyCommentPinned`, `notifyCommentsRemoved`, `notifyMentionSettled`
+  and `engine.notifyStateChange`. The backend then runs the same announcer, so its in-memory
+  listeners react as they would to its own write. The kinds are `ShellEffectSchema` in
+  `apps/desktop/src/main/ipc/shellEffects.ts`. The recorder captures the TypeScript's effects,
+  and the replay requires the same ones, in order. An effect the schema lacks is a change to
+  that file, made by the lead, not by a group.
+- **Asking.** What lives only in the backend's memory, Rust asks:
+  - `Writer::section_lock(channel, payload)` is `handleIpcRequest`'s first check for a lockable
+    channel. It returns the refusal, or `None`.
+  - `Writer::ask("isReplica", json!({ "itemId": … }))` and `ask("isProjectReplica", …)` are
+    `isReplica(db, itemId)` and `isProjectReplica(db, projectId)`, answered by the backend
+    (`ipc/shellAnswers.ts`).
+
+  Recordings are made on a solo desktop, so the replay answers "not a replica" and "no lock".
+  A branch that runs only on a replica (asking the organisation's record over the network)
+  still disqualifies a channel unless a `with_partial` handler hands those requests back to the
+  backend (`router.rs`).
+
 **Reads**:
 
 Only **pure reads**. That means a handler that:

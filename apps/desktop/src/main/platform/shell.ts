@@ -150,6 +150,11 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
 
     serveIpc(door) {
       applyEffect = door?.effects;
+      link.onAsk((question, args) => {
+        const answer = door?.answers?.[question];
+        if (answer === undefined) throw new Error(`the backend has no answer to "${question}"`);
+        return answer(args);
+      });
       link.onInvoke((invoke) => dispatchIpc(invoke.channel as IpcChannel, withActingAgent(invoke.channel as IpcChannel, invoke.payload, undefined)));
       // One bridge, not one per window: the shell hands every push to every window, which is what
       // Electron's per-window bridges add up to.

@@ -19,6 +19,12 @@ export interface IpcDoor {
    * answering a problem or null. Only the shell's platform has anyone to hear it from.
    */
   effects?: (effect: unknown) => string | null;
+  /**
+   * What a handler answered in the Tauri shell may ask of this process (apps/shell/LINK.md,
+   * `ask`): the facts that live in its memory, answered by the same functions its own handlers
+   * call. Each throws on arguments it cannot use.
+   */
+  answers?: Record<string, (args: unknown) => unknown>;
   devices?: DeviceDirectory;
   /** Read afresh on every request, so a value an admin cleared is not still handed out. */
   organisationSecrets?: () => Record<string, string>;

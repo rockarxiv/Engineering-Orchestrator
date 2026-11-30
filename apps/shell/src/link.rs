@@ -98,6 +98,13 @@ pub enum ToBackend {
     Effect {
         effect: Value,
     },
+    /// A question a handler answered in Rust asks of the backend's memory
+    /// (`ipc/shellAnswers.ts`); answered by `answered`.
+    Ask {
+        id: u64,
+        question: String,
+        args: Value,
+    },
 }
 
 impl ToBackend {
@@ -175,6 +182,12 @@ impl ToBackend {
                 put("name", "effect".into());
                 put("effect", effect.clone());
             }
+            Self::Ask { id, question, args } => {
+                put("t", "ask".into());
+                put("id", (*id).into());
+                put("question", question.as_str().into());
+                put("args", args.clone());
+            }
         }
         Value::Object(line).to_string()
     }
@@ -203,6 +216,14 @@ pub enum FromBackend {
         method: String,
         #[serde(default)]
         args: Value,
+    },
+    /// The answer to an `ask`: `value`, or `error` when the backend could not answer.
+    Answered {
+        id: u64,
+        #[serde(default)]
+        value: Value,
+        #[serde(default)]
+        error: Option<String>,
     },
 }
 
@@ -421,6 +442,30 @@ mod tests {
         assert_eq!(
             parsed(&ToBackend::NotificationClicked { id: 4 }),
             json!({ "t": "event", "name": "notificationClicked", "id": 4 })
+        );
+        assert_eq!(
+            parsed(&ToBackend::Ask {
+                id: 7,
+                question: "sectionLock".into(),
+                args: json!({ "channel": "agents:save", "payload": null })
+            }),
+            json!({ "t": "ask", "id": 7, "question": "sectionLock", "args": { "channel": "agents:save", "payload": null } })
+        );
+        assert_eq!(
+            FromBackend::decode(r#"{"t":"answered","id":7,"value":null}"#).ok(),
+            Some(FromBackend::Answered {
+                id: 7,
+                value: Value::Null,
+                error: None
+            })
+        );
+        assert_eq!(
+            FromBackend::decode(r#"{"t":"answered","id":8,"error":"no answer"}"#).ok(),
+            Some(FromBackend::Answered {
+                id: 8,
+                value: Value::Null,
+                error: Some("no answer".into())
+            })
         );
         assert_eq!(
             parsed(&ToBackend::Pushed {
