@@ -1,5 +1,6 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +41,35 @@ if (!binary && process.env.EO_REQUIRE_RUST_MCP_SUPERVISOR === "1") {
   throw new Error("EO_REQUIRE_RUST_MCP_SUPERVISOR is set, but rust/eo-mcp-supervisor has not been built: run `node scripts/rust-mcp-supervisor.mjs`.");
 }
 const why = process.platform === "win32" ? "the scenarios read a POSIX process table" : !binary ? "rust/eo-mcp-supervisor is not built (node scripts/rust-mcp-supervisor.mjs)" : "";
+
+/**
+ * What runs the file: Electron's own Node, as EO runs it in production (`ELECTRON_RUN_AS_NODE=1`
+ * on Electron's binary, `agentServer.ts`), so the binary is held to the Node a user's backend
+ * really starts the file with; this test's Node only where Electron cannot be found.
+ */
+function fileRuntime(): { command: string; name: string } {
+  try {
+    const electron: unknown = createRequire(import.meta.url)("electron");
+    if (typeof electron === "string" && existsSync(electron)) {
+      const version = execFileSync(electron, ["-p", "process.version"], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, encoding: "utf8", timeout: 30_000 }).trim();
+      return { command: electron, name: `Electron's Node ${version}` };
+    }
+  } catch {
+    // Not installed, or it would not start: this test's Node instead.
+  }
+  return { command: process.execPath, name: `this test's Node ${process.version} (Electron not found)` };
+}
+const runtime = why === "" ? fileRuntime() : { command: process.execPath, name: process.version };
+
+/**
+ * The environment both supervisors are started with: what a backend hands them in production,
+ * where the launch carries `ELECTRON_RUN_AS_NODE=1` whichever of the two it starts — so the
+ * server's environment can be compared between them.
+ */
+const supervisorEnv: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: "1" };
+
+/** dash names a failed `exec` by `$0`, which under containment is the cgroup, whose name holds the mark. */
+const withoutMark = (text: string): string => text.replace(/eo-server-\d+-[0-9a-f-]{36}/g, "eo-server-<mark>");
 
 type Implementation = "node" | "rust";
 const BOTH: readonly Implementation[] = ["node", "rust"];
@@ -138,7 +168,7 @@ afterAll(() => {
 
 /** The supervisor's command line: `node superviseStdioServer.mjs …` or `eo-mcp-supervisor …`. */
 function supervisor(implementation: Implementation, argv: readonly string[]): [string, string[]] {
-  return implementation === "node" ? [process.execPath, [SCRIPT, ...argv]] : [binary ?? "", [...argv]];
+  return implementation === "node" ? [runtime.command, [SCRIPT, ...argv]] : [binary ?? "", [...argv]];
 }
 
 /** A directory of the stub's own, per implementation and scenario. */
@@ -166,7 +196,7 @@ function streamEnd(stream: NodeJS.ReadableStream | null): Promise<void> {
 }
 
 /** Starts a supervisor directly: this process is its backend. */
-function start(implementation: Implementation, argv: readonly string[], env: NodeJS.ProcessEnv = process.env): Run {
+function start(implementation: Implementation, argv: readonly string[], env: NodeJS.ProcessEnv = supervisorEnv): Run {
   const [command, args] = supervisor(implementation, argv);
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"], env });
   started.push(child);
@@ -219,7 +249,7 @@ async function both<T>(scenario: (implementation: Implementation) => Promise<T>)
   return { node: node as T, rust: rust as T };
 }
 
-describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioServer.mjs${why ? ` (skipped: ${why})` : ""}`, () => {
+describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioServer.mjs${why ? ` (skipped: ${why})` : ` under ${runtime.name}`}`, () => {
   it("carries a JSON-RPC exchange through byte for byte, hands the server the same environment, and ends it at EOF", { timeout: 30_000 }, async () => {
     const messages = [
       Buffer.from('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}\n'),
@@ -370,7 +400,7 @@ describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioSe
     const directory = stubDirectory(implementation, scenario);
     const supervisorPidFile = join(directory, "supervisor.pid");
     const [command, args] = supervisor(implementation, [process.execPath, stub, directory, mode]);
-    const child = spawn(process.execPath, [backend, supervisorPidFile, stdin, command, ...args], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [backend, supervisorPidFile, stdin, command, ...args], { stdio: ["pipe", "pipe", "pipe"], env: supervisorEnv });
     started.push(child);
     const output: Buffer[] = [];
     child.stdout?.on("data", (chunk: Buffer) => output.push(chunk));
@@ -483,38 +513,57 @@ describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioSe
   });
 
   describe("bad arguments and commands that cannot start", () => {
-    async function outcome(argv: readonly string[], options: { keepInput?: boolean } = {}) {
+    // Where the server is contained (EO-494), a command that names something runnable-looking —
+    // a directory, or the empty command, which PATH lookup joins into a directory — is started
+    // through the cgroup trampoline, and it is the shell's `exec` that fails, with the shell's
+    // words and 126. Both supervisors do that too; only the bare-spawn words below are not theirs.
+    const contained = containmentAvailable();
+
+    /**
+     * Each run with its input held open until it exits, so how it ends is the spawn's doing alone
+     * — not a race between a failing start and the EOF that ends a supervisor at once.
+     */
+    async function outcome(argv: readonly string[], options: { closeInput?: boolean } = {}) {
       return both(async (implementation) => {
         const run = start(implementation, argv);
-        if (!options.keepInput) run.child.stdin?.end();
+        if (options.closeInput) run.child.stdin?.end();
         const status = await run.done;
-        return { code: status.code, signal: status.signal, stdout: bytes(run.stdout).toString("latin1"), stderr: bytes(run.stderr).toString("latin1") };
+        return { code: status.code, signal: status.signal, stdout: bytes(run.stdout).toString("latin1"), stderr: withoutMark(bytes(run.stderr).toString("latin1")) };
       });
     }
 
     it("refuses to run without a command, with exit 2", async () => {
-      const results = await outcome([]);
+      const results = await outcome([], { closeInput: true });
       expect(results.rust).toEqual(results.node);
       expect(results.rust).toEqual({ code: 2, signal: null, stdout: "", stderr: "eo: superviseStdioServer needs a command to run\n" });
     });
 
     it.each([
-      ["a command that is not there", () => "eo-no-such-command-anywhere"],
-      ["a path that is not there", () => join(scratch, "missing", "server")],
-      ["a directory", () => scratch],
-      ["a file that is not executable", () => stub],
-    ])("reports %s as Node does, with exit 127", async (_what, command) => {
+      ["a command that is not there", () => "eo-no-such-command-anywhere", false],
+      ["a path that is not there", () => join(scratch, "missing", "server"), false],
+      ["a directory", () => scratch, true],
+      ["a file that is not executable", () => stub, false],
+    ])("reports %s as Node does, with exit 127", { timeout: 20_000 }, async (_what, command, throughShellWhereContained) => {
       const results = await outcome([command(), "--flag"]);
       expect(results.rust).toEqual(results.node);
-      expect(results.rust.code).toBe(127);
-      expect(results.rust.stderr).toMatch(/^eo: could not start the supervised server: spawn .+ E(NOENT|ACCES)\n$/);
+      if (contained && throughShellWhereContained) {
+        expect(results.rust.code).toBe(126);
+      } else {
+        expect(results.rust.code).toBe(127);
+        expect(results.rust.stderr).toMatch(/^eo: could not start the supervised server: spawn .+ E(NOENT|ACCES)\n$/);
+      }
     });
 
     it.each([
-      ["an empty command", () => "", "TypeError [ERR_INVALID_ARG_VALUE]: The argument 'file' cannot be empty. Received ''"],
-      ["a path through a file", () => join(stub, "server"), "Error: spawn ENOTDIR"],
-    ])("throws on %s as Node does: exit 1, and the first line of Node's exception", async (_what, command, line) => {
+      ["an empty command", () => "", "TypeError [ERR_INVALID_ARG_VALUE]: The argument 'file' cannot be empty. Received ''", true],
+      ["a path through a file", () => join(stub, "server"), "Error: spawn ENOTDIR", false],
+    ])("throws on %s as Node does: exit 1, and the first line of Node's exception", { timeout: 20_000 }, async (_what, command, line, throughShellWhereContained) => {
       const results = await outcome([command()]);
+      if (contained && throughShellWhereContained) {
+        expect(results.rust).toEqual(results.node);
+        expect(results.rust.code).toBe(126);
+        return;
+      }
       expect([results.rust.code, results.rust.signal]).toEqual([1, null]);
       expect([results.node.code, results.node.signal]).toEqual([1, null]);
       expect(results.rust.stdout).toBe(results.node.stdout);
@@ -528,7 +577,7 @@ describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioSe
       const script = join(scratch, "no-shebang");
       writeFileSync(script, 'printf "%s|" "$0" "$@"\nexit 6\n');
       chmodSync(script, 0o755);
-      const results = await outcome([script, "a b", "c"], { keepInput: true });
+      const results = await outcome([script, "a b", "c"]);
       expect(results.rust).toEqual(results.node);
       expect(results.rust).toEqual({ code: 6, signal: null, stdout: `${script}|a b|c|`, stderr: "" });
     });
