@@ -24,6 +24,7 @@ pub mod pipelines_writes;
 pub mod platform;
 pub mod projects;
 pub mod projects_writes;
+pub mod registry;
 pub mod runs;
 pub mod secrets;
 pub mod settings;
