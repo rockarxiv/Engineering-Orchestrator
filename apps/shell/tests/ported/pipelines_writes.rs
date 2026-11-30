@@ -203,6 +203,10 @@ impl ported::write::Pusher for Locked {
         };
         Box::pin(std::future::ready(answer))
     }
+
+    fn forward(&self, request: eo_shell::router::Request) -> eo_shell::router::Answer {
+        panic!("{} was handed back", request.channel)
+    }
 }
 
 /// Every table the locked channels read or write.

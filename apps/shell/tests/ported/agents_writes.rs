@@ -69,6 +69,10 @@ impl Pusher for Backend {
         };
         Box::pin(std::future::ready(answer))
     }
+
+    fn forward(&self, request: eo_shell::router::Request) -> eo_shell::router::Answer {
+        panic!("{} was handed back", request.channel)
+    }
 }
 
 /// What reached the backend instead of being answered here.

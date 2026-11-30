@@ -175,6 +175,10 @@ fn no_writer() -> Arc<eo_shell::ported::write::Writer> {
         fn ask(&self, question: &str, _: serde_json::Value) -> eo_shell::ported::write::Asked {
             panic!("{question} was asked")
         }
+
+        fn forward(&self, request: eo_shell::router::Request) -> eo_shell::router::Answer {
+            panic!("{} was handed back", request.channel)
+        }
     }
     Arc::new(eo_shell::ported::write::Writer::new(
         "/nonexistent/eo.db".into(),

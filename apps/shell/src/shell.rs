@@ -700,6 +700,10 @@ impl ported::write::Pusher for BackendPusher {
     fn ask(&self, question: &str, args: Value) -> ported::write::Asked {
         self.0.ask(question, args)
     }
+
+    fn forward(&self, request: Request) -> Answer {
+        self.0.invoke(request)
+    }
 }
 
 /// The shell, as the ported platform channels see it. Weak, since the shell holds the router

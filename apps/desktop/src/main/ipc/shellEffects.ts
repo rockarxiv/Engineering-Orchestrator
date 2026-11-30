@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { Db } from "../db/client.js";
 import { notifyCommentPinned, notifyCommentPosted, notifyCommentsRemoved, notifyMentionSettled, onCommentPinned, onCommentPosted, onCommentsRemoved, onMentionSettled } from "../db/commentEvents.js";
 import { getComment } from "../db/repos/commentsRepo.js";
+import { notifyAssignmentAsked, onAssignmentAsked } from "../db/assignmentEvents.js";
+import { notifyVersionMoveAsked, onVersionMoveAsked } from "../db/versionMoveEvents.js";
 
 /**
  * What a write made in Rust tells this backend it caused (apps/shell/LINK.md, `effect`), so the
@@ -33,6 +35,17 @@ export const ShellEffectSchema = z.discriminatedUnion("kind", [
     status: z.string(),
     addressedBy: z.string().nullable(),
   }),
+  /** `notifyAssignmentAsked`: a claim, assignment or takeover sent to the organisation's record. */
+  z.object({
+    kind: z.literal("assignmentAsked"),
+    asked: z.discriminatedUnion("how", [
+      z.object({ how: z.literal("claim"), itemId: z.string(), commentId: z.string() }),
+      z.object({ how: z.literal("assign"), itemId: z.string(), personId: z.string(), commentId: z.string() }),
+      z.object({ how: z.literal("takeover"), itemId: z.string(), fromPersonId: z.string(), commentId: z.string() }),
+    ]),
+  }),
+  /** `notifyVersionMoveAsked`: a move to another pipeline version sent to the organisation's record. */
+  z.object({ kind: z.literal("versionMoveAsked"), itemId: z.string(), version: z.number(), commentId: z.string(), note: z.string() }),
 ]);
 export type ShellEffect = z.infer<typeof ShellEffectSchema>;
 
@@ -67,6 +80,12 @@ export function applyShellEffect(targets: EffectTargets, raw: unknown): string |
     case "commentsRemoved":
       notifyCommentsRemoved(targets.db, effect.itemId as Uuid);
       return null;
+    case "assignmentAsked":
+      notifyAssignmentAsked(targets.db, effect.asked as Parameters<typeof notifyAssignmentAsked>[1]);
+      return null;
+    case "versionMoveAsked":
+      notifyVersionMoveAsked(targets.db, { itemId: effect.itemId as Uuid, version: effect.version, commentId: effect.commentId as Uuid, note: effect.note });
+      return null;
     case "mentionSettled":
       notifyMentionSettled(targets.db, {
         commentId: effect.commentId as Uuid,
@@ -91,6 +110,8 @@ export function observeShellEffects(db: Db, observed: Set<(effect: ShellEffect) 
     onCommentPinned(db, (pinned) => listener({ kind: "commentPinned", ...pinned })),
     onCommentsRemoved(db, (itemId) => listener({ kind: "commentsRemoved", itemId })),
     onMentionSettled(db, (settled) => listener({ kind: "mentionSettled", ...settled })),
+    onAssignmentAsked(db, (asked) => listener({ kind: "assignmentAsked", asked })),
+    onVersionMoveAsked(db, (asked) => listener({ kind: "versionMoveAsked", ...asked })),
   ];
   observed.add(listener);
   return () => {
