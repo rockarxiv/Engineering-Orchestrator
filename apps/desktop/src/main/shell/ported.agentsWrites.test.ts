@@ -4,10 +4,17 @@ import type { Db } from "../db/client.js";
 import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBackend, type RecordedWriteCase } from "../testing/portedRecorder.js";
 
 /**
- * `cliTools:save`, `cliTools:archive`, `cliTools:restore`, `agentCliTools:set` and
- * `agentCliTools:assign`, as the TypeScript backend makes them: the answer, the rows they leave
- * and the pushes they send, for apps/shell/src/ported/agents_writes.rs
+ * `cliTools:save`, `cliTools:archive`, `cliTools:restore`, `agentCliTools:set`,
+ * `agentCliTools:assign`, `agentAttachments:set`, `skills:setEnabled`, `skills:archive` and
+ * `skills:setLocked` (locking: an unlock is the backend's), as the TypeScript backend makes them:
+ * the answer, the rows they leave and the pushes they send, for apps/shell/src/ported/agents_writes.rs
  * (apps/shell/src/ported/PORTING.md, "Writes").
+ *
+ * Recorded on a solo desktop, where no published section locks anything: the shell asks the
+ * backend for the lock before it reads a payload, and apps/shell's own tests hold that order.
+ * A JSON column that does not parse is not recorded either: this backend answers with what
+ * `JSON.parse` said, a packaged one and the shell with `Internal error`, and apps/shell's tests
+ * hold what such a write leaves.
  *
  * The rest of the group's write channels stay with the backend; agents_writes.rs says why.
  */
@@ -16,7 +23,7 @@ vi.mock("electron", () => {
 });
 
 /** Every table these channels read or write. */
-const TABLES = ["agents", "cli_tools", "agent_cli_tools"];
+const TABLES = ["agents", "cli_tools", "agent_cli_tools", "skills", "skill_versions", "mcp_servers", "agent_mcp_servers", "agent_skills"];
 const NOW = 1_750_000_000_000;
 
 const AGENT = "01970000-0000-7000-8000-00000000a001";
@@ -28,6 +35,16 @@ const JQ = "01970000-0000-7000-8000-00000000c002";
 const OLD = "01970000-0000-7000-8000-00000000c003";
 const RG = "01970000-0000-7000-8000-00000000c004";
 const MISSING_TOOL = "01970000-0000-7000-8000-00000000c0ff";
+const GITHUB = "01970000-0000-7000-8000-00000000d001";
+const SLACK = "01970000-0000-7000-8000-00000000d002";
+const OLD_SERVER = "01970000-0000-7000-8000-00000000d003";
+const MISSING_SERVER = "01970000-0000-7000-8000-00000000d0ff";
+const REVIEW = "01970000-0000-7000-8000-00000000e001";
+const ALPHA = "01970000-0000-7000-8000-00000000e002";
+const OLD_SKILL = "01970000-0000-7000-8000-00000000e003";
+const MISSING_SKILL = "01970000-0000-7000-8000-00000000e0ff";
+const PROJECT = "01970000-0000-7000-8000-00000000f001";
+const WORKSPACE = "01970000-0000-7000-8000-00000000f002";
 
 let backend: PortedBackend;
 
@@ -47,9 +64,43 @@ afterAll(async () => {
 /** Rows, written raw with fixed ids and times. */
 function rows(db: Db) {
   return {
-    agent(agentId: string, name: string, fields: { deletedAt?: number | null; archivedAt?: number | null } = {}): void {
-      db.run(sql`INSERT INTO agents (id, name, role, provider, model, instructions, config, enabled, archived_at, deleted_at, project_id, updated_at)
-        VALUES (${agentId}, ${name}, ${"implementer"}, ${"test"}, ${"a-model"}, ${"Do the work."}, ${"{}"}, ${1}, ${fields.archivedAt ?? null}, ${fields.deletedAt ?? null}, ${null}, 0)`);
+    agent(agentId: string, name: string, fields: { deletedAt?: number | null; archivedAt?: number | null; config?: string; revision?: number } = {}): void {
+      db.run(sql`INSERT INTO agents (id, name, role, provider, model, instructions, config, enabled, archived_at, deleted_at, project_id, updated_at, revision)
+        VALUES (${agentId}, ${name}, ${"implementer"}, ${"test"}, ${"a-model"}, ${"Do the work."}, ${fields.config ?? "{}"}, ${1}, ${fields.archivedAt ?? null}, ${fields.deletedAt ?? null}, ${null}, 0, ${fields.revision ?? 0})`);
+    },
+    server(serverId: string, name: string, fields: { archivedAt?: number | null; headers?: string; connector?: string | null } = {}): void {
+      db.run(sql`INSERT INTO mcp_servers (id, name, description, transport, command, args, url, headers, auth_kind, bearer_token_env_name, env_names, enabled, created_at, updated_at, archived_at, connector)
+        VALUES (${serverId}, ${name}, ${""}, ${"stdio"}, ${name}, ${"[]"}, ${null}, ${fields.headers ?? "{}"}, ${"header"}, ${null}, ${"[]"}, ${1}, ${1_000}, ${2_000}, ${fields.archivedAt ?? null}, ${fields.connector ?? null})`);
+    },
+    skill(
+      skillId: string,
+      slug: string,
+      fields: {
+        description?: string;
+        files?: string;
+        disableModelInvocation?: number;
+        enabled?: number;
+        scope?: string;
+        scopeId?: string | null;
+        createdAt?: unknown;
+        archivedAt?: number | null;
+        createdBy?: string;
+        locked?: number;
+      } = {},
+    ): void {
+      db.run(sql`INSERT INTO skills (id, slug, name, description, body, files, disable_model_invocation, enabled, scope, scope_id, project_id, created_at, updated_at, local_changed_at, archived_at, created_by, locked)
+        VALUES (${skillId}, ${slug}, ${`The ${slug} skill`}, ${fields.description ?? `When to ${slug}.`}, ${`# ${slug}\n\nDo it.`}, ${fields.files ?? "[]"}, ${fields.disableModelInvocation ?? 0}, ${fields.enabled ?? 1},
+          ${fields.scope ?? "global"}, ${fields.scopeId ?? null}, ${null}, ${fields.createdAt ?? 1_000}, ${2_000}, ${2_500}, ${fields.archivedAt ?? null}, ${fields.createdBy ?? "person"}, ${fields.locked ?? 0})`);
+    },
+    version(versionId: string, skillId: string, action: string, createdAt: number): void {
+      db.run(sql`INSERT INTO skill_versions (id, skill_id, action, description, body, files, author_kind, author_id, restored_from, report, created_at)
+        VALUES (${versionId}, ${skillId}, ${action}, ${"Before."}, ${"Was."}, ${"[]"}, ${"run"}, ${"01970000-0000-7000-8000-0000000000aa"}, ${null}, ${null}, ${createdAt})`);
+    },
+    attachedServer(agentId: string, serverId: string, createdAt = 3_000): void {
+      db.run(sql`INSERT INTO agent_mcp_servers (agent_id, server_id, created_at) VALUES (${agentId}, ${serverId}, ${createdAt})`);
+    },
+    attachedSkill(agentId: string, skillId: string, createdAt = 3_000): void {
+      db.run(sql`INSERT INTO agent_skills (agent_id, skill_id, created_at) VALUES (${agentId}, ${skillId}, ${createdAt})`);
     },
     tool(toolId: string, name: string, command: string, fields: { description?: string; archivedAt?: number | null; createdAt?: number; updatedAt?: number } = {}): void {
       db.run(sql`INSERT INTO cli_tools (id, name, command, description, archived_at, created_at, updated_at)
@@ -308,6 +359,163 @@ describe("the agents writes the shell makes in Rust", () => {
         ],
       ],
     ];
+
+    // The two catalogues and who has what: servers by name (github, slack, then an archived
+    // one), skills by slug (alpha, review, then an archived one).
+    const tools = (): void => {
+      at.agent(AGENT, "Implementer");
+      at.agent(OTHER_AGENT, "Reviewer", { revision: 4 });
+      at.agent(DELETED_AGENT, "Retired", { deletedAt: 9_000 });
+      at.server(SLACK, "slack");
+      at.server(GITHUB, "github");
+      at.server(OLD_SERVER, "zz-old", { archivedAt: 5_000 });
+      at.skill(REVIEW, "review");
+      at.skill(ALPHA, "alpha");
+      at.skill(OLD_SKILL, "zz-old", { archivedAt: 5_000 });
+    };
+    const files = JSON.stringify([
+      { content: "Check it.", path: "checklist.md" },
+      { path: 1, content: "x" },
+      "junk",
+      ["a", "b"],
+      null,
+      { path: "notes/b.md", content: "\u0001 \"quoted\" \u2028", extra: true },
+    ]);
+    const tick = (agentId: string, kind: unknown, id: unknown, attached: unknown): [string, unknown] => ["agentAttachments:set", { agentId, kind, id, attached }];
+
+    cases.push(
+      // ── agentAttachments:set ──────────────────────────────────────
+      ["a server attached, in catalogue order", () => {
+          tools();
+          at.attachedServer(AGENT, SLACK);
+          at.attachedSkill(AGENT, REVIEW);
+        }, [tick(AGENT, "mcpServer", GITHUB, true)]],
+      ["skills attached, in catalogue order", () => {
+          tools();
+          at.attachedSkill(OTHER_AGENT, REVIEW, 1);
+        }, [tick(OTHER_AGENT, "skill", OLD_SKILL, true), tick(OTHER_AGENT, "skill", ALPHA, true)]],
+      ["attached twice keeps the first", () => {
+          tools();
+          at.attachedServer(AGENT, GITHUB, 1);
+          at.attachedSkill(AGENT, ALPHA, 1);
+        }, [tick(AGENT, "mcpServer", GITHUB, true), tick(AGENT, "skill", ALPHA, true)]],
+      ["detached, and detached again", () => {
+          tools();
+          at.attachedServer(AGENT, GITHUB);
+          at.attachedServer(AGENT, SLACK);
+          at.attachedServer(OTHER_AGENT, GITHUB);
+          at.attachedSkill(AGENT, ALPHA);
+        }, [tick(AGENT, "mcpServer", GITHUB, false), tick(AGENT, "mcpServer", GITHUB, false), tick(AGENT, "skill", ALPHA, false)]],
+      ["archived ones attached", tools, [tick(AGENT, "mcpServer", OLD_SERVER, true), tick(AGENT, "skill", OLD_SKILL, true)]],
+      ["what is gone attached", tools, [tick(AGENT, "mcpServer", MISSING_SERVER, true), tick(AGENT, "skill", MISSING_SKILL, true)]],
+      ["what is gone detached", () => {
+          tools();
+          at.attachedServer(AGENT, MISSING_SERVER);
+          at.attachedSkill(AGENT, MISSING_SKILL);
+        }, [tick(AGENT, "mcpServer", MISSING_SERVER, false), tick(AGENT, "skill", MISSING_SKILL, false)]],
+      ["ticking for an agent that is gone", tools, [tick(MISSING_AGENT, "mcpServer", GITHUB, true), tick(MISSING_AGENT, "skill", ALPHA, false)]],
+      ["ticking for a deleted agent's row", tools, [tick(DELETED_AGENT, "skill", ALPHA, true)]],
+      ["a window's actingAgentId is taken off", tools, [["agentAttachments:set", { agentId: AGENT, kind: "skill", id: ALPHA, attached: true, actingAgentId: AGENT, pathsFrom: "/", actingMcpClient: true }]]],
+      [
+        "the tick refused",
+        () => {},
+        [
+          ["agentAttachments:set"],
+          ["agentAttachments:set", null],
+          ["agentAttachments:set", []],
+          ["agentAttachments:set", {}],
+          tick(AGENT, "cliTool", GITHUB, true),
+          tick(AGENT, 5, GITHUB, true),
+          ["agentAttachments:set", { agentId: 1, kind: null, id: [], attached: "yes" }],
+          ["agentAttachments:set", { agentId: AGENT, id: GITHUB, attached: true }],
+        ],
+      ],
+
+      // ── skills:setEnabled ─────────────────────────────────────────
+      ["a skill switched off", () => {
+          tools();
+          at.version("01970000-0000-7000-8000-0000000000b1", REVIEW, "create", 100);
+        }, [["skills:setEnabled", { id: REVIEW, enabled: false }]]],
+      ["a skill switched on, and on again", () => {
+          at.skill(REVIEW, "review", { enabled: 0 });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: true }], ["skills:setEnabled", { id: REVIEW, enabled: true }]]],
+      ["switching a skill that is gone", tools, [["skills:setEnabled", { id: MISSING_SKILL, enabled: true }]]],
+      ["a locked skill switched by a window, whatever it says it is", () => {
+          at.skill(REVIEW, "review", { locked: 1, createdBy: "agent" });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: false, actingAgentId: AGENT }], ["skills:setEnabled", { id: REVIEW, enabled: true, actingAgentId: "x".repeat(200) }]]],
+      ["a skill's files narrowed, in its answer and its version", () => {
+          at.skill(REVIEW, "review", { files });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: false }]]],
+      ["files that are JSON but not a list", () => {
+          at.skill(REVIEW, "review", { files: '"text"' });
+          at.skill(ALPHA, "alpha", { files: "5" });
+          at.skill(OLD_SKILL, "zz-old", { files: '{"path":"a","content":"b"}' });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: false }], ["skills:setEnabled", { id: ALPHA, enabled: false }], ["skills:setEnabled", { id: OLD_SKILL, enabled: false }]]],
+      ["every scope", () => {
+          at.skill(REVIEW, "review", { scope: "project", scopeId: PROJECT });
+          at.skill(ALPHA, "alpha", { scope: "workspace", scopeId: WORKSPACE });
+          at.skill(OLD_SKILL, "zz-old", { scope: "global", scopeId: PROJECT });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: false }], ["skills:setEnabled", { id: ALPHA, enabled: false }], ["skills:setEnabled", { id: OLD_SKILL, enabled: false }]]],
+      ["scopes the answer cannot carry: written, and answered with an error", () => {
+          at.skill(REVIEW, "review", { scope: "project", scopeId: null });
+          at.skill(ALPHA, "alpha", { scope: "workspace", scopeId: "" });
+          at.skill(OLD_SKILL, "zz-old", { scope: "team", scopeId: PROJECT });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: false }], ["skills:setEnabled", { id: ALPHA, enabled: false }], ["skills:setEnabled", { id: OLD_SKILL, enabled: false }]]],
+      ["the switches and the owner as stored", () => {
+          at.skill(REVIEW, "review", { disableModelInvocation: 1, createdBy: "agent", archivedAt: 7_000 });
+          at.skill(ALPHA, "alpha", { disableModelInvocation: 2, createdBy: "robot", locked: 1 });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: false }], ["skills:setLocked", { id: ALPHA, locked: true }]]],
+      ["a created_at that is not a number", () => {
+          at.skill(REVIEW, "review", { createdAt: "yesterday" });
+        }, [["skills:setEnabled", { id: REVIEW, enabled: true }]]],
+      [
+        "the switch refused",
+        () => {},
+        [
+          ["skills:setEnabled"],
+          ["skills:setEnabled", null],
+          ["skills:setEnabled", "x"],
+          ["skills:setEnabled", {}],
+          ["skills:setEnabled", { id: REVIEW }],
+          ["skills:setEnabled", { id: 1, enabled: "no" }],
+        ],
+      ],
+
+      // ── skills:archive ────────────────────────────────────────────
+      ["a skill archived", tools, [["skills:archive", { id: REVIEW }]]],
+      ["an archived skill archived again", tools, [["skills:archive", { id: OLD_SKILL }]]],
+      ["archiving a skill that is gone", tools, [["skills:archive", { id: MISSING_SKILL }]]],
+      ["archiving a skill whose answer could not carry it", () => {
+          at.skill(REVIEW, "review", { scope: "project", scopeId: null, files });
+        }, [["skills:archive", { id: REVIEW, actingAgentId: 5 }]]],
+      [
+        "the archive refused",
+        () => {},
+        [
+          ["skills:archive"],
+          ["skills:archive", null],
+          ["skills:archive", {}],
+          ["skills:archive", { id: 7 }],
+        ],
+      ],
+
+      // ── skills:setLocked, locking ─────────────────────────────────
+      ["a skill locked, and locked again", tools, [["skills:setLocked", { id: ALPHA, locked: true }], ["skills:setLocked", { id: ALPHA, locked: true }]]],
+      ["locking a skill that is gone", tools, [["skills:setLocked", { id: MISSING_SKILL, locked: true }]]],
+      [
+        "the lock refused",
+        () => {},
+        [
+          ["skills:setLocked"],
+          ["skills:setLocked", null],
+          ["skills:setLocked", {}],
+          ["skills:setLocked", { id: ALPHA }],
+          ["skills:setLocked", { locked: true }],
+          ["skills:setLocked", { id: ALPHA, locked: "false" }],
+          ["skills:setLocked", { id: ALPHA, locked: 0 }],
+        ],
+      ],
+    );
 
     const recorded: RecordedWriteCase[] = [];
     for (const [what, arrange, asks] of cases) {
