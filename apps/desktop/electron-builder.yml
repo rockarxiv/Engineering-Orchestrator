@@ -34,6 +34,10 @@ extraResources:
   # `node scripts/rust-bridge.mjs --dist <os>:<arch>,...` (release.yml).
   - from: ../../rust/eo-claude-bridge/dist/${os}-${arch}
     to: app-resources/claude-bridge
+  # EO's MCP service as a Rust binary (rust/eo-mcp-server), launched by both backends in place
+  # of eoServer.mjs; built per os and arch by `node scripts/rust-mcp-server.mjs --dist`.
+  - from: ../../rust/eo-mcp-server/dist/${os}-${arch}
+    to: app-resources/mcp-server
   - from: src/main/db/migrations
     to: app-resources/migrations
     filter: ["**/*.sql", "meta/**/*"]

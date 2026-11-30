@@ -146,6 +146,33 @@ export function eoMcpStdioConfig(config: EoMcpServiceConfig): EoMcpStdioConfig {
   };
 }
 
+/**
+ * EO's MCP service as the Rust binary (rust/eo-mcp-server, held to `eoServer.mjs` by
+ * `eoServerRust.test.ts`), or null to run the file under Node. Chosen once, by `startMain`
+ * (`rustMcpServerPath`), as the prompts directory is: one choice for the whole process, so both
+ * backends launch the same server (invariant 12).
+ */
+let chosenBinary: string | null = null;
+
+export function useEoMcpServerBinary(binary: string | null): void {
+  chosenBinary = binary;
+}
+
+/**
+ * How a backend launches EO's MCP service: the Rust binary when one was chosen, the file under
+ * Node otherwise. Both adapters call this and nothing else (invariant 12).
+ *
+ * The binary reads the same `EO_MCP_*` variables, so its environment is the Node launch's less
+ * the variable that makes Electron run as Node.
+ */
+export function eoMcpLaunch(config: EoMcpServiceConfig): EoMcpStdioConfig {
+  const node = eoMcpStdioConfig(config);
+  if (chosenBinary === null) return node;
+  const env = { ...node.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  return { command: chosenBinary, args: [], env };
+}
+
 // >>> rust: desktop-mcp-rs — this function runs as the Rust port in rust/desktop-mcp-rs.
 // EO_RUST=off (or EO_RUST_OFF=desktop-mcp-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";

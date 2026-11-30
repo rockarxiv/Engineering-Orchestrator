@@ -18,12 +18,15 @@ import { fileURLToPath } from "node:url";
  * `eoServerRust.test.ts` holds the binary to that file, message for message and request for
  * request.
  *
- * Not yet on the launch path: `eoMcpStdioConfig` in `serviceConfig.ts`, which both adapters build
- * their `eo` server from, still starts `eoServer.mjs`.
+ * `startMain` chooses it once (`useEoMcpServerBinary`), and `eoMcpLaunch` in `serviceConfig.ts`,
+ * the one place both adapters build their `eo` server from, launches it in place of the file.
  */
 export function rustMcpServerPath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = process.resourcesPath): string | null {
   if (env.EO_RUST === "off" || env.EO_RUST_MCP === "off") return null;
   if ((env.EO_RUST_OFF ?? "").split(",").map((name) => name.trim()).includes("eo-mcp-server")) return null;
+  // Opt-in on Windows (`EO_RUST_MCP=on`), as the Claude bridge is: its comparison has not run
+  // there yet, and a server both backends launch must not be the one place they are untested.
+  if (process.platform === "win32" && env.EO_RUST_MCP !== "on") return null;
 
   const binary = process.platform === "win32" ? "eo-mcp-server.exe" : "eo-mcp-server";
   if (env.EO_MCP_SERVER_BINARY) return existsSync(env.EO_MCP_SERVER_BINARY) ? env.EO_MCP_SERVER_BINARY : null;

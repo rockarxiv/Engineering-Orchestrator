@@ -41,7 +41,7 @@ import {
   type SkillGivenBefore,
   type AgentSandbox,
 } from "@eo/core";
-import { agentMcpStdioConfig, eoMcpStdioConfig, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
+import { agentMcpStdioConfig, eoMcpLaunch, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
 import { toolResultEvent, toolResultText } from "./toolResult.js";
 import { withAttachmentNote } from "./attachmentNote.js";
 import { openingPrompt } from "../agentAttachments/cliToolsPrompt.js";
@@ -1724,7 +1724,7 @@ function buildOptions(opts: ClaudeTurn, adapter: ClaudeAdapter): Options {
     // offer `attachment_add`, and a cached adapter cannot know either.
     mcpServers[EO_SERVER_NAME] = {
       type: "stdio",
-      ...eoMcpStdioConfig({
+      ...eoMcpLaunch({
         ...eoMcp,
         enableCommentTool,
         ...(opts.attachFrom ? { attachFrom: opts.attachFrom } : {}),
