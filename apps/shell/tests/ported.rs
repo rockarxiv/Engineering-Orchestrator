@@ -14,6 +14,8 @@ mod common;
 mod agents;
 #[path = "ported/agents_writes.rs"]
 mod agents_writes;
+#[path = "ported/connectors.rs"]
+mod connectors;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_writes.rs"]
@@ -38,12 +40,10 @@ mod projects_writes;
 mod registry;
 #[path = "ported/runs.rs"]
 mod runs;
-#[path = "ported/workspaces.rs"]
-mod workspaces;
-#[path = "ported/connectors.rs"]
-mod connectors;
 #[path = "ported/secrets.rs"]
 mod secrets;
+#[path = "ported/workspaces.rs"]
+mod workspaces;
 
 use common::{Unreachable, fixture};
 use eo_shell::ported::store::Store;
