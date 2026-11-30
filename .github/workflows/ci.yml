@@ -466,6 +466,7 @@ jobs:
       - name: The ported channels' recorders
         env:
           EO_PORTED_RECORDERS: "1"
+          EO_RECORDER_TRACE: "1"
         # One file at a time, with room: each records hundreds of calls against a real backend,
         # and what they check is the answers, not the time.
         run: pnpm --filter @eo/desktop exec vitest run src/main/shell/ --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000
