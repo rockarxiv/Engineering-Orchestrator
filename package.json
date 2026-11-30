@@ -20,6 +20,7 @@
     "install:local": "bash scripts/install-local.sh",
     "rust:build": "node scripts/rust-wasm.mjs --wire",
     "rust:check": "node scripts/rust-wasm.mjs --check",
+    "rust:bridge": "node scripts/rust-bridge.mjs",
     "postinstall": "node scripts/fix-electron-install.mjs"
   },
   "devDependencies": {

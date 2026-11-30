@@ -156,6 +156,35 @@ pub type HookCallback = Arc<
         + Sync,
 >;
 
+/// A hook callback that works on the wire values themselves (EO-CHANGES.md, "Raw hooks").
+///
+/// It is handed the `hook_callback` request's `input` exactly as the CLI sent it and its
+/// `tool_use_id`, and its `Ok` value is the answer's `response`, written as given. An `Err`
+/// is answered as an error whose `error` text is the string, unchanged
+/// (`{"subtype": "error", "request_id": ..., "error": <string>}`).
+pub type RawHookCallback = Arc<
+    dyn Fn(
+            serde_json::Value,
+            Option<String>,
+        ) -> BoxFuture<'static, std::result::Result<serde_json::Value, String>>
+        + Send
+        + Sync,
+>;
+
+/// One matcher of raw hooks: registered as `{"matcher"?, "hookCallbackIds", "timeout"?}`.
+#[derive(Clone, Default)]
+pub struct RawHookMatcher {
+    /// The matcher pattern; left out of the request when `None`.
+    pub matcher: Option<String>,
+    /// The callbacks, each registered under its own `hook_<n>` id, in order.
+    pub hooks: Vec<RawHookCallback>,
+    /// The timeout in seconds, written as given; left out when `None`.
+    pub timeout: Option<serde_json::Number>,
+}
+
+/// Raw hooks by event name, in the order they are registered (and numbered).
+pub type RawHooks = Vec<(String, Vec<RawHookMatcher>)>;
+
 /// Hook function type that users implement
 pub type HookFn = fn(HookInput, Option<String>, HookContext) -> BoxFuture<'static, HookJsonOutput>;
 

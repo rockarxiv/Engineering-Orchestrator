@@ -267,7 +267,9 @@ pub use internal::transport::spawn::{
 pub use tokio_util::sync::CancellationToken;
 
 // Re-export public API
-pub use client::{ClaudeClient, ClaudeSender, MessageStream};
+pub use client::{ClaudeClient, ClaudeSender, MessageStream, RawMessageStream};
+pub use internal::query_full::{ControlAnswer, PendingControl};
+pub use internal::transport::subprocess::merge_sandbox_typescript;
 pub use query::{
     StreamingQuery, query, query_stream, query_stream_with_content, query_with_content,
     query_with_input,

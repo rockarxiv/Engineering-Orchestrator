@@ -56,9 +56,10 @@ use crate::errors::{
     ClaudeError, CliNotFoundError, ConnectionError, JsonDecodeError, ProcessError, Result,
 };
 use crate::types::config::{
-    ClaudeAgentOptions, McpServersDelivery, SdkBeta, SettingSource, Skills, SystemPrompt,
-    ThinkingConfig, Tools,
+    ClaudeAgentOptions, CliDialect, McpServersDelivery, SdkBeta, SettingSource, Skills,
+    SystemPrompt, ThinkingConfig, Tools,
 };
+use crate::types::mcp::{McpServerConfig, McpServers};
 use crate::types::messages::UserContentBlock;
 use crate::version::{
     ENTRYPOINT, MIN_CLI_VERSION, SDK_VERSION, SKIP_VERSION_CHECK_ENV, check_version,
@@ -393,11 +394,17 @@ impl SubprocessTransport {
         })
     }
 
-    /// Build command arguments from options.
-    ///
+    /// Build command arguments from options, in the order and spelling of the dialect.
+    fn build_command(&self) -> Result<Vec<String>> {
+        match self.options.cli_dialect {
+            CliDialect::Python => self.build_command_python(),
+            CliDialect::TypeScript => self.build_command_typescript(),
+        }
+    }
+
     /// Order and spelling follow the Python SDK's `_build_command` (subprocess_cli.py
     /// 519-744) for the options it has; the others are placed beside their relatives.
-    fn build_command(&self) -> Result<Vec<String>> {
+    fn build_command_python(&self) -> Result<Vec<String>> {
         let opts = &self.options;
         let mut args = vec!["--output-format".to_string(), "stream-json".to_string()];
 
@@ -517,40 +524,9 @@ impl SubprocessTransport {
         }
 
         // MCP servers (py 616-641). `alwaysLoad` and `timeout` ride inside each server's JSON.
-        match &opts.mcp_servers {
-            crate::types::mcp::McpServers::Dict(servers) => {
-                let mut servers_for_cli = serde_json::Map::new();
-
-                for (name, config) in servers {
-                    let value = match config {
-                        crate::types::mcp::McpServerConfig::Sdk(sdk_config) => {
-                            // For SDK servers, pass type and name (instance stays in Rust)
-                            serde_json::json!({ "type": "sdk", "name": sdk_config.name })
-                        }
-                        crate::types::mcp::McpServerConfig::Stdio(c) => with_type(c, "stdio")?,
-                        crate::types::mcp::McpServerConfig::Sse(c) => with_type(c, "sse")?,
-                        crate::types::mcp::McpServerConfig::Http(c) => with_type(c, "http")?,
-                    };
-                    servers_for_cli.insert(name.clone(), value);
-                }
-
-                if !servers_for_cli.is_empty() {
-                    if opts.mcp_servers_delivery == Some(McpServersDelivery::Initialize) {
-                        return Err(ClaudeError::InvalidConfig(
-                            "mcp_servers_delivery = Initialize is not supported by this SDK yet; \
-                             use Argv (the default)"
-                                .to_string(),
-                        ));
-                    }
-                    args.push("--mcp-config".to_string());
-                    args.push(serde_json::json!({ "mcpServers": servers_for_cli }).to_string());
-                }
-            }
-            crate::types::mcp::McpServers::Path(path) => {
-                args.push("--mcp-config".to_string());
-                args.push(path.display().to_string());
-            }
-            crate::types::mcp::McpServers::Empty => {}
+        if let Some(config) = self.mcp_config_value()? {
+            args.push("--mcp-config".to_string());
+            args.push(config);
         }
 
         if opts.include_partial_messages {
@@ -585,14 +561,7 @@ impl SubprocessTransport {
 
         // Setting sources, equals form so `[]` is an explicit empty list (py 678-679).
         if let Some(ref sources) = opts.setting_sources {
-            let sources: Vec<&str> = sources
-                .iter()
-                .map(|s| match s {
-                    SettingSource::User => "user",
-                    SettingSource::Project => "project",
-                    SettingSource::Local => "local",
-                })
-                .collect();
+            let sources: Vec<&str> = sources.iter().map(setting_source_name).collect();
             args.push(format!("--setting-sources={}", sources.join(",")));
         }
 
@@ -612,18 +581,7 @@ impl SubprocessTransport {
         }
 
         // Extra args (py 689-704), in key order so the command line is deterministic.
-        let mut extra: Vec<(&String, &Option<String>)> = opts.extra_args.iter().collect();
-        extra.sort_by(|a, b| a.0.cmp(b.0));
-        for (flag, value) in extra {
-            match value {
-                None => args.push(format!("--{flag}")),
-                Some(v) if v.starts_with('-') => args.push(format!("--{flag}={v}")),
-                Some(v) => {
-                    args.push(format!("--{flag}"));
-                    args.push(v.clone());
-                }
-            }
-        }
+        push_extra_args(&mut args, &opts.extra_args);
 
         // Thinking (py 706-724): `thinking` wins over the deprecated `max_thinking_tokens`.
         if let Some(thinking) = opts.thinking {
@@ -674,10 +632,7 @@ impl SubprocessTransport {
         }
 
         // Structured output (py 729-738): {"type": "json_schema", "schema": {...}}
-        if let Some(ref output_format) = opts.output_format
-            && output_format.get("type") == Some(&serde_json::json!("json_schema"))
-            && let Some(schema) = output_format.get("schema")
-        {
+        if let Some(schema) = json_schema(opts) {
             args.push("--json-schema".to_string());
             args.push(schema.to_string());
         }
@@ -698,6 +653,234 @@ impl SubprocessTransport {
             args.push("stream-json".to_string());
         }
 
+        Ok(args)
+    }
+
+    /// The value of the one `--mcp-config` flag `mcp_servers` becomes, if any (py 616-641).
+    fn mcp_config_value(&self) -> Result<Option<String>> {
+        let opts = &self.options;
+        let refuse_initialize = || {
+            if opts.mcp_servers_delivery == Some(McpServersDelivery::Initialize) {
+                return Err(ClaudeError::InvalidConfig(
+                    "mcp_servers_delivery = Initialize is not supported by this SDK yet; \
+                     use Argv (the default)"
+                        .to_string(),
+                ));
+            }
+            Ok(())
+        };
+        match &opts.mcp_servers {
+            McpServers::Dict(servers) => {
+                let mut servers_for_cli = serde_json::Map::new();
+
+                for (name, config) in servers {
+                    let value = match config {
+                        McpServerConfig::Sdk(sdk_config) => {
+                            // For SDK servers, pass type and name (instance stays in Rust)
+                            serde_json::json!({ "type": "sdk", "name": sdk_config.name })
+                        }
+                        McpServerConfig::Stdio(c) => with_type(c, "stdio")?,
+                        McpServerConfig::Sse(c) => with_type(c, "sse")?,
+                        McpServerConfig::Http(c) => with_type(c, "http")?,
+                    };
+                    servers_for_cli.insert(name.clone(), value);
+                }
+
+                if servers_for_cli.is_empty() {
+                    return Ok(None);
+                }
+                refuse_initialize()?;
+                Ok(Some(
+                    serde_json::json!({ "mcpServers": servers_for_cli }).to_string(),
+                ))
+            }
+            McpServers::Json(servers) => {
+                if servers.is_empty() {
+                    return Ok(None);
+                }
+                if let Some((name, _)) = servers
+                    .iter()
+                    .find(|(_, server)| server.get("type").and_then(|t| t.as_str()) == Some("sdk"))
+                {
+                    return Err(ClaudeError::InvalidConfig(format!(
+                        "MCP server {name:?} is an in-process (sdk) server, which McpServers::Json \
+                         cannot carry; use McpServers::Dict"
+                    )));
+                }
+                refuse_initialize()?;
+                let mut wrapper = serde_json::Map::new();
+                wrapper.insert(
+                    "mcpServers".to_string(),
+                    serde_json::Value::Object(servers.clone()),
+                );
+                Ok(Some(serde_json::Value::Object(wrapper).to_string()))
+            }
+            McpServers::Path(path) => Ok(Some(path.display().to_string())),
+            McpServers::Empty => Ok(None),
+        }
+    }
+
+    /// The TypeScript SDK's command line (0.3.329): its flag order, `--flag=value`, and
+    /// nothing it sends in `initialize` instead (system prompt, prompt suggestions, agents).
+    fn build_command_typescript(&self) -> Result<Vec<String>> {
+        let opts = &self.options;
+        let mut args: Vec<String> = vec![
+            "--output-format".to_string(),
+            "stream-json".to_string(),
+            "--verbose".to_string(),
+        ];
+        if matches!(
+            self.prompt,
+            QueryPrompt::Streaming | QueryPrompt::Content(_)
+        ) {
+            args.push("--input-format".to_string());
+            args.push("stream-json".to_string());
+        }
+
+        // `thinking` wins over the deprecated `max_thinking_tokens`.
+        if let Some(thinking) = opts.thinking {
+            let display = match thinking {
+                ThinkingConfig::Adaptive { display }
+                | ThinkingConfig::Enabled {
+                    budget_tokens: None,
+                    display,
+                } => {
+                    args.push("--thinking=adaptive".to_string());
+                    display
+                }
+                ThinkingConfig::Enabled {
+                    budget_tokens: Some(budget),
+                    display,
+                } => {
+                    args.push(format!("--max-thinking-tokens={budget}"));
+                    display
+                }
+                ThinkingConfig::Disabled => {
+                    args.push("--thinking=disabled".to_string());
+                    None
+                }
+            };
+            if let Some(display) = display {
+                args.push(format!("--thinking-display={}", display.as_str()));
+            }
+        } else if let Some(max_thinking) = opts.max_thinking_tokens {
+            args.push(format!("--max-thinking-tokens={max_thinking}"));
+        }
+        if let Some(effort) = opts.effort {
+            args.push(format!("--effort={}", effort.as_str()));
+        }
+        if let Some(max_turns) = opts.max_turns {
+            args.push(format!("--max-turns={max_turns}"));
+        }
+        if let Some(max_budget) = opts.max_budget_usd {
+            args.push(format!("--max-budget-usd={max_budget}"));
+        }
+        if let Some(ref model) = opts.model {
+            args.push(format!("--model={model}"));
+        }
+        if !opts.betas.is_empty() {
+            let betas: Vec<&str> = opts
+                .betas
+                .iter()
+                .map(|b| match b {
+                    SdkBeta::Context1M => "context-1m-2025-08-07",
+                })
+                .collect();
+            args.push(format!("--betas={}", betas.join(",")));
+        }
+        if let Some(schema) = json_schema(opts) {
+            args.push(format!("--json-schema={schema}"));
+        }
+        if let Some(ref tool_name) = opts.permission_prompt_tool_name {
+            args.push(format!("--permission-prompt-tool={tool_name}"));
+        }
+        if opts.continue_conversation {
+            args.push("--continue".to_string());
+        }
+        if let Some(ref session_id) = opts.resume {
+            args.push(format!("--resume={session_id}"));
+        }
+        let allowed_tools = self.effective_allowed_tools()?;
+        if !allowed_tools.is_empty() {
+            args.push(format!("--allowedTools={}", allowed_tools.join(",")));
+        }
+        if !opts.disallowed_tools.is_empty() {
+            args.push(format!(
+                "--disallowedTools={}",
+                opts.disallowed_tools.join(",")
+            ));
+        }
+        if let Some(ref tools) = opts.tools {
+            args.push(match tools {
+                Tools::List(list) => format!("--tools={}", list.join(",")),
+                Tools::Preset(_) => "--tools=default".to_string(),
+            });
+        }
+        if let Some(config) = self.mcp_config_value()? {
+            args.push("--mcp-config".to_string());
+            args.push(config);
+        }
+        if let Some(ref sources) = opts.setting_sources {
+            let sources: Vec<&str> = sources.iter().map(setting_source_name).collect();
+            args.push(format!("--setting-sources={}", sources.join(",")));
+        }
+        if opts.strict_mcp_config {
+            args.push("--strict-mcp-config".to_string());
+        }
+        if let Some(mode) = opts.permission_mode {
+            args.push(format!("--permission-mode={}", mode.as_str()));
+        }
+        if opts.allow_dangerously_skip_permissions {
+            args.push("--allow-dangerously-skip-permissions".to_string());
+        }
+        if let Some(ref fallback_model) = opts.fallback_model {
+            args.push(format!("--fallback-model={fallback_model}"));
+        }
+        if opts.include_partial_messages {
+            args.push("--include-partial-messages".to_string());
+        }
+        for dir in &opts.add_dirs {
+            args.push(format!("--add-dir={}", dir.display()));
+        }
+        for plugin in &opts.plugins {
+            let crate::types::plugin::SdkPluginConfig::Local {
+                path,
+                skip_mcp_discovery,
+            } = plugin;
+            if *skip_mcp_discovery {
+                args.push(format!("--plugin-dir-no-mcp={}", path.display()));
+            } else {
+                args.push(format!("--plugin-dir={}", path.display()));
+            }
+        }
+        if opts.fork_session {
+            args.push("--fork-session".to_string());
+        }
+        if !opts.persist_session {
+            args.push("--no-session-persistence".to_string());
+        }
+        push_extra_args(&mut args, &opts.extra_args);
+        let settings = match &opts.sandbox {
+            None => opts.settings.clone(),
+            Some(sandbox) => {
+                let sandbox = serde_json::to_value(sandbox).map_err(|e| {
+                    ClaudeError::InvalidConfig(format!("Failed to serialise sandbox: {e}"))
+                })?;
+                let serde_json::Value::Object(sandbox) = sandbox else {
+                    return Err(ClaudeError::InvalidConfig(
+                        "sandbox must serialise to a JSON object".to_string(),
+                    ));
+                };
+                Some(merge_sandbox_typescript(
+                    opts.settings.as_deref(),
+                    &sandbox,
+                )?)
+            }
+        };
+        if let Some(settings) = settings {
+            args.push("--settings".to_string());
+            args.push(settings);
+        }
         Ok(args)
     }
 
@@ -815,6 +998,10 @@ impl SubprocessTransport {
                 "true".to_string(),
             );
         }
+        if self.options.cli_dialect == CliDialect::TypeScript {
+            env.entry("CLAUDE_CODE_SDK_READS_SESSION_STATE".to_string())
+                .or_insert_with(|| "1".to_string());
+        }
         env.remove("NODE_OPTIONS");
         if env.get("DEBUG_CLAUDE_AGENT_SDK").is_some_and(|v| truthy(v)) {
             env.insert("DEBUG".to_string(), "1".to_string());
@@ -842,6 +1029,80 @@ fn with_type<T: serde::Serialize>(config: &T, kind: &str) -> Result<serde_json::
         obj.insert("type".to_string(), serde_json::json!(kind));
     }
     Ok(value)
+}
+
+/// `outputFormat`'s schema, when it is `{"type": "json_schema", "schema": ...}`.
+pub(crate) fn json_schema(opts: &ClaudeAgentOptions) -> Option<&serde_json::Value> {
+    let output_format = opts.output_format.as_ref()?;
+    if output_format.get("type").and_then(|t| t.as_str()) != Some("json_schema") {
+        return None;
+    }
+    output_format.get("schema")
+}
+
+fn setting_source_name(source: &SettingSource) -> &'static str {
+    match source {
+        SettingSource::User => "user",
+        SettingSource::Project => "project",
+        SettingSource::Local => "local",
+    }
+}
+
+/// Extra args (py 689-704), in key order so the command line is deterministic: `--k` for no
+/// value, `--k=v` for a value starting with `-` (so it cannot be read as a flag), else `--k v`.
+fn push_extra_args(args: &mut Vec<String>, extra_args: &HashMap<String, Option<String>>) {
+    let mut extra: Vec<(&String, &Option<String>)> = extra_args.iter().collect();
+    extra.sort_by(|a, b| a.0.cmp(b.0));
+    for (flag, value) in extra {
+        match value {
+            None => args.push(format!("--{flag}")),
+            Some(v) if v.starts_with('-') => args.push(format!("--{flag}={v}")),
+            Some(v) => {
+                args.push(format!("--{flag}"));
+                args.push(v.clone());
+            }
+        }
+    }
+}
+
+/// The `--settings` value the TypeScript SDK 0.3.329 builds from `settings` and `sandbox`, as
+/// observed: `settings` (a JSON object, or a string holding one) gets `sandbox` merged into its
+/// own `sandbox` object (keys already there keep their place, as a JavaScript spread keeps
+/// them), and `failIfUnavailable: true` is added when `sandbox` has `enabled: true` and no
+/// `failIfUnavailable` of its own. A `settings` string that is not a JSON object is a file
+/// path, which cannot be merged, and is refused in the TypeScript SDK's words.
+pub fn merge_sandbox_typescript(
+    settings: Option<&str>,
+    sandbox: &serde_json::Map<String, serde_json::Value>,
+) -> Result<String> {
+    use serde_json::Value;
+    let mut settings_obj = match settings {
+        None => serde_json::Map::new(),
+        Some(text) => match serde_json::from_str::<Value>(text) {
+            Ok(Value::Object(obj)) => obj,
+            _ => {
+                return Err(ClaudeError::InvalidConfig(
+                    "Cannot use both a settings file path and the sandbox option. Include the \
+                     sandbox configuration in your settings file instead."
+                        .to_string(),
+                ));
+            }
+        },
+    };
+    let mut merged = match settings_obj.get("sandbox") {
+        Some(Value::Object(existing)) => existing.clone(),
+        _ => serde_json::Map::new(),
+    };
+    for (key, value) in sandbox {
+        merged.insert(key.clone(), value.clone());
+    }
+    if sandbox.get("enabled") == Some(&Value::Bool(true))
+        && !sandbox.contains_key("failIfUnavailable")
+    {
+        merged.insert("failIfUnavailable".to_string(), Value::Bool(true));
+    }
+    settings_obj.insert("sandbox".to_string(), Value::Object(merged));
+    Ok(Value::Object(settings_obj).to_string())
 }
 
 /// The TS SDK's truthiness for an environment flag: `1`, `true`, `yes`, `on`, any case.

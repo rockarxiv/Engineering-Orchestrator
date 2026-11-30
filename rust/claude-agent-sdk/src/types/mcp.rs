@@ -19,6 +19,11 @@ pub enum McpServers {
     Dict(HashMap<String, McpServerConfig>),
     /// Path to MCP servers configuration file
     Path(PathBuf),
+    /// The `mcpServers` object as JSON, passed to the CLI as written: `--mcp-config` gets
+    /// `{"mcpServers": <this>}`, with every server's keys in the order given (no `type` is
+    /// added). An empty object passes nothing. In-process (`"type": "sdk"`) servers cannot be
+    /// given this way.
+    Json(serde_json::Map<String, serde_json::Value>),
 }
 
 /// MCP server configuration

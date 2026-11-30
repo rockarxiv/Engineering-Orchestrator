@@ -138,5 +138,5 @@ Each of these is a one-line change:
   - The skills list in `initialize` (`skills`, d.ts 4898+): `Skills::names()` gives it.
   - `hooks`.
   - `canUseTool` → `--permission-prompt-tool stdio`: not wired; setting the flag with nobody answering would hang the session.
-  - `CLAUDE_CODE_SDK_READS_SESSION_STATE=1`: the TS SDK sets it. It is not set here, because the reader would then have to hide `session_state_changed` frames marked `sdk_host_only`.
-- **`promptSuggestions` and `systemPrompt`.** The TS SDK sends both in `initialize`; this crate uses the CLI flags `--prompt-suggestions=` and `--system-prompt`. If the control area later sends them in `initialize` as well, one of the two routes should be dropped.
+  - `CLAUDE_CODE_SDK_READS_SESSION_STATE=1`: the TS SDK sets it. The Python dialect does not; `CliDialect::TypeScript` does (the reader consumes the `sdk_host_only` frames), see `typescript-dialect.md`.
+- **`promptSuggestions` and `systemPrompt`.** The TS SDK sends both in `initialize`; this crate's default (Python) dialect uses the CLI flags `--prompt-suggestions=` and `--system-prompt`. `CliDialect::TypeScript` sends them in `initialize` instead and passes neither flag (`typescript-dialect.md`).
