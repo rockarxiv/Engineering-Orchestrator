@@ -226,6 +226,14 @@ impl eo_shell::ported::write::Pusher for Pushes {
         };
         Box::pin(std::future::ready(answer))
     }
+
+    /// A recording is made on a solo desktop, where nothing is handed back; a test that hands
+    /// a request back sees this marker in place of the backend's answer.
+    fn forward(&self, request: Request) -> Answer {
+        Box::pin(std::future::ready(
+            serde_json::json!({ "handedBackToTheBackend": request.channel }),
+        ))
+    }
 }
 
 /// The frozen `Date.now()` a recording ran at.

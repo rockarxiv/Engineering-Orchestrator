@@ -30,6 +30,10 @@ pub trait Pusher: Send + Sync {
     /// One of `shellAnswers`' questions about the backend's memory (`isReplica`,
     /// `isProjectReplica`, `sectionLock`), answered by the backend.
     fn ask(&self, question: &str, args: Value) -> Asked;
+    /// Hands a request to the backend unchanged, as the router does for a channel nobody
+    /// ported: for a handler that learns only after asking (`ask`) that this request is one the
+    /// backend must answer (a replica's, sent to the organisation's record).
+    fn forward(&self, request: crate::router::Request) -> crate::router::Answer;
 }
 
 /// The backend's answer to an `ask`, when it comes.
@@ -140,6 +144,11 @@ impl Writer {
             )
             .await?;
         Ok((!refusal.is_null()).then_some(refusal))
+    }
+
+    /// Hands `request` to the backend unchanged and answers with whatever it answers.
+    pub fn forward(&self, request: crate::router::Request) -> crate::router::Answer {
+        self.pusher.forward(request)
     }
 
     /// `emitPush(channel, payload)`, by way of the backend.
