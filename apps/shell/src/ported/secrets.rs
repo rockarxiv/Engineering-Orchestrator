@@ -14,10 +14,8 @@
 //! decrypted at all — which the channels answer as the backend does, a refusal to store and an
 //! `unreadable` for what is stored.
 //!
-//! The AES, the GCM and the SHA-256 that names a step's directory are written out below
-//! ([`crypto`]), FIPS-197, SP 800-38D and FIPS 180-4, and held to Node's ciphertexts and digests
-//! and to Electron's: the `aes`, `cbc`, `aes-gcm` and `sha2` crates are not dependencies of the
-//! shell's library (only `aes` and `cbc`, of its tests).
+//! The AES (CBC and GCM) and the SHA-256 that names a step's directory are the RustCrypto
+//! crates' (`aes`, `cbc`, `aes-gcm`, `sha2`), held to Electron's ciphertexts and Node's.
 //!
 //! Ported (each a file under userData and the rows it reads, as the backend's own write leaves
 //! them; none pushes, none announces):
@@ -1414,292 +1412,63 @@ impl OsCrypt {
     }
 }
 
-/// AES (FIPS-197) in the two modes os_crypt uses, and SHA-256 (FIPS 180-4), as Node's
-/// `crypto` computes them.
+/// AES in the two modes os_crypt uses, and SHA-256, through the RustCrypto crates, as Node's
+/// `crypto` (OpenSSL) computes them.
 mod crypto {
-    use std::sync::OnceLock;
-
-    /// The S-box and its inverse, from the multiplicative inverse in GF(2^8) and the affine map.
-    fn boxes() -> &'static ([u8; 256], [u8; 256]) {
-        static BOXES: OnceLock<([u8; 256], [u8; 256])> = OnceLock::new();
-        BOXES.get_or_init(|| {
-            let mut forward = [0u8; 256];
-            let mut inverse = [0u8; 256];
-            for x in 0..=255u8 {
-                // x^254 is x's inverse, and 0's is 0.
-                let mut power = 1u8;
-                for _ in 0..254 {
-                    power = multiply(power, x);
-                }
-                let inv = if x == 0 { 0 } else { power };
-                let s = inv
-                    ^ inv.rotate_left(1)
-                    ^ inv.rotate_left(2)
-                    ^ inv.rotate_left(3)
-                    ^ inv.rotate_left(4)
-                    ^ 0x63;
-                forward[usize::from(x)] = s;
-                inverse[usize::from(s)] = x;
-            }
-            (forward, inverse)
-        })
-    }
-
-    /// Multiplication in GF(2^8) modulo x^8 + x^4 + x^3 + x + 1.
-    fn multiply(mut a: u8, mut b: u8) -> u8 {
-        let mut product = 0;
-        while b != 0 {
-            if b & 1 != 0 {
-                product ^= a;
-            }
-            let carry = a & 0x80 != 0;
-            a <<= 1;
-            if carry {
-                a ^= 0x1b;
-            }
-            b >>= 1;
-        }
-        product
-    }
-
-    /// The expanded key: one 16-byte round key per round and one more. `None` for a key that is
-    /// not 128 or 256 bits.
-    fn expand(key: &[u8]) -> Option<Vec<[u8; 16]>> {
-        let words = match key.len() {
-            16 => 4,
-            32 => 8,
-            _ => return None,
-        };
-        let rounds = words + 6;
-        let (sbox, _) = boxes();
-        let mut w: Vec<[u8; 4]> = key
-            .chunks_exact(4)
-            .map(|chunk| [chunk[0], chunk[1], chunk[2], chunk[3]])
-            .collect();
-        let mut rcon = 1u8;
-        for i in words..4 * (rounds + 1) {
-            let mut temp = w[i - 1];
-            if i % words == 0 {
-                temp = [
-                    sbox[usize::from(temp[1])] ^ rcon,
-                    sbox[usize::from(temp[2])],
-                    sbox[usize::from(temp[3])],
-                    sbox[usize::from(temp[0])],
-                ];
-                rcon = multiply(rcon, 2);
-            } else if words > 6 && i % words == 4 {
-                temp = temp.map(|byte| sbox[usize::from(byte)]);
-            }
-            let previous = w[i - words];
-            w.push([
-                previous[0] ^ temp[0],
-                previous[1] ^ temp[1],
-                previous[2] ^ temp[2],
-                previous[3] ^ temp[3],
-            ]);
-        }
-        Some(
-            w.chunks_exact(4)
-                .map(|round| {
-                    let mut key = [0u8; 16];
-                    for (column, word) in round.iter().enumerate() {
-                        key[4 * column..4 * column + 4].copy_from_slice(word);
-                    }
-                    key
-                })
-                .collect(),
-        )
-    }
-
-    fn add(state: &mut [u8; 16], key: &[u8; 16]) {
-        for (byte, k) in state.iter_mut().zip(key) {
-            *byte ^= k;
-        }
-    }
-
-    fn encrypt_block(keys: &[[u8; 16]], block: &mut [u8; 16]) {
-        let (sbox, _) = boxes();
-        let last = keys.len() - 1;
-        add(block, &keys[0]);
-        for (round, key) in keys.iter().enumerate().skip(1) {
-            let substituted = block.map(|byte| sbox[usize::from(byte)]);
-            for row in 0..4 {
-                for column in 0..4 {
-                    block[row + 4 * column] = substituted[row + 4 * ((column + row) % 4)];
-                }
-            }
-            if round != last {
-                for column in block.chunks_exact_mut(4) {
-                    let [a, b, c, d] = [column[0], column[1], column[2], column[3]];
-                    column[0] = multiply(a, 2) ^ multiply(b, 3) ^ c ^ d;
-                    column[1] = a ^ multiply(b, 2) ^ multiply(c, 3) ^ d;
-                    column[2] = a ^ b ^ multiply(c, 2) ^ multiply(d, 3);
-                    column[3] = multiply(a, 3) ^ b ^ c ^ multiply(d, 2);
-                }
-            }
-            add(block, key);
-        }
-    }
-
-    fn decrypt_block(keys: &[[u8; 16]], block: &mut [u8; 16]) {
-        let (_, inverse) = boxes();
-        let last = keys.len() - 1;
-        add(block, &keys[last]);
-        for round in (0..last).rev() {
-            let shifted = *block;
-            for row in 0..4 {
-                for column in 0..4 {
-                    block[row + 4 * column] =
-                        inverse[usize::from(shifted[row + 4 * ((column + 4 - row) % 4)])];
-                }
-            }
-            add(block, &keys[round]);
-            if round != 0 {
-                for column in block.chunks_exact_mut(4) {
-                    let [a, b, c, d] = [column[0], column[1], column[2], column[3]];
-                    column[0] =
-                        multiply(a, 14) ^ multiply(b, 11) ^ multiply(c, 13) ^ multiply(d, 9);
-                    column[1] =
-                        multiply(a, 9) ^ multiply(b, 14) ^ multiply(c, 11) ^ multiply(d, 13);
-                    column[2] =
-                        multiply(a, 13) ^ multiply(b, 9) ^ multiply(c, 14) ^ multiply(d, 11);
-                    column[3] =
-                        multiply(a, 11) ^ multiply(b, 13) ^ multiply(c, 9) ^ multiply(d, 14);
-                }
-            }
-        }
-    }
+    use aes_gcm::aead::{AeadInPlace, KeyInit};
+    use cbc::cipher::{BlockDecryptMut, BlockEncryptMut, KeyIvInit, block_padding::Pkcs7};
+    use sha2::Digest;
 
     /// os_crypt's IV: sixteen spaces.
     const CBC_IV: [u8; 16] = [b' '; 16];
 
     /// AES-128-CBC with PKCS#7. `None` for a key that is not 128 bits.
     pub fn cbc_encrypt(key: &[u8], plain: &[u8]) -> Option<Vec<u8>> {
-        if key.len() != 16 {
-            return None;
-        }
-        let keys = expand(key)?;
-        let pad = 16 - plain.len() % 16;
-        let mut padded = plain.to_vec();
-        padded.extend(std::iter::repeat_n(u8::try_from(pad).ok()?, pad));
-        let mut previous = CBC_IV;
-        let mut out = Vec::with_capacity(padded.len());
-        for chunk in padded.chunks_exact(16) {
-            let mut block = previous;
-            for (byte, p) in block.iter_mut().zip(chunk) {
-                *byte ^= p;
-            }
-            encrypt_block(&keys, &mut block);
-            out.extend_from_slice(&block);
-            previous = block;
-        }
-        Some(out)
+        let encryptor = cbc::Encryptor::<aes::Aes128>::new_from_slices(key, &CBC_IV).ok()?;
+        Some(encryptor.encrypt_padded_vec_mut::<Pkcs7>(plain))
     }
 
-    /// AES-128-CBC with PKCS#7, as OpenSSL checks the padding. `None` for any failure.
+    /// AES-128-CBC with PKCS#7: a padding byte of 1 to 16 that every padding byte repeats, as
+    /// OpenSSL checks it. `None` for any failure, an empty or ragged body among them.
     pub fn cbc_decrypt(key: &[u8], data: &[u8]) -> Option<Vec<u8>> {
-        if key.len() != 16 || data.is_empty() || !data.len().is_multiple_of(16) {
+        if data.is_empty() || !data.len().is_multiple_of(16) {
             return None;
         }
-        let keys = expand(key)?;
-        let mut previous = CBC_IV;
-        let mut out = Vec::with_capacity(data.len());
-        for chunk in data.chunks_exact(16) {
-            let mut block = [0u8; 16];
-            block.copy_from_slice(chunk);
-            let cipher = block;
-            decrypt_block(&keys, &mut block);
-            for (byte, p) in block.iter_mut().zip(previous) {
-                *byte ^= p;
-            }
-            out.extend_from_slice(&block);
-            previous = cipher;
-        }
-        let pad = usize::from(*out.last()?);
-        if pad == 0
-            || pad > 16
-            || out[out.len() - pad..]
-                .iter()
-                .any(|&byte| usize::from(byte) != pad)
-        {
-            return None;
-        }
-        out.truncate(out.len() - pad);
-        Some(out)
+        let decryptor = cbc::Decryptor::<aes::Aes128>::new_from_slices(key, &CBC_IV).ok()?;
+        decryptor.decrypt_padded_vec_mut::<Pkcs7>(data).ok()
     }
 
-    /// Multiplication in GCM's GF(2^128) (SP 800-38D, algorithm 1).
-    fn gf_multiply(x: u128, y: u128) -> u128 {
-        let mut z = 0u128;
-        let mut v = y;
-        for bit in 0..128 {
-            if (x >> (127 - bit)) & 1 == 1 {
-                z ^= v;
-            }
-            v = if v & 1 == 1 {
-                (v >> 1) ^ (0xe1 << 120)
-            } else {
-                v >> 1
-            };
-        }
-        z
-    }
-
-    fn block_of(bytes: &[u8]) -> u128 {
-        let mut block = [0u8; 16];
-        block[..bytes.len()].copy_from_slice(bytes);
-        u128::from_be_bytes(block)
-    }
-
-    /// AES-256-GCM's keystream over `data` and its tag, with a 96-bit nonce and no additional
-    /// data.
-    fn gcm(keys: &[[u8; 16]], nonce: &[u8], data: &[u8], encrypting: bool) -> (Vec<u8>, [u8; 16]) {
-        let mut h = [0u8; 16];
-        encrypt_block(keys, &mut h);
-        let h = u128::from_be_bytes(h);
-        let mut counter = [0u8; 16];
-        counter[..12].copy_from_slice(nonce);
-        counter[15] = 1;
-        let mut tag_mask = counter;
-        encrypt_block(keys, &mut tag_mask);
-        let mut out = Vec::with_capacity(data.len());
-        for (index, chunk) in data.chunks(16).enumerate() {
-            let mut stream = counter;
-            let count = u32::try_from(index + 2).unwrap_or(u32::MAX);
-            stream[12..].copy_from_slice(&count.to_be_bytes());
-            encrypt_block(keys, &mut stream);
-            out.extend(chunk.iter().zip(stream).map(|(byte, k)| byte ^ k));
-        }
-        let cipher: &[u8] = if encrypting { &out } else { data };
-        let mut hash = 0u128;
-        for chunk in cipher.chunks(16) {
-            hash = gf_multiply(hash ^ block_of(chunk), h);
-        }
-        let bits = u128::try_from(cipher.len()).unwrap_or(0) * 8;
-        hash = gf_multiply(hash ^ bits, h);
-        let tag = (hash ^ u128::from_be_bytes(tag_mask)).to_be_bytes();
-        (out, tag)
-    }
-
-    /// AES-256-GCM: the ciphertext and its tag. `None` for a key that is not 256 bits.
+    /// AES-256-GCM with a 96-bit nonce and no additional data: the ciphertext and its tag.
+    /// `None` for a key that is not 256 bits.
     pub fn gcm_encrypt(key: &[u8], nonce: &[u8], plain: &[u8]) -> Option<(Vec<u8>, [u8; 16])> {
-        if key.len() != 32 || nonce.len() != 12 {
+        if nonce.len() != 12 {
             return None;
         }
-        Some(gcm(&expand(key)?, nonce, plain, true))
+        let cipher = aes_gcm::Aes256Gcm::new_from_slice(key).ok()?;
+        let mut body = plain.to_vec();
+        let tag = cipher
+            .encrypt_in_place_detached(aes_gcm::Nonce::from_slice(nonce), b"", &mut body)
+            .ok()?;
+        let mut out = [0u8; 16];
+        out.copy_from_slice(&tag);
+        Some((body, out))
     }
 
     /// AES-256-GCM: the plaintext when the tag is the ciphertext's, else `None`.
     pub fn gcm_decrypt(key: &[u8], nonce: &[u8], cipher: &[u8], tag: &[u8]) -> Option<Vec<u8>> {
-        if key.len() != 32 || nonce.len() != 12 || tag.len() != 16 {
+        if nonce.len() != 12 || tag.len() != 16 {
             return None;
         }
-        let (plain, expected) = gcm(&expand(key)?, nonce, cipher, false);
-        let difference = expected
-            .iter()
-            .zip(tag)
-            .fold(0u8, |acc, (a, b)| acc | (a ^ b));
-        (difference == 0).then_some(plain)
+        let aead = aes_gcm::Aes256Gcm::new_from_slice(key).ok()?;
+        let mut plain = cipher.to_vec();
+        aead.decrypt_in_place_detached(
+            aes_gcm::Nonce::from_slice(nonce),
+            b"",
+            &mut plain,
+            aes_gcm::Tag::from_slice(tag),
+        )
+        .ok()?;
+        Some(plain)
     }
 
     /// `randomBytes(12)`.
@@ -1713,76 +1482,10 @@ mod crypto {
         None
     }
 
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-
     /// `createHash("sha256").update(bytes).digest()`.
     pub fn sha256(bytes: &[u8]) -> [u8; 32] {
-        let mut state: [u32; 8] = [
-            0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-            0x5be0cd19,
-        ];
-        let mut message = bytes.to_vec();
-        let bits = u64::try_from(bytes.len())
-            .unwrap_or(u64::MAX)
-            .wrapping_mul(8);
-        message.push(0x80);
-        while message.len() % 64 != 56 {
-            message.push(0);
-        }
-        message.extend_from_slice(&bits.to_be_bytes());
-        for chunk in message.chunks_exact(64) {
-            let mut w = [0u32; 64];
-            for (word, bytes) in w.iter_mut().zip(chunk.chunks_exact(4)) {
-                *word = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
-            }
-            for i in 16..64 {
-                let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-                let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-                w[i] = w[i - 16]
-                    .wrapping_add(s0)
-                    .wrapping_add(w[i - 7])
-                    .wrapping_add(s1);
-            }
-            let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = state;
-            for (k, word) in K.iter().zip(w) {
-                let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-                let choice = (e & f) ^ (!e & g);
-                let t1 = h
-                    .wrapping_add(s1)
-                    .wrapping_add(choice)
-                    .wrapping_add(*k)
-                    .wrapping_add(word);
-                let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-                let majority = (a & b) ^ (a & c) ^ (b & c);
-                let t2 = s0.wrapping_add(majority);
-                h = g;
-                g = f;
-                f = e;
-                e = d.wrapping_add(t1);
-                d = c;
-                c = b;
-                b = a;
-                a = t1.wrapping_add(t2);
-            }
-            for (word, add) in state.iter_mut().zip([a, b, c, d, e, f, g, h]) {
-                *word = word.wrapping_add(add);
-            }
-        }
         let mut digest = [0u8; 32];
-        for (bytes, word) in digest.chunks_exact_mut(4).zip(state) {
-            bytes.copy_from_slice(&word.to_be_bytes());
-        }
+        digest.copy_from_slice(&sha2::Sha256::digest(bytes));
         digest
     }
 
@@ -1865,22 +1568,6 @@ mod tests {
             &body[3..],
             decoded("jWpMzDKh+fnUeyQNW0v6FbbNZeHIeJ85oWBFgH4tdQA=").as_slice()
         );
-    }
-
-    #[test]
-    fn cbc_matches_the_aes_crate() {
-        use aes::cipher::{BlockEncryptMut, KeyIvInit, block_padding::Pkcs7};
-        let key: Vec<u8> = (0..16u8).map(|n| n.wrapping_mul(37)).collect();
-        for length in 0..70 {
-            let plain: Vec<u8> = (0..length)
-                .map(|n| u8::try_from(n % 251).unwrap_or(0))
-                .collect();
-            let theirs =
-                cbc::Encryptor::<aes::Aes128>::new(key.as_slice().into(), &[b' '; 16].into())
-                    .encrypt_padded_vec_mut::<Pkcs7>(&plain);
-            assert_eq!(crypto::cbc_encrypt(&key, &plain), Some(theirs.clone()));
-            assert_eq!(crypto::cbc_decrypt(&key, &theirs), Some(plain));
-        }
     }
 
     #[test]
