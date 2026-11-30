@@ -59,6 +59,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 pub struct Link {
     writer: Mutex<Option<mpsc::UnboundedSender<String>>>,
     pending: Mutex<HashMap<u64, oneshot::Sender<Value>>>,
+    asked: Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>,
     next_id: AtomicU64,
     kill: Mutex<Option<oneshot::Sender<()>>>,
     exited: AtomicBool,
@@ -112,6 +113,38 @@ impl Link {
         })
     }
 
+    /// Asks the backend a question about its memory (`ask`), and resolves with its answer.
+    pub fn ask(
+        &self,
+        question: &str,
+        args: Value,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + Send>> {
+        let id = self.next_id();
+        let (answer, answered) = oneshot::channel();
+        lock(&self.asked).insert(id, answer);
+        let sent = self.send(&ToBackend::Ask {
+            id,
+            question: question.to_owned(),
+            args,
+        });
+        if !sent {
+            lock(&self.asked).remove(&id);
+            return Box::pin(async { Err("EO's backend is not running".to_owned()) });
+        }
+        Box::pin(async move {
+            answered
+                .await
+                .unwrap_or_else(|_| Err("EO's backend stopped before it answered".to_owned()))
+        })
+    }
+
+    /// Hands an `answered` line to whoever asked.
+    pub fn answered(&self, id: u64, outcome: Result<Value, String>) {
+        if let Some(waiting) = lock(&self.asked).remove(&id) {
+            let _ = waiting.send(outcome);
+        }
+    }
+
     /// Hands a `result` line to whoever is waiting on it.
     pub fn resolve(&self, id: u64, result: Value) {
         if let Some(waiting) = lock(&self.pending).remove(&id) {
@@ -138,6 +171,7 @@ impl Link {
         lock(&self.writer).take();
         // Every invoke still waiting is answered, rather than left hanging in a window.
         lock(&self.pending).clear();
+        lock(&self.asked).clear();
     }
 }
 
@@ -178,6 +212,7 @@ pub fn spawn(command: &BackendCommand, hello: &ToBackend) -> std::io::Result<Spa
     let link = Arc::new(Link {
         writer: Mutex::new(Some(writer)),
         pending: Mutex::new(HashMap::new()),
+        asked: Mutex::new(HashMap::new()),
         next_id: AtomicU64::new(1),
         kill: Mutex::new(Some(kill)),
         exited: AtomicBool::new(false),

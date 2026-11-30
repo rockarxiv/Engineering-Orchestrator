@@ -141,6 +141,20 @@ describe("EO's backend under the Tauri shell", () => {
     stop?.();
   });
 
+  it("answers what a handler in Rust asks of its memory, with its own handlers' answers", async () => {
+    send({ t: "ask", id: 101, question: "isReplica", args: { itemId: null } });
+    send({ t: "ask", id: 102, question: "isProjectReplica", args: { projectId: null } });
+    send({ t: "ask", id: 103, question: "sectionLock", args: { channel: "agents:save", payload: {} } });
+    send({ t: "ask", id: 104, question: "no such question", args: {} });
+    send({ t: "ask", id: 105, question: "isReplica", args: "not the arguments" });
+    expect(await next((line) => line.t === "answered" && line.id === 101)).toEqual({ t: "answered", id: 101, value: false });
+    expect(await next((line) => line.t === "answered" && line.id === 102)).toEqual({ t: "answered", id: 102, value: false });
+    // A solo desktop is nobody's replica, so no published section locks it.
+    expect(await next((line) => line.t === "answered" && line.id === 103)).toEqual({ t: "answered", id: 103, value: null });
+    expect(await next((line) => line.t === "answered" && line.id === 104)).toMatchObject({ error: expect.stringContaining("no answer") });
+    expect(await next((line) => line.t === "answered" && line.id === 105)).toMatchObject({ error: expect.any(String) });
+  });
+
   it("holds a close it was asked about, then asks the shell to quit once it may", async () => {
     send({ t: "event", name: "closeRequested", id: 5, kind: "quit" });
     expect(await next((line) => line.t === "decided" && line.id === 5)).toEqual({ t: "decided", id: 5, prevented: true });

@@ -187,6 +187,13 @@ impl Shell {
                 FromBackend::Result { id, result } => self.link.resolve(id, result),
                 FromBackend::Push { channel, payload } => self.push(&channel, payload.as_ref()),
                 FromBackend::Decided { id, prevented } => self.decided(id, prevented),
+                FromBackend::Answered { id, value, error } => self.link.answered(
+                    id,
+                    match error {
+                        Some(error) => Err(error),
+                        None => Ok(value),
+                    },
+                ),
                 FromBackend::Call { id, method, args } => {
                     // Electron's showErrorBox is synchronous and holds the main process while
                     // it is up — so an `exit` the backend sends after one waits for the person.
@@ -683,6 +690,10 @@ impl ported::write::Pusher for BackendPusher {
 
     fn effect(&self, effect: Value) {
         self.0.send(&ToBackend::Effect { effect });
+    }
+
+    fn ask(&self, question: &str, args: Value) -> ported::write::Asked {
+        self.0.ask(question, args)
     }
 }
 

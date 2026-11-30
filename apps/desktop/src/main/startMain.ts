@@ -1,3 +1,4 @@
+import { shellAnswers } from "./ipc/shellAnswers.js";
 import { applyShellEffect, observeShellEffects, type ShellEffect } from "./ipc/shellEffects.js";
 import { homedir } from "node:os";
 import { startAgentWriteBridge, type AgentWriteBridge } from "./mcp/writeBridge.js";
@@ -951,6 +952,7 @@ export function startMain(platform: Platform): RunningMain {
     // What a write the Tauri shell made in Rust caused, applied here as this process's own
     // writes apply it (ipc/shellEffects.ts). The other platforms have no shell and ignore it.
     effects: (effect) => applyShellEffect({ db, notifyStateChange: (options) => engine.notifyStateChange(options) }, effect),
+    answers: shellAnswers(db),
     devices: createDeviceDirectory(db),
     // What this process hands a signed-in device (EO-328, ARCHITECTURE.md, "Secrets"). Read
     // afresh per request rather than captured, so a value an admin

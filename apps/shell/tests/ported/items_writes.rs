@@ -27,6 +27,10 @@ impl Pusher for Nowhere {
     fn effect(&self, effect: Value) {
         panic!("{effect} was announced")
     }
+
+    fn ask(&self, question: &str, _: serde_json::Value) -> eo_shell::ported::write::Asked {
+        panic!("{question} was asked")
+    }
 }
 
 fn channels(recorded: &Value, key: &str) -> Vec<String> {
