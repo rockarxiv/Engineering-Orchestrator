@@ -38,7 +38,10 @@ shell through this link.
     "available": true                       // isEncryptionAvailable(), as Electron 45 answers it: false on
                                             // linux's basic_text (EO never calls setUsePlainTextEncryption)
   },
-  "window": { "fullScreen": false, "canvas": false, "online": true } }
+  "window": { "fullScreen": false, "canvas": false, "online": true },
+  // The subsystems the Rust core owns this launch, sorted; empty while nothing has moved.
+  // See "The core" below.
+  "rustOwns": [] }
 
 // A renderer's contract call. `window` is which window asked ("main", "canvas", "debug").
 // `payload` is absent when the renderer passed undefined.
@@ -78,6 +81,11 @@ shell through this link.
 { "t": "push", "channel": "push:items:changed", "payload": { } }   // to every window
 // A Platform method the shell performs. Every call is answered with one reply.
 { "t": "call", "id": 3, "method": "pickDirectory", "args": { "title": "Choose a folder" } }
+// A method of the Rust core (see "The core"), answered with one reply like any call.
+{ "t": "call", "id": 4, "method": "core.jobs.kickWatch", "args": { } }
+// What a write the backend made caused, in `ShellEffectSchema`'s vocabulary, for the core's
+// subscribers to hear as the backend's own listeners did. The shell never echoes it back.
+{ "t": "effect", "effect": { "kind": "stateChanged", "promptly": false } }
 ```
 
 | method | args | reply value |
@@ -100,9 +108,41 @@ shell through this link.
 | `quit` | `{}` | `null`; the shell closes every window and the backend's stdin, asking nothing more |
 | `exit` | `{code}` | none: the shell exits with `code` |
 
+A method the shell does not have is answered `{ "t": "reply", "id", "error": "the shell has no
+Platform method <name>" }`.
+
 The `Platform`'s synchronous questions (`hasWindow`, `hasCanvas`, `isFullScreen`, `isOnline`) are
 answered in the backend from the last `state` event, which the shell sends whenever one of them
 changes.
+
+## The core
+
+The state the backend keeps in memory moves into Rust one subsystem at a time
+(`rust/CORE.md`), into `src/core`: one actor on one thread. Which subsystems it owns is decided
+by the shell, once, before the backend starts, and sent as `hello.rustOwns`. The backend reads it
+as `platform.rustOwns` (`startMain`'s `rust.has(name)`) and does not start what Rust owns; the
+shell starts only what is in it. Ownership never changes while the app runs.
+
+A subsystem is in `rustOwns` when the shell's default table (`src/core/owns.rs`, `DEFAULTS`)
+turns it on for this OS and no kill switch turns it off. The table is empty today. The kill
+switches, read only by the shell:
+
+- `EO_RUST=off`: Rust owns nothing.
+- `EO_RUST_OFF=<subsystem>,…`: the subsystems named stay with the backend. The same variables
+  turn the WebAssembly ports off (`@eo/rust`), so their names can share the list.
+- `<userData>/rust-off`: an empty file means Rust owns nothing; otherwise the subsystems it
+  names (separated by commas or line breaks) stay with the backend. For a person who cannot
+  set an environment variable.
+
+Requests from the backend to a subsystem Rust owns are `call`s named
+`core.<subsystem>.<method>`; everything after the subsystem's name is the method's
+(`core.pack.git.prepare`). A method no subsystem has is answered `{ "error": "the shell has no
+core method <name>" }`. No subsystem is installed today.
+
+Announcements cross in both directions in one vocabulary, `ShellEffectSchema`
+(`apps/desktop/src/main/ipc/shellEffects.ts`): what Rust writes reaches the backend as the
+`effect` event while the backend still holds that kind's listeners, and what the backend writes
+reaches the core as the backend's `effect` line.
 
 ## The renderer's side
 

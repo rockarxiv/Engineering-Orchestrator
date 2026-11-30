@@ -458,6 +458,14 @@ jobs:
         working-directory: apps/shell
         run: cargo test --locked
 
+      # The recordings the Rust replays above are held to, re-recorded from the TypeScript
+      # backend and compared with the checked-in files (apps/shell/src/ported/PORTING.md): a
+      # change to either side's answers fails one of the two.
+      - name: The ported channels' recorders
+        env:
+          EO_PORTED_RECORDERS: "1"
+        run: pnpm --filter @eo/desktop exec vitest run src/main/shell/ --project main
+
       - name: End-to-end, fake backend then the real one
         run: apps/shell/e2e/run.sh
 

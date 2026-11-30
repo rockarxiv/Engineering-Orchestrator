@@ -222,6 +222,8 @@ export function createServerPlatform(options: ServerPlatformOptions): ServerPlat
     // same process and answers first — and then refuse each one at
     // preflight.
     hasMachine: false,
+    // The Rust core runs only beside the Tauri shell (rust/CORE.md, rule 1).
+    rustOwns: new Set<string>(),
 
     // Error details never reach a browser. A server is somebody else's
     // machine by definition, and `exposeErrorDetails` is the one place

@@ -19,6 +19,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::{mpsc, oneshot};
 
+use crate::core::CoreHandle;
 use crate::link::{FromBackend, ToBackend, ipc_error};
 use crate::router::{Answer, Fallback, Request};
 
@@ -143,6 +144,17 @@ impl Link {
         if let Some(waiting) = lock(&self.asked).remove(&id) {
             let _ = waiting.send(outcome);
         }
+    }
+
+    /// Answers a backend `call` of `core.<subsystem>.<method>` (LINK.md) from the core, with the
+    /// one `reply` every call gets: its value, or its error, an unknown method included.
+    pub fn answer_core(self: &Arc<Self>, core: &CoreHandle, id: u64, method: &str, args: Value) {
+        let answer = core.call(method, args);
+        let link = Arc::clone(self);
+        tauri::async_runtime::spawn(async move {
+            let outcome = answer.await;
+            link.send(&ToBackend::Reply { id, outcome });
+        });
     }
 
     /// Hands a `result` line to whoever is waiting on it.

@@ -50,6 +50,9 @@ pub struct Hello {
     pub platform: &'static str,
     pub keychain: Keychain,
     pub window: WindowState,
+    /// The subsystems Rust owns this launch (`crate::core::owns`), sorted; empty while
+    /// nothing has moved.
+    pub rust_owns: Vec<String>,
 }
 
 /// Why the shell is asking before it closes something (`closeRequested.kind`).
@@ -216,6 +219,12 @@ pub enum FromBackend {
         method: String,
         #[serde(default)]
         args: Value,
+    },
+    /// What a write the backend made caused (`ShellEffectSchema`), for the core's subscribers
+    /// (`crate::core::bus`) to hear as the backend's own listeners heard it.
+    Effect {
+        #[serde(default)]
+        effect: Value,
     },
     /// The answer to an `ask`: `value`, or `error` when the backend could not answer.
     Answered {
@@ -392,6 +401,7 @@ mod tests {
                 canvas: false,
                 online: true,
             },
+            rust_owns: vec!["jobs".into()],
         };
         assert_eq!(
             parsed(&ToBackend::Hello(Box::new(hello))),
@@ -403,7 +413,8 @@ mod tests {
                 "resourcesPath": null,
                 "platform": "linux",
                 "keychain": { "scheme": "linux", "v10": "abc=", "v11": null, "backend": "basic_text", "available": false },
-                "window": { "fullScreen": false, "canvas": false, "online": true }
+                "window": { "fullScreen": false, "canvas": false, "online": true },
+                "rustOwns": ["jobs"]
             })
         );
     }
@@ -529,6 +540,24 @@ mod tests {
                 id: 3,
                 method: "pickDirectory".into(),
                 args: json!({ "title": "Choose a folder" })
+            })
+        );
+        assert_eq!(
+            FromBackend::decode(r#"{"t":"call","id":5,"method":"core.test.echo","args":{"a":1}}"#)
+                .ok(),
+            Some(FromBackend::Call {
+                id: 5,
+                method: "core.test.echo".into(),
+                args: json!({ "a": 1 })
+            })
+        );
+        assert_eq!(
+            FromBackend::decode(
+                r#"{"t":"effect","effect":{"kind":"stateChanged","promptly":false}}"#
+            )
+            .ok(),
+            Some(FromBackend::Effect {
+                effect: json!({ "kind": "stateChanged", "promptly": false })
             })
         );
         assert_eq!(

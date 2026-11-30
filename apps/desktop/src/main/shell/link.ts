@@ -23,6 +23,11 @@ export interface ShellHello {
     available: boolean;
   };
   window: ShellState;
+  /**
+   * The subsystems Rust owns this launch (rust/CORE.md, rule 1), decided by the shell. Absent
+   * from a shell older than the core, which owns nothing.
+   */
+  rustOwns?: string[];
 }
 
 export interface ShellState {
@@ -59,6 +64,11 @@ export interface ShellLink {
   /** A Platform method the shell performs; resolves with its reply. */
   call(method: string, args?: Record<string, unknown>): Promise<unknown>;
   push(wireChannel: string, payload: unknown): void;
+  /**
+   * What a write this backend made caused (ipc/shellEffects.ts, `ShellEffect`), for the Rust
+   * core's subscribers to hear as this backend's own listeners did.
+   */
+  effect(effect: unknown): void;
   ready(): void;
   decided(id: number, prevented: boolean): void;
   /** Resolves when the shell closes the link (stdin ends). */
@@ -184,6 +194,9 @@ export function createShellLink(input: Readable, output: Writable): ShellLink {
     },
     push(wireChannel, payload) {
       write({ t: "push", channel: wireChannel, payload });
+    },
+    effect(effect) {
+      write({ t: "effect", effect });
     },
     ready() {
       write({ t: "ready" });

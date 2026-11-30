@@ -7,7 +7,9 @@
 // - `fake:hello`  answers with the hello it was sent (minus nothing: tests use throwaway data).
 // - `fake:echo`   answers with the window that asked and whether a payload was there at all.
 // - `fake:push`   pushes its payload on `push:fake:pushed` (absent if it had none), then answers.
-// - `fake:call`   makes the Platform call `{ method, args }` of the shell and answers with the reply.
+// - `fake:call`   makes the call `{ method, args }` of the shell (a Platform method, or a
+//                 `core.<subsystem>.<method>`) and answers with the reply.
+// - `fake:effect` announces its payload to the shell as a backend → shell `effect`, then answers.
 // - `fake:events` answers with every event the shell has sent.
 // - any other channel is refused in the envelope, as a real handler refuses what it does not know.
 //
@@ -56,6 +58,9 @@ async function answer(line) {
       } catch (error) {
         return out({ t: "result", id: line.id, result: { ok: false, error: { message: String(error) } } });
       }
+    case "fake:effect":
+      out({ t: "effect", effect: line.payload });
+      return ok({ announced: true });
     case "fake:events":
       return ok(events);
     default:

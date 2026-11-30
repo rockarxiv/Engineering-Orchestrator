@@ -16,6 +16,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::backend::{self, Link, Spawned};
 use crate::bounds::{self, Bounds};
+use crate::core::{self as eo_core, CoreHandle};
 use crate::dialogs::{self, Question};
 use crate::link::{self, Args, CloseKind, FromBackend, Hello, ToBackend, WindowState};
 use crate::paths::Os;
@@ -55,6 +56,8 @@ struct State {
 pub struct Shell {
     app: AppHandle,
     link: Arc<Link>,
+    /// The Rust core (rust/CORE.md): what the backend's `call core.*` reaches.
+    core: CoreHandle,
     /// The ported channels; set once the shell exists, since they answer from it.
     router: OnceLock<Router>,
     user_data: PathBuf,
@@ -72,6 +75,9 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         user_data: user_data.clone(),
     });
     let online = crate::monitor::online();
+    let platform = Os::current().node_platform();
+    // Decided once, before the backend starts, and never changed while the app runs.
+    let rust_owns = eo_core::owns::this_launch(&user_data, platform);
     let hello = ToBackend::Hello(Box::new(Hello {
         user_data_path: user_data.to_string_lossy().into_owned(),
         version: app.package_info().version.to_string(),
@@ -79,13 +85,14 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         // shell runs the development build.
         is_packaged: false,
         resources_path: None,
-        platform: Os::current().node_platform(),
+        platform,
         keychain,
         window: WindowState {
             full_screen: false,
             canvas: false,
             online,
         },
+        rust_owns: rust_owns.names(),
     }));
 
     let command = backend::backend_command(&|name| std::env::var_os(name));
@@ -97,9 +104,22 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         )
     })?;
 
+    // One clock for the ported writes and the core, so both read the same `Date.now()`.
+    let clock: Arc<dyn eo_core::Clock> = Arc::new(eo_core::SystemClock);
+    let core = eo_core::start(eo_core::Config {
+        owns: rust_owns,
+        clock: Arc::clone(&clock),
+        ids: Arc::new(eo_core::Uuidv7),
+        relay: Arc::new(BackendPusher(Arc::clone(&link))),
+        // Nothing has moved yet (CORE.md §2): each wave installs its subsystem here when
+        // `rust_owns` names it.
+        subsystems: Vec::new(),
+    });
+
     let shell = Arc::new(Shell {
         app: app.clone(),
         link,
+        core,
         router: OnceLock::new(),
         user_data,
         state: Mutex::new(State {
@@ -112,7 +132,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
         Arc::new(ported::write::Writer::new(
             shell.user_data.join("eo.db"),
-            Arc::new(ported::write::SystemClock),
+            clock,
             Arc::new(BackendPusher(Arc::clone(&shell.link))),
         )),
         secrets,
@@ -201,6 +221,10 @@ impl Shell {
                         None => Ok(value),
                     },
                 ),
+                FromBackend::Effect { effect } => self.core.heard(effect),
+                FromBackend::Call { id, method, args } if eo_core::is_core_method(&method) => {
+                    self.link.answer_core(&self.core, id, &method, args);
+                }
                 FromBackend::Call { id, method, args } => {
                     // Electron's showErrorBox is synchronous and holds the main process while
                     // it is up — so an `exit` the backend sends after one waits for the person.
@@ -705,6 +729,13 @@ impl ported::write::Pusher for BackendPusher {
 
     fn forward(&self, request: Request) -> Answer {
         self.0.invoke(request)
+    }
+}
+
+/// Where the core's announcements go while Node holds their listeners: the same `effect` line.
+impl eo_core::Relay for BackendPusher {
+    fn effect(&self, effect: Value) {
+        self.0.send(&ToBackend::Effect { effect });
     }
 }
 

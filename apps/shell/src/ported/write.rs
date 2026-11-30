@@ -39,28 +39,17 @@ pub trait Pusher: Send + Sync {
 /// The backend's answer to an `ask`, when it comes.
 pub type Asked = std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + Send>>;
 
-/// `Date.now()`, which a recording freezes.
-pub trait Clock: Send + Sync {
-    fn now_ms(&self) -> i64;
-}
-
-/// The wall clock.
-pub struct SystemClock;
-
-impl Clock for SystemClock {
-    fn now_ms(&self) -> i64 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX))
-            .unwrap_or(0)
-    }
-}
+// `Date.now()` and `uuidv7()` are the core's (`crate::core`), so a ported write and the core
+// read one clock and mint alike; a recording freezes the clock through the same trait.
+pub use crate::core::clock::{Clock, SystemClock};
+pub use crate::core::ids::Ids;
 
 /// A write connection to the backend's database.
 pub struct Writer {
     path: PathBuf,
     connection: Mutex<Option<Connection>>,
     clock: Arc<dyn Clock>,
+    ids: Arc<dyn Ids>,
     pusher: Arc<dyn Pusher>,
 }
 
@@ -70,6 +59,7 @@ impl Writer {
             path,
             connection: Mutex::new(None),
             clock,
+            ids: Arc::new(crate::core::ids::Uuidv7),
             pusher,
         }
     }
@@ -85,13 +75,28 @@ impl Writer {
             path: PathBuf::new(),
             connection: Mutex::new(Some(connection)),
             clock,
+            ids: Arc::new(crate::core::ids::Uuidv7),
             pusher,
         })
+    }
+
+    /// The same writer minting its ids from `ids` (the core's, or a harness's [`Ids`]) rather
+    /// than the process's UUIDv7s.
+    #[must_use]
+    pub fn with_ids(mut self, ids: Arc<dyn Ids>) -> Self {
+        self.ids = ids;
+        self
     }
 
     /// `Date.now()`.
     pub fn now(&self) -> i64 {
         self.clock.now_ms()
+    }
+
+    /// `uuidv7()`, from this writer's [`Ids`]: [`new_id`] unless [`Writer::with_ids`] said
+    /// otherwise.
+    pub fn new_id(&self) -> String {
+        self.ids.new_id()
     }
 
     /// Runs `write` in one transaction that holds the write lock from its start, and commits it.
@@ -180,9 +185,10 @@ impl Writer {
     }
 }
 
-/// A fresh UUIDv7, as `uuidv7()` (packages/core/src/uuid.ts) makes one.
+/// A fresh UUIDv7, as `uuidv7()` (packages/core/src/uuid.ts) makes one: the core's
+/// [`crate::core::ids::uuidv7`].
 pub fn new_id() -> String {
-    uuid::Uuid::now_v7().to_string()
+    crate::core::ids::uuidv7()
 }
 
 /// What the backend's `openDb` sets: foreign keys enforced, writers waited out, and its SQL

@@ -102,6 +102,23 @@ export interface RunningMain {
    * (ipc/shellEffects.ts). For the recorder that holds ported writes to the TypeScript.
    */
   observeEffects(listener: (effect: ShellEffect) => void): () => void;
+  /** What the Rust core owns this launch, as this call read it from the platform. */
+  readonly rust: RustSide;
+}
+
+/**
+ * Which subsystems the Rust core owns this launch (rust/CORE.md, rule 1), as `startMain` asks
+ * it: a subsystem the core owns is one this process does not start. Read once from
+ * `platform.rustOwns`, which the Tauri shell decided before this process started and which
+ * never changes while it runs; every other platform owns nothing in Rust.
+ */
+export interface RustSide {
+  has(subsystem: string): boolean;
+}
+
+export function rustSide(platform: Platform): RustSide {
+  const owns = platform.rustOwns ?? new Set<string>();
+  return { has: (subsystem) => owns.has(subsystem) };
 }
 
 /**
@@ -127,6 +144,8 @@ export interface RunningMain {
  */
 export function startMain(platform: Platform): RunningMain {
   const resources = platform.resources;
+  // Nothing has moved yet (rust/CORE.md §2): each wave skips its loop below when this says so.
+  const rust = rustSide(platform);
   // Set once, before anything reads a prompt: every reader — the startup
   // sync, and the Agents screen offering the default — has to resolve the
   // same directory, and in a packaged build it is not the source tree.
@@ -172,7 +191,7 @@ export function startMain(platform: Platform): RunningMain {
     // machine in a test. The handle is closed rather than leaked, and
     // the caller gets a `stop` that has nothing left to do.
     dbHandle.close();
-    return { stop: () => Promise.resolve(), observeEffects: () => () => undefined };
+    return { stop: () => Promise.resolve(), observeEffects: () => () => undefined, rust };
   }
 
   // Immediately after the migrations, because `app_settings` does not
@@ -1118,6 +1137,7 @@ export function startMain(platform: Platform): RunningMain {
   });
 
   return {
+    rust,
     observeEffects: (listener) => observeShellEffects(db, effectObservers, listener),
     async stop() {
       stopping = true;
