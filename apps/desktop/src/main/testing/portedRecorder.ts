@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { sql } from "drizzle-orm";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { openDb, type DbHandle } from "../db/client.js";
 import type { Db } from "../db/client.js";
 import { clearHandlerRegistry } from "../ipc/registry.js";
@@ -36,6 +36,8 @@ export interface PortedBackend {
   hello: ShellHello;
   /** Sends a link event (`state`, …) as the shell would. */
   event(event: Record<string, unknown>): void;
+  /** The pushes the backend has sent since the last call, oldest first; and forgets them. */
+  takePushes(): { channel: string; payload: unknown }[];
   stop(): Promise<void>;
 }
 
@@ -46,6 +48,7 @@ export async function startPortedBackend(): Promise<PortedBackend> {
   const toBackend = new PassThrough();
   const fromBackend = new PassThrough();
   const waiting = new Map<number, (result: unknown) => void>();
+  const pushes: { channel: string; payload: unknown }[] = [];
   let ready: () => void = () => {};
   const isReady = new Promise<void>((resolve) => (ready = resolve));
   const send = (line: object): void => {
@@ -58,6 +61,7 @@ export async function startPortedBackend(): Promise<PortedBackend> {
       if (line.method === "openUserInterface") setTimeout(ready, 50);
     }
     if (line.t === "result") waiting.get(line.id as number)?.(line.result);
+    if (line.t === "push") pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
   });
 
   const hello: ShellHello = {
@@ -90,6 +94,9 @@ export async function startPortedBackend(): Promise<PortedBackend> {
     hello,
     event(event) {
       send({ t: "event", ...event });
+    },
+    takePushes() {
+      return pushes.splice(0);
     },
     async stop() {
       side.close();
@@ -137,4 +144,36 @@ export function holdTo(name: string, recorded: unknown): void {
   if (process.env.EO_UPDATE_PORTED === "1") writeFileSync(file, text);
   expect(existsSync(file), `${file} is missing: run this test with EO_UPDATE_PORTED=1`).toBe(true);
   expect(JSON.parse(readFileSync(file, "utf8")), `${name} is not what the TypeScript answers: rerun with EO_UPDATE_PORTED=1, then apps/shell's cargo test`).toEqual(recorded);
+}
+
+/** One write: what it was asked, what it answered, and what it pushed, in order. */
+export interface RecordedWrite extends RecordedCall {
+  pushes: { channel: string; payload: unknown }[];
+}
+
+/**
+ * One state, one write, and what the write left (apps/shell/tests/common: `replay_writes`).
+ * `now` is `Date.now()` while the write runs, frozen so a timestamp it stores is recorded.
+ */
+export interface RecordedWriteCase {
+  what: string;
+  now: number;
+  tables: Record<string, unknown[]>;
+  calls: RecordedWrite[];
+  after: Record<string, unknown[]>;
+}
+
+/**
+ * Asks `channel` with the clock stopped at `now`, and records the answer and the pushes it
+ * caused. Pushes a write makes are written before its result, so every one is in.
+ */
+export async function write(backend: PortedBackend, now: number, channel: string, payload?: unknown): Promise<RecordedWrite> {
+  backend.takePushes();
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  try {
+    const result = await backend.invoke(channel, payload);
+    return { channel, ...(payload === undefined ? {} : { payload }), result, pushes: backend.takePushes() };
+  } finally {
+    vi.useRealTimers();
+  }
 }

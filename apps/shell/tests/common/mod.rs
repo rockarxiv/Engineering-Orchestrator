@@ -140,3 +140,223 @@ pub async fn replay(name: &str, channels: &[&str], register: fn(Router, Arc<Stor
         "{name} must record every channel the group ports, and only those"
     );
 }
+
+/// A migrated database in a file of its own, since a write test's reader and writer are two
+/// connections to it, as the shell's are.
+pub fn migrated_file() -> std::path::PathBuf {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let path = std::env::temp_dir().join(format!(
+        "eo-ported-{}-{}.db",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let _ = std::fs::remove_file(&path);
+    let connection = migrated();
+    connection
+        .execute("VACUUM INTO ?1", [path.to_string_lossy().as_ref()])
+        .expect("the database written to a file");
+    path
+}
+
+/// Every row of each table as better-sqlite3 hands it to JavaScript (`SELECT *`, rowid order):
+/// integers and reals as numbers, text as strings, a blob as `JSON.stringify` writes a Buffer.
+pub fn snapshot(connection: &rusqlite::Connection, tables: &[String]) -> Value {
+    let mut out = serde_json::Map::new();
+    for table in tables {
+        let mut statement = connection
+            .prepare(&format!("SELECT * FROM \"{table}\" ORDER BY rowid"))
+            .expect("a snapshot");
+        let columns: Vec<String> = statement.column_names().map(str::to_owned).collect();
+        let rows: Vec<Value> = statement
+            .query_map([], |row| {
+                let mut fields = serde_json::Map::new();
+                for (index, column) in columns.iter().enumerate() {
+                    let value = match row.get_ref(index)? {
+                        rusqlite::types::ValueRef::Null => Value::Null,
+                        rusqlite::types::ValueRef::Integer(integer) => integer.into(),
+                        rusqlite::types::ValueRef::Real(real) => serde_json::Number::from_f64(real)
+                            .map(Value::Number)
+                            .unwrap_or(Value::Null),
+                        rusqlite::types::ValueRef::Text(text) => {
+                            Value::String(String::from_utf8_lossy(text).into_owned())
+                        }
+                        rusqlite::types::ValueRef::Blob(bytes) => serde_json::json!({
+                            "type": "Buffer",
+                            "data": bytes,
+                        }),
+                    };
+                    fields.insert(column.clone(), value);
+                }
+                Ok(Value::Object(fields))
+            })
+            .expect("rows")
+            .collect::<rusqlite::Result<_>>()
+            .expect("rows");
+        out.insert(table.clone(), Value::Array(rows));
+    }
+    Value::Object(out)
+}
+
+/// The pushes a replayed write made.
+#[derive(Default)]
+pub struct Pushes(pub std::sync::Mutex<Vec<Value>>);
+
+impl eo_shell::ported::write::Pusher for Pushes {
+    fn push(&self, channel: &str, payload: Value) {
+        if let Ok(mut pushes) = self.0.lock() {
+            pushes.push(serde_json::json!({ "channel": channel, "payload": payload }));
+        }
+    }
+}
+
+/// The frozen `Date.now()` a recording ran at.
+pub struct Frozen(pub i64);
+
+impl eo_shell::ported::write::Clock for Frozen {
+    fn now_ms(&self) -> i64 {
+        self.0
+    }
+}
+
+/// Ids minted during a write (UUIDv7s that were in neither the starting rows nor the request)
+/// replaced by their order of first appearance, on both sides, so a fresh id is held to being
+/// fresh and to being used where the TypeScript used it.
+fn minted(
+    value: &Value,
+    known: &std::collections::HashSet<String>,
+    names: &mut Vec<String>,
+) -> Value {
+    match value {
+        Value::String(text) if is_uuid(text) && !known.contains(text) => {
+            let index = names
+                .iter()
+                .position(|name| name == text)
+                .unwrap_or_else(|| {
+                    names.push(text.clone());
+                    names.len() - 1
+                });
+            Value::String(format!("<minted {index}>"))
+        }
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| minted(item, known, names))
+                .collect(),
+        ),
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(key, item)| (key.clone(), minted(item, known, names)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+fn is_uuid(text: &str) -> bool {
+    text.len() == 36
+        && text.char_indices().all(|(index, c)| match index {
+            8 | 13 | 18 | 23 => c == '-',
+            _ => c.is_ascii_hexdigit(),
+        })
+}
+
+fn strings(value: &Value, into: &mut std::collections::HashSet<String>) {
+    match value {
+        Value::String(text) => {
+            into.insert(text.clone());
+        }
+        Value::Array(items) => items.iter().for_each(|item| strings(item, into)),
+        Value::Object(fields) => fields.values().for_each(|item| strings(item, into)),
+        _ => {}
+    }
+}
+
+/// Replays a write recording (`tests/fixtures/<name>`): each case's rows loaded into a migrated
+/// database file, the clock frozen where the recording froze it, each call answered as recorded
+/// with the same pushes, and the tables left exactly as the TypeScript left them.
+pub async fn replay_writes(
+    name: &str,
+    channels: &[&str],
+    register: fn(Router, Arc<Store>, Arc<eo_shell::ported::write::Writer>) -> Router,
+) {
+    let recorded = fixture(name);
+    let cases = recorded["cases"].as_array().expect("cases");
+    assert!(!cases.is_empty(), "{name} records nothing");
+    let mut seen = std::collections::BTreeSet::new();
+    for case in cases {
+        let path = migrated_file();
+        {
+            let connection = rusqlite::Connection::open(&path).expect("the file");
+            register_functions(&connection).expect("functions");
+            connection
+                .execute_batch("PRAGMA foreign_keys = OFF;")
+                .expect("pragma");
+            load(&connection, &case["tables"]);
+        }
+        let pushes = Arc::new(Pushes::default());
+        let writer = Arc::new(eo_shell::ported::write::Writer::new(
+            path.clone(),
+            Arc::new(Frozen(case["now"].as_i64().expect("now"))),
+            Arc::clone(&pushes) as Arc<dyn eo_shell::ported::write::Pusher>,
+        ));
+        let router = register(
+            Router::default(),
+            Arc::new(Store::new(path.clone())),
+            writer,
+        );
+        let mut known = std::collections::HashSet::new();
+        strings(&case["tables"], &mut known);
+        let mut got = Vec::new();
+        let mut want = Vec::new();
+        for call in case["calls"].as_array().expect("calls") {
+            strings(call.get("payload").unwrap_or(&Value::Null), &mut known);
+            let channel = call["channel"].as_str().expect("channel").to_owned();
+            seen.insert(channel.clone());
+            let answer = router
+                .dispatch(
+                    Request {
+                        window: "main".into(),
+                        channel: channel.clone(),
+                        payload: call.get("payload").cloned(),
+                    },
+                    &Unreachable,
+                )
+                .await;
+            let made: Vec<Value> = std::mem::take(&mut *pushes.0.lock().expect("pushes"));
+            got.push(serde_json::json!({ "result": answer, "pushes": made }));
+            want.push(serde_json::json!({ "result": call["result"], "pushes": call["pushes"] }));
+        }
+        let tables: Vec<String> = case["after"]
+            .as_object()
+            .expect("after")
+            .keys()
+            .cloned()
+            .collect();
+        let after = snapshot(
+            &rusqlite::Connection::open(&path).expect("the file"),
+            &tables,
+        );
+        let mut ours = Vec::new();
+        let mut theirs = Vec::new();
+        let got = minted(
+            &serde_json::json!({ "calls": got, "after": after }),
+            &known,
+            &mut ours,
+        );
+        let want = minted(
+            &serde_json::json!({ "calls": want, "after": case["after"] }),
+            &known,
+            &mut theirs,
+        );
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(got, want, "{name}, {}", case["what"]);
+    }
+    let mut ported: Vec<&str> = channels.to_vec();
+    ported.sort_unstable();
+    assert_eq!(
+        seen.iter().map(String::as_str).collect::<Vec<_>>(),
+        ported,
+        "{name} must record every channel the group ports, and only those"
+    );
+}

@@ -125,6 +125,13 @@ describe("EO's backend under the Tauri shell", () => {
     });
   });
 
+  it("emits a push a write in Rust caused as its own, and refuses a channel the contract lacks", async () => {
+    send({ t: "event", name: "pushed", channel: "no:such", payload: {} });
+    send({ t: "event", name: "pushed", channel: "messages:changed", payload: {} });
+    expect(await next((line) => line.t === "push" && line.channel === "push:messages:changed")).toMatchObject({ payload: {} });
+    expect(seen.some((line) => line.t === "push" && line.channel === "push:no:such")).toBe(false);
+  });
+
   it("holds a close it was asked about, then asks the shell to quit once it may", async () => {
     send({ t: "event", name: "closeRequested", id: 5, kind: "quit" });
     expect(await next((line) => line.t === "decided" && line.id === 5)).toEqual({ t: "decided", id: 5, prevented: true });

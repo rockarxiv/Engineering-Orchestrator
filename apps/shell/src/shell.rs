@@ -106,6 +106,11 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let _ = shell.router.set(ported::router(
         Arc::new(ShellPlatform(Arc::downgrade(&shell))),
         Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
+        Arc::new(ported::write::Writer::new(
+            shell.user_data.join("eo.db"),
+            Arc::new(ported::write::SystemClock),
+            Arc::new(BackendPusher(Arc::clone(&shell.link))),
+        )),
     ));
     app.manage(Arc::clone(&shell));
 
@@ -662,6 +667,18 @@ impl Shell {
             _ => {}
         }
         json!({ "maximized": window.is_maximized().unwrap_or(false) })
+    }
+}
+
+/// Hands a push a Rust write caused to the backend, which emits it as its own (LINK.md).
+struct BackendPusher(Arc<Link>);
+
+impl ported::write::Pusher for BackendPusher {
+    fn push(&self, channel: &str, payload: Value) {
+        self.0.send(&ToBackend::Pushed {
+            channel: channel.to_owned(),
+            payload,
+        });
     }
 }
 

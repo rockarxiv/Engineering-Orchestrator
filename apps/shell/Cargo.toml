@@ -34,6 +34,7 @@ tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macr
 base64 = "0.22"
 rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 unicode-normalization = "0.1.26"
+uuid = { version = "1.29.3", features = ["v7"] }
 
 # os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
 [target.'cfg(not(windows))'.dependencies]

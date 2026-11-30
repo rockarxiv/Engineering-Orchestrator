@@ -216,10 +216,24 @@ async function main() {
     // Read in Rust from the backend's own file (src/ported/settings.rs), beside its writes.
     const before = await invoke("debug:getMode");
     check("debug:getMode is read in Rust from the backend's database", same(before, { ok: true, data: { enabled: false } }), JSON.stringify(before));
-    const set = await invoke("debug:setMode", { enabled: true });
+    // debug:setMode is written in Rust (src/ported/settings.rs); debug:window is still the
+    // backend's, and reads the same setting itself before it opens anything.
+    // One script, since WebDriver runs one command at a time: listen, write, and wait for the push.
+    const { set, pushed } = await runAsync(
+      `const done = arguments[arguments.length - 1];
+       let pushed = "no push";
+       const stop = window.eo.ipc.subscribe("config:changed", (payload) => { pushed = payload === undefined ? "undefined" : payload; });
+       window.eo.ipc.invoke("debug:setMode", { enabled: true }).then((set) => setTimeout(() => { stop(); done({ set, pushed }); }, 1000));`,
+      [],
+    );
     const after = await invoke("debug:getMode");
-    check("a write the backend commits is read in Rust at once", set?.ok === true && same(after, { ok: true, data: { enabled: true } }), JSON.stringify({ set, after }));
+    check("a write made in Rust is read back in Rust", set?.ok === true && same(after, { ok: true, data: { enabled: true } }), JSON.stringify({ set, after }));
+    check("its push reaches the window through the backend", same(pushed, {}), JSON.stringify(pushed));
+    const opened = await invoke("debug:window");
+    check("the backend reads the write Rust made", same(opened, { ok: true, data: { opened: true } }), JSON.stringify(opened));
     await invoke("debug:setMode", { enabled: false });
+    const closed = await invoke("debug:window");
+    check("and reads it changing back", same(closed, { ok: true, data: { opened: false } }), JSON.stringify(closed));
     const firstRun = await invoke("firstRun:state");
     check("firstRun:state is read in Rust", same(firstRun, { ok: true, data: { done: false, mode: null } }), JSON.stringify(firstRun));
     const tour = await invoke("firstRun:tourState");

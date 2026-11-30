@@ -44,7 +44,8 @@ export type ShellEvent =
   | { name: "closeRequested"; id: number; kind: "window" | "quit" }
   | { name: "wake" }
   | ({ name: "state" } & ShellState)
-  | { name: "notificationClicked"; id: number };
+  | { name: "notificationClicked"; id: number }
+  | { name: "pushed"; channel: string; payload: unknown };
 
 export interface ShellLink {
   /** The shell's first line. */

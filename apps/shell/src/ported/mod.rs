@@ -19,6 +19,7 @@ pub mod projects;
 pub mod runs;
 pub mod settings;
 pub mod store;
+pub mod write;
 
 use std::sync::Arc;
 
@@ -27,9 +28,14 @@ use serde_json::{Value, json};
 use crate::router::{Answer, Request, Router};
 
 /// Every ported channel.
-pub fn router(platform: Arc<dyn platform::Platform>, store: Arc<store::Store>) -> Router {
+pub fn router(
+    platform: Arc<dyn platform::Platform>,
+    store: Arc<store::Store>,
+    writer: Arc<write::Writer>,
+) -> Router {
     let router = platform::register(Router::default(), platform);
     let router = settings::register(router, Arc::clone(&store));
+    let router = settings::register_writes(router, Arc::clone(&store), writer);
     let router = projects::register(router, Arc::clone(&store));
     let router = items::register(router, Arc::clone(&store));
     let router = runs::register(router, Arc::clone(&store));
@@ -112,9 +118,55 @@ pub fn check_void(payload: Option<&Value>) -> Result<(), Vec<String>> {
     }
 }
 
+/// `z.object(…)`'s first check: the payload is an object, or zod's one issue for what it is.
+pub fn object(payload: Option<&Value>) -> Result<&serde_json::Map<String, Value>, Vec<String>> {
+    match payload {
+        Some(Value::Object(fields)) => Ok(fields),
+        other => Err(vec![format!(
+            "Invalid input: expected object, received {}",
+            received(other)
+        )]),
+    }
+}
+
+/// zod's issue for a field of the wrong kind: `expected boolean, received number`.
+pub fn expected(kind: &str, value: Option<&Value>) -> String {
+    format!(
+        "Invalid input: expected {kind}, received {}",
+        received(value)
+    )
+}
+
+/// `String.prototype.trim`: JavaScript's WhiteSpace and LineTerminator, which are not Rust's
+/// `char::is_whitespace` (JavaScript trims U+FEFF and keeps U+0085; Rust does the opposite).
+pub fn js_trim(text: &str) -> &str {
+    text.trim_matches(is_js_space)
+}
+
+fn is_js_space(c: char) -> bool {
+    matches!(
+        c,
+        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202f}'
+                | '\u{205f}'
+                | '\u{3000}'
+                | '\u{feff}'
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trims_as_javascript_does() {
+        assert_eq!(js_trim("\u{feff} a \u{3000}"), "a");
+        assert_eq!(js_trim("\u{85}a\u{85}"), "\u{85}a\u{85}");
+        assert_eq!(js_trim("\u{2028}\t"), "");
+    }
 
     #[test]
     fn zod_names_each_kind_of_value_as_it_does() {

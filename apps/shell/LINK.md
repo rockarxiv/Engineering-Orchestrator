@@ -58,6 +58,10 @@ shell through this link.
 { "t": "event", "name": "wake" }              // the machine woke (powerMonitor "resume")
 { "t": "event", "name": "state", "fullScreen": true, "canvas": false, "online": true, "mainWindow": true }
 { "t": "event", "name": "notificationClicked", "id": 4 }
+// A write the shell answered in Rust (src/ported) caused this push. The backend emits it as its
+// own (`emitPush`), so its own listeners hear it and every window gets it through the backend,
+// exactly as if the backend had made the write. `channel` has no `push:` prefix.
+{ "t": "event", "name": "pushed", "channel": "items:changed", "payload": { … } }
 ```
 
 ## Backend → shell
