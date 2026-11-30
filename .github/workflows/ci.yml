@@ -466,7 +466,21 @@ jobs:
       - name: The ported channels' recorders
         env:
           EO_PORTED_RECORDERS: "1"
-        run: pnpm --filter @eo/desktop exec vitest run src/main/shell/ --project main
+        # One file at a time, with room: each records hundreds of calls against a real backend,
+        # and what they check is the answers, not the time.
+        run: pnpm --filter @eo/desktop exec vitest run src/main/shell/ --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000
+
+      # The scenario harness that gates moving the engine to Rust (rust/CORE.md §3): the
+      # TypeScript held to its recorded timelines, with its oracles on every observation. Here
+      # rather than in the main suite because its quiescence checks read the whole machine.
+      - name: The core's scenarios
+        env:
+          EO_SCENARIOS: "1"
+        run: pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000
+
+      - name: The scenarios' Rust reader and oracles
+        working-directory: apps/shell
+        run: cargo test --locked --test scenarios
 
       - name: End-to-end, fake backend then the real one
         run: apps/shell/e2e/run.sh

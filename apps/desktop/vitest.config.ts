@@ -49,10 +49,16 @@ export default defineConfig({
           // On CI they run in their own job (shell-linux, EO_PORTED_RECORDERS=1) beside the Rust
           // replays they feed, rather than in the main suite: each starts a real backend and
           // records hundreds of calls, which timed out sharing a runner with the whole suite.
-          exclude:
-            process.platform !== "linux" || (process.env.CI !== undefined && process.env.EO_PORTED_RECORDERS !== "1")
+          //
+          // The core's scenario harness (src/main/testing/scenarios.test.ts, rust/CORE.md §3)
+          // does the same, for the same reason (EO_SCENARIOS=1): its quiescence checks read the
+          // whole machine, and a suite of other tests beside it is noise it would wait out.
+          exclude: [
+            ...(process.platform !== "linux" || (process.env.CI !== undefined && process.env.EO_PORTED_RECORDERS !== "1")
               ? ["src/main/shell/ported*.test.ts"]
-              : [],
+              : []),
+            ...(process.env.CI !== undefined && process.env.EO_SCENARIOS !== "1" ? ["src/main/testing/scenarios.test.ts"] : []),
+          ],
         },
       },
     ],

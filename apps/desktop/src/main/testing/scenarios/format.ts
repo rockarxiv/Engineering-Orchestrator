@@ -1,0 +1,157 @@
+/**
+ * The scenario format of the differential harness (rust/CORE.md §3): what a scenario is, what a
+ * step is, and what is observed after each one. Plain data throughout, because a scenario is
+ * compiled to `apps/shell/tests/scenarios/<name>.json` and its recorded timeline to
+ * `<name>.expected.json`, and apps/shell's `tests/scenarios.rs` reads both into Rust types of
+ * the same shape.
+ *
+ * Nothing here imports anything with a value: `scripts/scenarios.mjs` loads the scenario files
+ * under Node's own type stripping, outside Vitest, and a scenario must compile there too.
+ */
+
+/** A column value as SQLite holds it: JSON columns are written as their text. */
+export type Cell = string | number | null;
+export type Row = Record<string, Cell>;
+
+/** One stream-json message the fake Claude CLI emits, or one of its directives (testing/fakeClaudeCli.mjs). */
+export type ClaudeLine = Record<string, unknown>;
+
+/** One turn of the fake Claude CLI: started by a user message, each line emitted when released. */
+export interface ClaudeTurn {
+  lines: ClaudeLine[];
+}
+
+/** What a stepped fake Codex app-server sends after a request, each entry when released (testing/fakeCodexAppServer.mjs). */
+export type CodexEntry = Record<string, unknown>;
+
+export interface CodexScript {
+  /** The thread `thread/start` answers with. */
+  threadId?: string;
+  /** What each `turn/start` sends, in order across every process. */
+  turns: CodexEntry[][];
+  /** What other methods send after their answer. */
+  after?: Record<string, CodexEntry[]>;
+}
+
+/**
+ * One step of a scenario's timeline. After each the harness waits until the backend is
+ * quiescent — every fake CLI waiting for a release or gone, no other child alive, no timer due
+ * at the current virtual time — and observes.
+ */
+export type Step =
+  /** Starts the backend on the scenario's database: the first step, and the one after a `crash`. */
+  | { do: "start" }
+  /**
+   * A window's contract call, as the renderer makes it over the link. A string
+   * `"$latest:<table>"` anywhere in the payload is the id of that table's newest row when the
+   * step runs — the run a person cancels, the question they answer — since ids are made as the
+   * scenario goes.
+   */
+  | { do: "invoke"; channel: string; payload?: unknown; window?: string }
+  /** Virtual time moves on: every timer due in between fires, each followed by quiescence. */
+  | { do: "advance"; ms: number }
+  /** Lets a stepped fake CLI (`claude#1`, `codex#2`: the n-th of its kind started) emit its next `n` lines. */
+  | { do: "release"; cli: string; n: number }
+  /** A process event: the fake CLI is sent a signal, as the OS would (a crash is SIGKILL). */
+  | { do: "signal"; cli: string; signal: "SIGTERM" | "SIGKILL" }
+  /** The machine sleeps: wall time jumps by `ms` and no timer sees it, as a monotonic clock would not. */
+  | { do: "sleep"; ms: number }
+  /** The shell's `wake` event, as `monitor.rs` sends it after a sleep. */
+  | { do: "wake" }
+  /** The shell reports the network gone or back. */
+  | { do: "online"; online: boolean }
+  /**
+   * The backend dies without shutting down: its timers never fire again, its link and children
+   * are cut off from it, and the database and the fake CLIs' state are kept. The next step is
+   * normally `start`, a relaunch on the same database.
+   */
+  | { do: "crash" }
+  /** A clean stop of the running backend (RunningMain.stop), and a start on the same database. */
+  | { do: "restart" };
+
+/** What a scenario contains, before anything runs. */
+export interface Scenario {
+  /** The file stem: `apps/shell/tests/scenarios/<name>.json`. */
+  name: string;
+  /** What it shows, in a sentence. */
+  description: string;
+  /** The suites the behaviour is lifted from (rust/CORE.md §3.4). */
+  liftedFrom: string[];
+  /** Virtual wall time at the start, in ms since the epoch. */
+  start: number;
+  /** Rows inserted with raw SQL after the migrations and before the backend starts, in order. */
+  seed: { table: string; rows: Row[] }[];
+  /** Raw statements run after the rows (an update to a seeded row). */
+  sql: string[];
+  /** `app_settings` rows by key: settings and guards, the value as JSON. */
+  settings: Record<string, unknown>;
+  /** What the stepped fake CLIs say. */
+  cli: { claude?: { turns: ClaudeTurn[] }; codex?: CodexScript };
+  steps: Step[];
+}
+
+/** A table's change since the previous observation, keyed by its primary key. */
+export interface TableDelta {
+  added: Row[];
+  changed: { before: Row; after: Row }[];
+  removed: Row[];
+}
+
+/** One fake CLI process as observed. */
+export interface ProcessObservation {
+  /** `claude#1`: the n-th process of its kind. */
+  name: string;
+  /** The run that was running when it was first seen, or null when none (or more than one) was. */
+  run: string | null;
+  argv: string[];
+  /** The variables EO set or changed, against the harness's own environment. */
+  env: Record<string, string>;
+  cwd: string;
+  /** What it read and wrote since the previous observation, in order: `{ stdin }`, `{ stdout }`, `{ eoAnswer }`, … */
+  lines: unknown[];
+  alive: boolean;
+  /** `idle`, `waiting`, `busy`, or `gone`. */
+  state: string;
+}
+
+/** What the harness saw after one step, normalised (`<id#n>`, `<data>`, `<port#n>`, `<token#n>`). */
+export interface Observation {
+  /** The step's index in `steps`. */
+  step: number;
+  /** Virtual ms since the scenario's `start`. */
+  at: number;
+  /** An `invoke`'s answer. */
+  answer?: unknown;
+  /** Per observed table, what changed. */
+  tables: Record<string, TableDelta>;
+  /** Pushes, in order. */
+  pushes: { channel: string; payload: unknown }[];
+  /** Effects (ipc/shellEffects.ts), in order. */
+  effects: unknown[];
+  /** Calls the backend made on the shell over the link (`notify`, `setBadgeCount`, `askQuestion`, …), in order. */
+  calls: { method: string; args: unknown }[];
+  /** Short-lived probes of the fake CLIs (`auth status`, `--version`), in order. */
+  probes: unknown[];
+  /** Every fake CLI process started so far. */
+  processes: ProcessObservation[];
+}
+
+/** A recorded timeline: `<name>.expected.json`. */
+export interface Timeline {
+  scenario: string;
+  /** The tables whose deltas are observed, with each one's primary key columns. */
+  keys: Record<string, string[]>;
+  observations: Observation[];
+}
+
+/** The tables the harness observes, with their primary keys. */
+export const OBSERVED_TABLES: Record<string, string[]> = {
+  items: ["id"],
+  transitions: ["id"],
+  runs: ["id"],
+  run_events: ["run_id", "seq"],
+  comments: ["id"],
+  comment_mentions: ["comment_id", "target_type", "target_id"],
+  messages: ["id"],
+  app_settings: ["key"],
+};
