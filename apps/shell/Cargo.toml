@@ -32,6 +32,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt"] }
 base64 = "0.22"
+rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 
 # os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
 [target.'cfg(not(windows))'.dependencies]

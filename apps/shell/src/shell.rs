@@ -103,11 +103,12 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             ..State::default()
         }),
     });
-    let _ = shell
-        .router
-        .set(ported::router(Arc::new(ShellPlatform(Arc::downgrade(
-            &shell,
-        )))));
+    let _ = shell.router.set(ported::router(
+        Arc::new(ShellPlatform(Arc::downgrade(&shell))),
+        Arc::new(ported::store::SqliteStore::new(
+            shell.user_data.join("eo.db"),
+        )),
+    ));
     app.manage(Arc::clone(&shell));
 
     let _ = app.notification().on_action({
