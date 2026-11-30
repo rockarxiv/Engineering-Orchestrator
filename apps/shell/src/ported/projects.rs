@@ -14,10 +14,8 @@
 //!
 //! Left with the backend, and why:
 //!
-//! - `workspaces:list`: `workspaceProblem` asks the file system about every git and folder
-//!   workspace (`repositoryReadProblem` and `folderPathProblem` `stat` the path).
-//! - `repositories:list`: each repository's `jira.credentialsConfigured` is `hasToken`, which
-//!   reads the Jira token's ciphertext file under `userData/credentials`.
+//! - `workspaces:list` and `repositories:list` have moved to `workspaces.rs`, with the file-system
+//!   and git checks and the Jira token's presence made from Rust.
 //! - `people:list`: signed in to an organisation it asks the organisation's server, and keeps
 //!   what it answers (`rememberOrganisationPeople` writes). Whether this machine is signed in is
 //!   the managed session's, with its token in the OS keychain, not the database.

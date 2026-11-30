@@ -49,9 +49,8 @@
 //! - `itemTypes:update` — answered by whichever record holds the type's project
 //!   (`resources.record ?? recordFor(db)`, `deviceRecord.ts`): the organisation's, over the
 //!   network, for a project moved to it, which the database cannot rule out.
-//! - `repositories:create`, `repositories:update`, `workspaces:create` and `workspaces:update` —
-//!   the checkout or folder is checked on disk (git, `stat`) and the Jira token is kept in the
-//!   keychain-encrypted credentials directory (`jira.credentials`).
+//! - `repositories:create`, `repositories:update`, `workspaces:create` and `workspaces:update`
+//!   have moved to `workspaces.rs`.
 //! - `people:invite`, `people:setAdmin`, `devices:revoke`, `groups:save` and `groups:delete` —
 //!   forwarded to the organisation's server when signed in (`onTheRecord`, `identity.managed`).
 //! - `policy:save`, `policy:setSecret` and `policy:clearSecret` — forwarded to the organisation's

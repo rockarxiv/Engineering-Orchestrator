@@ -38,6 +38,8 @@ mod projects_writes;
 mod registry;
 #[path = "ported/runs.rs"]
 mod runs;
+#[path = "ported/workspaces.rs"]
+mod workspaces;
 #[path = "ported/secrets.rs"]
 mod secrets;
 
