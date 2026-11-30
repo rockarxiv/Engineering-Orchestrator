@@ -11,12 +11,18 @@
 //! (EO's MCP hosts, the assistant) still reach them there, and both sides answer alike.
 
 pub mod agents;
+pub mod agents_writes;
 pub mod items;
+pub mod items_writes;
 pub mod js;
 pub mod knowledge;
+pub mod knowledge_writes;
+pub mod operations_writes;
 pub mod pipelines;
+pub mod pipelines_writes;
 pub mod platform;
 pub mod projects;
+pub mod projects_writes;
 pub mod runs;
 pub mod settings;
 pub mod store;
@@ -36,13 +42,19 @@ pub fn router(
 ) -> Router {
     let router = platform::register(Router::default(), platform);
     let router = settings::register(router, Arc::clone(&store));
-    let router = settings::register_writes(router, Arc::clone(&store), writer);
+    let router = settings::register_writes(router, Arc::clone(&store), Arc::clone(&writer));
     let router = projects::register(router, Arc::clone(&store));
     let router = items::register(router, Arc::clone(&store));
     let router = runs::register(router, Arc::clone(&store));
     let router = pipelines::register(router, Arc::clone(&store));
     let router = agents::register(router, Arc::clone(&store));
-    knowledge::register(router, store)
+    let router = knowledge::register(router, Arc::clone(&store));
+    let router = items_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
+    let router = projects_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
+    let router = pipelines_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
+    let router = agents_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
+    let router = knowledge_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
+    operations_writes::register(router, store, writer)
 }
 
 /// A channel's answer: the payload checked by `check`, then `read`, in the envelope.
