@@ -1611,7 +1611,9 @@ describe("createCodexProvider", () => {
     // EO-521: a card for something only a person may do is a document the
     // strict schema lets a Codex agent write, of every kind, and reads
     // back as the one a Claude agent writes.
-    it("gives the same card as a Claude answer, for each kind", async () => {
+    // One fake Codex turn per kind of card: about 7s on a laptop, and past the 20s default on a
+    // loaded CI runner, so it has the 60s every test has on Windows (vitest.config.ts).
+    it("gives the same card as a Claude answer, for each kind", { timeout: 60_000 }, async () => {
       for (const [index, answer] of ASSIST_ANSWERS_WITH_CARDS.codex.entries()) {
         const strict = jsonSchemaOutputSchema(strictCodexOutputSchema(assistSchema())).parse(answer);
         expect(strict.ok ? [] : strict.issues).toEqual([]);
