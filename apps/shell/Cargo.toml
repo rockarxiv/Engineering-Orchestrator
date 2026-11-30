@@ -1,0 +1,69 @@
+[package]
+name = "eo-shell"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+license = "Apache-2.0"
+description = "EO's Tauri 2 desktop shell: the unchanged renderer in a native window, with EO's TypeScript backend beside it over the link (LINK.md)"
+
+[lib]
+name = "eo_shell"
+path = "src/lib.rs"
+
+[[bin]]
+name = "eo-shell"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+# Not the default `gtk3` feature: rfd 0.17 links gtk 0.18 and tauri 2.13 links gtk 0.19, which
+# cannot both be in one binary. The XDG portal is what rfd uses instead on Linux.
+tauri-plugin-dialog = { version = "=2.8.4", default-features = false, features = ["xdg-portal"] }
+tauri-plugin-notification = "=2.8.1"
+tauri-plugin-opener = "=2.7.3"
+tauri-plugin-single-instance = "=2.5.5"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: what passes between the renderer and the backend keeps its keys in the order
+# they were written.
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt"] }
+base64 = "0.22"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha1 = "0.10"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service = { version = "5", features = ["rt-tokio-crypto-rust"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+rand = "0.8"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+rand = "0.8"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+rand = "0.8"
+
+[dev-dependencies]
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+
+[features]
+default = ["custom-protocol"]
+# Serves the renderer build from inside the binary (tauri://localhost), as a packaged app does.
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+
+[lints.rust]
+unsafe_code = "deny"
+unused_lifetimes = "warn"
