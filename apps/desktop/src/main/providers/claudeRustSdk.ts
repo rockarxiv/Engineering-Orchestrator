@@ -2,6 +2,7 @@ import { spawn as spawnChild } from "node:child_process";
 import { createInterface } from "node:readline";
 import type { HookCallbackMatcher, HookEvent, Options, Query, SDKMessage, SDKUserMessage, SpawnedProcess } from "@anthropic-ai/claude-agent-sdk";
 import type { ClaudeSdkModule } from "./claudeSdk.js";
+import { CLAUDE_USAGE_METHOD } from "./claudeUsage.js";
 
 /**
  * The Claude Agent SDK, answered by the Rust SDK (ARCHITECTURE.md §21.11).
@@ -319,7 +320,7 @@ function openRustQuery(bridgePath: string, prompt: string | AsyncIterable<SDKUse
       const response = await initialization;
       return (response.models as unknown[] | undefined) ?? [];
     },
-    async usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET(opts?: { skipBehaviors?: boolean }) {
+    async [CLAUDE_USAGE_METHOD](opts?: { skipBehaviors?: boolean }) {
       return control({ subtype: "get_usage", ...(opts?.skipBehaviors === undefined ? {} : { skip_behaviors: opts.skipBehaviors }) });
     },
   };

@@ -153,7 +153,7 @@ async function drive(
       ...options,
       cwd: scratch,
       pathToClaudeCodeExecutable: wrapper,
-      env: { PATH: process.env.PATH ?? "", FAKE_CLAUDE_LOG: log, ...steps.env },
+      env: { PATH: process.env.PATH ?? "", FAKE_CLAUDE_LOG: log, ...(steps.steer ? { FAKE_CLAUDE_STEER: "1" } : {}), ...steps.env },
     },
   });
   try {
