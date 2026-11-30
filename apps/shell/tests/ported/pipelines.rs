@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-mod common;
+use super::common;
 
 use common::{Unreachable, load, migrated};
 use eo_shell::ported::{self, store::Store};

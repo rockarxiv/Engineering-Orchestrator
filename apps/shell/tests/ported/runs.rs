@@ -1,7 +1,7 @@
 //! The runs reads (src/ported/runs.rs) against what the TypeScript backend answers, recorded by
 //! `apps/desktop/src/main/shell/ported.runs.test.ts`.
 
-mod common;
+use super::common;
 
 use eo_shell::ported;
 

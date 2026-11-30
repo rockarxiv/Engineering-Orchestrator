@@ -29,7 +29,7 @@ tauri-plugin-single-instance = "=2.5.5"
 serde = { version = "1", features = ["derive"] }
 # preserve_order: what passes between the renderer and the backend keeps its keys in the order
 # they were written.
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt"] }
 base64 = "0.22"
 rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
@@ -77,3 +77,11 @@ unwrap_used = "warn"
 [lints.rust]
 unsafe_code = "deny"
 unused_lifetimes = "warn"
+
+# Enough to read a backtrace: full debug info for every dependency put the shell's builds at
+# tens of gigabytes.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

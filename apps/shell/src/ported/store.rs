@@ -93,6 +93,28 @@ impl Store {
     }
 }
 
+/// [`Store::setting`] inside a read already holding the connection (calling `setting` there
+/// would wait on its own lock).
+pub fn setting_in(connection: &Connection, key: &str) -> rusqlite::Result<Option<Value>> {
+    let text: Option<String> = connection
+        .query_row(
+            "SELECT value FROM app_settings WHERE key = ?1",
+            [key],
+            |row| row.get(0),
+        )
+        .optional()?;
+    text.map(|text| {
+        serde_json::from_str(&text).map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(
+                0,
+                rusqlite::types::Type::Text,
+                Box::new(error),
+            )
+        })
+    })
+    .transpose()
+}
+
 /// What the backend's `openDb` sets that matters to a reader: wait out a writer rather than
 /// fail, and never write.
 fn configure(connection: &Connection) -> Result<(), String> {

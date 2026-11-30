@@ -12,6 +12,7 @@
 
 pub mod agents;
 pub mod items;
+pub mod js;
 pub mod knowledge;
 pub mod pipelines;
 pub mod platform;
