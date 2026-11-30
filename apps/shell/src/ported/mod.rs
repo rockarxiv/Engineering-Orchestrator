@@ -43,9 +43,11 @@ pub fn router(
     store: Arc<store::Store>,
     writer: Arc<write::Writer>,
     secrets: Arc<secrets::Secrets>,
+    prompts: std::path::PathBuf,
 ) -> Router {
     let router = platform::register(Router::default(), platform);
     let router = settings::register(router, Arc::clone(&store));
+    let router = agents::register_detailed(router, Arc::clone(&store), prompts);
     let router = settings::register_writes(router, Arc::clone(&store), Arc::clone(&writer));
     let router = projects::register(router, Arc::clone(&store));
     let router = items::register(router, Arc::clone(&store));

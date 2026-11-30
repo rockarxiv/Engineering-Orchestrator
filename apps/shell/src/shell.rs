@@ -116,6 +116,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             Arc::new(BackendPusher(Arc::clone(&shell.link))),
         )),
         secrets,
+        // The role prompts the backend reads (`usePromptsDir`), where its entry finds them.
+        ported::registry::development_prompts_dir(&command.entry),
     ));
     app.manage(Arc::clone(&shell));
 

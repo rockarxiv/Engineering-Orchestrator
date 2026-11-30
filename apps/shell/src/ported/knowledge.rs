@@ -15,6 +15,21 @@
 //!   search of `db/approximateSearch.ts`: the query's words' trigrams asked of `memories_fts`,
 //!   ranked by its `bm25`, and kept where some word is mostly in the folded body.
 //!
+//! - `registry:get` — `withActionUses(db, toRegistryView(registryForProject(db, activeProjectId)))`
+//!   (`ipc/handlers.ts`, `registry.ts`, `ipc/roleActionCommands.ts`): the packs' roles, builtins,
+//!   vocabulary and entry rule kinds from the registry the backend installed at start
+//!   (`super::registry`, held to it by `ported-registry.json`); the active project's item types
+//!   (`itemTypesFor`: spec shapes and overrides through their schemas, a refused one read as
+//!   none); the roles' own definitions (`definedActions`: a row with no results, an action EO runs
+//!   for itself and a pack's own role on its own action left out); the settings people saved
+//!   (`actionSettingsOf`); and each action's `usedBy` (`actionUses`: live pipelines' agent steps
+//!   by their agent's kind, and every older version unfinished work is still on,
+//!   `olderVersionsInUse`). Recorded in `ported-knowledge-registry.json` ([`REGISTRY_CHANNELS`]).
+//!   The TypeScript compiles each definition with ajv and drops one that does not compile
+//!   (`compiledSchemaFor`); where a definition's fields go beyond the plain keywords this can
+//!   vouch for (a `pattern`, a `format`, a `$schema`, `oneOf`, a repeated `required` name), the
+//!   request is handed back to the backend (`Router::with_partial`).
+//!
 //! A stored value outside the response schema (a guardrail out of range, a retirement reason or
 //! scope kind this build has no word for, a time stored as text) makes `handleIpcRequest` throw
 //! after the handler, and these answer as the backend the recordings come from does:
@@ -36,8 +51,6 @@
 //!   installed backend's CLI whether it is signed in (`signedInBackends`).
 //! - `suggestions:detail` — its needs come from `signedInBackends`, which may spawn each
 //!   backend's CLI, and from the module secrets the backend holds.
-//! - `registry:get` — the roles, builtins and packs are the registry the backend built from its
-//!   packs at start (`registry.ts`), which is not in the database.
 //! - `repositoryIntelligence:getConfig` — each index's `workspacePath` is joined onto the backend
 //!   process's home directory (`os.homedir()`, `~/.eo/worktrees/<KEY>`) with that platform's
 //!   separator, which is not in the database either.
@@ -48,14 +61,20 @@ use std::sync::Arc;
 use rusqlite::types::Value as Sql;
 use serde_json::{Map, Value, json};
 
+use super::items::{self, Step};
+use super::registry;
 use super::store::{Store, fold_case};
 use crate::router::{Answer, Request, Router};
 
 pub const CHANNELS: [&str; 3] = ["guards:get", "memory:list", "memory:search"];
 
+/// The channel the registry unblocked, recorded on its own (`ported-knowledge-registry.json`).
+pub const REGISTRY_CHANNELS: [&str; 1] = ["registry:get"];
+
 pub fn register(router: Router, store: Arc<Store>) -> Router {
     let guards = Arc::clone(&store);
     let list = Arc::clone(&store);
+    let registry_store = Arc::clone(&store);
     router
         .with("guards:get", move |request: Request| -> Answer {
             answer(&request, super::check_void, |()| read_guards(&guards))
@@ -69,6 +88,16 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
             answer(&request, check_search, |payload| {
                 search_memories(&store, &payload)
             })
+        })
+        .with_partial("registry:get", move |request: &Request| {
+            if request.payload.is_some() {
+                return Some(answer(request, super::check_void, |()| Ok(None)));
+            }
+            match registry_store.read(|connection| Ok(registry_get(connection))) {
+                Ok(Ok(None)) => None,
+                Ok(Ok(Some(view))) => Some(super::ready(super::ok(view))),
+                Ok(Err(error)) | Err(error) => Some(answer(request, |_| Ok(()), |()| Err(error))),
+            }
         })
 }
 
@@ -1207,6 +1236,535 @@ fn search_memories(store: &Store, request: &SearchRequest) -> Read {
         entries.push(Value::Object(entry));
     }
     Ok(Some(json!({ "entries": entries })))
+}
+
+// ── registry:get ───────────────────────────────────────────────────
+
+/// `ACTIVE`'s answer to `registry:get`, or `None` where the TypeScript would compile a role's
+/// own definition with ajv in a way this cannot vouch for (`compiledSchemaFor`), which is handed
+/// back to the backend.
+fn registry_get(connection: &rusqlite::Connection) -> Result<Option<Value>, String> {
+    let project = items::active_project_id(connection)?;
+    let Some(definitions) = defined_actions(connection)? else {
+        return Ok(None);
+    };
+    let uses = action_uses(connection)?;
+    let used = |role: &str, mut action: Value| {
+        let name = action["action"].as_str().unwrap_or_default().to_owned();
+        let by = uses
+            .get(&(role.to_owned(), name))
+            .cloned()
+            .unwrap_or_default();
+        if let Value::Object(fields) = &mut action {
+            fields.insert("usedBy".into(), Value::Array(by));
+        }
+        action
+    };
+    let roles: Vec<Value> = registry::ROLES
+        .iter()
+        .map(|role| {
+            json!({
+                "slug": role.slug,
+                "prompt": role.prompt,
+                "threadReuse": match role.thread_reuse {
+                    registry::ThreadReuse::Always(flag) => json!(flag),
+                    registry::ThreadReuse::PerConversation => json!(registry::PER_CONVERSATION),
+                },
+                "actions": role
+                    .actions
+                    .iter()
+                    .map(|facts| used(role.slug, registry::pack_action_view(facts)))
+                    .collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let role_actions: Vec<Value> = definitions
+        .into_iter()
+        .map(|(role, actions)| {
+            let actions: Vec<Value> = actions
+                .into_iter()
+                .map(|action| used(&role, action))
+                .collect();
+            json!({ "role": role, "actions": actions })
+        })
+        .collect();
+    let mut view = Map::new();
+    view.insert("roles".into(), Value::Array(roles));
+    view.insert("roleActions".into(), Value::Array(role_actions));
+    view.insert("builtins".into(), Value::Array(registry::builtins_view()));
+    view.insert(
+        "itemTypes".into(),
+        Value::Array(item_types_for(connection, project.as_deref())?),
+    );
+    view.insert("packs".into(), Value::Array(registry::packs_view()));
+    view.insert(
+        "entryRuleKinds".into(),
+        Value::Array(registry::entry_rule_kinds_view()),
+    );
+    let settings = action_settings(connection)?;
+    if !settings.is_empty() {
+        view.insert("actionSettings".into(), Value::Array(settings));
+    }
+    Ok(Some(Value::Object(view)))
+}
+
+/// `itemTypesFor(db, projectId)` as `toRegistryView` writes it: the scope's rows, oldest first,
+/// keyed by `packSlug:slug` — a second row under one key takes the first one's place.
+fn item_types_for(
+    connection: &rusqlite::Connection,
+    project: Option<&str>,
+) -> Result<Vec<Value>, String> {
+    let (scope, parameters) = match project {
+        None => ("project_id IS NULL", Vec::new()),
+        Some(project) => ("project_id = ?1", vec![Sql::Text(project.into())]),
+    };
+    let rows = items::all(
+        connection,
+        &format!(
+            "SELECT pack_slug, slug, label, plural, container, spec_shape, action_overrides FROM item_types WHERE {scope} ORDER BY created_at ASC, slug ASC"
+        ),
+        &parameters,
+    )?;
+    let mut keys: Vec<String> = Vec::new();
+    let mut types: HashMap<String, Value> = HashMap::new();
+    for mut row in rows {
+        let pack_slug = items::text(items::take(&mut row, 0), "item_types.pack_slug")?;
+        let slug = items::text(items::take(&mut row, 1), "item_types.slug")?;
+        let shape = items::json_column(&row[5], "item_types.spec_shape")?;
+        let overrides = items::json_column(&row[6], "item_types.action_overrides")?;
+        let key = format!("{pack_slug}:{slug}");
+        let entry = json!({
+            "packSlug": pack_slug,
+            "slug": slug,
+            "label": items::text(items::take(&mut row, 2), "item_types.label")?,
+            "plural": items::text(items::take(&mut row, 3), "item_types.plural")?,
+            "container": items::js_bool(&row[4]),
+            "specShape": items::spec_shape_of(&shape),
+            "actionOverrides": action_overrides_of(&overrides),
+        });
+        if !types.contains_key(&key) {
+            keys.push(key.clone());
+        }
+        types.insert(key, entry);
+    }
+    Ok(keys
+        .into_iter()
+        .filter_map(|key| types.remove(&key))
+        .collect())
+}
+
+/// `actionOverridesOf`: `ActionOverridesSchema.safeParse(value ?? {})`, else none.
+fn action_overrides_of(value: &Value) -> Value {
+    let empty = Value::Object(Map::new());
+    let fields = match value {
+        Value::Null => return empty,
+        Value::Object(fields) => fields,
+        _ => return empty,
+    };
+    let mut parsed = Map::new();
+    for (action, override_) in fields {
+        let Some(override_) = override_.as_object() else {
+            return empty;
+        };
+        let word = |key: &str| {
+            override_
+                .get(key)
+                .and_then(Value::as_str)
+                .filter(|word| !word.is_empty())
+        };
+        match (word("schema"), word("resultKey"), word("poster")) {
+            (Some(schema), Some(result_key), Some(poster)) if !action.is_empty() => {
+                parsed.insert(
+                    action.clone(),
+                    json!({ "schema": schema, "resultKey": result_key, "poster": poster }),
+                );
+            }
+            _ => return empty,
+        }
+    }
+    Value::Object(parsed)
+}
+
+/// `actionSettingsOf(listActionSettings(db))` as the view lists it: by role, then action.
+fn action_settings(connection: &rusqlite::Connection) -> Result<Vec<Value>, String> {
+    let rows = items::all(
+        connection,
+        "SELECT role, action, learning_review FROM action_settings ORDER BY role ASC, action ASC",
+        &[],
+    )?;
+    let mut order: Vec<String> = Vec::new();
+    let mut by_role: HashMap<String, Vec<(String, bool)>> = HashMap::new();
+    for mut row in rows {
+        let role = items::text(items::take(&mut row, 0), "action_settings.role")?;
+        let action = items::text(items::take(&mut row, 1), "action_settings.action")?;
+        let learning_review = items::js_bool(&row[2]);
+        let actions = by_role.entry(role.clone()).or_default();
+        if actions.is_empty() {
+            order.push(role);
+        }
+        match actions.iter_mut().find(|(name, _)| *name == action) {
+            Some(held) => held.1 = learning_review,
+            None => actions.push((action, learning_review)),
+        }
+    }
+    Ok(order
+        .into_iter()
+        .flat_map(|role| {
+            let actions = by_role.remove(&role).unwrap_or_default();
+            actions.into_iter().map(move |(action, learning_review)| {
+                json!({ "role": role, "action": action, "learningReview": learning_review })
+            })
+        })
+        .collect())
+}
+
+/// Each role's own definitions as the view lists them, by role.
+type RoleActions = Vec<(String, Vec<Value>)>;
+
+/// `UNDISPATCHED_ACTIONS` (`packages/core/src/schemas/actionDefinition.ts`).
+const UNDISPATCHED_ACTIONS: [&str; 5] = ["respond", "interpret", "assist", "scenario", "clarify"];
+/// `RESERVED_ANSWER_FIELDS`: the generated schema's own properties.
+const RESERVED_ANSWER_FIELDS: [&str; 2] = ["result", "summary"];
+
+/// `definedActions(db)` short of the schemas, as `roleActionFactsOf` and `toActionViews` write
+/// it: each role's own definitions, by role and then action, skipping a row with no results, an
+/// action EO runs for itself, and a pack's own role on its own action. `None` where a row's
+/// fields are not ones this can tell ajv compiles (see [`compiles_surely`]).
+fn defined_actions(connection: &rusqlite::Connection) -> Result<Option<RoleActions>, String> {
+    let rows = items::all(
+        connection,
+        "SELECT role, action, description, results, fields FROM action_definitions ORDER BY role ASC, action ASC",
+        &[],
+    )?;
+    let mut by_role: Vec<(String, Vec<(String, Value)>)> = Vec::new();
+    for mut row in rows {
+        let role = items::text(items::take(&mut row, 0), "action_definitions.role")?;
+        let action = items::text(items::take(&mut row, 1), "action_definitions.action")?;
+        let description = items::text(items::take(&mut row, 2), "action_definitions.description")?;
+        let results = stored_results(&items::json_column(&row[3], "action_definitions.results")?);
+        let fields = match items::json_column(&row[4], "action_definitions.fields")? {
+            Value::Object(fields) => fields,
+            _ => Map::new(),
+        };
+        if results.is_empty()
+            || UNDISPATCHED_ACTIONS.contains(&action.as_str())
+            || registry::role_ships_action(&role, &action)
+        {
+            continue;
+        }
+        if !compiles_surely(&results, &fields) {
+            return Ok(None);
+        }
+        let view = json!({
+            "action": action,
+            "description": description,
+            "results": results,
+            "packShipped": false,
+            "fields": fields,
+        });
+        match by_role.iter_mut().find(|(held, _)| *held == role) {
+            Some((_, actions)) => match actions.iter_mut().find(|(name, _)| *name == action) {
+                Some(held) => held.1 = view,
+                None => actions.push((action, view)),
+            },
+            None => by_role.push((role, vec![(action, view)])),
+        }
+    }
+    Ok(Some(
+        by_role
+            .into_iter()
+            .map(|(role, actions)| (role, actions.into_iter().map(|(_, view)| view).collect()))
+            .collect(),
+    ))
+}
+
+/// `toResults`: `z.array(ActionResultSchema)`, each `{ key, label, meaning }` strings and
+/// nothing else kept; anything else is no results.
+fn stored_results(value: &Value) -> Vec<Value> {
+    let Some(results) = value.as_array() else {
+        return Vec::new();
+    };
+    let mut parsed = Vec::new();
+    for result in results {
+        let Some(result) = result.as_object() else {
+            return Vec::new();
+        };
+        match (
+            result.get("key").and_then(Value::as_str),
+            result.get("label").and_then(Value::as_str),
+            result.get("meaning").and_then(Value::as_str),
+        ) {
+            (Some(key), Some(label), Some(meaning)) => {
+                parsed.push(json!({ "key": key, "label": label, "meaning": meaning }));
+            }
+            _ => return Vec::new(),
+        }
+    }
+    parsed
+}
+
+/// Whether ajv certainly compiles the answer document `actionAnswerDocument` makes of this
+/// definition (`compiledSchemaFor` drops one that throws). What the save writes is held to a
+/// small grammar here — a JSON Schema object of plain keywords, `x-` annotations, and no
+/// keyword whose value ajv would reject — and anything outside it (a `pattern`, a `format`, a
+/// `$schema` of its own, `oneOf`, a repeated `required` name or result key) is left for the
+/// backend, which compiles it.
+fn compiles_surely(results: &[Value], fields: &Map<String, Value>) -> bool {
+    let keys: Vec<&str> = results
+        .iter()
+        .filter_map(|result| result["key"].as_str())
+        .collect();
+    if keys
+        .iter()
+        .enumerate()
+        .any(|(at, key)| keys[..at].contains(key))
+    {
+        return false;
+    }
+    for (keyword, value) in fields {
+        let fine = match keyword.as_str() {
+            "properties" => value
+                .as_object()
+                .is_none_or(|properties| properties.values().all(plain_schema)),
+            "required" => {
+                let names: Vec<&str> = value
+                    .as_array()
+                    .map(|names| {
+                        names
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .filter(|name| !RESERVED_ANSWER_FIELDS.contains(name))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                !names
+                    .iter()
+                    .enumerate()
+                    .any(|(at, name)| names[..at].contains(name))
+            }
+            "type" => true,
+            "description" | "title" => value.is_string(),
+            "additionalProperties" => value.is_boolean() || plain_schema(value),
+            other => other.starts_with("x-"),
+        };
+        if !fine {
+            return false;
+        }
+    }
+    true
+}
+
+/// One property's schema, in the grammar [`compiles_surely`] vouches for.
+fn plain_schema(value: &Value) -> bool {
+    const TYPES: [&str; 7] = [
+        "string", "number", "integer", "boolean", "array", "object", "null",
+    ];
+    let Some(schema) = value.as_object() else {
+        return value.is_boolean();
+    };
+    schema
+        .iter()
+        .all(|(keyword, value)| match keyword.as_str() {
+            "type" => match value {
+                Value::String(kind) => TYPES.contains(&kind.as_str()),
+                Value::Array(kinds) => {
+                    !kinds.is_empty()
+                        && kinds.iter().enumerate().all(|(at, kind)| {
+                            kind.as_str().is_some_and(|kind| TYPES.contains(&kind))
+                                && !kinds[..at].contains(kind)
+                        })
+                }
+                _ => false,
+            },
+            "description" | "title" => value.is_string(),
+            "enum" => value.as_array().is_some_and(|values| {
+                !values.is_empty()
+                    && values
+                        .iter()
+                        .enumerate()
+                        .all(|(at, entry)| !values[..at].contains(entry))
+            }),
+            "items" | "additionalProperties" => plain_schema(value),
+            "properties" => value
+                .as_object()
+                .is_some_and(|properties| properties.values().all(plain_schema)),
+            "required" => value.as_array().is_some_and(|names| {
+                names
+                    .iter()
+                    .enumerate()
+                    .all(|(at, name)| name.is_string() && !names[..at].contains(name))
+            }),
+            "minLength" | "maxLength" | "minItems" | "maxItems" => value
+                .as_f64()
+                .is_some_and(|number| number >= 0.0 && number.fract() == 0.0),
+            "minimum" | "maximum" => value.is_number(),
+            "default" | "examples" => true,
+            other => other.starts_with("x-"),
+        })
+}
+
+/// `actionUses(db)`: every agent step in a live pipeline (`listPipelines`, every project), and
+/// in every older version unfinished work is still on (`olderVersionsInUse`), by the kind of
+/// the agent it names and its entry action — a step the current graph defines that way said
+/// once.
+fn action_uses(
+    connection: &rusqlite::Connection,
+) -> Result<HashMap<(String, String), Vec<Value>>, String> {
+    let mut agents: HashMap<String, String> = HashMap::new();
+    for mut row in items::all(connection, "SELECT id, role, config FROM agents", &[])? {
+        items::json_column(&row[2], "agents.config")?;
+        agents.insert(
+            items::text(items::take(&mut row, 0), "agents.id")?,
+            items::text(items::take(&mut row, 1), "agents.role")?,
+        );
+    }
+    let mut uses: HashMap<(String, String), Vec<Value>> = HashMap::new();
+    let mut add = |step: &Step, pipeline_name: &str, finishing: Option<(Value, Value)>| {
+        let kind = match (step.kind.as_str(), &step.agent_id) {
+            ("agent", Some(agent)) => agents.get(agent),
+            _ => None,
+        };
+        let (Some(kind), Some(action)) = (kind, &step.entry_action) else {
+            return;
+        };
+        let held = uses.entry((kind.clone(), action.clone())).or_default();
+        if finishing.is_some()
+            && held
+                .iter()
+                .any(|used| used["stepId"] == step.id.as_str() && used.get("finishing").is_none())
+        {
+            return;
+        }
+        let mut used = json!({
+            "pipelineId": step.pipeline_id,
+            "pipelineName": pipeline_name,
+            "stepId": step.id,
+            "stepName": step.name,
+        });
+        if let (Some((version, items)), Value::Object(fields)) = (finishing, &mut used) {
+            fields.insert(
+                "finishing".into(),
+                json!({ "version": version, "items": items }),
+            );
+        }
+        held.push(used);
+    };
+    let columns = super::pipelines::PIPELINE_JSON.join(", ");
+    let pipelines = items::all(
+        connection,
+        &format!(
+            "SELECT id, name, archived_at, {columns} FROM pipelines WHERE trial_at IS NULL ORDER BY position ASC, id ASC"
+        ),
+        &[],
+    )?;
+    for mut row in pipelines {
+        for (index, column) in super::pipelines::PIPELINE_JSON.iter().enumerate() {
+            items::json_column(&row[3 + index], column)?;
+        }
+        if row[2] != Sql::Null {
+            continue;
+        }
+        let id = items::text(items::take(&mut row, 0), "pipelines.id")?;
+        let name = items::text(items::take(&mut row, 1), "pipelines.name")?;
+        let steps = items::all(
+            connection,
+            &format!(
+                "SELECT {} FROM pipeline_steps WHERE pipeline_id = ?1 AND retired_version IS NULL ORDER BY position ASC",
+                items::STEP_COLUMNS
+            ),
+            &[Sql::Text(id.clone())],
+        )?;
+        for step in steps {
+            add(&items::live_step(step)?, &name, None);
+        }
+        for (number, steps, count) in older_versions_in_use(connection, &id)? {
+            for step in &steps {
+                add(step, &name, Some((number.clone(), count.clone())));
+            }
+        }
+    }
+    Ok(uses)
+}
+
+/// `olderVersionsInUse(db, pipelineId)`: each older version some unarchived item still stands
+/// on a step of that is not terminal there, newest first, with its steps and that count.
+pub(crate) fn older_versions_in_use(
+    connection: &rusqlite::Connection,
+    pipeline_id: &str,
+) -> Result<Vec<(Value, Vec<Step>, Value)>, String> {
+    let current = items::all(
+        connection,
+        "SELECT current_version_id FROM pipelines WHERE id = ?1",
+        &[Sql::Text(pipeline_id.into())],
+    )?
+    .into_iter()
+    .next()
+    .map(|mut row| items::optional_text(items::take(&mut row, 0), "pipelines.current_version_id"))
+    .transpose()?
+    .flatten();
+    let standing: Vec<(String, String)> = items::all(
+        connection,
+        "SELECT pipeline_version_id, step_id FROM items WHERE (pipeline_id = ?1 AND archived_at IS NULL AND pipeline_version_id IS NOT NULL AND step_id IS NOT NULL)",
+        &[Sql::Text(pipeline_id.into())],
+    )?
+    .into_iter()
+    .map(|mut row| {
+        Ok((
+            items::text(items::take(&mut row, 0), "items.pipeline_version_id")?,
+            items::text(items::take(&mut row, 1), "items.step_id")?,
+        ))
+    })
+    .collect::<Result<_, String>>()?;
+    let mut seen: Vec<&String> = Vec::new();
+    let mut in_use: Vec<(f64, Value, Vec<Step>, Value)> = Vec::new();
+    for (version_id, _) in &standing {
+        if seen.contains(&version_id) || current.as_ref() == Some(version_id) {
+            continue;
+        }
+        seen.push(version_id);
+        let Some(row) = items::all(
+            connection,
+            "SELECT number, steps, routes, entry_step_id, entry_rules FROM pipeline_versions WHERE id = ?1",
+            &[Sql::Text(version_id.clone())],
+        )?
+        .into_iter()
+        .next() else {
+            continue;
+        };
+        let steps = items::json_column(&row[1], "pipeline_versions.steps")?;
+        let routes = items::json_column(&row[2], "pipeline_versions.routes")?;
+        let rules = items::json_column(&row[4], "pipeline_versions.entry_rules")?;
+        let Some(steps) = items::snapshot::steps(&steps, &routes, &row[3], &rules) else {
+            continue;
+        };
+        let mut unfinished = 0_u32;
+        for (version, step_id) in &standing {
+            if version != version_id {
+                continue;
+            }
+            let terminal = match steps.iter().find(|step| &step.id == step_id) {
+                Some(step) => Some(step.is_terminal),
+                None => items::get_step(connection, step_id)?.map(|step| step.is_terminal),
+            };
+            if terminal == Some(false) {
+                unfinished += 1;
+            }
+        }
+        if unfinished > 0 {
+            let number = js(&row[0]);
+            in_use.push((
+                number.as_f64().unwrap_or(f64::NAN),
+                number,
+                steps,
+                json!(unfinished),
+            ));
+        }
+    }
+    in_use.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    Ok(in_use
+        .into_iter()
+        .map(|(_, number, steps, count)| (number, steps, count))
+        .collect())
 }
 
 #[cfg(test)]

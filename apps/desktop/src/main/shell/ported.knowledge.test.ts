@@ -408,3 +408,164 @@ describe("the knowledge reads the shell answers in Rust", () => {
     holdTo("ported-knowledge.json", { cases });
   });
 });
+
+/**
+ * `registry:get`, which waited for the registry the backend builds at start
+ * (apps/shell/src/ported/registry.rs): the packs' registry, with the active project's item types,
+ * the roles' own definitions, the settings people saved, and the steps that use each action.
+ */
+const REGISTRY_TABLES = ["app_settings", "projects", "item_types", "action_definitions", "action_settings", "agents", "pipelines", "pipeline_steps", "pipeline_versions", "items"];
+
+const r = (n: number): string => `01900000-0000-7000-8000-0000000002${String(n).padStart(2, "0")}`;
+
+describe("registry:get, which the shell answers in Rust", () => {
+  it("answers as the TypeScript backend answers", async () => {
+    await backend.invoke("engine:pause", { cancelRunning: true });
+    const db = backend.db;
+    const setting = (key: string, value: unknown): void => {
+      db.run(sql`INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES (${key}, ${JSON.stringify(value)}, 0)`);
+    };
+    const project = (id: string, prefix: string, createdAt: number): void => {
+      db.run(sql`INSERT INTO projects (id, name, key_prefix, created_at, updated_at) VALUES (${id}, ${prefix}, ${prefix}, ${createdAt}, ${createdAt})`);
+    };
+    const itemType = (id: string, projectId: string | null, packSlug: string, slug: string, createdAt: number, shape: string, overrides = "{}", container = 0): void => {
+      db.run(sql`INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, action_overrides, created_at)
+        VALUES (${id}, ${projectId}, ${packSlug}, ${slug}, ${`${slug[0]!.toUpperCase()}${slug.slice(1)}`}, ${`${slug}s`}, ${container}, ${shape}, ${overrides}, ${createdAt})`);
+    };
+    const definition = (id: string, role: string, action: string, results: string, fields = "{}", description = `What ${role} does on ${action}.`): void => {
+      db.run(sql`INSERT INTO action_definitions (id, role, action, description, results, fields, created_at, updated_at) VALUES (${id}, ${role}, ${action}, ${description}, ${results}, ${fields}, 1, 1)`);
+    };
+    const learning = (id: string, role: string, action: string, on: number): void => {
+      db.run(sql`INSERT INTO action_settings (id, role, action, learning_review, updated_at) VALUES (${id}, ${role}, ${action}, ${on}, 1)`);
+    };
+    const agent = (id: string, role: string): void => {
+      db.run(sql`INSERT INTO agents (id, name, role, provider, instructions) VALUES (${id}, ${`Agent ${role}`}, ${role}, ${"claude"}, ${"Work."})`);
+    };
+    const pipeline = (id: string, name: string, position: number, fields: { archivedAt?: number; trialAt?: number; currentVersionId?: string } = {}): void => {
+      db.run(sql`INSERT INTO pipelines (id, name, position, archived_at, trial_at, current_version_id, created_at, updated_at)
+        VALUES (${id}, ${name}, ${position}, ${fields.archivedAt ?? null}, ${fields.trialAt ?? null}, ${fields.currentVersionId ?? null}, 1, 1)`);
+    };
+    const step = (id: string, pipelineId: string, position: number, name: string, fields: { type?: string; agentId?: string | null; entryAction?: string | null; retired?: number; terminal?: number } = {}): void => {
+      db.run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, agent_id, entry_action, retired_version, is_terminal)
+        VALUES (${id}, ${pipelineId}, ${position}, ${name}, ${fields.type ?? "agent"}, ${fields.agentId ?? null}, ${fields.entryAction ?? null}, ${fields.retired ?? null}, ${fields.terminal ?? 0})`);
+    };
+    const snapshotStep = (id: string, pipelineId: string, name: string, fields: Record<string, unknown> = {}): Record<string, unknown> => ({
+      id, pipelineId, position: 0, name, type: "agent", agentId: null, entryAction: null, instructionsSummary: null, isTerminal: false, planMode: false, ...fields,
+    });
+    const version = (id: string, pipelineId: string, number: number, steps: unknown[]): void => {
+      db.run(sql`INSERT INTO pipeline_versions (id, pipeline_id, number, steps, routes, entry_step_id, entry_rules, created_at) VALUES (${id}, ${pipelineId}, ${number}, ${JSON.stringify(steps)}, ${"[]"}, ${null}, ${"[]"}, 1)`);
+    };
+    const item = (id: string, pipelineId: string, stepId: string, versionId: string | null, archivedAt: number | null = null): void => {
+      db.run(sql`INSERT INTO items (id, key, type_id, title, pipeline_id, step_id, pipeline_version_id, archived_at, created_at, updated_at)
+        VALUES (${id}, ${`R-${id.slice(-2)}`}, ${r(1)}, ${"Work"}, ${pipelineId}, ${stepId}, ${versionId}, ${archivedAt}, 1, 1)`);
+    };
+
+    const STORY = JSON.stringify({ type: "object", properties: { acceptance_criteria: { type: "array", items: { type: "string" }, minItems: 1, "x-eo-criteria": true } }, required: ["acceptance_criteria"] });
+    const PA = r(80);
+    const PB = r(81);
+    const RESULTS = JSON.stringify([{ key: "passed", label: "Passed", meaning: "Everything held." }, { key: "failed", label: "Failed", meaning: "" }]);
+    const states: [string, () => void][] = [
+      ["a new installation", () => {}],
+      ["the installation's types, with no project", () => {
+        itemType(r(1), null, "developer", "feature", 1, JSON.stringify({ type: "object", properties: {}, required: [] }), JSON.stringify({ refine: { schema: "refine", resultKey: "decomposed", poster: "refine_proposal" } }), 1);
+        itemType(r(2), null, "developer", "story", 2, STORY, JSON.stringify({ refine: { schema: "clarify", resultKey: "clarified", poster: "clarification_note" } }));
+        itemType(r(3), PA, "developer", "bug", 3, STORY);
+      }],
+      ["the active project's types, by the setting", () => {
+        project(PA, "AAA", 1);
+        project(PB, "BBB", 2);
+        setting("ui.activeProjectId", PB);
+        itemType(r(1), PA, "developer", "story", 1, STORY);
+        itemType(r(2), PB, "support", "case", 5, JSON.stringify({ properties: { reply: { type: "string", title: "the reply", "x-extra": [1] } }, "$comment": "kept" }));
+        itemType(r(3), PB, "local", "chore", 5, JSON.stringify({ type: "object", properties: { size: { type: "number" } }, required: ["size"], additionalProperties: false }), "null");
+        itemType(r(4), PB, "developer", "bug", 4, "{}", JSON.stringify({ refine: { schema: "clarify", resultKey: "clarified", poster: "clarification_note", extra: 1 } }));
+        itemType(r(5), null, "developer", "feature", 1, "{}");
+      }],
+      ["spec shapes and overrides the schemas refuse", () => {
+        project(PA, "AAA", 1);
+        itemType(r(1), PA, "x", "wrong_type", 1, JSON.stringify({ type: "array" }));
+        itemType(r(2), PA, "x", "bad_property", 2, JSON.stringify({ properties: { a: { type: "date" } } }));
+        itemType(r(3), PA, "x", "empty_name", 3, JSON.stringify({ properties: { "": { type: "string" } } }));
+        itemType(r(4), PA, "x", "blank_required", 4, JSON.stringify({ required: [""] }));
+        itemType(r(5), PA, "x", "bad_enum", 5, JSON.stringify({ properties: { a: { type: "string", enum: [] } } }));
+        itemType(r(6), PA, "x", "bad_items", 6, JSON.stringify({ properties: { a: { type: "array", items: { type: 1 } } } }));
+        itemType(r(7), PA, "x", "empty_title", 7, JSON.stringify({ properties: { a: { type: "string", title: "" } } }));
+        itemType(r(8), PA, "x", "bad_flag", 8, JSON.stringify({ properties: { a: { type: "string", "x-eo-added": "yes" } } }));
+        itemType(r(9), PA, "x", "an_array", 9, "[]");
+        itemType(r(10), PA, "x", "null_shape", 10, "null");
+        itemType(r(11), PA, "x", "bad_override", 11, "{}", JSON.stringify({ refine: { schema: "", resultKey: "x", poster: "y" } }));
+        itemType(r(12), PA, "x", "override_list", 12, "{}", "[]");
+        itemType(r(13), PA, "x", "fine", 13, JSON.stringify({ properties: { a: { type: "boolean", enum: ["x"], description: "A flag.", "x-eo-criteria-offer": false } } }));
+      }],
+      ["types created together, ordered by slug", () => {
+        itemType(r(1), null, "developer", "story", 1, STORY);
+        itemType(r(2), null, "developer", "bug", 1, "{}");
+        itemType(r(3), null, "alpha", "story", 1, "{}");
+      }],
+      ["roles' own definitions, and the ones the registry leaves out", () => {
+        definition(r(10), "qa", "check", RESULTS, JSON.stringify({ properties: { notes: { type: "string", description: "What was looked at." } }, required: ["notes", "result"] }));
+        definition(r(11), "qa", "audit", "[]");
+        definition(r(12), "qa", "respond", RESULTS);
+        definition(r(13), "reviewer", "review", RESULTS);
+        definition(r(14), "implementer", "review", RESULTS, "[1]");
+        definition(r(15), "analyst", "summarise", JSON.stringify([{ key: "done", label: "Done", meaning: "", extra: true }]), JSON.stringify({ type: "object", additionalProperties: false, "x-note": 1 }));
+        definition(r(16), "qa", "broken", JSON.stringify([{ key: "done", label: "Done" }]));
+        definition(r(17), "qa", "odd", JSON.stringify({ key: "done" }));
+        definition(r(18), "system", "intake", RESULTS);
+        definition(r(19), "system", "triage", RESULTS, JSON.stringify({ properties: { size: { type: ["integer", "null"], minimum: 0, enum: [1, 2, null] }, tags: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 3 } } }));
+      }],
+      ["what people set on the actions", () => {
+        learning(r(20), "reviewer", "review", 1);
+        learning(r(21), "implementer", "implement", 0);
+        learning(r(22), "qa", "check", 1);
+        learning(r(23), "implementer", "assist", 1);
+      }],
+      ["the steps that use each action", () => {
+        definition(r(10), "qa", "check", RESULTS);
+        agent(r(30), "reviewer");
+        agent(r(31), "qa");
+        agent(r(32), "implementer");
+        pipeline(r(40), "Delivery", 2, { currentVersionId: r(60) });
+        pipeline(r(41), "Quality", 1);
+        pipeline(r(42), "Old", 0, { archivedAt: 5 });
+        pipeline(r(43), "Trial", 0, { trialAt: 5 });
+        step(r(50), r(40), 1, "Review", { agentId: r(30), entryAction: "review" });
+        step(r(51), r(40), 0, "Build", { agentId: r(32), entryAction: "implement" });
+        step(r(52), r(41), 0, "Check", { agentId: r(31), entryAction: "check" });
+        step(r(53), r(41), 1, "Second review", { agentId: r(30), entryAction: "review" });
+        step(r(54), r(41), 2, "Retired", { agentId: r(30), entryAction: "review", retired: 1 });
+        step(r(55), r(41), 3, "Human", { type: "user", agentId: r(30), entryAction: "review" });
+        step(r(56), r(41), 4, "Nobody", { agentId: r(39), entryAction: "review" });
+        step(r(57), r(41), 5, "No action", { agentId: r(30) });
+        step(r(58), r(42), 0, "Archived", { agentId: r(30), entryAction: "review" });
+        step(r(59), r(43), 0, "Trial", { agentId: r(30), entryAction: "review" });
+        version(r(61), r(40), 1, [
+          snapshotStep(r(50), r(40), "Review", { agentId: r(30), entryAction: "review" }),
+          snapshotStep(r(70), r(40), "Gone check", { agentId: r(31), entryAction: "check" }),
+          snapshotStep(r(71), r(40), "Done", { isTerminal: true }),
+        ]);
+        version(r(62), r(40), 3, [snapshotStep(r(72), r(40), "Plan", { agentId: r(32), entryAction: "implement" })]);
+        version(r(63), r(40), 2, [snapshotStep(r(73), r(40), "Ended", { agentId: r(32), entryAction: "implement" })]);
+        version(r(64), r(40), 4, [{ id: r(74), broken: true }]);
+        item(r(90), r(40), r(70), r(61));
+        item(r(91), r(40), r(70), r(61));
+        item(r(92), r(40), r(71), r(61));
+        item(r(93), r(40), r(72), r(62));
+        item(r(94), r(40), r(73), r(63), 9);
+        item(r(95), r(40), r(51), r(60));
+        item(r(96), r(40), r(74), r(64));
+        item(r(97), r(40), r(51), r(65));
+      }],
+    ];
+    const cases: RecordedCase[] = [];
+    for (const [what, arrange] of states) {
+      clearTables(db, REGISTRY_TABLES);
+      arrange();
+      cases.push({ what, tables: snapshot(db, REGISTRY_TABLES), calls: [await call(backend, "registry:get")] });
+    }
+    clearTables(db, REGISTRY_TABLES);
+    const refusals: RecordedCall[] = [await call(backend, "registry:get", {}), await call(backend, "registry:get", null), await call(backend, "registry:get", 1)];
+    cases.push({ what: "the contract's refusals", tables: snapshot(db, REGISTRY_TABLES), calls: refusals });
+    holdTo("ported-knowledge-registry.json", { cases });
+  });
+});

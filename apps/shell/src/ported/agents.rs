@@ -13,14 +13,20 @@
 //!   `listAgentAttachments` (`db/repos/agentAttachmentsRepo.ts`): ids only, in catalogue order.
 //! - `cliTools:list` and `agentCliTools:list` — `cliToolCommands.ts` over `cliToolsRepo.ts`.
 //!
+//! - `agents:listDetailed` — `listAgentDetails` (`ipc/configCommands.ts`): every agent but a
+//!   deleted one, whether the registry ships its role (`isBuiltinRole`, `super::registry`), the
+//!   prompt this build ships for it (`loadRolePrompt`: the role's file in the prompts directory,
+//!   trimmed), and the steps naming it (`stepsNamingAgents`, on the current graph and every older
+//!   version unfinished work is on). The prompts directory is the backend's `promptsDir`, which
+//!   the shell knows only from the backend it starts, so the channel is registered by
+//!   [`register_detailed`] with that directory handed in ([`DETAILED_CHANNELS`], recorded in
+//!   `ported-agents-detailed.json` against a prompts directory of the recording's own).
+//!
 //! Nothing here answers more than the TypeScript does (invariant 11): ids for attachments, never
 //! a server's definition, and no secret, since none of these tables holds one.
 //!
 //! Left with the backend, because each needs what only the backend holds:
 //!
-//! - `agents:listDetailed` — `listAgentDetails` answers `builtin` from the role registry built
-//!   at start (`isBuiltinRole(registry, …)`) and `defaultInstructions` from the prompt files on
-//!   disk (`loadRolePrompt` reads them with `readFileSync`, through the same registry).
 //! - `mcpServers:list` — `listMcpServerViews` reports the keychain's status
 //!   (`mcpKeychainStatus`), each server's stored secret names from the secrets store, the
 //!   organisation's secret names and the module secrets' environment variables: the keychain and
@@ -36,6 +42,7 @@
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use rusqlite::types::Value as Sql;
@@ -59,6 +66,22 @@ pub const CHANNELS: [&str; 6] = [
 const GUARDS_KEY: &str = "engine.guards";
 /// `DEFAULT_SKILL_STALE_AFTER_RUNS` (`packages/core/src/schemas/skills.ts`).
 const DEFAULT_SKILL_STALE_AFTER_RUNS: f64 = 20.0;
+
+/// The channel the registry unblocked, registered with the prompts directory it reads
+/// ([`register_detailed`]) and recorded on its own (`ported-agents-detailed.json`).
+pub const DETAILED_CHANNELS: [&str; 1] = ["agents:listDetailed"];
+
+/// `agents:listDetailed`, reading the role prompts from `prompts` — the directory the backend's
+/// `promptsDir` is (`super::registry::development_prompts_dir` for the backend the shell starts).
+pub fn register_detailed(router: Router, store: Arc<Store>, prompts: PathBuf) -> Router {
+    router.with("agents:listDetailed", move |request: Request| -> Answer {
+        super::answer(&request, check_void, |()| {
+            let agents =
+                store.read(|connection| Ok(list_agent_details(connection, &prompts)))??;
+            Ok(json!({ "agents": agents }))
+        })
+    })
+}
 
 pub fn register(router: Router, store: Arc<Store>) -> Router {
     let agents = Arc::clone(&store);
@@ -190,6 +213,132 @@ fn list_agents(connection: &Connection) -> rusqlite::Result<Result<Vec<Value>, S
         }
     }
     Ok(Ok(agents))
+}
+
+/// `listAgentDetails` (`ipc/configCommands.ts`): every agent but a deleted one, in the table's
+/// order, with what this build ships for its role (`loadRolePrompt`, read from `prompts` for each
+/// agent as the TypeScript reads it), whether the registry ships the role (`isBuiltinRole`), and
+/// the steps that name it (`stepsNamingAgents`).
+fn list_agent_details(connection: &Connection, prompts: &Path) -> Result<Vec<Value>, String> {
+    let naming = steps_naming_agents(connection)?;
+    let mut statement = connection
+        .prepare_cached(
+            "SELECT id, name, role, provider, model, config, enabled, archived_at, deleted_at, project_id, instructions
+             FROM agents ORDER BY rowid",
+        )
+        .map_err(|error| error.to_string())?;
+    let rows: Vec<Vec<Sql>> = statement
+        .query_map([], |row| {
+            (0..11)
+                .map(|index| row.get::<_, Sql>(index))
+                .collect::<rusqlite::Result<Vec<Sql>>>()
+        })
+        .and_then(Iterator::collect)
+        .map_err(|error| error.to_string())?;
+    let mut agents = Vec::new();
+    for row in rows {
+        let config = json_column(&row[5], "agents.config")?;
+        if row[8] != Sql::Null {
+            continue;
+        }
+        let id = text(&row[0], "agents.id")?;
+        let role = text(&row[2], "agents.role")?;
+        // `z.record(z.string(), z.unknown())`: anything but an object fails the answer.
+        if !config.is_object() {
+            return Err("agents.config is not an object".into());
+        }
+        let steps = naming.get(&id).cloned().unwrap_or_default();
+        let mut pipelines: Vec<&Value> = Vec::new();
+        for step in &steps {
+            if !pipelines.contains(&&step["pipelineId"]) {
+                pipelines.push(&step["pipelineId"]);
+            }
+        }
+        let pipeline_count = pipelines.len();
+        agents.push(json!({
+            "id": id,
+            "name": text(&row[1], "agents.name")?,
+            "role": role,
+            "provider": text(&row[3], "agents.provider")?,
+            "model": text_or_null(&row[4], "agents.model")?,
+            "enabled": flag(&row[6]),
+            "archivedAt": number_or_null(&row[7], "agents.archived_at")?,
+            "instructions": text(&row[10], "agents.instructions")?,
+            "defaultInstructions": super::registry::load_role_prompt(prompts, &role)?,
+            "builtin": super::registry::is_builtin_role(&role),
+            "config": config,
+            "projectId": text_or_null(&row[9], "agents.project_id")?,
+            "pipelineCount": pipeline_count,
+            "steps": steps,
+        }));
+    }
+    Ok(agents)
+}
+
+/// `stepsNamingAgents`: every agent step of every pipeline but a trial's, archived ones
+/// included, on the current graph and on every older version unfinished work still runs on, by
+/// the agent it names.
+fn steps_naming_agents(connection: &Connection) -> Result<HashMap<String, Vec<Value>>, String> {
+    use super::items;
+    let columns = super::pipelines::PIPELINE_JSON.join(", ");
+    let pipelines = items::all(
+        connection,
+        &format!(
+            "SELECT id, name, {columns} FROM pipelines WHERE trial_at IS NULL ORDER BY position ASC, id ASC"
+        ),
+        &[],
+    )?;
+    let mut by_agent: HashMap<String, Vec<Value>> = HashMap::new();
+    let mut seen: Vec<String> = Vec::new();
+    let mut names: HashMap<String, String> = HashMap::new();
+    for mut row in pipelines {
+        for (index, column) in super::pipelines::PIPELINE_JSON.iter().enumerate() {
+            items::json_column(&row[2 + index], column)?;
+        }
+        let id = items::text(items::take(&mut row, 0), "pipelines.id")?;
+        let name = items::text(items::take(&mut row, 1), "pipelines.name")?;
+        // `new Map(…)`: a second row under one id keeps the first one's place, the last name.
+        if !names.contains_key(&id) {
+            seen.push(id.clone());
+        }
+        names.insert(id, name);
+    }
+    let mut add = |step: &items::Step, pipeline_id: &str, name: &str, version: Value| {
+        if step.kind != "agent" {
+            return;
+        }
+        let Some(agent) = &step.agent_id else {
+            return;
+        };
+        by_agent.entry(agent.clone()).or_default().push(json!({
+            "stepId": step.id,
+            "stepName": step.name,
+            "pipelineId": pipeline_id,
+            "pipelineName": name,
+            "version": version,
+        }));
+    };
+    for pipeline_id in &seen {
+        let name = names.get(pipeline_id).cloned().unwrap_or_default();
+        let steps = items::all(
+            connection,
+            &format!(
+                "SELECT {} FROM pipeline_steps WHERE pipeline_id = ?1 AND retired_version IS NULL ORDER BY position ASC",
+                items::STEP_COLUMNS
+            ),
+            &[Sql::Text(pipeline_id.clone())],
+        )?;
+        for step in steps {
+            add(&items::live_step(step)?, pipeline_id, &name, Value::Null);
+        }
+        for (number, steps, _) in super::knowledge::older_versions_in_use(connection, pipeline_id)?
+        {
+            for step in &steps {
+                add(step, pipeline_id, &name, number.clone());
+            }
+        }
+    }
+    Ok(by_agent)
 }
 
 // ── Skills ──────────────────────────────────────────────────────────

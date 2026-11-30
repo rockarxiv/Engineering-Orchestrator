@@ -34,6 +34,8 @@ mod pipelines_writes;
 mod projects;
 #[path = "ported/projects_writes.rs"]
 mod projects_writes;
+#[path = "ported/registry.rs"]
+mod registry;
 #[path = "ported/runs.rs"]
 mod runs;
 #[path = "ported/secrets.rs"]
@@ -90,6 +92,7 @@ async fn the_platform_channels_answer_as_the_typescript_backend_does() {
             no_store(),
             no_writer(),
             no_secrets(),
+            std::path::PathBuf::new(),
         );
         let channel = case["channel"].as_str().expect("channel").to_owned();
         channels.insert(channel.clone());
@@ -134,6 +137,7 @@ async fn on_macos_the_title_bar_is_never_coloured() {
         no_store(),
         no_writer(),
         no_secrets(),
+        std::path::PathBuf::new(),
     )
     .dispatch(
         Request {

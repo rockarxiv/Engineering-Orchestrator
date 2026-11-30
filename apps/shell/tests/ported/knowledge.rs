@@ -64,3 +64,13 @@ async fn the_knowledge_reads_answer_as_the_typescript_backend_does() {
         "{RECORDING} must record every channel the group ports, and only those"
     );
 }
+
+#[tokio::test]
+async fn registry_get_answers_as_the_typescript_backend_does() {
+    common::replay(
+        "ported-knowledge-registry.json",
+        &ported::knowledge::REGISTRY_CHANNELS,
+        ported::knowledge::register,
+    )
+    .await;
+}
