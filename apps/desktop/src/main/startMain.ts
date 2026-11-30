@@ -1,5 +1,6 @@
-import { useEoMcpServerBinary } from "./mcp/serviceConfig.js";
+import { useEoMcpServerBinary, useMcpSupervisorBinary } from "./mcp/serviceConfig.js";
 import { rustMcpServerPath } from "./mcp/eoServerRust.js";
+import { rustMcpSupervisorPath } from "./mcp/superviseStdioServerRust.js";
 import { shellAnswers } from "./ipc/shellAnswers.js";
 import { applyShellEffect, observeShellEffects, type ShellEffect } from "./ipc/shellEffects.js";
 import { homedir } from "node:os";
@@ -133,6 +134,9 @@ export function startMain(platform: Platform): RunningMain {
   // EO's MCP service as the Rust binary when one is built (rust/eo-mcp-server), chosen once
   // here for both backends; EO_RUST_MCP=off keeps the Node file.
   useEoMcpServerBinary(rustMcpServerPath());
+  // And the supervisor every delivered stdio server is wrapped in (rust/eo-mcp-supervisor),
+  // in place of superviseStdioServer.mjs; EO_RUST_MCP_SUPERVISOR=off keeps the file.
+  useMcpSupervisorBinary(rustMcpSupervisorPath(), resources.mcpServerSupervisor);
 
   // EO-655: ask the person's login shell for its PATH, so the tools EO
   // runs for them — `gh`, `glab`, a module's binaries — are found where

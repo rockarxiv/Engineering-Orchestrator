@@ -285,6 +285,7 @@ jobs:
           rustup toolchain install stable --profile minimal
           node scripts/rust-bridge.mjs --dist ${{ matrix.bridge }}
           node scripts/rust-mcp-server.mjs --dist ${{ matrix.bridge }}
+          node scripts/rust-mcp-supervisor.mjs --dist ${{ matrix.bridge }}
 
       - name: Package
         working-directory: apps/desktop

@@ -65,7 +65,7 @@ import { NO_SKILL_CHANGES, skillChangesBetween, skillChangesSection } from "../a
 import { codexSkillLoaded, skillsOffered, withoutEvents } from "./skillUsage.js";
 import { openedFork } from "./threadFork.js";
 import { isSuggestionAnswer, judgeSuggestionAnswer, lastRequestMostlyUncached, PROMPT_SUGGESTION_PROMPT, SUGGESTION_MIN_COMPLETED_TURNS, SUGGESTION_NEAR_LIMIT_PERCENT, SUGGESTION_TIMEOUT_MS } from "./promptSuggestion.js";
-import { agentMcpStdioConfig, eoMcpLaunch, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
+import { agentMcpLaunch, eoMcpLaunch, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
 import { codexModelPrice, codexTurnCostCents, codexTurnCostMicrocents } from "./codexPricing.js";
 import { CODEX_SIDE_CALL_SWITCHES, writeSideCallCatalog } from "./codexSideCallLockdown.js";
 import { readModelsFromAppServer } from "./codexModels.js";
@@ -1855,7 +1855,7 @@ function codexOptionsWith(
   // `options`, because `options` is what the *agent* is configured with
   // and a cached provider works every item that agent is given — the
   // server is one item's, and it is resolved per turn.
-  if (repositoryMcp) mcpServers[repositoryMcp.name] = agentMcpStdioConfig(repositoryMcp);
+  if (repositoryMcp) mcpServers[repositoryMcp.name] = agentMcpLaunch(repositoryMcp);
   // Last, and that is the guarantee rather than a tidiness: whatever
   // `deliveredServers` let through, EO's own service is written over it.
   // The filter there and this ordering are two answers to the same

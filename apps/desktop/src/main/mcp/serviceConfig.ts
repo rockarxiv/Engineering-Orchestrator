@@ -173,6 +173,35 @@ export function eoMcpLaunch(config: EoMcpServiceConfig): EoMcpStdioConfig {
   return { command: chosenBinary, args: [], env };
 }
 
+/**
+ * The supervisor (`superviseStdioServer.mjs`, EO-151) as the Rust binary (rust/eo-mcp-supervisor,
+ * held to that file by `superviseStdioServerRust.test.ts`), and the path of the file it stands in
+ * for; or null to run the file under Node. Chosen once, by `startMain`
+ * (`rustMcpSupervisorPath`), as the eo server is: one choice for the whole process, so both
+ * backends launch the same supervisor (invariant 12).
+ */
+let chosenSupervisor: { binary: string; script: string } | null = null;
+
+export function useMcpSupervisorBinary(binary: string | null, script: string): void {
+  chosenSupervisor = binary === null ? null : { binary, script };
+}
+
+/**
+ * How a backend launches a delivered stdio server: `agentMcpStdioConfig`'s configuration, with
+ * the supervisor binary in place of `node superviseStdioServer.mjs` where one was chosen and the
+ * server is wrapped in that file. Both adapters call this and nothing else (invariant 12).
+ *
+ * The command line after the script is kept as it is, and so is the environment,
+ * `ELECTRON_RUN_AS_NODE` included: the supervisor hands its own environment to the server, so
+ * the server is started with exactly what the file would have started it with.
+ */
+export function agentMcpLaunch(server: { command: string; args: readonly string[]; env?: Record<string, string> }): McpStdioConfig {
+  const config = agentMcpStdioConfig(server);
+  const chosen = chosenSupervisor;
+  if (chosen === null || config.command !== process.execPath || config.args[0] !== chosen.script) return config;
+  return { ...config, command: chosen.binary, args: config.args.slice(1) };
+}
+
 // >>> rust: desktop-mcp-rs — this function runs as the Rust port in rust/desktop-mcp-rs.
 // EO_RUST=off (or EO_RUST_OFF=desktop-mcp-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
 import { rustUnit as __rustUnit } from "@eo/rust";

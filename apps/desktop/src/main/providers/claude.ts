@@ -41,7 +41,7 @@ import {
   type SkillGivenBefore,
   type AgentSandbox,
 } from "@eo/core";
-import { agentMcpStdioConfig, eoMcpLaunch, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
+import { agentMcpLaunch, eoMcpLaunch, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
 import { toolResultEvent, toolResultText } from "./toolResult.js";
 import { withAttachmentNote } from "./attachmentNote.js";
 import { openingPrompt } from "../agentAttachments/cliToolsPrompt.js";
@@ -1716,7 +1716,7 @@ function buildOptions(opts: ClaudeTurn, adapter: ClaudeAdapter): Options {
   // wrong would lose to `eo` rather than take it.
   const mcpServers: NonNullable<Options["mcpServers"]> = {};
   if (opts.repositoryMcp) {
-    mcpServers[opts.repositoryMcp.name] = { type: "stdio", ...agentMcpStdioConfig(opts.repositoryMcp), alwaysLoad: ALWAYS_LOAD_EO_SERVERS };
+    mcpServers[opts.repositoryMcp.name] = { type: "stdio", ...agentMcpLaunch(opts.repositoryMcp), alwaysLoad: ALWAYS_LOAD_EO_SERVERS };
   }
   if (eoMcp) {
     // `attachFrom` is the turn's and the rest is the agent's (EO-412):
