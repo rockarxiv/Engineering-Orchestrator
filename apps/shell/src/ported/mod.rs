@@ -12,6 +12,7 @@
 
 pub mod agents;
 pub mod agents_writes;
+pub mod connectors;
 pub mod items;
 pub mod items_writes;
 pub mod jobs;
@@ -29,6 +30,7 @@ pub mod runs;
 pub mod secrets;
 pub mod settings;
 pub mod store;
+pub mod workspaces;
 pub mod write;
 
 use std::sync::Arc;
@@ -64,6 +66,18 @@ pub fn router(
     let router = knowledge_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
     let router = operations_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
     let router = jobs::register(router, Arc::clone(&store), Arc::clone(&writer));
+    let router = workspaces::register(
+        router,
+        Arc::clone(&store),
+        Arc::clone(&writer),
+        Arc::clone(&secrets),
+    );
+    let router = connectors::register(
+        router,
+        Arc::clone(&store),
+        Arc::clone(&writer),
+        Arc::clone(&secrets),
+    );
     secrets::register(router, store, writer, secrets)
 }
 
