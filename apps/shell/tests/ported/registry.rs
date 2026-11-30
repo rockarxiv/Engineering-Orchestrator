@@ -45,3 +45,19 @@ fn the_workspace_kinds_are_the_ones_the_typescript_backend_installed() {
     }
     assert!(registry::verification_of_kind("git-worktree", Some("toString")).is_err());
 }
+
+/// The connectors the shell folds (src/ported/registry.rs, `CONNECTORS`) against the ones the
+/// TypeScript backend's packs installed (`packConnectors()`), recorded by
+/// `apps/desktop/src/main/shell/ported.registry.test.ts`.
+#[test]
+fn the_pack_connectors_are_the_ones_the_typescript_backend_installed() {
+    let recorded = common::fixture("ported-registry-connectors.json");
+    assert_eq!(
+        serde_json::Value::Array(registry::pack_connectors_view()),
+        recorded["connectors"]
+    );
+    for connector in &registry::CONNECTORS {
+        assert!(registry::pack_connector(connector.server_name).is_some());
+    }
+    assert!(registry::pack_connector("github").is_none());
+}

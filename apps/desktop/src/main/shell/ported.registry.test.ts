@@ -1,5 +1,6 @@
 import { toRegistryView } from "@eo/core";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
+import { packConnectors } from "../connectors/declared.js";
 import { registry } from "../registry.js";
 import { verificationOfKind } from "../workspaceKinds.js";
 import { holdTo, startPortedBackend, type PortedBackend } from "../testing/portedRecorder.js";
@@ -58,5 +59,16 @@ describe("the workspace kinds the shell folds in Rust", () => {
       }
     }
     holdTo("ported-registry-kinds.json", { asked });
+  });
+});
+
+/**
+ * The connectors the packs declared (`foldPacks`' `connectors`, installed by `usePackConnectors` in
+ * `createEngine`), as `packConnectors()` hands them to the connector channels, for registry.rs's
+ * `CONNECTORS`: each server name and its setup, in the map's order.
+ */
+describe("the connectors the shell folds in Rust", () => {
+  it("are the ones the TypeScript backend installed", () => {
+    holdTo("ported-registry-connectors.json", { connectors: [...packConnectors()] });
   });
 });

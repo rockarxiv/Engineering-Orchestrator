@@ -5,7 +5,10 @@
 //!
 //! The channels that read it are registered by their own groups — `items:list` and
 //! `items:listArchived` (`items.rs`), `registry:get` (`knowledge.rs`), `agents:listDetailed`
-//! (`agents.rs`); this module is the registry they share.
+//! (`agents.rs`); this module is the registry they share. Beside it, the connectors the packs
+//! declare (`foldPacks`' `connectors`, installed by `usePackConnectors`), which `connectors.rs`
+//! reads as `packConnectors()`: [`CONNECTORS`], held to the TypeScript by
+//! `ported-registry-connectors.json`.
 //!
 //! **What is installed.** `startMain` folds exactly one pack, the developer pack
 //! (`createEngine(engineOptions, [developerPack(engineOptions)])`), over the core's own
@@ -351,6 +354,98 @@ pub const PACKS: [Vocabulary; 1] = [Vocabulary {
         ("escalation", "Escalation"),
     ],
 }];
+
+/// How a person gives a connector what it needs (`ConnectorSetupKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConnectorKind {
+    Token,
+    OAuth,
+    None,
+}
+
+impl ConnectorKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Token => "token",
+            Self::OAuth => "oauth",
+            Self::None => "none",
+        }
+    }
+}
+
+/// Where an OAuth connector signs in (`ConnectorOAuth`).
+#[derive(Debug)]
+pub struct PackConnectorOAuth {
+    pub authorize_url: &'static str,
+    pub token_url: &'static str,
+    pub client_id: &'static str,
+    pub scopes: &'static [&'static str],
+    pub token_secret_name: &'static str,
+}
+
+/// One connector a pack declares for a server it names (`PackConnector`).
+#[derive(Debug)]
+pub struct PackConnector {
+    pub server_name: &'static str,
+    pub label: &'static str,
+    pub kind: ConnectorKind,
+    pub secret_names: &'static [&'static str],
+    pub oauth: Option<PackConnectorOAuth>,
+    /// `sideEffects`: `None` where the pack says nothing (the key absent).
+    pub side_effects: Option<bool>,
+}
+
+/// The connectors the installed packs declare, by server name in pack order (`foldPacks`'
+/// `connectors`, which `createEngine` installs with `usePackConnectors`): the developer pack's one,
+/// the repository intelligence server EO injects (`packs/developer/connectors.ts`), named by
+/// `REPOSITORY_MCP_SERVER_NAME`. Held to the TypeScript by `ported-registry-connectors.json`.
+pub const CONNECTORS: [PackConnector; 1] = [PackConnector {
+    server_name: "repo",
+    label: "Repository intelligence",
+    kind: ConnectorKind::None,
+    secret_names: &[],
+    oauth: None,
+    side_effects: None,
+}];
+
+/// `packConnectors().get(name)`.
+pub fn pack_connector(server_name: &str) -> Option<&'static PackConnector> {
+    CONNECTORS
+        .iter()
+        .find(|connector| connector.server_name == server_name)
+}
+
+/// One pack connector's setup as `ConnectorSetup` holds it.
+pub fn pack_connector_setup(connector: &PackConnector) -> Value {
+    let mut setup = Map::new();
+    setup.insert("label".into(), json!(connector.label));
+    setup.insert("kind".into(), json!(connector.kind.as_str()));
+    setup.insert("secretNames".into(), json!(connector.secret_names));
+    setup.insert(
+        "oauth".into(),
+        connector.oauth.as_ref().map_or(Value::Null, |oauth| {
+            json!({
+                "authorizeUrl": oauth.authorize_url,
+                "tokenUrl": oauth.token_url,
+                "clientId": oauth.client_id,
+                "scopes": oauth.scopes,
+                "tokenSecretName": oauth.token_secret_name,
+            })
+        }),
+    );
+    if let Some(side_effects) = connector.side_effects {
+        setup.insert("sideEffects".into(), Value::Bool(side_effects));
+    }
+    Value::Object(setup)
+}
+
+/// `[...packConnectors()]`: each server name and its setup, in the map's order.
+pub fn pack_connectors_view() -> Vec<Value> {
+    CONNECTORS
+        .iter()
+        .map(|connector| json!([connector.server_name, pack_connector_setup(connector)]))
+        .collect()
+}
 
 /// `DEVELOPER_ITEM_TYPES`, as the registry holds them: feature, story and bug, in that order.
 pub fn item_types() -> Vec<Value> {
