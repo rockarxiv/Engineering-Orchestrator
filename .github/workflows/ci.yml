@@ -393,6 +393,60 @@ jobs:
           '
           
 
+  # The Tauri shell (apps/shell, rust/MIGRATION.md phase 4): its Rust
+  # tests, and its end-to-end smoke test, which opens the renderer build in
+  # a real Tauri window and drives it with tauri-driver, first against a
+  # fake backend and then against EO's real one on plain Node. Linux only
+  # for now: tauri-driver has no macOS driver, and the Windows run needs
+  # Edge's WebDriver matched to the runner's WebView2. Not a required
+  # check while Electron is what ships.
+  shell-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # WebKitGTK and GTK to build against; webkit2gtk-driver for
+      # tauri-driver; openbox so full screen and window placement work
+      # under Xvfb; the GTK portal for the file pickers; xdotool to answer
+      # the native dialogs the smoke test opens.
+      - name: Install the shell's system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libgtk-3-dev librsvg2-dev webkit2gtk-driver xvfb xauth dbus openbox xdg-desktop-portal xdg-desktop-portal-gtk xdotool
+
+      - name: Install Rust and tauri-driver
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          cargo install tauri-driver --version 2.2.0 --locked
+
+      # Through turbo, for the reason in `e2e`; then the backend the shell
+      # starts, which `pnpm build` does not chain.
+      - name: Build the renderer and the shell's backend
+        run: |
+          pnpm build --filter=@eo/desktop
+          pnpm --filter @eo/desktop build:shell
+
+      - name: Lint the shell
+        working-directory: apps/shell
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+
+      - name: The shell's tests
+        working-directory: apps/shell
+        run: cargo test --locked
+
+      - name: End-to-end, fake backend then the real one
+        run: apps/shell/e2e/run.sh
+
   # The same suite on macOS (EO-646): the real app started there, its
   # window and dock lifecycle, real paths, and the keychain behind
   # safeStorage. Always GitHub-hosted, forks' pull requests included, for
