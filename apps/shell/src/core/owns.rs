@@ -1,0 +1,248 @@
+//! Which subsystems Rust owns this launch (rust/CORE.md, rule 1).
+//!
+//! Decided here, once, before the backend starts, and sent to it in `hello.rustOwns` (LINK.md).
+//! Neither side can disagree with it, because neither side decides it: the backend reads the
+//! list (`platform.rustOwns`) and skips what is in it, and the shell starts only what is in it.
+//! Ownership never changes while the app runs, so a change of owner happens at a launch and no
+//! state has to cross from one process to the other.
+//!
+//! A subsystem is on when [`DEFAULTS`] turns it on for this OS and no kill switch turns it off.
+//! The kill switches are the ones the WebAssembly ports already answer to (`@eo/rust`'s
+//! `rustUnitDisabled`), read the same way, plus a file for a person who cannot set a variable:
+//!
+//! - `EO_RUST=off`: every subsystem stays with Node.
+//! - `EO_RUST_OFF=jobs,notifier`: the ones named stay with Node (comma-separated, trimmed).
+//! - `<userData>/rust-off`: empty, every subsystem stays with Node; otherwise the names in it
+//!   (separated by commas or line breaks) do. Support can ask for this file where an
+//!   environment variable is out of reach.
+
+use std::collections::BTreeSet;
+use std::ffi::OsString;
+use std::path::Path;
+
+/// A subsystem Rust owns by default, on the OSes named (as Node's `process.platform` names
+/// them), so one OS can lag a wave (CORE.md §4, "Windows").
+#[derive(Debug, Clone, Copy)]
+pub struct OnByDefault {
+    pub subsystem: &'static str,
+    pub on: &'static [&'static str],
+}
+
+/// What Rust owns when nothing turns it off. Empty until a wave ships (CORE.md §2): W1 adds
+/// `jobs`, W2 `outbound`, `notifier` and `view`, and so on.
+pub const DEFAULTS: &[OnByDefault] = &[];
+
+/// The file a kill switch can be written to, in the data directory.
+pub const RUST_OFF_FILE: &str = "rust-off";
+
+/// The subsystems Rust owns this launch.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RustOwns(BTreeSet<String>);
+
+impl RustOwns {
+    /// Nothing: every subsystem with Node.
+    pub fn none() -> Self {
+        Self::default()
+    }
+
+    /// Exactly these, as a test or the harness's `mixed:<owns>` configuration names them.
+    pub fn of<'a>(names: impl IntoIterator<Item = &'a str>) -> Self {
+        Self(names.into_iter().map(str::to_owned).collect())
+    }
+
+    pub fn has(&self, subsystem: &str) -> bool {
+        self.0.contains(subsystem)
+    }
+
+    /// The names, sorted, as `hello.rustOwns` carries them.
+    pub fn names(&self) -> Vec<String> {
+        self.0.iter().cloned().collect()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// What turns subsystems off.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Off {
+    everything: bool,
+    named: BTreeSet<String>,
+}
+
+impl Off {
+    fn read(env: &dyn Fn(&str) -> Option<OsString>, rust_off_file: Option<&str>) -> Self {
+        let var = |name: &str| env(name).map(|value| value.to_string_lossy().into_owned());
+        let mut off = Self {
+            everything: var("EO_RUST").as_deref() == Some("off"),
+            named: BTreeSet::new(),
+        };
+        off.named
+            .extend(names(&var("EO_RUST_OFF").unwrap_or_default(), &[',']));
+        if let Some(text) = rust_off_file {
+            let listed = names(text, &[',', '\n', '\r']);
+            if listed.is_empty() {
+                off.everything = true;
+            }
+            off.named.extend(listed);
+        }
+        off
+    }
+
+    fn turns_off(&self, subsystem: &str) -> bool {
+        self.everything || self.named.contains(subsystem)
+    }
+}
+
+fn names(text: &str, separators: &[char]) -> Vec<String> {
+    text.split(separators)
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// What Rust owns, from `defaults` for `platform` and whatever the kill switches turn off.
+/// `rust_off_file` is the text of `<userData>/rust-off`, or `None` when there is no such file.
+pub fn decide(
+    defaults: &[OnByDefault],
+    platform: &str,
+    env: &dyn Fn(&str) -> Option<OsString>,
+    rust_off_file: Option<&str>,
+) -> RustOwns {
+    let off = Off::read(env, rust_off_file);
+    RustOwns(
+        defaults
+            .iter()
+            .filter(|default| default.on.contains(&platform))
+            .map(|default| default.subsystem)
+            .filter(|subsystem| !off.turns_off(subsystem))
+            .map(str::to_owned)
+            .collect(),
+    )
+}
+
+/// [`decide`] for this launch: [`DEFAULTS`], this process's environment, and the data
+/// directory's `rust-off` file. A file that is there but cannot be read turns everything off,
+/// since whoever wrote it meant to turn something off.
+pub fn this_launch(user_data: &Path, platform: &str) -> RustOwns {
+    let file = match std::fs::read(user_data.join(RUST_OFF_FILE)) {
+        Ok(bytes) => Some(String::from_utf8_lossy(&bytes).into_owned()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            eprintln!(
+                "[eo-shell] {RUST_OFF_FILE} could not be read ({error}); Rust owns nothing this launch"
+            );
+            Some(String::new())
+        }
+    };
+    decide(
+        DEFAULTS,
+        platform,
+        &|name| std::env::var_os(name),
+        file.as_deref(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TABLE: &[OnByDefault] = &[
+        OnByDefault {
+            subsystem: "jobs",
+            on: &["linux", "darwin", "win32"],
+        },
+        OnByDefault {
+            subsystem: "notifier",
+            on: &["linux", "darwin"],
+        },
+        OnByDefault {
+            subsystem: "view",
+            on: &["linux", "darwin", "win32"],
+        },
+    ];
+
+    fn env<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
+        move |name| {
+            pairs
+                .iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| OsString::from(value))
+        }
+    }
+
+    #[test]
+    fn nothing_is_owned_today() {
+        assert!(DEFAULTS.is_empty());
+        assert!(decide(DEFAULTS, "linux", &env(&[]), None).is_empty());
+        let scratch = std::env::temp_dir().join(format!("eo-rust-owns-{}", std::process::id()));
+        assert!(this_launch(&scratch, "linux").is_empty());
+    }
+
+    #[test]
+    fn the_defaults_are_per_os() {
+        assert_eq!(
+            decide(TABLE, "linux", &env(&[]), None).names(),
+            ["jobs", "notifier", "view"]
+        );
+        assert_eq!(
+            decide(TABLE, "win32", &env(&[]), None).names(),
+            ["jobs", "view"]
+        );
+        assert!(decide(TABLE, "freebsd", &env(&[]), None).is_empty());
+    }
+
+    #[test]
+    fn every_kill_switch_returns_a_subsystem_to_node() {
+        assert!(decide(TABLE, "linux", &env(&[("EO_RUST", "off")]), None).is_empty());
+        // Only the exact word, as `rustUnitDisabled` reads it.
+        assert_eq!(
+            decide(TABLE, "linux", &env(&[("EO_RUST", "on")]), None).names(),
+            ["jobs", "notifier", "view"]
+        );
+        let owns = decide(
+            TABLE,
+            "linux",
+            &env(&[("EO_RUST_OFF", " notifier , dag-rs,")]),
+            None,
+        );
+        assert_eq!(owns.names(), ["jobs", "view"]);
+        assert!(owns.has("jobs") && !owns.has("notifier"));
+
+        assert_eq!(
+            decide(TABLE, "linux", &env(&[]), Some("view\r\njobs\n")).names(),
+            ["notifier"]
+        );
+        assert!(decide(TABLE, "linux", &env(&[]), Some("")).is_empty());
+        assert!(decide(TABLE, "linux", &env(&[]), Some(" \n")).is_empty());
+        assert_eq!(
+            decide(
+                TABLE,
+                "linux",
+                &env(&[("EO_RUST_OFF", "jobs")]),
+                Some("view")
+            )
+            .names(),
+            ["notifier"]
+        );
+    }
+
+    #[test]
+    fn the_file_is_read_from_the_data_directory() {
+        let scratch = std::env::temp_dir().join(format!("eo-rust-off-{}", std::process::id()));
+        std::fs::create_dir_all(&scratch).expect("a scratch directory");
+        std::fs::write(scratch.join(RUST_OFF_FILE), "").expect("the file is written");
+        // Nothing is on by default, so the file changes nothing yet; what it says is held above.
+        assert!(this_launch(&scratch, "linux").is_empty());
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+
+    #[test]
+    fn of_names_exactly_what_it_is_given() {
+        let owns = RustOwns::of(["view", "jobs"]);
+        assert_eq!(owns.names(), ["jobs", "view"]);
+        assert!(RustOwns::none().is_empty());
+    }
+}

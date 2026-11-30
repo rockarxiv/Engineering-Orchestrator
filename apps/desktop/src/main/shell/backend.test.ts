@@ -8,7 +8,7 @@ import { emitPush } from "../ipc/push.js";
 import { clearHandlerRegistry } from "../ipc/registry.js";
 import { createShellPlatform } from "../platform/shell.js";
 import { linuxBasicKey } from "../secrets/osCrypt.js";
-import { startMain, type RunningMain } from "../startMain.js";
+import { rustSide, startMain, type RunningMain } from "../startMain.js";
 import { sourceTreeResources } from "../testing/platform.js";
 import { removeScratch } from "../testing/scratch.js";
 import { electronHolds } from "./electronLock.js";
@@ -160,6 +160,58 @@ describe("EO's backend under the Tauri shell", () => {
     expect(await next((line) => line.t === "decided" && line.id === 5)).toEqual({ t: "decided", id: 5, prevented: true });
     // No agent was working, so the coordinator finishes and asks to quit, without asking again.
     expect(await next((line) => line.t === "call" && line.method === "quit")).toBeDefined();
+  });
+});
+
+describe("the Rust core, across the link", () => {
+  /** A second link and platform, beside the running backend's, with this test as the shell. */
+  function shellWith(said: ShellHello): { platform: ReturnType<typeof createShellPlatform>; lines: Record<string, unknown>[] } {
+    const toShellBackend = new PassThrough();
+    const fromShellBackend = new PassThrough();
+    const lines: Record<string, unknown>[] = [];
+    createInterface({ input: fromShellBackend }).on("line", (text) => {
+      const line = JSON.parse(text) as Record<string, unknown>;
+      lines.push(line);
+      if (line.t !== "call") return;
+      // The shell's core: `core.test.echo` answers with its arguments; any other method is
+      // refused as apps/shell refuses one nobody registered.
+      const answer =
+        line.method === "core.test.echo"
+          ? { t: "reply", id: line.id, value: line.args }
+          : { t: "reply", id: line.id, error: `the shell has no core method ${String(line.method)}` };
+      toShellBackend.write(JSON.stringify(answer) + "\n");
+    });
+    const link = createShellLink(toShellBackend, fromShellBackend);
+    toShellBackend.write(JSON.stringify(said) + "\n");
+    return { platform: createShellPlatform({ link, hello: said, resources: sourceTreeResources() }), lines };
+  }
+
+  it("owns nothing in Rust unless hello says so, and owns what hello.rustOwns names", () => {
+    expect(main?.rust.has("jobs")).toBe(false);
+    expect([...(shellWith(hello).platform.rustOwns ?? [])]).toEqual([]);
+    expect([...(shellWith({ ...hello, rustOwns: [] }).platform.rustOwns ?? [])]).toEqual([]);
+    const { platform } = shellWith({ ...hello, rustOwns: ["jobs", "notifier"] });
+    expect([...(platform.rustOwns ?? [])].sort()).toEqual(["jobs", "notifier"]);
+    const rust = rustSide(platform);
+    expect(rust.has("jobs")).toBe(true);
+    expect(rust.has("notifier")).toBe(true);
+    expect(rust.has("core")).toBe(false);
+  });
+
+  it("calls the core as `call core.<subsystem>.<method>`, and rejects with the shell's error", async () => {
+    const { platform, lines } = shellWith(hello);
+    await expect(platform.callCore?.("core.test.echo", { a: [1, null], b: "x" })).resolves.toEqual({ a: [1, null], b: "x" });
+    expect(lines).toContainEqual({ t: "call", id: 0, method: "core.test.echo", args: { a: [1, null], b: "x" } });
+    await expect(platform.callCore?.("core.jobs.kickWatch", {})).rejects.toThrow("the shell has no core method core.jobs.kickWatch");
+  });
+
+  it("announces an effect of its own write to the shell as `effect`", async () => {
+    const toShellBackend = new PassThrough();
+    const fromShellBackend = new PassThrough();
+    const written = new Promise<string>((resolve) => createInterface({ input: fromShellBackend }).once("line", resolve));
+    const link = createShellLink(toShellBackend, fromShellBackend);
+    link.effect({ kind: "stateChanged", promptly: false });
+    expect(JSON.parse(await written)).toEqual({ t: "effect", effect: { kind: "stateChanged", promptly: false } });
   });
 });
 

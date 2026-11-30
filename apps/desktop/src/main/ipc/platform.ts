@@ -209,6 +209,23 @@ export interface Platform {
   readonly isPackaged: boolean;
   /** The version this process reports, for `app:getVersion`. */
   readonly version: string;
+  /**
+   * The subsystems the Rust core owns this launch (rust/CORE.md, rule 1), which `startMain`
+   * leaves to Rust and does not start itself; asked as `rust.has(name)` there.
+   *
+   * Decided by the Tauri shell alone and sent in `hello.rustOwns` (apps/shell/LINK.md), so the
+   * two processes cannot disagree about who runs what, and fixed for the life of the process:
+   * a change of owner is a relaunch. Electron's and the server's platform answer an empty set,
+   * and absent means the same.
+   */
+  readonly rustOwns?: ReadonlySet<string>;
+  /**
+   * Calls a method of the Rust core, `core.<subsystem>.<method>`, over the shell link's
+   * `call`/`reply` (rust/CORE.md, rule 4), and resolves with its answer. Rejects with the
+   * shell's error, a method nobody registered included. Only the shell's platform has a core
+   * to call; elsewhere it is absent.
+   */
+  callCore?(method: `core.${string}`, args: Record<string, unknown>): Promise<unknown>;
 
   // ─── What only the composition root asks (EO-318) ───
 

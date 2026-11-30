@@ -6,6 +6,7 @@
 
 pub mod backend;
 pub mod bounds;
+pub mod core;
 mod dialogs;
 pub mod keychain;
 pub mod link;

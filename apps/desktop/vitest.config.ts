@@ -45,7 +45,14 @@ export default defineConfig({
           // platforms — SQLite's bm25 scores in the last digit, file modes, paths — so a
           // recording made on one is not the answer on another, and running them elsewhere
           // would test the platform, not the port.
-          exclude: process.platform === "linux" ? [] : ["src/main/shell/ported*.test.ts"],
+          //
+          // On CI they run in their own job (shell-linux, EO_PORTED_RECORDERS=1) beside the Rust
+          // replays they feed, rather than in the main suite: each starts a real backend and
+          // records hundreds of calls, which timed out sharing a runner with the whole suite.
+          exclude:
+            process.platform !== "linux" || (process.env.CI !== undefined && process.env.EO_PORTED_RECORDERS !== "1")
+              ? ["src/main/shell/ported*.test.ts"]
+              : [],
         },
       },
     ],

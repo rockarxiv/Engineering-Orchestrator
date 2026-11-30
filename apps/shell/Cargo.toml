@@ -72,7 +72,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 rand = "0.8"
 
 [dev-dependencies]
-tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }
 aes = "0.8"
 cbc = { version = "0.1", features = ["alloc"] }
 
