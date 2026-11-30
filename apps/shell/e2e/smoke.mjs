@@ -298,6 +298,20 @@ async function main() {
   );
   check("setTitleBarColours recolours the controls and answers true", coloured?.data?.value === true && paint === "#abcdef", JSON.stringify(coloured));
 
+  // ─── Channels answered in Rust (src/ported), which this backend does not answer at all ───
+
+  const version = await invoke("app:getVersion");
+  check("app:getVersion is answered in Rust", version?.ok === true && typeof version.data?.version === "string" && version.data.version.length > 0, JSON.stringify(version));
+  const windowState = await invoke("window:state");
+  check("window:state is answered in Rust, from the window itself", same(windowState, { ok: true, data: { fullScreen: false } }), JSON.stringify(windowState));
+  const titleBar = await invoke("window:titleBar", { color: "#204060", symbolColor: "#f0e0d0" });
+  const repainted = await until("the controls to recolour", () =>
+    run(`const host = document.querySelector('[data-eo-window-controls]'); return host.style.getPropertyValue('--eo-controls-bg') === '#204060' ? host.style.getPropertyValue('--eo-controls-ink') : null`),
+  );
+  check("window:titleBar recolours the controls from Rust", same(titleBar, { ok: true, data: { applied: true } }) && repainted === "#f0e0d0", JSON.stringify(titleBar));
+  const refusedColour = await invoke("window:titleBar", { color: "red", symbolColor: "#f0e0d0" });
+  check("a colour the contract refuses is refused in its words", refusedColour?.ok === false && refusedColour.error?.issues?.[0] === "Invalid string: must match pattern /^#[0-9a-f]{6}$/i", JSON.stringify(refusedColour));
+
   // ─── External links never open in the app ───
 
   const handlesBefore = await wd("GET", `/session/${session}/window/handles`);

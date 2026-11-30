@@ -135,7 +135,7 @@ async fn the_fake_backend_speaks_the_link() {
 
     // What the router does not hold reaches the backend through the same door.
     let (refused, _) = {
-        let answer = Router::ported().dispatch(
+        let answer = Router::default().dispatch(
             Request {
                 window: "canvas".into(),
                 channel: "items:list".into(),
