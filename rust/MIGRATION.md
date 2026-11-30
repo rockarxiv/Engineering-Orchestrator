@@ -65,6 +65,18 @@ The engine (`packages/engine`) is already Rust where it is pure. `scheduler.tick
 - The renderer's CSP stays as it is. The backend is native, so nothing in the window needs WebAssembly.
 - **Exit criterion:** the Playwright e2e suite passes against the Tauri build on macOS, Windows and Linux.
 
+**Where it stands.** `apps/shell` is a Tauri 2 shell (Tauri 2.13), built and tested on Linux by CI's `shell-linux` job. Until phase 3's waves land, the backend is not yet Rust: the shell starts the same TypeScript `startMain` the Electron app runs, on plain Node, as a child process on a third `Platform` (`apps/desktop/src/main/platform/shell.ts`), and the two speak JSON lines on stdio (`apps/shell/LINK.md`). Every contract call goes through `apps/shell/src/router.rs` first. It answers the channels ported to Rust and forwards the rest. No channels are ported yet, so it forwards everything.
+
+- **Same window.** The renderer build is unchanged under its own CSP. `src/bridge.js` gives it the preload's `window.eo`, and on Windows and Linux draws the title bar overlay Electron provides.
+- **Same layout.** Window sizes, saved bounds, and the canvas and debug windows follow `platform/electron.ts`. The data directory is Electron's `userData`, and the shell refuses to start while the Electron app holds it.
+- **Same keychain.** It reads the os_crypt key Electron wrote, so saved secrets still decrypt. On Linux this was checked against real Electron 45 output for `basic_text` and gnome-keyring.
+- **Verified:** `apps/shell/e2e/run.sh` drives the shell with tauri-driver under Xvfb, against a fake backend (40 checks) and then the real one (9 checks: EO's welcome screen renders and `projects:list` answers from SQLite).
+- **Not verified on macOS and Windows.** The shell type-checks and passes clippy there, but has not been run.
+- **Still to do before it can ship:**
+  - Bundling Node and the backend (`isPackaged` is false and `resourcesPath` null today).
+  - Auto-update.
+  - The Playwright suite against the Tauri build, which is the exit criterion above.
+
 ### 5. Lift
 
 When the fallback rate is zero:
