@@ -16,6 +16,8 @@
  *   FAKE_CLAUDE_EXIT     exit with this code after the first user message, before any result
  *   FAKE_CLAUDE_STDERR   written to stderr at start
  *   FAKE_CLAUDE_MODELS   JSON for the `models` of the initialize answer
+ *   FAKE_CLAUDE_STEER    wait for a second user message (the steer) before the hook and the
+ *                        result, so the steer and the hook's answer reach stdin in one order
  */
 import { appendFileSync } from "node:fs";
 import process from "node:process";
@@ -34,7 +36,7 @@ if (!logFile) {
 const log = (entry) => appendFileSync(logFile, JSON.stringify(entry) + "\n");
 
 const env = { ...process.env };
-for (const name of ["FAKE_CLAUDE_LOG", "FAKE_CLAUDE_EXIT", "FAKE_CLAUDE_STDERR", "FAKE_CLAUDE_MODELS"]) delete env[name];
+for (const name of ["FAKE_CLAUDE_LOG", "FAKE_CLAUDE_EXIT", "FAKE_CLAUDE_STDERR", "FAKE_CLAUDE_MODELS", "FAKE_CLAUDE_STEER"]) delete env[name];
 log({ argv: process.argv.slice(2), env, cwd: process.cwd() });
 if (process.env.FAKE_CLAUDE_STDERR) process.stderr.write(process.env.FAKE_CLAUDE_STDERR);
 
@@ -46,6 +48,8 @@ const models = process.env.FAKE_CLAUDE_MODELS
 
 let hookIds = [];
 let users = 0;
+let steered = () => undefined;
+const steer = new Promise((resolve) => (steered = resolve));
 let nextRequest = 0;
 const waiting = new Map();
 
@@ -62,6 +66,7 @@ async function turn() {
   emit({ type: "rate_limit_event", rate_limit_info: { status: "allowed", resetsAt: 1900000000, rateLimitType: "five_hour", utilization: 0.25 }, session_id: session, uuid: "00000000-0000-7000-8000-0000000000a4" });
   emit({ type: "a_kind_no_sdk_knows", detail: { kept: [1, "two", null] }, session_id: session, uuid: "00000000-0000-7000-8000-0000000000a5" });
   if (process.env.FAKE_CLAUDE_EXIT) process.exit(Number(process.env.FAKE_CLAUDE_EXIT));
+  if (process.env.FAKE_CLAUDE_STEER) await steer;
   if (hookIds.length > 0) {
     const answer = await ask({
       subtype: "hook_callback",
@@ -96,6 +101,7 @@ lines.on("line", (line) => {
   } else if (message.type === "user") {
     users += 1;
     if (users === 1) void turn();
+    if (users === 2) steered();
   }
 });
 lines.on("close", () => {
