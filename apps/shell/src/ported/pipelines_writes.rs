@@ -26,19 +26,53 @@
 //!   snapshot schema refuses, a version on another pipeline, a row a foreign key refuses) is
 //!   answered "Internal error" with nothing written, as a packaged backend answers it.
 //!
+//! - Five of the channels a published pipelines section locks (`SECTION_LOCKED_CHANNELS`),
+//!   each answered through `locked`: `Writer::section_lock` asked first, with the payload as it
+//!   came, exactly where `handleIpcRequest` asks `sectionLockFor` (whether this desktop is a
+//!   replica is in the backend's memory); its refusal answered as it is, and only then the
+//!   payload checked against the contract. Each pushes `config:changed` on every answer it
+//!   returns (`announcePipeline`), and nothing where it throws. None calls the engine or
+//!   announces anything else.
+//!   - `pipelines:create` (`createPipelineCommand`): `pipelineHome` over the project named or
+//!     `activeProjectId` (`ui.activeProjectId`, else the oldest live project), refusing none, a
+//!     project that has gone, and the gallery's Preview (`previewProjectId`, its setting bound as
+//!     better-sqlite3 binds it); then `createPipeline`, every column drizzle names, positioned at
+//!     `Date.now()`. Tables: `projects`, `app_settings`, `pipelines`.
+//!   - `pipelines:update` (`updatePipelineCommand`): the fields sent and `updated_at`, the
+//!     pipeline read back through `getPipeline` (every JSON column parsed) and held to
+//!     `PipelineViewSchema` after the push, as `handleIpcRequest` holds it. Table: `pipelines`.
+//!   - `pipelines:setWebhookUnattended` (`setWebhookUnattendedCommand`): turning it on reads the
+//!     pipeline's live jobs as `toJob` does (`pipelineHasWebhookEntry`), so a trigger or template
+//!     its schema refuses throws, as `JobTriggerSchema.parse` does; this zod counts a string's
+//!     `.min` in code points. Tables: `pipelines`, `jobs`.
+//!   - `pipelines:delete` (`deletePipelineCommand`): the pipeline's live steps, every item joined
+//!     to its type with its extensions, and every queued or running run, hydrated as their
+//!     repositories do; refused while a run is active on an item standing on one of those steps,
+//!     archived ones included; otherwise each such item not yet archived is (`setItemArchived`,
+//!     which neither moves it nor touches `updated_at`), and the pipeline too. Tables:
+//!     `pipeline_steps`, `items`, `item_types`, `item_extensions`, `runs`, `pipelines`.
+//!   - `modules:archive` (`archiveModuleCommand`): refused while any step of any pipeline,
+//!     retired ones included, runs the module (`usageByModuleId` over `listPipelineSteps`).
+//!     Tables: `modules`, `pipeline_steps`.
+//!
 //! Left with the backend, because each needs more than the database and its pushes:
 //!
-//! - **The section lock.** `pipeline:save`, `pipelines:create`, `pipelines:update`,
-//!   `pipelines:delete`, `pipelines:setWebhookUnattended`, `pipelines:import`, `modules:save`,
-//!   `modules:approve`, `modules:archive`, `moduleVersions:restore` and `scenario:apply` are in
-//!   `SECTION_LOCKED_CHANNELS.pipelines`. `handleIpcRequest` asks `sectionLockFor` before the
-//!   payload is parsed, and that asks `isReplica`, a predicate the device record registers in
-//!   the backend's memory. Besides the lock: `pipeline:save` validates through the pack registry
-//!   (`registry.entryRuleKinds`, the step kinds) and re-evaluates items; `pipelines:import`
-//!   validates the document against pack-contributed schemas and writes agents and item types
-//!   from the registry; `modules:save`, `modules:approve` and `moduleVersions:restore` schedule or
-//!   run the module's tests in the module host (`moduleTests`); `scenario:apply` is a module save
-//!   and re-runs its tests too.
+//! - The other locked channels, for what they do besides the lock, which is now askable:
+//!   - `pipeline:save` (`savePipeline`) judges the graph against the pack registry built at start
+//!     (`registryForProject`, the entry rule kinds and step kinds), cancels superseded runs
+//!     (`engine.cancelRun`, which no effect kind announces) and wakes the engine, and clears a
+//!     removed step's secrets from the keychain-encrypted files (`clearStepSecrets`). The pack
+//!     registry must move first.
+//!   - `pipelines:import` validates the document against pack-contributed schemas, writes agents
+//!     and item types from the registry, asks the runtimes who is signed in
+//!     (`signedInBackends`) and schedules the imported modules' tests.
+//!     The pack registry and the runtimes must move first.
+//!   - `modules:save` and `moduleVersions:restore` schedule the module's tests in the runner's
+//!     in-memory queue (`moduleTests.schedule`), which runs module code in the module host;
+//!     `modules:approve` runs them there and waits; `moduleVersions:restore` also follows an
+//!     approved version onto pipelines (`followApprovedModule`). The module test runner must
+//!     move first.
+//!   - `scenario:apply` is a module save (the runner again), and wakes the engine.
 //! - `pipeline:keepOwnVersion` resolves a held template update on `conflictRecord()`, which is
 //!   the organisation's record (the outbox, the network) wherever the backend was given one.
 //! - `pipeline:moveStepItems` moves each item through `recordFor(db).applyTransition`, the
@@ -71,13 +105,30 @@ use super::write::{Writer, new_id};
 use super::{expected, object};
 use crate::router::{Answer, Request, Router};
 
-pub const CHANNELS: [&str; 1] = ["pipelines:discardEdits"];
+pub const CHANNELS: [&str; 6] = [
+    "modules:archive",
+    "pipelines:create",
+    "pipelines:delete",
+    "pipelines:discardEdits",
+    "pipelines:setWebhookUnattended",
+    "pipelines:update",
+];
 
 /// `discardEditsCommand`'s refusals, word for word.
 const NOTHING_EDITED: &str =
     "Nothing has been edited locally on this pipeline, so there is nothing to discard.";
 const NOT_HELD: &str = "This machine does not hold the version your organisation published, so there is nothing to put back. \
      It will arrive on the next sync — try again then.";
+/// `PIPELINE_NEEDS_PROJECT` (`ipc/pipelineHome.ts`).
+const PIPELINE_NEEDS_PROJECT: &str = "A pipeline belongs to a project, and there is no project to put this one on. Make a project first, then try again. Nothing was written.";
+/// `WEBHOOK_UNATTENDED_NO_ENTRY` (`packages/core/src/webhookUnattended.ts`).
+const WEBHOOK_UNATTENDED_NO_ENTRY: &str = "No webhook job files onto this pipeline, so there is nothing to send on unread. Nothing was changed.";
+/// `ACTIVE_PROJECT_KEY` (`ipc/repositoryCommands.ts`) and `PREVIEW_PROJECT_KEY`
+/// (`gallery/commands.ts`).
+const ACTIVE_PROJECT_KEY: &str = "ui.activeProjectId";
+const PREVIEW_PROJECT_KEY: &str = "gallery.previewProjectId";
+/// zod's issue for an empty `z.string().min(1)`.
+const TOO_SHORT: &str = "Too small: expected string to have >=1 characters";
 
 /// `DEFAULT_WATCH_GIVE_UP_HOURS` (`packages/core/src/watch.ts`).
 const DEFAULT_WATCH_GIVE_UP_HOURS: i64 = 168;
@@ -88,27 +139,69 @@ const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
 
 pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Router {
     let _ = store;
-    router.with(
-        "pipelines:discardEdits",
-        move |request: Request| -> Answer {
-            super::answer(&request, check_pipeline_id, |pipeline_id| {
-                let now = writer.now();
-                let answer =
-                    writer.write(|transaction| discard_edits(transaction, now, &pipeline_id))?;
-                // `announcePipeline`: every answer, refusals included.
-                writer.push("config:changed", json!({}));
-                // The response schema, after the writes and the push as in `handleIpcRequest`:
-                // `version` is `z.number().int().positive().nullable()`.
-                match &answer["version"] {
-                    Value::Null => Ok(answer),
-                    version => match version.as_f64() {
-                        Some(it) if it.fract() == 0.0 && it > 0.0 && it <= MAX_SAFE => Ok(answer),
-                        _ => Err("a version number the response schema refuses".to_owned()),
-                    },
+    let discard = Arc::clone(&writer);
+    router
+        .with(
+            "pipelines:discardEdits",
+            move |request: Request| -> Answer {
+                super::answer(&request, check_pipeline_id, |pipeline_id| {
+                    let now = discard.now();
+                    let answer = discard
+                        .write(|transaction| discard_edits(transaction, now, &pipeline_id))?;
+                    // `announcePipeline`: every answer, refusals included.
+                    discard.push("config:changed", json!({}));
+                    // The response schema, after the writes and the push as in
+                    // `handleIpcRequest`: `version` is `z.number().int().positive().nullable()`.
+                    match &answer["version"] {
+                        Value::Null => Ok(answer),
+                        version => match version.as_f64() {
+                            Some(it) if it.fract() == 0.0 && it > 0.0 && it <= MAX_SAFE => {
+                                Ok(answer)
+                            }
+                            _ => Err("a version number the response schema refuses".to_owned()),
+                        },
+                    }
+                })
+            },
+        )
+        .with("pipelines:create", locked(&writer, check_create, create))
+        .with("pipelines:update", locked(&writer, check_update, update))
+        .with("pipelines:delete", locked(&writer, check_id, delete))
+        .with(
+            "pipelines:setWebhookUnattended",
+            locked(&writer, check_webhook_unattended, set_webhook_unattended),
+        )
+        .with("modules:archive", locked(&writer, check_id, archive_module))
+}
+
+/// A channel in `SECTION_LOCKED_CHANNELS`, answered as `handleIpcRequest` answers one: the lock
+/// asked of the backend first, with the payload as it came, before anything reads it; then the
+/// payload checked, and the write made.
+fn locked<P: Send + 'static>(
+    writer: &Arc<Writer>,
+    check: fn(Option<&Value>) -> Result<P, Vec<String>>,
+    run: fn(&Writer, P) -> Result<Value, String>,
+) -> impl Fn(Request) -> Answer + Send + Sync + 'static {
+    let writer = Arc::clone(writer);
+    move |request: Request| -> Answer {
+        let writer = Arc::clone(&writer);
+        Box::pin(async move {
+            match writer
+                .section_lock(&request.channel, request.payload.as_ref())
+                .await
+            {
+                Ok(Some(refusal)) => refusal,
+                Ok(None) => super::answer(&request, check, |payload| run(&writer, payload)).await,
+                Err(error) => {
+                    eprintln!(
+                        "[eo-shell] {} could not ask for the section lock: {error}",
+                        request.channel
+                    );
+                    json!({ "ok": false, "error": { "message": "Internal error" } })
                 }
-            })
-        },
-    )
+            }
+        })
+    }
 }
 
 /// `z.object({ pipelineId: z.string() })`.
@@ -118,6 +211,712 @@ fn check_pipeline_id(payload: Option<&Value>) -> Result<String, Vec<String>> {
         Some(Value::String(id)) => Ok(id.clone()),
         other => Err(vec![expected("string", other)]),
     }
+}
+
+// ── The payloads of the locked channels ────────────────────────────
+
+/// `pipelines:create`'s payload.
+struct Create {
+    project_id: Option<String>,
+    name: String,
+    icon: Option<String>,
+}
+
+/// `pipelines:update`'s payload: each optional field absent, or what it is set to.
+struct Update {
+    id: String,
+    name: Option<String>,
+    icon: Option<Option<String>>,
+    position: Option<f64>,
+}
+
+/// `pipelines:setWebhookUnattended`'s payload.
+struct WebhookUnattended {
+    pipeline_id: String,
+    unattended: bool,
+}
+
+/// `z.string()`, its issue added where it fails.
+fn a_string(value: Option<&Value>, issues: &mut Vec<String>) -> Option<String> {
+    match value {
+        Some(Value::String(text)) => Some(text.clone()),
+        other => {
+            issues.push(expected("string", other));
+            None
+        }
+    }
+}
+
+/// `z.string().min(1)`.
+fn a_name(value: Option<&Value>, issues: &mut Vec<String>) -> Option<String> {
+    let name = a_string(value, issues)?;
+    if name.is_empty() {
+        issues.push(TOO_SHORT.to_owned());
+        return None;
+    }
+    Some(name)
+}
+
+/// `z.string().nullable()`.
+fn a_nullable_string(value: Option<&Value>, issues: &mut Vec<String>) -> Option<Option<String>> {
+    match value {
+        Some(Value::Null) => Some(None),
+        other => a_string(other, issues).map(Some),
+    }
+}
+
+/// `z.object({ projectId: z.string().nullable(), name: z.string().min(1), icon:
+/// z.string().nullable().optional() })`.
+fn check_create(payload: Option<&Value>) -> Result<Create, Vec<String>> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let project_id = a_nullable_string(fields.get("projectId"), &mut issues);
+    let name = a_name(fields.get("name"), &mut issues);
+    let icon = match fields.get("icon") {
+        None => Some(None),
+        some => a_nullable_string(some, &mut issues),
+    };
+    match (project_id, name, icon) {
+        (Some(project_id), Some(name), Some(icon)) if issues.is_empty() => Ok(Create {
+            project_id,
+            name,
+            icon,
+        }),
+        _ => Err(issues),
+    }
+}
+
+/// `z.object({ id: z.string(), name: z.string().min(1).optional(), icon:
+/// z.string().nullable().optional(), position: z.number().optional() })`.
+fn check_update(payload: Option<&Value>) -> Result<Update, Vec<String>> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let id = a_string(fields.get("id"), &mut issues);
+    let name = match fields.get("name") {
+        None => Some(None),
+        some => a_name(some, &mut issues).map(Some),
+    };
+    let icon = match fields.get("icon") {
+        None => Some(None),
+        some => a_nullable_string(some, &mut issues).map(Some),
+    };
+    let position = match fields.get("position") {
+        None => Some(None),
+        Some(Value::Number(number)) => number.as_f64().map(Some),
+        other => {
+            issues.push(expected("number", other));
+            None
+        }
+    };
+    match (id, name, icon, position) {
+        (Some(id), Some(name), Some(icon), Some(position)) if issues.is_empty() => Ok(Update {
+            id,
+            name,
+            icon,
+            position,
+        }),
+        _ => Err(issues),
+    }
+}
+
+/// `z.object({ id: z.string() })`.
+fn check_id(payload: Option<&Value>) -> Result<String, Vec<String>> {
+    let fields = object(payload)?;
+    match fields.get("id") {
+        Some(Value::String(id)) => Ok(id.clone()),
+        other => Err(vec![expected("string", other)]),
+    }
+}
+
+/// `z.object({ pipelineId: z.string(), unattended: z.boolean() })`.
+fn check_webhook_unattended(payload: Option<&Value>) -> Result<WebhookUnattended, Vec<String>> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let pipeline_id = a_string(fields.get("pipelineId"), &mut issues);
+    let unattended = match fields.get("unattended") {
+        Some(Value::Bool(flag)) => Some(*flag),
+        other => {
+            issues.push(expected("boolean", other));
+            None
+        }
+    };
+    match (pipeline_id, unattended) {
+        (Some(pipeline_id), Some(unattended)) if issues.is_empty() => Ok(WebhookUnattended {
+            pipeline_id,
+            unattended,
+        }),
+        _ => Err(issues),
+    }
+}
+
+// ── pipelines:create, :update, :setWebhookUnattended, :delete ────────
+
+/// `announcePipeline(createPipelineCommand(db, payload))`.
+fn create(writer: &Writer, payload: Create) -> Result<Value, String> {
+    let now = writer.now();
+    let answer = writer.write(|transaction| create_pipeline(transaction, now, &payload))?;
+    writer.push("config:changed", json!({}));
+    Ok(answer)
+}
+
+/// `createPipelineCommand`: an empty pipeline on the project named, or else the one the window
+/// is on, positioned at `Date.now()`; or the refusal, with nothing written.
+fn create_pipeline(connection: &Connection, now: i64, payload: &Create) -> Fallible<Value> {
+    let named = match &payload.project_id {
+        Some(id) => Some(Sql::Text(id.clone())),
+        None => active_project_id(connection)?,
+    };
+    let Some(project_id) = pipeline_home(connection, named)? else {
+        return Ok(json!({ "pipeline": null, "problem": PIPELINE_NEEDS_PROJECT }));
+    };
+    // `createPipeline`, every column drizzle names: its defaults (`false`, `[]`) bound, NULL for
+    // the rest.
+    let id = new_id();
+    let icon = payload.icon.clone().map_or(Sql::Null, Sql::Text);
+    connection.execute(
+        "INSERT INTO pipelines (id, project_id, name, icon, entry_step_id, position, preview_item, trial_at, \
+         trial_conversation_id, trial_target_pipeline_id, trial_plan, trial_step_sources, trial_design, trial_actions, \
+         archived_at, current_version_id, diverged_from_version_id, diverged_at, webhook_unattended, entry_rules, \
+         template_slug, template_version, template_base_id, template_step_ids, template_base_moved_at, \
+         template_applied, created_at, updated_at) \
+         VALUES (?1, ?2, ?3, ?4, NULL, ?5, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, \
+         0, '[]', NULL, NULL, NULL, NULL, NULL, NULL, ?5, ?5)",
+        rusqlite::params_from_iter([
+            Sql::Text(id.clone()),
+            project_id.clone(),
+            Sql::Text(payload.name.clone()),
+            icon.clone(),
+            Sql::Integer(now),
+        ]),
+    )?;
+    Ok(json!({
+        "pipeline": {
+            "id": id,
+            "projectId": raw(&project_id),
+            "name": payload.name,
+            "icon": raw(&icon),
+            "entryStepId": null,
+            "position": now,
+            "archivedAt": null,
+        },
+        "problem": null,
+    }))
+}
+
+/// `pipelineHome`: the project a new pipeline goes on, or none where there is no project, it has
+/// gone, or it is the gallery's Preview.
+fn pipeline_home(connection: &Connection, project_id: Option<Sql>) -> Fallible<Option<Sql>> {
+    let Some(project_id) = project_id else {
+        return Ok(None);
+    };
+    let found: Option<Sql> = connection
+        .query_row(
+            "SELECT id FROM projects WHERE id = ?1",
+            [&project_id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(found) = found else {
+        return Ok(None);
+    };
+    if preview_project_id(connection)?.is_some_and(|preview| preview == found) {
+        return Ok(None);
+    }
+    Ok(Some(found))
+}
+
+/// `activeProjectId`: the stored project where it is a live one, else the oldest live one.
+fn active_project_id(connection: &Connection) -> Fallible<Option<Sql>> {
+    let mut statement =
+        connection.prepare("SELECT id, archived_at FROM projects ORDER BY created_at ASC")?;
+    let live: Vec<Sql> = statement
+        .query_map([], |row| Ok((row.get::<_, Sql>(0)?, row.get::<_, Sql>(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .filter(|(_, archived)| *archived == Sql::Null)
+        .map(|(id, _)| id)
+        .collect();
+    drop(statement);
+    let Some(first) = live.first().cloned() else {
+        return Ok(None);
+    };
+    let stored = setting(connection, ACTIVE_PROJECT_KEY)?;
+    Ok(Some(
+        live.into_iter()
+            .find(|id| matches!((id, &stored), (Sql::Text(id), Some(Value::String(stored))) if id == stored))
+            .unwrap_or(first),
+    ))
+}
+
+/// `previewProjectId`: the remembered project, while it exists. The remembered value is bound as
+/// better-sqlite3 binds it: a number as a double, and one it cannot bind throws.
+fn preview_project_id(connection: &Connection) -> Fallible<Option<Sql>> {
+    let bound = match setting(connection, PREVIEW_PROJECT_KEY)? {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(id)) => Sql::Text(id),
+        Some(Value::Number(number)) => Sql::Real(number.as_f64().unwrap_or(f64::NAN)),
+        Some(_) => {
+            return Err(broken(
+                "SQLite3 can only bind numbers, strings, bigints, buffers, and null",
+            ));
+        }
+    };
+    connection
+        .query_row("SELECT id FROM projects WHERE id = ?1", [bound], |row| {
+            row.get(0)
+        })
+        .optional()
+}
+
+/// `getSetting`: the stored JSON, parsed (a value that is not JSON throws), or nothing.
+fn setting(connection: &Connection, key: &str) -> Fallible<Option<Value>> {
+    let value: Option<Sql> = connection
+        .query_row(
+            "SELECT value FROM app_settings WHERE key = ?1",
+            [key],
+            |row| row.get(0),
+        )
+        .optional()?;
+    value.map(|value| json_column(&value)).transpose()
+}
+
+/// `announcePipeline(updatePipelineCommand(db, payload))`, the answer then held to
+/// `PipelineViewSchema` as `handleIpcRequest` holds it: after the write and the push.
+fn update(writer: &Writer, payload: Update) -> Result<Value, String> {
+    let now = writer.now();
+    let view = writer.write(|transaction| update_pipeline(transaction, now, &payload))?;
+    writer.push("config:changed", json!({}));
+    if !pipeline_view_parses(&view) {
+        return Err("a pipeline the response schema refuses".to_owned());
+    }
+    Ok(json!({ "pipeline": view }))
+}
+
+/// `updatePipelineCommand`: the fields sent, and `updated_at`, written; the pipeline read back.
+/// An unknown pipeline throws.
+fn update_pipeline(connection: &Connection, now: i64, payload: &Update) -> Fallible<Value> {
+    if pipeline_row(connection, &payload.id)?.is_none() {
+        return Err(broken(format!("no pipeline {}", payload.id)));
+    }
+    let mut sets = vec!["updated_at = ?2".to_owned()];
+    let mut values = vec![Sql::Text(payload.id.clone()), Sql::Integer(now)];
+    if let Some(name) = &payload.name {
+        values.push(Sql::Text(name.clone()));
+        sets.push(format!("name = ?{}", values.len()));
+    }
+    if let Some(icon) = &payload.icon {
+        values.push(icon.clone().map_or(Sql::Null, Sql::Text));
+        sets.push(format!("icon = ?{}", values.len()));
+    }
+    if let Some(position) = payload.position {
+        // better-sqlite3 binds a JavaScript number as a double.
+        values.push(Sql::Real(position));
+        sets.push(format!("position = ?{}", values.len()));
+    }
+    connection.execute(
+        &format!("UPDATE pipelines SET {} WHERE id = ?1", sets.join(", ")),
+        rusqlite::params_from_iter(values),
+    )?;
+    let updated = pipeline_row(connection, &payload.id)?
+        .ok_or_else(|| broken(format!("no pipeline {}", payload.id)))?;
+    Ok(updated.view)
+}
+
+/// A `pipelines` row as `getPipeline` reads it: its view, and whether it may send unread.
+struct PipelineRow {
+    view: Value,
+    webhook_unattended: bool,
+}
+
+/// `getPipeline`: every JSON column parsed as drizzle parses it (one that is not JSON throws).
+fn pipeline_row(connection: &Connection, id: &str) -> Fallible<Option<PipelineRow>> {
+    let row: Option<Vec<Sql>> = connection
+        .query_row(
+            "SELECT id, project_id, name, icon, entry_step_id, position, archived_at, webhook_unattended, \
+             preview_item, trial_plan, trial_step_sources, trial_design, trial_actions, entry_rules, \
+             template_step_ids, template_applied FROM pipelines WHERE id = ?1",
+            [id],
+            |row| (0..16).map(|index| row.get(index)).collect(),
+        )
+        .optional()?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    for column in &row[8..] {
+        json_column(column)?;
+    }
+    let mut view = Map::new();
+    for (index, key) in [
+        "id",
+        "projectId",
+        "name",
+        "icon",
+        "entryStepId",
+        "position",
+        "archivedAt",
+    ]
+    .iter()
+    .enumerate()
+    {
+        view.insert((*key).to_owned(), raw(&row[index]));
+    }
+    Ok(Some(PipelineRow {
+        view: Value::Object(view),
+        webhook_unattended: js::drizzle_bool((&row[7]).into()),
+    }))
+}
+
+/// `PipelineViewSchema.safeParse(view).success`.
+fn pipeline_view_parses(view: &Value) -> bool {
+    let field = |key: &str| view.get(key).unwrap_or(&Value::Null);
+    let finite = |value: &Value| value.as_f64().is_some_and(f64::is_finite);
+    field("id").is_string()
+        && field("name").is_string()
+        && ["projectId", "icon", "entryStepId"]
+            .iter()
+            .all(|key| matches!(field(key), Value::Null | Value::String(_)))
+        && finite(field("position"))
+        && (field("archivedAt").is_null() || finite(field("archivedAt")))
+}
+
+/// `announcePipeline(setWebhookUnattendedCommand(db, payload))`.
+fn set_webhook_unattended(writer: &Writer, payload: WebhookUnattended) -> Result<Value, String> {
+    let now = writer.now();
+    let answer = writer.write(|transaction| webhook_unattended(transaction, now, &payload))?;
+    writer.push("config:changed", json!({}));
+    Ok(answer)
+}
+
+/// `setWebhookUnattendedCommand`: turning it on refused where no webhook job files onto the
+/// pipeline; the column written only where it changes. An unknown pipeline throws.
+fn webhook_unattended(
+    connection: &Connection,
+    now: i64,
+    payload: &WebhookUnattended,
+) -> Fallible<Value> {
+    let Some(existing) = pipeline_row(connection, &payload.pipeline_id)? else {
+        return Err(broken(format!("no pipeline {}", payload.pipeline_id)));
+    };
+    if payload.unattended && !has_webhook_entry(connection, &payload.pipeline_id)? {
+        return Ok(json!({
+            "unattended": existing.webhook_unattended,
+            "refused": WEBHOOK_UNATTENDED_NO_ENTRY,
+        }));
+    }
+    if existing.webhook_unattended != payload.unattended {
+        connection.execute(
+            "UPDATE pipelines SET webhook_unattended = ?2, updated_at = ?3 WHERE id = ?1",
+            (&payload.pipeline_id, i64::from(payload.unattended), now),
+        )?;
+    }
+    Ok(json!({ "unattended": payload.unattended, "refused": null }))
+}
+
+/// `pipelineHasWebhookEntry`: every live job on the pipeline read as `toJob` reads it (a trigger
+/// or template its schema refuses throws), and whether one is a webhook's.
+fn has_webhook_entry(connection: &Connection, pipeline_id: &str) -> Fallible<bool> {
+    let mut statement = connection.prepare(
+        "SELECT trigger, template FROM jobs WHERE (pipeline_id = ?1 AND deleted_at IS NULL)",
+    )?;
+    let rows: Vec<(Sql, Sql)> = statement
+        .query_map([pipeline_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    drop(statement);
+    let mut webhook = false;
+    for (trigger, template) in &rows {
+        let trigger = json_column(trigger)?;
+        let kind = job_trigger_kind(&trigger)
+            .ok_or_else(|| broken("a job trigger JobTriggerSchema refuses"))?;
+        let template = json_column(template)?;
+        if !template.is_null() && !job_template_parses(&template) {
+            return Err(broken("a job template JobTemplateSchema refuses"));
+        }
+        webhook |= kind == "webhook";
+    }
+    Ok(webhook)
+}
+
+/// `pipelines:delete`, announced.
+fn delete(writer: &Writer, pipeline_id: String) -> Result<Value, String> {
+    let now = writer.now();
+    let answer = writer.write(|transaction| delete_pipeline(transaction, now, &pipeline_id))?;
+    writer.push("config:changed", json!({}));
+    Ok(answer)
+}
+
+/// `deletePipelineCommand`: refused while a run is active on an item standing on one of the
+/// pipeline's live steps; otherwise each of those items not yet archived is, and the pipeline
+/// too. The reads hydrate every step of the pipeline, every typed item, their extensions and
+/// every active run as the repositories do, so a JSON column that is not JSON throws.
+fn delete_pipeline(connection: &Connection, now: i64, pipeline_id: &str) -> Fallible<Value> {
+    // `listStepsForPipeline`.
+    let mut statement = connection.prepare(
+        "SELECT id, inputs, results, brief FROM pipeline_steps \
+         WHERE (pipeline_id = ?1 AND retired_version IS NULL) ORDER BY position ASC",
+    )?;
+    let steps: Vec<[Sql; 4]> = statement
+        .query_map([pipeline_id], |row| {
+            Ok([row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?])
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    drop(statement);
+    for step in &steps {
+        for column in &step[1..] {
+            json_column(column)?;
+        }
+    }
+    let step_ids: Vec<&Sql> = steps.iter().map(|step| &step[0]).collect();
+
+    // `listItemsIncludingArchived`: every item joined to its type, then their extensions.
+    let mut statement = connection.prepare(
+        "SELECT items.id, items.step_id, items.archived_at, items.spec FROM items \
+         INNER JOIN item_types ON items.type_id = item_types.id",
+    )?;
+    let items: Vec<[Sql; 4]> = statement
+        .query_map([], |row| {
+            Ok([row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?])
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    drop(statement);
+    for item in &items {
+        json_column(&item[3])?;
+    }
+    if !items.is_empty() {
+        let mut statement = connection.prepare(
+            "SELECT data FROM item_extensions WHERE item_id IN \
+             (SELECT items.id FROM items INNER JOIN item_types ON items.type_id = item_types.id)",
+        )?;
+        let data: Vec<Sql> = statement
+            .query_map([], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        drop(statement);
+        for data in &data {
+            json_column(data)?;
+        }
+    }
+
+    // `listActiveRuns`.
+    let mut statement = connection.prepare(
+        "SELECT item_id, dispatched_in, result, verification, checks FROM runs \
+         WHERE status IN ('queued', 'running')",
+    )?;
+    let runs: Vec<[Sql; 5]> = statement
+        .query_map([], |row| {
+            Ok([
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+            ])
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    drop(statement);
+    for run in &runs {
+        for column in &run[1..] {
+            json_column(column)?;
+        }
+    }
+
+    let on_pipeline: Vec<&[Sql; 4]> = items
+        .iter()
+        .filter(|item| item[1] != Sql::Null && step_ids.contains(&&item[1]))
+        .collect();
+    if on_pipeline
+        .iter()
+        .any(|item| runs.iter().any(|run| run[0] == item[0]))
+    {
+        return Ok(json!({ "deleted": false, "archivedItemCount": 0, "blockedByActiveRun": true }));
+    }
+    let mut archived = 0_i64;
+    for item in on_pipeline {
+        if item[2] != Sql::Null {
+            continue;
+        }
+        connection.execute(
+            "UPDATE items SET archived_at = ?2 WHERE id = ?1",
+            (&item[0], now),
+        )?;
+        archived += 1;
+    }
+    connection.execute(
+        "UPDATE pipelines SET archived_at = ?2, updated_at = ?2 WHERE id = ?1",
+        (pipeline_id, now),
+    )?;
+    Ok(json!({ "deleted": true, "archivedItemCount": archived, "blockedByActiveRun": false }))
+}
+
+// ── modules:archive ────────────────────────────────────────────────
+
+/// `announcePipeline(archiveModuleCommand(db, payload))`.
+fn archive_module(writer: &Writer, module_id: String) -> Result<Value, String> {
+    let now = writer.now();
+    let answer = writer.write(|transaction| archive(transaction, now, &module_id))?;
+    writer.push("config:changed", json!({}));
+    Ok(answer)
+}
+
+/// `archiveModuleCommand`: refused while a step, any step of any pipeline, retired ones
+/// included, runs the module; an unknown module is answered as not archived.
+fn archive(connection: &Connection, now: i64, module_id: &str) -> Fallible<Value> {
+    // `getModule`, whose manifest is parsed.
+    let manifest: Option<Sql> = connection
+        .query_row(
+            "SELECT manifest FROM modules WHERE id = ?1",
+            [module_id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(manifest) = manifest else {
+        return Ok(json!({ "archived": false, "usedByStepCount": 0 }));
+    };
+    json_column(&manifest)?;
+    // `usageByModuleId`, over `listPipelineSteps`.
+    let mut statement = connection
+        .prepare("SELECT type, entry_action, inputs, results, brief FROM pipeline_steps")?;
+    let steps: Vec<[Sql; 5]> = statement
+        .query_map([], |row| {
+            Ok([
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+            ])
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    drop(statement);
+    let mut used = 0_i64;
+    for step in &steps {
+        for column in &step[2..] {
+            json_column(column)?;
+        }
+        if matches!(&step[0], Sql::Text(kind) if kind == "module")
+            && matches!(&step[1], Sql::Text(module) if module == module_id)
+        {
+            used += 1;
+        }
+    }
+    if used > 0 {
+        return Ok(json!({ "archived": false, "usedByStepCount": used }));
+    }
+    connection.execute(
+        "UPDATE modules SET archived_at = ?2, updated_at = ?2 WHERE id = ?1",
+        (module_id, now),
+    )?;
+    Ok(json!({ "archived": true, "usedByStepCount": 0 }))
+}
+
+// ── JobTriggerSchema and JobTemplateSchema, as `toJob` parses them ──
+
+/// The kind of a trigger `JobTriggerSchema` accepts, or nothing where it refuses it.
+fn job_trigger_kind(trigger: &Value) -> Option<&str> {
+    let fields = trigger.as_object()?;
+    let kind = fields.get("kind")?.as_str()?;
+    let get = |key: &str| fields.get(key);
+    let accepted = match kind {
+        "manual" => true,
+        "schedule" => {
+            job_schedule_parses(get("schedule")?)
+                && filled_text(get("timeZone"), 1)
+                && get("catchUpWithinMinutes").is_none_or(|minutes| int_in(minutes, 0.0, MAX_SAFE))
+        }
+        "from-discussion" => filled_text(get("conversationId"), 1),
+        "webhook" => {
+            get("path")
+                .and_then(Value::as_str)
+                .is_some_and(webhook_path)
+                && filled_text(get("secret"), 32)
+                && get("mapping").is_none_or(webhook_mapping_parses)
+        }
+        "watch" => {
+            filled_text(get("moduleId"), 1)
+                && get("inputs").is_none_or(Value::is_object)
+                && get("everyMinutes").is_some_and(|every| int_in(every, 1.0, MAX_SAFE))
+                && get("waitWhileOpen").is_none_or(Value::is_boolean)
+        }
+        _ => false,
+    };
+    accepted.then_some(kind)
+}
+
+/// `JobScheduleSchema`.
+fn job_schedule_parses(schedule: &Value) -> bool {
+    let Some(fields) = schedule.as_object() else {
+        return false;
+    };
+    let in_range = |key: &str, high: f64| {
+        fields
+            .get(key)
+            .is_some_and(|value| int_in(value, 0.0, high))
+    };
+    match fields.get("kind").and_then(Value::as_str) {
+        Some("daily") => in_range("hour", 23.0) && in_range("minute", 59.0),
+        Some("weekly") => {
+            in_range("weekday", 6.0) && in_range("hour", 23.0) && in_range("minute", 59.0)
+        }
+        Some("cron") => filled_text(fields.get("expression"), 1),
+        _ => false,
+    }
+}
+
+/// `WebhookMappingSchema`.
+fn webhook_mapping_parses(mapping: &Value) -> bool {
+    let Some(fields) = mapping.as_object() else {
+        return false;
+    };
+    ["title", "body", "eventKey"].iter().all(|key| {
+        matches!(
+            fields.get(*key),
+            None | Some(Value::Null | Value::String(_))
+        )
+    }) && fields.get("spec").is_none_or(|spec| {
+        spec.as_object()
+            .is_some_and(|spec| spec.values().all(Value::is_string))
+    })
+}
+
+/// `JobTemplateSchema`.
+fn job_template_parses(template: &Value) -> bool {
+    let Some(fields) = template.as_object() else {
+        return false;
+    };
+    filled_text(fields.get("type"), 1)
+        && filled_text(fields.get("title"), 1)
+        && matches!(
+            fields.get("body"),
+            None | Some(Value::Null | Value::String(_))
+        )
+}
+
+/// `WEBHOOK_PATH_PATTERN`: `/^[a-z0-9][a-z0-9-]{2,63}$/`.
+fn webhook_path(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    (3..=64).contains(&bytes.len())
+        && bytes
+            .first()
+            .is_some_and(|first| first.is_ascii_lowercase() || first.is_ascii_digit())
+        && bytes
+            .iter()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
+}
+
+/// `z.string().min(least)`, which this zod counts in code points (`$ZodCheckMinLength`).
+fn filled_text(value: Option<&Value>, least: usize) -> bool {
+    value
+        .and_then(Value::as_str)
+        .is_some_and(|text| text.chars().count() >= least)
+}
+
+/// `z.number().int().min(low).max(high)`.
+fn int_in(value: &Value, low: f64, high: f64) -> bool {
+    value.as_f64().is_some_and(|number| {
+        number.is_finite()
+            && number.fract() == 0.0
+            && number.abs() <= MAX_SAFE
+            && number >= low
+            && number <= high
+    })
 }
 
 /// What a write here fails with: SQLite's errors, and the handler's own throws.

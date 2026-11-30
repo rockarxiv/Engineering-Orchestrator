@@ -157,3 +157,258 @@ async fn a_version_number_the_response_refuses_is_written_and_then_failed() {
     );
     assert_eq!(after["pipelines"][0]["diverged_at"], Value::Null);
 }
+
+// ── The section lock (`handleIpcRequest`'s first check) ─────────────
+
+/// What a replica whose pipelines section is published answers `sectionLock`: the refusal, for
+/// every channel asked about; and every question asked, in order.
+#[derive(Default)]
+struct Locked {
+    asked: std::sync::Mutex<Vec<Value>>,
+    pushes: Pushes,
+    /// Whether the backend fails to answer at all.
+    unanswered: bool,
+}
+
+fn refusal() -> Value {
+    json!({
+        "ok": false,
+        "error": {
+            "code": "section-locked",
+            "message": "Pipelines are managed by your organisation (published by Dana). Nothing was written.",
+            "lock": { "locked": true, "section": "pipelines", "publishedBy": "Dana" },
+        },
+    })
+}
+
+impl ported::write::Pusher for Locked {
+    fn push(&self, channel: &str, payload: Value) {
+        self.pushes.push(channel, payload);
+    }
+
+    fn effect(&self, effect: Value) {
+        self.pushes.effect(effect);
+    }
+
+    fn ask(&self, question: &str, args: Value) -> ported::write::Asked {
+        if let Ok(mut asked) = self.asked.lock() {
+            asked.push(json!({ "question": question, "args": args }));
+        }
+        let answer = if self.unanswered {
+            Err("the link closed".to_owned())
+        } else if question == "sectionLock" {
+            Ok(refusal())
+        } else {
+            Err(format!("no answer to {question}"))
+        };
+        Box::pin(std::future::ready(answer))
+    }
+}
+
+/// Every table the locked channels read or write.
+const LOCKED_TABLES: [&str; 8] = [
+    "pipelines",
+    "pipeline_steps",
+    "items",
+    "projects",
+    "app_settings",
+    "jobs",
+    "modules",
+    "runs",
+];
+
+/// Asks `channel` with `payload` of a database holding `tables`, the backend answering as
+/// `pusher` does; answers what was answered, and the tables before and after.
+async fn ask_of(
+    pusher: &Arc<Locked>,
+    tables: &Value,
+    channel: &str,
+    payload: Option<Value>,
+) -> (Value, Value, Value) {
+    let path = migrated_file();
+    let names: Vec<String> = LOCKED_TABLES
+        .iter()
+        .map(|table| (*table).to_owned())
+        .collect();
+    let before = {
+        let connection = rusqlite::Connection::open(&path).expect("the file");
+        connection
+            .execute_batch("PRAGMA foreign_keys = OFF;")
+            .expect("pragma");
+        load(&connection, tables);
+        snapshot(&connection, &names)
+    };
+    let writer = Arc::new(Writer::new(
+        path.clone(),
+        Arc::new(Frozen(5)),
+        Arc::clone(pusher) as Arc<dyn ported::write::Pusher>,
+    ));
+    let answer = ported::pipelines_writes::register(
+        Router::default(),
+        Arc::new(Store::new(path.clone())),
+        writer,
+    )
+    .dispatch(
+        Request {
+            window: "main".into(),
+            channel: channel.into(),
+            payload,
+        },
+        &Unreachable,
+    )
+    .await;
+    let after = snapshot(
+        &rusqlite::Connection::open(&path).expect("the file"),
+        &names,
+    );
+    let _ = std::fs::remove_file(&path);
+    (answer, before, after)
+}
+
+/// A project, a pipeline on it with a step running a module, a webhook job onto it and the
+/// module: enough for each locked channel to have written something, were it not locked.
+fn lockable_state() -> Value {
+    json!({
+        "projects": [{ "id": "pr1", "name": "P", "key_prefix": "P", "created_at": 1, "updated_at": 1 }],
+        "pipelines": [{ "id": "p1", "project_id": "pr1", "name": "P", "created_at": 1, "updated_at": 1 }],
+        "pipeline_steps": [{ "id": "s1", "pipeline_id": "p1", "position": 0, "name": "S", "type": "module", "entry_action": "m2" }],
+        "jobs": [{
+            "id": "j1", "name": "J", "pipeline_id": "p1", "owner_id": "o1", "created_at": 1, "updated_at": 1,
+            "trigger": r#"{"kind":"webhook","path":"orders-in","secret":"ssssssssssssssssssssssssssssssss"}"#,
+        }],
+        "modules": [{
+            "id": "m1", "slug": "m1", "name": "M", "description": "D", "code": "", "manifest": "{}",
+            "created_at": 1, "updated_at": 1,
+        }],
+    })
+}
+
+/// Each locked channel, with a payload it would write and one its contract refuses.
+fn locked_calls() -> Vec<(&'static str, Option<Value>, Option<Value>)> {
+    vec![
+        (
+            "pipelines:create",
+            Some(json!({ "projectId": "pr1", "name": "New" })),
+            Some(json!({ "projectId": 7 })),
+        ),
+        (
+            "pipelines:update",
+            Some(json!({ "id": "p1", "name": "Renamed" })),
+            Some(json!({ "id": "p1", "name": "" })),
+        ),
+        ("pipelines:delete", Some(json!({ "id": "p1" })), None),
+        (
+            "pipelines:setWebhookUnattended",
+            Some(json!({ "pipelineId": "p1", "unattended": true })),
+            Some(json!({ "pipelineId": "p1" })),
+        ),
+        (
+            "modules:archive",
+            Some(json!({ "id": "m1" })),
+            Some(json!(null)),
+        ),
+    ]
+}
+
+#[tokio::test]
+async fn a_published_section_refuses_each_locked_write_before_its_payload_is_read() {
+    for (channel, writes, refused) in locked_calls() {
+        for payload in [writes, refused] {
+            let pusher = Arc::new(Locked::default());
+            let (answer, before, after) =
+                ask_of(&pusher, &lockable_state(), channel, payload.clone()).await;
+            // The lock's refusal, whatever the payload: never the contract's.
+            assert_eq!(answer, refusal(), "{channel} {payload:?}");
+            assert_eq!(after, before, "{channel} wrote under the lock");
+            assert!(
+                pusher.pushes.0.lock().expect("pushes").is_empty(),
+                "{channel} pushed under the lock"
+            );
+            // Asked once, with the payload as it came: `undefined` as null.
+            assert_eq!(
+                *pusher.asked.lock().expect("asked"),
+                [json!({
+                    "question": "sectionLock",
+                    "args": { "channel": channel, "payload": payload.unwrap_or(Value::Null) },
+                })],
+                "{channel}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_backend_that_cannot_say_whether_a_section_is_locked_writes_nothing() {
+    for (channel, writes, _) in locked_calls() {
+        let pusher = Arc::new(Locked {
+            unanswered: true,
+            ..Locked::default()
+        });
+        let (answer, before, after) = ask_of(&pusher, &lockable_state(), channel, writes).await;
+        assert_eq!(answer, failed(), "{channel}");
+        assert_eq!(after, before, "{channel}");
+        assert!(pusher.pushes.0.lock().expect("pushes").is_empty());
+    }
+}
+
+#[tokio::test]
+async fn the_discard_is_not_a_locked_channel_and_asks_nothing() {
+    let pusher = Arc::new(Locked::default());
+    let (answer, _, _) = ask_of(
+        &pusher,
+        &lockable_state(),
+        "pipelines:discardEdits",
+        Some(json!({ "pipelineId": "p1" })),
+    )
+    .await;
+    assert_eq!(answer["ok"], true);
+    assert!(pusher.asked.lock().expect("asked").is_empty());
+}
+
+#[tokio::test]
+async fn unlocked_the_same_writes_are_made() {
+    // The control for the two above: with no lock, each of the writes does write.
+    for (channel, writes, _) in locked_calls() {
+        let path = migrated_file();
+        let names: Vec<String> = LOCKED_TABLES
+            .iter()
+            .map(|table| (*table).to_owned())
+            .collect();
+        let before = {
+            let connection = rusqlite::Connection::open(&path).expect("the file");
+            connection
+                .execute_batch("PRAGMA foreign_keys = OFF;")
+                .expect("pragma");
+            load(&connection, &lockable_state());
+            snapshot(&connection, &names)
+        };
+        let pushes = Arc::new(Pushes::default());
+        let writer = Arc::new(Writer::new(
+            path.clone(),
+            Arc::new(Frozen(5)),
+            Arc::clone(&pushes) as Arc<dyn ported::write::Pusher>,
+        ));
+        let answer = ported::pipelines_writes::register(
+            Router::default(),
+            Arc::new(Store::new(path.clone())),
+            writer,
+        )
+        .dispatch(
+            Request {
+                window: "main".into(),
+                channel: channel.into(),
+                payload: writes,
+            },
+            &Unreachable,
+        )
+        .await;
+        let after = snapshot(
+            &rusqlite::Connection::open(&path).expect("the file"),
+            &names,
+        );
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(answer["ok"], true, "{channel}: {answer}");
+        assert_ne!(after, before, "{channel} wrote nothing");
+        assert_eq!(pushes.0.lock().expect("pushes").len(), 1, "{channel}");
+    }
+}
