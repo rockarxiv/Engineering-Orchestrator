@@ -11,7 +11,7 @@
 // No WebDriver client library: the handful of endpoints used are plain fetches.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,14 +69,17 @@ const invoke = (channel, ...payload) =>
     [channel, payload.length > 0, payload[0] ?? null],
   );
 
+/** The shell's binary and the `node` it starts its backend with (EO_SHELL_NODE below). */
+const executables = new Set([realpathSync(binary), realpathSync(process.execPath)]);
+
 /** This run's shell and backend processes, told apart by the data directory in their environment. */
 function ours() {
   const pids = [];
   for (const entry of readdirSync("/proc")) {
     if (!/^\d+$/.test(entry)) continue;
     try {
-      const comm = readFileSync(`/proc/${entry}/comm`, "utf8").trim();
-      if (comm !== "eo-shell" && comm !== "node") continue;
+      // By executable, not by `comm`: Node names its main thread differently across versions.
+      if (!executables.has(realpathSync(`/proc/${entry}/exe`))) continue;
       if (readFileSync(`/proc/${entry}/environ`, "latin1").split("\0").includes(`EO_SHELL_USER_DATA=${userData}`)) pids.push(Number(entry));
     } catch {
       // Gone, or not ours to read.
