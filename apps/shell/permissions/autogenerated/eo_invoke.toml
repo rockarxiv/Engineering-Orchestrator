@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-eo-invoke"
+description = "Enables the eo_invoke command without any pre-configured scope."
+commands.allow = ["eo_invoke"]
+
+[[permission]]
+identifier = "deny-eo-invoke"
+description = "Denies the eo_invoke command without any pre-configured scope."
+commands.deny = ["eo_invoke"]

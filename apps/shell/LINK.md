@@ -34,7 +34,7 @@ shell through this link.
     "scheme": "linux" | "darwin" | "win32",
     "v10": "<base64 key or null>",          // linux: PBKDF2("peanuts"); darwin: PBKDF2(keychain password, 1003); win32: the DPAPI-unwrapped AES-256 key
     "v11": "<base64 key or null>",          // linux only: PBKDF2(libsecret / kwallet password), when there is one
-    "backend": "gnome_libsecret" | "kwallet5" | "basic_text" | "keychain" | "dpapi",
+    "backend": "gnome_libsecret" | "kwallet" | "kwallet5" | "kwallet6" | "basic_text" | "keychain" | "dpapi",
     "available": true                       // isEncryptionAvailable(), as Electron 45 answers it: false on
                                             // linux's basic_text (EO never calls setUsePlainTextEncryption)
   },
@@ -102,6 +102,11 @@ The shell gives each window a `window.eo` before any page script runs, with the 
 `IpcResult`, and `ipc.subscribe(channel, callback)` receives the payloads pushed on
 `push:<channel>`. The renderer therefore takes its desktop path (`renderer/src/ipc/bridge.ts`,
 `machineAvailable: true`) and shows exactly what the Electron app shows.
+
+The shell itself pushes `push:window:changed` (`{}`) to every window when the main window enters
+or leaves full screen, as Electron's platform does from `enter-full-screen`/`leave-full-screen`,
+and sends the `state` event that says so first, so a `window:state` the push prompts is answered
+from it. The backend does not push it.
 
 ## The keychain
 

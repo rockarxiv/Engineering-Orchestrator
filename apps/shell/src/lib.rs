@@ -1,1 +1,59 @@
-pub fn run() {}
+//! EO's Tauri 2 shell (`apps/shell`, rust/MIGRATION.md phase 4).
+//!
+//! The unchanged renderer in native windows, and EO's TypeScript backend beside them as a Node
+//! process, joined by the link (LINK.md). A window's contract call goes through the [`router`]
+//! of ported channels first and over the link otherwise.
+
+pub mod backend;
+pub mod bounds;
+mod dialogs;
+pub mod keychain;
+pub mod link;
+mod monitor;
+pub mod paths;
+pub mod router;
+mod shell;
+mod ui;
+
+use shell::Shell;
+
+/// Runs the shell until it exits.
+pub fn run() {
+    let built = tauri::Builder::default()
+        // First, so a second launch is turned away before anything else starts: it shows the
+        // window that is already open, as Electron's `second-instance` does.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(shell) = Shell::get(app) {
+                shell.show_main();
+            }
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![shell::eo_invoke, shell::eo_chrome])
+        .setup(|app| {
+            // A backend that cannot start is said in a dialog, once the event loop can draw
+            // one, rather than only in a terminal a person who opened the app does not have.
+            if let Err(message) = shell::start(app.handle()) {
+                eprintln!("[eo-shell] {message}");
+                let app = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    dialogs::error_box(app.clone(), "EO could not start".into(), message).await;
+                    app.exit(1);
+                });
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!());
+    match built {
+        Ok(app) => app.run(|app, event| {
+            if let Some(shell) = Shell::get(app) {
+                shell.on_run_event(&event);
+            }
+        }),
+        Err(error) => {
+            eprintln!("[eo-shell] {error}");
+            std::process::exit(1);
+        }
+    }
+}
