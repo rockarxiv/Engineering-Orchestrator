@@ -43,40 +43,67 @@
 //!   `toDomain`), and `messages:changed`. The door stamps (`actingAgentId`, `actingMcpClient`,
 //!   `pathsFrom`) are taken off first, as the shell's link takes them off every window's call
 //!   (`withActingAgent`), so the handler is always the person.
+//! - `items:claim`, `items:takeOver` and `items:assign` — `claimItem`, `takeOverItem`, and
+//!   `knowAssignee` then `assignItem` (`ipc/domainCommands.ts`, `ipc/identityCommands.ts`). None
+//!   is a transition: the item stays on its step (invariant 1). `isReplica(itemId)` is asked of
+//!   the backend first. On an item the organisation's record holds it is `askTheRecord`: the
+//!   person asked for shown at once (`setReplicaAssignee`, with `ensurePerson`'s row; for a claim
+//!   or a takeover the signed-in person and the name the sign-in kept, `signedInPerson`), a
+//!   comment id minted, the `assignmentAsked` effect for the record's queue, and `items:changed`;
+//!   nothing is said on the thread. Otherwise `actingCaller` (a desktop's window is its local
+//!   person; the operator's key and a device are served), and for a served claim and every
+//!   takeover the rule of a group-owned human step (`judgeClaimOutright`, `judgeOnGroupStep`, on
+//!   the step as the item's own version has it, `stepForItem`, read with `items.rs`' snapshot):
+//!   a refusal is `sayNotPermitted`'s escalation, mentioning the person refused, and answered
+//!   with the holder (`holderView`); a stale takeover screen is answered without a comment.
+//!   Applied, `writeAssignment` ("Claimed by Anna.", "Assigned to Dana by Anna.", the body's `@`
+//!   tokens read) or `writeTakeover` ("Dana took this over from Anna.", mentioning Anna), the
+//!   assignee and `updated_at` written, `commentPosted`, and `items:changed`. Handed back to the
+//!   backend unchanged ([`Writer::forward`]), before anything is written: an item `getItem` does
+//!   not find, a person to assign with no row, and a desktop with no local person (each a throw,
+//!   which the backend words); a replica's assignment to a colleague this machine has no row for
+//!   (`knowAssignee` asks the organisation's list over the network); and a sign-in setting that is
+//!   not a string (`getSetting` hands it on uncast).
+//! - `items:moveToVersion` — `moveItemToVersion`, as far as `planVersionMove` refuses before
+//!   anything else: an archived item, and one on no pipeline or no step. Every other request is
+//!   handed back: past those two, `ensureCurrentVersion` may file the pipeline's first version
+//!   (a snapshot of its whole graph), and the engine is asked whether a run holds the item
+//!   (`busy`: `engine.itemLock`, in its memory) before anything else is answered — the replica's
+//!   `versionMoveAsked` included. An item `getItem` does not find (a throw) is handed back too, as
+//!   is a version past a safe integer, which the backend's zod words.
+//! - `items:update` — `updateItemCommand` for an edit of the item's own title, body and priority:
+//!   a payload, once the door's stamps are off, holding nothing but `itemId`, `title`, `body` and
+//!   `priority`, valid. `getItem` (a refusal when it is gone), `actingCaller`'s local person,
+//!   `isReplica`, then `updateItem` (the fields and `updated_at`) and `items:changed`, or nothing
+//!   for an edit that names nothing. Every other payload is handed back: the type, criteria, spec,
+//!   Jira, branch, reference, reviewers and dependency edits (the type's spec shape, Jira's pull,
+//!   the dependency graph, and on a replica `record.changeDependencies` over the network), files
+//!   named by path (checked and stored on disk, `checkItemUploads`, `storeItemUploads`) or removed
+//!   by id, a door-stamped `actingDeviceId` (the record's rule for a browser), and an invalid one,
+//!   whose issues are the backend's zod's. So is an edit on a replica (`refusedEditOnReplica`,
+//!   which judges the step's group and the record's hold, and may say so on the thread), and on a
+//!   desktop with no local person.
 //!
 //! [`post_comment`] writes what `postComment` writes for the comments a Rust caller posts: the
-//! row, each explicit mention (a person named, or whoever `viewerFor` says this machine is), the
-//! author's own open mentions it answers (`resolveMentionsForComment`), and the Jira outbox entry,
-//! gated on `ours`. Then `commentPosted`, and `mentionSettled` for each mention it answered, in
-//! that order. Not ported, because no Rust caller has them: an author other than a person, `@`
-//! tokens read from the body (every Rust caller posts an output, which reads none), a comment
-//! from Jira, and files (`attachmentRecords`, which are on disk, and their `queueAttachmentUpload`).
+//! row (a person's, or EO's own note, `author: { type: "engine" }`), the body's `@` tokens where
+//! the caller reads them (`resolveBodyMentions`: `@user` and `@human` are the person, any other the
+//! first live agent whose role or name it normalises to) and each explicit mention (a person
+//! named, or whoever `viewerFor` says this machine is), deduplicated as `dedupeMentionTargets`
+//! does, the author's own open mentions it answers (`resolveMentionsForComment`, a person's only),
+//! and the Jira outbox entry, gated on `ours` and never for EO's own note. Then `commentPosted`,
+//! and `mentionSettled` for each mention it answered, in that order. Not ported, because no Rust
+//! caller has them: an agent's or a module's comment, a comment from Jira, and files
+//! (`attachmentRecords`, which are on disk, and their `queueAttachmentUpload`).
 //!
 //! Left with the backend:
 //!
 //! - `items:move` — `moveItemChecked` (`ipc/domainCommands.ts`): a transition, which only the
 //!   engine makes (invariant 1), after a pipeline's module entry rules (`withModuleEntryChecks`).
-//! - `items:moveToVersion` — `moveItemToVersion`: the engine's active-run check
-//!   (`busy(engine, …)`), and on a replica `notifyVersionMoveAsked`, queued for the record, which
-//!   `ShellEffectSchema` has no kind for.
 //! - `items:decide` — `decideItemChecked`: a decision routes the item onto a step, a transition
 //!   the engine makes, after the module entry rules.
 //! - `items:hold` — `holdItem`: `engine?.cancelRun`, beside two comments and
 //!   `engine?.notifyStateChange()`.
 //! - `items:resume` — `resumeHeldItem`: `engine?.cancelRun` and `engine.dispatchBlockerFor`.
-//! - `items:claim` — `claimItem`: on a replica `askTheRecord`, which announces
-//!   `notifyAssignmentAsked` (queued for the record), a kind `ShellEffectSchema` lacks. Whether
-//!   the item is a replica is the backend's memory, which Rust can only ask asynchronously, and
-//!   `with_partial` decides synchronously from the request and the database, so a replica's claim
-//!   cannot be handed back either. The local path (`writeAssignment`, a comment) would port.
-//! - `items:takeOver` — `takeOverItem`: the same, with `writeTakeover`'s comment.
-//! - `items:assign` — `knowAssignee` (`ipc/identityCommands.ts`) asks the organisation's list over
-//!   the network for a colleague this replica has no row for; then `assignItem`, `items:claim`'s
-//!   replica question again.
-//! - `items:update` — `updateItemCommand` (`ipc/itemAttachmentCommands.ts`): a dependency change
-//!   on a replica is the record's (`record.changeDependencies`, over the network, and the replica
-//!   question cannot be handed back, as for `items:claim`), and files named by path are checked
-//!   and stored on disk (`checkItemUploads`, `storeItemUploads`).
 //! - `items:delete` — `deleteItemCommand`: the engine (its runs, `notifyStateChange`), Jira, the
 //!   item's files on disk and its worktrees.
 //! - `items:addAttachments`, `items:removeAttachment` and `attachments:delete` — the bytes are
@@ -108,17 +135,23 @@ use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, OptionalExtension, params_from_iter};
 use serde_json::{Map, Value, json};
 
+use super::items;
 use super::store::Store;
 use super::write::{Writer, new_id};
 use super::{expected, js, js_trim, object, ready, refused};
 use crate::router::{Answer, Request, Router};
 
-pub const CHANNELS: [&str; 5] = [
+pub const CHANNELS: [&str; 10] = [
     "items:setArchived",
     "comments:setPinned",
     "items:setOutput",
     "messages:dismiss",
     "messages:answer",
+    "items:claim",
+    "items:takeOver",
+    "items:assign",
+    "items:moveToVersion",
+    "items:update",
 ];
 
 /// `LOCAL_PERSON_ID` (`packages/core`): the person a solo desktop is.
@@ -126,6 +159,9 @@ const LOCAL_PERSON_ID: &str = "01a0a0af-6d78-73d8-9954-953391d30f68";
 
 /// `MANAGED_PERSON_ID_KEY` (`identity/viewer.ts`).
 const MANAGED_PERSON_ID_KEY: &str = "managed.personId";
+
+/// `MANAGED_PERSON_NAME_KEY` (`identity/viewer.ts`).
+const MANAGED_PERSON_NAME_KEY: &str = "managed.personName";
 
 /// `ACTING_DEVICE`'s `.max(100)`.
 const ACTING_DEVICE_MAX: usize = 100;
@@ -147,7 +183,8 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
     let pinning = Arc::clone(&writer);
     let outputs = Arc::clone(&writer);
     let dismissing = (Arc::clone(&store), Arc::clone(&writer));
-    let answering = (store, writer);
+    let answering = (store, Arc::clone(&writer));
+    let router = held(router, &writer);
     router
         .with("items:setArchived", move |request: Request| -> Answer {
             super::answer(&request, check_set_archived, |(item_id, archived)| {
@@ -177,6 +214,37 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
         })
         .with_partial("messages:answer", move |request: &Request| {
             handle_message(&answering.0, &answering.1, request, How::Answered)
+        })
+}
+
+/// The channels about who holds an item, its version and its text: each asks the backend what
+/// it must (`isReplica`) and hands back what the backend must answer ([`Writer::forward`]).
+fn held(router: Router, writer: &Arc<Writer>) -> Router {
+    let claiming = Arc::clone(writer);
+    let taking = Arc::clone(writer);
+    let assigning = Arc::clone(writer);
+    let moving = Arc::clone(writer);
+    let editing = Arc::clone(writer);
+    router
+        .with("items:claim", move |request: Request| -> Answer {
+            let writer = Arc::clone(&claiming);
+            Box::pin(async move { claim(&writer, request).await })
+        })
+        .with("items:takeOver", move |request: Request| -> Answer {
+            let writer = Arc::clone(&taking);
+            Box::pin(async move { take_over(&writer, request).await })
+        })
+        .with("items:assign", move |request: Request| -> Answer {
+            let writer = Arc::clone(&assigning);
+            Box::pin(async move { assign(&writer, request).await })
+        })
+        .with("items:moveToVersion", move |request: Request| -> Answer {
+            let writer = Arc::clone(&moving);
+            Box::pin(async move { move_to_version(&writer, request).await })
+        })
+        .with("items:update", move |request: Request| -> Answer {
+            let writer = Arc::clone(&editing);
+            Box::pin(async move { update(&writer, request).await })
         })
 }
 
@@ -367,6 +435,22 @@ fn json_column(value: &Sql, what: &str) -> R<Value> {
         Sql::Integer(integer) => Ok(json!(integer)),
         Sql::Real(real) => Ok(js::number(*real)),
         Sql::Blob(_) => Err(fail(format!("{what} is not JSON text"))),
+    }
+}
+
+/// A text column, as the Rust string it holds.
+fn string(value: &Sql, what: &str) -> R<String> {
+    match value {
+        Sql::Text(text) => Ok(text.clone()),
+        _ => Err(fail(format!("{what} is not text"))),
+    }
+}
+
+/// A nullable text column.
+fn optional_string(value: &Sql, what: &str) -> R<Option<String>> {
+    match value {
+        Sql::Null => Ok(None),
+        other => string(other, what).map(Some),
     }
 }
 
@@ -664,17 +748,45 @@ fn jira_state(connection: &Connection, item_id: &str) -> R<(Option<String>, bool
     )
 }
 
-/// What a person's comment says about itself (`PostCommentInput`), for the comments a Rust caller
-/// posts: always a person's, never from Jira, never carrying files.
+/// Who said a comment (`PostCommentInput.author`), for the comments a Rust caller posts: a person
+/// (named where the door named one, `author.personId`), or EO itself.
+#[derive(Clone, PartialEq)]
+enum Author {
+    Person(Option<String>),
+    Engine,
+}
+
+/// One mention (`MentionTarget`): a person, named or "whoever this machine is" (`None`), or an
+/// agent.
+#[derive(Clone, PartialEq)]
+enum Target {
+    Human(Option<String>),
+    Agent(String),
+}
+
+impl Target {
+    /// `dedupeMentionTargets`' key: the unnamed person is one target however often written.
+    fn key(&self) -> String {
+        match self {
+            Target::Human(None) => "human".to_owned(),
+            Target::Human(Some(person)) => format!("human:{person}"),
+            Target::Agent(agent) => format!("agent:{agent}"),
+        }
+    }
+}
+
+/// What a comment says about itself (`PostCommentInput`), for the comments a Rust caller posts:
+/// never from Jira, never carrying files, never in a run.
 struct PostComment<'a> {
     item_id: &'a str,
-    /// The person who said it, where the door named one (`author.personId`).
-    person_id: Option<String>,
+    author: Author,
     body: &'a str,
     kind: &'a str,
     parent_id: Option<String>,
-    /// Explicit mentions of people: the person named, or `None` for "whoever this machine is".
-    mentions: Vec<Option<String>>,
+    /// Explicit mentions, beside the body's `@` tokens.
+    mentions: Vec<Target>,
+    /// `parseBodyMentions`: whether the body's `@` tokens become mentions.
+    parse_body: bool,
     resolve_mentions: bool,
     stays_here: bool,
 }
@@ -698,13 +810,18 @@ fn post_comment(
     input: PostComment<'_>,
 ) -> R<Posted> {
     let id = new_id();
+    let (author_type, author_id) = match &input.author {
+        Author::Person(person) => ("human", person.clone()),
+        Author::Engine => ("engine", None),
+    };
     connection.execute(
         "INSERT INTO comments (id, item_id, author_type, author_id, run_id, parent_id, body, kind, options, attachments, pinned, created_at) \
-         VALUES (?1, ?2, 'human', ?3, NULL, ?4, ?5, ?6, NULL, '[]', 0, ?7)",
+         VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6, ?7, NULL, '[]', 0, ?8)",
         rusqlite::params![
             id,
             input.item_id,
-            input.person_id,
+            author_type,
+            author_id,
             input.parent_id,
             input.body,
             input.kind,
@@ -712,38 +829,46 @@ fn post_comment(
         ],
     )?;
 
-    // `dedupeMentionTargets`, then one row per target, a named person and "whoever this machine
-    // is" written once each however often they are named.
-    let mut seen: Vec<Option<String>> = Vec::new();
+    // The body's tokens, then the explicit mentions, `dedupeMentionTargets`, and one row per
+    // target, a named person and "whoever this machine is" written once each however often they
+    // are named.
+    let mut targets = if input.parse_body {
+        body_mentions(connection, input.body)?
+    } else {
+        Vec::new()
+    };
+    targets.extend(input.mentions.iter().cloned());
+    let mut seen: Vec<String> = Vec::new();
     let mut written: Vec<String> = Vec::new();
-    for target in &input.mentions {
-        if seen.contains(target) {
+    for target in &targets {
+        if seen.contains(&target.key()) {
             continue;
         }
-        seen.push(target.clone());
-        let target_id = match target {
-            Some(person) => Who::Id(person.clone()),
-            None => viewer_for(connection, input.item_id)?,
+        seen.push(target.key());
+        let (target_type, target_id) = match target {
+            Target::Agent(agent) => ("agent", Who::Id(agent.clone())),
+            Target::Human(Some(person)) => ("human", Who::Id(person.clone())),
+            Target::Human(None) => ("human", viewer_for(connection, input.item_id)?),
         };
-        let key = format!("human:{}", target_id.written());
+        let key = format!("{target_type}:{}", target_id.written());
         if written.contains(&key) {
             continue;
         }
         written.push(key);
         connection.execute(
-            "INSERT INTO comment_mentions (comment_id, target_type, target_id, status, addressed_by) VALUES (?1, 'human', ?2, 'open', NULL)",
-            rusqlite::params![id, target_id.bound()],
+            "INSERT INTO comment_mentions (comment_id, target_type, target_id, status, addressed_by) VALUES (?1, ?2, ?3, 'open', NULL)",
+            rusqlite::params![id, target_type, target_id.bound()],
         )?;
     }
 
-    let settled = if input.resolve_mentions {
-        resolve_mentions(connection, now, &id, &input)?
-    } else {
-        Vec::new()
+    // Only the two identities a mention can target answer one: EO's own notes answer nothing.
+    let settled = match (&input.author, input.resolve_mentions) {
+        (Author::Person(person), true) => resolve_mentions(connection, now, &id, person, &input)?,
+        _ => Vec::new(),
     };
 
-    // The Jira mirror: a person's comment on an item this installation owns, with a key, a
-    // workspace and its sync on.
+    // The Jira mirror: a comment that is not EO's own note, on an item this installation owns,
+    // with a key, a workspace and its sync on.
     let workspace = first(
         connection,
         "SELECT workspace_id FROM items WHERE id = ?1",
@@ -754,14 +879,15 @@ fn post_comment(
         _ => None,
     });
     let (key, sync) = jira_state(connection, input.item_id)?;
-    if let (true, Some(_), Some(workspace), true, false) = (
+    if let (true, Some(_), Some(workspace), true, false, false) = (
         ours,
         key.filter(|key| !key.is_empty()),
         workspace,
         sync,
+        input.author == Author::Engine,
         input.stays_here,
     ) {
-        let payload = json!({ "commentId": id, "authorType": "human", "body": input.body });
+        let payload = json!({ "commentId": id, "authorType": author_type, "body": input.body });
         connection.execute(
             "INSERT INTO outbox (id, item_id, workspace_id, channel, kind, payload, attempts, next_attempt_at, created_at) \
              VALUES (?1, ?2, ?3, 'jira', 'comment', ?4, 0, ?5, ?5)",
@@ -776,6 +902,83 @@ fn post_comment(
     })
 }
 
+/// `extractMentionTokens` (`packages/core/src/mentions.ts`): every `@token` in the body, in
+/// order, as `/@([a-zA-Z0-9_-]+)/g` finds them.
+fn mention_tokens(body: &str) -> Vec<&str> {
+    let bytes = body.as_bytes();
+    let token_byte = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-';
+    let mut tokens = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'@' {
+            let start = at + 1;
+            let mut end = start;
+            while end < bytes.len() && token_byte(bytes[end]) {
+                end += 1;
+            }
+            if end > start {
+                // ASCII on both sides, so these are character boundaries.
+                tokens.push(&body[start..end]);
+                at = end;
+                continue;
+            }
+        }
+        at += 1;
+    }
+    tokens
+}
+
+/// `normalizeMentionToken`: lower-cased, and only `[a-z0-9]` kept.
+fn normalized_mention(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        .collect()
+}
+
+/// `resolveBodyMentions`: `@user` and `@human` are the person, and any other token is the first
+/// live agent (in the table's order) whose role or name it normalises to; anything else is text.
+fn body_mentions(connection: &Connection, body: &str) -> R<Vec<Target>> {
+    let tokens = mention_tokens(body);
+    if tokens.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut agents = Vec::new();
+    for row in all(
+        connection,
+        "SELECT id, name, role, archived_at, config FROM agents",
+        &[],
+    )? {
+        json_column(&row[4], "agents.config")?;
+        if row[3] != Sql::Null {
+            continue;
+        }
+        let id = string(&row[0], "agents.id")?;
+        let name = normalized_mention(&string(&row[1], "agents.name")?);
+        let role = normalized_mention(&string(&row[2], "agents.role")?);
+        agents.push((id, name, role));
+    }
+    let mut targets = Vec::new();
+    for token in tokens {
+        let normalized = normalized_mention(token);
+        if normalized == "user" || normalized == "human" {
+            targets.push(Target::Human(None));
+            continue;
+        }
+        // `mentionMatches`: the empty normalisation identifies no one.
+        if normalized.is_empty() {
+            continue;
+        }
+        if let Some((id, _, _)) = agents
+            .iter()
+            .find(|(_, name, role)| *role == normalized || *name == normalized)
+        {
+            targets.push(Target::Agent(id.clone()));
+        }
+    }
+    Ok(targets)
+}
+
 /// `resolveMentionsForComment`: a person's comment answers that person's open mentions — under
 /// the comment it replies to, or anywhere on the item — but never one on a comment that carries
 /// an action, and an output answers nothing.
@@ -783,12 +986,13 @@ fn resolve_mentions(
     connection: &Connection,
     now: i64,
     comment_id: &str,
+    person_id: &Option<String>,
     input: &PostComment<'_>,
 ) -> R<Vec<Value>> {
     if input.kind == "output" {
         return Ok(Vec::new());
     }
-    let answered_by = match &input.person_id {
+    let answered_by = match person_id {
         Some(person) => Who::Id(person.clone()),
         None => viewer_for(connection, input.item_id)?,
     };
@@ -959,13 +1163,14 @@ async fn set_output(writer: &Writer, item_id: &str, body: &str) -> Result<Value,
             ours,
             PostComment {
                 item_id,
-                person_id: None,
+                author: Author::Person(None),
                 body,
                 kind: "output",
                 // `postOutputComment`: chained to whichever output is current.
                 parent_id: superseded.clone(),
-                // An output is a document, so an `@name` in it is text: `parseBodyMentions` false.
                 mentions: Vec::new(),
+                // An output is a document, so an `@name` in it is text: `parseBodyMentions` false.
+                parse_body: false,
                 resolve_mentions: true,
                 stays_here: false,
             },
@@ -979,6 +1184,1015 @@ async fn set_output(writer: &Writer, item_id: &str, body: &str) -> Result<Value,
     announce_posted(writer, posted);
     writer.push("items:changed", json!({ "itemId": item_id }));
     Ok(json!({ "commentId": comment_id, "supersededCommentId": superseded, "problem": null }))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Who holds an item (`ipc/domainCommands.ts`, `record/assignment.ts`, `record/stepAuthority.ts`).
+
+/// `SOMEONE_ELSE` (`packages/core/src/record.ts`).
+const SOMEONE_ELSE: &str = "someone else";
+
+/// What `takeOverItem` answers where there is nobody to take the item from.
+const NOBODY_TO_TAKE: &str = "There is nobody to take this over from: only an item somebody else holds, on a step that waits on a group, can be taken over.";
+
+/// A write's outcome where the TypeScript may throw or reach the network: done here, or the
+/// request handed back to the backend unchanged before anything was written.
+enum Outcome<T> {
+    Done(T),
+    Forward,
+}
+
+/// What a write left to announce once it committed: a comment (`notifyCommentPosted`), what the
+/// record was asked (`notifyAssignmentAsked`), and the item (`announceItem`), in that order.
+struct Said {
+    data: Value,
+    posted: Option<Posted>,
+    asked: Option<Value>,
+    announced: Option<String>,
+}
+
+impl Said {
+    fn answer(data: Value) -> Said {
+        Said {
+            data,
+            posted: None,
+            asked: None,
+            announced: None,
+        }
+    }
+}
+
+/// Answers what a write said, or hands the request back.
+async fn finish(
+    writer: &Writer,
+    request: Request,
+    outcome: Result<Outcome<Said>, String>,
+) -> Value {
+    match outcome {
+        Err(error) => internal_error(&request.channel, &error),
+        Ok(Outcome::Forward) => writer.forward(request).await,
+        Ok(Outcome::Done(said)) => {
+            if let Some(posted) = said.posted {
+                announce_posted(writer, posted);
+            }
+            if let Some(asked) = said.asked {
+                writer.effect(json!({ "kind": "assignmentAsked", "asked": asked }));
+            }
+            if let Some(item_id) = said.announced {
+                writer.push("items:changed", json!({ "itemId": item_id }));
+            }
+            super::ok(said.data)
+        }
+    }
+}
+
+/// `isReplica(itemId)`, asked of the backend.
+async fn is_replica(writer: &Writer, item_id: &str) -> Result<bool, String> {
+    match writer
+        .ask("isReplica", json!({ "itemId": item_id }))
+        .await?
+    {
+        Value::Bool(replica) => Ok(replica),
+        other => Err(format!("isReplica answered {other}")),
+    }
+}
+
+/// What these channels read of an item, as `getItem` reads it.
+struct Held {
+    id: String,
+    key: String,
+    pipeline_id: Option<String>,
+    step_id: Option<String>,
+    version_id: Option<String>,
+    assignee_id: Option<String>,
+    archived: bool,
+}
+
+/// `getItem`: the item joined to its type (a typeless item is none), its `spec` and its
+/// extensions parsed as drizzle parses them.
+fn held_item(connection: &Connection, item_id: &str) -> R<Option<Held>> {
+    if !item_exists(connection, item_id)? {
+        return Ok(None);
+    }
+    let Some(row) = first(
+        connection,
+        "SELECT key, pipeline_id, step_id, pipeline_version_id, assignee_id, archived_at FROM items WHERE id = ?1",
+        &[bound(item_id)],
+    )?
+    else {
+        return Ok(None);
+    };
+    Ok(Some(Held {
+        id: item_id.to_owned(),
+        key: written_js(&row[0]),
+        pipeline_id: optional_string(&row[1], "items.pipeline_id")?,
+        step_id: optional_string(&row[2], "items.step_id")?,
+        version_id: optional_string(&row[3], "items.pipeline_version_id")?,
+        assignee_id: optional_string(&row[4], "items.assignee_id")?,
+        archived: row[5] != Sql::Null,
+    }))
+}
+
+/// A stored value as a template literal writes it.
+fn written_js(value: &Sql) -> String {
+    match value {
+        Sql::Null => "null".to_owned(),
+        Sql::Integer(integer) => integer.to_string(),
+        Sql::Real(real) => js::number(*real).to_string(),
+        Sql::Text(text) => text.clone(),
+        Sql::Blob(_) => String::new(),
+    }
+}
+
+/// A person, as `getPerson` reads one.
+#[derive(Clone)]
+struct Person {
+    id: String,
+    name: String,
+    admin: bool,
+}
+
+/// `getPerson`.
+fn get_person(connection: &Connection, person_id: &str) -> R<Option<Person>> {
+    first(
+        connection,
+        "SELECT id, name, is_admin FROM people WHERE id = ?1",
+        &[bound(person_id)],
+    )?
+    .map(|row| {
+        Ok(Person {
+            id: string(&row[0], "people.id")?,
+            name: string(&row[1], "people.name")?,
+            admin: js::drizzle_bool(rusqlite::types::ValueRef::from(&row[2])),
+        })
+    })
+    .transpose()
+}
+
+/// `actingCaller`: a desktop's own window is its local person (`localPerson`, which throws
+/// where the row is missing: `None`); the operator's key is nobody, served; a device is its
+/// person, or nobody where it resolves to none.
+enum Caller {
+    Desk(Person),
+    Served(Option<Person>),
+}
+
+fn acting_caller(connection: &Connection, acting: &Acting) -> R<Option<Caller>> {
+    match acting {
+        Acting::Absent => Ok(get_person(connection, LOCAL_PERSON_ID)?.map(Caller::Desk)),
+        Acting::Operator => Ok(Some(Caller::Served(None))),
+        Acting::Device(device) => {
+            // `getDevice`: the device joined to its person.
+            let person = first(
+                connection,
+                "SELECT devices.person_id FROM devices INNER JOIN people ON people.id = devices.person_id WHERE devices.id = ?1",
+                &[bound(device)],
+            )?;
+            let person = match person {
+                Some(row) => get_person(connection, &string(&row[0], "devices.person_id")?)?,
+                None => None,
+            };
+            Ok(Some(Caller::Served(person)))
+        }
+    }
+}
+
+/// `signedInPerson`: the person this machine is signed in as, with the name the sign-in kept,
+/// or `None` where it is the local person or kept no name. A setting that is not a string is a
+/// value `getSetting` would hand on uncast, which this leaves to the backend (`Outcome::Forward`).
+fn signed_in_person(connection: &Connection) -> R<Outcome<Option<(String, String)>>> {
+    let setting = |key: &str| -> R<Option<Value>> {
+        first(
+            connection,
+            "SELECT value FROM app_settings WHERE key = ?1",
+            &[bound(key)],
+        )?
+        .map(|row| json_column(&row[0], key))
+        .transpose()
+    };
+    let as_text = |value: Option<Value>| match value {
+        None => Some(String::new()),
+        Some(Value::String(text)) => Some(text),
+        Some(_) => None,
+    };
+    let (Some(id), Some(name)) = (
+        as_text(setting(MANAGED_PERSON_ID_KEY)?),
+        as_text(setting(MANAGED_PERSON_NAME_KEY)?),
+    ) else {
+        return Ok(Outcome::Forward);
+    };
+    let id = if id.is_empty() {
+        LOCAL_PERSON_ID.to_owned()
+    } else {
+        id
+    };
+    Ok(Outcome::Done(
+        (id != LOCAL_PERSON_ID && !name.is_empty()).then_some((id, name)),
+    ))
+}
+
+/// `stepForItem`: the step as the item's own version has it (`boundGraphForItem`: an older
+/// version whose document parses), else the live row.
+fn step_for_item(connection: &Connection, item: &Held) -> R<Option<items::Step>> {
+    let Some(step_id) = &item.step_id else {
+        return Ok(None);
+    };
+    if let Some(steps) = bound_steps(connection, item)?
+        && let Some(step) = steps.into_iter().find(|step| &step.id == step_id)
+    {
+        return Ok(Some(step));
+    }
+    items::get_step(connection, step_id).map_err(fail)
+}
+
+/// `boundGraphForItem`'s steps, or `None` for "read the live rows".
+fn bound_steps(connection: &Connection, item: &Held) -> R<Option<Vec<items::Step>>> {
+    let (Some(pipeline_id), Some(version_id)) = (&item.pipeline_id, &item.version_id) else {
+        return Ok(None);
+    };
+    let Some(pipeline) = first(
+        connection,
+        "SELECT current_version_id FROM pipelines WHERE id = ?1",
+        &[bound(pipeline_id)],
+    )?
+    else {
+        return Ok(None);
+    };
+    if optional_string(&pipeline[0], "pipelines.current_version_id")?.as_ref() == Some(version_id) {
+        return Ok(None);
+    }
+    let Some(version) = first(
+        connection,
+        "SELECT steps, routes, entry_step_id, entry_rules FROM pipeline_versions WHERE id = ?1",
+        &[bound(version_id)],
+    )?
+    else {
+        return Ok(None);
+    };
+    let steps = json_column(&version[0], "pipeline_versions.steps")?;
+    let routes = json_column(&version[1], "pipeline_versions.routes")?;
+    let entry_rules = json_column(&version[3], "pipeline_versions.entry_rules")?;
+    Ok(items::snapshot::steps(
+        &steps,
+        &routes,
+        &version[2],
+        &entry_rules,
+    ))
+}
+
+/// The group the item's current human step waits on (`groupStepOf`).
+struct Gated {
+    name: String,
+    members: Vec<String>,
+}
+
+fn group_step_of(connection: &Connection, item: &Held) -> R<Option<Gated>> {
+    let Some(step) = step_for_item(connection, item)? else {
+        return Ok(None);
+    };
+    let Some(group_id) = step.owner_group_id.filter(|_| step.kind == "user") else {
+        return Ok(None);
+    };
+    let Some(group) = first(
+        connection,
+        "SELECT name FROM groups WHERE id = ?1",
+        &[bound(&group_id)],
+    )?
+    else {
+        return Ok(None);
+    };
+    let members = all(
+        connection,
+        "SELECT person_id FROM group_members WHERE group_id = ?1",
+        &[bound(&group_id)],
+    )?
+    .iter()
+    .map(|row| string(&row[0], "group_members.person_id"))
+    .collect::<R<Vec<_>>>()?;
+    Ok(Some(Gated {
+        name: string(&group[0], "groups.name")?,
+        members,
+    }))
+}
+
+/// `holderView`: who holds an item, by name, `SOMEONE_ELSE` where there is no name to give.
+fn holder_view(connection: &Connection, assignee_id: Option<&str>) -> R<Option<(String, String)>> {
+    let Some(assignee_id) = assignee_id else {
+        return Ok(None);
+    };
+    let name = get_person(connection, assignee_id)?
+        .map(|person| person.name)
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| SOMEONE_ELSE.to_owned());
+    Ok(Some((assignee_id.to_owned(), name)))
+}
+
+#[derive(Clone, Copy)]
+enum Why {
+    NotInGroup,
+    HeldBy,
+    Stale,
+    NotGroupStep,
+}
+
+/// `StepRefusal`, as far as these channels meet it.
+struct Refusal {
+    why: Why,
+    group_name: String,
+    holder: Option<(String, String)>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Act {
+    Claim,
+    Takeover,
+}
+
+impl Act {
+    fn word(self) -> &'static str {
+        match self {
+            Act::Claim => "claim",
+            Act::Takeover => "takeover",
+        }
+    }
+}
+
+/// `judgeOnGroupStep`, for a claim or a takeover.
+fn judge_on_group_step(
+    connection: &Connection,
+    item: &Held,
+    person_id: Option<&str>,
+    act: Act,
+    warned_about: Option<&str>,
+) -> R<Option<Refusal>> {
+    let holder = || holder_view(connection, item.assignee_id.as_deref());
+    let Some(gated) = group_step_of(connection, item)? else {
+        return Ok(match act {
+            Act::Takeover => Some(Refusal {
+                why: Why::NotGroupStep,
+                group_name: String::new(),
+                holder: holder()?,
+            }),
+            Act::Claim => None,
+        });
+    };
+    let refusal = |why: Why| -> R<Option<Refusal>> {
+        Ok(Some(Refusal {
+            why,
+            group_name: gated.name.clone(),
+            holder: holder()?,
+        }))
+    };
+    let Some(person_id) = person_id else {
+        return refusal(Why::NotInGroup);
+    };
+    if !gated.members.iter().any(|member| member == person_id) {
+        // An administrator outside the group may take an item over, and nothing else here.
+        let admin = get_person(connection, person_id)?.is_some_and(|person| person.admin);
+        if !(admin && act == Act::Takeover) {
+            return refusal(Why::NotInGroup);
+        }
+    }
+    match act {
+        Act::Claim => Ok(None),
+        Act::Takeover => {
+            let assignee = item.assignee_id.as_deref();
+            if assignee.is_some() && assignee == warned_about && assignee != Some(person_id) {
+                Ok(None)
+            } else {
+                refusal(Why::Stale)
+            }
+        }
+    }
+}
+
+/// `judgeClaimOutright`: membership, and whether somebody else already holds the item.
+fn judge_claim_outright(
+    connection: &Connection,
+    item: &Held,
+    person_id: Option<&str>,
+) -> R<Option<Refusal>> {
+    let refusal = judge_on_group_step(connection, item, person_id, Act::Claim, None)?;
+    if refusal.is_some() || item.assignee_id.is_none() || item.assignee_id.as_deref() == person_id {
+        return Ok(refusal);
+    }
+    let Some(gated) = group_step_of(connection, item)? else {
+        return Ok(None);
+    };
+    Ok(Some(Refusal {
+        why: Why::HeldBy,
+        group_name: gated.name,
+        holder: holder_view(connection, item.assignee_id.as_deref())?,
+    }))
+}
+
+/// `stepRefusalLine` (`packages/core/src/record.ts`).
+fn step_refusal_line(key: &str, act: Act, refusal: &Refusal, reader_id: Option<&str>) -> String {
+    let what = format!("Your {} on {key} was not applied", act.word());
+    let group = &refusal.group_name;
+    let holder = refusal.holder.as_ref().map(|(id, name)| {
+        if Some(id.as_str()) == reader_id {
+            format!("you ({name})")
+        } else {
+            name.clone()
+        }
+    });
+    match refusal.why {
+        Why::NotInGroup => format!(
+            "{what}: {key} waits on {group}, and you are not in {group}. Only somebody in {group} can claim it or decide on it."
+        ),
+        Why::HeldBy => format!(
+            "{what}: {} holds it, and on a step that waits on {group} only the person holding the item decides. Take it over from {} first if you need to act on it.",
+            holder.as_deref().unwrap_or(SOMEONE_ELSE),
+            holder.as_deref().unwrap_or("them"),
+        ),
+        Why::Stale => format!(
+            "{what}: it has changed hands since you were warned, and {}. Nothing was taken from anybody; look again before taking it over.",
+            holder.map_or_else(
+                || "nobody holds it now".to_owned(),
+                |holder| format!("it is held by {holder} now")
+            ),
+        ),
+        Why::NotGroupStep => format!(
+            "{what}: {key} has moved on and no longer waits on a group, so there is nothing to take over. Nothing was taken from anybody{}.",
+            holder.map_or_else(String::new, |holder| format!(
+                ", and it is still held by {holder}"
+            )),
+        ),
+    }
+}
+
+/// `sayNotPermitted`: the refusal said on the item, an escalation mentioning the person refused
+/// (nobody, for the operator's key), and answered with the holder.
+fn say_not_permitted(
+    connection: &Connection,
+    now: i64,
+    item: &Held,
+    person: Option<&Person>,
+    act: Act,
+    refusal: &Refusal,
+) -> R<Said> {
+    let line = step_refusal_line(
+        &item.key,
+        act,
+        refusal,
+        person.map(|person| person.id.as_str()),
+    );
+    let posted = post_comment(
+        connection,
+        now,
+        false,
+        PostComment {
+            item_id: &item.id,
+            author: Author::Engine,
+            body: &line,
+            kind: "escalation",
+            parent_id: None,
+            mentions: person
+                .map(|person| vec![Target::Human(Some(person.id.clone()))])
+                .unwrap_or_default(),
+            parse_body: false,
+            resolve_mentions: true,
+            stays_here: false,
+        },
+    )?;
+    let (holder_id, holder_name) = refusal.holder.clone().unzip();
+    Ok(Said {
+        data: json!({
+            "assigneeId": holder_id,
+            "assigneeName": holder_name,
+            "commentId": posted.id,
+            "problem": line,
+        }),
+        posted: Some(posted),
+        asked: None,
+        announced: None,
+    })
+}
+
+/// How an assignment came about, as the thread says it (`AssignmentHow`): a claim, or an
+/// assignment by somebody named where EO can name them.
+enum Assignment {
+    Claim,
+    Assign(Option<String>),
+}
+
+/// `assignTo` and `writeAssignment`: the assignee (and `updated_at`), then EO's sentence about
+/// it — "Claimed by Anna." or "Assigned to Anna by Dana." — with the body's tokens read, and the
+/// item announced. A person with no row is the TypeScript's throw, so the backend's to answer.
+fn assign_to(
+    connection: &Connection,
+    now: i64,
+    item: &Held,
+    person_id: &str,
+    how: &Assignment,
+) -> R<Outcome<Said>> {
+    let Some(person) = get_person(connection, person_id)? else {
+        return Ok(Outcome::Forward);
+    };
+    connection.execute(
+        "UPDATE items SET assignee_id = ?1, updated_at = ?2 WHERE id = ?3",
+        rusqlite::params![person.id, now, item.id],
+    )?;
+    let body = match how {
+        Assignment::Claim => format!("Claimed by {}.", person.name),
+        Assignment::Assign(None) => format!("Assigned to {}.", person.name),
+        Assignment::Assign(Some(by)) => format!("Assigned to {} by {by}.", person.name),
+    };
+    let posted = post_comment(
+        connection,
+        now,
+        false,
+        PostComment {
+            item_id: &item.id,
+            author: Author::Engine,
+            body: &body,
+            kind: "note",
+            parent_id: None,
+            mentions: Vec::new(),
+            parse_body: true,
+            resolve_mentions: true,
+            stays_here: false,
+        },
+    )?;
+    let mut data =
+        json!({ "assigneeId": person.id, "assigneeName": person.name, "commentId": posted.id });
+    if let (Assignment::Claim, Value::Object(fields)) = (how, &mut data) {
+        fields.insert("problem".into(), Value::Null);
+    }
+    Ok(Outcome::Done(Said {
+        data,
+        posted: Some(posted),
+        asked: None,
+        announced: Some(item.id.clone()),
+    }))
+}
+
+/// What a replica asks the record (`AssignmentAsked`).
+enum Asked {
+    Claim,
+    Assign(String),
+    Takeover(String),
+}
+
+/// `askTheRecord`: on an item the organisation's record holds, who is asked for is shown here at
+/// once (`setReplicaAssignee`, which writes them a row where this machine has none and leaves
+/// `updated_at` alone), the request is announced for the record's queue under a comment id
+/// minted here, and nothing is said on the thread.
+async fn ask_the_record(writer: &Writer, request: Request, item_id: String, asked: Asked) -> Value {
+    let now = writer.now();
+    let comment_id = new_id();
+    let outcome = writer.write(|transaction| {
+        if held_item(transaction, &item_id)?.is_none() {
+            return Ok(Outcome::Forward);
+        }
+        let person = match &asked {
+            Asked::Assign(person_id) => match get_person(transaction, person_id)? {
+                Some(person) => Some((person.id, person.name)),
+                // `knowAssignee` asks the organisation's list over the network.
+                None => return Ok(Outcome::Forward),
+            },
+            Asked::Claim | Asked::Takeover(_) => match signed_in_person(transaction)? {
+                Outcome::Done(person) => person,
+                Outcome::Forward => return Ok(Outcome::Forward),
+            },
+        };
+        if let Some((id, name)) = &person {
+            // `ensurePerson`.
+            if get_person(transaction, id)?.is_none() {
+                transaction.execute(
+                    "INSERT INTO people (id, name, email, created_at, is_admin, invited_at, accepted_at, credential_kind, password_hash, invite_code_hash, invite_expires_at) \
+                     VALUES (?1, ?2, NULL, ?3, 0, NULL, NULL, NULL, NULL, NULL, NULL)",
+                    rusqlite::params![id, name, now],
+                )?;
+            }
+            transaction.execute(
+                "UPDATE items SET assignee_id = ?1 WHERE id = ?2",
+                rusqlite::params![id, item_id],
+            )?;
+        }
+        let (assignee_id, assignee_name) = person.unzip();
+        let (asked, data) = match &asked {
+            Asked::Claim => (
+                json!({ "how": "claim", "itemId": item_id, "commentId": comment_id }),
+                json!({ "assigneeId": assignee_id, "assigneeName": assignee_name, "commentId": comment_id, "problem": null }),
+            ),
+            Asked::Takeover(from) => (
+                json!({ "how": "takeover", "itemId": item_id, "fromPersonId": from, "commentId": comment_id }),
+                json!({ "assigneeId": assignee_id, "assigneeName": assignee_name, "commentId": comment_id, "problem": null }),
+            ),
+            Asked::Assign(person_id) => (
+                json!({ "how": "assign", "itemId": item_id, "personId": person_id, "commentId": comment_id }),
+                json!({ "assigneeId": assignee_id.unwrap_or_else(|| person_id.clone()), "assigneeName": assignee_name, "commentId": comment_id }),
+            ),
+        };
+        Ok(Outcome::Done(Said {
+            data,
+            posted: None,
+            asked: Some(asked),
+            announced: Some(item_id.clone()),
+        }))
+    });
+    finish(writer, request, outcome).await
+}
+
+// ---------------------------------------------------------------------------------------------
+// Their payloads.
+
+/// `items:claim`'s `z.object({ itemId: z.string(), ...ACTING_DEVICE })`.
+fn check_claim(payload: Option<&Value>) -> Result<(String, Acting), Vec<String>> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let item_id = string_field(fields, "itemId", &mut issues);
+    let acting = acting_field(fields, &mut issues);
+    match item_id {
+        Some(item_id) if issues.is_empty() => Ok((item_id, acting)),
+        _ => Err(issues),
+    }
+}
+
+/// `items:takeOver`'s `{ itemId, fromPersonId, ...ACTING_DEVICE }`, or `items:assign`'s with
+/// `personId`.
+fn check_naming(
+    payload: Option<&Value>,
+    named: &str,
+) -> Result<(String, String, Acting), Vec<String>> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let item_id = string_field(fields, "itemId", &mut issues);
+    let person_id = string_field(fields, named, &mut issues);
+    let acting = acting_field(fields, &mut issues);
+    match (item_id, person_id) {
+        (Some(item_id), Some(person_id)) if issues.is_empty() => Ok((item_id, person_id, acting)),
+        _ => Err(issues),
+    }
+}
+
+/// `Number.MAX_SAFE_INTEGER`.
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+/// `items:moveToVersion`'s `z.object({ ...ACTING_DEVICE, itemId: z.string(), version:
+/// z.number().int().positive(), comment: z.string().default("") })`: the item it names, or
+/// `None` for a version past what a safe integer holds, which is left to the backend's zod.
+fn check_move_to_version(payload: Option<&Value>) -> Result<Option<String>, Vec<String>> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    acting_field(fields, &mut issues);
+    let item_id = string_field(fields, "itemId", &mut issues);
+    let mut safe = true;
+    match fields.get("version") {
+        Some(Value::Number(number)) => {
+            let version = number.as_f64().unwrap_or(f64::NAN);
+            if version.fract() != 0.0 || !version.is_finite() {
+                issues.push("Invalid input: expected int, received number".to_owned());
+            } else if version.abs() > MAX_SAFE_INTEGER {
+                safe = false;
+            } else if version <= 0.0 {
+                issues.push("Too small: expected number to be >0".to_owned());
+            }
+        }
+        other => issues.push(expected("number", other)),
+    }
+    match fields.get("comment") {
+        None | Some(Value::String(_)) => {}
+        other => issues.push(expected("string", other)),
+    }
+    match item_id {
+        Some(_) if !safe => Ok(None),
+        Some(item_id) if issues.is_empty() => Ok(Some(item_id)),
+        _ => Err(issues),
+    }
+}
+
+/// The keys of an `items:update` this module answers: an edit of the item's own text and
+/// priority. Every other key — the type, criteria, spec, Jira, branches, reviewers, what it
+/// waits for, its files, who is asking — is left to the backend.
+const TEXT_EDIT: [&str; 4] = ["itemId", "title", "body", "priority"];
+
+/// An edit of an item's title, body and priority.
+struct TextEdit {
+    item_id: String,
+    title: Option<String>,
+    body: Option<String>,
+    priority: Option<i64>,
+}
+
+/// `items:update`'s payload, after the door's stamps are off: a refusal for what is not an
+/// object; `None` for anything but a valid [`TEXT_EDIT`], which the backend answers.
+fn check_update(payload: Option<&Value>) -> Result<Option<TextEdit>, Vec<String>> {
+    let payload = without_door_stamps(payload);
+    let fields = object(payload.as_ref())?;
+    if fields.keys().any(|key| !TEXT_EDIT.contains(&key.as_str())) {
+        return Ok(None);
+    }
+    let Some(Value::String(item_id)) = fields.get("itemId") else {
+        return Ok(None);
+    };
+    let title = match fields.get("title") {
+        None => None,
+        Some(Value::String(title)) if !title.is_empty() => Some(title.clone()),
+        Some(_) => return Ok(None),
+    };
+    let body = match fields.get("body") {
+        None => None,
+        Some(Value::String(body)) => Some(body.clone()),
+        Some(_) => return Ok(None),
+    };
+    let priority = match fields.get("priority") {
+        None => None,
+        Some(Value::Number(number)) => match number.as_f64() {
+            #[allow(clippy::cast_possible_truncation)]
+            Some(priority)
+                if priority.fract() == 0.0 && (0.0..=MAX_SAFE_INTEGER).contains(&priority) =>
+            {
+                Some(priority as i64)
+            }
+            _ => return Ok(None),
+        },
+        Some(_) => return Ok(None),
+    };
+    Ok(Some(TextEdit {
+        item_id: item_id.clone(),
+        title,
+        body,
+        priority,
+    }))
+}
+
+// ---------------------------------------------------------------------------------------------
+// The channels.
+
+/// `items:claim` (`claimItem`).
+async fn claim(writer: &Writer, request: Request) -> Value {
+    let (item_id, acting) = match check_claim(request.payload.as_ref()) {
+        Ok(payload) => payload,
+        Err(issues) => return refused(&request.channel, issues),
+    };
+    match is_replica(writer, &item_id).await {
+        Err(error) => return internal_error(&request.channel, &error),
+        Ok(true) => return ask_the_record(writer, request, item_id, Asked::Claim).await,
+        Ok(false) => {}
+    }
+    let now = writer.now();
+    let outcome = writer.write(|transaction| {
+        let Some(item) = held_item(transaction, &item_id)? else {
+            return Ok(Outcome::Forward);
+        };
+        let Some(caller) = acting_caller(transaction, &acting)? else {
+            return Ok(Outcome::Forward);
+        };
+        // On the record answering a browser, only a member of the step's group may claim, and
+        // an item somebody else holds is theirs.
+        let claimant = match caller {
+            Caller::Desk(person) => person.id,
+            Caller::Served(person) => {
+                if let Some(refusal) = judge_claim_outright(
+                    transaction,
+                    &item,
+                    person.as_ref().map(|p| p.id.as_str()),
+                )? {
+                    return Ok(Outcome::Done(say_not_permitted(
+                        transaction,
+                        now,
+                        &item,
+                        person.as_ref(),
+                        Act::Claim,
+                        &refusal,
+                    )?));
+                }
+                // `actingPersonId`: the operator's key, and a device of nobody, claim as the
+                // record's own local person.
+                person.map_or_else(|| LOCAL_PERSON_ID.to_owned(), |person| person.id)
+            }
+        };
+        assign_to(transaction, now, &item, &claimant, &Assignment::Claim)
+    });
+    finish(writer, request, outcome).await
+}
+
+/// `items:takeOver` (`takeOverItem`).
+async fn take_over(writer: &Writer, request: Request) -> Value {
+    let (item_id, from, acting) = match check_naming(request.payload.as_ref(), "fromPersonId") {
+        Ok(payload) => payload,
+        Err(issues) => return refused(&request.channel, issues),
+    };
+    match is_replica(writer, &item_id).await {
+        Err(error) => return internal_error(&request.channel, &error),
+        Ok(true) => return ask_the_record(writer, request, item_id, Asked::Takeover(from)).await,
+        Ok(false) => {}
+    }
+    let now = writer.now();
+    let outcome = writer.write(|transaction| {
+        let Some(item) = held_item(transaction, &item_id)? else {
+            return Ok(Outcome::Forward);
+        };
+        let taker = match acting_caller(transaction, &acting)? {
+            None => return Ok(Outcome::Forward),
+            Some(Caller::Desk(person)) => Some(person),
+            Some(Caller::Served(person)) => person,
+        };
+        let taker_id = taker.as_ref().map(|person| person.id.as_str());
+        if let Some(refusal) =
+            judge_on_group_step(transaction, &item, taker_id, Act::Takeover, Some(&from))?
+        {
+            return Ok(Outcome::Done(say_not_permitted(
+                transaction,
+                now,
+                &item,
+                taker.as_ref(),
+                Act::Takeover,
+                &refusal,
+            )?));
+        }
+        let previous = holder_view(transaction, item.assignee_id.as_deref())?;
+        let (Some(taker), Some((previous_id, previous_name))) = (&taker, &previous) else {
+            return Ok(Outcome::Done(nobody_to_take(previous)));
+        };
+        if *previous_id != from || *previous_id == taker.id {
+            return Ok(Outcome::Done(nobody_to_take(previous)));
+        }
+        // `writeTakeover`: the assignee, and "Dana took this over from Anna." mentioning Anna.
+        transaction.execute(
+            "UPDATE items SET assignee_id = ?1, updated_at = ?2 WHERE id = ?3",
+            rusqlite::params![taker.id, now, item.id],
+        )?;
+        let body = format!("{} took this over from {previous_name}.", taker.name);
+        let posted = post_comment(
+            transaction,
+            now,
+            false,
+            PostComment {
+                item_id: &item.id,
+                author: Author::Engine,
+                body: &body,
+                kind: "note",
+                parent_id: None,
+                mentions: vec![Target::Human(Some(previous_id.clone()))],
+                parse_body: false,
+                resolve_mentions: true,
+                stays_here: false,
+            },
+        )?;
+        Ok(Outcome::Done(Said {
+            data: json!({ "assigneeId": taker.id, "assigneeName": taker.name, "commentId": posted.id, "problem": null }),
+            posted: Some(posted),
+            asked: None,
+            announced: Some(item.id.clone()),
+        }))
+    });
+    finish(writer, request, outcome).await
+}
+
+/// `takeOverItem`'s answer where nothing gates the step or the item is already the taker's.
+fn nobody_to_take(previous: Option<(String, String)>) -> Said {
+    let (id, name) = previous.unzip();
+    Said::answer(
+        json!({ "assigneeId": id, "assigneeName": name, "commentId": null, "problem": NOBODY_TO_TAKE }),
+    )
+}
+
+/// `items:assign`: `knowAssignee`, then `assignItem`.
+async fn assign(writer: &Writer, request: Request) -> Value {
+    let (item_id, person_id, acting) = match check_naming(request.payload.as_ref(), "personId") {
+        Ok(payload) => payload,
+        Err(issues) => return refused(&request.channel, issues),
+    };
+    match is_replica(writer, &item_id).await {
+        Err(error) => return internal_error(&request.channel, &error),
+        Ok(true) => {
+            return ask_the_record(writer, request, item_id, Asked::Assign(person_id)).await;
+        }
+        Ok(false) => {}
+    }
+    let now = writer.now();
+    let outcome = writer.write(|transaction| {
+        // Named only where it adds something: on a desktop the assigner is its one person.
+        let by = match acting_caller(transaction, &acting)? {
+            None => return Ok(Outcome::Forward),
+            Some(Caller::Desk(_)) => None,
+            Some(Caller::Served(person)) => person.map(|person| person.name),
+        };
+        let Some(item) = held_item(transaction, &item_id)? else {
+            return Ok(Outcome::Forward);
+        };
+        assign_to(transaction, now, &item, &person_id, &Assignment::Assign(by))
+    });
+    finish(writer, request, outcome).await
+}
+
+/// `items:moveToVersion` (`moveItemToVersion`), as far as `planVersionMove` refuses before it
+/// files a version or the engine is asked whether a run is on the item.
+async fn move_to_version(writer: &Writer, request: Request) -> Value {
+    let item_id = match check_move_to_version(request.payload.as_ref()) {
+        Ok(Some(item_id)) => item_id,
+        Ok(None) => return writer.forward(request).await,
+        Err(issues) => return refused(&request.channel, issues),
+    };
+    let outcome = writer.write(|transaction| {
+        let Some(item) = held_item(transaction, &item_id)? else {
+            return Ok(Outcome::Forward);
+        };
+        let problem = if item.archived {
+            format!(
+                "{} is archived, so there is no version for it to move to. Bring it back first.",
+                item.key
+            )
+        } else if item.pipeline_id.is_none() || item.step_id.is_none() {
+            format!(
+                "{} is on no pipeline, so there is no version of one to move it to.",
+                item.key
+            )
+        } else {
+            return Ok(Outcome::Forward);
+        };
+        Ok(Outcome::Done(Said::answer(json!({
+            "moved": false,
+            "queued": false,
+            "fromVersion": null,
+            "toVersion": null,
+            "commentId": null,
+            "problem": problem,
+        }))))
+    });
+    finish(writer, request, outcome).await
+}
+
+/// `items:update` (`updateItemCommand`, `updateItemText`), for an edit of the item's own title,
+/// body and priority on a desktop's own item.
+async fn update(writer: &Writer, request: Request) -> Value {
+    let edit = match check_update(request.payload.as_ref()) {
+        Ok(Some(edit)) => edit,
+        Ok(None) => return writer.forward(request).await,
+        Err(issues) => return refused(&request.channel, issues),
+    };
+    let gone = || Said::answer(json!({ "updated": false, "problem": NO_ITEM }));
+    // `getItem`, then `actingCaller`'s `localPerson` (`refusedOnGroupStep`), before the replica
+    // is asked about.
+    let opened = writer.write(|transaction| {
+        if held_item(transaction, &edit.item_id)?.is_none() {
+            return Ok(Some(Outcome::Done(gone())));
+        }
+        if get_person(transaction, LOCAL_PERSON_ID)?.is_none() {
+            return Ok(Some(Outcome::Forward));
+        }
+        Ok(None)
+    });
+    match opened {
+        Err(error) => return internal_error(&request.channel, &error),
+        Ok(Some(outcome)) => return finish(writer, request, Ok(outcome)).await,
+        Ok(None) => {}
+    }
+    // `refusedEditOnReplica`: on an item the record holds, this machine asks who holds it and
+    // how its step is owned, and may say so on the thread.
+    match is_replica(writer, &edit.item_id).await {
+        Err(error) => return internal_error(&request.channel, &error),
+        Ok(true) => return writer.forward(request).await,
+        Ok(false) => {}
+    }
+    let now = writer.now();
+    let outcome = writer.write(|transaction| {
+        if held_item(transaction, &edit.item_id)?.is_none() {
+            return Ok(Outcome::Done(gone()));
+        }
+        // `shapeOf`: the item's type, its two json columns read as drizzle reads them.
+        if let Some(row) = first(
+            transaction,
+            "SELECT item_types.spec_shape, item_types.action_overrides FROM items INNER JOIN item_types ON items.type_id = item_types.id WHERE items.id = ?1",
+            &[bound(&edit.item_id)],
+        )? {
+            json_column(&row[0], "item_types.spec_shape")?;
+            json_column(&row[1], "item_types.action_overrides")?;
+        }
+        // Nothing named, nothing done, and no refusal either.
+        if edit.title.is_none() && edit.body.is_none() && edit.priority.is_none() {
+            return Ok(Outcome::Done(Said::answer(
+                json!({ "updated": false, "problem": null }),
+            )));
+        }
+        // `updateItem`: the fields sent, and `updated_at`.
+        let mut statement = "UPDATE items SET updated_at = ?1".to_owned();
+        let mut parameters = vec![Sql::Integer(now)];
+        for (column, value) in [
+            ("title", edit.title.clone().map(Sql::Text)),
+            ("body", edit.body.clone().map(Sql::Text)),
+            ("priority", edit.priority.map(Sql::Integer)),
+        ] {
+            if let Some(value) = value {
+                parameters.push(value);
+                statement.push_str(&format!(", {column} = ?{}", parameters.len()));
+            }
+        }
+        parameters.push(bound(&edit.item_id));
+        statement.push_str(&format!(" WHERE id = ?{}", parameters.len()));
+        transaction.execute(&statement, params_from_iter(parameters))?;
+        Ok(Outcome::Done(Said {
+            data: json!({ "updated": true, "problem": null }),
+            posted: None,
+            asked: None,
+            announced: Some(edit.item_id.clone()),
+        }))
+    });
+    finish(writer, request, outcome).await
 }
 
 /// `messages:dismiss` and `messages:answer`: answered here unless the message is the

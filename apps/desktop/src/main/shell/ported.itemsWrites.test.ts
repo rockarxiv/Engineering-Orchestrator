@@ -1,7 +1,10 @@
-import { ipcContract } from "@eo/core";
+import { ipcContract, type IpcChannel } from "@eo/core";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "../db/client.js";
+import { markReplica } from "../db/recordRole.js";
+import { assignItem, claimItem, takeOverItem } from "../ipc/domainCommands.js";
+import { observeShellEffects } from "../ipc/shellEffects.js";
 import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBackend, type RecordedWrite, type RecordedWriteCase } from "../testing/portedRecorder.js";
 
 /**
@@ -60,7 +63,18 @@ const READS = new Set([
 ]);
 
 /** The writes made in Rust (items_writes.rs, `CHANNELS`). */
-const PORTED = new Set(["items:setArchived", "items:setOutput", "comments:setPinned", "messages:answer", "messages:dismiss"]);
+const PORTED = new Set([
+  "items:setArchived",
+  "items:setOutput",
+  "comments:setPinned",
+  "messages:answer",
+  "messages:dismiss",
+  "items:claim",
+  "items:takeOver",
+  "items:assign",
+  "items:moveToVersion",
+  "items:update",
+]);
 
 /** Every table these channels read or write. */
 const TABLES = [
@@ -83,6 +97,11 @@ const TABLES = [
   "agents",
   "record_commands",
 ];
+/**
+ * …and, for who holds an item, what decides whether it may change hands: the step it stands on,
+ * as its own version has it, and the group that step waits on.
+ */
+const HELD_TABLES = [...TABLES, "pipelines", "pipeline_steps", "pipeline_versions", "groups", "group_members"];
 const NOW = 1_750_000_000_000;
 
 const id = (n: number): string => `01900000-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
@@ -102,6 +121,21 @@ const ITEM_GONE = id(0x1fff);
 const COMMENT_GONE = id(0x2fff);
 const MESSAGE_GONE = id(0x3fff);
 const AGENT = id(0xe1);
+const ARCHIVED_AGENT = id(0xe2);
+const BOSS = id(0xa3);
+const NAMELESS = id(0xa4);
+const STRANGER = id(0xee);
+const DANA_DEVICE = id(0xd3);
+const BOSS_DEVICE = id(0xd4);
+const PIPE = id(0x51);
+const GROUP = id(0x55);
+const GROUP_GONE = id(0x5f);
+const VERSION_OLD = id(0x5a);
+const VERSION_CURRENT = id(0x5b);
+const S_AGENT = id(0x61);
+const S_GROUP = id(0x62);
+const S_NOBODY = id(0x63);
+const S_LOST = id(0x64);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
@@ -161,6 +195,12 @@ function embedsMinted(recorded: RecordedWriteCase): boolean {
   };
   return inside(recorded.calls) || inside(recorded.after);
 }
+
+/** The channels whose writes post a comment, which the engine announces (see the top of the file). */
+const POSTS = new Set(["items:setOutput", "items:claim", "items:takeOver", "items:assign"]);
+
+/** The channels whose replica branch is recorded under `replica`. */
+type AskedOfTheRecord = "items:claim" | "items:takeOver" | "items:assign";
 
 let backend: PortedBackend;
 
@@ -236,6 +276,36 @@ function rows(db: Db) {
     agent(): void {
       db.run(sql`INSERT INTO agents (id, name, role, provider, model, instructions, config, enabled, updated_at) VALUES (${AGENT}, 'Reviewer', 'reviewer', 'test', 'm', 'x', '{}', 1, 0)`);
     },
+    archivedAgent(): void {
+      db.run(
+        sql`INSERT INTO agents (id, name, role, provider, model, instructions, config, enabled, updated_at, archived_at) VALUES (${ARCHIVED_AGENT}, 'Old Hand', 'archived', 'test', 'm', 'x', '{}', 1, 0, 5)`,
+      );
+    },
+    admin(personId: string, name: string): void {
+      db.run(sql`INSERT INTO people (id, name, created_at, is_admin) VALUES (${personId}, ${name}, 40, 1)`);
+    },
+    pipeline(currentVersionId: string | null = VERSION_CURRENT): void {
+      db.run(sql`INSERT INTO pipelines (id, project_id, name, created_at, updated_at, current_version_id) VALUES (${PIPE}, ${PROJECT}, 'Delivery', 1, 1, ${currentVersionId})`);
+    },
+    step(stepId: string, position: number, name: string, type: string, ownerGroupId: string | null = null): void {
+      db.run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, owner_group_id) VALUES (${stepId}, ${PIPE}, ${position}, ${name}, ${type}, ${ownerGroupId})`);
+    },
+    version(versionId: string, number: number, steps: unknown): void {
+      db.run(sql`INSERT INTO pipeline_versions (id, pipeline_id, number, steps, routes, entry_step_id, created_at, entry_rules) VALUES (${versionId}, ${PIPE}, ${number}, ${JSON.stringify(steps)}, '[]', ${null}, 1, '[]')`);
+    },
+    group(groupId: string, members: string[]): void {
+      db.run(sql`INSERT INTO groups (id, name, created_at) VALUES (${groupId}, 'Support', 1)`);
+      for (const member of members) db.run(sql`INSERT INTO group_members (group_id, person_id) VALUES (${groupId}, ${member})`);
+    },
+    /** An item standing on a step, held by somebody or nobody. */
+    held(n: number, fields: { stepId?: string | null; pipelineId?: string | null; versionId?: string | null; assigneeId?: string | null; projectId?: string | null; typeId?: string; archivedAt?: number | null } = {}): void {
+      db.run(
+        sql`INSERT INTO items (id, key, type_id, title, project_id, spec, pipeline_id, step_id, pipeline_version_id, assignee_id, archived_at, created_at, updated_at)
+            VALUES (${ITEM(n)}, ${`SHOP-${n}`}, ${fields.typeId ?? TYPE}, ${`Item ${n}`}, ${fields.projectId === undefined ? PROJECT : fields.projectId}, '{}',
+                    ${fields.pipelineId === undefined ? PIPE : fields.pipelineId}, ${fields.stepId === undefined ? S_AGENT : fields.stepId}, ${fields.versionId ?? null},
+                    ${fields.assigneeId ?? null}, ${fields.archivedAt ?? null}, 20, 20)`,
+      );
+    },
     message(
       n: number,
       fields: {
@@ -262,7 +332,7 @@ function rows(db: Db) {
 }
 
 type Ask = [string, unknown?];
-type Case = [what: string, arrange: () => void, asks: Ask[]];
+type Case = [what: string, arrange: () => void, asks: Ask[], tables?: readonly string[]];
 
 describe("the item writes the shell makes in Rust", () => {
   it("write, answer, push and announce as the TypeScript backend does", async () => {
@@ -317,6 +387,61 @@ describe("the item writes the shell makes in Rust", () => {
       r.message(10, { options: null, source: "job_failed" });
       r.message(11, { options: "{}" });
       r.message(12, { handledAt: 45, handledHow: "dismissed", handledBy: '{"kind":"robot"}', fromRecord: 0 });
+    };
+
+    /**
+     * Who holds what, on which step: a pipeline with an agent's step, a step that waits on a
+     * group the local person and Anna are in, a person's step nobody owns and one whose group has
+     * gone, and an older version on which the agent's step waited on the group.
+     */
+    const desk = (): void => {
+      base();
+      // The supervisor's once-only notice of the daily budget looks for an item on a pipeline to
+      // say it on; it was said long ago.
+      r.setting("engine.guards.dailyBudgetDefaultAnnounced", true);
+      r.person(ANNA, "Anna", 20);
+      r.person(DANA, "Dana", 30);
+      r.admin(BOSS, "Boss");
+      r.person(NAMELESS, "", 50);
+      r.device(DEVICE, ANNA);
+      r.device(DANA_DEVICE, DANA);
+      r.device(BOSS_DEVICE, BOSS);
+      r.device(ORPHAN_DEVICE, id(0xaf));
+      r.pipeline();
+      r.step(S_AGENT, 0, "Implement", "agent");
+      r.step(S_GROUP, 1, "Approve", "user", GROUP);
+      r.step(S_NOBODY, 2, "Sign off", "user");
+      r.step(S_LOST, 3, "Check", "user", GROUP_GONE);
+      r.group(GROUP, [LOCAL_PERSON_ID, ANNA]);
+      const step = (stepId: string, name: string, fields: Record<string, unknown> = {}): Record<string, unknown> => ({
+        id: stepId,
+        pipelineId: PIPE,
+        position: 0,
+        name,
+        type: "agent",
+        entryAction: null,
+        instructionsSummary: null,
+        isTerminal: false,
+        planMode: false,
+        ...fields,
+      });
+      r.version(VERSION_OLD, 1, [step(S_AGENT, "Implement", { type: "user", ownerGroupId: GROUP }), step(S_GROUP, "Approve")]);
+      r.version(VERSION_CURRENT, 2, [step(S_AGENT, "Implement"), step(S_GROUP, "Approve", { type: "user", ownerGroupId: GROUP })]);
+      r.held(1);
+      r.held(2, { stepId: S_GROUP, assigneeId: ANNA });
+      r.held(3, { stepId: S_GROUP });
+      r.held(4, { projectId: null, pipelineId: null, stepId: null, assigneeId: DANA });
+      r.held(5, { typeId: TYPE_GONE });
+      r.held(6, { stepId: S_GROUP, assigneeId: DANA });
+      r.held(7, { versionId: VERSION_OLD, assigneeId: ANNA });
+      r.held(8, { stepId: S_NOBODY, assigneeId: ANNA });
+      r.held(9, { stepId: S_LOST, assigneeId: ANNA });
+      r.held(10, { stepId: S_GROUP, assigneeId: LOCAL_PERSON_ID });
+      r.held(11, { stepId: S_GROUP, assigneeId: STRANGER });
+      r.held(12, { archivedAt: 600 });
+      r.held(13, { stepId: S_GROUP, assigneeId: NAMELESS });
+      r.held(14, { stepId: null });
+      r.held(15, { versionId: VERSION_CURRENT, stepId: S_GROUP, assigneeId: ANNA });
     };
 
     const refusals = (channel: string, payloads: unknown[]): Ask[] => payloads.map((payload) => (payload === undefined ? [channel] : [channel, payload]));
@@ -455,30 +580,349 @@ describe("the item writes the shell makes in Rust", () => {
         inbox,
         refusals("messages:answer", [undefined, null, {}, [], { messageId: MESSAGE(1) }, { messageId: MESSAGE(1), answer: "" }, { answer: 5 }, { messageId: MESSAGE(1), answer: "x", actingDeviceId: "d".repeat(101) }, { messageId: 1, answer: null, actingDeviceId: false }]),
       ],
+      // items:claim
+      ["an item claimed on a desktop", desk, [["items:claim", { itemId: ITEM(1), extra: 1 }]], HELD_TABLES],
+      ["a desktop's claim takes an item somebody holds", desk, [["items:claim", { itemId: ITEM(2) }]], HELD_TABLES],
+      ["an item of no project, claimed twice", desk, [["items:claim", { itemId: ITEM(4) }], ["items:claim", { itemId: ITEM(4) }]], HELD_TABLES],
+      [
+        "a claim names its claimant, and a name can mention",
+        () => {
+          desk();
+          r.agent();
+          r.archivedAgent();
+          db.run(sql`UPDATE people SET name = ${"Ana @user @Human @reviewer @RE-viewer @Reviewer @old-hand @archived @-- @nobody @"} WHERE id = ${LOCAL_PERSON_ID}`);
+        },
+        [["items:claim", { itemId: ITEM(1) }]],
+        HELD_TABLES,
+      ],
+      [
+        "a claim mentioning the person, on a signed-in desktop's own project",
+        () => {
+          desk();
+          r.setting("managed.personId", ANNA);
+          db.run(sql`UPDATE people SET name = ${"@user"} WHERE id = ${LOCAL_PERSON_ID}`);
+        },
+        [["items:claim", { itemId: ITEM(1) }]],
+        HELD_TABLES,
+      ],
+      ["a member's device claims an unclaimed item on the group's step", desk, [["items:claim", { itemId: ITEM(3), actingDeviceId: DEVICE }]], HELD_TABLES],
+      ["a member's device claims an item somebody else holds", desk, [["items:claim", { itemId: ITEM(6), actingDeviceId: DEVICE }]], HELD_TABLES],
+      ["the holder's own device claims it again", desk, [["items:claim", { itemId: ITEM(2), actingDeviceId: DEVICE }]], HELD_TABLES],
+      ["a member's device claims an item held by somebody with no row", desk, [["items:claim", { itemId: ITEM(11), actingDeviceId: DEVICE }]], HELD_TABLES],
+      [
+        "a device outside the group claims",
+        desk,
+        [
+          ["items:claim", { itemId: ITEM(3), actingDeviceId: DANA_DEVICE }],
+          ["items:claim", { itemId: ITEM(3), actingDeviceId: BOSS_DEVICE }],
+          ["items:claim", { itemId: ITEM(3), actingDeviceId: ORPHAN_DEVICE }],
+          ["items:claim", { itemId: ITEM(3), actingDeviceId: "nobody" }],
+        ],
+        HELD_TABLES,
+      ],
+      ["the operator's key claims on the group's step", desk, [["items:claim", { itemId: ITEM(3), actingDeviceId: null }]], HELD_TABLES],
+      [
+        "a device claims where no group waits",
+        desk,
+        [
+          ["items:claim", { itemId: ITEM(1), actingDeviceId: null }],
+          ["items:claim", { itemId: ITEM(8), actingDeviceId: DANA_DEVICE }],
+          ["items:claim", { itemId: ITEM(9), actingDeviceId: DANA_DEVICE }],
+          ["items:claim", { itemId: ITEM(14), actingDeviceId: ORPHAN_DEVICE }],
+          ["items:claim", { itemId: ITEM(4), actingDeviceId: DANA_DEVICE }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "an item's own version decides whose step it is",
+        desk,
+        [
+          ["items:claim", { itemId: ITEM(7), actingDeviceId: DANA_DEVICE }],
+          ["items:claim", { itemId: ITEM(15), actingDeviceId: DANA_DEVICE }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "a version whose document does not read is the live graph",
+        () => {
+          desk();
+          db.run(sql`UPDATE pipeline_versions SET steps = '[{"id":"x"}]' WHERE id = ${VERSION_OLD}`);
+        },
+        [["items:claim", { itemId: ITEM(7), actingDeviceId: DANA_DEVICE }]],
+        HELD_TABLES,
+      ],
+      [
+        "items:claim refused",
+        desk,
+        refusals("items:claim", [undefined, null, {}, [], "x", { itemId: 5 }, { itemId: null, actingDeviceId: 3 }, { itemId: ITEM(1), actingDeviceId: "d".repeat(101) }]),
+        HELD_TABLES,
+      ],
+      // items:takeOver
+      ["an item taken over from the holder warned about", desk, [["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA }]], HELD_TABLES],
+      [
+        "a takeover whose warning is stale",
+        desk,
+        [
+          ["items:takeOver", { itemId: ITEM(2), fromPersonId: DANA }],
+          ["items:takeOver", { itemId: ITEM(3), fromPersonId: ANNA }],
+          ["items:takeOver", { itemId: ITEM(10), fromPersonId: LOCAL_PERSON_ID }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "a takeover where no group waits",
+        desk,
+        [
+          ["items:takeOver", { itemId: ITEM(1), fromPersonId: ANNA }],
+          ["items:takeOver", { itemId: ITEM(8), fromPersonId: ANNA }],
+          ["items:takeOver", { itemId: ITEM(9), fromPersonId: ANNA }],
+          ["items:takeOver", { itemId: ITEM(4), fromPersonId: DANA }],
+          ["items:takeOver", { itemId: ITEM(15), fromPersonId: ANNA }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "a takeover from somebody with no row, or no name",
+        desk,
+        [
+          ["items:takeOver", { itemId: ITEM(11), fromPersonId: STRANGER }],
+          ["items:takeOver", { itemId: ITEM(13), fromPersonId: NAMELESS }],
+        ],
+        HELD_TABLES,
+      ],
+      ["a takeover on an item's own older version", desk, [["items:takeOver", { itemId: ITEM(7), fromPersonId: ANNA }]], HELD_TABLES],
+      [
+        "devices taking over",
+        desk,
+        [
+          ["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA, actingDeviceId: DANA_DEVICE }],
+          ["items:takeOver", { itemId: ITEM(3), fromPersonId: ANNA, actingDeviceId: BOSS_DEVICE }],
+          ["items:takeOver", { itemId: ITEM(6), fromPersonId: DANA, actingDeviceId: DEVICE }],
+          ["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA, actingDeviceId: null }],
+          ["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA, actingDeviceId: ORPHAN_DEVICE }],
+          ["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA, actingDeviceId: BOSS_DEVICE }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "a desktop whose person is not in the group",
+        () => {
+          desk();
+          db.run(sql`DELETE FROM group_members WHERE person_id = ${LOCAL_PERSON_ID}`);
+        },
+        [["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA }]],
+        HELD_TABLES,
+      ],
+      [
+        "a desktop whose person is an administrator outside the group",
+        () => {
+          desk();
+          db.run(sql`DELETE FROM group_members WHERE person_id = ${LOCAL_PERSON_ID}`);
+          db.run(sql`UPDATE people SET is_admin = 1 WHERE id = ${LOCAL_PERSON_ID}`);
+        },
+        [
+          ["items:takeOver", { itemId: ITEM(6), fromPersonId: DANA }],
+          ["items:takeOver", { itemId: ITEM(3), fromPersonId: ANNA }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "items:takeOver refused",
+        desk,
+        refusals("items:takeOver", [undefined, null, {}, [], { itemId: ITEM(2) }, { fromPersonId: ANNA }, { itemId: 1, fromPersonId: null, actingDeviceId: false }]),
+        HELD_TABLES,
+      ],
+      // items:assign
+      ["an item assigned on a desktop", desk, [["items:assign", { itemId: ITEM(1), personId: ANNA }]], HELD_TABLES],
+      [
+        "an item assigned twice, and to the desktop's own person",
+        desk,
+        [
+          ["items:assign", { itemId: ITEM(2), personId: DANA }],
+          ["items:assign", { itemId: ITEM(2), personId: LOCAL_PERSON_ID }],
+          ["items:assign", { itemId: ITEM(4), personId: NAMELESS }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "an assignment by a device names who assigned it",
+        desk,
+        [
+          ["items:assign", { itemId: ITEM(3), personId: DANA, actingDeviceId: DEVICE }],
+          ["items:assign", { itemId: ITEM(3), personId: DANA, actingDeviceId: null }],
+          ["items:assign", { itemId: ITEM(3), personId: ANNA, actingDeviceId: ORPHAN_DEVICE }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "an assignee whose name mentions",
+        () => {
+          desk();
+          r.agent();
+          db.run(sql`UPDATE people SET name = ${"@reviewer and @user"} WHERE id = ${DANA}`);
+        },
+        [["items:assign", { itemId: ITEM(1), personId: DANA, actingDeviceId: DEVICE }]],
+        HELD_TABLES,
+      ],
+      [
+        "items:assign refused",
+        desk,
+        refusals("items:assign", [undefined, null, {}, [], { itemId: ITEM(1) }, { personId: ANNA }, { itemId: ITEM(1), personId: 7, actingDeviceId: "d".repeat(101) }]),
+        HELD_TABLES,
+      ],
+      // items:moveToVersion, as far as it is answered before the engine is asked
+      [
+        "an item with no version to move to",
+        desk,
+        [
+          ["items:moveToVersion", { itemId: ITEM(12), version: 1 }],
+          ["items:moveToVersion", { itemId: ITEM(4), version: 2, comment: "x" }],
+          ["items:moveToVersion", { itemId: ITEM(14), version: 1, actingDeviceId: DEVICE }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "items:moveToVersion refused",
+        desk,
+        refusals("items:moveToVersion", [
+          undefined,
+          null,
+          {},
+          [],
+          { itemId: ITEM(1) },
+          { itemId: ITEM(1), version: 0 },
+          { itemId: ITEM(1), version: -2 },
+          { itemId: ITEM(1), version: 1.5 },
+          { itemId: ITEM(1), version: -1.5 },
+          { itemId: ITEM(1), version: "1" },
+          { itemId: ITEM(1), version: 1, comment: null },
+          { itemId: 4, version: null, comment: 5, actingDeviceId: "d".repeat(101) },
+        ]),
+        HELD_TABLES,
+      ],
+      // items:update, for an edit of the item's own text and priority
+      [
+        "an item's title, body and priority edited",
+        desk,
+        [
+          ["items:update", { itemId: ITEM(1), title: "Renamed" }],
+          ["items:update", { itemId: ITEM(2), body: "" }],
+          ["items:update", { itemId: ITEM(3), priority: 2 }],
+          ["items:update", { itemId: ITEM(4), title: "T", body: "B @user", priority: 0, actingAgentId: AGENT, pathsFrom: "x" }],
+        ],
+        HELD_TABLES,
+      ],
+      ["an edit that names nothing", desk, [["items:update", { itemId: ITEM(1) }], ["items:update", { itemId: ITEM(12), actingMcpClient: true }]], HELD_TABLES],
+      ["an edit of an item that is not there", desk, [["items:update", { itemId: ITEM_GONE, title: "x" }], ["items:update", { itemId: ITEM(5), title: "x" }]], HELD_TABLES],
+      ["items:update refused", desk, refusals("items:update", [undefined, null, [], "x", 5]), HELD_TABLES],
     ];
 
     const recorded: RecordedWriteCase[] = [];
     const embedded: RecordedWriteCase[] = [];
-    for (const [what, arrange, asks] of cases) {
+    for (const [what, arrange, asks, tableNames = TABLES] of cases) {
       // What the last case set going in the backend's loops settles before this one's rows go in.
       await new Promise((resolve) => setTimeout(resolve, 50));
-      clearTables(db, TABLES);
+      clearTables(db, tableNames);
       arrange();
-      const tables = snapshot(db, TABLES);
+      const tables = snapshot(db, tableNames);
       const calls: RecordedWrite[] = [];
       for (const [channel, payload] of asks) {
         // The engine announces a posted comment's item at most once per 150ms window.
-        if (channel === "items:setOutput") await new Promise((resolve) => setTimeout(resolve, 400));
+        if (POSTS.has(channel)) await new Promise((resolve) => setTimeout(resolve, 400));
         const made = await write(backend, NOW, channel, payload);
         calls.push(withoutListenersPushes(made));
       }
-      const one = steadied({ what, now: NOW, tables, calls, after: snapshot(db, TABLES) });
+      const one = steadied({ what, now: NOW, tables, calls, after: snapshot(db, tableNames) });
       (embedsMinted(one) ? embedded : recorded).push(one);
     }
     expect(embedded.map((one) => one.what), "only the Jira case embeds a minted id: its outbox entry names the comment").toEqual(["an output for an item mirrored to Jira is queued for it"]);
-    holdTo("ported-items-writes.json", { ported, left, reads, cases: recorded, embedded });
-  });
+
+    /**
+     * A claim, a takeover and an assignment on an item the organisation's record holds: asked of
+     * the record (`askTheRecord`), shown here at once, and announced for its queue. A recording
+     * backend is a solo desktop, so these are the handlers themselves on the recorder's own
+     * connection marked as a replica, each answer held to its contract as `handleIpcRequest`
+     * holds it; apps/shell replays them with `isReplica` answered true.
+     */
+    const SIGNED_IN = id(0xb1);
+    const signedIn = (personId: unknown, name?: unknown) => (): void => {
+      desk();
+      r.setting("managed.personId", personId);
+      if (name !== undefined) r.setting("managed.personName", name);
+    };
+    const replicaCases: [what: string, arrange: () => void, asks: [AskedOfTheRecord, unknown][]][] = [
+      ["a claim asked of the record by a desktop signed in to nobody", desk, [["items:claim", { itemId: ITEM(1) }], ["items:claim", { itemId: ITEM(4), actingDeviceId: DEVICE }]]],
+      ["a claim by a person this desktop has no row for", signedIn(SIGNED_IN, "Bea"), [["items:claim", { itemId: ITEM(3) }], ["items:claim", { itemId: ITEM(2) }]]],
+      ["a claim by a person this desktop knows by another name", signedIn(ANNA, "Annabel"), [["items:claim", { itemId: ITEM(6) }]]],
+      ["a claim by a signed-in person with no name", signedIn(ANNA), [["items:claim", { itemId: ITEM(1) }]]],
+      ["a claim by a signed-in person whose name is empty, or whose id is", signedIn(ANNA, ""), [["items:claim", { itemId: ITEM(1) }]]],
+      ["a claim by a desktop whose signed-in id is empty", signedIn("", "Bea"), [["items:claim", { itemId: ITEM(1) }]]],
+      [
+        "a takeover asked of the record",
+        signedIn(SIGNED_IN, "Bea"),
+        [
+          ["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA }],
+          ["items:takeOver", { itemId: ITEM(1), fromPersonId: DANA, actingDeviceId: null }],
+        ],
+      ],
+      ["a takeover by a desktop signed in to nobody", desk, [["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA }]]],
+      [
+        "an assignment asked of the record",
+        signedIn(SIGNED_IN, "Bea"),
+        [
+          ["items:assign", { itemId: ITEM(1), personId: DANA }],
+          ["items:assign", { itemId: ITEM(2), personId: NAMELESS, actingDeviceId: DEVICE }],
+        ],
+      ],
+    ];
+    const replica: RecordedWriteCase[] = [];
+    for (const [what, arrange, asks] of replicaCases) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      clearTables(db, HELD_TABLES);
+      arrange();
+      const tables = snapshot(db, HELD_TABLES);
+      const calls: RecordedWrite[] = [];
+      for (const [channel, payload] of asks) calls.push(await askedOfTheRecord(db, channel, payload));
+      replica.push(steadied({ what, now: NOW, tables, calls, after: snapshot(db, HELD_TABLES) }));
+    }
+    holdTo("ported-items-writes.json", { ported, left, reads, cases: recorded, embedded, replica });
+    // Every write that posts a comment waits out the engine's window first.
+  }, 300_000);
 });
+
+/**
+ * One of `askTheRecord`'s channels on `db`, marked as a replica, with the clock stopped at `NOW`:
+ * the answer as `handleIpcRequest` gives it, the pushes it sent and the effects it announced.
+ */
+async function askedOfTheRecord(db: Db, channel: AskedOfTheRecord, payload: unknown): Promise<RecordedWrite> {
+  backend.takePushes();
+  const effects: unknown[] = [];
+  const stopObserving = observeShellEffects(db, new Set(), (effect) => effects.push(effect));
+  const stopBeingAReplica = markReplica(db, () => true);
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+  let data: unknown;
+  try {
+    switch (channel) {
+      case "items:claim":
+        data = ipcContract[channel].response.parse(claimItem(db, ipcContract[channel].request.parse(payload)));
+        break;
+      case "items:takeOver":
+        data = ipcContract[channel].response.parse(takeOverItem(db, ipcContract[channel].request.parse(payload)));
+        break;
+      case "items:assign":
+        data = ipcContract[channel].response.parse(assignItem(db, ipcContract[channel].request.parse(payload)));
+        break;
+    }
+  } finally {
+    vi.useRealTimers();
+    stopBeingAReplica();
+    stopObserving();
+  }
+  // The push crosses the link on its way back, as a window's would.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const asked: IpcChannel = channel;
+  return { channel: asked, payload, result: { ok: true, data }, pushes: backend.takePushes(), effects };
+}
 
 /**
  * The write without the pushes its effects' listeners made: the engine's `items:changed` for a

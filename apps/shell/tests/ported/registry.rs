@@ -24,3 +24,24 @@ fn the_registry_is_the_one_the_typescript_backend_installed() {
         assert_eq!(ours, theirs, "{}", role.slug);
     }
 }
+
+/// The workspace kinds the shell folds (src/ported/registry.rs, `verification_of_kind`) against
+/// the ones the TypeScript backend installed beside its registry, recorded by
+/// `apps/desktop/src/main/shell/ported.registry.test.ts`.
+#[test]
+fn the_workspace_kinds_are_the_ones_the_typescript_backend_installed() {
+    let recorded = common::fixture("ported-registry-kinds.json");
+    let asked = recorded["asked"].as_array().expect("asked");
+    assert!(!asked.is_empty());
+    for case in asked {
+        let slug = case["slug"].as_str().expect("a slug");
+        let action = case["entryAction"].as_str();
+        let ours = registry::verification_of_kind(slug, action).expect("a verification");
+        assert_eq!(
+            registry::kind_verification_view(&ours),
+            case["verification"],
+            "{slug} {action:?}"
+        );
+    }
+    assert!(registry::verification_of_kind("git-worktree", Some("toString")).is_err());
+}

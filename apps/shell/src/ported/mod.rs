@@ -47,7 +47,9 @@ pub fn router(
 ) -> Router {
     let router = platform::register(Router::default(), platform);
     let router = settings::register(router, Arc::clone(&store));
-    let router = agents::register_detailed(router, Arc::clone(&store), prompts);
+    let router = agents::register_detailed(router, Arc::clone(&store), prompts.clone());
+    let router =
+        agents_writes::register_prompted(router, Arc::clone(&store), Arc::clone(&writer), prompts);
     let router = settings::register_writes(router, Arc::clone(&store), Arc::clone(&writer));
     let router = projects::register(router, Arc::clone(&store));
     let router = items::register(router, Arc::clone(&store));
