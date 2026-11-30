@@ -93,6 +93,11 @@ pub enum ToBackend {
         channel: String,
         payload: Value,
     },
+    /// Something a write made in Rust caused that the backend's own listeners and engine must
+    /// hear (`ipc/shellEffects.ts`), as they would after one of its own writes.
+    Effect {
+        effect: Value,
+    },
 }
 
 impl ToBackend {
@@ -164,6 +169,11 @@ impl ToBackend {
                 put("name", "pushed".into());
                 put("channel", channel.as_str().into());
                 put("payload", payload.clone());
+            }
+            Self::Effect { effect } => {
+                put("t", "event".into());
+                put("name", "effect".into());
+                put("effect", effect.clone());
             }
         }
         Value::Object(line).to_string()

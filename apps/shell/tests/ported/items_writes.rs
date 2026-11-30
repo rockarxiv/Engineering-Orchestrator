@@ -23,6 +23,10 @@ impl Pusher for Nowhere {
     fn push(&self, channel: &str, _: Value) {
         panic!("{channel} was pushed")
     }
+
+    fn effect(&self, effect: Value) {
+        panic!("{effect} was announced")
+    }
 }
 
 fn channels(recorded: &Value, key: &str) -> Vec<String> {

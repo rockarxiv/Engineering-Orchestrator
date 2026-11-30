@@ -14,6 +14,11 @@ import type { DeviceDirectory, WebhookDoor } from "../server/http.js";
  * reason — its door is its own window.
  */
 export interface IpcDoor {
+  /**
+   * Applies an effect a write the Tauri shell made in Rust caused (ipc/shellEffects.ts),
+   * answering a problem or null. Only the shell's platform has anyone to hear it from.
+   */
+  effects?: (effect: unknown) => string | null;
   devices?: DeviceDirectory;
   /** Read afresh on every request, so a value an admin cleared is not still handed out. */
   organisationSecrets?: () => Record<string, string>;

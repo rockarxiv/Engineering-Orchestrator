@@ -37,7 +37,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -92,7 +93,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -147,7 +149,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -176,7 +179,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -321,7 +325,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -536,7 +541,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -761,7 +767,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -985,7 +992,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -1209,7 +1217,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -1425,7 +1434,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -1641,7 +1651,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -1857,7 +1868,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -2073,7 +2085,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -2199,7 +2212,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -2244,7 +2258,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2265,7 +2280,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2294,7 +2310,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2315,7 +2332,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -2380,7 +2398,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2402,7 +2421,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2424,7 +2444,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -2471,7 +2492,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2492,7 +2514,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2513,7 +2536,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2534,7 +2558,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2555,7 +2580,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2576,7 +2602,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2597,7 +2624,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2618,7 +2646,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2639,7 +2668,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2661,7 +2691,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -2706,7 +2737,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2735,7 +2767,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2764,7 +2797,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2793,7 +2827,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2822,7 +2857,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2843,7 +2879,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -2918,7 +2955,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2932,7 +2970,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2946,7 +2985,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2961,7 +3001,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -2983,7 +3024,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -3001,7 +3043,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:save",
@@ -3019,7 +3062,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -3066,7 +3110,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -3200,7 +3245,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -3413,7 +3459,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -3626,7 +3673,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -3839,7 +3887,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -4052,7 +4101,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -4265,7 +4315,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -4478,7 +4529,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "cliTools:restore",
@@ -4497,7 +4549,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -4615,7 +4668,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:archive",
@@ -4629,7 +4683,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:archive",
@@ -4643,7 +4698,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:archive",
@@ -4659,7 +4715,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:restore",
@@ -4672,7 +4729,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:restore",
@@ -4686,7 +4744,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:restore",
@@ -4700,7 +4759,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "cliTools:restore",
@@ -4716,7 +4776,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -4854,7 +4915,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "agentCliTools:set",
@@ -4882,7 +4944,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -5124,7 +5187,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -5350,7 +5414,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -5592,7 +5657,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "agentCliTools:set",
@@ -5618,7 +5684,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -5853,7 +5920,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -6068,7 +6136,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -6283,7 +6352,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         },
         {
           "channel": "agentCliTools:set",
@@ -6304,7 +6374,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -6524,7 +6595,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -6648,7 +6720,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:set",
@@ -6662,7 +6735,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:set",
@@ -6678,7 +6752,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:set",
@@ -6696,7 +6771,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:set",
@@ -6716,7 +6792,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -6843,7 +6920,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -7152,7 +7230,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -7416,7 +7495,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -7641,7 +7721,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -7862,7 +7943,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -8084,7 +8166,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -8320,7 +8403,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -8544,7 +8628,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -8768,7 +8853,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -8993,7 +9079,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -9217,7 +9304,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -9441,7 +9529,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -9665,7 +9754,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -9901,7 +9991,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -10138,7 +10229,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -10256,7 +10348,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:assign",
@@ -10270,7 +10363,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:assign",
@@ -10285,7 +10379,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:assign",
@@ -10303,7 +10398,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:assign",
@@ -10352,7 +10448,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "agentCliTools:assign",
@@ -10374,7 +10471,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {

@@ -12,26 +12,28 @@ mod common;
 // Each group's replay, in this one test binary: a binary per group links the whole shell again.
 #[path = "ported/agents.rs"]
 mod agents;
-#[path = "ported/items.rs"]
-mod items;
-#[path = "ported/knowledge.rs"]
-mod knowledge;
-#[path = "ported/pipelines.rs"]
-mod pipelines;
-#[path = "ported/projects.rs"]
-mod projects;
-#[path = "ported/runs.rs"]
-mod runs;
-#[path = "ported/projects_writes.rs"]
-mod projects_writes;
 #[path = "ported/agents_writes.rs"]
 mod agents_writes;
+#[path = "ported/items.rs"]
+mod items;
+#[path = "ported/items_writes.rs"]
+mod items_writes;
+#[path = "ported/knowledge.rs"]
+mod knowledge;
 #[path = "ported/knowledge_writes.rs"]
 mod knowledge_writes;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
-#[path = "ported/items_writes.rs"]
-mod items_writes;
+#[path = "ported/pipelines.rs"]
+mod pipelines;
+#[path = "ported/pipelines_writes.rs"]
+mod pipelines_writes;
+#[path = "ported/projects.rs"]
+mod projects;
+#[path = "ported/projects_writes.rs"]
+mod projects_writes;
+#[path = "ported/runs.rs"]
+mod runs;
 
 use common::{Unreachable, fixture};
 use eo_shell::ported::store::Store;
@@ -149,6 +151,9 @@ fn no_writer() -> Arc<eo_shell::ported::write::Writer> {
     impl eo_shell::ported::write::Pusher for Nowhere {
         fn push(&self, channel: &str, _: serde_json::Value) {
             panic!("{channel} was pushed")
+        }
+        fn effect(&self, effect: serde_json::Value) {
+            panic!("{effect} was announced")
         }
     }
     Arc::new(eo_shell::ported::write::Writer::new(

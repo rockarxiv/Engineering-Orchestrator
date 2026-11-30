@@ -38,6 +38,7 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
   const notificationClicks = new Map<number, () => void>();
   let nextNotification = 0;
   let requestClose: ((event: { preventDefault: () => void }) => void) | undefined;
+  let applyEffect: ((effect: unknown) => string | null) | undefined;
   const keychain = createOsCryptStore({
     scheme: hello.keychain.scheme,
     v10: hello.keychain.v10 === null ? null : Buffer.from(hello.keychain.v10, "base64"),
@@ -103,6 +104,13 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
         }
         break;
       }
+      case "effect": {
+        // What a write the shell made in Rust caused: applied as this backend's own writes apply
+        // it (ipc/shellEffects.ts).
+        const problem = applyEffect === undefined ? "the backend is not serving yet" : applyEffect(event.effect);
+        if (problem !== null) console.error(`[eo] the shell's effect was not applied: ${problem}`);
+        break;
+      }
       case "closeRequested": {
         // Electron's main-window `close` and `before-quit` both reach this one handler, and the
         // shell has held the close until it hears whether it was prevented.
@@ -140,7 +148,8 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
     version: hello.version,
     resources,
 
-    serveIpc() {
+    serveIpc(door) {
+      applyEffect = door?.effects;
       link.onInvoke((invoke) => dispatchIpc(invoke.channel as IpcChannel, withActingAgent(invoke.channel as IpcChannel, invoke.payload, undefined)));
       // One bridge, not one per window: the shell hands every push to every window, which is what
       // Electron's per-window bridges add up to.

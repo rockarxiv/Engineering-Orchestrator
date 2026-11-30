@@ -680,6 +680,10 @@ impl ported::write::Pusher for BackendPusher {
             payload,
         });
     }
+
+    fn effect(&self, effect: Value) {
+        self.0.send(&ToBackend::Effect { effect });
+    }
 }
 
 /// The shell, as the ported platform channels see it. Weak, since the shell holds the router
