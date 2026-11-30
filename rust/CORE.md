@@ -524,3 +524,12 @@ That is about 166k lines and 65–90 engineer-weeks in total. W1 to W4 can run i
 2. **The Node that runs modules.** The choice is between shipping Node, using the person's own Node, or an embedded engine (MIGRATION.md decision 3). With W6's two `.mjs` helpers ported, modules are the only remaining user of Node.
 3. **The organisation server build.** `eo-core` takes a `Platform`, so an `eo-server` binary is a W9 (the HTTP door, the SSE push stream, webhooks: `server/` 2.4k). Until then the server stays on TypeScript, and the wire contract is what keeps mixed fleets working.
 4. **Whether `mixed` configurations ship.** A wave can reach people on its own (MIGRATION.md decision 2), or stay dark until W7. This plan assumes W1–W6 ship one at a time, each with its kill switch, because that is where the first production evidence for two writers and the Rust adapters comes from.
+
+### Decided (2026-11-30)
+
+The person asked for the recommended defaults:
+
+1. **Job objects and a subreaper: adopted, after parity.** `eo-process` first reproduces today's behaviour exactly, held by its differential test. Windows job objects and a Linux child subreaper are then a separate change, with their own test and a kill switch (`EO_RUST_OFF=process-containment`). The harness therefore never mistakes a deliberate improvement for a porting difference. `escapingDescendants.ts`'s `owed` changes with it, and that change is the step's whole subject.
+2. **Modules run on a bundled Node.** It ships with the Tauri app as a sidecar, as `apps/shell` already needs for the backend while waves are mixed. A module therefore runs on the Node it was written and tested against. The person's own Node, or an embedded engine, would change what their code does.
+3. **The organisation server stays TypeScript until after W7.** It becomes W9 (`eo-server` on `eo-core`). Until then the wire contract keeps mixed fleets working.
+4. **Mixed waves ship one at a time.** In the Tauri shell, each wave from W1 to W6 is on by default once its harness and replays pass, each with its kill switch. The Electron build keeps the TypeScript backend throughout, so it stays the reference you can build and compare against.
