@@ -139,9 +139,19 @@ export interface RecordedCase {
   calls: RecordedCall[];
 }
 
+/**
+ * Where a recorder is, call by call, on stderr, when `EO_RECORDER_TRACE=1`: a recorder that
+ * stops answering on a CI runner and nowhere else names the call it stopped on.
+ */
+function trace(line: string): void {
+  if (process.env.EO_RECORDER_TRACE === "1") process.stderr.write(`[recorder] ${line}\n`);
+}
+
 /** Asks `channel` and records the answer. */
 export async function call(backend: PortedBackend, channel: string, payload?: unknown): Promise<RecordedCall> {
+  trace(`call ${channel} …`);
   const result = await backend.invoke(channel, payload);
+  trace(`call ${channel} answered`);
   return { channel, ...(payload === undefined ? {} : { payload }), result };
 }
 
@@ -183,8 +193,11 @@ export async function write(backend: PortedBackend, now: number, channel: string
   backend.takePushes();
   backend.takeEffects();
   vi.useFakeTimers({ toFake: ["Date"], now });
+  const started = performance.now();
+  trace(`write ${channel} …`);
   try {
     const result = await backend.invoke(channel, payload);
+    trace(`write ${channel} answered in ${Math.round(performance.now() - started)}ms`);
     return { channel, ...(payload === undefined ? {} : { payload }), result, pushes: backend.takePushes(), effects: backend.takeEffects() };
   } finally {
     vi.useRealTimers();
