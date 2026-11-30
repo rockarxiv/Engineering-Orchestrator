@@ -38,6 +38,8 @@ export interface PortedBackend {
   event(event: Record<string, unknown>): void;
   /** The pushes the backend has sent since the last call, oldest first; and forgets them. */
   takePushes(): { channel: string; payload: unknown }[];
+  /** The effects the backend's writes caused since the last call (ipc/shellEffects.ts); and forgets them. */
+  takeEffects(): unknown[];
   stop(): Promise<void>;
 }
 
@@ -79,6 +81,8 @@ export async function startPortedBackend(): Promise<PortedBackend> {
   const main: RunningMain = startMain(createShellPlatform({ link, hello: await link.hello, resources: sourceTreeResources() }));
   await isReady;
   const side: DbHandle = openDb(join(hello.userDataPath, "eo.db"));
+  const effects: unknown[] = [];
+  const stopObserving = main.observeEffects((effect) => effects.push(effect));
   side.db.run(sql`PRAGMA foreign_keys = OFF`);
 
   let nextId = 1;
@@ -98,7 +102,11 @@ export async function startPortedBackend(): Promise<PortedBackend> {
     takePushes() {
       return pushes.splice(0);
     },
+    takeEffects() {
+      return effects.splice(0);
+    },
     async stop() {
+      stopObserving();
       side.close();
       await main.stop();
       clearHandlerRegistry();
@@ -146,9 +154,13 @@ export function holdTo(name: string, recorded: unknown): void {
   expect(JSON.parse(readFileSync(file, "utf8")), `${name} is not what the TypeScript answers: rerun with EO_UPDATE_PORTED=1, then apps/shell's cargo test`).toEqual(recorded);
 }
 
-/** One write: what it was asked, what it answered, and what it pushed, in order. */
+/**
+ * One write: what it was asked, what it answered, what it pushed, and what it announced to the
+ * backend's own listeners and engine (ipc/shellEffects.ts), each in order.
+ */
 export interface RecordedWrite extends RecordedCall {
   pushes: { channel: string; payload: unknown }[];
+  effects: unknown[];
 }
 
 /**
@@ -169,10 +181,11 @@ export interface RecordedWriteCase {
  */
 export async function write(backend: PortedBackend, now: number, channel: string, payload?: unknown): Promise<RecordedWrite> {
   backend.takePushes();
+  backend.takeEffects();
   vi.useFakeTimers({ toFake: ["Date"], now });
   try {
     const result = await backend.invoke(channel, payload);
-    return { channel, ...(payload === undefined ? {} : { payload }), result, pushes: backend.takePushes() };
+    return { channel, ...(payload === undefined ? {} : { payload }), result, pushes: backend.takePushes(), effects: backend.takeEffects() };
   } finally {
     vi.useRealTimers();
   }

@@ -62,6 +62,11 @@ shell through this link.
 // own (`emitPush`), so its own listeners hear it and every window gets it through the backend,
 // exactly as if the backend had made the write. `channel` has no `push:` prefix.
 { "t": "event", "name": "pushed", "channel": "items:changed", "payload": { … } }
+// What a write the shell answered in Rust caused that the backend's own listeners and engine
+// must hear (`apps/desktop/src/main/ipc/shellEffects.ts`, `ShellEffectSchema`): a comment
+// posted, pinned or removed, a mention settled, the engine told that state changed. The
+// backend calls the same announcer its own writes call, after the shell has committed.
+{ "t": "event", "name": "effect", "effect": { "kind": "commentPosted", "commentId": "…", "staysHere": false, "endsRun": false } }
 ```
 
 ## Backend → shell

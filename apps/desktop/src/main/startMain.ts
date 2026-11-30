@@ -1,3 +1,4 @@
+import { applyShellEffect, observeShellEffects, type ShellEffect } from "./ipc/shellEffects.js";
 import { homedir } from "node:os";
 import { startAgentWriteBridge, type AgentWriteBridge } from "./mcp/writeBridge.js";
 import { join } from "node:path";
@@ -92,6 +93,11 @@ export interface RunningMain {
    * exiting is what closes it, which is what has always closed it.
    */
   stop(): Promise<void>;
+  /**
+   * Every effect this backend's writes cause, as the Tauri shell would announce it
+   * (ipc/shellEffects.ts). For the recorder that holds ported writes to the TypeScript.
+   */
+  observeEffects(listener: (effect: ShellEffect) => void): () => void;
 }
 
 /**
@@ -156,7 +162,7 @@ export function startMain(platform: Platform): RunningMain {
     // machine in a test. The handle is closed rather than leaked, and
     // the caller gets a `stop` that has nothing left to do.
     dbHandle.close();
-    return { stop: () => Promise.resolve() };
+    return { stop: () => Promise.resolve(), observeEffects: () => () => undefined };
   }
 
   // Immediately after the migrations, because `app_settings` does not
@@ -536,6 +542,15 @@ export function startMain(platform: Platform): RunningMain {
   };
   const packs = [developerPack(engineOptions)];
   const engine = createEngine(engineOptions, packs);
+  // The engine's nudges, as the Tauri shell's recorder hears them (ipc/shellEffects.ts): a
+  // handler that tells the engine something changed is observed doing so, so a write ported to
+  // Rust is held to telling it too. Nothing observes outside a recording.
+  const effectObservers = new Set<(effect: ShellEffect) => void>();
+  const notifyEngine = engine.notifyStateChange;
+  engine.notifyStateChange = (options) => {
+    for (const observe of effectObservers) observe({ kind: "stateChanged", promptly: options?.promptly === true });
+    notifyEngine(options);
+  };
 
   // KAN-129: every installed pack's item types, on first run and on
   // upgrade — the same bargain `syncRolePrompts` makes above. After
@@ -933,6 +948,9 @@ export function startMain(platform: Platform): RunningMain {
   // (EO-323). The desktop's platform ignores the argument — its door is
   // its own window — and the server's hands it to `createRequestListener`.
   platform.serveIpc({
+    // What a write the Tauri shell made in Rust caused, applied here as this process's own
+    // writes apply it (ipc/shellEffects.ts). The other platforms have no shell and ignore it.
+    effects: (effect) => applyShellEffect({ db, notifyStateChange: (options) => engine.notifyStateChange(options) }, effect),
     devices: createDeviceDirectory(db),
     // What this process hands a signed-in device (EO-328, ARCHITECTURE.md, "Secrets"). Read
     // afresh per request rather than captured, so a value an admin
@@ -1089,6 +1107,7 @@ export function startMain(platform: Platform): RunningMain {
   });
 
   return {
+    observeEffects: (listener) => observeShellEffects(db, effectObservers, listener),
     async stop() {
       stopping = true;
       // Awaited before anything is stopped, so a listener whose socket

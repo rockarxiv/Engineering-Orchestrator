@@ -617,7 +617,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -1814,7 +1815,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -3009,7 +3011,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -4186,7 +4189,8 @@
               "problem": "That project no longer exists."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -5361,7 +5365,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5375,7 +5380,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5389,7 +5395,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5403,7 +5410,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5417,7 +5425,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5433,7 +5442,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5450,7 +5460,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5467,7 +5478,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5484,7 +5496,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5502,7 +5515,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5520,7 +5534,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:update",
@@ -5540,7 +5555,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -6720,7 +6736,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -7910,7 +7927,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -9100,7 +9118,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -10285,7 +10304,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -11470,7 +11490,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -12090,7 +12111,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -12153,7 +12175,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -12776,7 +12799,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:setActive",
@@ -12790,7 +12814,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:setActive",
@@ -12804,7 +12829,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:setActive",
@@ -12820,7 +12846,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:setActive",
@@ -12836,7 +12863,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:setActive",
@@ -12850,7 +12878,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -14049,7 +14078,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -15248,7 +15278,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -16445,7 +16476,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -17643,7 +17675,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -18866,7 +18899,8 @@
               "problem": "2 ticket(s) on \"Web\" belong to that repository. Move or close them first — taking it away would leave them pointing at a repository their project no longer covers."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -20157,7 +20191,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -21380,7 +21415,8 @@
               "problem": "\"Moving\" is being moved to your organisation's record. Wait for the move to finish, then change its repositories."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -22580,7 +22616,8 @@
               "problem": "1 ticket(s) on another project belong to that repository. Move or close them first — taking it away would leave them pointing at a repository their project no longer covers."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -23802,7 +23839,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -25024,7 +25062,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -26224,7 +26263,8 @@
               "problem": "That project no longer exists."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -26239,7 +26279,8 @@
               "problem": "\"Moving\" is being moved to your organisation's record. Wait for the move to finish, then change its repositories."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -26254,7 +26295,8 @@
               "problem": "Preview is EO's rehearsal, and a repository belongs on a real project. Add it to another project, or make one for it."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -26269,7 +26311,8 @@
               "problem": "EO has no repository with id \"01900000-0000-7000-8000-0000000000af\". Call repositories:list for the ones it has, or attach it first. The project is unchanged."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -26284,7 +26327,8 @@
               "problem": "EO has no repository with id \"a \"quoted\" id\". Call repositories:list for the ones it has, or attach it first. The project is unchanged."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -27481,7 +27525,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -28656,7 +28701,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -28670,7 +28716,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -28685,7 +28732,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -28701,7 +28749,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -28717,7 +28766,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -28735,7 +28785,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -28749,7 +28800,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:addProject",
@@ -28763,7 +28815,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -29960,7 +30013,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -31157,7 +31211,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -32334,7 +32389,8 @@
               "problem": "1 ticket(s) on this project belong to that repository. Move or close them first — leaving them here would point them at a repository the project no longer covers."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -33532,7 +33588,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -34730,7 +34787,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -35907,7 +35965,8 @@
               "problem": "That project no longer exists."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:removeProject",
@@ -35922,7 +35981,8 @@
               "problem": "\"Moving\" is being moved to your organisation's record. Wait for the move to finish, then change its repositories."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -37097,7 +37157,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:removeProject",
@@ -37111,7 +37172,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:removeProject",
@@ -37126,7 +37188,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:removeProject",
@@ -37143,7 +37206,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:removeProject",
@@ -37157,7 +37221,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -38353,7 +38418,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -39558,7 +39624,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -40763,7 +40830,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -41944,7 +42012,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -43119,7 +43188,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:keepLocal",
@@ -43133,7 +43203,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:keepLocal",
@@ -43147,7 +43218,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:keepLocal",
@@ -43163,7 +43235,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "projects:keepLocal",
@@ -43179,7 +43252,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -44454,7 +44528,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -45663,7 +45738,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -46872,7 +46948,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -48078,7 +48155,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -48717,7 +48795,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -49358,7 +49437,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -50549,7 +50629,8 @@
               "problem": "This project already has a “Story” filed under the word “story”. Pick another name."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -50565,7 +50646,8 @@
               "problem": "This project already has a “Case” filed under the word “case”. Pick another name."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -50581,7 +50663,8 @@
               "problem": "This project already has a “Story” filed under the word “story”. Pick another name."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -51759,7 +51842,8 @@
               "problem": "A type needs a name — “Case”, say."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51775,7 +51859,8 @@
               "problem": "A type needs a plural name — “Cases”, say."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51791,7 +51876,8 @@
               "problem": "“¿¡!” has no letters or digits in it, so there is no word to file items under."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51814,7 +51900,8 @@
               "problem": "Every field needs a name."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51837,7 +51924,8 @@
               "problem": "“--” has no letters or digits in it, so it cannot be a field name."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51860,7 +51948,8 @@
               "problem": "“constructor” is a name every object already has, so EO could not tell a value for it from none. Give the field another name."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51901,7 +51990,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51929,7 +52019,8 @@
               "problem": "Two fields are called “a_b”. Each field needs its own name."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -51952,7 +52043,8 @@
               "problem": "A type needs a plural name — “Cases”, say."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -53140,7 +53232,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53154,7 +53247,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53169,7 +53263,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53183,7 +53278,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53201,7 +53297,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53217,7 +53314,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53236,7 +53334,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53254,7 +53353,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53272,7 +53372,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53290,7 +53391,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53308,7 +53410,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53330,7 +53433,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53352,7 +53456,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53378,7 +53483,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53407,7 +53513,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53432,7 +53539,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53455,7 +53563,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53478,7 +53587,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53501,7 +53611,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:create",
@@ -53526,7 +53637,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -54703,7 +54815,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -55890,7 +56003,8 @@
               "problem": "“Case” has 1 item of it. Change its type or delete it before removing the type."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -57136,7 +57250,8 @@
               "problem": "“Case” has 2 cases. Change their type or delete them before removing the type."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -58359,7 +58474,8 @@
               "problem": "The developer pack ships “Story”, so EO would create it again at the next start. Uninstall the pack to be rid of it."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -59536,7 +59652,8 @@
               "problem": "“Story” has 2 stories. Change their type or delete them before removing the type."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -60713,7 +60830,8 @@
               "problem": "That item type is not here any more."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -61888,7 +62006,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:delete",
@@ -61902,7 +62021,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:delete",
@@ -61916,7 +62036,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:delete",
@@ -61932,7 +62053,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "itemTypes:delete",
@@ -61946,7 +62068,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -63127,7 +63250,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -64277,7 +64401,8 @@
               "problem": "shop-api still has 1 ticket(s), so it can't be removed — their run history is append-only and EO won't delete it. The repository itself is never touched by this either way."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -65453,7 +65578,8 @@
               "problem": "\"Moving\" is being moved to your organisation's record. Wait for the move to finish, then change its repositories."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -66634,7 +66760,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -67801,7 +67928,8 @@
               "problem": "That repository no longer exists."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "repositories:remove",
@@ -67815,7 +67943,8 @@
               "problem": "That repository no longer exists."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -68990,7 +69119,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "repositories:remove",
@@ -69004,7 +69134,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "repositories:remove",
@@ -69018,7 +69149,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "repositories:remove",
@@ -69034,7 +69166,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "repositories:remove",
@@ -69048,7 +69181,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -70229,7 +70363,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -71442,7 +71577,8 @@
               "problem": "/drive/reports still has 2 ticket(s), so it can't be removed — their run history is append-only and EO won't delete it. Nothing on disk is touched by this either way."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -72687,7 +72823,8 @@
               "problem": "s3 still has 1 ticket(s), so it can't be removed — their run history is append-only and EO won't delete it. Nothing on disk is touched by this either way."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -73891,7 +74028,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -75058,7 +75196,8 @@
               "problem": "shop-api still has 1 ticket(s), so it can't be removed — their run history is append-only and EO won't delete it. The repository itself is never touched by this either way."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "workspaces:remove",
@@ -75072,7 +75211,8 @@
               "problem": "\"Moving\" is being moved to your organisation's record. Wait for the move to finish, then change its repositories."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "workspaces:remove",
@@ -75091,7 +75231,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -76281,7 +76422,8 @@
               "channel": "config:changed",
               "payload": {}
             }
-          ]
+          ],
+          "effects": []
         }
       ],
       "after": {
@@ -77483,7 +77625,8 @@
               "problem": "That workspace no longer exists."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -78658,7 +78801,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "workspaces:remove",
@@ -78672,7 +78816,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "workspaces:remove",
@@ -78686,7 +78831,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "workspaces:remove",
@@ -78702,7 +78848,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "workspaces:remove",
@@ -78716,7 +78863,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {

@@ -20,10 +20,13 @@ use serde_json::Value;
 
 use super::store::register_functions;
 
-/// Where a write's pushes go: the backend, which emits them as its own.
+/// Where a write's pushes and effects go: the backend, which emits each push as its own and
+/// applies each effect as its own writes do (`ipc/shellEffects.ts`).
 pub trait Pusher: Send + Sync {
     /// `channel` without the `push:` prefix, as `emitPush` names it.
     fn push(&self, channel: &str, payload: Value);
+    /// One of `ShellEffectSchema`'s effects: `{ "kind": "commentPosted", … }`.
+    fn effect(&self, effect: Value);
 }
 
 /// `Date.now()`, which a recording freezes.
@@ -114,6 +117,13 @@ impl Writer {
     /// `emitPush(channel, payload)`, by way of the backend.
     pub fn push(&self, channel: &str, payload: Value) {
         self.pusher.push(channel, payload);
+    }
+
+    /// An announcement the backend's own write would have made after committing
+    /// (`notifyCommentPosted`, `engine.notifyStateChange`, …), made by the backend. Called after
+    /// [`Writer::write`] has committed, as the TypeScript announces after its transaction.
+    pub fn effect(&self, effect: Value) {
+        self.pusher.effect(effect);
     }
 
     /// `setSetting(db, key, value)`: the JSON text, and `updated_at` now, inserted or replaced.

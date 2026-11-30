@@ -174,9 +174,8 @@ pub fn snapshot(connection: &rusqlite::Connection, tables: &[String]) -> Value {
                     let value = match row.get_ref(index)? {
                         rusqlite::types::ValueRef::Null => Value::Null,
                         rusqlite::types::ValueRef::Integer(integer) => integer.into(),
-                        rusqlite::types::ValueRef::Real(real) => serde_json::Number::from_f64(real)
-                            .map(Value::Number)
-                            .unwrap_or(Value::Null),
+                        // As JavaScript writes the number better-sqlite3 hands it: `10.0` is `10`.
+                        rusqlite::types::ValueRef::Real(real) => eo_shell::ported::js::number(real),
                         rusqlite::types::ValueRef::Text(text) => {
                             Value::String(String::from_utf8_lossy(text).into_owned())
                         }
@@ -197,14 +196,23 @@ pub fn snapshot(connection: &rusqlite::Connection, tables: &[String]) -> Value {
     Value::Object(out)
 }
 
-/// The pushes a replayed write made.
+/// The pushes and effects a replayed write made.
 #[derive(Default)]
-pub struct Pushes(pub std::sync::Mutex<Vec<Value>>);
+pub struct Pushes(
+    pub std::sync::Mutex<Vec<Value>>,
+    pub std::sync::Mutex<Vec<Value>>,
+);
 
 impl eo_shell::ported::write::Pusher for Pushes {
     fn push(&self, channel: &str, payload: Value) {
         if let Ok(mut pushes) = self.0.lock() {
             pushes.push(serde_json::json!({ "channel": channel, "payload": payload }));
+        }
+    }
+
+    fn effect(&self, effect: Value) {
+        if let Ok(mut effects) = self.1.lock() {
+            effects.push(effect);
         }
     }
 }
@@ -324,8 +332,14 @@ pub async fn replay_writes(
                 )
                 .await;
             let made: Vec<Value> = std::mem::take(&mut *pushes.0.lock().expect("pushes"));
-            got.push(serde_json::json!({ "result": answer, "pushes": made }));
-            want.push(serde_json::json!({ "result": call["result"], "pushes": call["pushes"] }));
+            let announced: Vec<Value> = std::mem::take(&mut *pushes.1.lock().expect("effects"));
+            got.push(serde_json::json!({ "result": answer, "pushes": made, "effects": announced }));
+            // A recording made before effects were recorded announced none.
+            let effects = call
+                .get("effects")
+                .cloned()
+                .unwrap_or_else(|| Value::Array(Vec::new()));
+            want.push(serde_json::json!({ "result": call["result"], "pushes": call["pushes"], "effects": effects }));
         }
         let tables: Vec<String> = case["after"]
             .as_object()

@@ -74,6 +74,18 @@ The engine (`packages/engine`) is already Rust where it is pure. `scheduler.tick
 - **Writes have started (phase 3b),** with `debug:setMode`, `firstRun:setMode` and `firstRun:tourSeen` (`apps/shell/src/ported/write.rs`). Such a write is made in Rust only when its handler does nothing but write the database and emit pushes. Rust makes the write in its own `BEGIN IMMEDIATE` transaction and commits it before answering. Each push goes back to the backend as a `pushed` event (LINK.md), and the backend emits it as its own, so its listeners and every window hear it.
   - **Recorded:** the recorder freezes `Date.now()` and records the tables before and after, the answer and every push. The replay must reproduce all of them, with ids minted during the write matched by order of first appearance.
   - **Checked in the running app:** the real-backend e2e checks that a Rust write is pushed to the window through the backend, and that the backend's own reads see it.
+- **Write groups (phase 3b):** six agents classified every write channel. 17 more writes moved to Rust:
+  - the CLI tool catalogue and its assignments;
+  - nine project, workspace, repository and item-type writes;
+  - `guards:set`, `sideCalls:setSmallModel` and `pipelines:discardEdits`.
+
+  Each other write names, in its group's module, what keeps it with the backend. The blockers that recur are:
+  - comments, whose listeners and outbound queue live in the backend's memory;
+  - the engine;
+  - section locks that depend on `isReplica`;
+  - the organisation's record;
+  - the keychain and the file system.
+- **The effects relay** lifts the first of those blockers. Rust can tell the backend what a write caused (LINK.md, `effect`): a comment posted, pinned or removed, a mention settled, the engine told that state changed. The backend then calls the announcer its own writes call (`ipc/shellEffects.ts`). The recorder observes the same announcements from the TypeScript, and the replay requires Rust to make them. No ported channel announces anything yet; the comment-posting writes are next.
 - **Why reads are safe before the database moves:** SQLite's WAL lets a second connection read beside the backend, and the backend commits every write as it makes it. So the Rust side sees exactly what the backend's next read would. The real-backend e2e checks this: Node writes `debug:setMode`, then Rust's `debug:getMode` reads the new value at once.
 - **How the reads are tested:** `tests/ported.rs` replays each recorded state into a database built from the backend's own 190 migrations, so every read runs through real SQL on EO's real schema.
 - **How each group is held to the TypeScript:** `apps/desktop/src/main/shell/portedChannels.test.ts` records the real backend's answers through the link, for every window state and for payloads both valid and invalid, into `apps/shell/tests/fixtures/ported-*.json`. Both sides are held to that one file: that test fails when the file is not what TypeScript answers, and `apps/shell/tests/ported.rs` fails when Rust answers anything differently.

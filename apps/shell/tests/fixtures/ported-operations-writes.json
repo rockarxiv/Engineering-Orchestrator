@@ -20,7 +20,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -53,7 +54,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -102,7 +104,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -156,7 +159,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -189,7 +193,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -216,7 +221,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -231,7 +237,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -246,7 +253,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -279,7 +287,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -294,7 +303,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -309,7 +319,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -353,7 +364,8 @@
               "problem": "\"fake\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -368,7 +380,8 @@
               "problem": "\"Claude\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -383,7 +396,8 @@
               "problem": "\"\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -398,7 +412,8 @@
               "problem": "\"claude \" has no small model to choose: only Claude and Codex make side calls on a model of their own."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -413,7 +428,8 @@
               "problem": "\"codex\u0000\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -450,7 +466,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -464,7 +481,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -478,7 +496,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -492,7 +511,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -507,7 +527,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -523,7 +544,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -539,7 +561,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -555,7 +578,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -572,7 +596,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -589,7 +614,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -606,7 +632,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -623,7 +650,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -642,7 +670,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -661,7 +690,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -678,7 +708,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -695,7 +726,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -713,7 +745,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         },
         {
           "channel": "sideCalls:setSmallModel",
@@ -731,7 +764,8 @@
               ]
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -765,7 +799,8 @@
               "problem": null
             }
           },
-          "pushes": []
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {

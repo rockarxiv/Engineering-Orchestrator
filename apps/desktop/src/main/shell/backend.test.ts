@@ -132,6 +132,15 @@ describe("EO's backend under the Tauri shell", () => {
     expect(seen.some((line) => line.t === "push" && line.channel === "push:no:such")).toBe(false);
   });
 
+  it("applies an effect a write in Rust caused as its own writes do, and refuses one it does not know", async () => {
+    const heard: unknown[] = [];
+    const stop = main?.observeEffects((effect) => heard.push(effect));
+    send({ t: "event", name: "effect", effect: { kind: "no such thing" } });
+    send({ t: "event", name: "effect", effect: { kind: "stateChanged", promptly: true } });
+    await vi.waitFor(() => expect(heard).toEqual([{ kind: "stateChanged", promptly: true }]));
+    stop?.();
+  });
+
   it("holds a close it was asked about, then asks the shell to quit once it may", async () => {
     send({ t: "event", name: "closeRequested", id: 5, kind: "quit" });
     expect(await next((line) => line.t === "decided" && line.id === 5)).toEqual({ t: "decided", id: 5, prevented: true });
