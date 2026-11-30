@@ -3,10 +3,9 @@
 //! The backend moves into Rust one route group at a time. Every `invoke` a window makes asks the
 //! [`Router`] of ported channels first; a channel it does not hold is forwarded, unchanged, to the
 //! TypeScript backend over the link. When a group is ported its channels are registered in
-//! [`Router::ported`] and stop reaching Node, with nothing in the renderer or the link knowing.
-//!
-//! Today no channel is ported, so everything is forwarded. The seam is held by the tests below
-//! with a stub channel that exists only there.
+//! `crate::ported::router` and stop reaching Node, with nothing in the renderer or the link
+//! knowing. The seam itself is held by the tests below with a stub channel that exists only
+//! there.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -59,12 +58,6 @@ pub struct Router {
 }
 
 impl Router {
-    /// Every channel that has moved to Rust. Each ported route group registers its channels
-    /// here; until the first one lands, there are none.
-    pub fn ported() -> Self {
-        Self::default()
-    }
-
     /// Adds a channel. A second registration of the same channel replaces the first.
     pub fn with(mut self, channel: impl Into<String>, handler: impl Handler + 'static) -> Self {
         self.handlers.insert(channel.into(), Arc::new(handler));
@@ -138,15 +131,10 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_ported_yet() {
-        assert!(Router::ported().is_empty());
-    }
-
-    #[test]
-    fn with_nothing_ported_every_channel_reaches_the_backend_unchanged() {
+    fn a_channel_no_handler_holds_reaches_the_backend_unchanged() {
         let fallback = Recorded::default();
         let answer = block_on(
-            Router::ported().dispatch(request("items:list", Some(json!({ "a": 1 }))), &fallback),
+            Router::default().dispatch(request("items:list", Some(json!({ "a": 1 }))), &fallback),
         );
         assert_eq!(
             answer,
@@ -160,7 +148,7 @@ mod tests {
 
     #[test]
     fn a_ported_channel_is_answered_in_rust_and_never_forwarded() {
-        let router = Router::ported().with("shell:ping", ping);
+        let router = Router::default().with("shell:ping", ping);
         let fallback = Recorded::default();
         let answer = block_on(router.dispatch(request("shell:ping", Some(Value::Null)), &fallback));
         assert_eq!(
@@ -173,7 +161,7 @@ mod tests {
 
     #[test]
     fn beside_a_ported_channel_the_rest_still_falls_back() {
-        let router = Router::ported().with("shell:ping", ping);
+        let router = Router::default().with("shell:ping", ping);
         let fallback = Recorded::default();
         let answer = block_on(router.dispatch(request("projects:list", None), &fallback));
         assert_eq!(answer["data"]["answeredBy"], "node");
@@ -187,7 +175,7 @@ mod tests {
     fn a_ported_handler_sees_undefined_apart_from_null() {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let record = Arc::clone(&seen);
-        let router = Router::ported().with("shell:ping", move |request: Request| -> Answer {
+        let router = Router::default().with("shell:ping", move |request: Request| -> Answer {
             if let Ok(mut seen) = record.lock() {
                 seen.push(request.payload);
             }

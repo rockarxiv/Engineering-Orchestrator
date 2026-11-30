@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow, WindowEvent};
@@ -19,6 +19,7 @@ use crate::bounds::{self, Bounds};
 use crate::dialogs::{self, Question};
 use crate::link::{self, Args, CloseKind, FromBackend, Hello, ToBackend, WindowState};
 use crate::paths::Os;
+use crate::ported;
 use crate::router::{Answer, Request, Router};
 use crate::ui::{self, CANVAS, DEBUG, MAIN};
 
@@ -54,7 +55,8 @@ struct State {
 pub struct Shell {
     app: AppHandle,
     link: Arc<Link>,
-    router: Router,
+    /// The ported channels; set once the shell exists, since they answer from it.
+    router: OnceLock<Router>,
     user_data: PathBuf,
     state: Mutex<State>,
 }
@@ -94,13 +96,18 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let shell = Arc::new(Shell {
         app: app.clone(),
         link,
-        router: Router::ported(),
+        router: OnceLock::new(),
         user_data,
         state: Mutex::new(State {
             online,
             ..State::default()
         }),
     });
+    let _ = shell
+        .router
+        .set(ported::router(Arc::new(ShellPlatform(Arc::downgrade(
+            &shell,
+        )))));
     app.manage(Arc::clone(&shell));
 
     let _ = app.notification().on_action({
@@ -144,7 +151,7 @@ impl Shell {
 
     /// A window's contract call: ported channels in Rust, the rest to the backend.
     pub fn invoke(&self, window: &str, channel: String, payload: Option<Value>) -> Answer {
-        self.router.dispatch(
+        self.router.get_or_init(Router::default).dispatch(
             Request {
                 window: window.to_owned(),
                 channel,
@@ -310,15 +317,9 @@ impl Shell {
                 Value::Null
             }
             "openDebug" => json!(self.open_secondary(DEBUG, None).is_ok()),
-            "setTitleBarColours" => {
-                let colours = (args_.string("color"), args_.string("symbolColor"));
-                lock(&self.state).title_bar = Some(colours.clone());
-                let applied = !cfg!(target_os = "macos") && self.window(MAIN).is_some();
-                if applied {
-                    self.chrome(json!({ "color": colours.0, "symbolColor": colours.1 }));
-                }
-                json!(applied)
-            }
+            "setTitleBarColours" => json!(
+                self.set_title_bar_colours(&args_.string("color"), &args_.string("symbolColor"))
+            ),
             "setBadgeCount" => {
                 let count = args_.i64("count").unwrap_or(0);
                 if let Some(window) = self.window(MAIN) {
@@ -434,6 +435,17 @@ impl Shell {
         }
         self.report();
         Ok(())
+    }
+
+    /// Colours the drawn window controls, as `platform.setTitleBarColours` does: not on macOS,
+    /// and not without a main window, and a colour not applied is not kept.
+    fn set_title_bar_colours(&self, color: &str, symbol_color: &str) -> bool {
+        if cfg!(target_os = "macos") || self.window(MAIN).is_none() {
+            return false;
+        }
+        lock(&self.state).title_bar = Some((color.to_owned(), symbol_color.to_owned()));
+        self.chrome(json!({ "color": color, "symbolColor": symbol_color }));
+        true
     }
 
     /// Tells the main window's `bridge.js` about its chrome.
@@ -651,6 +663,31 @@ impl Shell {
             _ => {}
         }
         json!({ "maximized": window.is_maximized().unwrap_or(false) })
+    }
+}
+
+/// The shell, as the ported platform channels see it. Weak, since the shell holds the router
+/// that holds this.
+struct ShellPlatform(Weak<Shell>);
+
+impl ported::platform::Platform for ShellPlatform {
+    fn version(&self) -> String {
+        self.0
+            .upgrade()
+            .map(|shell| shell.app.package_info().version.to_string())
+            .unwrap_or_default()
+    }
+
+    fn is_full_screen(&self) -> bool {
+        self.0
+            .upgrade()
+            .is_some_and(|shell| shell.window(MAIN).is_some() && lock(&shell.state).full_screen)
+    }
+
+    fn set_title_bar_colours(&self, color: &str, symbol_color: &str) -> bool {
+        self.0
+            .upgrade()
+            .is_some_and(|shell| shell.set_title_bar_colours(color, symbol_color))
     }
 }
 

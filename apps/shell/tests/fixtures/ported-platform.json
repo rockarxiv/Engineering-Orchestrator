@@ -1,0 +1,2022 @@
+{
+  "version": "9.9.9",
+  "platform": "linux",
+  "cases": [
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "result": {
+        "ok": true,
+        "data": {
+          "version": "9.9.9"
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "fullScreen": false
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined",
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": "#FFFFFF"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": false
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#abcdef",
+        "symbolColor": "#123456",
+        "extra": 1
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": false
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "red",
+        "symbolColor": "#ffffff"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": null
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": 1,
+        "symbolColor": "bad"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received number",
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000\n",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#ａbcdef",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "result": {
+        "ok": true,
+        "data": {
+          "version": "9.9.9"
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "app:getVersion",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "fullScreen": false
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:state",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined",
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": "#FFFFFF"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": true
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#abcdef",
+        "symbolColor": "#123456",
+        "extra": 1
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": true
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "red",
+        "symbolColor": "#ffffff"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": null
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": 1,
+        "symbolColor": "bad"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received number",
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000\n",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": false
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#ａbcdef",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "result": {
+        "ok": true,
+        "data": {
+          "version": "9.9.9"
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "fullScreen": true
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined",
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": "#FFFFFF"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": true
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#abcdef",
+        "symbolColor": "#123456",
+        "extra": 1
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": true
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "red",
+        "symbolColor": "#ffffff"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": null
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": 1,
+        "symbolColor": "bad"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received number",
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000\n",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": true,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#ａbcdef",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "result": {
+        "ok": true,
+        "data": {
+          "version": "9.9.9"
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "app:getVersion",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"app:getVersion\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "fullScreen": false
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:state",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:state\"",
+          "issues": [
+            "Invalid input: expected void, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined",
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received array"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": 0,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received number"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received string"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": true,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected object, received boolean"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": "#FFFFFF"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": false
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#abcdef",
+        "symbolColor": "#123456",
+        "extra": 1
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "applied": false
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "red",
+        "symbolColor": "#ffffff"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000",
+        "symbolColor": null
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": 1,
+        "symbolColor": "bad"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid input: expected string, received number",
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#000000\n",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    },
+    {
+      "state": {
+        "mainWindow": false,
+        "fullScreen": true
+      },
+      "channel": "window:titleBar",
+      "payload": {
+        "color": "#ａbcdef",
+        "symbolColor": "#000000"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"window:titleBar\"",
+          "issues": [
+            "Invalid string: must match pattern /^#[0-9a-f]{6}$/i"
+          ]
+        }
+      }
+    }
+  ]
+}
