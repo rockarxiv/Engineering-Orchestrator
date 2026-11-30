@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import type { Db } from "../db/client.js";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { usePromptsDir } from "../roles/prompts.js";
+import { sourceTreeResources } from "../testing/platform.js";
 import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBackend, type RecordedCall, type RecordedCase } from "../testing/portedRecorder.js";
 
 /**
@@ -540,5 +545,101 @@ describe("the agent reads the shell answers in Rust", () => {
     for (const [channel, payload] of PAYLOADS) refusals.push(await call(backend, channel, payload));
     cases.push({ what: "the contract's refusals, and payloads it lets through", tables: snapshot(db, TABLES), calls: refusals });
     holdTo("ported-agents.json", { cases });
+  });
+});
+
+/**
+ * `agents:listDetailed`, which waited for the registry (apps/shell/src/ported/registry.rs): which
+ * roles a pack ships, and each one's prompt as read from the prompts directory. The directory is
+ * one this test writes, with the files the recording carries (`prompts`), so the replay reads
+ * the same words from a directory of its own and a change to a shipped prompt does not change
+ * the recording.
+ */
+const DETAILED_TABLES = ["agents", "pipelines", "pipeline_steps", "pipeline_versions", "items"];
+
+const PROMPTS: Record<string, string> = {
+  "system-agent.md": "\n\t# The system agent\u00a0\n\nYou configure EO.\n\n",
+  "implementer.md": "\ufeff  Implement the item.\r\n",
+  "reviewer.md": "Review the work.",
+};
+
+describe("agents:listDetailed, which the shell answers in Rust", () => {
+  it("answers as the TypeScript backend answers", async () => {
+    await backend.invoke("engine:pause", { cancelRunning: true });
+    const db = backend.db;
+    const prompts = mkdtempSync(join(tmpdir(), "eo-prompts-"));
+    for (const [file, text] of Object.entries(PROMPTS)) writeFileSync(join(prompts, file), text);
+    usePromptsDir(prompts);
+    try {
+      const agent = (agentId: string, role: string, fields: { model?: string | null; config?: string; enabled?: unknown; archivedAt?: number | null; deletedAt?: number | null; projectId?: string | null; instructions?: string } = {}): void => {
+        db.run(sql`INSERT INTO agents (id, name, role, provider, model, instructions, config, enabled, archived_at, deleted_at, project_id, updated_at)
+          VALUES (${agentId}, ${`Agent ${role}`}, ${role}, ${"claude"}, ${fields.model ?? null}, ${fields.instructions ?? "Do the work."}, ${fields.config ?? "{}"}, ${fields.enabled ?? 1},
+            ${fields.archivedAt ?? null}, ${fields.deletedAt ?? null}, ${fields.projectId ?? null}, 1)`);
+      };
+      const pipeline = (pipelineId: string, name: string, position: number, fields: { archivedAt?: number; trialAt?: number; currentVersionId?: string } = {}): void => {
+        db.run(sql`INSERT INTO pipelines (id, name, position, archived_at, trial_at, current_version_id, created_at, updated_at)
+          VALUES (${pipelineId}, ${name}, ${position}, ${fields.archivedAt ?? null}, ${fields.trialAt ?? null}, ${fields.currentVersionId ?? null}, 1, 1)`);
+      };
+      const step = (stepId: string, pipelineId: string, position: number, name: string, fields: { type?: string; agentId?: string | null; retired?: number } = {}): void => {
+        db.run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, agent_id, retired_version)
+          VALUES (${stepId}, ${pipelineId}, ${position}, ${name}, ${fields.type ?? "agent"}, ${fields.agentId ?? null}, ${fields.retired ?? null})`);
+      };
+      const snapshotStep = (stepId: string, pipelineId: string, name: string, fields: Record<string, unknown> = {}): Record<string, unknown> => ({
+        id: stepId, pipelineId, position: 0, name, type: "agent", agentId: null, entryAction: null, instructionsSummary: null, isTerminal: false, planMode: false, ...fields,
+      });
+      const version = (versionId: string, pipelineId: string, number: number, steps: unknown[]): void => {
+        db.run(sql`INSERT INTO pipeline_versions (id, pipeline_id, number, steps, routes, entry_step_id, entry_rules, created_at) VALUES (${versionId}, ${pipelineId}, ${number}, ${JSON.stringify(steps)}, ${"[]"}, ${null}, ${"[]"}, 1)`);
+      };
+      const item = (itemId: string, pipelineId: string, stepId: string, versionId: string | null): void => {
+        db.run(sql`INSERT INTO items (id, key, type_id, title, pipeline_id, step_id, pipeline_version_id, created_at, updated_at)
+          VALUES (${itemId}, ${`D-${itemId.slice(-3)}`}, ${id(0x7001)}, ${"Work"}, ${pipelineId}, ${stepId}, ${versionId}, 1, 1)`);
+      };
+
+      const states: [string, () => void][] = [
+        ["no agents", () => {}],
+        ["the shipped roles, one somebody made, and the ones that are gone", () => {
+          agent(AGENT_A, "system", { model: "opus", config: JSON.stringify({ reuseThreadPerItem: true }), projectId: PROJECT });
+          agent(AGENT_B, "implementer", { enabled: 0, archivedAt: 5 });
+          agent(AGENT_C, "qa", { instructions: "Check it." });
+          agent(id(0xa4), "reviewer", { deletedAt: 9 });
+          agent(id(0xa5), "reviewer", { enabled: "1" });
+          agent(id(0xa6), "Reviewer");
+          agent(id(0xa7), "", { deletedAt: 3, config: "[]" });
+        }],
+        ["the steps that name each agent", () => {
+          agent(AGENT_A, "implementer");
+          agent(AGENT_B, "reviewer");
+          agent(AGENT_C, "qa");
+          pipeline(id(0x801), "Delivery", 2, { currentVersionId: id(0x901) });
+          pipeline(id(0x802), "Quality", 1, { archivedAt: 4 });
+          pipeline(id(0x803), "Trial", 0, { trialAt: 4 });
+          step(id(0x811), id(0x801), 1, "Review", { agentId: AGENT_B });
+          step(id(0x812), id(0x801), 0, "Build", { agentId: AGENT_A });
+          step(id(0x813), id(0x802), 0, "Check", { agentId: AGENT_C });
+          step(id(0x814), id(0x802), 1, "Recheck", { agentId: AGENT_C });
+          step(id(0x815), id(0x801), 3, "Retired", { agentId: AGENT_A, retired: 2 });
+          step(id(0x816), id(0x801), 4, "Approve", { type: "user", agentId: AGENT_B });
+          step(id(0x817), id(0x803), 0, "Trial", { agentId: AGENT_A });
+          step(id(0x818), id(0x801), 5, "Ghost", { agentId: id(0xaf) });
+          version(id(0x902), id(0x801), 1, [snapshotStep(id(0x812), id(0x801), "Old build", { agentId: AGENT_A }), snapshotStep(id(0x819), id(0x801), "Old check", { agentId: AGENT_C })]);
+          version(id(0x903), id(0x802), 7, [snapshotStep(id(0x813), id(0x802), "Older check", { agentId: AGENT_C, type: "user" })]);
+          item(id(0x7101), id(0x801), id(0x819), id(0x902));
+          item(id(0x7102), id(0x802), id(0x813), id(0x903));
+        }],
+      ];
+      const cases: RecordedCase[] = [];
+      for (const [what, arrange] of states) {
+        clearTables(db, DETAILED_TABLES);
+        arrange();
+        cases.push({ what, tables: snapshot(db, DETAILED_TABLES), calls: [await call(backend, "agents:listDetailed")] });
+      }
+      clearTables(db, DETAILED_TABLES);
+      const refusals: RecordedCall[] = [await call(backend, "agents:listDetailed", {}), await call(backend, "agents:listDetailed", null)];
+      cases.push({ what: "the contract's refusals", tables: snapshot(db, DETAILED_TABLES), calls: refusals });
+      holdTo("ported-agents-detailed.json", { prompts: PROMPTS, cases });
+    } finally {
+      usePromptsDir(sourceTreeResources().prompts);
+      rmSync(prompts, { recursive: true, force: true });
+    }
   });
 });

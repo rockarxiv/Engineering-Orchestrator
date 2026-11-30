@@ -868,3 +868,369 @@ describe("the item reads the shell answers in Rust", () => {
     holdTo("ported-items.json", { cases });
   });
 });
+
+/**
+ * `items:list` and `items:listArchived`, which waited for the registry
+ * (apps/shell/src/ported/registry.rs): every card's dispatch hold is the developer pack's gate.
+ * A board the Rust hands back to the backend — a card a job filed, a card watching its step, an
+ * item declaring `touches` — is not recorded here; items.rs says why, and apps/shell's tests hold
+ * the hand-back.
+ */
+const BOARD_TABLES = [
+  "app_settings",
+  "projects",
+  "people",
+  "devices",
+  "groups",
+  "group_members",
+  "item_types",
+  "items",
+  "item_extensions",
+  "item_deps",
+  "comments",
+  "comment_mentions",
+  "runs",
+  "agents",
+  "pipelines",
+  "pipeline_steps",
+  "pipeline_versions",
+  "transitions",
+  "workspaces",
+  "connector_bindings",
+  "jira_connections",
+  "job_occurrences",
+  "jobs",
+  "item_watches",
+];
+
+const B = (n: number): string => id(0x9000 + n);
+const B_FEATURE = id(0x9a1);
+const B_STORY = id(0x9a2);
+const B_BUG = id(0x9a3);
+const B_PIPE = id(0x9b1);
+const B_BUILD = id(0x9c1);
+const B_REVIEW = id(0x9c2);
+const B_PR = id(0x9c3);
+const B_APPROVE = id(0x9c4);
+const B_DONE = id(0x9c5);
+const B_CHAT = id(0x9c6);
+const B_TEAM = id(0x9c7);
+const B_NODISK = id(0x9c8);
+const B_V1 = id(0x9d1);
+const B_V2 = id(0x9d2);
+const B_GIT = id(0x9e1);
+const B_FOLDER = id(0x9e2);
+const B_AGENT = id(0x9f1);
+const B_JIRA = id(0x9f2);
+
+const STORY_SHAPE = JSON.stringify({ type: "object", properties: { acceptance_criteria: { type: "array", items: { type: "string" }, "x-eo-criteria": true } }, required: [] });
+
+interface CardFields {
+  key?: string;
+  typeId?: string;
+  parentId?: string | null;
+  workspaceId?: string | null;
+  projectId?: string | null;
+  title?: string;
+  spec?: unknown;
+  pipelineId?: string | null;
+  stepId?: string | null;
+  versionId?: string | null;
+  priority?: number;
+  archivedAt?: number | null;
+  heldAt?: number | null;
+  previewAt?: number | null;
+  trialAt?: number | null;
+  assigneeId?: string | null;
+  createdAt?: number;
+  updatedAt?: number;
+}
+
+function boardRows(db: Db) {
+  const run = (statement: ReturnType<typeof sql>): void => {
+    db.run(statement);
+  };
+  return {
+    setting(key: string, value: unknown): void {
+      run(sql`INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES (${key}, ${JSON.stringify(value)}, 0)`);
+    },
+    person(personId: string, name: string, createdAt: number): void {
+      run(sql`INSERT INTO people (id, name, created_at, is_admin) VALUES (${personId}, ${name}, ${createdAt}, 0)`);
+    },
+    project(projectId: string, prefix: string, createdAt: number, archivedAt: number | null = null): void {
+      run(sql`INSERT INTO projects (id, name, key_prefix, created_at, updated_at, archived_at) VALUES (${projectId}, ${`Project ${prefix}`}, ${prefix}, ${createdAt}, ${createdAt}, ${archivedAt})`);
+    },
+    type(typeId: string, slug: string, label: string, container: number, shape: string): void {
+      run(sql`INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, created_at) VALUES (${typeId}, ${P1}, ${"developer"}, ${slug}, ${label}, ${`${label}s`}, ${container}, ${shape}, 1)`);
+    },
+    pipeline(pipelineId: string, currentVersionId: string | null): void {
+      run(sql`INSERT INTO pipelines (id, project_id, name, created_at, updated_at, current_version_id) VALUES (${pipelineId}, ${P1}, ${"Delivery"}, 1, 1, ${currentVersionId})`);
+    },
+    step(stepId: string, pipelineId: string, position: number, name: string, fields: { type?: string; entryAction?: string | null; terminal?: number; offBoard?: number; group?: string | null; workspaceId?: string | null; workspaceMode?: string } = {}): void {
+      run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, entry_action, is_terminal, off_board, owner_group_id, workspace_id, workspace_mode)
+        VALUES (${stepId}, ${pipelineId}, ${position}, ${name}, ${fields.type ?? "agent"}, ${fields.entryAction ?? null}, ${fields.terminal ?? 0}, ${fields.offBoard ?? 0}, ${fields.group ?? null}, ${fields.workspaceId ?? null}, ${fields.workspaceMode ?? "isolated"})`);
+    },
+    version(versionId: string, pipelineId: string, number: number, steps: unknown[]): void {
+      run(sql`INSERT INTO pipeline_versions (id, pipeline_id, number, steps, routes, entry_step_id, entry_rules, created_at) VALUES (${versionId}, ${pipelineId}, ${number}, ${JSON.stringify(steps)}, ${"[]"}, ${null}, ${"[]"}, 1)`);
+    },
+    item(itemId: string, fields: CardFields = {}): void {
+      run(sql`INSERT INTO items (id, key, type_id, parent_id, workspace_id, project_id, title, spec, pipeline_id, step_id, pipeline_version_id, priority, archived_at, held_at, preview_at, trial_at, assignee_id, created_at, updated_at)
+        VALUES (${itemId}, ${fields.key ?? `B-${itemId.slice(-3)}`}, ${fields.typeId ?? B_STORY}, ${fields.parentId ?? null}, ${fields.workspaceId ?? null}, ${fields.projectId === undefined ? P1 : fields.projectId},
+          ${fields.title ?? `Card ${itemId.slice(-3)}`}, ${fields.spec === undefined ? null : JSON.stringify(fields.spec)}, ${fields.pipelineId === undefined ? B_PIPE : fields.pipelineId},
+          ${fields.stepId === undefined ? B_BUILD : fields.stepId}, ${fields.versionId ?? null}, ${fields.priority ?? 0}, ${fields.archivedAt ?? null}, ${fields.heldAt ?? null},
+          ${fields.previewAt ?? null}, ${fields.trialAt ?? null}, ${fields.assigneeId ?? null}, ${fields.createdAt ?? 10}, ${fields.updatedAt ?? 20})`);
+    },
+    extension(itemId: string, extension: string, data: unknown): void {
+      run(sql`INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES (${itemId}, ${extension}, ${JSON.stringify(data)}, 1)`);
+    },
+    dep(itemId: string, dependsOnId: string, wait = "finished", waitStepId: string | null = null): void {
+      run(sql`INSERT INTO item_deps (item_id, depends_on_id, wait, wait_step_id) VALUES (${itemId}, ${dependsOnId}, ${wait}, ${waitStepId})`);
+    },
+    move(moveId: string, itemId: string, from: string | null, to: string, ts: number): void {
+      run(sql`INSERT INTO transitions (id, item_id, from_step_id, to_step_id, actor, ts) VALUES (${moveId}, ${itemId}, ${from}, ${to}, ${"human"}, ${ts})`);
+    },
+    run(runId: string, itemId: string, status: string, agentId: string | null, startedAt: number | null): void {
+      run(sql`INSERT INTO runs (id, item_id, agent_id, action, status, started_at) VALUES (${runId}, ${itemId}, ${agentId}, ${"implement"}, ${status}, ${startedAt})`);
+    },
+    agent(agentId: string, name: string): void {
+      run(sql`INSERT INTO agents (id, name, role, provider, instructions) VALUES (${agentId}, ${name}, ${"implementer"}, ${"claude"}, ${"Do it."})`);
+    },
+    mention(commentId: string, itemId: string, target: string): void {
+      run(sql`INSERT INTO comments (id, item_id, author_type, author_id, body, kind, created_at) VALUES (${commentId}, ${itemId}, ${"agent"}, ${B_AGENT}, ${"Look?"}, ${"question"}, 5)`);
+      run(sql`INSERT INTO comment_mentions (comment_id, target_type, target_id, status) VALUES (${commentId}, ${"human"}, ${target}, ${"open"})`);
+    },
+    workspace(workspaceId: string, kind: string, config: unknown, position: number): void {
+      run(sql`INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES (${workspaceId}, ${P1}, ${kind}, ${JSON.stringify(config)}, ${position}, ${position}, 1)`);
+    },
+    group(groupId: string): void {
+      run(sql`INSERT INTO groups (id, name, created_at) VALUES (${groupId}, ${"Support"}, 1)`);
+    },
+    jira(): void {
+      run(sql`INSERT INTO jira_connections (id, name, base_url, flavour, created_at, updated_at) VALUES (${B_JIRA}, ${"Jira"}, ${"https://jira.example"}, ${"cloud"}, 1, 1)`);
+      run(sql`INSERT INTO connector_bindings (id, project_id, connector, config, created_at, updated_at) VALUES (${id(0x9f3)}, ${P1}, ${"jira"}, ${JSON.stringify({ connectionId: B_JIRA, projectKey: "PRJ" })}, 1, 1)`);
+    },
+  };
+}
+
+/** A step as a version's document holds it. */
+function boardSnapshotStep(stepId: string, name: string, fields: Record<string, unknown> = {}): Record<string, unknown> {
+  return { id: stepId, pipelineId: B_PIPE, position: 0, name, type: "agent", entryAction: null, instructionsSummary: null, isTerminal: false, planMode: false, ...fields };
+}
+
+/** The pipeline, its steps and versions, the types, and the person this desktop is. */
+function boardBase(r: ReturnType<typeof boardRows>): void {
+  r.person(LOCAL, "You", 0);
+  r.project(P1, "PA", 1);
+  r.project(P2, "PB", 2);
+  r.setting("ui.activeProjectId", P1);
+  r.type(B_FEATURE, "feature", "Feature", 1, JSON.stringify({ type: "object", properties: {}, required: [] }));
+  r.type(B_STORY, "story", "Story", 0, STORY_SHAPE);
+  r.type(B_BUG, "bug", "Bug", 0, "{}");
+  r.pipeline(B_PIPE, B_V2);
+  r.step(B_BUILD, B_PIPE, 0, "Build", { entryAction: "implement" });
+  r.step(B_REVIEW, B_PIPE, 1, "Review", { entryAction: "review" });
+  r.step(B_PR, B_PIPE, 2, "Pull request", { type: "builtin", entryAction: "open_pull_request" });
+  r.step(B_APPROVE, B_PIPE, 3, "Approve", { type: "user" });
+  r.step(B_DONE, B_PIPE, 4, "Done", { type: "user", terminal: 1 });
+  r.step(B_CHAT, B_PIPE, 5, "Chat", { type: "user", offBoard: 1 });
+  r.step(B_TEAM, B_PIPE, 6, "Team", { type: "user", group: GROUP });
+  r.step(B_NODISK, B_PIPE, 7, "No disk", { entryAction: "implement", workspaceId: "none" });
+  r.version(B_V1, B_PIPE, 1, [
+    boardSnapshotStep(B_BUILD, "Old build", { entryAction: "implement" }),
+    boardSnapshotStep(B_REVIEW, "Old review", { entryAction: "review" }),
+    boardSnapshotStep(B_APPROVE, "Old approve", { type: "user", isTerminal: true }),
+  ]);
+  r.version(B_V2, B_PIPE, 2, []);
+  r.group(GROUP);
+  r.agent(B_AGENT, "Ada");
+}
+
+/** A board with something of every kind on it. */
+function boardFull(r: ReturnType<typeof boardRows>): void {
+  boardBase(r);
+  r.workspace(B_GIT, "git-worktree", { name: "repo", repoPath: "/r", baseBranch: "develop" }, 0);
+  r.workspace(B_FOLDER, "folder", { path: "/notes" }, 1);
+  r.jira();
+  // Features: part done, none yet, all done.
+  r.item(B(1), { typeId: B_FEATURE, stepId: null, pipelineId: null, title: "Half way", workspaceId: B_GIT });
+  r.item(B(2), { parentId: B(1), stepId: B_DONE, title: "Shipped story" });
+  r.item(B(3), { parentId: B(1), stepId: B_BUILD, title: "Building story", workspaceId: B_GIT, priority: 3, createdAt: 30 });
+  r.item(B(4), { typeId: B_FEATURE, stepId: null, pipelineId: null, title: "Not started" });
+  r.item(B(5), { typeId: B_FEATURE, stepId: null, pipelineId: null, title: "All done" });
+  r.item(B(6), { parentId: B(5), stepId: B_DONE });
+  // The gate: a review with nothing to judge against, and one with criteria.
+  r.item(B(7), { stepId: B_REVIEW, title: "Review me" });
+  r.item(B(8), { stepId: B_REVIEW, spec: { acceptance_criteria: ["It works", " "] }, workspaceId: B_FOLDER });
+  r.item(B(9), { typeId: B_BUG, stepId: B_REVIEW, spec: { acceptance_criteria: ["Fixed"] } });
+  // The gate: pull requests stacked on dependencies with and without one.
+  r.item(B(10), { stepId: B_PR, title: "Stacked" });
+  r.extension(B(10), "git", { branch: "eo/b10", stackedOn: { itemId: B(3), commit: "abc" } });
+  r.item(B(11), { stepId: B_PR });
+  r.extension(B(11), "git", { stackedOn: { itemId: B(8), commit: "def" } });
+  r.extension(B(8), "git", { pullRequest: "https://forge/pr/8" });
+  r.item(B(12), { stepId: B_PR });
+  r.extension(B(12), "git", { stackedOn: { itemId: B(2), commit: "ghi" } });
+  r.item(B(13), { stepId: B_PR });
+  r.extension(B(13), "git", { stackedOn: { itemId: "gone", commit: "jkl" } });
+  r.item(B(14), { stepId: B_PR });
+  r.extension(B(14), "git", { stackedOn: { itemId: B(3), commit: 7 } });
+  r.item(B(15), { stepId: B_DONE, title: "Finished PR" });
+  r.extension(B(15), "git", { stackedOn: { itemId: B(3), commit: "x" } });
+  // Left off the board.
+  r.item(B(16), { stepId: B_CHAT, title: "A conversation" });
+  r.item(B(17), { trialAt: 5, title: "A trial's" });
+  r.item(B(18), { projectId: P2, title: "Elsewhere" });
+  r.item(B(19), { archivedAt: 9, title: "Put away" });
+  // Versions: a renamed step, and a step an older version made terminal.
+  r.item(B(20), { stepId: B_BUILD, versionId: B_V1, title: "On v1" });
+  r.item(B(21), { stepId: B_APPROVE, versionId: B_V1, title: "Finished on v1" });
+  r.item(B(22), { stepId: B_BUILD, versionId: B_V2 });
+  r.item(B(23), { stepId: "no-such-step", title: "Lost" });
+  // People and teams.
+  r.item(B(24), { stepId: B_TEAM, title: "For the team" });
+  r.item(B(25), { stepId: B_APPROVE, assigneeId: ANNA });
+  // Previews, held, nowhere.
+  r.item(B(26), { stepId: B_APPROVE, previewAt: 3, heldAt: 4, title: "A preview" });
+  r.item(B(27), { stepId: B_NODISK, workspaceId: B_GIT });
+  r.extension(B(27), "jira", { key: "PRJ-27" });
+  r.item(B(28), { stepId: B_BUILD, workspaceId: B_GIT });
+  r.extension(B(28), "jira", { key: "PRJ-28", sync: false });
+  r.extension(B(28), "git", { branch: "eo/b28", reviewers: ["a"], pushedHead: { commit: "c", pushUrl: null }, extra: 1 });
+  r.item(B(29), { stepId: B_BUILD });
+  r.extension(B(29), "jira", { key: 5 });
+  r.extension(B(29), "git", { branch: 5 });
+  // Dependencies of every rule.
+  r.dep(B(7), B(2));
+  r.dep(B(8), B(3));
+  r.dep(B(9), B(3), "none");
+  r.dep(B(20), B(3), "reached", B_REVIEW);
+  r.dep(B(22), B(3), "reached", B_BUILD);
+  r.dep(B(22), B(25), "reached", "gone-step");
+  r.dep(B(24), "nobody");
+  r.dep(B(24), B(5));
+  r.dep(B(24), B(1));
+  r.dep(B(28), B(19));
+  r.dep(B(28), B(21));
+  r.dep(B(29), B(16), "unknown");
+  // Moves, runs and mentions.
+  r.move(id(0x9701), B(3), B_APPROVE, B_BUILD, 500);
+  r.move(id(0x9702), B(3), null, B_APPROVE, 100);
+  r.move(id(0x9703), B(7), B_BUILD, B_BUILD, 300);
+  r.run(id(0x9801), B(3), "failed", B_AGENT, 50);
+  r.run(id(0x9802), B(3), "running", B_AGENT, 60);
+  r.run(id(0x9803), B(3), "queued", null, null);
+  r.run(id(0x9804), B(7), "succeeded", null, 5);
+  r.run(id(0x9805), B(8), "succeeded", "gone-agent", 5);
+  r.mention(id(0x9901), B(3), LOCAL);
+  r.mention(id(0x9902), B(26), LOCAL);
+  r.mention(id(0x9903), B(7), ANNA);
+}
+
+const BOARD_ASKED: [string, unknown][] = [
+  ["items:list", undefined],
+  ["items:list", {}],
+  ["items:list", { projectId: P2 }],
+  ["items:list", { projectId: null }],
+  ["items:listArchived", undefined],
+  ["items:list", { actingDeviceId: null }],
+  ["items:list", { actingDeviceId: "unknown-device" }],
+];
+
+const BOARD_FILTERS: unknown[] = [
+  { stepId: B_REVIEW },
+  { stepName: "OLD BUILD" },
+  { stepName: "build" },
+  { pipelineId: B_PIPE },
+  { type: "feature" },
+  { type: "bug" },
+  { parentKey: "B-001" },
+  { parentKey: "nothing" },
+  { keys: ["B-001", "B-007", "B-404"] },
+  { text: "STORY" },
+  { text: "%" },
+  { createdSince: 20 },
+  { updatedSince: 20 },
+  { atTerminalStep: true },
+  { atTerminalStep: false },
+  { type: "story", atTerminalStep: false, text: "review" },
+  { projectId: P1, keys: ["B-005"] },
+];
+
+describe("the board's lists, which the shell answers in Rust", () => {
+  it("answer as the TypeScript backend answers", async () => {
+    const db = backend.db;
+    const r = boardRows(db);
+    const states: [string, () => void, unknown[]][] = [
+      ["no project, no items", () => r.person(LOCAL, "You", 0), []],
+      ["an empty board", () => boardBase(r), []],
+      ["a board with every kind of card", () => boardFull(r), BOARD_FILTERS],
+      ["a board with colleagues on it", () => {
+        boardFull(r);
+        r.person(ANNA, "Anna", 5);
+      }, [{ stepId: B_APPROVE }, { stepId: B_TEAM }]],
+      ["the archive", () => {
+        boardBase(r);
+        r.item(B(40), { archivedAt: 100, title: "Older" });
+        r.item(B(41), { archivedAt: 300, title: "Newest", stepId: B_DONE });
+        r.item(B(42), { archivedAt: 200, previewAt: 1, title: "A preview" });
+        r.item(B(43), { archivedAt: 250, trialAt: 1 });
+        r.item(B(44), { archivedAt: 150, typeId: B_FEATURE, stepId: null, pipelineId: null, title: "Old feature" });
+        r.item(B(45), { archivedAt: 160, parentId: B(44), stepId: B_DONE });
+        r.item(B(46), { title: "Live" });
+        r.item(B(47), { archivedAt: 170, projectId: P2 });
+        r.item(B(48), { archivedAt: 180, projectId: null });
+      }, [{ type: "feature" }, { text: "old" }, { atTerminalStep: true }]],
+      ["an archived project", () => {
+        r.person(LOCAL, "You", 0);
+        r.project(P1, "PA", 1, 9);
+        r.project(P2, "PB", 2);
+        r.type(B_STORY, "story", "Story", 0, STORY_SHAPE);
+        r.item(B(50), { stepId: null, pipelineId: null });
+        r.item(B(51), { projectId: P2, stepId: null, pipelineId: null });
+      }, [{ projectId: P1 }]],
+    ];
+    const cases: RecordedCase[] = [];
+    for (const [what, arrange, filters] of states) {
+      clearTables(db, BOARD_TABLES);
+      arrange();
+      const calls: RecordedCall[] = [];
+      for (const [channel, payload] of BOARD_ASKED) calls.push(await call(backend, channel, payload));
+      for (const payload of filters) {
+        calls.push(await call(backend, "items:list", payload));
+        calls.push(await call(backend, "items:listArchived", payload));
+      }
+      cases.push({ what, tables: snapshot(db, BOARD_TABLES), calls });
+    }
+    clearTables(db, BOARD_TABLES);
+    boardRows(db).person(LOCAL, "You", 0);
+    const refusals: RecordedCall[] = [];
+    for (const payload of [
+      null,
+      1,
+      "x",
+      { projectId: 1 },
+      { stepId: "" },
+      { stepId: 5 },
+      { stepId: [] },
+      { stepName: null },
+      { keys: [] },
+      { keys: "B-1" },
+      { keys: [""] },
+      { keys: [1] },
+      { text: {} },
+      { createdSince: -1 },
+      { createdSince: 1.5 },
+      { createdSince: "1" },
+      { updatedSince: true },
+      { atTerminalStep: "yes" },
+      { actingDeviceId: 5 },
+      { actingDeviceId: "d".repeat(101) },
+      { stepId: "", type: 1, keys: [], actingDeviceId: 2 },
+    ]) {
+      refusals.push(await call(backend, "items:list", payload));
+      refusals.push(await call(backend, "items:listArchived", payload));
+    }
+    cases.push({ what: "the contracts' refusals", tables: snapshot(db, BOARD_TABLES), calls: refusals });
+    holdTo("ported-items-board.json", { cases });
+  });
+});

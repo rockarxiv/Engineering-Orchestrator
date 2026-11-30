@@ -17,9 +17,12 @@
 //!
 //! Left with the backend:
 //!
-//! - `pipelineSteps:list` reads the pack registry the backend builds at start
-//!   (`registry.entryRuleKinds` for the entry rules' words, `registryForProject` for
-//!   `outsideReach`), which the shell does not have.
+//! - `pipelineSteps:list` — the registry it read is built in Rust now (`super::registry`: the
+//!   entry rule kinds for the rules' words, the builtins' side effects for `outsideReach`), but
+//!   each column head's `verification` asks the workspace kinds the packs installed in the
+//!   backend's memory at start (`useWorkspaceKinds(installed.kinds)` in `createEngine`;
+//!   `verificationOfKind` reads that map, and the git kind's `describesChecks` is the developer
+//!   pack's code), a second fold beside the registry that this crate does not build.
 //! - `modules:readiness` searches `PATH` on this device (`searchDirectories`, the file system)
 //!   and resolves secrets and variables from the scope directories under userData
 //!   (`moduleReadiness`, `readOrganisationSecretEntry`), and names the device.
@@ -70,7 +73,7 @@ const NO_MODULE: &str = "That module no longer exists.";
 const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
 
 /// The JSON columns of `pipelines` drizzle parses on every `select()`.
-const PIPELINE_JSON: [&str; 8] = [
+pub(crate) const PIPELINE_JSON: [&str; 8] = [
     "preview_item",
     "trial_plan",
     "trial_step_sources",
