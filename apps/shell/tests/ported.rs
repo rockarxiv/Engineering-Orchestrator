@@ -22,6 +22,10 @@ mod pipelines;
 mod projects;
 #[path = "ported/runs.rs"]
 mod runs;
+#[path = "ported/operations_writes.rs"]
+mod operations_writes;
+#[path = "ported/items_writes.rs"]
+mod items_writes;
 
 use common::{Unreachable, fixture};
 use eo_shell::ported::store::Store;

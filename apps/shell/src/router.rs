@@ -51,16 +51,51 @@ pub trait Fallback: Send + Sync {
     fn forward(&self, request: Request) -> Answer;
 }
 
+/// A channel answered in Rust for some requests and by the backend for the rest: `None` hands
+/// the request, unchanged, to the backend. For a channel whose handler is a database write in
+/// most cases and something only the backend can do in a few (a message copied from the
+/// organisation's record, which is answered there).
+pub trait PartialHandler: Send + Sync {
+    fn handle(&self, request: &Request) -> Option<Answer>;
+}
+
+impl<F> PartialHandler for F
+where
+    F: Fn(&Request) -> Option<Answer> + Send + Sync,
+{
+    fn handle(&self, request: &Request) -> Option<Answer> {
+        self(request)
+    }
+}
+
+#[derive(Clone)]
+enum Entry {
+    Whole(Arc<dyn Handler>),
+    Partial(Arc<dyn PartialHandler>),
+}
+
 /// The ported channels.
 #[derive(Default, Clone)]
 pub struct Router {
-    handlers: HashMap<String, Arc<dyn Handler>>,
+    handlers: HashMap<String, Entry>,
 }
 
 impl Router {
     /// Adds a channel. A second registration of the same channel replaces the first.
     pub fn with(mut self, channel: impl Into<String>, handler: impl Handler + 'static) -> Self {
-        self.handlers.insert(channel.into(), Arc::new(handler));
+        self.handlers
+            .insert(channel.into(), Entry::Whole(Arc::new(handler)));
+        self
+    }
+
+    /// Adds a channel answered in Rust only when `handler` answers (see [`PartialHandler`]).
+    pub fn with_partial(
+        mut self,
+        channel: impl Into<String>,
+        handler: impl PartialHandler + 'static,
+    ) -> Self {
+        self.handlers
+            .insert(channel.into(), Entry::Partial(Arc::new(handler)));
         self
     }
 
@@ -80,7 +115,11 @@ impl Router {
     /// Answers `request`: in Rust when the channel is ported, from `fallback` otherwise.
     pub fn dispatch(&self, request: Request, fallback: &dyn Fallback) -> Answer {
         match self.handlers.get(&request.channel) {
-            Some(handler) => handler.handle(request),
+            Some(Entry::Whole(handler)) => handler.handle(request),
+            Some(Entry::Partial(handler)) => match handler.handle(&request) {
+                Some(answer) => answer,
+                None => fallback.forward(request),
+            },
             None => fallback.forward(request),
         }
     }
@@ -168,6 +207,25 @@ mod tests {
         assert_eq!(
             fallback.0.lock().expect("lock").as_slice(),
             &[request("projects:list", None)]
+        );
+    }
+
+    #[test]
+    fn a_partial_channel_answers_what_it_can_and_hands_the_rest_to_the_backend() {
+        let router = Router::default().with_partial("shell:maybe", |request: &Request| {
+            (request.payload == Some(json!("mine")))
+                .then(|| -> Answer { Box::pin(async { json!({ "ok": true, "data": "rust" }) }) })
+        });
+        let fallback = Recorded::default();
+        let mine =
+            block_on(router.dispatch(request("shell:maybe", Some(json!("mine"))), &fallback));
+        assert_eq!(mine["data"], "rust");
+        let theirs =
+            block_on(router.dispatch(request("shell:maybe", Some(json!("theirs"))), &fallback));
+        assert_eq!(theirs["data"]["answeredBy"], "node");
+        assert_eq!(
+            fallback.0.lock().expect("lock").as_slice(),
+            &[request("shell:maybe", Some(json!("theirs")))]
         );
     }
 
