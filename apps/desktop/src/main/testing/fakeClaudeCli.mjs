@@ -18,16 +18,57 @@
  *   FAKE_CLAUDE_MODELS   JSON for the `models` of the initialize answer
  *   FAKE_CLAUDE_STEER    wait for a second user message (the steer) before the hook and the
  *                        result, so the steer and the hook's answer reach stdin in one order
+ *
+ * Stepped, for the scenario harness (testing/scenarioRunner.ts, rust/CORE.md §3.3), when both of
+ * these are set; FAKE_CLAUDE_LOG is then not needed, since each process logs into its own
+ * directory (testing/fakeStep.mjs):
+ *
+ *   FAKE_CLAUDE_SCRIPT   a JSON file `{ turns: [{ lines: [...] }] }`. Each user message that
+ *                        arrives while no turn is running starts the next turn of the script,
+ *                        shared by every process; one that arrives during a turn is a steer and
+ *                        is only written down. Each line is a stream-json message emitted as is,
+ *                        once the harness releases it, with "$SESSION" replaced by the session
+ *                        (`--resume`'s, or this process's own, as is a fork's). Three lines are directives:
+ *                        `{ "$exit": code, "stderr"? }` ends the process;
+ *                        `{ "$eo": { tool, arguments, id? } }` calls that tool on the `eo` MCP
+ *                        server EO put in `--mcp-config`, as the real CLI would, and emits the
+ *                        assistant's tool use and the tool's result; `{ "$ignoreSigterm": true }`
+ *                        makes only SIGKILL end it from then on. An `interrupt` control
+ *                        request ends the turn at once, with an `error_during_execution`
+ *                        result, as the CLI does; nothing more of it is released.
+ *   FAKE_CLAUDE_STEP     the step directory the harness releases lines through
+ *
+ * `auth status` answers that it is signed in, as `claude auth status --json` does.
  */
-import { appendFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { appendFileSync, readFileSync } from "node:fs";
 import process from "node:process";
 import { createInterface } from "node:readline";
 
+/** A probe EO ran (`--version`, `auth status`), written down for the scenario harness when it is stepping. */
+const probed = () => {
+  if (process.env.FAKE_CLAUDE_STEP) appendFileSync(`${process.env.FAKE_CLAUDE_STEP}/probes.jsonl`, JSON.stringify({ cli: "claude", argv: process.argv.slice(2) }) + "\n");
+};
+
 if (process.argv.includes("--version") || process.argv.includes("-v")) {
+  probed();
   process.stdout.write("2.1.332 (Claude Code)\n");
   process.exit(0);
 }
 
+if (process.argv[2] === "auth" && process.argv[3] === "status") {
+  probed();
+  process.stdout.write(JSON.stringify({ loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", email: "someone@example.com", subscriptionType: "max" }) + "\n");
+  process.exit(0);
+}
+
+if (process.env.FAKE_CLAUDE_SCRIPT && process.env.FAKE_CLAUDE_STEP) {
+  await stepped(process.env.FAKE_CLAUDE_SCRIPT, process.env.FAKE_CLAUDE_STEP);
+} else {
+  replayOneTurn();
+}
+
+function replayOneTurn() {
 const logFile = process.env.FAKE_CLAUDE_LOG;
 if (!logFile) {
   process.stderr.write("FAKE_CLAUDE_LOG is not set\n");
@@ -108,3 +149,142 @@ lines.on("close", () => {
   log({ stdinClosed: true });
   process.exit(0);
 });
+}
+
+/** The stepped fake: a scripted turn per user message, each line emitted when the harness releases it. */
+async function stepped(scriptFile, stepDirectory) {
+  const { claimTurn, createStepper, substitute } = await import("./fakeStep.mjs");
+  const step = createStepper(stepDirectory, "claude");
+  const script = JSON.parse(readFileSync(scriptFile, "utf8"));
+  const turns = Array.isArray(script.turns) ? script.turns : [];
+  const env = { ...process.env };
+  for (const name of ["FAKE_CLAUDE_SCRIPT", "FAKE_CLAUDE_STEP"]) delete env[name];
+  step.log({ argv: process.argv.slice(2), env, cwd: process.cwd() });
+
+  // `--resume <id>` or `--resume=<id>`; a fork (`--fork-session`) is a session of its own.
+  const resumeAt = process.argv.indexOf("--resume");
+  const resumed = process.argv.find((arg) => arg.startsWith("--resume="))?.slice("--resume=".length) ?? (resumeAt > 0 ? process.argv[resumeAt + 1] : undefined);
+  const own = `00000000-0000-7000-8000-${String(step.number).padStart(12, "0")}`;
+  const session = resumed && !process.argv.includes("--fork-session") ? resumed : own;
+  const emit = (message) => {
+    step.log({ stdout: message });
+    process.stdout.write(JSON.stringify(message) + "\n");
+  };
+  let turning = false;
+  let interrupted = false;
+
+  async function runTurn() {
+    turning = true;
+    interrupted = false;
+    step.busy();
+    const index = claimTurn(stepDirectory, "claude", turns.length);
+    if (index < 0) {
+      step.log({ noTurnLeft: true });
+    } else {
+      step.log({ turn: index });
+      for (const line of turns[index].lines ?? []) {
+        if (interrupted || !(await step.next(() => interrupted))) break;
+        const resolved = substitute(line, { $SESSION: session });
+        if (resolved.$exit !== undefined) {
+          if (resolved.stderr) process.stderr.write(resolved.stderr);
+          step.log({ exit: resolved.$exit });
+          process.exit(resolved.$exit);
+        }
+        if (resolved.$ignoreSigterm) {
+          process.on("SIGTERM", () => step.log({ sigtermIgnored: true }));
+          continue;
+        }
+        if (resolved.$eo !== undefined) {
+          await callEo(resolved.$eo);
+          continue;
+        }
+        emit(resolved);
+      }
+      // However far the turn got, an interrupt ends it with this.
+      if (interrupted) emit({ type: "result", subtype: "error_during_execution", is_error: true, duration_ms: 0, duration_api_ms: 0, num_turns: 1, stop_reason: null, session_id: session, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 }, modelUsage: {}, permission_denials: [], errors: [], uuid: "00000000-0000-7000-8000-0000000000c4" });
+    }
+    turning = false;
+    step.idle();
+  }
+
+  /** One tool call on EO's `eo` server, over the stdio launch EO put in `--mcp-config`. */
+  async function callEo(call) {
+    const id = call.id ?? "toolu_eo_1";
+    const name = `mcp__eo__${call.tool}`;
+    emit({ type: "assistant", message: { id: `msg_${id}`, type: "message", role: "assistant", model: "default", content: [{ type: "tool_use", id, name, input: call.arguments }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } }, parent_tool_use_id: null, session_id: session });
+    const outcome = await callStdioTool(mcpServer("eo"), call.tool, call.arguments);
+    step.log({ eoAnswer: outcome });
+    emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: outcome.content ?? [{ type: "text", text: outcome.error ?? "" }], is_error: outcome.error !== undefined || outcome.isError === true }] }, parent_tool_use_id: null, session_id: session });
+  }
+
+  const lines = createInterface({ input: process.stdin });
+  lines.on("line", (line) => {
+    if (line.trim() === "") return;
+    const message = JSON.parse(line);
+    step.log({ stdin: message });
+    if (message.type === "control_request") {
+      const { subtype } = message.request;
+      let response = {};
+      if (subtype === "initialize") {
+        response = { commands: [], agents: [], output_style: "default", available_output_styles: ["default"], models: [{ value: "default", displayName: "Default", description: "The default model" }], account: { email: "someone@example.com" } };
+      }
+      if (subtype === "interrupt" && turning) interrupted = true;
+      emit({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response } });
+    } else if (message.type === "user" && !turning) {
+      void runTurn();
+    }
+  });
+  lines.on("close", () => {
+    step.log({ stdinClosed: true });
+    process.exit(0);
+  });
+  step.idle();
+}
+
+/** The `mcpServers` entry called `name` across every `--mcp-config` EO passed (inline JSON or a file). */
+function mcpServer(name) {
+  const args = process.argv.slice(2);
+  for (let index = 0; index < args.length - 1; index++) {
+    if (args[index] !== "--mcp-config") continue;
+    const value = args[index + 1];
+    let config;
+    try {
+      config = JSON.parse(value.trimStart().startsWith("{") ? value : readFileSync(value, "utf8"));
+    } catch {
+      continue;
+    }
+    const server = config?.mcpServers?.[name];
+    if (server) return server;
+  }
+  return null;
+}
+
+/** initialize, initialized, tools/call, over newline-delimited JSON-RPC on the server's stdio; then it is ended. */
+function callStdioTool(server, tool, args) {
+  if (!server || typeof server.command !== "string") return Promise.resolve({ error: "EO configured no stdio server called eo" });
+  return new Promise((resolve) => {
+    const child = spawn(server.command, server.args ?? [], { env: { ...process.env, ...(server.env ?? {}) }, stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+    const send = (message) => child.stdin.write(JSON.stringify(message) + "\n");
+    const done = (outcome) => {
+      child.stdin.end();
+      child.kill();
+      resolve(outcome);
+    };
+    child.on("error", (error) => resolve({ error: String(error.message ?? error) }));
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch {
+        return;
+      }
+      if (message.id === 1) {
+        send({ jsonrpc: "2.0", method: "notifications/initialized" });
+        send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: tool, arguments: args } });
+      } else if (message.id === 2) {
+        done(message.error ? { error: message.error.message } : message.result);
+      }
+    });
+    send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "fake-claude", version: "0" } } });
+  });
+}

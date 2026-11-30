@@ -1,0 +1,214 @@
+//! The scenario harness's files as Rust types (rust/CORE.md §3): a scenario
+//! (`tests/scenarios/<name>.json`, compiled from
+//! `apps/desktop/src/main/testing/scenarios/<name>.scenario.ts`) and the timeline the TypeScript
+//! backend recorded for it (`<name>.expected.json`). The shapes are `scenarios/format.ts`'s, field
+//! for field, and every struct refuses a field it does not know, so a change on the TypeScript
+//! side that this side has not learned fails here rather than being read past.
+//!
+//! Every field is read in, though today's checks look at some only: they are what the Rust
+//! core's runner will compare, observation for observation.
+#![allow(dead_code)]
+
+use std::collections::BTreeMap;
+
+use serde::Deserialize;
+use serde_json::{Map, Value};
+
+/// A column value as SQLite holds it: JSON columns arrive as their text.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(untagged)]
+pub enum Cell {
+    Integer(i64),
+    Real(f64),
+    Text(String),
+}
+
+/// A row, `None` for SQL NULL.
+pub type Row = BTreeMap<String, Option<Cell>>;
+
+/// A cell read for comparison: NULL is `None`, and a number compares by value.
+pub fn cell<'a>(row: &'a Row, column: &str) -> Option<&'a Cell> {
+    row.get(column).and_then(Option::as_ref)
+}
+
+pub fn text<'a>(row: &'a Row, column: &str) -> Option<&'a str> {
+    match cell(row, column) {
+        Some(Cell::Text(text)) => Some(text),
+        _ => None,
+    }
+}
+
+pub fn number(row: &Row, column: &str) -> Option<f64> {
+    match cell(row, column) {
+        #[allow(clippy::cast_precision_loss)]
+        Some(Cell::Integer(value)) => Some(*value as f64),
+        Some(Cell::Real(value)) => Some(*value),
+        Some(Cell::Text(text)) => text.parse().ok(),
+        None => None,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Scenario {
+    pub name: String,
+    pub description: String,
+    pub lifted_from: Vec<String>,
+    /// Virtual wall time at the start, ms since the epoch.
+    pub start: i64,
+    pub seed: Vec<SeedTable>,
+    pub sql: Vec<String>,
+    pub settings: Map<String, Value>,
+    pub cli: Cli,
+    pub steps: Vec<Step>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeedTable {
+    pub table: String,
+    pub rows: Vec<Row>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cli {
+    pub claude: Option<ClaudeScript>,
+    pub codex: Option<CodexScript>,
+}
+
+/// What the stepped fake Claude CLI says (testing/fakeClaudeCli.mjs): a turn per user message,
+/// each line a stream-json message or a directive (`$exit`, `$eo`, `$ignoreSigterm`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClaudeScript {
+    pub turns: Vec<ClaudeTurn>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClaudeTurn {
+    pub lines: Vec<Map<String, Value>>,
+}
+
+/// What the stepped fake Codex app-server says (testing/fakeCodexAppServer.mjs).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CodexScript {
+    pub thread_id: Option<String>,
+    pub turns: Vec<Vec<Map<String, Value>>>,
+    pub after: Option<BTreeMap<String, Vec<Map<String, Value>>>>,
+}
+
+/// One step of a timeline (format.ts's `Step`).
+#[derive(Debug, Deserialize)]
+#[serde(tag = "do", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Step {
+    Start,
+    Invoke {
+        channel: String,
+        payload: Option<Value>,
+        window: Option<String>,
+    },
+    Advance {
+        ms: u64,
+    },
+    Release {
+        cli: String,
+        n: u32,
+    },
+    Signal {
+        cli: String,
+        signal: Signal,
+    },
+    Sleep {
+        ms: u64,
+    },
+    Wake,
+    Online {
+        online: bool,
+    },
+    Crash,
+    Restart,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+pub enum Signal {
+    #[serde(rename = "SIGTERM")]
+    Term,
+    #[serde(rename = "SIGKILL")]
+    Kill,
+}
+
+/// A recorded timeline: one observation per step.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Timeline {
+    pub scenario: String,
+    /// The observed tables, each with its primary key's columns.
+    pub keys: BTreeMap<String, Vec<String>>,
+    pub observations: Vec<Observation>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Observation {
+    pub step: usize,
+    /// Virtual ms since the scenario's start.
+    pub at: i64,
+    #[serde(default)]
+    pub answer: Option<Value>,
+    pub tables: BTreeMap<String, TableDelta>,
+    pub pushes: Vec<Push>,
+    pub effects: Vec<Value>,
+    pub calls: Vec<Call>,
+    pub probes: Vec<Value>,
+    pub processes: Vec<ProcessObservation>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableDelta {
+    pub added: Vec<Row>,
+    pub changed: Vec<Change>,
+    pub removed: Vec<Row>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Change {
+    pub before: Row,
+    pub after: Row,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Push {
+    pub channel: String,
+    pub payload: Value,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Call {
+    pub method: String,
+    pub args: Value,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessObservation {
+    /// `claude#1`: the n-th process of its kind.
+    pub name: String,
+    /// The run that was running when it was first seen.
+    pub run: Option<String>,
+    pub argv: Vec<String>,
+    /// What EO set or changed against the harness's own environment.
+    pub env: BTreeMap<String, String>,
+    pub cwd: String,
+    /// What it read and wrote since the previous observation.
+    pub lines: Vec<Value>,
+    pub alive: bool,
+    /// `idle`, `waiting`, `busy`, `starting`, `gone` or `orphaned`.
+    pub state: String,
+}
