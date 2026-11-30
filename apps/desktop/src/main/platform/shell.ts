@@ -1,9 +1,9 @@
 import { mkdirSync } from "node:fs";
-import { withActingAgent, type IpcChannel } from "@eo/core";
+import { ipcPushContract, withActingAgent, type IpcChannel, type IpcPushChannel, type IpcPushPayload } from "@eo/core";
 import type { Platform } from "../ipc/platform.js";
 import { canvasWindowClosed } from "../ipc/canvasWindow.js";
 import { clearPublishedView } from "../ipc/currentView.js";
-import { bridgePushChannels } from "../ipc/push.js";
+import { bridgePushChannels, emitPush } from "../ipc/push.js";
 import { dispatchIpc } from "../ipc/registry.js";
 import type { ResourcePaths } from "../resources.js";
 import { createOsCryptStore } from "../secrets/osCrypt.js";
@@ -87,6 +87,20 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
         const onClick = notificationClicks.get(event.id);
         notificationClicks.delete(event.id);
         onClick?.();
+        break;
+      }
+      case "pushed": {
+        // A write the shell answered in Rust (apps/shell/src/ported): emitted here as if this
+        // backend had made it, so its own listeners (`onPush`) hear it and every window gets it.
+        if (!Object.hasOwn(ipcPushContract, event.channel)) {
+          console.error(`[eo] the shell pushed a channel the contract does not have: ${event.channel}`);
+          break;
+        }
+        try {
+          emitPush(event.channel as IpcPushChannel, event.payload as IpcPushPayload<IpcPushChannel>);
+        } catch (error) {
+          console.error(`[eo] the shell's push was refused: ${error instanceof Error ? error.message : String(error)}`);
+        }
         break;
       }
       case "closeRequested": {

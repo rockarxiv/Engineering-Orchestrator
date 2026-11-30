@@ -23,7 +23,9 @@ done
 if [[ "${EO_E2E_REBUILD:-}" == 1 || ! -f "$desktop_dir/out/renderer/index.html" ]]; then
   (cd "$desktop_dir" && pnpm build)
 fi
-if [[ " ${modes[*]} " == *" real "* ]] && [[ "${EO_E2E_REBUILD:-}" == 1 || ! -f "$desktop_dir/out/shell/index.js" ]]; then
+# Always, for `real`: it takes seconds, and a backend older than the shell it runs beside tests
+# a link that no longer exists.
+if [[ " ${modes[*]} " == *" real "* ]]; then
   (cd "$desktop_dir" && pnpm build:shell)
 fi
 

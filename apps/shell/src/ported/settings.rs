@@ -10,6 +10,8 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use super::store::Store;
+use super::write::Writer;
+use super::{expected, js_trim, object};
 
 use crate::router::{Answer, Request, Router};
 
@@ -20,8 +22,95 @@ const INSTALLED_KEY: &str = "firstRun.projectId";
 const TOUR_SEEN_KEY: &str = "firstRun.tourSeenAt";
 /// `gallery/commands.ts`: the project a template preview made.
 const PREVIEW_PROJECT_KEY: &str = "gallery.previewProjectId";
+const ADDRESS_KEY: &str = "firstRun.address";
 
 pub const CHANNELS: [&str; 3] = ["debug:getMode", "firstRun:state", "firstRun:tourState"];
+
+/// The writes: each only writes settings and emits pushes (`debug/debugMode.ts`,
+/// `firstRun/firstRun.ts`), so nothing the backend holds in memory is passed by.
+pub const WRITES: [&str; 3] = ["debug:setMode", "firstRun:setMode", "firstRun:tourSeen"];
+
+pub fn register_writes(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Router {
+    let debug = Arc::clone(&writer);
+    let debug_store = Arc::clone(&store);
+    let mode = Arc::clone(&writer);
+    router
+        // `setDebugMode`: stored, every window told (`config:changed`), and what is stored now.
+        .with("debug:setMode", move |request: Request| -> Answer {
+            super::answer(
+                &request,
+                |payload| {
+                    let fields = object(payload)?;
+                    match fields.get("enabled") {
+                        Some(Value::Bool(enabled)) => Ok(*enabled),
+                        other => Err(vec![expected("boolean", other)]),
+                    }
+                },
+                |enabled| {
+                    debug.write(|transaction| {
+                        debug.set_setting(transaction, DEBUG_MODE_KEY, &Value::Bool(enabled))
+                    })?;
+                    debug.push("config:changed", json!({}));
+                    Ok(json!({ "enabled": debug_store.setting(DEBUG_MODE_KEY)? == Some(Value::Bool(true)) }))
+                },
+            )
+        })
+        // `setFirstRunModeCommand`: the mode, and the address when there is one, trimmed.
+        .with("firstRun:setMode", move |request: Request| -> Answer {
+            super::answer(
+                &request,
+                |payload| {
+                    let fields = object(payload)?;
+                    let mut issues = Vec::new();
+                    let chosen = match fields.get("mode") {
+                        Some(Value::String(mode)) if mode == "solo" || mode == "organisation" => {
+                            Some(mode.clone())
+                        }
+                        _ => {
+                            issues.push(
+                                "Invalid option: expected one of \"solo\"|\"organisation\"".to_owned(),
+                            );
+                            None
+                        }
+                    };
+                    let address = match fields.get("address") {
+                        None => Some(String::new()),
+                        Some(Value::String(address)) => Some(address.clone()),
+                        other => {
+                            issues.push(expected("string", other));
+                            None
+                        }
+                    };
+                    match (chosen, address) {
+                        (Some(chosen), Some(address)) if issues.is_empty() => Ok((chosen, address)),
+                        _ => Err(issues),
+                    }
+                },
+                |(chosen, address)| {
+                    mode.write(|transaction| {
+                        mode.set_setting(transaction, MODE_KEY, &Value::String(chosen.clone()))?;
+                        let trimmed = js_trim(&address);
+                        if !trimmed.is_empty() {
+                            mode.set_setting(transaction, ADDRESS_KEY, &Value::String(trimmed.to_owned()))?;
+                        }
+                        Ok(())
+                    })?;
+                    Ok(json!({ "mode": chosen }))
+                },
+            )
+        })
+        // `markTourSeenCommand`: written once, like `firstRun.doneAt`.
+        .with("firstRun:tourSeen", move |request: Request| -> Answer {
+            super::answer_void(&request, || {
+                if !present(store.setting(TOUR_SEEN_KEY)?) {
+                    writer.write(|transaction| {
+                        writer.set_setting(transaction, TOUR_SEEN_KEY, &json!(writer.now()))
+                    })?;
+                }
+                Ok(json!({ "due": false }))
+            })
+        })
+}
 
 pub fn register(router: Router, store: Arc<Store>) -> Router {
     let debug = Arc::clone(&store);

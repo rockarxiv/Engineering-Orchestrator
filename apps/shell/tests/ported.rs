@@ -55,7 +55,11 @@ async fn the_platform_channels_answer_as_the_typescript_backend_does() {
             macos: recorded["platform"] == "darwin",
             coloured: Mutex::new(Vec::new()),
         });
-        let router = ported::router(Arc::clone(&platform) as Arc<dyn Platform>, no_store());
+        let router = ported::router(
+            Arc::clone(&platform) as Arc<dyn Platform>,
+            no_store(),
+            no_writer(),
+        );
         let channel = case["channel"].as_str().expect("channel").to_owned();
         channels.insert(channel.clone());
         let answer = router
@@ -94,21 +98,40 @@ async fn on_macos_the_title_bar_is_never_coloured() {
         macos: true,
         coloured: Mutex::new(Vec::new()),
     });
-    let answer = ported::router(Arc::clone(&platform) as Arc<dyn Platform>, no_store())
-        .dispatch(
-            Request {
-                window: "main".into(),
-                channel: "window:titleBar".into(),
-                payload: Some(serde_json::json!({ "color": "#000000", "symbolColor": "#ffffff" })),
-            },
-            &Unreachable,
-        )
-        .await;
+    let answer = ported::router(
+        Arc::clone(&platform) as Arc<dyn Platform>,
+        no_store(),
+        no_writer(),
+    )
+    .dispatch(
+        Request {
+            window: "main".into(),
+            channel: "window:titleBar".into(),
+            payload: Some(serde_json::json!({ "color": "#000000", "symbolColor": "#ffffff" })),
+        },
+        &Unreachable,
+    )
+    .await;
     assert_eq!(
         answer,
         serde_json::json!({ "ok": true, "data": { "applied": false } })
     );
     assert!(platform.coloured.lock().expect("lock").is_empty());
+}
+
+/// For the platform channels, which never write.
+fn no_writer() -> Arc<eo_shell::ported::write::Writer> {
+    struct Nowhere;
+    impl eo_shell::ported::write::Pusher for Nowhere {
+        fn push(&self, channel: &str, _: serde_json::Value) {
+            panic!("{channel} was pushed")
+        }
+    }
+    Arc::new(eo_shell::ported::write::Writer::new(
+        "/nonexistent/eo.db".into(),
+        Arc::new(eo_shell::ported::write::SystemClock),
+        Arc::new(Nowhere),
+    ))
 }
 
 /// For the platform channels, which never read the database.
@@ -122,6 +145,16 @@ async fn the_settings_reads_answer_as_the_typescript_backend_does() {
         "ported-settings.json",
         &ported::settings::CHANNELS,
         ported::settings::register,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn the_settings_writes_write_answer_and_push_as_the_typescript_backend_does() {
+    common::replay_writes(
+        "ported-settings-writes.json",
+        &ported::settings::WRITES,
+        ported::settings::register_writes,
     )
     .await;
 }

@@ -88,6 +88,11 @@ pub enum ToBackend {
     NotificationClicked {
         id: i64,
     },
+    /// A push a write made in Rust caused (src/ported), for the backend to emit as its own.
+    Pushed {
+        channel: String,
+        payload: Value,
+    },
 }
 
 impl ToBackend {
@@ -153,6 +158,12 @@ impl ToBackend {
                 put("t", "event".into());
                 put("name", "notificationClicked".into());
                 put("id", (*id).into());
+            }
+            Self::Pushed { channel, payload } => {
+                put("t", "event".into());
+                put("name", "pushed".into());
+                put("channel", channel.as_str().into());
+                put("payload", payload.clone());
             }
         }
         Value::Object(line).to_string()
@@ -400,6 +411,13 @@ mod tests {
         assert_eq!(
             parsed(&ToBackend::NotificationClicked { id: 4 }),
             json!({ "t": "event", "name": "notificationClicked", "id": 4 })
+        );
+        assert_eq!(
+            parsed(&ToBackend::Pushed {
+                channel: "items:changed".into(),
+                payload: json!({ "itemIds": ["a"] })
+            }),
+            json!({ "t": "event", "name": "pushed", "channel": "items:changed", "payload": { "itemIds": ["a"] } })
         );
         assert_eq!(
             parsed(&ToBackend::Reply {
