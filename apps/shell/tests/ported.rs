@@ -85,6 +85,7 @@ async fn the_platform_channels_answer_as_the_typescript_backend_does() {
             Arc::clone(&platform) as Arc<dyn Platform>,
             no_store(),
             no_writer(),
+            no_secrets(),
         );
         let channel = case["channel"].as_str().expect("channel").to_owned();
         channels.insert(channel.clone());
@@ -128,6 +129,7 @@ async fn on_macos_the_title_bar_is_never_coloured() {
         Arc::clone(&platform) as Arc<dyn Platform>,
         no_store(),
         no_writer(),
+        no_secrets(),
     )
     .dispatch(
         Request {
