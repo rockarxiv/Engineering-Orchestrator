@@ -14,6 +14,7 @@ pub mod agents;
 pub mod agents_writes;
 pub mod items;
 pub mod items_writes;
+pub mod jobs;
 pub mod js;
 pub mod knowledge;
 pub mod knowledge_writes;
@@ -24,6 +25,7 @@ pub mod platform;
 pub mod projects;
 pub mod projects_writes;
 pub mod runs;
+pub mod secrets;
 pub mod settings;
 pub mod store;
 pub mod write;
@@ -39,6 +41,7 @@ pub fn router(
     platform: Arc<dyn platform::Platform>,
     store: Arc<store::Store>,
     writer: Arc<write::Writer>,
+    secrets: Arc<secrets::Secrets>,
 ) -> Router {
     let router = platform::register(Router::default(), platform);
     let router = settings::register(router, Arc::clone(&store));
@@ -54,7 +57,9 @@ pub fn router(
     let router = pipelines_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
     let router = agents_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
     let router = knowledge_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
-    operations_writes::register(router, store, writer)
+    let router = operations_writes::register(router, Arc::clone(&store), Arc::clone(&writer));
+    let router = jobs::register(router, Arc::clone(&store), Arc::clone(&writer));
+    secrets::register(router, store, writer, secrets)
 }
 
 /// A channel's answer: the payload checked by `check`, then `read`, in the envelope.

@@ -67,6 +67,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         .map(PathBuf::from)
         .ok_or("EO could not tell where its data directory is: there is no home directory")?;
     let keychain = crate::keychain::find(&user_data);
+    let secrets = Arc::new(ported::secrets::Secrets {
+        keychain: keychain.clone(),
+        user_data: user_data.clone(),
+    });
     let online = crate::monitor::online();
     let hello = ToBackend::Hello(Box::new(Hello {
         user_data_path: user_data.to_string_lossy().into_owned(),
@@ -111,6 +115,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             Arc::new(ported::write::SystemClock),
             Arc::new(BackendPusher(Arc::clone(&shell.link))),
         )),
+        secrets,
     ));
     app.manage(Arc::clone(&shell));
 
