@@ -99,9 +99,9 @@ jobs:
           # on that system; see the verify job. Windows and macOS get
           # more because the same suite takes far longer there.
           all='[
-            {"id":"win",  "os":"windows-latest","args":"--win --x64 --arm64","pnpm_os":"win32", "pnpm_cpu":["x64","arm64"],"shards":4},
-            {"id":"mac",  "os":"macos-latest",  "args":"--mac --x64 --arm64","pnpm_os":"darwin","pnpm_cpu":["x64","arm64"],"shards":4},
-            {"id":"linux","os":"ubuntu-latest", "args":"--linux --x64",      "pnpm_os":"linux", "pnpm_cpu":["x64"],        "shards":2}
+            {"id":"win",  "os":"windows-latest","args":"--win --x64 --arm64","pnpm_os":"win32", "pnpm_cpu":["x64","arm64"],"bridge":"win:x64,win:arm64","shards":4},
+            {"id":"mac",  "os":"macos-latest",  "args":"--mac --x64 --arm64","pnpm_os":"darwin","pnpm_cpu":["x64","arm64"],"bridge":"mac:x64,mac:arm64","shards":4},
+            {"id":"linux","os":"ubuntu-latest", "args":"--linux --x64",      "pnpm_os":"linux", "pnpm_cpu":["x64"],        "bridge":"linux:x64","shards":2}
           ]'
           case "$SELECTION" in
             # What a tag ships: every platform. macOS joined it once the
@@ -270,6 +270,20 @@ jobs:
       # this one has built the workspace packages.
       - name: Build
         run: pnpm build --filter=@eo/desktop
+
+      # The Rust Claude Agent SDK's bridge, once per architecture this
+      # job packages (electron-builder.yml ships dist/<os>-<arch>). The
+      # runners carry rustup; the script adds each target it needs.
+      - name: Build the Rust Claude bridge
+        shell: bash
+        run: |
+          if ! command -v rustup >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup toolchain install stable --profile minimal
+          node scripts/rust-bridge.mjs --dist ${{ matrix.bridge }}
 
       - name: Package
         working-directory: apps/desktop

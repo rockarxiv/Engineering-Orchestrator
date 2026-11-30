@@ -33,7 +33,9 @@ use tokio::sync::{oneshot, watch};
 
 use crate::errors::{ClaudeError, Result};
 use crate::types::control::{InterruptReceipt, McpServerStatus, ModelInfo};
-use crate::types::hooks::{HookCallback, HookContext, HookInput, HookMatcher};
+use crate::types::hooks::{
+    HookCallback, HookContext, HookInput, HookMatcher, RawHookCallback, RawHooks,
+};
 use crate::types::mcp::McpSdkServerConfig;
 use crate::types::permissions::{
     CanUseToolCallback, PermissionResult, PermissionUpdate, ToolPermissionContext,
@@ -48,15 +50,36 @@ pub(crate) type MessageItem = Result<Value>;
 /// default).
 pub(crate) const DEFAULT_CONTROL_TIMEOUT: Duration = Duration::from_secs(60);
 
-type PendingResponses = DashMap<String, oneshot::Sender<Result<Value>>>;
+/// Each waiter is handed the answer's `response` object (`{"subtype", "request_id", ...}`).
+type PendingResponses = DashMap<String, oneshot::Sender<Value>>;
+
+/// A registered hook function: typed, or working on the wire values.
+#[derive(Clone)]
+enum RegisteredHook {
+    Typed(HookCallback),
+    Raw(RawHookCallback),
+}
+
+/// How a control request this side sent was answered.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ControlAnswer {
+    /// `subtype: "success"`: the answer's `response` payload as the CLI wrote it, if it had one.
+    Success(Option<Value>),
+    /// `subtype: "error"`: the answer's `error` text as the CLI wrote it.
+    Error(String),
+}
 
 /// Full Query implementation with bidirectional control protocol
 pub struct QueryFull {
     /// Transport for communication - uses &self methods via internal sync
     pub(crate) transport: Arc<dyn Transport>,
-    hook_callbacks: Arc<DashMap<String, HookCallback>>,
+    hook_callbacks: Arc<DashMap<String, RegisteredHook>>,
     sdk_mcp_servers: Arc<DashMap<String, McpSdkServerConfig>>,
     can_use_tool: Option<CanUseToolCallback>,
+    /// Raw hooks, registered after the typed ones (`ClaudeAgentOptions::raw_hooks`).
+    raw_hooks: Option<RawHooks>,
+    /// Leave `hooks` out of `initialize` when there are none, rather than send `null`.
+    omit_absent_hooks: bool,
     next_callback_id: AtomicU64,
     request_counter: AtomicU64,
     /// Control requests this side sent, waiting for the CLI's answer.
@@ -101,6 +124,8 @@ impl QueryFull {
             hook_callbacks: Arc::new(DashMap::new()),
             sdk_mcp_servers: Arc::new(DashMap::new()),
             can_use_tool: None,
+            raw_hooks: None,
+            omit_absent_hooks: false,
             next_callback_id: AtomicU64::new(0),
             request_counter: AtomicU64::new(0),
             pending_responses: Arc::new(DashMap::new()),
@@ -129,6 +154,17 @@ impl QueryFull {
     /// Set the callback that answers the CLI's `can_use_tool` permission prompts.
     pub fn set_can_use_tool(&mut self, callback: Option<CanUseToolCallback>) {
         self.can_use_tool = callback;
+    }
+
+    /// Raw hooks to register at `initialize`, after the typed ones, in the order given.
+    pub fn set_raw_hooks(&mut self, hooks: Option<RawHooks>) {
+        self.raw_hooks = hooks;
+    }
+
+    /// When `true`, `initialize` leaves `hooks` out when neither typed nor raw hooks were
+    /// given (as the TypeScript SDK does) instead of sending `"hooks": null`.
+    pub fn set_omit_absent_hooks(&mut self, omit: bool) {
+        self.omit_absent_hooks = omit;
     }
 
     /// How long each control request waits for its answer.
@@ -183,6 +219,7 @@ impl QueryFull {
         &self,
         hooks: Option<HashMap<String, Vec<HookMatcher>>>,
     ) -> Result<Value> {
+        let any_hooks = hooks.is_some() || self.raw_hooks.is_some();
         let mut hooks_config = serde_json::Map::new();
         for (event, matchers) in hooks.unwrap_or_default() {
             if matchers.is_empty() {
@@ -190,15 +227,11 @@ impl QueryFull {
             }
             let mut event_matchers = Vec::new();
             for matcher in matchers {
-                let mut callback_ids = Vec::new();
-                for callback in matcher.hooks {
-                    let callback_id = format!(
-                        "hook_{}",
-                        self.next_callback_id.fetch_add(1, Ordering::SeqCst)
-                    );
-                    self.hook_callbacks.insert(callback_id.clone(), callback);
-                    callback_ids.push(callback_id);
-                }
+                let callback_ids: Vec<String> = matcher
+                    .hooks
+                    .into_iter()
+                    .map(|callback| self.register_hook(RegisteredHook::Typed(callback)))
+                    .collect();
                 let mut matcher_json = json!({
                     "matcher": matcher.matcher,
                     "hookCallbackIds": callback_ids,
@@ -210,17 +243,49 @@ impl QueryFull {
             }
             hooks_config.insert(event, Value::Array(event_matchers));
         }
+        for (event, matchers) in self.raw_hooks.clone().unwrap_or_default() {
+            if matchers.is_empty() {
+                continue;
+            }
+            let mut event_matchers = Vec::new();
+            for matcher in matchers {
+                let mut matcher_json = serde_json::Map::new();
+                if let Some(pattern) = matcher.matcher {
+                    matcher_json.insert("matcher".into(), Value::String(pattern));
+                }
+                let callback_ids: Vec<Value> = matcher
+                    .hooks
+                    .into_iter()
+                    .map(|callback| {
+                        Value::String(self.register_hook(RegisteredHook::Raw(callback)))
+                    })
+                    .collect();
+                matcher_json.insert("hookCallbackIds".into(), Value::Array(callback_ids));
+                if let Some(timeout) = matcher.timeout {
+                    matcher_json.insert("timeout".into(), Value::Number(timeout));
+                }
+                event_matchers.push(Value::Object(matcher_json));
+            }
+            match hooks_config.get_mut(&event) {
+                Some(Value::Array(existing)) => existing.extend(event_matchers),
+                _ => {
+                    hooks_config.insert(event, Value::Array(event_matchers));
+                }
+            }
+        }
 
         let mut request = serde_json::Map::new();
         request.insert("subtype".into(), "initialize".into());
-        request.insert(
-            "hooks".into(),
-            if hooks_config.is_empty() {
-                Value::Null
-            } else {
-                Value::Object(hooks_config)
-            },
-        );
+        if !(self.omit_absent_hooks && !any_hooks) {
+            request.insert(
+                "hooks".into(),
+                if hooks_config.is_empty() && !self.omit_absent_hooks {
+                    Value::Null
+                } else {
+                    Value::Object(hooks_config)
+                },
+            );
+        }
         // In-process MCP servers reach the CLI through `--mcp-config` as `{"type": "sdk"}`
         // entries (the transport writes them, as the Python SDK does), so they are not named
         // again here as the TypeScript SDK's `sdkMcpServers`; the CLI does not need both.
@@ -231,6 +296,16 @@ impl QueryFull {
 
         *self.initialize_request.lock().expect("initialize lock") = Some(request.clone());
         self.send_initialize(request).await
+    }
+
+    /// Register one hook function under the next `hook_<n>` id.
+    fn register_hook(&self, hook: RegisteredHook) -> String {
+        let callback_id = format!(
+            "hook_{}",
+            self.next_callback_id.fetch_add(1, Ordering::SeqCst)
+        );
+        self.hook_callbacks.insert(callback_id.clone(), hook);
+        callback_id
     }
 
     /// Send the `initialize` request again, exactly as first sent, and return the fresh
@@ -342,6 +417,41 @@ impl QueryFull {
             .and_then(Value::as_str)
             .unwrap_or("unknown")
             .to_string();
+        match self.send_control_request_raw(request, timeout).await? {
+            ControlAnswer::Success(Some(payload)) if payload.is_object() => Ok(payload),
+            ControlAnswer::Success(_) => Ok(json!({})),
+            ControlAnswer::Error(message) => Err(ClaudeError::ControlProtocol(format!(
+                "control request `{subtype}` failed: {message}"
+            ))),
+        }
+    }
+
+    /// Send a control request and return the CLI's answer as it wrote it: the success payload
+    /// unchanged (absent or not an object included), or the error text unchanged. A timeout,
+    /// or the CLI's output ending first, is still an `Err`.
+    pub async fn send_control_request_raw(
+        &self,
+        request: Value,
+        timeout: Duration,
+    ) -> Result<ControlAnswer> {
+        self.write_control_request(request, timeout)
+            .await?
+            .answer()
+            .await
+    }
+
+    /// Write a control request now and return what waits for its answer, so a caller can go on
+    /// writing (user messages, more requests) in order while the answer is outstanding.
+    pub async fn write_control_request(
+        &self,
+        request: Value,
+        timeout: Duration,
+    ) -> Result<PendingControl> {
+        let subtype = request
+            .get("subtype")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown")
+            .to_string();
         let request_id = format!(
             "req_{}_{}",
             self.request_counter.fetch_add(1, Ordering::SeqCst) + 1,
@@ -355,31 +465,28 @@ impl QueryFull {
             return Err(closed_before_answer(&subtype));
         }
 
+        // Keys in the TypeScript SDK's order (it matters only where serde_json keeps order).
         let control_request = json!({
-            "type": "control_request",
             "request_id": request_id,
+            "type": "control_request",
             "request": request,
         });
         if let Err(e) = self.transport.write(&control_request.to_string()).await {
             self.pending_responses.remove(&request_id);
             return Err(e);
         }
+        Ok(PendingControl {
+            subtype,
+            request_id,
+            rx,
+            timeout,
+            pending: Arc::clone(&self.pending_responses),
+        })
+    }
 
-        match tokio::time::timeout(timeout, rx).await {
-            Ok(Ok(outcome)) => outcome.map_err(|e| match e {
-                ClaudeError::ControlProtocol(message) => ClaudeError::ControlProtocol(format!(
-                    "control request `{subtype}` failed: {message}"
-                )),
-                other => other,
-            }),
-            Ok(Err(_)) => Err(closed_before_answer(&subtype)),
-            Err(_) => {
-                self.pending_responses.remove(&request_id);
-                Err(ClaudeError::ControlProtocol(format!(
-                    "Control request timeout: {subtype} (no answer within {timeout:?})"
-                )))
-            }
-        }
+    /// How long control requests wait for their answer (`set_control_timeout`).
+    pub fn control_timeout(&self) -> Duration {
+        self.control_timeout
     }
 
     /// Receive messages
@@ -638,6 +745,60 @@ impl QueryFull {
     }
 }
 
+/// A control request already written, waiting for the CLI's answer.
+pub struct PendingControl {
+    subtype: String,
+    request_id: String,
+    rx: oneshot::Receiver<Value>,
+    timeout: Duration,
+    pending: Arc<PendingResponses>,
+}
+
+impl std::fmt::Debug for PendingControl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PendingControl")
+            .field("subtype", &self.subtype)
+            .field("request_id", &self.request_id)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PendingControl {
+    /// The CLI's answer, as it wrote it (see [`ControlAnswer`]). A timeout, or the CLI's
+    /// output ending first, is an `Err`.
+    pub async fn answer(self) -> Result<ControlAnswer> {
+        let PendingControl {
+            subtype,
+            request_id,
+            rx,
+            timeout,
+            pending,
+        } = self;
+        match tokio::time::timeout(timeout, rx).await {
+            Ok(Ok(response)) => {
+                if response.get("subtype").and_then(Value::as_str) == Some("error") {
+                    Ok(ControlAnswer::Error(
+                        response
+                            .get("error")
+                            .and_then(Value::as_str)
+                            .unwrap_or("Unknown error")
+                            .to_string(),
+                    ))
+                } else {
+                    Ok(ControlAnswer::Success(response.get("response").cloned()))
+                }
+            }
+            Ok(Err(_)) => Err(closed_before_answer(&subtype)),
+            Err(_) => {
+                pending.remove(&request_id);
+                Err(ClaudeError::ControlProtocol(format!(
+                    "Control request timeout: {subtype} (no answer within {timeout:?})"
+                )))
+            }
+        }
+    }
+}
+
 fn closed_before_answer(subtype: &str) -> ClaudeError {
     ClaudeError::ControlProtocol(format!(
         "The CLI's output ended before it answered control request `{subtype}`"
@@ -655,7 +816,7 @@ fn as_array(value: Value) -> Vec<Value> {
 #[derive(Clone)]
 struct Router {
     transport: Arc<dyn Transport>,
-    hook_callbacks: Arc<DashMap<String, HookCallback>>,
+    hook_callbacks: Arc<DashMap<String, RegisteredHook>>,
     sdk_mcp_servers: Arc<DashMap<String, McpSdkServerConfig>>,
     can_use_tool: Option<CanUseToolCallback>,
     pending_responses: Arc<PendingResponses>,
@@ -712,21 +873,7 @@ impl Router {
         let Some((_, waiter)) = self.pending_responses.remove(request_id) else {
             return;
         };
-        let outcome = if response.get("subtype").and_then(Value::as_str) == Some("error") {
-            Err(ClaudeError::ControlProtocol(
-                response
-                    .get("error")
-                    .and_then(Value::as_str)
-                    .unwrap_or("Unknown error")
-                    .to_string(),
-            ))
-        } else {
-            Ok(match response.get("response") {
-                Some(payload) if payload.is_object() => payload.clone(),
-                _ => json!({}),
-            })
-        };
-        let _ = waiter.send(outcome);
+        let _ = waiter.send(response.clone());
     }
 
     fn answer_request(&self, message: Value) {
@@ -792,7 +939,7 @@ impl Router {
         let callback = self
             .hook_callbacks
             .get(callback_id)
-            .map(|entry| Arc::clone(entry.value()))
+            .map(|entry| entry.value().clone())
             .ok_or_else(|| {
                 ClaudeError::ControlProtocol(format!(
                     "No hook callback found for ID: {callback_id}"
@@ -800,17 +947,25 @@ impl Router {
             })?;
 
         let raw_input = request.get("input").cloned().unwrap_or_else(|| json!({}));
-        let input = serde_json::from_value::<HookInput>(raw_input.clone())
-            .unwrap_or(HookInput::Other(raw_input));
         let tool_use_id = request
             .get("tool_use_id")
             .and_then(Value::as_str)
             .map(String::from);
 
-        let output = callback(input, tool_use_id, HookContext::default()).await;
-        serde_json::to_value(&output).map_err(|e| {
-            ClaudeError::ControlProtocol(format!("Failed to serialize hook output: {e}"))
-        })
+        match callback {
+            RegisteredHook::Raw(callback) => callback(raw_input, tool_use_id)
+                .await
+                // `Other` displays as the message alone, so the answer's `error` is the text.
+                .map_err(|message| ClaudeError::Other(anyhow::anyhow!(message))),
+            RegisteredHook::Typed(callback) => {
+                let input = serde_json::from_value::<HookInput>(raw_input.clone())
+                    .unwrap_or(HookInput::Other(raw_input));
+                let output = callback(input, tool_use_id, HookContext::default()).await;
+                serde_json::to_value(&output).map_err(|e| {
+                    ClaudeError::ControlProtocol(format!("Failed to serialize hook output: {e}"))
+                })
+            }
+        }
     }
 
     async fn can_use_tool(&self, request: &Value) -> Result<Value> {

@@ -29,6 +29,11 @@ files:
 # migrations are SQL, prompts are markdown, and eoServer.mjs has to
 # be a real path because Codex launches it as a subprocess (A-05).
 extraResources:
+  # The Rust Claude Agent SDK's bridge (ARCHITECTURE.md §21.11): a binary
+  # EO starts by path, one per os and arch, built before packaging by
+  # `node scripts/rust-bridge.mjs --dist <os>:<arch>,...` (release.yml).
+  - from: ../../rust/eo-claude-bridge/dist/${os}-${arch}
+    to: app-resources/claude-bridge
   - from: src/main/db/migrations
     to: app-resources/migrations
     filter: ["**/*.sql", "meta/**/*"]

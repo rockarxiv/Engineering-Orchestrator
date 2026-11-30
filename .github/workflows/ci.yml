@@ -89,6 +89,15 @@ jobs:
       - name: Design system
         run: pnpm design:check
 
+      # The Rust Claude Agent SDK's bridge (ARCHITECTURE.md §21.11), so
+      # claudeRustSdk.test.ts runs both SDKs against each other rather
+      # than skipping; EO_REQUIRE_RUST_BRIDGE makes a missing build fail.
+      - name: Build the Rust Claude bridge
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          pnpm rust:bridge
+
       # EO contains each agent in a cgroup of its own below EO's (EO-494),
       # which needs a cgroup EO's user may write to: what a desktop session
       # gives every application, and not what a hosted runner gives a job,
@@ -104,6 +113,7 @@ jobs:
             echo $$ | sudo tee /sys/fs/cgroup/eo-ci/cgroup.procs > /dev/null
             export EO_EXPECT_CGROUP_CONTAINMENT=1
           fi
+          export EO_REQUIRE_RUST_BRIDGE=1
           pnpm test
 
   # The suite on Windows, on every push to main and every pull request
@@ -234,6 +244,16 @@ jobs:
           "Defender real-time protection: on. Excluded: $(if ($excluded) { $excluded -join ', ' } else { 'nothing this user can see' })."
           if ($scanned) { "::warning title=Windows runner::Defender scans $($scanned -join ' and ') in real time, which slows every git, node and PowerShell start the suite makes. Exclude the runner's work folder and TEMP from Defender real-time scanning." }
 
+      # The bridge on Windows too, once, so a change that does not build
+      # there fails here rather than at release. claudeRustSdk.test.ts
+      # itself needs a POSIX shell and says it skipped.
+      - name: Build the Rust Claude bridge
+        if: matrix.shard == 1
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          pnpm rust:bridge
+
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
       - name: Desktop suite, slice ${{ matrix.shard }} of 4
@@ -284,9 +304,20 @@ jobs:
         if: matrix.shard == 1
         run: pnpm exec turbo run test '--filter=!@eo/desktop' --concurrency=1
 
+      # The Rust Claude Agent SDK's bridge (ARCHITECTURE.md §21.11), so
+      # claudeRustSdk.test.ts runs both SDKs against each other rather
+      # than skipping; EO_REQUIRE_RUST_BRIDGE makes a missing build fail.
+      - name: Build the Rust Claude bridge
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          pnpm rust:bridge
+
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
       - name: Desktop suite, slice ${{ matrix.shard }} of 4
+        env:
+          EO_REQUIRE_RUST_BRIDGE: "1"
         run: pnpm exec turbo run test '--filter=@eo/desktop' '--' '--shard=${{ matrix.shard }}/4'
 
   # Separate from the matrix: Electron needs a display, and these tests

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use typed_builder::TypedBuilder;
 
 use super::efficiency::EfficiencyConfig;
-use super::hooks::{HookEvent, HookMatcher};
+use super::hooks::{HookEvent, HookMatcher, RawHooks};
 use super::mcp::McpServers;
 use super::permissions::CanUseToolCallback;
 use super::plugin::SdkPluginConfig;
@@ -131,6 +131,15 @@ pub struct ClaudeAgentOptions {
     /// Hook callbacks
     #[builder(default, setter(strip_option))]
     pub hooks: Option<HashMap<HookEvent, Vec<HookMatcher>>>,
+    /// Hooks that work on the wire values (see [`RawHookCallback`](super::hooks::RawHookCallback)),
+    /// registered after [`hooks`](Self::hooks) in the order given, so their callback ids follow
+    /// the order of the list. `Some(vec![])` registers none but still sends `"hooks": {}`
+    /// under [`CliDialect::TypeScript`].
+    #[builder(default, setter(strip_option))]
+    pub raw_hooks: Option<RawHooks>,
+    /// Which official SDK's way of talking to the CLI to follow; see [`CliDialect`].
+    #[builder(default)]
+    pub cli_dialect: CliDialect,
     /// User identifier
     #[builder(default, setter(into, strip_option))]
     pub user: Option<String>,
@@ -489,6 +498,38 @@ impl<const N: usize> From<[&str; N]> for Skills {
     fn from(names: [&str; N]) -> Self {
         Skills::List(names.into_iter().map(String::from).collect())
     }
+}
+
+/// Which official SDK this one talks to the CLI like (EO-CHANGES.md, "The TypeScript dialect").
+///
+/// Both dialects give the CLI the same options; they differ in where and how each is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CliDialect {
+    /// As this crate always has, following the Python SDK: the system prompt and prompt
+    /// suggestions as flags (`--system-prompt`, `--append-system-prompt`,
+    /// `--prompt-suggestions=`), agents as `--agents`, the flags in the Python SDK's order and
+    /// mostly as `--flag value`, and `"hooks": null` in `initialize` when there are none.
+    #[default]
+    Python,
+    /// As the TypeScript SDK 0.3.329 does, for a caller that must be indistinguishable from it
+    /// to the CLI:
+    ///
+    /// - the flags in the TypeScript SDK's order, as `--flag=value` (except `--mcp-config` and
+    ///   `--settings`, which it writes as two arguments, and `extra_args`);
+    /// - `initialize` carries `jsonSchema` (also passed as `--json-schema=`), `systemPrompt`
+    ///   (`[text]`, `[""]` when unset) or `appendSystemPrompt` for a preset, `agents`, the
+    ///   `skills` list and `promptSuggestions`, in that order, and none of them is a flag;
+    /// - `hooks` is left out of `initialize` when neither `hooks` nor `raw_hooks` is set;
+    /// - `CLAUDE_CODE_SDK_READS_SESSION_STATE=1` is set unless the environment has it (the
+    ///   `session_state_changed` frames it asks for are consumed by the reader);
+    /// - `sandbox` is merged into the settings object's own `sandbox`, with
+    ///   `failIfUnavailable: true` added when it is enabled and says nothing about it, and a
+    ///   settings file path beside a sandbox is an error.
+    ///
+    /// `CLAUDE_CODE_ENTRYPOINT` and `CLAUDE_AGENT_SDK_VERSION` are not changed by the dialect:
+    /// set them in [`ClaudeAgentOptions::env`] to say something other than `sdk-rs` and this
+    /// crate's version.
+    TypeScript,
 }
 
 /// How MCP servers that the CLI runs or connects to reach it (`mcpServersDelivery`).

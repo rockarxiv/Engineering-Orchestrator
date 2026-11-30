@@ -19,10 +19,11 @@ use std::time::Duration;
 
 use crate::errors::{ClaudeError, Result};
 use crate::internal::message_parser::MessageParser;
+use crate::internal::query_full::{ControlAnswer, PendingControl};
 use crate::internal::query_full::{DEFAULT_CONTROL_TIMEOUT, MessageItem, QueryFull};
 use crate::internal::transport::subprocess::QueryPrompt;
 use crate::internal::transport::{SubprocessTransport, Transport};
-use crate::types::config::{ClaudeAgentOptions, PermissionMode};
+use crate::types::config::{ClaudeAgentOptions, CliDialect, PermissionMode, SystemPrompt};
 use crate::types::control::{InterruptReceipt, McpServerStatus, ModelInfo};
 use crate::types::efficiency::{build_efficiency_hooks, merge_hooks};
 use crate::types::hooks::HookMatcher;
@@ -32,6 +33,9 @@ use crate::types::messages::{Message, UserContentBlock};
 
 /// A stream of parsed messages from the CLI that borrows nothing.
 pub type MessageStream = Pin<Box<dyn Stream<Item = Result<Message>> + Send + 'static>>;
+
+/// A stream of the CLI's messages as the JSON values it wrote, unparsed, that borrows nothing.
+pub type RawMessageStream = Pin<Box<dyn Stream<Item = Result<serde_json::Value>> + Send + 'static>>;
 
 /// The environment variable the Python SDK reads for the `initialize` timeout (milliseconds).
 const INITIALIZE_TIMEOUT_ENV: &str = "CLAUDE_CODE_STREAM_CLOSE_TIMEOUT";
@@ -296,7 +300,16 @@ impl ClaudeClient {
         query.set_can_use_tool(self.options.can_use_tool.clone());
         query.set_control_timeout(self.control_timeout);
         query.set_initialize_timeout(self.effective_initialize_timeout());
-        query.set_initialize_extras(self.initialize_extras.clone());
+        query.set_raw_hooks(self.options.raw_hooks.clone());
+        let mut extras = serde_json::Map::new();
+        if self.options.cli_dialect == CliDialect::TypeScript {
+            query.set_omit_absent_hooks(true);
+            extras = typescript_initialize_fields(&self.options)?;
+        }
+        for (key, value) in &self.initialize_extras {
+            extras.insert(key.clone(), value.clone());
+        }
+        query.set_initialize_extras(extras);
 
         let hooks = self.build_hooks_config();
         let shutdown_rx = query.start().await?;
@@ -398,6 +411,24 @@ impl ClaudeClient {
         match &self.query {
             Some(query) => parsed_stream(query.message_rx.clone(), true),
             None => not_connected_stream(),
+        }
+    }
+
+    /// Every message the CLI sends, as the JSON value it wrote: the same messages as
+    /// [`message_stream`](Self::message_stream) (control traffic, `keep_alive` and host-only
+    /// `session_state_changed` frames are not messages), none parsed. Read with one stream at a
+    /// time.
+    pub fn raw_message_stream(&self) -> RawMessageStream {
+        match &self.query {
+            Some(query) => {
+                let rx = query.message_rx.clone();
+                Box::pin(async_stream::stream! {
+                    while let Ok(item) = rx.recv_async().await {
+                        yield item;
+                    }
+                })
+            }
+            None => Box::pin(futures::stream::once(async { Err(not_connected()) })),
         }
     }
 
@@ -793,6 +824,12 @@ impl ClaudeSender {
         self.query.transport.write(&json.to_string()).await
     }
 
+    /// Write one message to the CLI's stdin as given: `message` is serialised as it is, with
+    /// nothing added or checked (a user message from a caller that builds its own).
+    pub async fn send_raw(&self, message: &serde_json::Value) -> Result<()> {
+        self.query.transport.write(&message.to_string()).await
+    }
+
     /// Steer the running turn: `text` as one text block with `priority: "next"` and
     /// `shouldQuery: false`, so the CLI folds it into the turn under way, and a message that
     /// arrives after the turn ended waits for the next prompt instead of starting a turn.
@@ -851,6 +888,26 @@ impl ClaudeSender {
     /// For requests this type has no method for.
     pub async fn control_request(&self, request: serde_json::Value) -> Result<serde_json::Value> {
         self.query.send_control_request(request).await
+    }
+
+    /// Send any control request and return the CLI's answer as it wrote it: the success
+    /// payload unchanged, or the error text unchanged (see [`ControlAnswer`]). Waits as long
+    /// as [`ClaudeClient::set_control_timeout`] says.
+    pub async fn control_request_raw(&self, request: serde_json::Value) -> Result<ControlAnswer> {
+        self.query
+            .send_control_request_raw(request, self.query.control_timeout())
+            .await
+    }
+
+    /// Write a control request now and return what waits for its answer
+    /// ([`PendingControl::answer`]), so later writes keep their order behind it.
+    pub async fn write_control_request(
+        &self,
+        request: serde_json::Value,
+    ) -> Result<PendingControl> {
+        self.query
+            .write_control_request(request, self.query.control_timeout())
+            .await
     }
 
     /// Interrupt the running turn.
@@ -981,6 +1038,48 @@ impl ClaudeSender {
     pub async fn seed_read_state(&self, path: &str, mtime_ms: u64) -> Result<()> {
         self.query.seed_read_state(path, mtime_ms).await
     }
+}
+
+/// What the TypeScript SDK sends in `initialize` and this crate otherwise passes as flags, in
+/// its order: `jsonSchema`, `systemPrompt` (or `appendSystemPrompt`), `agents`, `skills`,
+/// `promptSuggestions` (CliDialect::TypeScript).
+fn typescript_initialize_fields(
+    options: &ClaudeAgentOptions,
+) -> Result<serde_json::Map<String, serde_json::Value>> {
+    use serde_json::Value;
+    let mut fields = serde_json::Map::new();
+    if let Some(schema) = crate::internal::transport::subprocess::json_schema(options) {
+        fields.insert("jsonSchema".into(), schema.clone());
+    }
+    match &options.system_prompt {
+        None => {
+            fields.insert("systemPrompt".into(), json_list([String::new()]));
+        }
+        Some(SystemPrompt::Text(text)) => {
+            fields.insert("systemPrompt".into(), json_list([text.clone()]));
+        }
+        Some(SystemPrompt::Preset(preset)) => {
+            if let Some(append) = &preset.append {
+                fields.insert("appendSystemPrompt".into(), Value::String(append.clone()));
+            }
+        }
+    }
+    if let Some(agents) = &options.agents {
+        let agents = serde_json::to_value(agents)
+            .map_err(|e| ClaudeError::InvalidConfig(format!("Failed to serialise agents: {e}")))?;
+        fields.insert("agents".into(), agents);
+    }
+    if let Some(names) = options.skills.as_ref().and_then(|skills| skills.names()) {
+        fields.insert("skills".into(), json_list(names.iter().cloned()));
+    }
+    if let Some(on) = options.prompt_suggestions {
+        fields.insert("promptSuggestions".into(), Value::Bool(on));
+    }
+    Ok(fields)
+}
+
+fn json_list(items: impl IntoIterator<Item = String>) -> serde_json::Value {
+    serde_json::Value::Array(items.into_iter().map(serde_json::Value::String).collect())
 }
 
 fn not_connected() -> ClaudeError {
