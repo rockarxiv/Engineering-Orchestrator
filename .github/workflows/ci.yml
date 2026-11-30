@@ -98,6 +98,7 @@ jobs:
           rustup toolchain install stable --profile minimal
           pnpm rust:bridge
           pnpm rust:mcp
+          node scripts/rust-process.mjs
           pnpm rust:mcp-supervisor
 
       # EO contains each agent in a cgroup of its own below EO's (EO-494),
@@ -117,6 +118,7 @@ jobs:
           fi
           export EO_REQUIRE_RUST_BRIDGE=1
           export EO_REQUIRE_RUST_MCP=1
+          export EO_REQUIRE_RUST_PROCESS=1
           export EO_REQUIRE_RUST_MCP_SUPERVISOR=1
           pnpm test
 
