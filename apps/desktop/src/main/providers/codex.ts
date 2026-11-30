@@ -65,7 +65,7 @@ import { NO_SKILL_CHANGES, skillChangesBetween, skillChangesSection } from "../a
 import { codexSkillLoaded, skillsOffered, withoutEvents } from "./skillUsage.js";
 import { openedFork } from "./threadFork.js";
 import { isSuggestionAnswer, judgeSuggestionAnswer, lastRequestMostlyUncached, PROMPT_SUGGESTION_PROMPT, SUGGESTION_MIN_COMPLETED_TURNS, SUGGESTION_NEAR_LIMIT_PERCENT, SUGGESTION_TIMEOUT_MS } from "./promptSuggestion.js";
-import { agentMcpStdioConfig, eoMcpStdioConfig, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
+import { agentMcpStdioConfig, eoMcpLaunch, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
 import { codexModelPrice, codexTurnCostCents, codexTurnCostMicrocents } from "./codexPricing.js";
 import { CODEX_SIDE_CALL_SWITCHES, writeSideCallCatalog } from "./codexSideCallLockdown.js";
 import { readModelsFromAppServer } from "./codexModels.js";
@@ -1870,7 +1870,7 @@ function codexOptionsWith(
   // And the memory scopes, which are what list `memory_read` (EO-478) —
   // the turn's for the same reason.
   if (options.eoMcp) {
-    mcpServers[EO_MCP_SERVER] = eoMcpStdioConfig({
+    mcpServers[EO_MCP_SERVER] = eoMcpLaunch({
       ...options.eoMcp,
       ...(attachFrom ? { attachFrom } : {}),
       ...(memoryScopes && memoryScopes.length > 0 ? { memoryScopes } : {}),

@@ -1,3 +1,5 @@
+import { useEoMcpServerBinary } from "./mcp/serviceConfig.js";
+import { rustMcpServerPath } from "./mcp/eoServerRust.js";
 import { shellAnswers } from "./ipc/shellAnswers.js";
 import { applyShellEffect, observeShellEffects, type ShellEffect } from "./ipc/shellEffects.js";
 import { homedir } from "node:os";
@@ -128,6 +130,9 @@ export function startMain(platform: Platform): RunningMain {
   // sync, and the Agents screen offering the default — has to resolve the
   // same directory, and in a packaged build it is not the source tree.
   usePromptsDir(resources.prompts);
+  // EO's MCP service as the Rust binary when one is built (rust/eo-mcp-server), chosen once
+  // here for both backends; EO_RUST_MCP=off keeps the Node file.
+  useEoMcpServerBinary(rustMcpServerPath());
 
   // EO-655: ask the person's login shell for its PATH, so the tools EO
   // runs for them — `gh`, `glab`, a module's binaries — are found where

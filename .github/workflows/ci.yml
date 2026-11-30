@@ -92,11 +92,12 @@ jobs:
       # The Rust Claude Agent SDK's bridge (ARCHITECTURE.md §21.11), so
       # claudeRustSdk.test.ts runs both SDKs against each other rather
       # than skipping; EO_REQUIRE_RUST_BRIDGE makes a missing build fail.
-      - name: Build the Rust Claude bridge
+      - name: Build the Rust Claude bridge and MCP server
         shell: bash
         run: |
           rustup toolchain install stable --profile minimal
           pnpm rust:bridge
+          pnpm rust:mcp
 
       # EO contains each agent in a cgroup of its own below EO's (EO-494),
       # which needs a cgroup EO's user may write to: what a desktop session
@@ -114,6 +115,7 @@ jobs:
             export EO_EXPECT_CGROUP_CONTAINMENT=1
           fi
           export EO_REQUIRE_RUST_BRIDGE=1
+          export EO_REQUIRE_RUST_MCP=1
           pnpm test
 
   # The suite on Windows, on every push to main and every pull request
@@ -247,12 +249,13 @@ jobs:
       # The bridge on Windows too, once, so a change that does not build
       # there fails here rather than at release. claudeRustSdk.test.ts
       # itself needs a POSIX shell and says it skipped.
-      - name: Build the Rust Claude bridge
+      - name: Build the Rust Claude bridge and MCP server
         if: matrix.shard == 1
         shell: bash
         run: |
           rustup toolchain install stable --profile minimal
           pnpm rust:bridge
+          pnpm rust:mcp
 
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
@@ -307,17 +310,19 @@ jobs:
       # The Rust Claude Agent SDK's bridge (ARCHITECTURE.md §21.11), so
       # claudeRustSdk.test.ts runs both SDKs against each other rather
       # than skipping; EO_REQUIRE_RUST_BRIDGE makes a missing build fail.
-      - name: Build the Rust Claude bridge
+      - name: Build the Rust Claude bridge and MCP server
         shell: bash
         run: |
           rustup toolchain install stable --profile minimal
           pnpm rust:bridge
+          pnpm rust:mcp
 
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
       - name: Desktop suite, slice ${{ matrix.shard }} of 4
         env:
           EO_REQUIRE_RUST_BRIDGE: "1"
+          EO_REQUIRE_RUST_MCP: "1"
         run: pnpm exec turbo run test '--filter=@eo/desktop' '--' '--shard=${{ matrix.shard }}/4'
 
   # Separate from the matrix: Electron needs a display, and these tests
