@@ -1091,9 +1091,20 @@ export function startMain(platform: Platform): RunningMain {
     keychainLoops.push(startOutbox(), startJiraPullLoop(), startWatches(), startPlanUsage());
     mcpReconciled = reconcileMcpHost();
   };
-  void interfaceLoaded.then(startWhatReadsTheKeychain).catch((error: unknown) => {
-    console.error("[eo] could not start the work that waits for the window:", error);
-  });
+  // And once the agent write bridge has bound, or failed to. The engine's
+  // start reconciles what a previous process left mid-run, and every turn
+  // it sends reads the bridge's address there and then (`writeBridgeOption`):
+  // a recovery sent before the socket bound would run its whole turn with
+  // an `eo` server whose `comment`, `attachment_add` and `memory_note`
+  // answer that nothing could be written — on a relaunch whose window
+  // happened to load first, and not on one whose bridge did. Binding a
+  // loopback port takes a moment, and `writeBridgeStarted` never rejects,
+  // so this waits on nothing that can hold startup.
+  void Promise.all([interfaceLoaded, writeBridgeStarted])
+    .then(startWhatReadsTheKeychain)
+    .catch((error: unknown) => {
+      console.error("[eo] could not start the work that waits for the window:", error);
+    });
 
   /**
    * Startup housekeeping that no screen's first read depends on (EO-566).

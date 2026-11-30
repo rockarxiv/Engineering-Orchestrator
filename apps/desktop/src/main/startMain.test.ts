@@ -78,6 +78,23 @@ vi.mock("./process/searchPath.js", async (importOriginal) => {
 });
 
 /**
+ * The agent write bridge's bind, held where a test says so: it still
+ * binds — the real one, once `hold` settles — and a `hold` that rejects
+ * is a bridge that could not bind. Untouched for every other test.
+ */
+const bridgeGate = vi.hoisted(() => ({ hold: null as Promise<void> | null, release: null as (() => void) | null }));
+vi.mock("./mcp/writeBridge.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./mcp/writeBridge.js")>();
+  return {
+    ...actual,
+    startAgentWriteBridge: async (...args: Parameters<typeof actual.startAgentWriteBridge>) => {
+      if (bridgeGate.hold !== null) await bridgeGate.hold;
+      return actual.startAgentWriteBridge(...args);
+    },
+  };
+});
+
+/**
  * Startup is chatty, and some of it arrives late.
  *
  * `checkGitAvailable()` logs whenever git answers, which can be after
@@ -96,6 +113,10 @@ beforeAll(() => {
 let running: { main: RunningMain; userDataPath: string } | null = null;
 
 afterEach(async () => {
+  // A bridge still held would hold `stop()`, which waits for it to bind.
+  bridgeGate.release?.();
+  bridgeGate.release = null;
+  bridgeGate.hold = null;
   // The registry is a module-level value for the reason registry.ts
   // gives — every reader wants the same answer — so a second `startMain`
   // in one file would find every channel already taken.
@@ -339,5 +360,41 @@ describe("starting the main process with a fake platform", () => {
 
     await vi.waitFor(() => expect(calls).toContain("decryptString"));
     expect(logged.mock.calls.slice(linesBefore).flat()).toContain("[eo] engine started");
+  });
+});
+
+describe("the engine and the agent write bridge", () => {
+  /**
+   * The engine's start reconciles what a previous process left mid-run,
+   * and each turn it sends reads the bridge's address as it is sent. A
+   * relaunch whose window loaded before the bridge bound would send its
+   * recoveries with no bridge — their `comment`, `attachment_add` and
+   * `memory_note` answering that nothing could be written — and one whose
+   * bridge bound first would not. So the engine waits for the bridge.
+   */
+  it("does not start until the write bridge is listening", async () => {
+    bridgeGate.hold = new Promise<void>((resolve) => {
+      bridgeGate.release = resolve;
+    });
+    const logged = vi.mocked(console.log);
+    const linesBefore = logged.mock.calls.length;
+    start();
+
+    // The window has loaded (the fake platform's resolves at once); the bridge has not bound.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(logged.mock.calls.slice(linesBefore).flat()).not.toContain("[eo] engine started");
+
+    bridgeGate.release?.();
+    await vi.waitFor(() => expect(logged.mock.calls.slice(linesBefore).flat()).toContain("[eo] engine started"));
+  });
+
+  it("starts all the same when the write bridge cannot bind", async () => {
+    bridgeGate.hold = Promise.reject(new Error("no port for you"));
+    const logged = vi.mocked(console.log);
+    const linesBefore = logged.mock.calls.length;
+    start();
+
+    await vi.waitFor(() => expect(logged.mock.calls.slice(linesBefore).flat()).toContain("[eo] engine started"));
+    expect(vi.mocked(console.warn).mock.calls.flat()).toContain("[eo] EO's agent write bridge is not listening: no port for you");
   });
 });
