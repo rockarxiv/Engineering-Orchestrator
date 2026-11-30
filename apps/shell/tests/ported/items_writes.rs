@@ -160,11 +160,38 @@ fn minted(value: &Value, known: &HashSet<String>, names: &mut Vec<String>) -> Va
     }
 }
 
-#[tokio::test]
-async fn a_write_whose_rows_name_a_minted_id_inside_a_json_text_is_the_typescript_backends() {
-    let recorded = common::fixture(FIXTURE);
-    let cases = recorded["embedded"].as_array().expect("embedded");
-    assert!(!cases.is_empty(), "the Jira case is recorded");
+/// The pushes and effects a write made, with `isReplica` answered as `replica` says: a solo
+/// desktop's answer, or a signed-in desktop's for every item.
+#[derive(Default)]
+struct Asked {
+    replica: bool,
+    made: common::Pushes,
+}
+
+impl Pusher for Asked {
+    fn push(&self, channel: &str, payload: Value) {
+        self.made.push(channel, payload);
+    }
+
+    fn effect(&self, effect: Value) {
+        self.made.effect(effect);
+    }
+
+    fn ask(&self, question: &str, args: Value) -> eo_shell::ported::write::Asked {
+        if question == "isReplica" {
+            return Box::pin(std::future::ready(Ok(Value::Bool(self.replica))));
+        }
+        self.made.ask(question, args)
+    }
+
+    fn forward(&self, request: Request) -> Answer {
+        self.made.forward(request)
+    }
+}
+
+/// Replays recorded cases the way `replay_writes` does, with an id inside a string renamed too,
+/// and `isReplica` answered as `replica` says.
+async fn replay(cases: &[Value], replica: bool) {
     for case in cases {
         let path = common::migrated_file();
         {
@@ -175,14 +202,17 @@ async fn a_write_whose_rows_name_a_minted_id_inside_a_json_text_is_the_typescrip
                 .expect("pragma");
             common::load(&connection, &case["tables"]);
         }
-        let pushes = Arc::new(common::Pushes::default());
+        let asked = Arc::new(Asked {
+            replica,
+            made: common::Pushes::default(),
+        });
         let router = ported::items_writes::register(
             Router::default(),
             Arc::new(Store::new(path.clone())),
             Arc::new(Writer::new(
                 path.clone(),
                 Arc::new(common::Frozen(case["now"].as_i64().expect("now"))),
-                Arc::clone(&pushes) as Arc<dyn Pusher>,
+                Arc::clone(&asked) as Arc<dyn Pusher>,
             )),
         );
         let mut known = HashSet::new();
@@ -201,8 +231,8 @@ async fn a_write_whose_rows_name_a_minted_id_inside_a_json_text_is_the_typescrip
                     &common::Unreachable,
                 )
                 .await;
-            let made: Vec<Value> = std::mem::take(&mut *pushes.0.lock().expect("pushes"));
-            let announced: Vec<Value> = std::mem::take(&mut *pushes.1.lock().expect("effects"));
+            let made: Vec<Value> = std::mem::take(&mut *asked.made.0.lock().expect("pushes"));
+            let announced: Vec<Value> = std::mem::take(&mut *asked.made.1.lock().expect("effects"));
             got.push(json!({ "result": answer, "pushes": made, "effects": announced }));
             want.push(json!({ "result": call["result"], "pushes": call["pushes"], "effects": call["effects"] }));
         }
@@ -229,6 +259,23 @@ async fn a_write_whose_rows_name_a_minted_id_inside_a_json_text_is_the_typescrip
         );
         assert_eq!(got, want, "{FIXTURE}, {}", case["what"]);
     }
+}
+
+#[tokio::test]
+async fn a_write_whose_rows_name_a_minted_id_inside_a_json_text_is_the_typescript_backends() {
+    let recorded = common::fixture(FIXTURE);
+    let cases = recorded["embedded"].as_array().expect("embedded");
+    assert!(!cases.is_empty(), "the Jira case is recorded");
+    replay(cases, false).await;
+}
+
+#[tokio::test]
+async fn a_claim_takeover_or_assignment_on_a_replica_is_asked_of_the_record_as_the_typescript_asks_it()
+ {
+    let recorded = common::fixture(FIXTURE);
+    let cases = recorded["replica"].as_array().expect("replica");
+    assert!(!cases.is_empty(), "the replica's cases are recorded");
+    replay(cases, true).await;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -330,4 +377,295 @@ async fn a_message_the_record_holds_or_whose_answer_sets_something_off_is_handed
     }
     assert_eq!(backend.0.lock().expect("lock").len(), handed.len());
     let _ = std::fs::remove_file(&path);
+}
+
+// ---------------------------------------------------------------------------------------------
+// What the TypeScript throws on, reaches the network for, or asks the engine about: handed back
+// to the backend unchanged, before anything is written.
+
+/// The rows of a recorded case, by what it is called.
+fn rows_of(what: &str) -> Value {
+    let recorded = common::fixture(FIXTURE);
+    recorded["cases"]
+        .as_array()
+        .expect("cases")
+        .iter()
+        .find(|case| case["what"] == what)
+        .unwrap_or_else(|| panic!("no case {what}"))["tables"]
+        .clone()
+}
+
+/// Each request, on the rows given and with `isReplica` answered as `replica` says, handed back
+/// unchanged: the replay's marker, no push, no effect, and every table as it was.
+async fn handed_back(tables: &Value, setup: &str, replica: bool, requests: &[Request]) {
+    for request in requests {
+        let path = common::migrated_file();
+        {
+            let connection = rusqlite::Connection::open(&path).expect("the file");
+            register_functions(&connection).expect("functions");
+            connection
+                .execute_batch("PRAGMA foreign_keys = OFF;")
+                .expect("pragma");
+            common::load(&connection, tables);
+            connection.execute_batch(setup).expect("setup");
+        }
+        let names: Vec<String> = tables
+            .as_object()
+            .expect("tables")
+            .keys()
+            .cloned()
+            .collect();
+        let before = common::snapshot(
+            &rusqlite::Connection::open(&path).expect("the file"),
+            &names,
+        );
+        let asked = Arc::new(Asked {
+            replica,
+            made: common::Pushes::default(),
+        });
+        let router = ported::items_writes::register(
+            Router::default(),
+            Arc::new(Store::new(path.clone())),
+            Arc::new(Writer::new(
+                path.clone(),
+                Arc::new(common::Frozen(5)),
+                Arc::clone(&asked) as Arc<dyn Pusher>,
+            )),
+        );
+        let answer = router.dispatch(request.clone(), &common::Unreachable).await;
+        assert_eq!(
+            answer,
+            json!({ "handedBackToTheBackend": request.channel }),
+            "{request:?}"
+        );
+        assert!(
+            asked.made.0.lock().expect("pushes").is_empty(),
+            "{request:?}"
+        );
+        assert!(
+            asked.made.1.lock().expect("effects").is_empty(),
+            "{request:?}"
+        );
+        let after = common::snapshot(
+            &rusqlite::Connection::open(&path).expect("the file"),
+            &names,
+        );
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(before, after, "{request:?} wrote something");
+    }
+}
+
+fn ask(channel: &str, payload: Value) -> Request {
+    Request {
+        window: "main".into(),
+        channel: channel.into(),
+        payload: Some(payload),
+    }
+}
+
+const ITEM_1: &str = "01900000-0000-7000-8000-000000001001";
+const ITEM_2: &str = "01900000-0000-7000-8000-000000001002";
+const ITEM_4: &str = "01900000-0000-7000-8000-000000001004";
+const TYPELESS: &str = "01900000-0000-7000-8000-000000001005";
+const ITEM_12: &str = "01900000-0000-7000-8000-000000001012";
+const GONE: &str = "01900000-0000-7000-8000-000000001fff";
+const ANNA: &str = "01900000-0000-7000-8000-0000000000a1";
+const NOBODY: &str = "01900000-0000-7000-8000-0000000000ff";
+const LOCAL: &str = "01a0a0af-6d78-73d8-9954-953391d30f68";
+
+#[tokio::test]
+async fn what_the_typescript_throws_on_is_handed_back_for_the_backend_to_say() {
+    let desk = rows_of("an item claimed on a desktop");
+    // An item that is not there, or has no type: `getItem` finds none, and the handlers throw.
+    handed_back(
+        &desk,
+        "",
+        false,
+        &[
+            ask("items:claim", json!({ "itemId": GONE })),
+            ask(
+                "items:claim",
+                json!({ "itemId": TYPELESS, "actingDeviceId": null }),
+            ),
+            ask(
+                "items:takeOver",
+                json!({ "itemId": GONE, "fromPersonId": ANNA }),
+            ),
+            ask(
+                "items:assign",
+                json!({ "itemId": TYPELESS, "personId": ANNA }),
+            ),
+            // …a person EO has no row for, assigned on a desktop.
+            ask(
+                "items:assign",
+                json!({ "itemId": ITEM_1, "personId": NOBODY }),
+            ),
+            // …and on a desktop with no local person, `localPerson` throws.
+        ],
+    )
+    .await;
+    handed_back(
+        &desk,
+        &format!("DELETE FROM people WHERE id = '{LOCAL}';"),
+        false,
+        &[
+            ask("items:claim", json!({ "itemId": ITEM_1 })),
+            ask(
+                "items:takeOver",
+                json!({ "itemId": ITEM_2, "fromPersonId": ANNA }),
+            ),
+            ask(
+                "items:assign",
+                json!({ "itemId": ITEM_1, "personId": ANNA }),
+            ),
+            ask("items:update", json!({ "itemId": ITEM_1, "title": "x" })),
+            // The operator's key, or a device, claims as the local person, which is not there.
+            ask(
+                "items:claim",
+                json!({ "itemId": ITEM_1, "actingDeviceId": null }),
+            ),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn what_a_replica_asks_the_network_or_cannot_say_is_handed_back() {
+    let desk = rows_of("an item claimed on a desktop");
+    handed_back(
+        &desk,
+        "",
+        true,
+        &[
+            // `knowAssignee` asks the organisation's list for a colleague with no row here.
+            ask(
+                "items:assign",
+                json!({ "itemId": ITEM_1, "personId": NOBODY }),
+            ),
+            // `askTheRecord`'s `getItem` throws.
+            ask("items:claim", json!({ "itemId": GONE })),
+            ask(
+                "items:takeOver",
+                json!({ "itemId": TYPELESS, "fromPersonId": ANNA }),
+            ),
+            // `refusedEditOnReplica` judges an edit by the step's group and the record's hold.
+            ask("items:update", json!({ "itemId": ITEM_1, "title": "x" })),
+            ask("items:update", json!({ "itemId": ITEM_1 })),
+        ],
+    )
+    .await;
+    // A sign-in setting that is not a string is a value `getSetting` hands on uncast.
+    for setting in [
+        r#"INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES ('managed.personId', '7', 0);"#,
+        r#"INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES ('managed.personId', 'null', 0);"#,
+        r#"INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES ('managed.personName', '{"a":1}', 0);"#,
+    ] {
+        handed_back(
+            &desk,
+            setting,
+            true,
+            &[
+                ask("items:claim", json!({ "itemId": ITEM_1 })),
+                ask(
+                    "items:takeOver",
+                    json!({ "itemId": ITEM_2, "fromPersonId": ANNA }),
+                ),
+            ],
+        )
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn a_version_move_the_engine_must_judge_is_handed_back() {
+    let desk = rows_of("an item claimed on a desktop");
+    handed_back(
+        &desk,
+        "",
+        false,
+        &[
+            // On a pipeline: `planVersionMove` files a version, and the engine is asked whether
+            // a run is on the item.
+            ask(
+                "items:moveToVersion",
+                json!({ "itemId": ITEM_1, "version": 1 }),
+            ),
+            ask(
+                "items:moveToVersion",
+                json!({ "itemId": ITEM_2, "version": 2, "comment": "go" }),
+            ),
+            // `getItem` finds none, and the handler throws.
+            ask(
+                "items:moveToVersion",
+                json!({ "itemId": GONE, "version": 1 }),
+            ),
+            ask(
+                "items:moveToVersion",
+                json!({ "itemId": TYPELESS, "version": 1 }),
+            ),
+            // A version past a safe integer is the backend's zod to refuse.
+            ask(
+                "items:moveToVersion",
+                json!({ "itemId": ITEM_12, "version": 1e300 }),
+            ),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn an_edit_of_anything_but_an_items_text_and_priority_is_handed_back() {
+    let desk = rows_of("an item claimed on a desktop");
+    handed_back(
+        &desk,
+        "",
+        false,
+        &[
+            ask("items:update", json!({ "itemId": ITEM_1, "type": "bug" })),
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_1, "title": "x", "jiraKey": null }),
+            ),
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_1, "acceptanceCriteria": ["a"] }),
+            ),
+            ask("items:update", json!({ "itemId": ITEM_1, "spec": {} })),
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_1, "paths": ["/tmp/a"] }),
+            ),
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_1, "removeAttachmentIds": [] }),
+            ),
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_1, "addDependsOn": ["SHOP-2"] }),
+            ),
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_1, "baseBranch": "main" }),
+            ),
+            ask("items:update", json!({ "itemId": ITEM_1, "unknown": 1 })),
+            // Who is asking is the door's: the record judges a browser's edit.
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_1, "title": "x", "actingDeviceId": null }),
+            ),
+            // A payload the contract refuses, whose issues are the backend's zod's to list.
+            ask("items:update", json!({})),
+            ask("items:update", json!({ "itemId": 1 })),
+            ask("items:update", json!({ "itemId": ITEM_1, "title": "" })),
+            ask("items:update", json!({ "itemId": ITEM_1, "body": null })),
+            ask("items:update", json!({ "itemId": ITEM_1, "priority": -1 })),
+            ask("items:update", json!({ "itemId": ITEM_1, "priority": 1.5 })),
+            ask("items:update", json!({ "itemId": ITEM_1, "priority": "1" })),
+            ask(
+                "items:update",
+                json!({ "itemId": ITEM_4, "priority": 1e300 }),
+            ),
+        ],
+    )
+    .await;
 }

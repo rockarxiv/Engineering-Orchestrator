@@ -44,16 +44,32 @@
 //!   `capacityKeyOf` — ported in `super::registry`, but the hold around it is not). A Jira binding
 //!   with transition fields is handed back too, since its schema is not reproduced here.
 //!
+//! - `items:get` and `items:getSections` — `getItemDetail` and `getItemSections`, every section
+//!   the TypeScript builds, recorded in `ported-items-detail.json` ([`DETAIL_CHANNELS`]):
+//!   `ownFieldsSection` (the board's own `summarise` of this item alone, `summaryOf`, or the
+//!   fallback summary for an item the board does not list; the description, criteria by the
+//!   type's criteria field, `typeKey`, the item's own files and their Jira sync, `jiraSync`,
+//!   `jiraConnected`, `reference` and `reviewers` as `effectiveReference` and
+//!   `effectiveReviewers` read them, `contentRefusal` as `refuseIfUntouchable` decides it, and
+//!   `attachmentSync` off the Jira outbox, which this only reads); `threadSection` (the thread
+//!   whole, a page of it or the window a caller asked for, each comment as `commentViewer` draws
+//!   it, and the output lifted above it, `outputFor`); `transitionsSection`; `runsSection`
+//!   through `runView` (`runActionName`, `notCheckedOf`, `providerSteersLiveTurns`);
+//!   `decisionsFor`, each result resolved as `resolveDecisionRoute` resolves it — the engine's
+//!   pure `resolveRoute` over the item's own version's graph and `handOffTargets`; and
+//!   `dependsOnSection`. Nothing in any of these writes: the attachments' sync state is read off
+//!   `attachments`, `jira_attachment_links` and `outbox`, and nothing is queued.
+//!
+//!   Requests whose `ticket` part needs what this does not hold are handed back to the backend
+//!   unchanged (`Router::with_partial`), decided from the rows before anything is answered: an
+//!   item on a step that keeps checking with a watch row for it (`itemWatchView`: `watch.checking`
+//!   is the supervisor's `checksInFlight`, in the backend's memory); an item a job filed
+//!   (`originOfItem` reads the job through `JobTriggerSchema`); an item whose board summary the
+//!   board itself hands back (`touches`); and an item on a project whose Jira binding this cannot
+//!   vouch for (transition fields). A call that leaves the `ticket` part out is answered.
+//!
 //! Left with the backend:
 //!
-//! - `items:get` and `items:getSections` — the item's own section is the board's summary, now
-//!   answered here, but the rest of the detail is not ported: the thread a page at a time with
-//!   each comment's attachments and sync state, the runs as `runView` draws them, the moves, the
-//!   decision a person may take (`decisionsFor`, resolving routes through the engine), the output
-//!   lifted above the thread (`outputFor`), `contentRefusal` (`refuseIfUntouchable`), the
-//!   attachments' Jira sync, `reference` and `reviewers` (`effectiveReviewers`), and `origin`.
-//!   And one part of it is in the backend's memory: a watching item's `watch.checking`
-//!   (`checksInFlight`). A channel is ported whole or not at all.
 //! - `costs:getDaily` — the day is the backend's *local* calendar day (`startOfDayForKey`,
 //!   `endOfLocalDay` in `dateUtils.ts` and `costHandlers.ts`, over `Date`'s time zone), which
 //!   this crate has no time-zone database to reproduce, and an omitted `date` is today by the
@@ -83,6 +99,9 @@ pub const CHANNELS: [&str; 2] = ["inbox:list", "costs:getForItem"];
 /// installs), recorded on their own (`ported-items-board.json`).
 pub const BOARD_CHANNELS: [&str; 2] = ["items:list", "items:listArchived"];
 
+/// The item page, whole or in parts, recorded on their own (`ported-items-detail.json`).
+pub const DETAIL_CHANNELS: [&str; 2] = ["items:get", "items:getSections"];
+
 /// `LOCAL_PERSON_ID` (`packages/core/src/people.ts`).
 const LOCAL_PERSON_ID: &str = "01a0a0af-6d78-73d8-9954-953391d30f68";
 /// `ACTIVE_PROJECT_KEY` (`ipc/repositoryCommands.ts`).
@@ -100,7 +119,15 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
     let inbox = Arc::clone(&store);
     let board = Arc::clone(&store);
     let archive = Arc::clone(&store);
+    let page = Arc::clone(&store);
+    let sections = Arc::clone(&store);
     router
+        .with_partial("items:get", move |request: &Request| {
+            detail_answer(&page, request, false)
+        })
+        .with_partial("items:getSections", move |request: &Request| {
+            detail_answer(&sections, request, true)
+        })
         .with_partial("items:list", move |request: &Request| {
             board_answer(&board, request, false)
         })
@@ -755,6 +782,10 @@ pub(crate) struct Step {
     pub(crate) off_board: bool,
     /// `watchOf`: the keep-checking settings, or `None` for a step that runs once.
     pub(crate) watch: Option<Value>,
+    pub(crate) position: f64,
+    /// `StepResultsSchema.safeParse(results).data ?? []`: each `{ key, label, tone,
+    /// requiresComment }`, defaults filled.
+    pub(crate) results: Vec<Value>,
 }
 
 impl Step {
@@ -763,17 +794,17 @@ impl Step {
     }
 }
 
-pub(crate) const STEP_COLUMNS: &str = "id, type, owner_group_id, is_terminal, off_board, inputs, results, brief, pipeline_id, name, agent_id, entry_action, workspace_id, watch_every_minutes, watch_give_up_hours, watch_never_gives_up, workspace_mode";
+pub(crate) const STEP_COLUMNS: &str = "id, type, owner_group_id, is_terminal, off_board, inputs, results, brief, pipeline_id, name, agent_id, entry_action, workspace_id, watch_every_minutes, watch_give_up_hours, watch_never_gives_up, workspace_mode, position";
 
 /// A live row, as `toStep` reads it.
 pub(crate) fn live_step(mut row: Vec<Sql>) -> Read<Step> {
-    for (index, what) in [
-        (5, "pipeline_steps.inputs"),
-        (6, "pipeline_steps.results"),
-        (7, "pipeline_steps.brief"),
-    ] {
-        json_column(&row[index], what)?;
-    }
+    json_column(&row[5], "pipeline_steps.inputs")?;
+    let results =
+        step_results(&json_column(&row[6], "pipeline_steps.results")?).unwrap_or_default();
+    json_column(&row[7], "pipeline_steps.brief")?;
+    let position = number(&row[17], "pipeline_steps.position")?
+        .as_f64()
+        .unwrap_or_default();
     let watch = match (&row[13], &row[14]) {
         (Sql::Null, _) | (_, Sql::Null) => None,
         (every, give_up) => {
@@ -802,7 +833,41 @@ pub(crate) fn live_step(mut row: Vec<Sql>) -> Read<Step> {
         is_terminal: js_bool(&row[3]),
         off_board: js_bool(&row[4]),
         watch,
+        position,
+        results,
     })
+}
+
+/// `StepResultsSchema.safeParse(value).data`: every result `StepResultSchema` accepts, its
+/// defaults filled and nothing else kept; `None` where any is out of shape.
+pub(crate) fn step_results(value: &Value) -> Option<Vec<Value>> {
+    value
+        .as_array()?
+        .iter()
+        .map(|result| {
+            let result = result.as_object()?;
+            let key = result.get("key")?.as_str().filter(|key| !key.is_empty())?;
+            let label = result
+                .get("label")?
+                .as_str()
+                .filter(|label| !label.is_empty())?;
+            let tone = match result.get("tone") {
+                None => "info",
+                Some(Value::String(tone))
+                    if ["success", "warning", "info", "danger"].contains(&tone.as_str()) =>
+                {
+                    tone.as_str()
+                }
+                Some(_) => return None,
+            };
+            let requires_comment = match result.get("requiresComment") {
+                None => false,
+                Some(Value::Bool(flag)) => *flag,
+                Some(_) => return None,
+            };
+            Some(json!({ "key": key, "label": label, "tone": tone, "requiresComment": requires_comment }))
+        })
+        .collect()
 }
 
 /// A stored value as better-sqlite3 hands it to JavaScript, then as JSON writes it.
@@ -849,6 +914,20 @@ pub(crate) fn get_step(connection: &Connection, id: &str) -> Read<Option<Step>> 
 /// `boundGraphForItem`'s steps: the older version's document, where the item is on one and it
 /// parses; `None` means "read the live rows".
 fn bound_steps(connection: &Connection, item: &Item) -> Read<Option<Vec<Step>>> {
+    Ok(bound_graph(connection, item)?.map(|(steps, _)| steps))
+}
+
+/// One route as `toRoute` reads it, as much as `resolveRoute` asks of it.
+pub(crate) struct Route {
+    from_step_id: String,
+    result_key: String,
+    target: String,
+    position: f64,
+}
+
+/// `boundGraphForItem`: the older version's steps and routes, where the item is on one and its
+/// document parses; `None` means "read the live rows".
+fn bound_graph(connection: &Connection, item: &Item) -> Read<Option<(Vec<Step>, Vec<Route>)>> {
     let (Some(pipeline_id), Some(version_id)) = (&item.pipeline_id, &item.version_id) else {
         return Ok(None);
     };
@@ -880,7 +959,7 @@ fn bound_steps(connection: &Connection, item: &Item) -> Read<Option<Vec<Step>>> 
     let steps = json_column(&version[0], "pipeline_versions.steps")?;
     let routes = json_column(&version[1], "pipeline_versions.routes")?;
     let entry_rules = json_column(&version[3], "pipeline_versions.entry_rules")?;
-    Ok(snapshot::steps(&steps, &routes, &version[2], &entry_rules))
+    Ok(snapshot::graph(&steps, &routes, &version[2], &entry_rules))
 }
 
 /// `stepForItem`: the step as the item's own version has it, else the live row.
@@ -1746,6 +1825,8 @@ struct Card {
     assignee_id: Option<String>,
     created_at: Value,
     updated_at: Value,
+    body: Option<String>,
+    archived_at: Value,
     extensions: HashMap<String, Value>,
 }
 
@@ -1780,7 +1861,7 @@ impl Card {
     }
 }
 
-const CARD_COLUMNS: &str = "items.id, items.key, items.type_id, item_types.slug, item_types.label, item_types.container, items.parent_id, items.workspace_id, items.project_id, items.title, items.spec, items.pipeline_id, items.step_id, items.pipeline_version_id, items.priority, items.held_at, items.preview_at, items.trial_at, items.assignee_id, items.created_at, items.updated_at, items.body";
+const CARD_COLUMNS: &str = "items.id, items.key, items.type_id, item_types.slug, item_types.label, item_types.container, items.parent_id, items.workspace_id, items.project_id, items.title, items.spec, items.pipeline_id, items.step_id, items.pipeline_version_id, items.priority, items.held_at, items.preview_at, items.trial_at, items.assignee_id, items.created_at, items.updated_at, items.body, items.archived_at";
 
 /// `selectItems(db).where(…)`, hydrated: every row's extensions, each `JSON.parse`d.
 fn cards(connection: &Connection, terms: &str, parameters: &[Sql], order: &str) -> Read<Vec<Card>> {
@@ -1827,6 +1908,8 @@ fn cards(connection: &Connection, terms: &str, parameters: &[Sql], order: &str) 
             assignee_id: optional_text(take(&mut row, 18), "items.assignee_id")?,
             created_at: number(&row[19], "items.created_at")?,
             updated_at: number(&row[20], "items.updated_at")?,
+            body: optional_text(take(&mut row, 21), "items.body")?,
+            archived_at: nullable_number(&row[22], "items.archived_at")?,
             extensions,
         });
     }
@@ -2259,14 +2342,44 @@ fn jira_url(connection: &Connection, card: &Card) -> Read<Value> {
     if key.is_empty() || project.is_empty() {
         return Ok(Value::Null);
     }
+    let Some(config) = jira_binding(connection, project)? else {
+        return Ok(Value::Null);
+    };
+    let Some(connection_id) = config
+        .get("connectionId")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+    else {
+        return Ok(Value::Null);
+    };
+    let base = all(
+        connection,
+        "SELECT base_url FROM jira_connections WHERE id = ?1",
+        &[Sql::Text(connection_id.into())],
+    )?
+    .into_iter()
+    .next();
+    match base {
+        Some(mut row) => match optional_text(take(&mut row, 0), "jira_connections.base_url")? {
+            Some(base) if !base.is_empty() => Ok(json!(format!("{base}/browse/{key}"))),
+            _ => Ok(Value::Null),
+        },
+        None => Ok(Value::Null),
+    }
+}
+
+/// `getJiraBinding(db, projectId)?.config`: the project's binding, where it has one. A binding
+/// `JiraBindingConfigSchema` would refuse makes the TypeScript throw; one this cannot vouch for
+/// (transition fields, whose schema is not reproduced here) is handed back.
+fn jira_binding(connection: &Connection, project: &str) -> Read<Option<Map<String, Value>>> {
     let Some(mut binding) = all(
         connection,
         "SELECT config FROM connector_bindings WHERE (project_id = ?1 AND connector = 'jira')",
-        &[Sql::Text(project.clone())],
+        &[Sql::Text(project.into())],
     )?
     .into_iter()
     .next() else {
-        return Ok(Value::Null);
+        return Ok(None);
     };
     let config = json_column(&take(&mut binding, 0), "connector_bindings.config")?;
     let Value::Object(config) = config else {
@@ -2301,27 +2414,7 @@ fn jira_url(connection: &Connection, card: &Card) -> Read<Value> {
     if !plain {
         return Err(HAND_BACK.into());
     }
-    let Some(connection_id) = config
-        .get("connectionId")
-        .and_then(Value::as_str)
-        .filter(|id| !id.is_empty())
-    else {
-        return Ok(Value::Null);
-    };
-    let base = all(
-        connection,
-        "SELECT base_url FROM jira_connections WHERE id = ?1",
-        &[Sql::Text(connection_id.into())],
-    )?
-    .into_iter()
-    .next();
-    match base {
-        Some(mut row) => match optional_text(take(&mut row, 0), "jira_connections.base_url")? {
-            Some(base) if !base.is_empty() => Ok(json!(format!("{base}/browse/{key}"))),
-            _ => Ok(Value::Null),
-        },
-        None => Ok(Value::Null),
-    }
+    Ok(Some(config))
 }
 
 /// `needsAttention(db, itemId)`: an open mention of the person who holds the item, on an item
@@ -2371,6 +2464,8 @@ fn latest_run(connection: &Connection, item_id: &str) -> Read<Option<(String, Op
 struct Disk {
     label: String,
     base_branch: Option<String>,
+    /// A git workspace's `forgeReviewers`; `None` on any other kind (`asGitWorkspace`).
+    forge_reviewers: Option<Vec<Value>>,
 }
 
 fn disks(connection: &Connection) -> Read<HashMap<String, Disk>> {
@@ -2383,31 +2478,70 @@ fn disks(connection: &Connection) -> Read<HashMap<String, Disk>> {
         let config = json_column(&row[2], "workspaces.config")?;
         let id = text(take(&mut row, 0), "workspaces.id")?;
         let kind = text(take(&mut row, 1), "workspaces.kind")?;
-        let refused = || format!("workspace {id}'s config does not parse");
-        let (label, base_branch) = match kind.as_str() {
-            "git-worktree" => {
-                let name = git_config(&config).ok_or_else(refused)?;
-                let base = config
-                    .get("baseBranch")
-                    .and_then(Value::as_str)
-                    .unwrap_or("main")
-                    .to_owned();
-                (name, Some(base))
-            }
-            "folder" => {
-                let path = config
-                    .as_object()
-                    .filter(|config| config.get("perItemSubfolder").is_none_or(Value::is_boolean))
-                    .and_then(|config| config.get("path"))
-                    .and_then(Value::as_str)
-                    .ok_or_else(refused)?;
-                (path.to_owned(), None)
-            }
-            _ => (kind.clone(), None),
-        };
-        disks.insert(id, Disk { label, base_branch });
+        let disk = disk(&id, &kind, &config)?;
+        disks.insert(id, disk);
     }
     Ok(disks)
+}
+
+/// `getWorkspace(db, id)`, as much of it as these reads ask.
+fn get_disk(connection: &Connection, id: &str) -> Read<Option<Disk>> {
+    let Some(mut row) = all(
+        connection,
+        "SELECT id, kind, config FROM workspaces WHERE id = ?1",
+        &[Sql::Text(id.into())],
+    )?
+    .into_iter()
+    .next() else {
+        return Ok(None);
+    };
+    let config = json_column(&row[2], "workspaces.config")?;
+    let kind = text(take(&mut row, 1), "workspaces.kind")?;
+    disk(id, &kind, &config).map(Some)
+}
+
+/// One workspace row's config, read by its kind's schema (`parseWorkspaceConfig`, which throws
+/// where the kind's schema refuses it).
+fn disk(id: &str, kind: &str, config: &Value) -> Read<Disk> {
+    let refused = || format!("workspace {id}'s config does not parse");
+    Ok(match kind {
+        "git-worktree" => {
+            let name = git_config(config).ok_or_else(refused)?;
+            let base = config
+                .get("baseBranch")
+                .and_then(Value::as_str)
+                .unwrap_or("main")
+                .to_owned();
+            let reviewers = config
+                .get("forgeReviewers")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            Disk {
+                label: name,
+                base_branch: Some(base),
+                forge_reviewers: Some(reviewers),
+            }
+        }
+        "folder" => {
+            let path = config
+                .as_object()
+                .filter(|config| config.get("perItemSubfolder").is_none_or(Value::is_boolean))
+                .and_then(|config| config.get("path"))
+                .and_then(Value::as_str)
+                .ok_or_else(refused)?;
+            Disk {
+                label: path.to_owned(),
+                base_branch: None,
+                forge_reviewers: None,
+            }
+        }
+        _ => Disk {
+            label: kind.to_owned(),
+            base_branch: None,
+            forge_reviewers: None,
+        },
+    })
 }
 
 /// `GitWorkspaceConfigSchema.parse(config).name`.
@@ -2454,7 +2588,7 @@ fn workspace_badge(
     connection: &Connection,
     card: &Card,
     step: Option<&Step>,
-    disks: &HashMap<String, Disk>,
+    base_branch: &dyn Fn(&str) -> Read<Option<String>>,
 ) -> Read<Value> {
     let subject_step = step.map(|step| super::registry::SubjectStep {
         entry_action: step.entry_action.as_deref(),
@@ -2476,10 +2610,7 @@ fn workspace_badge(
         step.map_or_else(|| "isolated".to_owned(), |step| step.workspace_mode.clone())
     };
     let label = if mode == "read" {
-        disks
-            .get(&id)
-            .and_then(|disk| disk.base_branch.clone())
-            .map_or(Value::Null, Value::String)
+        base_branch(&id)?.map_or(Value::Null, Value::String)
     } else {
         git_state(card.extensions.get("git"))["branch"].clone()
     };
@@ -2862,7 +2993,9 @@ fn summarise(connection: &Connection, rows: &[Card], stories: Option<&[Card]>) -
             "progress": progress,
             "priority": card.priority,
             "git": git_state(card.extensions.get("git")),
-            "workspace": workspace_badge(connection, card, step.as_ref(), &disks)?,
+            "workspace": workspace_badge(connection, card, step.as_ref(), &|id| {
+                Ok(disks.get(id).and_then(|disk| disk.base_branch.clone()))
+            })?,
             "jiraKey": jira_key(card.extensions.get("jira")),
             "jiraUrl": jira_url(connection, card)?,
             "updatedAt": card.updated_at,
@@ -2998,6 +3131,1774 @@ fn gate_arrivals<'a>(
     Ok(arrivals)
 }
 
+// ── The item page: items:get and items:getSections ─────────────────
+
+/// `ITEM_COMMENTS_PAGE` (`packages/core/src/ipc-schemas.ts`).
+const ITEM_COMMENTS_PAGE: i64 = 5;
+/// `ITEM_SECTIONS` (`packages/core/src/ipc.ts`).
+const ITEM_SECTIONS: [&str; 6] = [
+    "ticket",
+    "comments",
+    "runs",
+    "transitions",
+    "dependsOn",
+    "decision",
+];
+/// `USER_ATTENTION_TARGET` and `TERMINAL_TARGET` (`packages/core`): the two route sentinels.
+const USER_ATTENTION_TARGET: &str = "user_attention";
+const TERMINAL_TARGET: &str = "terminal";
+/// `REVIEW_ACTION` (`packages/core`).
+const REVIEW_ACTION: &str = "review";
+/// `Number.MAX_SAFE_INTEGER`, the bound zod's `.int()` holds a number to.
+const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
+
+/// What a detail read was asked for.
+enum DetailAsk {
+    /// `items:get`: the page, its thread the newest few or from `from` on.
+    Page { from: Option<String> },
+    /// `items:getSections`.
+    Sections(Sections),
+}
+
+/// `ItemSectionsRequestSchema`, past its id.
+struct Sections {
+    include: Option<Vec<String>>,
+    comments_limit: Option<i64>,
+    comments_since: Option<i64>,
+    pinned_only: Option<bool>,
+    runs_limit: Option<i64>,
+}
+
+impl Sections {
+    /// A call naming none of them is answered with the whole item (`wholeItemDetail`).
+    fn names_nothing(&self) -> bool {
+        self.include.is_none()
+            && self.comments_limit.is_none()
+            && self.comments_since.is_none()
+            && self.pinned_only.is_none()
+            && self.runs_limit.is_none()
+    }
+}
+
+struct DetailPayload {
+    item_id: String,
+    ask: DetailAsk,
+}
+
+/// A required `z.string()` field.
+fn required_string(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> String {
+    match fields.get(key) {
+        Some(Value::String(text)) => text.clone(),
+        other => {
+            issues.push(expected_string(other));
+            String::new()
+        }
+    }
+}
+
+/// `z.object({ itemId: z.string(), from: z.string().optional() })`.
+fn page_payload(payload: Option<&Value>) -> Result<DetailPayload, Vec<String>> {
+    let fields = super::object(payload)?;
+    let mut issues = Vec::new();
+    let item_id = required_string(fields, "itemId", &mut issues);
+    let from = match fields.get("from") {
+        None => None,
+        Some(Value::String(from)) => Some(from.clone()),
+        other => {
+            issues.push(expected_string(other));
+            None
+        }
+    };
+    if issues.is_empty() {
+        Ok(DetailPayload {
+            item_id,
+            ask: DetailAsk::Page { from },
+        })
+    } else {
+        Err(issues)
+    }
+}
+
+/// A check after `.int()`.
+enum Bound {
+    NonNegative,
+    Positive,
+    AtMost(i64),
+}
+
+/// `z.number().int()` and its bounds, `.optional()`: zod's words, in its order.
+fn optional_int(value: Option<&Value>, bounds: &[Bound], issues: &mut Vec<String>) -> Option<i64> {
+    let value = value?;
+    let Value::Number(number) = value else {
+        issues.push(super::expected("number", Some(value)));
+        return None;
+    };
+    let Some(x) = number
+        .as_f64()
+        .filter(|x| x.is_finite() && x.fract() == 0.0)
+    else {
+        issues.push("Invalid input: expected int, received number".into());
+        return None;
+    };
+    let before = issues.len();
+    if x > MAX_SAFE {
+        issues.push("Too big: expected int to be <=9007199254740991".into());
+    }
+    if x < -MAX_SAFE {
+        issues.push("Too small: expected int to be >=-9007199254740991".into());
+    }
+    for bound in bounds {
+        match bound {
+            Bound::NonNegative if x < 0.0 => {
+                issues.push("Too small: expected number to be >=0".into());
+            }
+            Bound::Positive if x <= 0.0 => {
+                issues.push("Too small: expected number to be >0".into());
+            }
+            #[allow(clippy::cast_precision_loss)]
+            Bound::AtMost(most) if x > *most as f64 => {
+                issues.push(format!("Too big: expected number to be <={most}"));
+            }
+            _ => {}
+        }
+    }
+    // Within the safe range, so exact.
+    #[allow(clippy::cast_possible_truncation)]
+    (issues.len() == before).then_some(x as i64)
+}
+
+/// `ItemSectionsRequestSchema`.
+fn sections_payload(payload: Option<&Value>) -> Result<DetailPayload, Vec<String>> {
+    let fields = super::object(payload)?;
+    let mut issues = Vec::new();
+    let item_id = required_string(fields, "itemId", &mut issues);
+    let include = match fields.get("include") {
+        None => None,
+        Some(Value::Array(parts)) => {
+            let mut include = Vec::new();
+            for part in parts {
+                match part.as_str().filter(|part| ITEM_SECTIONS.contains(part)) {
+                    Some(part) => include.push(part.to_owned()),
+                    None => issues.push(format!(
+                        "Invalid option: expected one of {}",
+                        ITEM_SECTIONS
+                            .iter()
+                            .map(|part| format!("\"{part}\""))
+                            .collect::<Vec<_>>()
+                            .join("|")
+                    )),
+                }
+            }
+            if parts.is_empty() {
+                issues.push("Too small: expected array to have >=1 items".into());
+            }
+            Some(include)
+        }
+        other => {
+            issues.push(super::expected("array", other));
+            None
+        }
+    };
+    let comments_limit = optional_int(
+        fields.get("commentsLimit"),
+        &[Bound::Positive, Bound::AtMost(1000)],
+        &mut issues,
+    );
+    let comments_since = optional_int(
+        fields.get("commentsSince"),
+        &[Bound::NonNegative],
+        &mut issues,
+    );
+    let pinned_only = match fields.get("pinnedOnly") {
+        None => None,
+        Some(Value::Bool(flag)) => Some(*flag),
+        other => {
+            issues.push(super::expected("boolean", other));
+            None
+        }
+    };
+    let runs_limit = optional_int(
+        fields.get("runsLimit"),
+        &[Bound::Positive, Bound::AtMost(1000)],
+        &mut issues,
+    );
+    if issues.is_empty() {
+        Ok(DetailPayload {
+            item_id,
+            ask: DetailAsk::Sections(Sections {
+                include,
+                comments_limit,
+                comments_since,
+                pinned_only,
+                runs_limit,
+            }),
+        })
+    } else {
+        Err(issues)
+    }
+}
+
+/// `items:get` and `items:getSections`, payloads checked. `None` hands the request back.
+fn detail_answer(store: &Store, request: &Request, sections: bool) -> Option<Answer> {
+    let checked = if sections {
+        sections_payload(request.payload.as_ref())
+    } else {
+        page_payload(request.payload.as_ref())
+    };
+    let payload = match checked {
+        Err(issues) => {
+            return Some(super::ready(super::refused(&request.channel, issues)));
+        }
+        Ok(payload) => payload,
+    };
+    match store.read(|connection| Ok(item_detail(connection, &payload))) {
+        Ok(Err(error)) if error == HAND_BACK => None,
+        Ok(Ok(detail)) => Some(super::ready(super::ok(detail))),
+        Ok(Err(error)) | Err(error) => {
+            eprintln!("[eo-shell] {} could not be read: {error}", request.channel);
+            Some(super::ready(
+                json!({ "ok": false, "error": { "message": "Internal error" } }),
+            ))
+        }
+    }
+}
+
+/// An agent as `agentIndex` holds it, as much as the detail names of it.
+struct Agent {
+    name: String,
+    role: String,
+}
+
+/// `agentIndex`: every agent, by id, each row read as `toDomain` reads it.
+fn agent_index(connection: &Connection) -> Read<HashMap<String, Agent>> {
+    let mut agents = HashMap::new();
+    for mut row in all(connection, "SELECT id, name, role, config FROM agents", &[])? {
+        json_column(&row[3], "agents.config")?;
+        agents.insert(
+            text(take(&mut row, 0), "agents.id")?,
+            Agent {
+                name: text(take(&mut row, 1), "agents.name")?,
+                role: text(take(&mut row, 2), "agents.role")?,
+            },
+        );
+    }
+    Ok(agents)
+}
+
+/// `ItemDetailContext`: the item, the step it stands on by its own version, and the agents.
+struct DetailContext {
+    card: Card,
+    step: Option<Step>,
+    agents: HashMap<String, Agent>,
+}
+
+/// `getItem`: the item joined to its type, with its extensions.
+fn get_card(connection: &Connection, id: &str) -> Read<Option<Card>> {
+    Ok(
+        cards_where(connection, " WHERE items.id = ?1", &[Sql::Text(id.into())])?
+            .into_iter()
+            .next(),
+    )
+}
+
+/// `itemDetailContext`.
+fn detail_context(connection: &Connection, item_id: &str) -> Read<Option<DetailContext>> {
+    let Some(card) = get_card(connection, item_id)? else {
+        return Ok(None);
+    };
+    let step = step_for_item(connection, &card.as_item())?;
+    let agents = agent_index(connection)?;
+    Ok(Some(DetailContext { card, step, agents }))
+}
+
+/// `CommentWindow`, as these reads narrow a thread.
+#[derive(Default)]
+struct Window {
+    since: Option<i64>,
+    pinned_only: bool,
+    newest: Option<i64>,
+    from: Option<String>,
+}
+
+/// `getItemDetail` and `getItemSections`.
+fn item_detail(connection: &Connection, payload: &DetailPayload) -> Read<Value> {
+    let Some(context) = detail_context(connection, &payload.item_id)? else {
+        return Ok(Value::Null);
+    };
+    let sections = match &payload.ask {
+        DetailAsk::Page { from } => {
+            let anchored = match from {
+                Some(from) if comment_anchor(connection, &context.card.id, from)?.is_some() => {
+                    Some(from.clone())
+                }
+                _ => None,
+            };
+            let window = match anchored {
+                Some(from) => Window {
+                    from: Some(from),
+                    ..Window::default()
+                },
+                None => Window {
+                    newest: Some(ITEM_COMMENTS_PAGE),
+                    ..Window::default()
+                },
+            };
+            let mut detail = whole_detail(connection, &context, Some(&window))?;
+            let first = detail
+                .get("comments")
+                .and_then(|comments| comments.get(0))
+                .and_then(|comment| comment.get("id"))
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            let earlier = match first {
+                None => 0,
+                Some(first) => count_older(connection, &context.card.id, &first)?,
+            };
+            detail.insert("earlierComments".into(), json!(earlier));
+            return Ok(Value::Object(detail));
+        }
+        DetailAsk::Sections(sections) => sections,
+    };
+    if sections.names_nothing() {
+        return Ok(Value::Object(whole_detail(connection, &context, None)?));
+    }
+    let wanted: HashSet<&str> = match &sections.include {
+        Some(include) => include.iter().map(String::as_str).collect(),
+        None => ITEM_SECTIONS.into_iter().collect(),
+    };
+    let mut answer = Map::new();
+    let own = if wanted.contains("ticket") {
+        Some(own_fields(connection, &context)?)
+    } else {
+        None
+    };
+    let thread = if wanted.contains("comments") {
+        let window = Window {
+            since: sections.comments_since,
+            pinned_only: sections.pinned_only == Some(true),
+            newest: sections.comments_limit,
+            from: None,
+        };
+        Some(thread_section(connection, &context, Some(&window))?)
+    } else {
+        None
+    };
+    if wanted.contains("transitions") {
+        answer.insert(
+            "transitions".into(),
+            transitions_section(connection, &context.card.id)?,
+        );
+    }
+    if wanted.contains("runs") {
+        answer.insert(
+            "runs".into(),
+            runs_section(connection, &context, sections.runs_limit)?,
+        );
+    }
+    if wanted.contains("decision") {
+        answer.insert(
+            "decision".into(),
+            decisions_for(connection, &context.card, context.step.as_ref())?,
+        );
+    }
+    if wanted.contains("dependsOn") {
+        answer.insert(
+            "dependsOn".into(),
+            depends_on_section(connection, &context.card.id)?,
+        );
+    }
+    if let Some((comments, current)) = thread {
+        answer.insert("comments".into(), comments);
+        answer.insert("currentOutput".into(), current);
+    }
+    if let Some(own) = own {
+        answer.insert("item".into(), own.item);
+        answer.insert("watch".into(), own.watch);
+        answer.insert("attachmentSync".into(), own.attachment_sync);
+    }
+    Ok(Value::Object(answer))
+}
+
+/// `itemDetail`: every section, the thread as `window` narrows it.
+fn whole_detail(
+    connection: &Connection,
+    context: &DetailContext,
+    window: Option<&Window>,
+) -> Read<Map<String, Value>> {
+    let own = own_fields(connection, context)?;
+    let (comments, current) = thread_section(connection, context, window)?;
+    let mut detail = Map::new();
+    detail.insert("item".into(), own.item);
+    detail.insert("comments".into(), comments);
+    detail.insert(
+        "transitions".into(),
+        transitions_section(connection, &context.card.id)?,
+    );
+    detail.insert("runs".into(), runs_section(connection, context, None)?);
+    detail.insert(
+        "decision".into(),
+        decisions_for(connection, &context.card, context.step.as_ref())?,
+    );
+    detail.insert("currentOutput".into(), current);
+    detail.insert(
+        "dependsOn".into(),
+        depends_on_section(connection, &context.card.id)?,
+    );
+    detail.insert("watch".into(), own.watch);
+    detail.insert("attachmentSync".into(), own.attachment_sync);
+    Ok(detail)
+}
+
+/// The `ticket` section.
+struct OwnFields {
+    item: Value,
+    watch: Value,
+    attachment_sync: Value,
+}
+
+/// Whether a job filed this item (`occurrenceForItem`): its origin is read through
+/// `JobTriggerSchema`, which `jobs.rs` holds and this group does not, so the request is handed
+/// back.
+fn filed_by_a_job(connection: &Connection, item_id: &str) -> Read<bool> {
+    let rows = all(
+        connection,
+        "SELECT count(*) FROM job_occurrences WHERE (item_id = ?1 AND status = 'fired')",
+        &[Sql::Text(item_id.into())],
+    )?;
+    Ok(rows.first().and_then(|row| row.first()) != Some(&Sql::Integer(0)))
+}
+
+/// Whether the item may be watching its step (`itemWatchView`): a step that keeps checking and a
+/// watch row on it. The view's `checking` is the supervisor's `checksInFlight`, held in the
+/// backend's memory, so the request is handed back.
+fn may_be_watching(connection: &Connection, item_id: &str, step: Option<&Step>) -> Read<bool> {
+    let Some(step) = step.filter(|step| step.watch.is_some()) else {
+        return Ok(false);
+    };
+    let rows = all(
+        connection,
+        "SELECT count(*) FROM item_watches WHERE (item_id = ?1 AND step_id = ?2)",
+        &[Sql::Text(item_id.into()), Sql::Text(step.id.clone())],
+    )?;
+    Ok(rows.first().and_then(|row| row.first()) != Some(&Sql::Integer(0)))
+}
+
+/// `summaryOf`: the board's summary of this item alone, or `None` for an item the board does not
+/// list (archived, on an archived project, or on an off-board step).
+fn summary_of(connection: &Connection, card: &Card) -> Read<Option<Map<String, Value>>> {
+    let project = card.project_id.as_deref();
+    let rows = shown(
+        connection,
+        items_for_project(
+            connection,
+            project,
+            &Filters {
+                keys: Some(vec![card.key.clone()]),
+                ..Filters::default()
+            },
+        )?,
+        false,
+    )?;
+    let containers: Vec<String> = rows
+        .iter()
+        .filter(|row| row.step_id.is_none())
+        .map(|row| row.id.clone())
+        .collect();
+    let stories = if containers.is_empty() {
+        None
+    } else {
+        Some(shown(
+            connection,
+            items_for_project(
+                connection,
+                project,
+                &Filters {
+                    parent_ids: Some(containers),
+                    ..Filters::default()
+                },
+            )?,
+            false,
+        )?)
+    };
+    Ok(summarise(connection, &rows, stories.as_deref())?
+        .into_iter()
+        .find_map(|summary| match summary {
+            Value::Object(fields) if fields.get("id") == Some(&json!(card.id)) => Some(fields),
+            _ => None,
+        }))
+}
+
+/// `stepEntryTimes(db, [itemId]).get(itemId)`.
+fn step_entered_at(connection: &Connection, item_id: &str) -> Read<Option<Value>> {
+    Ok(all(
+        connection,
+        "SELECT transitions.item_id, max(transitions.ts) FROM transitions INNER JOIN items ON (items.id = transitions.item_id AND items.step_id = transitions.to_step_id) WHERE transitions.item_id IN (?1) GROUP BY transitions.item_id",
+        &[Sql::Text(item_id.into())],
+    )?
+    .into_iter()
+    .next()
+    .map(|row| stored_js(&row[1])))
+}
+
+/// `listItems(db)`: every live item.
+fn live_cards(connection: &Connection) -> Read<Vec<Card>> {
+    cards_where(connection, " WHERE items.archived_at is null", &[])
+}
+
+/// `stepLabel(db, item)`: the step's name by the item's own version, or a container's progress
+/// over every live item.
+fn step_label(connection: &Connection, card: &Card) -> Read<String> {
+    if let Some(step_id) = &card.step_id {
+        return Ok(step_for_item(connection, &card.as_item())?
+            .map_or_else(|| step_id.clone(), |step| step.name));
+    }
+    let progress = feature_progress(
+        connection,
+        &card.id,
+        &live_cards(connection)?,
+        &live_steps(connection)?,
+    )?;
+    Ok(if progress.1 == 0 {
+        "No stories yet".to_owned()
+    } else if feature_done(progress) {
+        "Done".to_owned()
+    } else {
+        format!("{} of {} done", progress.0, progress.1)
+    })
+}
+
+/// `personAssignment`: the person on a person's step, and whether it offers "Claim".
+fn person_assignment(
+    assignee: Option<&String>,
+    step: Option<&Step>,
+    people: &HashMap<String, Person>,
+    solo: bool,
+) -> (Value, bool) {
+    let user_step = step.is_some_and(Step::is_user);
+    let team = user_step && step.is_some_and(|step| step.owner_group_id.is_some());
+    if solo && !team {
+        return (Value::Null, false);
+    }
+    let person = match (assignee, user_step) {
+        (Some(assignee), true) => people.get(assignee),
+        _ => None,
+    };
+    (
+        person.map_or(
+            Value::Null,
+            |person| json!({ "id": person.id, "name": person.name }),
+        ),
+        user_step && person.is_none(),
+    )
+}
+
+/// The summary `ownFieldsSection` builds for an item the board does not summarise.
+fn fallback_summary(
+    connection: &Connection,
+    card: &Card,
+    step: Option<&Step>,
+) -> Read<Map<String, Value>> {
+    let parent = match &card.parent_id {
+        Some(parent) => get_card(connection, parent)?,
+        None => None,
+    };
+    let repository_name = match &card.workspace_id {
+        Some(id) => get_disk(connection, id)?.map(|disk| disk.label),
+        None => None,
+    };
+    let step_name = step_label(connection, card)?;
+    let progress = if card.step_id.is_none() {
+        let (done, total) = feature_progress(
+            connection,
+            &card.id,
+            &live_cards(connection)?,
+            &live_steps(connection)?,
+        )?;
+        json!({ "done": done, "total": total })
+    } else {
+        Value::Null
+    };
+    let workspace = workspace_badge(connection, card, step, &|id| {
+        Ok(get_disk(connection, id)?.and_then(|disk| disk.base_branch))
+    })?;
+    let jira_url = jira_url(connection, card)?;
+    let entered = step_entered_at(connection, &card.id)?.unwrap_or_else(|| card.created_at.clone());
+    let people = list_people(connection)?;
+    let solo = people.len() <= 1;
+    let people: HashMap<String, Person> = people
+        .into_iter()
+        .map(|person| (person.id.clone(), person))
+        .collect();
+    let (assignee_person, claimable) =
+        person_assignment(card.assignee_id.as_ref(), step, &people, solo);
+    let summary = json!({
+        "id": card.id,
+        "key": card.key,
+        "type": card.kind,
+        "typeLabel": card.type_label,
+        "container": card.container,
+        "parentId": card.parent_id,
+        "parentKey": parent.as_ref().map(|parent| parent.key.clone()),
+        "parentTitle": parent.as_ref().map(|parent| parent.title.clone()),
+        "repositoryId": card.workspace_id,
+        "repositoryName": repository_name,
+        "projectId": card.project_id,
+        "title": card.title,
+        "pipelineId": card.pipeline_id,
+        "stepId": card.step_id,
+        "pipelineVersion": null,
+        "stepName": step_name,
+        "progress": progress,
+        "priority": card.priority,
+        "git": git_state(card.extensions.get("git")),
+        "workspace": workspace,
+        "jiraKey": jira_key(card.extensions.get("jira")),
+        "jiraUrl": jira_url,
+        "updatedAt": card.updated_at,
+        "stepEnteredAt": entered,
+        "heldAt": card.held_at,
+        "origin": null,
+        "needsAttention": false,
+        "atTerminalStep": step.is_some_and(|step| step.is_terminal),
+        "openDependencyCount": 0,
+        "openDependencyGates": [],
+        "dispatchHold": null,
+        "latestRunStatus": null,
+        "assigneeName": null,
+        "preview": card.preview,
+        "assigneePerson": assignee_person,
+        "claimable": claimable,
+    });
+    match summary {
+        Value::Object(fields) => Ok(fields),
+        _ => Err("a summary is an object".into()),
+    }
+}
+
+/// `readJiraState(data).sync`: whether the item talks to Jira, `true` unless a well-formed state
+/// says otherwise.
+fn jira_sync(data: Option<&Value>) -> bool {
+    let Some(Value::Object(fields)) = data else {
+        return true;
+    };
+    let nullable =
+        |key: &str| matches!(fields.get(key), None | Some(Value::Null | Value::String(_)));
+    let flag = |key: &str| matches!(fields.get(key), None | Some(Value::Bool(_)));
+    if !(nullable("key") && nullable("id") && flag("sync") && flag("pullPending")) {
+        return true;
+    }
+    fields.get("sync") != Some(&Value::Bool(false))
+}
+
+/// `isJiraConnected(getJiraBinding(db, projectId))`: a binding naming a site and a project.
+fn jira_connected(connection: &Connection, project: Option<&str>) -> Read<bool> {
+    let Some(project) = project else {
+        return Ok(false);
+    };
+    let Some(config) = jira_binding(connection, project)? else {
+        return Ok(false);
+    };
+    let named = |key: &str| {
+        config
+            .get(key)
+            .and_then(Value::as_str)
+            .is_some_and(|value| !value.is_empty())
+    };
+    Ok(named("connectionId") && named("projectKey"))
+}
+
+/// The size of a file, held to `z.number().int().nonnegative()`.
+fn file_size(value: &Sql) -> Read<Value> {
+    match stored_number(value) {
+        Some(size) if size.fract() == 0.0 && (0.0..=MAX_SAFE).contains(&size) => {
+            Ok(js_number(size))
+        }
+        _ => Err("attachments.size is not a size".into()),
+    }
+}
+
+/// One attachment row as `toRecord` reads it, joined to its Jira link.
+struct FileRecord {
+    id: String,
+    item_id: String,
+    comment_id: Option<String>,
+    name: String,
+    mime_type: String,
+    size: Value,
+    jira_sync_error: Option<String>,
+    jira_attachment_id: Option<String>,
+}
+
+const FILE_COLUMNS: &str = "attachments.id, attachments.item_id, attachments.comment_id, attachments.name, attachments.mime_type, attachments.size, attachments.jira_sync_error, jira_attachment_links.jira_attachment_id";
+const FILE_FROM: &str = "attachments LEFT JOIN jira_attachment_links ON jira_attachment_links.attachment_id = attachments.id";
+
+fn files(connection: &Connection, terms: &str, parameters: &[Sql]) -> Read<Vec<FileRecord>> {
+    all(
+        connection,
+        &format!(
+            "SELECT {FILE_COLUMNS} FROM {FILE_FROM} WHERE {terms} ORDER BY attachments.created_at, attachments.id"
+        ),
+        parameters,
+    )?
+    .into_iter()
+    .map(|mut row| {
+        Ok(FileRecord {
+            id: text(take(&mut row, 0), "attachments.id")?,
+            item_id: text(take(&mut row, 1), "attachments.item_id")?,
+            comment_id: optional_text(take(&mut row, 2), "attachments.comment_id")?,
+            name: text(take(&mut row, 3), "attachments.name")?,
+            mime_type: text(take(&mut row, 4), "attachments.mime_type")?,
+            size: file_size(&row[5])?,
+            jira_sync_error: optional_text(take(&mut row, 6), "attachments.jira_sync_error")?,
+            jira_attachment_id: optional_text(
+                take(&mut row, 7),
+                "jira_attachment_links.jira_attachment_id",
+            )?,
+        })
+    })
+    .collect()
+}
+
+/// `kind` off the file's type, as `toRecord` derives it.
+fn file_kind(mime_type: &str) -> &'static str {
+    if mime_type.starts_with("image/") {
+        "image"
+    } else {
+        "file"
+    }
+}
+
+/// A non-empty string, as `if (text)` reads one.
+fn present(text: Option<&String>) -> bool {
+    text.is_some_and(|text| !text.is_empty())
+}
+
+/// `ownFieldsSection`.
+fn own_fields(connection: &Connection, context: &DetailContext) -> Read<OwnFields> {
+    let card = &context.card;
+    let step = context.step.as_ref();
+    if filed_by_a_job(connection, &card.id)? || may_be_watching(connection, &card.id, step)? {
+        return Err(HAND_BACK.into());
+    }
+    let summary = summary_of(connection, card)?;
+
+    // The type the row points at: its pack and word, and the field holding its criteria.
+    let kind = all(
+        connection,
+        "SELECT pack_slug, slug, spec_shape, action_overrides FROM item_types WHERE id = ?1",
+        &[Sql::Text(card.type_id.clone())],
+    )?
+    .into_iter()
+    .next()
+    .map(|mut row| -> Read<(String, Value)> {
+        let shape = json_column(&row[2], "item_types.spec_shape")?;
+        json_column(&row[3], "item_types.action_overrides")?;
+        let pack = text(take(&mut row, 0), "item_types.pack_slug")?;
+        let slug = text(take(&mut row, 1), "item_types.slug")?;
+        Ok((format!("{pack}:{slug}"), spec_shape_of(&shape)))
+    })
+    .transpose()?;
+    let spec = (!card.spec.is_null()).then_some(&card.spec);
+    let criteria =
+        super::registry::acceptance_criteria(spec, kind.as_ref().map(|(_, shape)| shape));
+
+    let mut pushed = 0;
+    let mut push_error = Value::Null;
+    for mut row in all(
+        connection,
+        "SELECT kind, payload, last_error FROM outbox WHERE (item_id = ?1 AND channel = 'jira') ORDER BY id ASC",
+        &[Sql::Text(card.id.clone())],
+    )? {
+        json_column(&row[1], "outbox.payload")?;
+        let kind = text(take(&mut row, 0), "outbox.kind")?;
+        if kind != "attachment_upload" && kind != "attachment_delete" {
+            continue;
+        }
+        pushed += 1;
+        if push_error.is_null()
+            && let Some(error) = optional_text(take(&mut row, 2), "outbox.last_error")?
+        {
+            push_error = json!(error);
+        }
+    }
+
+    let mut item = match summary {
+        Some(summary) => summary,
+        None => fallback_summary(connection, card, step)?,
+    };
+    if !(card.spec.is_null() || card.spec.is_object()) {
+        return Err("items.spec is not a record".into());
+    }
+    let attachments: Vec<Value> = files(
+        connection,
+        "(attachments.item_id = ?1 and attachments.comment_id is null)",
+        &[Sql::Text(card.id.clone())],
+    )?
+    .into_iter()
+    .map(|file| {
+        let status = if present(file.jira_sync_error.as_ref()) {
+            "error"
+        } else if present(file.jira_attachment_id.as_ref()) {
+            "synchronized"
+        } else {
+            "local"
+        };
+        json!({
+            "id": file.id,
+            "itemId": file.item_id,
+            "commentId": null,
+            "kind": file_kind(&file.mime_type),
+            "name": file.name,
+            "mimeType": file.mime_type,
+            "size": file.size,
+            "syncStatus": status,
+            "syncError": file.jira_sync_error,
+        })
+    })
+    .collect();
+
+    // Its own Reference and reviewers, else its feature's, else (reviewers) its repository's.
+    let parent = match &card.parent_id {
+        Some(parent) => get_card(connection, parent)?,
+        None => None,
+    };
+    let own_git = git_state(card.extensions.get("git"));
+    let parent_git = parent
+        .as_ref()
+        .map(|parent| git_state(parent.extensions.get("git")));
+    let reference = match (&own_git["reference"], &parent, &parent_git) {
+        (Value::String(reference), _, _) => json!({ "value": reference, "inheritedFrom": null }),
+        (_, Some(parent), Some(git)) => match &git["reference"] {
+            Value::String(reference) => {
+                json!({ "value": reference, "inheritedFrom": parent.key })
+            }
+            _ => Value::Null,
+        },
+        _ => Value::Null,
+    };
+    let repository_reviewers = match &card.workspace_id {
+        Some(id) => get_disk(connection, id)?.and_then(|disk| disk.forge_reviewers),
+        None => None,
+    }
+    .unwrap_or_default();
+    let reviewers = match (&own_git["reviewers"], &parent, &parent_git) {
+        (Value::Array(own), _, _) => json!({ "value": own, "inheritedFrom": null }),
+        (_, Some(parent), Some(git)) if git["reviewers"].is_array() => {
+            json!({ "value": git["reviewers"], "inheritedFrom": parent.key })
+        }
+        _ => json!({ "value": repository_reviewers, "inheritedFrom": "repository" }),
+    };
+
+    item.insert("body".into(), json!(card.body));
+    item.insert("acceptanceCriteria".into(), json!(criteria));
+    item.insert(
+        "typeKey".into(),
+        json!(kind.map_or_else(|| card.kind.clone(), |(key, _)| key)),
+    );
+    item.insert("spec".into(), card.spec.clone());
+    item.insert("createdAt".into(), card.created_at.clone());
+    item.insert("attachments".into(), Value::Array(attachments));
+    item.insert(
+        "jiraSync".into(),
+        json!(jira_sync(card.extensions.get("jira"))),
+    );
+    item.insert(
+        "jiraConnected".into(),
+        json!(jira_connected(connection, card.project_id.as_deref())?),
+    );
+    item.insert("reference".into(), reference);
+    item.insert("reviewers".into(), reviewers);
+    item.insert(
+        "contentRefusal".into(),
+        content_refusal(connection, card, step)?,
+    );
+    item.insert("origin".into(), Value::Null);
+    Ok(OwnFields {
+        item: Value::Object(item),
+        watch: Value::Null,
+        attachment_sync: json!({ "pending": pushed, "error": push_error }),
+    })
+}
+
+/// `refuseIfUntouchable(db, item, "content")`.
+fn content_refusal(connection: &Connection, card: &Card, step: Option<&Step>) -> Read<Value> {
+    let key = &card.key;
+    if !card.archived_at.is_null() {
+        return Ok(json!(format!(
+            "{key} has been archived. Restore it first, or propose new work instead."
+        )));
+    }
+    if step.is_some_and(|step| step.is_terminal) {
+        return Ok(json!(format!(
+            "{key} is finished. Propose a follow-up ticket rather than changing what shipped."
+        )));
+    }
+    // `activeRunForItem`: a queued or running run, its row read whole.
+    let active = all(
+        connection,
+        "SELECT result, verification, checks, dispatched_in FROM runs WHERE (item_id = ?1 AND status in ('queued', 'running')) LIMIT 1",
+        &[Sql::Text(card.id.clone())],
+    )?;
+    if let Some(row) = active.first() {
+        for (index, what) in [
+            (0, "runs.result"),
+            (1, "runs.verification"),
+            (2, "runs.checks"),
+            (3, "runs.dispatched_in"),
+        ] {
+            json_column(&row[index], what)?;
+        }
+        return Ok(json!(format!(
+            "{key} is being worked on right now, so its content cannot change under the agent holding it. Propose a follow-up, or try again once the run has finished."
+        )));
+    }
+    if step.is_some_and(|step| step.entry_action.as_deref() == Some(REVIEW_ACTION)) {
+        return Ok(json!(format!(
+            "{key} is in review. Changing what it asks for now would invalidate the review — propose a follow-up ticket instead."
+        )));
+    }
+    Ok(Value::Null)
+}
+
+/// One comment as `commentToDomain` reads it, with its files.
+struct ThreadComment {
+    id: String,
+    author_type: String,
+    author_id: Option<String>,
+    run_id: Option<String>,
+    parent_id: Option<String>,
+    body: String,
+    kind: String,
+    options: Value,
+    pinned: bool,
+    created_at: Value,
+    jira_comment_id: Option<String>,
+    files: Vec<FileRecord>,
+}
+
+const THREAD_COLUMNS: &str = "comments.id, comments.author_type, comments.author_id, comments.run_id, comments.parent_id, comments.body, comments.kind, comments.options, comments.attachments, comments.pinned, comments.created_at, jira_comment_links.jira_comment_id";
+const THREAD_FROM: &str =
+    "comments LEFT JOIN jira_comment_links ON jira_comment_links.comment_id = comments.id";
+
+fn thread_comment(mut row: Vec<Sql>) -> Read<ThreadComment> {
+    let options = stored_options(&json_column(&row[7], "comments.options")?);
+    json_column(&row[8], "comments.attachments")?;
+    Ok(ThreadComment {
+        id: text(take(&mut row, 0), "comments.id")?,
+        author_type: text(take(&mut row, 1), "comments.author_type")?,
+        author_id: optional_text(take(&mut row, 2), "comments.author_id")?,
+        run_id: optional_text(take(&mut row, 3), "comments.run_id")?,
+        parent_id: optional_text(take(&mut row, 4), "comments.parent_id")?,
+        body: text(take(&mut row, 5), "comments.body")?,
+        kind: text(take(&mut row, 6), "comments.kind")?,
+        options,
+        pinned: js_bool(&row[9]),
+        created_at: number(&row[10], "comments.created_at")?,
+        jira_comment_id: optional_text(take(&mut row, 11), "jira_comment_links.jira_comment_id")?,
+        files: Vec::new(),
+    })
+}
+
+/// `anchorIn`: where a comment of this item's thread stands, `(id, created_at)`.
+fn comment_anchor(
+    connection: &Connection,
+    item_id: &str,
+    comment_id: &str,
+) -> Read<Option<(Sql, Sql)>> {
+    Ok(all(
+        connection,
+        "SELECT id, created_at FROM comments WHERE (id = ?1 AND item_id = ?2)",
+        &[Sql::Text(comment_id.into()), Sql::Text(item_id.into())],
+    )?
+    .into_iter()
+    .next()
+    .map(|mut row| (take(&mut row, 0), take(&mut row, 1))))
+}
+
+/// `countCommentsForItem(db, itemId, before)`: how many of the thread are older than `before`.
+fn count_older(connection: &Connection, item_id: &str, before: &str) -> Read<i64> {
+    let Some((id, created_at)) = comment_anchor(connection, item_id, before)? else {
+        return Ok(0);
+    };
+    let rows = all(
+        connection,
+        "SELECT count(*) FROM comments WHERE (item_id = ?1 AND (created_at < ?2 OR (created_at = ?3 AND id < ?4)))",
+        &[
+            Sql::Text(item_id.into()),
+            created_at.clone(),
+            created_at,
+            id,
+        ],
+    )?;
+    match rows.first().and_then(|row| row.first()) {
+        Some(Sql::Integer(count)) => Ok(*count),
+        _ => Ok(0),
+    }
+}
+
+/// `listCommentsForItem(db, itemId, window)`, oldest first, each with its files.
+fn list_comments(
+    connection: &Connection,
+    item_id: &str,
+    window: &Window,
+) -> Read<Vec<ThreadComment>> {
+    let narrowed = window.since.is_some()
+        || window.pinned_only
+        || window.newest.is_some()
+        || window.from.is_some();
+    let mut terms = vec!["comments.item_id = ?".to_owned()];
+    let mut parameters = vec![Sql::Text(item_id.into())];
+    if narrowed {
+        if let Some(from) = &window.from {
+            let Some((id, created_at)) = comment_anchor(connection, item_id, from)? else {
+                return Ok(Vec::new());
+            };
+            terms.push(
+                "(comments.created_at > ? or (comments.created_at = ? and comments.id >= ?))"
+                    .into(),
+            );
+            parameters.extend([created_at.clone(), created_at, id]);
+        }
+        if let Some(since) = window.since {
+            terms.push("comments.created_at >= ?".into());
+            parameters.push(Sql::Integer(since));
+        }
+        if window.pinned_only {
+            terms.push("comments.pinned = 1".into());
+        }
+    }
+    let mut numbered = String::new();
+    let mut next = 0;
+    for character in terms.join(" and ").chars() {
+        if character == '?' {
+            next += 1;
+            numbered.push_str(&format!("?{next}"));
+        } else {
+            numbered.push(character);
+        }
+    }
+    let (order, limit) = match window.newest {
+        Some(newest) if narrowed => {
+            parameters.push(Sql::Integer(newest));
+            (
+                "comments.created_at DESC, comments.id DESC",
+                format!(" LIMIT ?{}", next + 1),
+            )
+        }
+        _ => ("comments.created_at, comments.id", String::new()),
+    };
+    let mut comments = all(
+        connection,
+        &format!(
+            "SELECT {THREAD_COLUMNS} FROM {THREAD_FROM} WHERE ({numbered}) ORDER BY {order}{limit}"
+        ),
+        &parameters,
+    )?
+    .into_iter()
+    .map(thread_comment)
+    .collect::<Read<Vec<_>>>()?;
+    if window.newest.is_some() {
+        comments.reverse();
+    }
+    // `listAttachmentsForComments`: every file of these comments, in one read.
+    if !comments.is_empty() {
+        let ids: Vec<Sql> = comments
+            .iter()
+            .map(|comment| Sql::Text(comment.id.clone()))
+            .collect();
+        let mut by_comment: HashMap<String, Vec<FileRecord>> = HashMap::new();
+        for file in files(
+            connection,
+            &format!("attachments.comment_id in {}", marks(1, ids.len())),
+            &ids,
+        )? {
+            if let Some(comment) = file.comment_id.clone() {
+                by_comment.entry(comment).or_default().push(file);
+            }
+        }
+        for comment in &mut comments {
+            comment.files = by_comment.remove(&comment.id).unwrap_or_default();
+        }
+    }
+    Ok(comments)
+}
+
+/// `currentOutputOf`: the newest output comment, with its files.
+fn current_output_of(connection: &Connection, item_id: &str) -> Read<Option<ThreadComment>> {
+    let Some(row) = all(
+        connection,
+        &format!(
+            "SELECT {THREAD_COLUMNS} FROM {THREAD_FROM} WHERE (comments.item_id = ?1 and comments.kind = 'output') ORDER BY comments.created_at desc, comments.id desc LIMIT ?2"
+        ),
+        &[Sql::Text(item_id.into()), Sql::Integer(1)],
+    )?
+    .into_iter()
+    .next() else {
+        return Ok(None);
+    };
+    let mut comment = thread_comment(row)?;
+    comment.files = files(
+        connection,
+        "attachments.comment_id = ?1",
+        &[Sql::Text(comment.id.clone())],
+    )?;
+    Ok(Some(comment))
+}
+
+/// `authorName(comment, agentsById)`, read as this machine's person.
+fn thread_author_name(comment: &ThreadComment, agents: &HashMap<String, Agent>) -> String {
+    match comment.author_type.as_str() {
+        "human" => match &comment.author_id {
+            None => "you".into(),
+            Some(author) if author == LOCAL_PERSON_ID => "you".into(),
+            Some(_) => "somebody else".into(),
+        },
+        "engine" => "EO".into(),
+        "module" => "a module".into(),
+        _ => match &comment.author_id {
+            // `(authorId && …) ?? "unknown agent"`: an empty id is falsy, and not nullish.
+            Some(author) if author.is_empty() => String::new(),
+            Some(author) => agents
+                .get(author)
+                .map_or_else(|| "unknown agent".into(), |agent| agent.name.clone()),
+            None => "unknown agent".into(),
+        },
+    }
+}
+
+/// `CommentViewSchema`'s author types: any other fails the answer.
+fn author_type(kind: &str) -> Read<Value> {
+    if ["human", "agent", "engine", "module"].contains(&kind) {
+        Ok(json!(kind))
+    } else {
+        Err(format!("comment author type {kind:?}"))
+    }
+}
+
+/// `commentViewer`: how one comment of this item is drawn.
+struct CommentViewer<'a> {
+    agents: &'a HashMap<String, Agent>,
+    awaiting: HashSet<String>,
+    /// `listAttachmentsForItem`: every file on the item, by id — `(sync error, Jira id)`.
+    stored: HashMap<String, (Option<String>, Option<String>)>,
+    /// `jiraStateOf(item).key`, truthy.
+    keyed: bool,
+}
+
+impl CommentViewer<'_> {
+    fn new<'a>(connection: &Connection, context: &'a DetailContext) -> Read<CommentViewer<'a>> {
+        let item_id = &context.card.id;
+        let awaiting = all(
+            connection,
+            "SELECT comment_mentions.comment_id FROM comment_mentions INNER JOIN comments ON comments.id = comment_mentions.comment_id WHERE (comments.item_id = ?1 AND comment_mentions.target_type = 'human' AND comment_mentions.target_id = ?2 AND comment_mentions.status = 'open')",
+            &[Sql::Text(item_id.clone()), Sql::Text(LOCAL_PERSON_ID.into())],
+        )?
+        .into_iter()
+        .map(|mut row| text(take(&mut row, 0), "comment_mentions.comment_id"))
+        .collect::<Read<HashSet<_>>>()?;
+        let stored = files(
+            connection,
+            "attachments.item_id = ?1",
+            &[Sql::Text(item_id.clone())],
+        )?
+        .into_iter()
+        .map(|file| (file.id, (file.jira_sync_error, file.jira_attachment_id)))
+        .collect();
+        Ok(CommentViewer {
+            agents: &context.agents,
+            awaiting,
+            stored,
+            keyed: jira_key(context.card.extensions.get("jira")).is_some_and(|key| !key.is_empty()),
+        })
+    }
+
+    fn files(&self, comment: &ThreadComment) -> Vec<Value> {
+        comment
+            .files
+            .iter()
+            .filter_map(|file| {
+                let comment_id = file.comment_id.as_ref().filter(|id| !id.is_empty())?;
+                if file.id.is_empty() || file.item_id.is_empty() {
+                    return None;
+                }
+                let stored = self.stored.get(&file.id);
+                let error = stored.and_then(|(error, _)| error.as_ref());
+                let linked = stored.and_then(|(_, linked)| linked.as_ref());
+                let status = if present(error) {
+                    "error"
+                } else if present(linked) {
+                    "synchronized"
+                } else if self.keyed {
+                    "pending"
+                } else {
+                    "local"
+                };
+                Some(json!({
+                    "id": file.id,
+                    "itemId": file.item_id,
+                    "commentId": comment_id,
+                    "kind": file_kind(&file.mime_type),
+                    "name": file.name,
+                    "mimeType": file.mime_type,
+                    "size": file.size,
+                    "syncStatus": status,
+                    "syncError": error,
+                }))
+            })
+            .collect()
+    }
+
+    fn view(&self, comment: &ThreadComment) -> Read<Value> {
+        Ok(json!({
+            "id": comment.id,
+            "authorType": author_type(&comment.author_type)?,
+            "authorName": thread_author_name(comment, self.agents),
+            "authorRole": match &comment.author_id {
+                Some(author) if !author.is_empty() => self.agents.get(author).map(|agent| agent.role.clone()),
+                _ => None,
+            },
+            "runId": comment.run_id,
+            "parentId": comment.parent_id,
+            "body": comment.body,
+            "kind": comment.kind,
+            "options": comment.options,
+            "attachments": self.files(comment),
+            "pinned": comment.pinned,
+            "createdAt": comment.created_at,
+            "awaitingHuman": self.awaiting.contains(&comment.id),
+            "mirroredInJira": comment.jira_comment_id.is_some(),
+            "canApprove": false,
+        }))
+    }
+}
+
+/// JavaScript's `\s`.
+fn regex_space(character: char) -> bool {
+    matches!(
+        character,
+        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202f}'
+                | '\u{205f}'
+                | '\u{3000}'
+                | '\u{feff}'
+    )
+}
+
+/// `OPENS_WITH_A_DIFF`: `/^\s*(?:`{3,}|~{3,})diff\b/`.
+fn opens_with_a_diff(body: &str) -> bool {
+    let rest = body.trim_start_matches(regex_space);
+    let fence = match rest.chars().next() {
+        Some(fence @ ('`' | '~')) => fence,
+        _ => return false,
+    };
+    let run = rest
+        .chars()
+        .take_while(|character| *character == fence)
+        .count();
+    if run < 3 {
+        return false;
+    }
+    // A run of fence characters is taken whole, then given back one at a time; "diff" never
+    // starts with one, so only the whole run can be followed by it.
+    let Some(after) = rest[run..].strip_prefix("diff") else {
+        return false;
+    };
+    !after
+        .chars()
+        .next()
+        .is_some_and(|next| next.is_ascii_alphanumeric() || next == '_')
+}
+
+/// `threadSection`: the thread, or the window of it, and the output lifted above it.
+fn thread_section(
+    connection: &Connection,
+    context: &DetailContext,
+    window: Option<&Window>,
+) -> Read<(Value, Value)> {
+    let viewer = CommentViewer::new(connection, context)?;
+    let whole = Window::default();
+    let comments = list_comments(connection, &context.card.id, window.unwrap_or(&whole))?;
+    let views = comments
+        .iter()
+        .map(|comment| viewer.view(comment))
+        .collect::<Read<Vec<_>>>()?;
+    let user = context.step.as_ref().is_some_and(Step::is_user);
+    if !user {
+        return Ok((Value::Array(views), Value::Null));
+    }
+    // `outputFor`: the newest output, drawn as the thread draws it.
+    let Some(current) = current_output_of(connection, &context.card.id)? else {
+        return Ok((Value::Array(views), Value::Null));
+    };
+    let view = match views.iter().find(|view| view["id"] == json!(current.id)) {
+        Some(view) => Some(view.clone()),
+        None if window.is_some() => Some(viewer.view(&current)?),
+        None => None,
+    };
+    let format = if !current.files.is_empty() {
+        "file"
+    } else if opens_with_a_diff(&current.body) {
+        "diff"
+    } else {
+        "text"
+    };
+    let output = json!({
+        "commentId": current.id,
+        "body": current.body,
+        "format": format,
+        "authorName": view.as_ref().map_or_else(|| json!("EO"), |view| view["authorName"].clone()),
+        "authorType": author_type(&current.author_type)?,
+        "createdAt": current.created_at,
+        "attachments": view.as_ref().map_or_else(|| json!([]), |view| view["attachments"].clone()),
+        "supersedesCommentId": current.parent_id,
+    });
+    Ok((Value::Array(views), output))
+}
+
+/// `transitionsSection`: every move, oldest first.
+fn transitions_section(connection: &Connection, item_id: &str) -> Read<Value> {
+    all(
+        connection,
+        "SELECT id, from_step_id, to_step_id, actor, reason, ts FROM transitions WHERE item_id = ?1 ORDER BY ts ASC, id ASC",
+        &[Sql::Text(item_id.into())],
+    )?
+    .into_iter()
+    .map(|mut row| {
+        Ok(json!({
+            "id": text(take(&mut row, 0), "transitions.id")?,
+            "fromStepId": optional_text(take(&mut row, 1), "transitions.from_step_id")?,
+            "toStepId": text(take(&mut row, 2), "transitions.to_step_id")?,
+            "actor": text(take(&mut row, 3), "transitions.actor")?,
+            "reason": optional_text(take(&mut row, 4), "transitions.reason")?,
+            "ts": number(&row[5], "transitions.ts")?,
+        }))
+    })
+    .collect::<Read<Vec<_>>>()
+    .map(Value::Array)
+}
+
+/// `notCheckedOf`: the steps verification skipped for want of a command, by name.
+fn not_checked_of(verification: &Value) -> Vec<String> {
+    let Some(Value::Array(steps)) = verification.get("steps") else {
+        return Vec::new();
+    };
+    if !verification.is_object() {
+        return Vec::new();
+    }
+    steps
+        .iter()
+        .filter_map(|step| {
+            let Value::Object(step) = step else {
+                return None;
+            };
+            let Some(Value::String(name)) = step.get("name") else {
+                return None;
+            };
+            let legacy = step.get("ok") == Some(&Value::Bool(true))
+                && ["test", "lint", "build"].contains(&name.as_str())
+                && step.get("detail")
+                    == Some(&Value::String(format!(
+                        "No {name} command configured — skipped."
+                    )));
+            (step.get("skipped") == Some(&Value::Bool(true)) || legacy).then(|| name.clone())
+        })
+        .collect()
+}
+
+/// `run.checks ?? []` through `z.array(RunCheckSchema)`, which keeps three keys of each.
+fn run_checks(checks: &Value) -> Read<Value> {
+    let checks = match checks {
+        Value::Null => return Ok(json!([])),
+        Value::Array(checks) => checks,
+        other => return Err(format!("checks {other}")),
+    };
+    checks
+        .iter()
+        .map(|check| match check {
+            Value::Object(check) => match (
+                check.get("key"),
+                check.get("passed"),
+                check.get("describes"),
+            ) {
+                (
+                    Some(Value::String(key)),
+                    Some(Value::Bool(passed)),
+                    Some(Value::String(describes)),
+                ) => Ok(json!({ "key": key, "passed": passed, "describes": describes })),
+                _ => Err(format!("a check {check:?}")),
+            },
+            other => Err(format!("a check {other}")),
+        })
+        .collect::<Read<Vec<_>>>()
+        .map(Value::Array)
+}
+
+/// A UUID's shape (`UUID` in `modules/runName.ts`), letters of either case.
+fn uuid_shaped(text: &str) -> bool {
+    let groups: Vec<&str> = text.split('-').collect();
+    groups.len() == 5
+        && groups.iter().zip([8, 4, 4, 4, 12]).all(|(group, length)| {
+            group.len() == length && group.chars().all(|c| c.is_ascii_hexdigit())
+        })
+}
+
+/// `runActionName(db, run)`: a module's name where `run.action` is its id.
+fn run_action_name(
+    connection: &Connection,
+    agent_id: Option<&String>,
+    provider: Option<&String>,
+    action: &str,
+    step_id: Option<&String>,
+) -> Read<String> {
+    let module_run = agent_id.is_none()
+        && match provider {
+            Some(provider) => provider == "module",
+            None => uuid_shaped(action),
+        };
+    if !module_run {
+        return Ok(action.to_owned());
+    }
+    if let Some(mut row) = all(
+        connection,
+        "SELECT name, manifest FROM modules WHERE id = ?1",
+        &[Sql::Text(action.into())],
+    )?
+    .into_iter()
+    .next()
+    {
+        json_column(&row[1], "modules.manifest")?;
+        return text(take(&mut row, 0), "modules.name");
+    }
+    let step = match step_id {
+        Some(step_id) => get_step(connection, step_id)?,
+        None => None,
+    };
+    let step = match step {
+        Some(step) => Some(step),
+        None => {
+            let mut found = None;
+            for row in all(
+                connection,
+                &format!(
+                    "SELECT {STEP_COLUMNS} FROM pipeline_steps ORDER BY pipeline_id ASC, position ASC"
+                ),
+                &[],
+            )? {
+                let step = live_step(row)?;
+                if found.is_none() && step.entry_action.as_deref() == Some(action) {
+                    found = Some(step);
+                }
+            }
+            found
+        }
+    };
+    Ok(step.map_or_else(|| "a module".to_owned(), |step| step.name))
+}
+
+/// `runsSection`: every run, or the newest few, oldest first, each through `runView`.
+fn runs_section(
+    connection: &Connection,
+    context: &DetailContext,
+    newest: Option<i64>,
+) -> Read<Value> {
+    const COLUMNS: &str = "id, agent_id, action, status, attempt, thread_id, error, tokens_in, tokens_out, cache_read_tokens, cache_write_tokens, turns, turns_scope, cost_cents, started_at, ended_at, verification, checks, result, dispatched_in, provider, step_id";
+    let item = Sql::Text(context.card.id.clone());
+    let mut rows = match newest {
+        None => all(
+            connection,
+            &format!("SELECT {COLUMNS} FROM runs WHERE item_id = ?1 ORDER BY id ASC"),
+            &[item],
+        )?,
+        Some(newest) => all(
+            connection,
+            &format!("SELECT {COLUMNS} FROM runs WHERE item_id = ?1 ORDER BY id DESC LIMIT ?2"),
+            &[item, Sql::Integer(newest)],
+        )?,
+    };
+    if newest.is_some() {
+        rows.reverse();
+    }
+    let mut views = Vec::with_capacity(rows.len());
+    for mut row in rows {
+        let verification = json_column(&row[16], "runs.verification")?;
+        let checks = json_column(&row[17], "runs.checks")?;
+        json_column(&row[18], "runs.result")?;
+        json_column(&row[19], "runs.dispatched_in")?;
+        let agent_id = optional_text(take(&mut row, 1), "runs.agent_id")?;
+        let action = text(take(&mut row, 2), "runs.action")?;
+        let provider = optional_text(take(&mut row, 20), "runs.provider")?;
+        let step_id = optional_text(take(&mut row, 21), "runs.step_id")?;
+        let agent_name = match &agent_id {
+            None => "EO".to_owned(),
+            Some(agent) => context
+                .agents
+                .get(agent)
+                .map_or_else(|| "unknown agent".to_owned(), |agent| agent.name.clone()),
+        };
+        let turns_scope = match optional_text(take(&mut row, 12), "runs.turns_scope")? {
+            None => Value::Null,
+            Some(scope) if scope == "turn" || scope == "session" => json!(scope),
+            Some(scope) => return Err(format!("turns scope {scope:?}")),
+        };
+        let verification_ok = if super::js::truthy(&verification) {
+            json!(verification.get("ok").is_some_and(super::js::truthy) && verification.is_object())
+        } else {
+            Value::Null
+        };
+        views.push(json!({
+            "id": text(take(&mut row, 0), "runs.id")?,
+            "agentId": agent_id,
+            "agentName": agent_name,
+            "action": action,
+            "actionName": run_action_name(connection, agent_id.as_ref(), provider.as_ref(), &action, step_id.as_ref())?,
+            "status": text(take(&mut row, 3), "runs.status")?,
+            "attempt": number(&row[4], "runs.attempt")?,
+            "threadId": optional_text(take(&mut row, 5), "runs.thread_id")?,
+            "error": optional_text(take(&mut row, 6), "runs.error")?,
+            "tokensIn": nullable_number(&row[7], "runs.tokens_in")?,
+            "tokensOut": nullable_number(&row[8], "runs.tokens_out")?,
+            "cacheReadTokens": nullable_number(&row[9], "runs.cache_read_tokens")?,
+            "cacheWriteTokens": nullable_number(&row[10], "runs.cache_write_tokens")?,
+            "turns": nullable_number(&row[11], "runs.turns")?,
+            "turnsScope": turns_scope,
+            "costCents": nullable_number(&row[13], "runs.cost_cents")?,
+            "startedAt": nullable_number(&row[14], "runs.started_at")?,
+            "endedAt": nullable_number(&row[15], "runs.ended_at")?,
+            "verificationOk": verification_ok,
+            "verificationNotChecked": not_checked_of(&verification),
+            "checks": run_checks(&checks)?,
+            "steerable": provider.as_deref().is_some_and(|provider| provider == "claude" || provider == "codex"),
+        }));
+    }
+    Ok(Value::Array(views))
+}
+
+/// `listStepsForPipeline`: the current version's steps, in position order.
+fn steps_for_pipeline(connection: &Connection, pipeline_id: &str) -> Read<Vec<Step>> {
+    all(
+        connection,
+        &format!(
+            "SELECT {STEP_COLUMNS} FROM pipeline_steps WHERE (pipeline_id = ?1 AND retired_version IS NULL) ORDER BY position ASC"
+        ),
+        &[Sql::Text(pipeline_id.into())],
+    )?
+    .into_iter()
+    .map(live_step)
+    .collect()
+}
+
+/// `listRoutesForPipeline`, in position order.
+fn routes_for_pipeline(connection: &Connection, pipeline_id: &str) -> Read<Vec<Route>> {
+    all(
+        connection,
+        "SELECT id, pipeline_id, from_step_id, result_key, label, tone, target, position, traversal_limit FROM step_routes WHERE pipeline_id = ?1 ORDER BY position ASC",
+        &[Sql::Text(pipeline_id.into())],
+    )?
+    .into_iter()
+    .map(|mut row| {
+        Ok(Route {
+            from_step_id: text(take(&mut row, 2), "step_routes.from_step_id")?,
+            result_key: text(take(&mut row, 3), "step_routes.result_key")?,
+            target: text(take(&mut row, 6), "step_routes.target")?,
+            position: stored_number(&row[7]).unwrap_or_default(),
+        })
+    })
+    .collect()
+}
+
+/// `graphForItem`: the item's own version's graph, or the live one.
+fn graph_for_item(connection: &Connection, card: &Card) -> Read<(Vec<Step>, Vec<Route>)> {
+    let Some(pipeline) = &card.pipeline_id else {
+        return Ok((Vec::new(), Vec::new()));
+    };
+    if let Some(graph) = bound_graph(connection, &card.as_item())? {
+        return Ok(graph);
+    }
+    Ok((
+        steps_for_pipeline(connection, pipeline)?,
+        routes_for_pipeline(connection, pipeline)?,
+    ))
+}
+
+/// `listStepsElsewhere(db, pipelineId, editingProjectId)`: every step of the other pipelines of
+/// the project this one names, or else of the one it is edited in.
+fn steps_elsewhere(
+    connection: &Connection,
+    pipeline_id: &str,
+    editing: Option<&str>,
+) -> Read<Vec<Step>> {
+    let pipeline = all(
+        connection,
+        &format!(
+            "SELECT project_id, {} FROM pipelines WHERE id = ?1",
+            super::pipelines::PIPELINE_JSON.join(", ")
+        ),
+        &[Sql::Text(pipeline_id.into())],
+    )?
+    .into_iter()
+    .next();
+    let Some(mut pipeline) = pipeline else {
+        return Ok(Vec::new());
+    };
+    for (index, what) in super::pipelines::PIPELINE_JSON.iter().enumerate() {
+        json_column(&pipeline[1 + index], what)?;
+    }
+    let own = optional_text(take(&mut pipeline, 0), "pipelines.project_id")?;
+    let project = own.as_deref().or(editing);
+    let mut steps = Vec::new();
+    for other in super::pipelines::listed_pipeline_ids(
+        connection,
+        super::pipelines::PipelineScope::Project(project),
+    )? {
+        if other != pipeline_id {
+            steps.extend(steps_for_pipeline(connection, &other)?);
+        }
+    }
+    Ok(steps)
+}
+
+/// `handOffTargets` (`ipc/decisions.ts`): the other pipelines' steps, and on an older version
+/// the retired steps of other pipelines its own routes name.
+fn hand_off_targets(
+    connection: &Connection,
+    card: &Card,
+    step: &Step,
+    routes: &[Route],
+) -> Read<Vec<Step>> {
+    let mut current = steps_elsewhere(connection, &step.pipeline_id, card.project_id.as_deref())?;
+    let Some((bound, _)) = bound_graph(connection, &card.as_item())? else {
+        return Ok(current);
+    };
+    let mut known: HashSet<String> = current
+        .iter()
+        .chain(bound.iter())
+        .map(|candidate| candidate.id.clone())
+        .collect();
+    for route in routes {
+        if known.contains(&route.target)
+            || route.target == TERMINAL_TARGET
+            || route.target == USER_ATTENTION_TARGET
+        {
+            continue;
+        }
+        known.insert(route.target.clone());
+        if let Some(target) = get_step(connection, &route.target)?
+            && target.pipeline_id != step.pipeline_id
+        {
+            current.push(target);
+        }
+    }
+    Ok(current)
+}
+
+/// `resolveRoute` (`packages/engine/src/routing.ts`) for a result a person may press: the step
+/// it lands on, or `None` for a stay or a person's attention.
+fn resolve_route<'a>(
+    step: &Step,
+    steps: &'a [Step],
+    routes: &[Route],
+    result: &str,
+    elsewhere: &'a [Step],
+) -> Option<&'a str> {
+    let by_position = |a: &f64, b: &f64| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal);
+    let mut outgoing: Vec<&Route> = routes
+        .iter()
+        .filter(|route| route.from_step_id == step.id)
+        .collect();
+    outgoing.sort_by(|a, b| by_position(&a.position, &b.position));
+    if outgoing.is_empty() {
+        let mut later: Vec<&Step> = steps
+            .iter()
+            .filter(|candidate| candidate.position > step.position)
+            .collect();
+        later.sort_by(|a, b| by_position(&a.position, &b.position));
+        return later.first().map(|next| next.id.as_str());
+    }
+    let matched = outgoing.iter().find(|route| route.result_key == result)?;
+    if matched.target == USER_ATTENTION_TARGET {
+        return None;
+    }
+    if matched.target == TERMINAL_TARGET {
+        let mut terminal: Vec<&Step> = steps
+            .iter()
+            .filter(|candidate| candidate.is_terminal)
+            .collect();
+        terminal.sort_by(|a, b| by_position(&a.position, &b.position));
+        return terminal.first().map(|terminal| terminal.id.as_str());
+    }
+    steps
+        .iter()
+        .chain(elsewhere.iter())
+        .find(|candidate| candidate.id == matched.target)
+        .map(|target| target.id.as_str())
+}
+
+/// `decisionsFor`: every result a person's step declares, with the name of where it goes.
+fn decisions_for(connection: &Connection, card: &Card, step: Option<&Step>) -> Read<Value> {
+    let Some(step) = step.filter(|step| step.is_user()) else {
+        return Ok(json!([]));
+    };
+    let mut decisions = Vec::with_capacity(step.results.len());
+    for result in &step.results {
+        let key = result
+            .get("key")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        // `destinationName`, through `resolveDecisionRoute`.
+        let (steps, routes) = graph_for_item(connection, card)?;
+        let elsewhere = hand_off_targets(connection, card, step, &routes)?;
+        let target = match resolve_route(step, &steps, &routes, key, &elsewhere) {
+            None => Value::Null,
+            Some(stop) => {
+                let (steps, routes) = graph_for_item(connection, card)?;
+                let elsewhere = hand_off_targets(connection, card, step, &routes)?;
+                steps
+                    .iter()
+                    .chain(elsewhere.iter())
+                    .find(|candidate| candidate.id == stop)
+                    .map_or(Value::Null, |found| json!(found.name))
+            }
+        };
+        let mut decision = result.clone();
+        if let Value::Object(fields) = &mut decision {
+            fields.insert("targetName".into(), target);
+        }
+        decisions.push(decision);
+    }
+    Ok(Value::Array(decisions))
+}
+
+/// `dependsOnSection`: what the item waits for, each with the step it is on.
+fn depends_on_section(connection: &Connection, item_id: &str) -> Read<Value> {
+    let mut waits = Vec::new();
+    for edge in all_edges(connection)? {
+        if edge.item_id != item_id {
+            continue;
+        }
+        let Some(dependency) = get_card(connection, &edge.depends_on_id)? else {
+            continue;
+        };
+        let wait_step_name = match (&edge.wait_step_id, edge.wait.as_str()) {
+            (Some(stop), "reached") => get_step(connection, stop)?.map(|step| step.name),
+            _ => None,
+        };
+        waits.push(json!({
+            "id": dependency.id,
+            "key": dependency.key,
+            "title": dependency.title,
+            "stepId": dependency.step_id,
+            "stepName": step_label(connection, &dependency)?,
+            "wait": edge.wait,
+            "waitStepId": edge.wait_step_id,
+            "waitStepName": wait_step_name,
+        }));
+    }
+    Ok(Value::Array(waits))
+}
+
 /// `specShapeOf` (`db/repos/itemTypesRepo.ts`): `SpecShapeSchema.safeParse(value)`, its defaults
 /// filled in and every key it does not read kept (`z.looseObject`), or `EMPTY_SPEC_SHAPE` where
 /// it fails.
@@ -3080,7 +4981,7 @@ pub(crate) mod snapshot {
     use rusqlite::types::Value as Sql;
     use serde_json::{Map, Value};
 
-    use super::Step;
+    use super::{Route, Step};
 
     /// The version's steps, where the whole document parses.
     pub fn steps(
@@ -3089,11 +4990,38 @@ pub(crate) mod snapshot {
         entry_step_id: &Sql,
         entry_rules: &Value,
     ) -> Option<Vec<Step>> {
+        graph(steps, routes, entry_step_id, entry_rules).map(|(steps, _)| steps)
+    }
+
+    /// The version's steps and routes (`graphOf`), where the whole document parses.
+    pub fn graph(
+        steps: &Value,
+        routes: &Value,
+        entry_step_id: &Sql,
+        entry_rules: &Value,
+    ) -> Option<(Vec<Step>, Vec<Route>)> {
         let parsed: Vec<Step> = steps.as_array()?.iter().map(step).collect::<Option<_>>()?;
-        let routes_ok = routes.as_array()?.iter().all(route);
+        let routes = routes.as_array()?;
+        let routes_ok = routes.iter().all(route);
         let entry_ok = matches!(entry_step_id, Sql::Null | Sql::Text(_));
         let rules_ok = entry_rules.as_array()?.iter().all(entry_rule);
-        (routes_ok && entry_ok && rules_ok).then_some(parsed)
+        if !(routes_ok && entry_ok && rules_ok) {
+            return None;
+        }
+        let routes = routes
+            .iter()
+            .map(|route| Route {
+                from_step_id: string(route.get("fromStepId"))
+                    .unwrap_or_default()
+                    .to_owned(),
+                result_key: string(route.get("resultKey"))
+                    .unwrap_or_default()
+                    .to_owned(),
+                target: string(route.get("target")).unwrap_or_default().to_owned(),
+                position: number(route.get("position")).unwrap_or_default(),
+            })
+            .collect();
+        Some((parsed, routes))
     }
 
     fn number(value: Option<&Value>) -> Option<f64> {
@@ -3184,6 +5112,10 @@ pub(crate) mod snapshot {
             is_terminal: *is_terminal,
             off_board: get("offBoard") == Some(&Value::Bool(true)),
             watch: get("watch").filter(|watch| !watch.is_null()).cloned(),
+            position: number(get("position")).unwrap_or_default(),
+            results: get("results")
+                .and_then(super::step_results)
+                .unwrap_or_default(),
         })
     }
 

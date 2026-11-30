@@ -1234,3 +1234,313 @@ describe("the board's lists, which the shell answers in Rust", () => {
     holdTo("ported-items-board.json", { cases });
   });
 });
+
+/**
+ * `items:get` and `items:getSections`, the item page whole or in parts. A request the Rust hands
+ * back to the backend — an item a job filed, an item watching its step, an item declaring
+ * `touches`, a Jira binding with transition fields — is not recorded here; items.rs says why, and
+ * apps/shell's tests hold the hand-back.
+ */
+const DETAIL_TABLES = [
+  ...BOARD_TABLES,
+  "jira_comment_links",
+  "attachments",
+  "jira_attachment_links",
+  "outbox",
+  "modules",
+  "step_routes",
+];
+
+const D = (n: number): string => id(0xd000 + n);
+const D_CASE = id(0xda4);
+const D_OTHER_PIPE = id(0xdb2);
+const D_MERGE = id(0xdc9);
+const D_RETIRED = id(0xdca);
+const D_LOOSE = id(0xdcb);
+const D_MODULE = id(0xdf1);
+const D_V3 = id(0xdd3);
+const D_COMMENT = (n: number): string => id(0xd100 + n);
+const D_FILE = (n: number): string => id(0xd200 + n);
+const D_RUN = (n: number): string => id(0xd300 + n);
+const D_MOVE = (n: number): string => id(0xd400 + n);
+const D_PUSH = (n: number): string => id(0xd500 + n);
+
+function detailRows(db: Db) {
+  const run = (statement: ReturnType<typeof sql>): void => {
+    db.run(statement);
+  };
+  const r = boardRows(db);
+  return {
+    ...r,
+    body(itemId: string, body: string | null): void {
+      run(sql`UPDATE items SET body = ${body} WHERE id = ${itemId}`);
+    },
+    results(stepId: string, results: unknown): void {
+      run(sql`UPDATE pipeline_steps SET results = ${JSON.stringify(results)} WHERE id = ${stepId}`);
+    },
+    retire(stepId: string, version: number): void {
+      run(sql`UPDATE pipeline_steps SET retired_version = ${version} WHERE id = ${stepId}`);
+    },
+    otherPipeline(pipelineId: string, projectId: string | null, entryStepId: string | null): void {
+      run(sql`INSERT INTO pipelines (id, project_id, name, position, created_at, updated_at, entry_step_id) VALUES (${pipelineId}, ${projectId}, ${"Merging"}, 5, 1, 1, ${entryStepId})`);
+    },
+    route(routeId: string, from: string, resultKey: string, target: string, position: number, pipelineId: string = B_PIPE): void {
+      run(sql`INSERT INTO step_routes (id, pipeline_id, from_step_id, result_key, label, tone, target, position) VALUES (${routeId}, ${pipelineId}, ${from}, ${resultKey}, ${resultKey}, ${"info"}, ${target}, ${position})`);
+    },
+    versionWith(versionId: string, pipelineId: string, number: number, steps: unknown[], routes: unknown[]): void {
+      run(sql`INSERT INTO pipeline_versions (id, pipeline_id, number, steps, routes, entry_step_id, entry_rules, created_at) VALUES (${versionId}, ${pipelineId}, ${number}, ${JSON.stringify(steps)}, ${JSON.stringify(routes)}, ${null}, ${"[]"}, 1)`);
+    },
+    comment(commentId: string, itemId: string, fields: { authorType?: string; authorId?: string | null; body?: string; kind?: string; options?: unknown; pinned?: number; createdAt: number; parentId?: string | null; runId?: string | null }): void {
+      run(sql`INSERT INTO comments (id, item_id, author_type, author_id, run_id, parent_id, body, kind, options, pinned, created_at)
+        VALUES (${commentId}, ${itemId}, ${fields.authorType ?? "agent"}, ${fields.authorId === undefined ? B_AGENT : fields.authorId}, ${fields.runId ?? null}, ${fields.parentId ?? null},
+          ${fields.body ?? `Comment ${commentId.slice(-3)}`}, ${fields.kind ?? "note"}, ${fields.options === undefined ? null : JSON.stringify(fields.options)}, ${fields.pinned ?? 0}, ${fields.createdAt})`);
+    },
+    humanMention(commentId: string, target: string, status = "open"): void {
+      run(sql`INSERT INTO comment_mentions (comment_id, target_type, target_id, status) VALUES (${commentId}, ${"human"}, ${target}, ${status})`);
+    },
+    jiraComment(commentId: string): void {
+      run(sql`INSERT INTO jira_comment_links (comment_id, jira_comment_id) VALUES (${commentId}, ${`J-${commentId.slice(-3)}`})`);
+    },
+    file(fileId: string, itemId: string, commentId: string | null, name: string, mimeType: string, createdAt: number, syncError: string | null = null): void {
+      run(sql`INSERT INTO attachments (id, item_id, comment_id, storage_path, name, mime_type, size, created_at, jira_sync_error) VALUES (${fileId}, ${itemId}, ${commentId}, ${`/files/${name}`}, ${name}, ${mimeType}, ${1024}, ${createdAt}, ${syncError})`);
+    },
+    jiraFile(fileId: string): void {
+      run(sql`INSERT INTO jira_attachment_links (attachment_id, jira_attachment_id) VALUES (${fileId}, ${`JA-${fileId.slice(-3)}`})`);
+    },
+    push(pushId: string, itemId: string, kind: string, lastError: string | null): void {
+      run(sql`INSERT INTO outbox (id, item_id, workspace_id, channel, kind, payload, next_attempt_at, last_error, created_at) VALUES (${pushId}, ${itemId}, ${B_GIT}, ${"jira"}, ${kind}, ${"{}"}, 1, ${lastError}, 1)`);
+    },
+    fullRun(runId: string, itemId: string, fields: Record<string, unknown>): void {
+      run(sql`INSERT INTO runs (id, item_id, agent_id, action, status, attempt, thread_id, provider, error, tokens_in, tokens_out, cache_read_tokens, cache_write_tokens, turns, turns_scope, cost_cents, started_at, ended_at, verification, checks, step_id)
+        VALUES (${runId}, ${itemId}, ${(fields.agentId as string | null | undefined) ?? null}, ${(fields.action as string | undefined) ?? "implement"}, ${(fields.status as string | undefined) ?? "succeeded"}, ${(fields.attempt as number | undefined) ?? 1},
+          ${(fields.threadId as string | null | undefined) ?? null}, ${(fields.provider as string | null | undefined) ?? null}, ${(fields.error as string | null | undefined) ?? null}, ${(fields.tokensIn as number | null | undefined) ?? null},
+          ${(fields.tokensOut as number | null | undefined) ?? null}, ${(fields.cacheRead as number | null | undefined) ?? null}, ${(fields.cacheWrite as number | null | undefined) ?? null}, ${(fields.turns as number | null | undefined) ?? null},
+          ${(fields.turnsScope as string | null | undefined) ?? null}, ${(fields.costCents as number | null | undefined) ?? null}, ${(fields.startedAt as number | null | undefined) ?? null}, ${(fields.endedAt as number | null | undefined) ?? null},
+          ${fields.verification === undefined ? null : JSON.stringify(fields.verification)}, ${fields.checks === undefined ? null : JSON.stringify(fields.checks)}, ${(fields.stepId as string | null | undefined) ?? null})`);
+    },
+    module(moduleId: string, name: string): void {
+      run(sql`INSERT INTO modules (id, slug, name, description, code, manifest, created_at, updated_at) VALUES (${moduleId}, ${"post-it"}, ${name}, ${"Posts it."}, ${"export default 1"}, ${"{}"}, 1, 1)`);
+    },
+    jiraBinding(config: unknown): void {
+      run(sql`INSERT INTO jira_connections (id, name, base_url, flavour, created_at, updated_at) VALUES (${B_JIRA}, ${"Jira"}, ${"https://jira.example"}, ${"cloud"}, 1, 1)`);
+      run(sql`INSERT INTO connector_bindings (id, project_id, connector, config, created_at, updated_at) VALUES (${id(0x9f3)}, ${P1}, ${"jira"}, ${JSON.stringify(config)}, 1, 1)`);
+    },
+  };
+}
+
+/** The decision step, its routes, another pipeline to hand off to, and an older version. */
+function detailBase(r: ReturnType<typeof detailRows>): void {
+  boardBase(r);
+  r.type(D_CASE, "case", "Case", 0, JSON.stringify({ type: "object", properties: { summary: { type: "string" }, resolution: { type: "array", items: { type: "string" }, "x-eo-criteria": true } }, required: [] }));
+  r.workspace(B_GIT, "git-worktree", { name: "repo", repoPath: "/r", baseBranch: "develop", forgeReviewers: ["octo", "cat"] }, 0);
+  r.workspace(B_FOLDER, "folder", { path: "/notes" }, 1);
+  r.results(B_APPROVE, [
+    { key: "approve", label: "Approve", tone: "success" },
+    { key: "send_back", label: "Send back", tone: "warning", requiresComment: true, extra: 1 },
+    { key: "ask", label: "Ask" },
+    { key: "finish", label: "Finish" },
+    { key: "merge", label: "Merge" },
+    { key: "nowhere", label: "Nowhere" },
+  ]);
+  r.results(B_TEAM, [{ key: "next", label: "Next" }]);
+  r.results(B_DONE, "not results");
+  r.route(id(0xde1), B_APPROVE, "approve", B_DONE, 2);
+  r.route(id(0xde2), B_APPROVE, "send_back", B_BUILD, 1);
+  r.route(id(0xde3), B_APPROVE, "ask", "user_attention", 3);
+  r.route(id(0xde4), B_APPROVE, "finish", "terminal", 4);
+  r.route(id(0xde5), B_APPROVE, "merge", D_MERGE, 5);
+  r.otherPipeline(D_OTHER_PIPE, P1, D_MERGE);
+  r.step(D_MERGE, D_OTHER_PIPE, 0, "Merge");
+  r.step(D_RETIRED, D_OTHER_PIPE, 1, "Old merge");
+  r.retire(D_RETIRED, 1);
+  r.step(D_LOOSE, D_OTHER_PIPE, 2, "Loose", { type: "user", offBoard: 1 });
+  r.versionWith(D_V3, B_PIPE, 3, [
+    boardSnapshotStep(B_BUILD, "Old build", { entryAction: "implement", position: 0 }),
+    boardSnapshotStep(B_APPROVE, "Old approve", { type: "user", position: 1, results: [{ key: "keep", label: "Keep" }, { key: "retire", label: "Retire" }, { key: "walk", label: "Walk on" }] }),
+    boardSnapshotStep(B_REVIEW, "Old review", { entryAction: "review", position: 2 }),
+    boardSnapshotStep(B_DONE, "Old done", { type: "user", position: 3, isTerminal: true }),
+  ], [
+    { id: id(0xdf8), pipelineId: B_PIPE, fromStepId: B_APPROVE, resultKey: "keep", label: "Keep", tone: "info", target: B_DONE, position: 0 },
+    { id: id(0xdf9), pipelineId: B_PIPE, fromStepId: B_APPROVE, resultKey: "retire", label: "Retire", tone: "info", target: D_RETIRED, position: 1 },
+    { id: id(0xdfa), pipelineId: B_PIPE, fromStepId: B_BUILD, resultKey: "done", label: "Done", tone: "info", target: B_APPROVE, position: 0 },
+  ]);
+  r.module(D_MODULE, "Post it");
+}
+
+/** An item with something of every kind on it, and the items around it. */
+function detailFull(r: ReturnType<typeof detailRows>): void {
+  detailBase(r);
+  // The feature it belongs to, with a Reference and reviewers of its own.
+  r.item(D(1), { typeId: B_FEATURE, stepId: null, pipelineId: null, title: "The feature", workspaceId: B_GIT });
+  r.extension(D(1), "git", { reference: "ABC-1", reviewers: ["lead"] });
+  r.item(D(2), { parentId: D(1), stepId: B_APPROVE, title: "Decide me", workspaceId: B_GIT, spec: { acceptance_criteria: ["It works", "  ", 3, "It is fast"], other: true } });
+  r.body(D(2), "What it is.");
+  r.extension(D(2), "jira", { key: "PRJ-2" });
+  r.item(D(3), { parentId: D(1), stepId: B_DONE, title: "Done story" });
+  r.item(D(4), { parentId: D(1), stepId: B_BUILD, title: "Building story" });
+  r.extension(D(4), "git", { reference: "OWN-4", reviewers: [] });
+  // The thread: seven comments, two outputs, files, mentions and Jira links.
+  r.comment(D_COMMENT(1), D(2), { authorType: "human", authorId: null, body: "Please start.", createdAt: 100, pinned: 1 });
+  r.comment(D_COMMENT(2), D(2), { authorType: "agent", body: "Which one?", kind: "question", options: ["A", { kind: "open", label: "Sign in", opens: { type: "runtimeSignIn", runtime: "codex" } }, 5], createdAt: 110, runId: D_RUN(1) });
+  r.humanMention(D_COMMENT(2), LOCAL);
+  r.comment(D_COMMENT(3), D(2), { authorType: "human", authorId: ANNA, body: "A.", createdAt: 120, parentId: D_COMMENT(2) });
+  r.jiraComment(D_COMMENT(3));
+  r.comment(D_COMMENT(4), D(2), { authorType: "agent", body: "```diff\n- a\n+ b\n```", kind: "output", createdAt: 130 });
+  r.file(D_FILE(1), D(2), D_COMMENT(4), "shot.png", "image/png", 131);
+  r.jiraFile(D_FILE(1));
+  r.file(D_FILE(2), D(2), D_COMMENT(4), "log.txt", "text/plain", 132, "Upload failed");
+  r.file(D_FILE(7), D(2), D_COMMENT(4), "notes.md", "text/markdown", 133);
+  r.comment(D_COMMENT(5), D(2), { authorType: "engine", authorId: null, body: "Moved.", createdAt: 140 });
+  r.comment(D_COMMENT(6), D(2), { authorType: "module", authorId: null, body: "Posted.", createdAt: 140, pinned: 1 });
+  r.comment(D_COMMENT(7), D(2), { authorType: "agent", authorId: "gone-agent", body: "  ~~~~diff\n-x\n~~~~", kind: "output", createdAt: 150, parentId: D_COMMENT(4) });
+  r.humanMention(D_COMMENT(7), LOCAL, "dismissed");
+  r.comment(D_COMMENT(8), D(2), { authorType: "agent", authorId: "", body: "Empty author.", createdAt: 160 });
+  r.humanMention(D_COMMENT(8), ANNA);
+  // The item's own files, and their Jira sync.
+  r.file(D_FILE(3), D(2), null, "spec.pdf", "application/pdf", 50);
+  r.file(D_FILE(4), D(2), null, "mock.png", "image/png", 40, "");
+  r.jiraFile(D_FILE(4));
+  r.file(D_FILE(5), D(2), null, "broken.png", "image/png", 60, "Too big");
+  r.push(D_PUSH(1), D(2), "status", "Status refused");
+  r.push(D_PUSH(2), D(2), "attachment_upload", null);
+  r.push(D_PUSH(3), D(2), "attachment_delete", "Gone already");
+  r.push(D_PUSH(4), D(2), "attachment_upload", "Second error");
+  // Moves and runs of every kind.
+  r.move(D_MOVE(2), D(2), B_BUILD, B_APPROVE, 300);
+  r.move(D_MOVE(1), D(2), null, B_BUILD, 300);
+  r.move(D_MOVE(3), D(2), B_APPROVE, B_REVIEW, 200);
+  r.fullRun(D_RUN(1), D(2), { agentId: B_AGENT, provider: "claude", threadId: "t-1", tokensIn: 10, tokensOut: 5, cacheRead: 2, cacheWrite: 1, turns: 3, turnsScope: "turn", costCents: 1.5, startedAt: 10, endedAt: 20, verification: { ok: true, steps: [{ name: "test", ok: true, detail: "No test command configured — skipped." }, { name: "lint", skipped: true }, { name: "build", ok: true }] }, checks: [{ key: "branch", passed: true, describes: "On its branch", extra: 1 }] });
+  r.fullRun(D_RUN(2), D(2), { agentId: null, action: D_MODULE, provider: "module", status: "failed", error: "Boom", verification: { ok: 0 } });
+  r.fullRun(D_RUN(3), D(2), { agentId: null, action: id(0xdee), provider: null, stepId: B_APPROVE, verification: [] });
+  r.fullRun(D_RUN(4), D(2), { agentId: null, action: id(0xdef), stepId: "gone-step", turnsScope: "session", provider: "codex" });
+  r.fullRun(D_RUN(5), D(2), { agentId: "gone-agent", action: "review", provider: "fake", attempt: 2, verification: "yes" });
+  r.fullRun(D_RUN(6), D(2), { agentId: null, action: "open_pull_request", provider: null });
+  // What it waits for, by every rule.
+  r.item(D(5), { stepId: B_REVIEW, title: "Dependency in review" });
+  r.item(D(6), { typeId: B_FEATURE, stepId: null, pipelineId: null, title: "Empty feature" });
+  r.item(D(7), { stepId: "no-such-step", title: "Lost dependency" });
+  r.dep(D(2), D(5));
+  r.dep(D(2), D(1), "reached", B_DONE);
+  r.dep(D(2), D(6), "reached", "gone-step");
+  r.dep(D(2), D(7), "none");
+  r.dep(D(2), "nobody");
+  r.dep(D(2), D(3), "odd");
+  r.dep(D(4), D(5));
+  // Around it: an archived item, one on an archived project, one on a terminal step, one in
+  // review, one with a run in flight, one off the board, an older version's, one on no pipeline.
+  r.project(P3, "PC", 3, 9);
+  r.item(D(10), { archivedAt: 99, stepId: B_APPROVE, title: "Put away", parentId: D(1) });
+  r.item(D(11), { projectId: P3, stepId: B_APPROVE, workspaceId: B_FOLDER, assigneeId: ANNA, title: "On an archived project" });
+  r.item(D(12), { projectId: P3, stepId: B_BUILD, workspaceId: B_GIT, title: "Building elsewhere" });
+  r.extension(D(12), "git", { branch: "eo/d12" });
+  r.move(D_MOVE(4), D(12), null, B_BUILD, 77);
+  r.item(D(13), { stepId: B_REVIEW, title: "In review" });
+  r.item(D(14), { stepId: B_REVIEW, title: "Being reviewed" });
+  r.fullRun(D_RUN(7), D(14), { agentId: B_AGENT, action: "review", status: "running", startedAt: 5 });
+  r.item(D(15), { stepId: B_CHAT, title: "A conversation" });
+  r.comment(D_COMMENT(9), D(15), { authorType: "agent", body: "Report", kind: "output", createdAt: 10 });
+  r.item(D(16), { stepId: B_APPROVE, versionId: D_V3, title: "On v3" });
+  r.item(D(17), { typeId: B_FEATURE, stepId: null, pipelineId: null, archivedAt: 5, title: "Archived feature" });
+  r.item(D(18), { parentId: D(17), stepId: B_DONE });
+  r.item(D(19), { typeId: D_CASE, stepId: B_TEAM, spec: { resolution: ["Refunded"], acceptance_criteria: ["Not this"] }, title: "A case" });
+  r.comment(D_COMMENT(10), D(19), { authorType: "human", authorId: null, body: "Here.", kind: "output", createdAt: 10 });
+  r.file(D_FILE(6), D(19), D_COMMENT(10), "refund.csv", "text/csv", 11);
+  r.item(D(20), { stepId: B_DONE, title: "Finished", projectId: null, pipelineId: null });
+  r.item(D(21), { stepId: B_APPROVE, previewAt: 1, heldAt: 2, title: "A preview" });
+}
+
+/** What each item is asked, beyond its page and its whole read. */
+const DETAIL_SECTIONS: Record<string, unknown>[] = [
+  { include: ["ticket"] },
+  { include: ["comments"] },
+  { include: ["comments"], commentsLimit: 2 },
+  { include: ["comments", "comments"], commentsSince: 130 },
+  { pinnedOnly: true },
+  { pinnedOnly: false },
+  { include: ["runs"], runsLimit: 2 },
+  { include: ["decision", "dependsOn", "transitions"] },
+  { commentsLimit: 1000, runsLimit: 1000 },
+];
+
+describe("the item page, which the shell answers in Rust", () => {
+  it("answers as the TypeScript backend answers", async () => {
+    const db = backend.db;
+    const r = detailRows(db);
+    const all = (n: number[]): string[] => n.map(D);
+    const states: [string, () => void, string[]][] = [
+      ["no items", () => r.person(LOCAL, "You", 0), [D(2)]],
+      ["an item with everything on it", () => detailFull(r), all([1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20])],
+      ["the same with colleagues", () => {
+        detailFull(r);
+        r.person(ANNA, "Anna", 5);
+        r.setting("ui.activeProjectId", P2);
+      }, all([2, 11, 16, 21])],
+      ["a project mirrored to Jira", () => {
+        detailFull(r);
+        r.jiraBinding({ connectionId: B_JIRA, projectKey: "PRJ" });
+      }, all([2, 11])],
+      ["a Jira binding naming no project", () => {
+        detailFull(r);
+        r.jiraBinding({ connectionId: B_JIRA, projectKey: "", transitionFields: {} });
+      }, all([2])],
+    ];
+    const cases: RecordedCase[] = [];
+    for (const [what, arrange, items] of states) {
+      clearTables(db, DETAIL_TABLES);
+      arrange();
+      const calls: RecordedCall[] = [];
+      for (const itemId of items) {
+        calls.push(await call(backend, "items:get", { itemId }));
+        calls.push(await call(backend, "items:getSections", { itemId }));
+      }
+      if (items.includes(D(2))) {
+        calls.push(await call(backend, "items:get", { itemId: D(2), from: D_COMMENT(3) }));
+        calls.push(await call(backend, "items:get", { itemId: D(2), from: D_COMMENT(1) }));
+        calls.push(await call(backend, "items:get", { itemId: D(2), from: D_COMMENT(9) }));
+        calls.push(await call(backend, "items:get", { itemId: D(2), from: "nothing" }));
+        for (const sections of DETAIL_SECTIONS) calls.push(await call(backend, "items:getSections", { itemId: D(2), ...sections }));
+      }
+      for (const itemId of items.filter((each) => each !== D(2)).slice(0, 6)) {
+        calls.push(await call(backend, "items:getSections", { itemId, include: ["decision", "comments"], commentsLimit: 1 }));
+      }
+      calls.push(await call(backend, "items:get", { itemId: "no-such-item" }));
+      calls.push(await call(backend, "items:getSections", { itemId: "no-such-item", include: ["runs"] }));
+      cases.push({ what, tables: snapshot(db, DETAIL_TABLES), calls });
+    }
+    clearTables(db, DETAIL_TABLES);
+    boardRows(db).person(LOCAL, "You", 0);
+    const refusals: RecordedCall[] = [];
+    for (const payload of [undefined, null, "x", 1, [], {}, { itemId: 5 }, { itemId: null }, { itemId: "x", from: null }, { itemId: "x", from: 5 }, { from: "y" }, { itemId: "x", extra: 1 }]) {
+      refusals.push(await call(backend, "items:get", payload));
+    }
+    for (const payload of [
+      undefined,
+      null,
+      "x",
+      {},
+      { itemId: 1 },
+      { itemId: "x", include: [] },
+      { itemId: "x", include: "ticket" },
+      { itemId: "x", include: null },
+      { itemId: "x", include: ["nope", "ticket", 5] },
+      { itemId: "x", commentsLimit: 0 },
+      { itemId: "x", commentsLimit: 1001 },
+      { itemId: "x", commentsLimit: 1.5 },
+      { itemId: "x", commentsLimit: "1" },
+      { itemId: "x", commentsLimit: null },
+      { itemId: "x", commentsLimit: -3 },
+      { itemId: "x", commentsSince: -1 },
+      { itemId: "x", commentsSince: 0 },
+      { itemId: "x", commentsSince: 1e20 },
+      { itemId: "x", pinnedOnly: "yes" },
+      { itemId: "x", runsLimit: 0 },
+      { itemId: "x", runsLimit: 2000.5 },
+      { itemId: "x", runsLimit: [] },
+      { include: [], commentsLimit: 0, commentsSince: -1, pinnedOnly: 1, runsLimit: 0 },
+    ]) {
+      refusals.push(await call(backend, "items:getSections", payload));
+    }
+    cases.push({ what: "the contracts' refusals", tables: snapshot(db, DETAIL_TABLES), calls: refusals });
+    holdTo("ported-items-detail.json", { cases });
+  });
+});

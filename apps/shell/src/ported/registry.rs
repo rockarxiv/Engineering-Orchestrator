@@ -951,6 +951,128 @@ pub fn first_project_workspace(
     Ok(Some((sql(row.get(0))?, sql(row.get(1))?)))
 }
 
+// ── The workspace kinds the packs install ───────────────────────────
+
+/// One workspace kind as the fold installs it for a screen (`useWorkspaceKinds(installed.kinds)`
+/// in `createEngine`): its slug, and what each of its verifiers says it checks (`describes`), by
+/// the action it is keyed under.
+pub struct WorkspaceKindVerifiers {
+    pub slug: &'static str,
+    pub verifiers: &'static [(&'static str, &'static [&'static str])],
+}
+
+/// `ANY_ACTION` (`supervisor/workspaceKind.ts`): the key of a verifier for every action.
+pub const ANY_ACTION: &str = "*";
+
+/// The installed kinds, in pack order. `foldPacks` installs the packs' kinds and nothing else, so
+/// this is the developer pack's one kind (`gitWorkspaceKind`, `packs/developer/workspace/
+/// gitKind.ts`): the core's `folder`, `scratch` and `none` are not in the map a screen asks, and
+/// a step on one is answered as a kind that verifies nothing. Every verifier here describes a
+/// fixed list (`verifier([...], …)`), so what a step's inputs say is not read.
+pub const WORKSPACE_KINDS: [WorkspaceKindVerifiers; 1] = [WorkspaceKindVerifiers {
+    slug: "git-worktree",
+    verifiers: &[
+        (
+            "implement",
+            &[
+                "commits",
+                "tests ran",
+                "the tree is clean",
+                "nothing borrowed from another ticket",
+                "commit messages name only the Reference",
+            ],
+        ),
+        ("review", &[]),
+        (
+            "plan_comment_response",
+            &[
+                "the tree is untouched",
+                "every comment awaiting a plan is planned for",
+            ],
+        ),
+    ],
+}];
+
+/// What `verificationOfKind` answers (`KindVerification`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KindVerification {
+    pub checks: Vec<String>,
+    pub verifies_action: bool,
+    pub kind_verifies: bool,
+}
+
+/// What `Object.prototype` answers for: `kind.verifiers[action]` finds these on any verifier
+/// table, and `describesChecks` then calls a `describes` they do not have, which throws.
+const PROTOTYPE_KEYS: [&str; 12] = [
+    "constructor",
+    "__defineGetter__",
+    "__defineSetter__",
+    "hasOwnProperty",
+    "__lookupGetter__",
+    "__lookupSetter__",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toString",
+    "valueOf",
+    "__proto__",
+    "toLocaleString",
+];
+
+/// `verificationOfKind(slug, step)` (`workspaceKinds.ts`): what a column head says the step's
+/// workspace kind checks. An error where the TypeScript throws.
+pub fn verification_of_kind(
+    slug: &str,
+    entry_action: Option<&str>,
+) -> Result<KindVerification, String> {
+    let Some(kind) = WORKSPACE_KINDS.iter().find(|kind| kind.slug == slug) else {
+        return Ok(KindVerification {
+            checks: Vec::new(),
+            verifies_action: false,
+            kind_verifies: false,
+        });
+    };
+    let lookup = |action: &str| -> Result<Option<&'static [&'static str]>, String> {
+        if PROTOTYPE_KEYS.contains(&action) {
+            return Err(format!(
+                "the {slug} kind has no verifier {action:?} to describe"
+            ));
+        }
+        Ok(kind
+            .verifiers
+            .iter()
+            .find(|(key, _)| *key == action)
+            .map(|(_, describes)| *describes))
+    };
+    let named = match entry_action {
+        None => None,
+        Some(action) => lookup(action)?,
+    };
+    let found = match named {
+        Some(found) => Some(found),
+        None => lookup(ANY_ACTION)?,
+    };
+    let checks: Vec<String> = found
+        .unwrap_or_default()
+        .iter()
+        .map(|phrase| (*phrase).to_owned())
+        .collect();
+    Ok(KindVerification {
+        verifies_action: !checks.is_empty(),
+        kind_verifies: !kind.verifiers.is_empty(),
+        checks,
+    })
+}
+
+/// [`verification_of_kind`] as `KindVerification` is written: `{ checks, verifiesAction,
+/// kindVerifies }`.
+pub fn kind_verification_view(verification: &KindVerification) -> Value {
+    json!({
+        "checks": verification.checks,
+        "verifiesAction": verification.verifies_action,
+        "kindVerifies": verification.kind_verifies,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

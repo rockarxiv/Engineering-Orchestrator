@@ -1,6 +1,7 @@
 import { toRegistryView } from "@eo/core";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { registry } from "../registry.js";
+import { verificationOfKind } from "../workspaceKinds.js";
 import { holdTo, startPortedBackend, type PortedBackend } from "../testing/portedRecorder.js";
 
 /**
@@ -34,5 +35,28 @@ describe("the registry the shell builds in Rust", () => {
       // What `roleShipsAction` asks: the actions each shipped role declares a schema for.
       schemas: Object.fromEntries([...registry.roles].map(([slug, role]) => [slug, [...role.schemasByAction.keys()]])),
     });
+  });
+});
+
+/**
+ * The workspace kinds the packs installed beside the registry (`useWorkspaceKinds` in
+ * `createEngine`), as a column head asks them (`verificationOfKind`), for registry.rs's
+ * `verification_of_kind`: every kind slug a workspace row can name and one nothing installs,
+ * each asked about every action a verifier is keyed under, an action none is, the wildcard key,
+ * a step with no action, and a step declaring outputs (which only a kind keyed by `*` reads).
+ */
+describe("the workspace kinds the shell folds in Rust", () => {
+  it("are the ones the TypeScript backend installed", () => {
+    const slugs = ["git-worktree", "folder", "scratch", "none", "no-such-kind"];
+    const actions = [null, "implement", "review", "plan_comment_response", "decompose", "open_pull_request", "*", ""];
+    const asked: { slug: string; entryAction: string | null; inputs: Record<string, unknown>; verification: unknown }[] = [];
+    for (const slug of slugs) {
+      for (const entryAction of actions) {
+        for (const inputs of [{}, { outputs: "report.md, notes.txt" }]) {
+          asked.push({ slug, entryAction, inputs, verification: verificationOfKind(slug, { id: "step", entryAction, inputs }) });
+        }
+      }
+    }
+    holdTo("ported-registry-kinds.json", { asked });
   });
 });

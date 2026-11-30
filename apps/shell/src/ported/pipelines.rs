@@ -17,12 +17,19 @@
 //!
 //! Left with the backend:
 //!
-//! - `pipelineSteps:list` — the registry it read is built in Rust now (`super::registry`: the
-//!   entry rule kinds for the rules' words, the builtins' side effects for `outsideReach`), but
-//!   each column head's `verification` asks the workspace kinds the packs installed in the
-//!   backend's memory at start (`useWorkspaceKinds(installed.kinds)` in `createEngine`;
-//!   `verificationOfKind` reads that map, and the git kind's `describesChecks` is the developer
-//!   pack's code), a second fold beside the registry that this crate does not build.
+//! - `pipelineSteps:list` — the second fold it read is built in Rust now beside the registry
+//!   (`super::registry::verification_of_kind`: the workspace kinds the packs install, held to
+//!   `verificationOfKind` by `ported-registry-kinds.json`), but three parts of its answer are
+//!   still not the database's. `workspaces` is each pickable workspace through `workspaceView`,
+//!   whose `problem` stats the file system for every git and folder workspace
+//!   (`repositoryReadProblem`, `folderPathProblem`: `statSync`) — nearly every pipeline a
+//!   project configures, so a `with_partial` port would answer almost nothing. `outsideReach`
+//!   asks a third fold held in the backend's memory, the connectors the packs install
+//!   (`packConnectors()` in `sideEffectingServersByStep`), beside each step agent's MCP servers
+//!   and every module's manifest at its pinned version (`outsideReachByStep`, `moduleAtPin`).
+//!   And `webhook.entry` reads the pipeline's jobs through `JobTriggerSchema`, which `jobs.rs`
+//!   holds and this group does not. The rest (`stepAgentProblem`, the entry rules' words, the
+//!   hand-offs, holds, version, ghosts) is pure but waits on those.
 //! - `modules:readiness` searches `PATH` on this device (`searchDirectories`, the file system)
 //!   and resolves secrets and variables from the scope directories under userData
 //!   (`moduleReadiness`, `readOrganisationSecretEntry`), and names the device.
@@ -261,7 +268,11 @@ struct PipelineRow {
 
 /// `listPipelineViews`.
 fn list_pipelines(connection: &Connection, input: &PipelinesList) -> Result<Value, String> {
-    let rows = live_pipelines(connection, input)?;
+    let scope = match input.project_id.as_deref() {
+        None => PipelineScope::Every,
+        Some(project) => PipelineScope::Project(Some(project)),
+    };
+    let rows = live_pipelines(connection, scope, input.include_archived)?;
     let mut answered = Vec::new();
     for pipeline in rows {
         if !input.include_archived && !holds_work(connection, &pipeline.id)? {
@@ -280,10 +291,32 @@ fn list_pipelines(connection: &Connection, input: &PipelinesList) -> Result<Valu
     Ok(json!({ "pipelines": answered }))
 }
 
+/// Which pipelines `listPipelines(db, projectId)` is asked for: `undefined` (every one), `null`
+/// (the project-less ones) or a project's.
+pub(crate) enum PipelineScope<'a> {
+    Every,
+    Project(Option<&'a str>),
+}
+
+/// `listPipelines(db, projectId).map((pipeline) => pipeline.id)`.
+pub(crate) fn listed_pipeline_ids(
+    connection: &Connection,
+    scope: PipelineScope<'_>,
+) -> Result<Vec<String>, String> {
+    live_pipelines(connection, scope, false)?
+        .into_iter()
+        .map(|pipeline| match pipeline.id {
+            Sql::Text(id) => Ok(id),
+            _ => Err("pipelines.id is not text".to_owned()),
+        })
+        .collect()
+}
+
 /// `listPipelines(db, projectId, includeArchived)`.
 fn live_pipelines(
     connection: &Connection,
-    input: &PipelinesList,
+    scope: PipelineScope<'_>,
+    include_archived: bool,
 ) -> Result<Vec<PipelineRow>, String> {
     let query = format!(
         "SELECT id, project_id, name, icon, entry_step_id, position, archived_at, {} \
@@ -315,12 +348,19 @@ fn live_pipelines(
         for value in &json {
             json_column(value)?;
         }
-        if input.include_archived || pipeline.archived_at == Sql::Null {
+        if include_archived || pipeline.archived_at == Sql::Null {
             live.push(pipeline);
         }
     }
-    let Some(project_id) = input.project_id.as_deref() else {
-        return Ok(live);
+    let project_id = match scope {
+        PipelineScope::Every => return Ok(live),
+        PipelineScope::Project(None) => {
+            return Ok(live
+                .into_iter()
+                .filter(|pipeline| pipeline.project_id == Sql::Null)
+                .collect());
+        }
+        PipelineScope::Project(Some(project_id)) => project_id,
     };
 
     let managed_at: Option<Sql> = sql(connection
