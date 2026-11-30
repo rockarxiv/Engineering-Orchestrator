@@ -54,19 +54,8 @@
 //! a Jira binding its schema refuses, a view the response schema refuses, a patch that is not an
 //! object given to the git kind) is answered as `super::answer` answers a throw.
 //!
-//! Left with the backend:
-//!
-//! - `pipelineSteps:list` (`listPipelineStepViews`, `ipc/domainQueries.ts`): its `workspaces`
-//!   are `workspaceView`s, which this module now answers, but most of the rest of the answer is
-//!   not ported. `outsideReach` asks the connectors the packs install (`packConnectors()` in
-//!   `sideEffectingServersByStep`, through `registryForProject`), a fold another group is
-//!   porting, beside each step agent's MCP servers and every module's manifest at its pinned
-//!   version; and beside that the answer carries the entry rules' words (`entryRuleWords`,
-//!   `shownEntryRule`, `entryRefusalSentence`), each step's verification (`stepVerifications`),
-//!   the hand-off targets, the holds, the current version with its author's name, the steps
-//!   finishing on older versions, the ghosts and `webhook.entry` (jobs through
-//!   `JobTriggerSchema`). Every on-board step reaches `outsideReach`, so no request could be
-//!   answered without the fold, and a `with_partial` port would answer none.
+//! `workspaceView` and the disk checks are also what `pipelineSteps:list` answers its workspaces
+//! with (`super::pipelines`).
 //!
 //! On Windows `path.join` is `path.win32.join`; the `.git` beside a checkout is found here with
 //! the platform's own join there, which does not normalise `..` as Node's does.
@@ -153,7 +142,7 @@ pub fn register(
 
 /// Why a handler did not answer: what the TypeScript throws, with words this does not
 /// reproduce (zod's, V8's, SQLite's), answered as a packaged backend answers a throw.
-struct Fault(String);
+pub(crate) struct Fault(pub(crate) String);
 
 impl From<rusqlite::Error> for Fault {
     fn from(error: rusqlite::Error) -> Self {
@@ -161,7 +150,7 @@ impl From<rusqlite::Error> for Fault {
     }
 }
 
-type Out<T> = Result<T, Fault>;
+pub(crate) type Out<T> = Result<T, Fault>;
 
 fn internal<T>(what: impl Into<String>) -> Out<T> {
     Err(Fault(what.into()))
@@ -1181,10 +1170,10 @@ impl Jira {
 // Rows.
 
 /// One `workspaces` row, as `toDomain` reads it: its configuration parsed by its kind.
-struct Workspace {
+pub(crate) struct Workspace {
     id: Sql,
     project_id: Sql,
-    kind: Sql,
+    pub(crate) kind: Sql,
     config: Map<String, Value>,
     position: Sql,
 }
@@ -1226,7 +1215,7 @@ fn workspace_of([id, project_id, kind, config, position]: [Sql; 5]) -> Out<Works
 }
 
 /// `getWorkspace`.
-fn read_workspace(c: &Connection, id: &str) -> Out<Option<Workspace>> {
+pub(crate) fn read_workspace(c: &Connection, id: &str) -> Out<Option<Workspace>> {
     let row = c
         .query_row(
             &format!("SELECT {WORKSPACE_COLUMNS} FROM workspaces WHERE id = ?1"),
@@ -1257,7 +1246,7 @@ fn git_workspaces(c: &Connection) -> Out<Vec<Workspace>> {
 }
 
 /// `projectWorkspaceList`: by position, then id, each read as `getWorkspace` reads it.
-fn project_workspace_list(c: &Connection, project_id: &str) -> Out<Vec<Workspace>> {
+pub(crate) fn project_workspace_list(c: &Connection, project_id: &str) -> Out<Vec<Workspace>> {
     let mut statement = c.prepare_cached(
         "SELECT id FROM workspaces WHERE project_id = ?1 ORDER BY position ASC, id ASC",
     )?;
@@ -1456,7 +1445,7 @@ fn list_workspaces(c: &Connection, project_id: Option<&str>) -> Out<Value> {
 }
 
 /// `workspaceView`, held to `WorkspaceViewSchema`.
-fn workspace_view(c: &Connection, workspace: &Workspace) -> Out<Value> {
+pub(crate) fn workspace_view(c: &Connection, workspace: &Workspace) -> Out<Value> {
     let id = text(&workspace.id, "workspaces.id")?;
     let project_id = match &workspace.project_id {
         Sql::Null => Value::Null,

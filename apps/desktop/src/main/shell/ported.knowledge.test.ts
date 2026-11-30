@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
+import { AssistOutputSchema, DiscussionOutputSchema } from "@eo/core";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
+import type { Db } from "../db/client.js";
 import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBackend, type RecordedCall, type RecordedCase } from "../testing/portedRecorder.js";
 
 /**
@@ -567,5 +569,663 @@ describe("registry:get, which the shell answers in Rust", () => {
     const refusals: RecordedCall[] = [await call(backend, "registry:get", {}), await call(backend, "registry:get", null), await call(backend, "registry:get", 1)];
     cases.push({ what: "the contract's refusals", tables: snapshot(db, REGISTRY_TABLES), calls: refusals });
     holdTo("ported-knowledge-registry.json", { cases });
+  });
+});
+
+/**
+ * `assist:list`, recorded on its own (`ported-knowledge-assist.json`) for the Rust port in
+ * knowledge.rs: the chats of the active project in the rail's order, their titles and their
+ * marks. A mark turns on whether a run's stored result parses against `AssistOutputSchema` and
+ * `DiscussionOutputSchema`, which the Rust judges with validators of its own; those are held
+ * to the verdicts the schemas themselves give a corpus of results (`ported-knowledge-assist-corpus.json`):
+ * valid replies of every shape, and each mutated at every place — a key dropped, a value of
+ * every wrong kind, a string, a list or an object cut short.
+ */
+const ASSIST_TABLES = ["app_settings", "projects", "item_types", "items", "item_extensions", "comments", "attachments", "jira_comment_links", "runs"];
+
+const AP1 = "01900000-0000-7000-8000-0000000a0001";
+const AP2 = "01900000-0000-7000-8000-0000000a0002";
+const AP_OLD = "01900000-0000-7000-8000-0000000a0009";
+const ATYPE = "01900000-0000-7000-8000-0000000a00f1";
+const chatId = (n: number): string => `01900000-0000-7000-8000-0000000c${String(n).padStart(4, "0")}`;
+const commentId = (n: number): string => `01900000-0000-7000-8000-0000000d${String(n).padStart(4, "0")}`;
+const runId = (n: number): string => `01900000-0000-7000-8000-0000000e${String(n).padStart(4, "0")}`;
+
+/** One of each card a reply may carry, as an agent writes it. */
+const VALID_CARDS: Record<string, unknown>[] = [
+  { kind: "pipelineExport", pipelineId: "p1" },
+  { kind: "pipelineImport", attachmentId: "a1" },
+  { kind: "pipelineDelete", pipelineId: "p1" },
+  { kind: "pipelineDiscardEdits", pipelineId: "p1" },
+  { kind: "pipelineWebhookUnattended", pipelineId: "p1", unattended: true },
+  { kind: "stepSecret", stepId: "s1", name: "TOKEN", action: "set" },
+  { kind: "stepVariable", stepId: "s1", name: "REGION", action: "clear" },
+  {
+    kind: "itemTypeCreate",
+    projectId: "pr",
+    label: "Case",
+    plural: "Cases",
+    container: false,
+    fields: [
+      { name: "customer", kind: "string", required: true },
+      { name: "tags", kind: "string list", required: false },
+    ],
+  },
+  { kind: "itemTypeUpdate", itemTypeId: "t1", label: null, plural: "Cases", container: null, fields: [{ name: "n", kind: "number", required: false }] },
+  { kind: "itemTypeDelete", itemTypeId: "t1" },
+  {
+    kind: "jobCreate",
+    projectId: "pr",
+    name: "Nightly",
+    trigger: { kind: "schedule", schedule: { kind: "daily", hour: 3, minute: 30 }, timeZone: "UTC", catchUpWithinMinutes: null },
+    pipelineId: "p1",
+    template: { type: "developer:story", title: "Check", body: null },
+    budgetPerOccurrenceCents: null,
+    maxItemsPerHour: 5,
+    runsOn: "device",
+  },
+  {
+    kind: "jobCreate",
+    projectId: "pr",
+    name: "Watcher",
+    trigger: { kind: "watch", moduleId: "m", inputs: { a: 1, b: "x", c: true }, everyMinutes: 5, waitWhileOpen: false },
+    pipelineId: "p1",
+    template: { type: "developer:bug", title: "Down", body: "It is down" },
+    budgetPerOccurrenceCents: 0,
+    maxItemsPerHour: null,
+    runsOn: null,
+    workspaceId: "w1",
+  },
+  {
+    kind: "jobUpdate",
+    jobId: "j1",
+    name: null,
+    trigger: { kind: "webhook", mapping: { title: "$.subject", spec: { a: "$.b" } } },
+    pipelineId: null,
+    template: null,
+    budgetPerOccurrenceCents: "none",
+    maxItemsPerHour: "none",
+    runsOn: "server",
+    workspaceId: "none",
+  },
+  {
+    kind: "jobUpdate",
+    jobId: "j1",
+    name: "Weekly",
+    trigger: { kind: "schedule", schedule: { kind: "weekly", weekday: 6, hour: 23, minute: 59 }, timeZone: "Europe/Paris", catchUpWithinMinutes: 0 },
+    pipelineId: "p2",
+    template: { type: "t", title: "T", body: null },
+    budgetPerOccurrenceCents: 0,
+    maxItemsPerHour: 1,
+    runsOn: null,
+  },
+  {
+    kind: "jobUpdate",
+    jobId: "j1",
+    name: "Cron",
+    trigger: { kind: "schedule", schedule: { kind: "cron", expression: "0 9 * * 1" }, timeZone: "UTC", catchUpWithinMinutes: 60 },
+    pipelineId: null,
+    template: null,
+    budgetPerOccurrenceCents: null,
+    maxItemsPerHour: null,
+    runsOn: null,
+    workspaceId: null,
+  },
+  { kind: "jobUpdate", jobId: "j2", name: null, trigger: { kind: "manual" }, pipelineId: null, template: null, budgetPerOccurrenceCents: null, maxItemsPerHour: null, runsOn: null },
+  { kind: "jobDelete", jobId: "j1" },
+  { kind: "jobWebhook", jobId: "j1", action: "testEvent" },
+  { kind: "jobWebhook", jobId: "j1", action: "regenerateSecret" },
+  { kind: "cliToolAdd", name: "jq", command: "jq", description: "" },
+  { kind: "cliToolAttach", agentId: "a", cliToolId: "c", attached: false },
+  { kind: "cliToolsAssign", add: [{ name: "jq", command: "jq", description: "d" }], agents: [{ agentId: "a", give: ["jq"], take: [] }] },
+  {
+    kind: "cliToolsAssign",
+    add: [],
+    agents: [
+      { agentId: "a", give: [], take: ["gh"] },
+      { agentId: "b", give: ["x"], take: ["y"] },
+    ],
+  },
+  { kind: "pipelineKeepMine", pipelineId: "p1" },
+  { kind: "trialPublish" },
+];
+
+/** Cards the schema's refinements turn away, every field being of its kind. */
+const REFINED_AWAY_CARDS: Record<string, unknown>[] = [
+  { kind: "cliToolsAssign", add: [], agents: [] },
+  {
+    kind: "cliToolsAssign",
+    add: [
+      { name: "a", command: "jq", description: "" },
+      { name: "b", command: " jq ", description: "" },
+    ],
+    agents: [],
+  },
+  {
+    kind: "cliToolsAssign",
+    add: [],
+    agents: [
+      { agentId: "a", give: ["x"], take: [] },
+      { agentId: "a", give: ["y"], take: [] },
+    ],
+  },
+  { kind: "cliToolsAssign", add: [], agents: [{ agentId: "a", give: [], take: [] }] },
+  { kind: "cliToolsAssign", add: [], agents: [{ agentId: "a", give: ["x"], take: ["x"] }] },
+  { kind: "cliToolsAssign", add: [], agents: [{ agentId: "a", give: ["x", "x"], take: [] }] },
+  { kind: "cliToolsAssign", add: [], agents: [{ agentId: "a", give: [], take: ["y", "y"] }] },
+  { kind: "somethingElse", pipelineId: "p1" },
+  { pipelineId: "p1" },
+];
+
+const STORY = {
+  title: "Limit the rate",
+  body: "Per key",
+  acceptance_criteria: ["429 past the limit"],
+  depends_on: [0, { story: 0, wait: "reached", step: "Review" }, { story: 1, wait: "none" }],
+  touches: ["src/limit.ts"],
+  repository: "api",
+  base_branch: "main",
+  existing_branch: "limit",
+  priority: 0,
+};
+
+/** One of each work proposal, every optional field given. */
+const VALID_PROPOSALS: Record<string, unknown>[] = [
+  {
+    action: "new_feature",
+    pipeline: "Delivery",
+    title: "Rate limiting",
+    understanding: "Requests are limited per key",
+    decisions: [{ topic: "Scope", decision: "Per key" }],
+    priority: 1,
+    reference: "PROJ-1",
+    reviewers: ["octocat"],
+    stories: [STORY, { title: "Docs", body: "", acceptance_criteria: ["documented"] }],
+  },
+  { action: "new_feature", title: "Bare", understanding: "u", stories: [{ title: "t", body: "b", acceptance_criteria: ["a"] }] },
+  {
+    action: "new_story",
+    parent: "EO-1",
+    pipeline: " Delivery ",
+    title: "A story",
+    body: "Body",
+    priority: 2,
+    reference: "",
+    reviewers: [],
+    acceptance_criteria: ["works"],
+    depends_on: ["EO-2", " EO-3 "],
+    touches: ["a/b.ts"],
+    repository: "api",
+    base_branch: "main",
+    existing_branch: "x",
+  },
+  { action: "new_story", title: "Bare story", body: "", acceptance_criteria: ["ok"] },
+  {
+    action: "new_bug",
+    parent: "AB-12",
+    title: "A bug",
+    body: "Broken",
+    steps_to_reproduce: "Click",
+    expected: "Works",
+    actual: "Breaks",
+    environment: "Prod",
+    acceptance_criteria: ["fixed"],
+    repository: "api",
+  },
+  { action: "new_bug", title: "Bare bug", body: "", steps_to_reproduce: "s", expected: "e", actual: "a", environment: "n" },
+  { action: "amend", item: "EO-4", why: "Clearer", title: "New title" },
+  { action: "amend", item: "EO-4", why: "Clearer", body: "" },
+  { action: "amend", item: "EO-4", why: "More", acceptance_criteria: ["one", "two"] },
+  { action: "amend", item: "EO-4", why: "Sooner", priority: 2 },
+  { action: "reorder", item: "EO-5", add_depends_on: ["EO-6"], why: "First" },
+  { action: "reorder", item: "EO-5", remove_depends_on: ["EO-6"], add_depends_on: [], why: "Not needed" },
+];
+
+/** Proposals the refinements turn away. */
+const REFINED_AWAY_PROPOSALS: Record<string, unknown>[] = [
+  { action: "amend", item: "EO-4", why: "Nothing" },
+  { action: "reorder", item: "EO-5", why: "Nothing", add_depends_on: [], remove_depends_on: [] },
+  { action: "reorder", item: "EO-5", why: "Nothing" },
+  { action: "amend", item: "EO-4 ", why: "Trailing space is trimmed", title: "t" },
+  { action: "new_story", title: "Key with a space", body: "", acceptance_criteria: ["ok"], depends_on: ["EO -2"] },
+  { action: "new_story", title: "Path with a space", body: "", acceptance_criteria: ["ok"], touches: ["a b.ts"] },
+  { action: "new_story", title: "A path with a no-break space", body: "", acceptance_criteria: ["ok"], touches: ["a b.ts"] },
+  { action: "new_story", title: "Pipeline of spaces", body: "", acceptance_criteria: ["ok"], pipeline: "   " },
+];
+
+const QUESTION = { id: "q1", question: "Per key or per account?", options: ["Per key", "Per account"] };
+const DRAFT = { rationale: "r", steps: [{ id: "s1", name: "Build", type: "agent", agentId: "a" }], routes: [], entryStepId: "s1" };
+
+/** Every reply the corpus starts from. */
+function corpusBases(): unknown[] {
+  const reply = (extra: Record<string, unknown>): Record<string, unknown> => ({ message: "Here it is.", ...extra });
+  const bases: unknown[] = [];
+  for (const card of [...VALID_CARDS, ...REFINED_AWAY_CARDS]) bases.push(reply({ cards: [card] }));
+  bases.push(reply({ cards: VALID_CARDS.slice(0, 3) }));
+  bases.push(reply({ cards: Array.from({ length: 2 }, (_, n) => ({ kind: "jobDelete", jobId: `j${n}` })) }));
+  bases.push(reply({ card: VALID_CARDS[0] }));
+  bases.push(reply({ card: null }));
+  bases.push(reply({ card: VALID_CARDS[0], cards: [] }));
+  bases.push(reply({ card: VALID_CARDS[0], cards: [VALID_CARDS[1], VALID_CARDS[2]] }));
+  bases.push(
+    reply({ cards: [VALID_CARDS[3]], questions: [], proposals: [], modules: [], actions: [], alternatives: [], change: null, changeProposalId: null, trial: null, extra: { kept: false } }),
+  );
+  for (const [key, value] of [
+    ["questions", [QUESTION]],
+    ["proposals", [VALID_PROPOSALS[6]]],
+    ["modules", [{ slug: "m" }]],
+    ["actions", [{ role: "r", action: "a" }]],
+    ["alternatives", [DRAFT]],
+    ["change", { moduleId: "m" }],
+    ["changeProposalId", "p-1"],
+    ["trial", { items: [] }],
+    ["draft", DRAFT],
+  ] as const) {
+    bases.push(reply({ cards: [VALID_CARDS[0]], [key]: value }));
+  }
+  bases.push(reply({ cards: [{ kind: "pipelineKeepMine", pipelineId: "p1" }], draft: DRAFT }));
+  bases.push(reply({ cards: [{ kind: "pipelineKeepMine", pipelineId: "p1" }], draft: DRAFT, alternatives: [DRAFT] }));
+  bases.push(reply({ cards: [{ kind: "pipelineKeepMine", pipelineId: "p1" }, VALID_CARDS[0]], draft: DRAFT }));
+  for (const proposal of [...VALID_PROPOSALS, ...REFINED_AWAY_PROPOSALS]) bases.push(reply({ proposals: [proposal] }));
+  bases.push(reply({ proposals: VALID_PROPOSALS.slice(2, 4) }));
+  bases.push(reply({ proposals: [VALID_PROPOSALS[2]], questions: [] }));
+  bases.push(reply({ proposals: [VALID_PROPOSALS[2]], questions: [QUESTION] }));
+  bases.push(reply({ questions: [QUESTION] }));
+  bases.push(reply({ draft: DRAFT }));
+  bases.push(reply({}));
+  bases.push(null, [], "text", 7, { proposals: [VALID_PROPOSALS[3]] }, { cards: [VALID_CARDS[0]] });
+  return bases;
+}
+
+/** `value` with what is at `path` given to `change`; `undefined` drops it. */
+function changedAt(value: unknown, path: (string | number)[], change: (old: unknown) => unknown): unknown {
+  if (path.length === 0) return change(value);
+  const [head, ...rest] = path;
+  if (Array.isArray(value)) {
+    const out = [...value];
+    const next = changedAt(out[head as number], rest, change);
+    if (next === undefined && rest.length === 0) out.splice(head as number, 1);
+    else out[head as number] = next;
+    return out;
+  }
+  const record = value as Record<string, unknown>;
+  const next = changedAt(record[head as string], rest, change);
+  const out: Record<string, unknown> = {};
+  for (const [key, inner] of Object.entries(record)) {
+    if (key !== head) out[key] = inner;
+    else if (next !== undefined) out[key] = next;
+  }
+  return out;
+}
+
+/**
+ * Every place in `value`, to a depth — but not inside a draft, which the validators read only
+ * the presence of.
+ */
+function placesOf(value: unknown, depth = 0): (string | number)[][] {
+  if (depth > 6 || typeof value !== "object" || value === null || value === DRAFT) return [];
+  const entries: [string | number, unknown][] = Array.isArray(value) ? value.map((inner, index) => [index, inner]) : Object.entries(value);
+  return entries.flatMap(([key, inner]) => [[key], ...placesOf(inner, depth + 1).map((rest) => [key, ...rest])]);
+}
+
+/** What each place is changed to: dropped, each wrong kind, and cut short. */
+const MUTATIONS: ((old: unknown) => unknown)[] = [
+  () => undefined,
+  () => null,
+  (old) => (typeof old === "number" ? -1 : 7),
+  (old) => (typeof old === "number" ? 1.5 : true),
+  () => "",
+  () => " ",
+  () => [],
+  () => ({}),
+  (old) => (typeof old === "string" ? old.slice(0, Math.floor(old.length / 2)) : Array.isArray(old) ? old.slice(0, -1) : typeof old === "object" && old !== null ? Object.fromEntries(Object.entries(old).slice(0, -1)) : old),
+  (old) => (typeof old === "string" ? (/-\d+$/.test(old) ? `${old} x` : `${old}-12`) : old),
+];
+
+function corpus(): unknown[] {
+  const seen = new Set<string>();
+  const out: unknown[] = [];
+  const add = (value: unknown): void => {
+    const text = JSON.stringify(value) ?? "null";
+    if (seen.has(text)) return;
+    seen.add(text);
+    const assist = AssistOutputSchema.safeParse(value);
+    const discussion = DiscussionOutputSchema.safeParse(value);
+    out.push({
+      value,
+      assistCards: assist.success ? assist.data.cards.length : null,
+      discussionProposals: discussion.success ? discussion.data.proposals.length : null,
+    });
+  };
+  for (const base of corpusBases()) {
+    add(base);
+    for (const place of placesOf(base)) for (const mutate of MUTATIONS) add(changedAt(base, place, mutate));
+  }
+  // Twenty cards is as many as one reply may carry.
+  for (const count of [19, 20, 21]) add({ message: "Many", cards: Array.from({ length: count }, (_, n) => ({ kind: "jobDelete", jobId: `j${n}` })) });
+  return out;
+}
+
+describe("the parse verdicts assist:list turns on", () => {
+  it("are the schemas' own", () => {
+    holdTo("ported-knowledge-assist-corpus.json", { corpus: corpus() });
+  });
+});
+
+type AssistArrange = ReturnType<typeof assistArrange>;
+
+function assistArrange(db: Db) {
+  return {
+    setting(key: string, value: unknown): void {
+      db.run(sql`INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES (${key}, ${JSON.stringify(value)}, 0)`);
+    },
+    project(id: string, name: string, createdAt: number, archivedAt: number | null = null): void {
+      db.run(sql`INSERT INTO projects (id, name, key_prefix, archived_at, created_at, updated_at) VALUES (${id}, ${name}, ${name.toUpperCase()}, ${archivedAt}, ${createdAt}, ${createdAt})`);
+    },
+    type(): void {
+      db.run(sql`INSERT INTO item_types (id, pack_slug, slug, label, plural, created_at) VALUES (${ATYPE}, 'core', 'chat', 'Chat', 'Chats', 1)`);
+    },
+    chat(n: number, projectId: string | null, extra: { archivedAt?: number; createdAt?: unknown; spec?: unknown; stepId?: string; typeId?: string } = {}): string {
+      const id = chatId(n);
+      db.run(
+        sql`INSERT INTO items (id, key, type_id, title, project_id, step_id, spec, archived_at, created_at, updated_at)
+            VALUES (${id}, ${`ASK-${n}`}, ${extra.typeId ?? ATYPE}, 'Chat', ${projectId}, ${extra.stepId ?? "assist"}, ${extra.spec === undefined ? "{}" : JSON.stringify(extra.spec)}, ${extra.archivedAt ?? null}, ${extra.createdAt ?? n * 10}, ${extra.createdAt ?? n * 10})`,
+      );
+      return id;
+    },
+    comment(n: number, chat: string, at: number, extra: { author?: string; run?: string | null; parent?: string | null | undefined; body?: string; kind?: string; options?: string | null } = {}): string {
+      const id = commentId(n);
+      db.run(
+        sql`INSERT INTO comments (id, item_id, author_type, run_id, parent_id, body, kind, options, created_at)
+            VALUES (${id}, ${chat}, ${extra.author ?? "human"}, ${extra.run ?? null}, ${extra.parent ?? null}, ${extra.body ?? `Comment ${n}`}, ${extra.kind ?? "note"}, ${extra.options ?? null}, ${at})`,
+      );
+      return id;
+    },
+    run(n: number, item: string, result: unknown, extra: { action?: string; status?: string } = {}): string {
+      const id = runId(n);
+      db.run(
+        sql`INSERT INTO runs (id, item_id, action, status, result) VALUES (${id}, ${item}, ${extra.action ?? "assist"}, ${extra.status ?? "succeeded"}, ${result === undefined ? null : JSON.stringify(result)})`,
+      );
+      return id;
+    },
+  };
+}
+
+/** A reply posted the way `postAssistReply` posts it: its message, then each proposal or card comment. */
+function reply(a: AssistArrange, chat: string, n: number, at: number, result: unknown, comments: { kind?: string; body?: string; author?: string }[]): { run: string; ids: string[] } {
+  const run = a.run(n, chat, result);
+  const ids = comments.map((entry, index) => a.comment(n * 10 + index, chat, at + index, { author: entry.author ?? "agent", run, kind: entry.kind ?? "decision", body: entry.body ?? `Part ${index}` }));
+  return { run, ids };
+}
+
+const WORK = (proposals: unknown[]): Record<string, unknown> => ({ message: "Here.", proposals });
+const CARDS = (cards: unknown[]): Record<string, unknown> => ({ message: "Press it.", cards });
+
+type AssistCase = { what: string; arrange: (a: AssistArrange) => void; handedBack?: boolean };
+
+const ASSIST_CASES: AssistCase[] = [
+  { what: "no chats", arrange: () => {} },
+  {
+    what: "the rail: open chats in the person's order, then the earlier ones",
+    arrange: (a) => {
+      a.project(AP1, "Alpha", 1);
+      a.project(AP2, "Beta", 2);
+      a.project(AP_OLD, "Old", 3, 9);
+      a.type();
+      const c1 = a.chat(1, AP1);
+      a.comment(1, c1, 110, { body: "Hello there\nsecond line" });
+      const c2 = a.chat(2, AP1);
+      const c3 = a.chat(3, AP1, { archivedAt: 5 });
+      a.comment(3, c3, 50, { body: `${"A long first line ".repeat(6)}   and more` });
+      a.chat(4, AP1, { archivedAt: 5 });
+      const c5 = a.chat(5, AP1, { archivedAt: 5 });
+      a.comment(5, c5, 40, { author: "engine", body: "A brief EO opened the chat with" });
+      const c6 = a.chat(6, AP2);
+      a.comment(6, c6, 60, { body: "Beta's" });
+      const c7 = a.chat(7, AP_OLD);
+      a.comment(7, c7, 70, { body: "Shelved" });
+      const c8 = a.chat(8, null);
+      a.comment(8, c8, 80, { body: "Before any project" });
+      const c9 = a.chat(9, AP1, { archivedAt: 5 });
+      a.comment(90, c9, 20, { author: "agent", body: "The agent first" });
+      a.comment(91, c9, 21, { body: "Then the person" });
+      a.comment(92, c9, 22, { body: "A reply", parent: commentId(90) });
+      const c10 = a.chat(10, AP1, { archivedAt: 5 });
+      a.comment(10, c10, 30, { body: "\n   \n  Title after blanks  \nrest" });
+      const c11 = a.chat(11, AP1, { archivedAt: 5 });
+      a.comment(11, c11, 30, { body: "" });
+      const c12 = a.chat(12, AP1, { archivedAt: 5, spec: { assist: { resumedAt: 5000 } } });
+      a.comment(12, c12, 30, { body: "   \n\t" });
+      const c13 = a.chat(13, AP1, { archivedAt: 5, spec: { assist: { resumedAt: "soon" } } });
+      a.comment(13, c13, 131, { body: "Same time" });
+      const c14 = a.chat(14, AP1, { archivedAt: 5 });
+      a.comment(14, c14, 131, { body: "Same time, later id" });
+      const c15 = a.chat(15, AP1, { createdAt: 900 });
+      a.comment(150, c15, 1000, { body: "Replying", parent: commentId(1) });
+      a.chat(16, AP1, { typeId: "no-such-type" });
+      a.chat(17, AP1, { stepId: "discussion" });
+      const c18 = a.chat(18, AP1, { spec: { assist: { resumedAt: 99999 } } });
+      a.comment(18, c18, 5, { body: "\u{1F600} smile" });
+      a.setting("assist.openOrder", [c2, "gone", 5, c1, c2]);
+      a.setting("assist.shownConversationId", { [AP1]: c1, [AP2]: c6, other: 4 });
+    },
+  },
+  {
+    what: "the chat on show stored before projects had their own, and a stored order that is not a list",
+    arrange: (a) => {
+      a.project(AP1, "Alpha", 1);
+      a.type();
+      a.chat(1, AP1);
+      const c2 = a.chat(2, AP1);
+      a.chat(3, null);
+      a.setting("assist.shownConversationId", c2);
+      a.setting("assist.openOrder", { [c2]: 0 });
+    },
+  },
+  {
+    what: "the chat on show put away, so the newest open one is",
+    arrange: (a) => {
+      a.project(AP1, "Alpha", 1);
+      a.type();
+      a.chat(1, AP1);
+      a.chat(2, AP1, { createdAt: 20 });
+      const c3 = a.chat(3, AP1, { createdAt: 20 });
+      a.chat(4, AP1, { archivedAt: 1 });
+      a.setting("assist.shownConversationId", { [AP1]: chatId(4) });
+      a.setting("assist.openOrder", [c3]);
+    },
+  },
+  {
+    what: "another project active",
+    arrange: (a) => {
+      a.project(AP1, "Alpha", 1);
+      a.project(AP2, "Beta", 2);
+      a.type();
+      a.chat(1, AP1);
+      a.chat(2, AP2);
+      a.chat(3, null);
+      a.setting("ui.activeProjectId", AP2);
+      a.setting("assist.shownConversationId", [chatId(2)]);
+    },
+  },
+  {
+    what: "no project at all",
+    arrange: (a) => {
+      a.type();
+      a.chat(1, null);
+      const c2 = a.chat(2, null, { archivedAt: 3 });
+      a.comment(2, c2, 5, { body: "Put away" });
+      a.chat(3, AP1);
+    },
+  },
+  {
+    what: "what each chat is doing",
+    arrange: (a) => {
+      a.project(AP1, "Alpha", 1);
+      a.type();
+      let n = 0;
+      const chat = (): string => a.chat(++n, AP1);
+      // Working: a turn runs in it.
+      const working = chat();
+      a.run(900, working, null, { status: "running" });
+      const queued = chat();
+      a.run(901, queued, null, { status: "queued" });
+      // Questions.
+      const asked = chat();
+      reply(a, asked, 1, 100, { message: "Which?", questions: [QUESTION] }, [{ kind: "question" }, { kind: "question" }]);
+      const answered = chat();
+      const answeredReply = reply(a, answered, 2, 100, null, [{ kind: "question" }]);
+      a.comment(9020, answered, 200, { parent: answeredReply.ids[0] });
+      const half = chat();
+      const halfReply = reply(a, half, 3, 100, null, [{ kind: "question" }, { kind: "question" }]);
+      a.comment(9030, half, 200, { parent: halfReply.ids[0] });
+      const movedOn = chat();
+      reply(a, movedOn, 4, 100, null, [{ kind: "question" }]);
+      a.comment(9040, movedOn, 200, { body: "Something else entirely" });
+      const olderBatch = chat();
+      reply(a, olderBatch, 5, 100, null, [{ kind: "question" }]);
+      const newer = reply(a, olderBatch, 6, 150, null, [{ kind: "question" }]);
+      a.comment(9050, olderBatch, 200, { parent: newer.ids[0] });
+      const engineAnswered = chat();
+      const byEngine = reply(a, engineAnswered, 7, 100, null, [{ kind: "question" }]);
+      a.comment(9070, engineAnswered, 200, { parent: byEngine.ids[0], author: "engine" });
+      const humanQuestion = chat();
+      reply(a, humanQuestion, 8, 100, null, [{ kind: "question", author: "human" }]);
+      // Work proposals.
+      const open = chat();
+      reply(a, open, 10, 100, WORK([VALID_PROPOSALS[2]]), [{ kind: "note" }, {}]);
+      const approved = chat();
+      const approvedReply = reply(a, approved, 11, 100, WORK([VALID_PROPOSALS[2]]), [{ kind: "note" }, {}]);
+      a.comment(9110, approved, 200, { parent: approvedReply.ids[1], kind: "approval" });
+      const failed = chat();
+      const failedReply = reply(a, failed, 12, 100, WORK([VALID_PROPOSALS[2], VALID_PROPOSALS[6]]), [{ kind: "note" }, {}, {}]);
+      a.comment(9120, failed, 200, { parent: failedReply.ids[1], kind: "rejection" });
+      a.comment(9121, failed, 201, { parent: failedReply.ids[2], kind: "approval" });
+      const failedUnreadable = chat();
+      const unreadable = reply(a, failedUnreadable, 13, 100, WORK([{ action: "new_story", title: "" }]), [{ kind: "note" }, {}]);
+      a.comment(9130, failedUnreadable, 200, { parent: unreadable.ids[1], kind: "rejection" });
+      const failedAsking = chat();
+      const asking = reply(a, failedAsking, 14, 100, { ...WORK([VALID_PROPOSALS[2]]), questions: [QUESTION] }, [{ kind: "note" }, {}]);
+      a.comment(9140, failedAsking, 200, { parent: asking.ids[1], kind: "rejection" });
+      const refusedSlot = chat();
+      // A proposal refused when posted fills its slot: the card after it is the second.
+      const slots = reply(a, refusedSlot, 15, 100, WORK([VALID_PROPOSALS[3], VALID_PROPOSALS[6]]), [{ kind: "note" }, { kind: "rejection" }, {}]);
+      a.comment(9150, refusedSlot, 200, { parent: slots.ids[2], kind: "rejection" });
+      const draftCard = chat();
+      const draft = reply(a, draftCard, 16, 100, { message: "A draft", draft: DRAFT }, [{ kind: "note" }, {}]);
+      a.comment(9160, draftCard, 200, { parent: draft.ids[1], kind: "rejection" });
+      const draftOpen = chat();
+      reply(a, draftOpen, 17, 100, { message: "A draft", draft: DRAFT }, [{ kind: "note" }, {}]);
+      const wrapped = chat();
+      const wrappedReply = reply(a, wrapped, 18, 100, { raw: "...", parsed: WORK([VALID_PROPOSALS[6]]) }, [{ kind: "note" }, {}]);
+      a.comment(9180, wrapped, 200, { parent: wrappedReply.ids[1], kind: "rejection" });
+      const wrappedNothing = chat();
+      const nothing = reply(a, wrappedNothing, 19, 100, { raw: "...", parsed: null }, [{}]);
+      a.comment(9190, wrappedNothing, 200, { parent: nothing.ids[0], kind: "rejection" });
+      const listResult = chat();
+      const listed = reply(a, listResult, 20, 100, [WORK([VALID_PROPOSALS[6]])], [{}]);
+      a.comment(9200, listResult, 200, { parent: listed.ids[0], kind: "rejection" });
+      const notAssist = chat();
+      const implement = a.run(21, notAssist, WORK([VALID_PROPOSALS[2]]), { action: "implement" });
+      a.comment(210, notAssist, 100, { author: "agent", run: implement, kind: "decision" });
+      const noRun = chat();
+      a.comment(220, noRun, 100, { author: "agent", kind: "decision" });
+      const goneRun = chat();
+      a.comment(230, goneRun, 100, { author: "agent", run: runId(999), kind: "decision" });
+      const humanCard = chat();
+      const human = reply(a, humanCard, 24, 100, WORK([VALID_PROPOSALS[6]]), [{ author: "human" }]);
+      a.comment(9240, humanCard, 200, { parent: human.ids[0], kind: "rejection" });
+      // Cards.
+      const card = chat();
+      reply(a, card, 30, 100, CARDS([VALID_CARDS[0]]), [{ kind: "note" }, {}]);
+      const pressed = chat();
+      const pressedReply = reply(a, pressed, 31, 100, CARDS([VALID_CARDS[0]]), [{ kind: "note" }, {}]);
+      a.comment(9310, pressed, 200, { parent: pressedReply.ids[1], kind: "rejection", body: "Refused" });
+      const noted = chat();
+      const notedReply = reply(a, noted, 32, 100, CARDS([VALID_CARDS[0]]), [{ kind: "note" }, {}]);
+      a.comment(9320, noted, 200, { parent: notedReply.ids[1], kind: "note" });
+      const several = chat();
+      const severalReply = reply(a, several, 33, 100, CARDS([VALID_CARDS[0], VALID_CARDS[2], VALID_CARDS[5]]), [
+        { kind: "note" },
+        { body: "**Card 1 of 3.** Export\n\n**Card 3 of 3.** Secret\n\n**Card 2 of 2.** Not this reply's" },
+      ]);
+      a.comment(9330, several, 200, { parent: severalReply.ids[1], kind: "approval", body: "**Card 1 of 3.** Done" });
+      const allPressed = chat();
+      const allReply = reply(a, allPressed, 34, 100, CARDS([VALID_CARDS[0], VALID_CARDS[2]]), [{ kind: "note" }, { body: "**Card 1 of 2.** a\n\n**Card 2 of 2.** b" }]);
+      a.comment(9340, allPressed, 200, { parent: allReply.ids[1], kind: "approval", body: "**Card 2 of 2.** Done" });
+      a.comment(9341, allPressed, 201, { parent: allReply.ids[1], kind: "rejection", body: "**Card 1 of 2.** No" });
+      const unheaded = chat();
+      const unheadedReply = reply(a, unheaded, 35, 100, CARDS([VALID_CARDS[0], VALID_CARDS[2]]), [{ kind: "note" }, { body: "No headings at all" }]);
+      a.comment(9350, unheaded, 200, { parent: unheadedReply.ids[1], kind: "approval" });
+      const unheadedOpen = chat();
+      reply(a, unheadedOpen, 36, 100, CARDS([VALID_CARDS[0], VALID_CARDS[2]]), [{ kind: "note" }, { body: "**Card 0 of 2.** zero\n\n**Card 3 of 2.** past" }]);
+      const badCards = chat();
+      const bad = reply(a, badCards, 37, 100, CARDS([REFINED_AWAY_CARDS[0]]), [{ kind: "note" }, {}]);
+      a.comment(9370, badCards, 200, { parent: bad.ids[1], kind: "rejection" });
+      const notLast = chat();
+      const notLastReply = reply(a, notLast, 38, 100, CARDS([VALID_CARDS[0]]), [{}, { kind: "note" }]);
+      a.comment(9380, notLast, 200, { parent: notLastReply.ids[0], kind: "rejection" });
+      const legacy = chat();
+      reply(a, legacy, 39, 100, { message: "Old", card: VALID_CARDS[4] }, [{ kind: "note" }, {}]);
+      const legacyNone = chat();
+      const legacyNoneReply = reply(a, legacyNone, 40, 100, { message: "Old", card: null }, [{ kind: "note" }, {}]);
+      a.comment(9400, legacyNone, 200, { parent: legacyNoneReply.ids[1], kind: "rejection" });
+      const engineAfter = chat();
+      const engineAfterReply = reply(a, engineAfter, 41, 100, CARDS([VALID_CARDS[0]]), [{ kind: "note" }, {}]);
+      a.comment(9410, engineAfter, 150, { author: "engine", run: engineAfterReply.run, kind: "note", body: "Turn stopped." });
+      // Put away: nothing in it can be answered.
+      const putAway = a.chat(++n, AP1, { archivedAt: 1 });
+      a.comment(9500, putAway, 10, { body: "Hi" });
+      reply(a, putAway, 50, 100, WORK([VALID_PROPOSALS[2]]), [{}]);
+    },
+  },
+  {
+    what: "a time the response schema refuses",
+    arrange: (a) => {
+      a.type();
+      a.chat(1, null, { createdAt: "yesterday" });
+    },
+  },
+  {
+    what: "a lone keep-mine card beside a draft, handed back",
+    handedBack: true,
+    arrange: (a) => {
+      a.project(AP1, "Alpha", 1);
+      a.type();
+      const chat = a.chat(1, AP1);
+      reply(a, chat, 1, 100, { ...CARDS([{ kind: "pipelineKeepMine", pipelineId: "p1" }]), draft: DRAFT }, [{ kind: "note" }, {}]);
+    },
+  },
+  {
+    what: "a title cut through a character, handed back",
+    handedBack: true,
+    arrange: (a) => {
+      a.project(AP1, "Alpha", 1);
+      a.type();
+      const chat = a.chat(1, AP1, { archivedAt: 1 });
+      a.comment(1, chat, 5, { body: `${"x".repeat(78)}\u{1F600}\u{1F600}\u{1F600}` });
+    },
+  },
+];
+
+describe("assist:list, which the shell answers in Rust", () => {
+  it("answers as the TypeScript backend answers", async () => {
+    await backend.invoke("engine:pause", { cancelRunning: true });
+    const db = backend.db;
+    const cases: (RecordedCase & { handedBack?: boolean })[] = [];
+    for (const { what, arrange: setUp, handedBack } of ASSIST_CASES) {
+      clearTables(db, ASSIST_TABLES);
+      setUp(assistArrange(db));
+      const asked = await call(backend, "assist:list");
+      // What the backend answers a request handed back to it, as JSON text: a title cut through
+      // a character holds half of it, which JSON text can carry escaped and a parser cannot read.
+      const calls = handedBack === true ? [{ channel: asked.channel, resultText: JSON.stringify(asked.result) }] : [asked];
+      cases.push({ what, ...(handedBack === true ? { handedBack } : {}), tables: snapshot(db, ASSIST_TABLES), calls: calls as RecordedCall[] });
+    }
+    clearTables(db, ASSIST_TABLES);
+    const refusals: RecordedCall[] = [];
+    for (const payload of [null, {}, [], "x", 0, false]) refusals.push(await call(backend, "assist:list", payload));
+    cases.push({ what: "the contract's refusals", tables: snapshot(db, ASSIST_TABLES), calls: refusals });
+    holdTo("ported-knowledge-assist.json", { cases });
   });
 });

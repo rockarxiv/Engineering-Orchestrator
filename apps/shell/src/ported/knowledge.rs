@@ -30,6 +30,34 @@
 //!   vouch for (a `pattern`, a `format`, a `$schema`, `oneOf`, a repeated `required` name), the
 //!   request is handed back to the backend (`Router::with_partial`).
 //!
+//! - `assist:list` — `listAssist` (`ipc/assistCommands.ts`), recorded on its own in
+//!   `ported-knowledge-assist.json` ([`ASSIST_CHANNELS`]): the chats of the active project as
+//!   `listAssistThreads` (`roles/assist.ts`) lists them — the open ones newest-started first and
+//!   then in the person's stored order (`assist.openOrder`), the put-away ones the person spoke in
+//!   by last activity (`lastSpokeAmong`: the newest comment, the item's start, the room's
+//!   `resumedAt`), none on an archived project, each titled by its opening (`threadOpening`) and
+//!   marked shown as `shownAssistConversation` decides (`assist.shownConversationId`, by project
+//!   or stored before projects) — and each chat's `state` (`chatState`): working while a run is
+//!   queued or running on it, waiting while a question (`answerableQuestionIds`) or a card or
+//!   proposal (`approvableIds`, with the assistant room's `assistCardView` and
+//!   `proposalSummaryOf`) is the person's to answer. Those last turn on whether a run's stored
+//!   result parses (`parsedResultOf`, which throws on a result that is a string, a number or a
+//!   boolean): how many cards `AssistOutputSchema` reads off it, and whether
+//!   `DiscussionOutputSchema` has a work proposal in the comment's slot. [`assist_results`]
+//!   judges both. A result with cards parses exactly when its message is one, every card is
+//!   one (`AssistCardSchema`, each kind ported with its refinements) and nothing that is a card
+//!   of its own comes beside them; a result with no cards has none whatever it holds. A slot's
+//!   proposal is there exactly when the result's message is one, it asks no question, and every
+//!   proposal is one (`DiscussionProposalSchema`, ported whole). Both are held to the verdicts
+//!   the schemas give a corpus of results, valid and mutated at every place
+//!   (`ported-knowledge-assist-corpus.json`). The one shape not judged — a lone
+//!   `pipelineKeepMine` card beside drafts, which parses only if every draft does — hands the
+//!   request back (`Router::with_partial`) when a chat's state turns on it; so does a title the
+//!   80-unit cut splits inside a character, which the answer here cannot carry. `summariseProposal`
+//!   reads items and types to word a proposal's rows, which throws only on a row whose JSON does
+//!   not parse; those reads are not repeated here, so such a database is answered rather than
+//!   failed.
+//!
 //! A stored value outside the response schema (a guardrail out of range, a retirement reason or
 //! scope kind this build has no word for, a time stored as text) makes `handleIpcRequest` throw
 //! after the handler, and these answer as the backend the recordings come from does:
@@ -42,10 +70,6 @@
 //! - `memory:get` — the consolidations that wrote or retired the entry come from
 //!   `record.memoryConsolidations`, which for a project moved to an organisation asks that
 //!   organisation's server (`record/deviceRecord.ts`, `record/remoteRecord.ts`): the network.
-//! - `assist:list` — every chat's `state` turns on `approvableIds`, which asks of each proposal
-//!   comment whether its run's stored result parses against `AssistOutputSchema` (cards, drafts
-//!   holding whole pipeline documents, preprocessed) and the work-proposal schemas. Those have no
-//!   Rust port, and a partial check would call a chat `waiting` where the backend says `idle`.
 //! - `gallery:list` — fetches the gallery's index over the network, keeps what it listed in
 //!   memory (`rememberListed`), asks the organisation's server for its people, and asks each
 //!   installed backend's CLI whether it is signed in (`signedInBackends`).
@@ -71,7 +95,12 @@ pub const CHANNELS: [&str; 3] = ["guards:get", "memory:list", "memory:search"];
 /// The channel the registry unblocked, recorded on its own (`ported-knowledge-registry.json`).
 pub const REGISTRY_CHANNELS: [&str; 1] = ["registry:get"];
 
+/// The assistant's chats, which the parse verdicts below unblocked, recorded on their own
+/// (`ported-knowledge-assist.json`).
+pub const ASSIST_CHANNELS: [&str; 1] = ["assist:list"];
+
 pub fn register(router: Router, store: Arc<Store>) -> Router {
+    let assist_store = Arc::clone(&store);
     let guards = Arc::clone(&store);
     let list = Arc::clone(&store);
     let registry_store = Arc::clone(&store);
@@ -88,6 +117,9 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
             answer(&request, check_search, |payload| {
                 search_memories(&store, &payload)
             })
+        })
+        .with_partial("assist:list", move |request: &Request| {
+            assist::answer(&assist_store, request)
         })
         .with_partial("registry:get", move |request: &Request| {
             if request.payload.is_some() {
@@ -1310,7 +1342,7 @@ fn registry_get(connection: &rusqlite::Connection) -> Result<Option<Value>, Stri
 
 /// `itemTypesFor(db, projectId)` as `toRegistryView` writes it: the scope's rows, oldest first,
 /// keyed by `packSlug:slug` — a second row under one key takes the first one's place.
-fn item_types_for(
+pub(crate) fn item_types_for(
     connection: &rusqlite::Connection,
     project: Option<&str>,
 ) -> Result<Vec<Value>, String> {
@@ -1386,7 +1418,7 @@ fn action_overrides_of(value: &Value) -> Value {
 }
 
 /// `actionSettingsOf(listActionSettings(db))` as the view lists it: by role, then action.
-fn action_settings(connection: &rusqlite::Connection) -> Result<Vec<Value>, String> {
+pub(crate) fn action_settings(connection: &rusqlite::Connection) -> Result<Vec<Value>, String> {
     let rows = items::all(
         connection,
         "SELECT role, action, learning_review FROM action_settings ORDER BY role ASC, action ASC",
@@ -1430,7 +1462,9 @@ const RESERVED_ANSWER_FIELDS: [&str; 2] = ["result", "summary"];
 /// it: each role's own definitions, by role and then action, skipping a row with no results, an
 /// action EO runs for itself, and a pack's own role on its own action. `None` where a row's
 /// fields are not ones this can tell ajv compiles (see [`compiles_surely`]).
-fn defined_actions(connection: &rusqlite::Connection) -> Result<Option<RoleActions>, String> {
+pub(crate) fn defined_actions(
+    connection: &rusqlite::Connection,
+) -> Result<Option<RoleActions>, String> {
     let rows = items::all(
         connection,
         "SELECT role, action, description, results, fields FROM action_definitions ORDER BY role ASC, action ASC",
@@ -1765,6 +1799,1333 @@ pub(crate) fn older_versions_in_use(
         .into_iter()
         .map(|(_, number, steps, count)| (number, steps, count))
         .collect())
+}
+
+// ── assist:list ─────────────────────────────────────────────────────
+
+/// `assist:list` (`listAssist`, `ipc/assistCommands.ts`): the assistant's chats on the active
+/// project, the open ones in the person's order and then the earlier ones, each with the state
+/// its rail mark draws (`chatState`).
+mod assist {
+    use std::cmp::Ordering;
+    use std::collections::{HashMap, HashSet};
+
+    use rusqlite::Connection;
+    use rusqlite::types::Value as Sql;
+    use serde_json::{Value, json};
+
+    use super::super::js;
+    use super::super::store::Store;
+    use super::assist_results::{
+        CardsVerdict, assist_output_cards, discussion_output_has_proposal,
+    };
+    use super::{items, js_trim};
+    use crate::router::{Answer, Request};
+
+    type Read<T> = Result<T, String>;
+
+    /// `ASSIST_STEP` and `ASSIST_ACTION` (`roles/conversationSteps.ts`).
+    const ASSIST: &str = "assist";
+    /// `ASSIST_SETTINGS_KEY`: the room's own object in `items.spec`.
+    const SPEC_KEY: &str = "assist";
+    const RESUMED_FIELD: &str = "resumedAt";
+    const SHOWN_KEY: &str = "assist.shownConversationId";
+    const ORDER_KEY: &str = "assist.openOrder";
+    /// `PROPOSAL_KIND` (`roles/proposal.ts`).
+    const PROPOSAL_KIND: &str = "decision";
+    const TITLE_LENGTH: usize = 80;
+    const EMPTY_TITLE: &str = "Assistant";
+
+    /// What the handler came to.
+    enum Listed {
+        Answer(Value),
+        /// A chat whose state turns on a stored result this cannot vouch for, or a title the
+        /// answer cannot carry: the backend answers it.
+        HandBack,
+    }
+
+    /// `handleIpcRequest` around `listAssist`. `None` hands the request back, unchanged.
+    pub(super) fn answer(store: &Store, request: &Request) -> Option<Answer> {
+        let channel = &request.channel;
+        if let Err(issues) = super::super::check_void(request.payload.as_ref()) {
+            return Some(super::super::ready(super::super::refused(channel, issues)));
+        }
+        let read = store
+            .read(|connection| Ok(list(connection)))
+            .and_then(|it| it);
+        Some(super::super::ready(match read {
+            Ok(Listed::HandBack) => return None,
+            Ok(Listed::Answer(answer)) if holds_to_schema(&answer) => super::super::ok(answer),
+            Ok(Listed::Answer(_)) => json!({
+                "ok": false,
+                "error": {
+                    "message": format!(
+                        "Error: Handler for \"{channel}\" returned a response that fails its own schema"
+                    ),
+                },
+            }),
+            Err(error) => {
+                eprintln!("[eo-shell] {channel} could not be read: {error}");
+                json!({ "ok": false, "error": { "message": "Internal error" } })
+            }
+        }))
+    }
+
+    /// `AssistChatSchema`, each chat.
+    fn holds_to_schema(answer: &Value) -> bool {
+        answer["conversations"].as_array().is_some_and(|chats| {
+            chats.iter().all(|chat| {
+                ["id", "key", "title"]
+                    .iter()
+                    .all(|key| chat[*key].is_string())
+                    && ["startedAt", "lastActivityAt"]
+                        .iter()
+                        .all(|key| chat[*key].as_f64().is_some_and(f64::is_finite))
+            })
+        })
+    }
+
+    // ── Rows ────────────────────────────────────────────────────────
+
+    fn js_value(value: &Sql) -> Value {
+        super::js(value)
+    }
+
+    /// A JSON column as drizzle reads it: `JSON.parse` of what the driver hands over.
+    fn json_column(value: &Sql, what: &str) -> Read<Value> {
+        let text = match value {
+            Sql::Null => return Ok(Value::Null),
+            Sql::Text(text) => text.clone(),
+            Sql::Integer(number) => number.to_string(),
+            Sql::Real(number) => super::js_number(*number).to_string(),
+            Sql::Blob(bytes) => String::from_utf8_lossy(bytes).into_owned(),
+        };
+        serde_json::from_str(&text).map_err(|error| format!("{what}: JSON.parse: {error}"))
+    }
+
+    fn text_of(value: &Sql, what: &str) -> Read<Option<String>> {
+        match value {
+            Sql::Null => Ok(None),
+            Sql::Text(text) => Ok(Some(text.clone())),
+            _ => Err(format!("{what} is not text")),
+        }
+    }
+
+    /// One assistant chat, as `listItemsOnStepIncludingArchived` hydrates it.
+    struct Chat {
+        id: String,
+        key: Value,
+        project_id: Option<String>,
+        archived: bool,
+        created_at: Value,
+        spec: Value,
+    }
+
+    /// `Number(value)`, as `-` and `Math.max` take it.
+    fn number(value: &Value) -> f64 {
+        js::to_number(value)
+    }
+
+    /// `listItemsOnStepIncludingArchived(db, ASSIST_STEP)`: every item on the step joined to its
+    /// type, its `spec` and its extensions parsed.
+    fn chats(connection: &Connection) -> Read<Vec<Chat>> {
+        let from = "FROM items INNER JOIN item_types ON items.type_id = item_types.id WHERE items.step_id = ?1";
+        let rows = items::all(
+            connection,
+            &format!(
+                "SELECT items.id, items.key, items.project_id, items.archived_at, items.created_at, items.spec {from}"
+            ),
+            &[Sql::Text(ASSIST.into())],
+        )?;
+        let mut chats = Vec::with_capacity(rows.len());
+        for row in &rows {
+            chats.push(Chat {
+                id: text_of(&row[0], "items.id")?.unwrap_or_default(),
+                key: js_value(&row[1]),
+                project_id: text_of(&row[2], "items.project_id")?,
+                archived: row[3] != Sql::Null,
+                created_at: js_value(&row[4]),
+                spec: json_column(&row[5], "items.spec")?,
+            });
+        }
+        if !chats.is_empty() {
+            for row in items::all(
+                connection,
+                &format!(
+                    "SELECT item_extensions.data FROM item_extensions WHERE item_extensions.item_id IN (SELECT items.id {from})"
+                ),
+                &[Sql::Text(ASSIST.into())],
+            )? {
+                json_column(&row[0], "item_extensions.data")?;
+            }
+        }
+        Ok(chats)
+    }
+
+    /// `scopeOf(conversation)[RESUMED_FIELD]`, where it is a finite number.
+    fn resumed_at(chat: &Chat) -> f64 {
+        chat.spec
+            .get(SPEC_KEY)
+            .filter(|scope| scope.is_object())
+            .and_then(|scope| scope.get(RESUMED_FIELD))
+            .and_then(Value::as_f64)
+            .filter(|at| at.is_finite())
+            .unwrap_or(0.0)
+    }
+
+    /// `chatProjectKey`.
+    fn project_key<'a>(project: Option<&'a str>, first: Option<&'a str>) -> &'a str {
+        project.or(first).unwrap_or("")
+    }
+
+    /// One comment, as `commentToDomain` reads it.
+    #[derive(Clone)]
+    struct Comment {
+        id: String,
+        author_type: Value,
+        run_id: Option<String>,
+        parent_id: Option<String>,
+        body: String,
+        kind: Value,
+        created_at: f64,
+    }
+
+    impl Comment {
+        fn is_by(&self, author: &str) -> bool {
+            self.author_type.as_str() == Some(author)
+        }
+
+        fn is(&self, kind: &str) -> bool {
+            self.kind.as_str() == Some(kind)
+        }
+    }
+
+    const COMMENT_COLUMNS: &str = "comments.id, comments.author_type, comments.run_id, comments.parent_id, comments.body, comments.kind, comments.created_at, comments.options, comments.attachments";
+
+    fn comment(row: &[Sql]) -> Read<Comment> {
+        json_column(&row[7], "comments.options")?;
+        json_column(&row[8], "comments.attachments")?;
+        Ok(Comment {
+            id: text_of(&row[0], "comments.id")?.unwrap_or_default(),
+            author_type: js_value(&row[1]),
+            run_id: text_of(&row[2], "comments.run_id")?,
+            parent_id: text_of(&row[3], "comments.parent_id")?,
+            body: match js_value(&row[4]) {
+                Value::String(body) => body,
+                other => other.to_string(),
+            },
+            kind: js_value(&row[5]),
+            created_at: number(&js_value(&row[6])),
+        })
+    }
+
+    /// `threadOpening`: the thread's first comment, and the first a person posted at its top.
+    fn thread_opening(
+        connection: &Connection,
+        id: &str,
+    ) -> Read<(Option<Comment>, Option<Comment>)> {
+        let first = items::all(
+            connection,
+            &format!("SELECT {COMMENT_COLUMNS} FROM comments WHERE comments.item_id = ?1 ORDER BY comments.created_at, comments.id LIMIT 1"),
+            &[Sql::Text(id.into())],
+        )?
+        .first()
+        .map(|row| comment(row))
+        .transpose()?;
+        if let Some(first) = &first
+            && first.is_by("human")
+            && first.parent_id.is_none()
+        {
+            let from_person = first.clone();
+            return Ok((Some(from_person.clone()), Some(from_person)));
+        }
+        let from_person = items::all(
+            connection,
+            &format!("SELECT {COMMENT_COLUMNS} FROM comments WHERE (comments.item_id = ?1 AND comments.author_type = 'human' AND comments.parent_id IS NULL) ORDER BY comments.created_at, comments.id LIMIT 1"),
+            &[Sql::Text(id.into())],
+        )?
+        .first()
+        .map(|row| comment(row))
+        .transpose()?;
+        Ok((first, from_person))
+    }
+
+    /// The title a row in the list is named by: the opening's first non-blank line, cut to
+    /// `TITLE_LENGTH` code units. `None` where the cut would split a character in two, which the
+    /// answer's JSON cannot carry here.
+    fn title_of(body: &str) -> Option<String> {
+        let line = body
+            .split('\n')
+            .find(|candidate| !js_trim(candidate).is_empty())
+            .map_or("", js_trim);
+        if line.is_empty() {
+            return Some("Attachments".into());
+        }
+        let units: Vec<u16> = line.encode_utf16().collect();
+        if units.len() <= TITLE_LENGTH {
+            return Some(line.to_owned());
+        }
+        let cut = String::from_utf16(&units[..TITLE_LENGTH - 1]).ok()?;
+        let kept = cut.trim_end_matches(|c: char| super::is_js_space(c));
+        Some(format!("{kept}…"))
+    }
+
+    // ── A chat's state ──────────────────────────────────────────────
+
+    /// One run, as `getRun` reads it: its action and result, every JSON column parsed.
+    struct Run {
+        action: Value,
+        result: Value,
+    }
+
+    /// The thread as `threadOf` holds it, its runs read once.
+    struct Thread<'c> {
+        connection: &'c Connection,
+        comments: Vec<Comment>,
+        runs: HashMap<String, Option<Run>>,
+    }
+
+    impl Thread<'_> {
+        fn run(&mut self, id: &str) -> Read<Option<&Run>> {
+            if !self.runs.contains_key(id) {
+                let run = items::all(
+                    self.connection,
+                    "SELECT action, result, verification, checks, dispatched_in FROM runs WHERE id = ?1",
+                    &[Sql::Text(id.into())],
+                )?
+                .first()
+                .map(|row| -> Read<Run> {
+                    for (index, column) in [(2, "runs.verification"), (3, "runs.checks"), (4, "runs.dispatched_in")] {
+                        json_column(&row[index], column)?;
+                    }
+                    Ok(Run {
+                        action: js_value(&row[0]),
+                        result: json_column(&row[1], "runs.result")?,
+                    })
+                })
+                .transpose()?;
+                self.runs.insert(id.to_owned(), run);
+            }
+            Ok(self.runs.get(id).and_then(Option::as_ref))
+        }
+
+        /// `isAssistProposal`.
+        fn is_proposal(&mut self, index: usize) -> Read<bool> {
+            let comment = &self.comments[index];
+            let Some(run) = comment.run_id.clone() else {
+                return Ok(false);
+            };
+            if !comment.is(PROPOSAL_KIND) {
+                return Ok(false);
+            }
+            Ok(self
+                .run(&run)?
+                .is_some_and(|run| run.action.as_str() == Some(ASSIST)))
+        }
+
+        /// `parsedResultOf(thread.run(runId)?.result ?? null)`, which throws on a result that is
+        /// a string, a number or a boolean (`"parsed" in result`).
+        fn parsed_result(&mut self, run: &str) -> Read<Value> {
+            let result = self.run(run)?.map_or(Value::Null, |run| run.result.clone());
+            match result {
+                Value::Null => Ok(Value::Null),
+                Value::Object(fields) => Ok(match fields.get("parsed") {
+                    Some(parsed) => parsed.clone(),
+                    None => Value::Object(fields),
+                }),
+                Value::Array(items) => Ok(Value::Array(items)),
+                other => Err(format!("TypeError: cannot use 'in' on the result {other}")),
+            }
+        }
+
+        /// `agentCommentsOf(runId)`.
+        fn agent_comments(&self, run: &str) -> Vec<&Comment> {
+            self.comments
+                .iter()
+                .filter(|comment| comment.run_id.as_deref() == Some(run) && comment.is_by("agent"))
+                .collect()
+        }
+
+        /// `under(commentId)`.
+        fn under(&self, id: &str) -> Vec<&Comment> {
+            self.comments
+                .iter()
+                .filter(|comment| comment.parent_id.as_deref() == Some(id))
+                .collect()
+        }
+    }
+
+    /// A comparator's number as `sort` reads it: its sign, or `None` for 0 and `NaN`, which a
+    /// `||` passes over to what follows it.
+    fn by_difference(difference: f64) -> Option<Ordering> {
+        if difference < 0.0 {
+            Some(Ordering::Less)
+        } else if difference > 0.0 {
+            Some(Ordering::Greater)
+        } else {
+            None
+        }
+    }
+
+    /// `difference || (a.id < b.id ? 1 : -1)`: newest first, a tie the later id first.
+    fn newest_first(difference: f64, a: &str, b: &str) -> Ordering {
+        by_difference(difference).unwrap_or_else(|| {
+            if js::utf16_cmp(a, b) == Ordering::Less {
+                Ordering::Greater
+            } else {
+                Ordering::Less
+            }
+        })
+    }
+
+    /// `headedIndex(body, count)`: the card a body is headed with.
+    fn headed_index(body: &str, count: usize) -> Option<usize> {
+        let rest = body.strip_prefix("**Card ")?;
+        let digits = |text: &str| text.bytes().take_while(u8::is_ascii_digit).count();
+        let first = digits(rest);
+        if first == 0 {
+            return None;
+        }
+        let (index, rest) = rest.split_at(first);
+        let rest = rest.strip_prefix(" of ")?;
+        let second = digits(rest);
+        if second == 0 {
+            return None;
+        }
+        let (of, rest) = rest.split_at(second);
+        rest.strip_prefix(".** ")?;
+        let of: f64 = of.parse().ok()?;
+        #[allow(clippy::cast_precision_loss)]
+        if of != count as f64 {
+            return None;
+        }
+        let index: f64 = index.parse::<f64>().ok()? - 1.0;
+        #[allow(clippy::cast_precision_loss)]
+        if index >= 0.0 && index < count as f64 {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            return Some(index as usize);
+        }
+        None
+    }
+
+    /// Whether one proposal is spent (`approvableIds`' `spent`), or `None` where that turns on a
+    /// stored result this cannot vouch for.
+    fn spent(
+        thread: &mut Thread<'_>,
+        index: usize,
+        answered: &HashSet<String>,
+    ) -> Read<Option<bool>> {
+        let (id, run, by_agent, body) = {
+            let comment = &thread.comments[index];
+            (
+                comment.id.clone(),
+                comment.run_id.clone().unwrap_or_default(),
+                comment.is_by("agent"),
+                comment.body.clone(),
+            )
+        };
+        // `assistCardView`: the cards the reply draws, by their index in its `cards`.
+        let mut drawn: Vec<usize> = Vec::new();
+        let mut count = 0;
+        if by_agent {
+            let value = thread.parsed_result(&run)?;
+            let last = thread
+                .agent_comments(&run)
+                .last()
+                .is_some_and(|last| last.id == id);
+            count = match assist_output_cards(&value) {
+                CardsVerdict::Count(count) => count,
+                CardsVerdict::Unsure if last => return Ok(None),
+                CardsVerdict::Unsure => 0,
+            };
+            if count > 0 && last {
+                if count == 1 {
+                    drawn.push(0);
+                } else {
+                    for part in body.split("\n\n") {
+                        if let Some(heading) = headed_index(part, count)
+                            && !drawn.contains(&heading)
+                        {
+                            drawn.push(heading);
+                        }
+                    }
+                }
+            }
+        }
+        if !drawn.is_empty() {
+            // `cardOutcome`, each card.
+            let under = thread.under(&id);
+            return Ok(Some(drawn.iter().all(|card| {
+                under.iter().any(|entry| {
+                    (entry.is("approval") || entry.is("rejection"))
+                        && if count > 1 {
+                            headed_index(&entry.body, count) == Some(*card)
+                        } else {
+                            *card == 0
+                        }
+                })
+            })));
+        }
+        if !answered.contains(&id) {
+            return Ok(Some(false));
+        }
+        // `proposalSummaryOf`: the work proposal in this comment's slot of its run's result.
+        let value = thread.parsed_result(&run)?;
+        let slot = thread
+            .agent_comments(&run)
+            .iter()
+            .filter(|entry| entry.is(PROPOSAL_KIND) || entry.is("rejection"))
+            .position(|entry| entry.id == id);
+        let proposal = slot.is_some_and(|slot| discussion_output_has_proposal(&value, slot));
+        if !proposal {
+            return Ok(Some(true));
+        }
+        Ok(Some(
+            thread.under(&id).iter().any(|entry| !entry.is("rejection")),
+        ))
+    }
+
+    /// `answerableQuestionIds(...).size > 0`.
+    fn has_answerable_question(comments: &[Comment]) -> bool {
+        let questions: Vec<usize> = comments
+            .iter()
+            .enumerate()
+            .filter(|(_, comment)| comment.is("question") && comment.is_by("agent"))
+            .map(|(index, _)| index)
+            .collect();
+        let Some(&newest) = questions.last() else {
+            return false;
+        };
+        let moved_on = comments[newest + 1..]
+            .iter()
+            .any(|comment| comment.is_by("human") && comment.parent_id.is_none());
+        if moved_on {
+            return false;
+        }
+        let answered: HashSet<&str> = comments
+            .iter()
+            .filter(|comment| comment.is_by("human"))
+            .filter_map(|comment| comment.parent_id.as_deref())
+            .filter(|parent| !parent.is_empty())
+            .collect();
+        questions
+            .iter()
+            .map(|index| &comments[*index])
+            .filter(|question| question.run_id == comments[newest].run_id)
+            .any(|question| !answered.contains(question.id.as_str()))
+    }
+
+    /// `chatState`, for a chat neither put away nor working: `None` hands it back.
+    fn waiting(connection: &Connection, chat: &Chat) -> Read<Option<bool>> {
+        let rows = items::all(
+            connection,
+            &format!(
+                "SELECT {COMMENT_COLUMNS} FROM comments WHERE comments.item_id = ?1 ORDER BY comments.created_at, comments.id"
+            ),
+            &[Sql::Text(chat.id.clone())],
+        )?;
+        let mut comments = rows
+            .iter()
+            .map(|row| comment(row))
+            .collect::<Read<Vec<_>>>()?;
+        // `threadOf`: by `(createdAt, id)`, as JavaScript compares them.
+        comments.sort_by(|a, b| {
+            by_difference(a.created_at - b.created_at).unwrap_or_else(|| {
+                if js::utf16_cmp(&a.id, &b.id) == Ordering::Less {
+                    Ordering::Less
+                } else {
+                    Ordering::Greater
+                }
+            })
+        });
+        if has_answerable_question(&comments) {
+            return Ok(Some(true));
+        }
+        let answered: HashSet<String> = comments
+            .iter()
+            .filter_map(|comment| comment.parent_id.clone())
+            .collect();
+        let mut thread = Thread {
+            connection,
+            comments,
+            runs: HashMap::new(),
+        };
+        let mut open = false;
+        let mut unsure = false;
+        for index in 0..thread.comments.len() {
+            if !thread.is_proposal(index)? {
+                continue;
+            }
+            match spent(&mut thread, index, &answered)? {
+                Some(false) => open = true,
+                Some(true) => {}
+                None => unsure = true,
+            }
+        }
+        Ok(if open {
+            Some(true)
+        } else if unsure {
+            None
+        } else {
+            Some(false)
+        })
+    }
+
+    // ── The list ────────────────────────────────────────────────────
+
+    /// `listAssist`.
+    fn list(connection: &Connection) -> Read<Listed> {
+        let working: HashSet<Value> = items::all(
+            connection,
+            "SELECT item_id, result, verification, checks, dispatched_in FROM runs WHERE status IN ('queued', 'running')",
+            &[],
+        )?
+        .iter()
+        .map(|row| -> Read<Value> {
+            for (index, column) in [(1, "runs.result"), (2, "runs.verification"), (3, "runs.checks"), (4, "runs.dispatched_in")] {
+                json_column(&row[index], column)?;
+            }
+            Ok(js_value(&row[0]))
+        })
+        .collect::<Read<_>>()?;
+        let active = items::active_project_id(connection)?;
+        let threads = match threads(connection, active.as_deref())? {
+            Some(threads) => threads,
+            None => return Ok(Listed::HandBack),
+        };
+        let mut conversations = Vec::with_capacity(threads.len());
+        for (chat, title, last_activity, shown) in threads {
+            let state = if chat.archived {
+                "idle"
+            } else if working.contains(&json!(chat.id)) {
+                "working"
+            } else {
+                match waiting(connection, &chat)? {
+                    None => return Ok(Listed::HandBack),
+                    Some(true) => "waiting",
+                    Some(false) => "idle",
+                }
+            };
+            conversations.push(json!({
+                "id": chat.id,
+                "key": chat.key,
+                "title": title,
+                "startedAt": chat.created_at,
+                "lastActivityAt": js::number(last_activity),
+                "live": !chat.archived,
+                "shown": shown,
+                "state": state,
+            }));
+        }
+        Ok(Listed::Answer(json!({ "conversations": conversations })))
+    }
+
+    /// `listAssistThreads(db, projectId)`: each chat with its title, last activity and whether
+    /// it is the one on show. `None` where a title cannot be carried.
+    #[allow(clippy::type_complexity)]
+    fn threads(
+        connection: &Connection,
+        project: Option<&str>,
+    ) -> Read<Option<Vec<(Chat, String, f64, bool)>>> {
+        let shelved: HashSet<String> = items::all(
+            connection,
+            "SELECT items.id FROM items INNER JOIN projects ON projects.id = items.project_id WHERE projects.archived_at IS NOT NULL",
+            &[],
+        )?
+        .iter()
+        .filter_map(|row| match &row[0] {
+            Sql::Text(id) => Some(id.clone()),
+            _ => None,
+        })
+        .collect();
+        let first = items::all(
+            connection,
+            "SELECT id FROM projects ORDER BY created_at ASC",
+            &[],
+        )?
+        .first()
+        .map(|row| text_of(&row[0], "projects.id"))
+        .transpose()?
+        .flatten();
+        let wanted = project_key(project, first.as_deref()).to_owned();
+        let on_project =
+            |chat: &Chat| project_key(chat.project_id.as_deref(), first.as_deref()) == wanted;
+
+        let all = chats(connection)?;
+        // `liveAssistConversations(db, projectId)`: newest started first.
+        let mut live: Vec<&Chat> = all
+            .iter()
+            .filter(|chat| !chat.archived && !shelved.contains(&chat.id))
+            .collect();
+        live.sort_by(|a, b| {
+            newest_first(number(&b.created_at) - number(&a.created_at), &a.id, &b.id)
+        });
+        live.retain(|chat| on_project(chat));
+
+        // `shownAssistConversation`.
+        let (by_project, legacy) = match items::setting(connection, SHOWN_KEY)? {
+            Some(Value::String(legacy)) => (HashMap::new(), Some(legacy)),
+            Some(Value::Object(stored)) => (
+                stored
+                    .into_iter()
+                    .filter_map(|(key, value)| match value {
+                        Value::String(id) => Some((key, id)),
+                        _ => None,
+                    })
+                    .collect::<HashMap<_, _>>(),
+                None,
+            ),
+            _ => (HashMap::new(), None),
+        };
+        let stored = by_project.get(&wanted).cloned().or(legacy);
+        let shown_id = stored
+            .and_then(|stored| live.iter().find(|chat| chat.id == stored))
+            .or_else(|| live.first())
+            .map(|chat| chat.id.clone());
+
+        // `orderedAssistConversations`: the ones with no place first, then by place.
+        let mut place: HashMap<String, usize> = HashMap::new();
+        if let Some(Value::Array(ids)) = items::setting(connection, ORDER_KEY)? {
+            for (index, id) in ids.iter().filter_map(Value::as_str).enumerate() {
+                place.insert(id.to_owned(), index);
+            }
+        }
+        let mut placed: Vec<&Chat> = live
+            .iter()
+            .copied()
+            .filter(|chat| place.contains_key(&chat.id))
+            .collect();
+        placed.sort_by_key(|chat| place[&chat.id]);
+        let ordered: HashMap<String, usize> = live
+            .iter()
+            .copied()
+            .filter(|chat| !place.contains_key(&chat.id))
+            .chain(placed)
+            .enumerate()
+            .map(|(index, chat)| (chat.id.clone(), index))
+            .collect();
+
+        let ids: Vec<String> = all
+            .iter()
+            .filter(|chat| !shelved.contains(&chat.id) && on_project(chat))
+            .map(|chat| chat.id.clone())
+            .collect();
+        let mut newest: HashMap<String, Value> = HashMap::new();
+        if !ids.is_empty() {
+            let marks = items::marks(1, ids.len());
+            let parameters: Vec<Sql> = ids.iter().map(|id| Sql::Text(id.clone())).collect();
+            for row in items::all(
+                connection,
+                &format!(
+                    "SELECT comments.item_id, max(comments.created_at) FROM comments WHERE comments.item_id IN {marks} GROUP BY comments.item_id"
+                ),
+                &parameters,
+            )? {
+                if let Sql::Text(id) = &row[0] {
+                    newest.insert(id.clone(), js_value(&row[1]));
+                }
+            }
+        }
+
+        let mut threads = Vec::new();
+        for chat in all {
+            if shelved.contains(&chat.id) || !on_project(&chat) {
+                continue;
+            }
+            let shown = shown_id.as_deref() == Some(chat.id.as_str());
+            // `lastSpokeAmong`: `Math.max`, which is `NaN` where any of them is.
+            let spoke = [
+                number(&chat.created_at),
+                newest.get(&chat.id).map_or(0.0, number),
+                resumed_at(&chat),
+            ];
+            let last_activity = if spoke.iter().any(|at| at.is_nan()) {
+                f64::NAN
+            } else {
+                spoke.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+            };
+            let (first_comment, from_person) = thread_opening(connection, &chat.id)?;
+            let opener =
+                first_comment.filter(|first| first.is_by("engine") && first.parent_id.is_none());
+            let title = match from_person.or(opener) {
+                None if chat.archived => continue,
+                None => EMPTY_TITLE.to_owned(),
+                Some(first) => match title_of(&first.body) {
+                    Some(title) => title,
+                    None => return Ok(None),
+                },
+            };
+            threads.push((chat, title, last_activity, shown));
+        }
+        threads.sort_by(|a, b| {
+            let ours = ordered.get(&a.0.id);
+            let theirs = ordered.get(&b.0.id);
+            if ours.is_some() || theirs.is_some() {
+                return match (ours, theirs) {
+                    (Some(ours), Some(theirs)) => ours.cmp(theirs),
+                    (Some(_), None) => std::cmp::Ordering::Less,
+                    (None, Some(_)) => std::cmp::Ordering::Greater,
+                    (None, None) => std::cmp::Ordering::Equal,
+                };
+            }
+            newest_first(b.2 - a.2, &a.0.id, &b.0.id)
+        });
+        Ok(Some(threads))
+    }
+}
+
+/// The parse verdicts `assist:list` turns on, of a run's stored result (`parsedResultOf`): how
+/// many cards `AssistOutputSchema` reads off an `assist` result, and whether
+/// `DiscussionOutputSchema` reads a work proposal in a given slot. Public so that the corpus of
+/// verdicts the TypeScript gives (`ported-knowledge-assist-corpus.json`) can hold them.
+pub mod assist_results {
+    use serde_json::{Map, Value};
+
+    use super::{MAX_SAFE, is_js_space, js_trim};
+
+    /// `MAX_ASSIST_CARDS`.
+    const MAX_CARDS: usize = 20;
+    /// `KEEP_PIPELINE_CARD_KIND`.
+    const KEEP_PIPELINE: &str = "pipelineKeepMine";
+
+    /// What `AssistOutputSchema.safeParse(value)` leaves of `cards`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum CardsVerdict {
+        /// The parse's `cards.length`, or 0 where it fails.
+        Count(usize),
+        /// A result whose verdict turns on a whole pipeline draft beside a lone
+        /// `pipelineKeepMine` card: not judged here.
+        Unsure,
+    }
+
+    /// `(output?.cards ?? []).length` of `AssistOutputSchema.safeParse(value)`.
+    ///
+    /// Only a result carrying cards is judged at all: with none, the answer is 0 whether it
+    /// parses or not. With cards, the schema lets nothing else that is a card of its own come
+    /// beside them, so a result parses exactly when its message is one, every card is one, and
+    /// everything else is absent or empty — except a lone `pipelineKeepMine` beside drafts, whose
+    /// drafts are not judged here.
+    pub fn assist_output_cards(value: &Value) -> CardsVerdict {
+        let value = cards_for_card(value);
+        let Some(fields) = value.as_object() else {
+            return CardsVerdict::Count(0);
+        };
+        let cards = match fields.get("cards") {
+            Some(Value::Array(cards)) if !cards.is_empty() => cards,
+            _ => return CardsVerdict::Count(0),
+        };
+        let empty = |key: &str| match fields.get(key) {
+            None => true,
+            Some(Value::Array(items)) => items.is_empty(),
+            Some(_) => false,
+        };
+        let null = |key: &str| matches!(fields.get(key), None | Some(Value::Null));
+        let fails = cards.len() > MAX_CARDS
+            || !filled(fields.get("message"))
+            || !empty("questions")
+            || !empty("proposals")
+            || !empty("modules")
+            || !null("change")
+            || !null("changeProposalId")
+            || !cards.iter().all(card);
+        if fails {
+            return CardsVerdict::Count(0);
+        }
+        if fields.contains_key("draft") {
+            let keep =
+                cards.len() == 1 && cards[0].get("kind") == Some(&Value::from(KEEP_PIPELINE));
+            return if keep {
+                CardsVerdict::Unsure
+            } else {
+                CardsVerdict::Count(0)
+            };
+        }
+        if empty("alternatives") && empty("actions") && null("trial") {
+            CardsVerdict::Count(cards.len())
+        } else {
+            CardsVerdict::Count(0)
+        }
+    }
+
+    /// `cardsForCard`: a result stored before EO-862 says `card`, one or none.
+    fn cards_for_card(value: &Value) -> Value {
+        let Some(fields) = value.as_object() else {
+            return value.clone();
+        };
+        if !fields.contains_key("card") {
+            return value.clone();
+        }
+        let mut rest: Map<String, Value> = fields.clone();
+        let card = rest.remove("card");
+        if rest.contains_key("cards") {
+            return Value::Object(rest);
+        }
+        let cards = match card {
+            None | Some(Value::Null) => Vec::new(),
+            Some(card) => vec![card],
+        };
+        rest.insert("cards".into(), Value::Array(cards));
+        Value::Object(rest)
+    }
+
+    /// Whether `DiscussionOutputSchema.safeParse(value)` succeeds with a proposal at `index`.
+    pub fn discussion_output_has_proposal(value: &Value, index: usize) -> bool {
+        let Some(fields) = value.as_object() else {
+            return false;
+        };
+        let proposals = match fields.get("proposals") {
+            Some(Value::Array(proposals)) if index < proposals.len() => proposals,
+            _ => return false,
+        };
+        // A turn either asks or proposes: with proposals, any question fails the parse.
+        let no_questions = match fields.get("questions") {
+            None => true,
+            Some(Value::Array(questions)) => questions.is_empty(),
+            Some(_) => false,
+        };
+        filled(fields.get("message")) && no_questions && proposals.iter().all(proposal)
+    }
+
+    // ── zod's primitives ────────────────────────────────────────────
+
+    fn string(value: Option<&Value>) -> bool {
+        matches!(value, Some(Value::String(_)))
+    }
+
+    /// `z.string().min(1)`.
+    fn filled(value: Option<&Value>) -> bool {
+        matches!(value, Some(Value::String(text)) if !text.is_empty())
+    }
+
+    /// `z.string().trim().min(1)`.
+    fn filled_trimmed(value: Option<&Value>) -> bool {
+        matches!(value, Some(Value::String(text)) if !js_trim(text).is_empty())
+    }
+
+    fn boolean(value: Option<&Value>) -> bool {
+        matches!(value, Some(Value::Bool(_)))
+    }
+
+    /// `z.number()`: finite.
+    fn number(value: Option<&Value>) -> bool {
+        value.and_then(Value::as_f64).is_some_and(f64::is_finite)
+    }
+
+    /// `z.number().int().min(least)`: a safe integer no smaller.
+    fn int_from(value: Option<&Value>, least: f64) -> bool {
+        value.and_then(Value::as_f64).is_some_and(|number| {
+            number.fract() == 0.0 && number.abs() <= MAX_SAFE && number >= least
+        })
+    }
+
+    /// `z.number().int().min(low).max(high)`.
+    fn int_between(value: Option<&Value>, low: f64, high: f64) -> bool {
+        int_from(value, low)
+            && value
+                .and_then(Value::as_f64)
+                .is_some_and(|number| number <= high)
+    }
+
+    fn one_of(value: Option<&Value>, options: &[&str]) -> bool {
+        value
+            .and_then(Value::as_str)
+            .is_some_and(|text| options.contains(&text))
+    }
+
+    /// `.optional()`: absent, or what `check` accepts.
+    fn optional(value: Option<&Value>, check: impl FnOnce(Option<&Value>) -> bool) -> bool {
+        value.is_none() || check(value)
+    }
+
+    /// `.nullable()`: `null`, or what `check` accepts. Absent is refused.
+    fn nullable(value: Option<&Value>, check: impl FnOnce(Option<&Value>) -> bool) -> bool {
+        matches!(value, Some(Value::Null)) || check(value)
+    }
+
+    /// `z.array(item)`.
+    fn array(value: Option<&Value>, item: impl Fn(&Value) -> bool) -> bool {
+        matches!(value, Some(Value::Array(items)) if items.iter().all(item))
+    }
+
+    /// `z.array(item).min(1)`.
+    fn array_min_one(value: Option<&Value>, item: impl Fn(&Value) -> bool) -> bool {
+        matches!(value, Some(Value::Array(items)) if !items.is_empty() && items.iter().all(item))
+    }
+
+    /// `z.array(item).default([])`.
+    fn array_or_absent(value: Option<&Value>, item: impl Fn(&Value) -> bool) -> bool {
+        optional(value, |value| array(value, item))
+    }
+
+    fn object(value: &Value) -> Option<&Map<String, Value>> {
+        value.as_object()
+    }
+
+    // ── AssistCardSchema ────────────────────────────────────────────
+
+    /// `StepInputsSchema`: a record of strings, numbers and booleans.
+    fn step_inputs(value: Option<&Value>) -> bool {
+        matches!(value, Some(Value::Object(inputs)) if inputs.values().all(|input| {
+            matches!(input, Value::String(_) | Value::Bool(_)) || number(Some(input))
+        }))
+    }
+
+    /// `SpecFieldDraftSchema`.
+    fn spec_field(value: &Value) -> bool {
+        object(value).is_some_and(|field| {
+            filled(field.get("name"))
+                && one_of(
+                    field.get("kind"),
+                    &["string", "number", "boolean", "string list"],
+                )
+                && boolean(field.get("required"))
+        })
+    }
+
+    /// `JobScheduleSchema`.
+    fn schedule(value: Option<&Value>) -> bool {
+        let Some(schedule) = value.and_then(Value::as_object) else {
+            return false;
+        };
+        let hour = || int_between(schedule.get("hour"), 0.0, 23.0);
+        let minute = || int_between(schedule.get("minute"), 0.0, 59.0);
+        match schedule.get("kind").and_then(Value::as_str) {
+            Some("daily") => hour() && minute(),
+            Some("weekly") => int_between(schedule.get("weekday"), 0.0, 6.0) && hour() && minute(),
+            Some("cron") => filled(schedule.get("expression")),
+            _ => false,
+        }
+    }
+
+    /// `WebhookMappingSchema`.
+    fn mapping(value: Option<&Value>) -> bool {
+        let Some(mapping) = value.and_then(Value::as_object) else {
+            return false;
+        };
+        ["title", "body", "eventKey"].iter().all(|key| {
+            matches!(
+                mapping.get(*key),
+                None | Some(Value::Null | Value::String(_))
+            )
+        }) && optional(
+            mapping.get("spec"),
+            |spec| matches!(spec, Some(Value::Object(spec)) if spec.values().all(Value::is_string)),
+        )
+    }
+
+    /// `JobCardTriggerSchema`, and with `webhook` the edit's (`JobCardTriggerEditSchema`).
+    fn job_trigger(value: Option<&Value>, webhook: bool) -> bool {
+        let Some(trigger) = value.and_then(Value::as_object) else {
+            return false;
+        };
+        match trigger.get("kind").and_then(Value::as_str) {
+            Some("manual") => true,
+            Some("schedule") => {
+                schedule(trigger.get("schedule"))
+                    && filled(trigger.get("timeZone"))
+                    && nullable(trigger.get("catchUpWithinMinutes"), |value| {
+                        int_from(value, 0.0)
+                    })
+            }
+            Some("watch") => {
+                filled(trigger.get("moduleId"))
+                    && step_inputs(trigger.get("inputs"))
+                    && int_from(trigger.get("everyMinutes"), 1.0)
+                    && boolean(trigger.get("waitWhileOpen"))
+            }
+            Some("webhook") if webhook => mapping(trigger.get("mapping")),
+            _ => false,
+        }
+    }
+
+    /// `JobCardTemplateSchema`.
+    fn job_template(value: Option<&Value>) -> bool {
+        value.and_then(Value::as_object).is_some_and(|template| {
+            filled(template.get("type"))
+                && filled(template.get("title"))
+                && nullable(template.get("body"), string)
+        })
+    }
+
+    /// `CliToolsAssignCardSchema`, its refinements included.
+    fn cli_tools_assign(card: &Map<String, Value>) -> bool {
+        let add_ok = array(card.get("add"), |entry| {
+            object(entry).is_some_and(|entry| {
+                filled(entry.get("name"))
+                    && filled(entry.get("command"))
+                    && string(entry.get("description"))
+            })
+        });
+        let agents_ok = array(card.get("agents"), |entry| {
+            object(entry).is_some_and(|entry| {
+                filled(entry.get("agentId"))
+                    && array(entry.get("give"), |cli| filled(Some(cli)))
+                    && array(entry.get("take"), |cli| filled(Some(cli)))
+            })
+        });
+        if !(add_ok && agents_ok) {
+            return false;
+        }
+        let list = |key: &str| {
+            card.get(key)
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default()
+        };
+        let add = list("add");
+        let agents = list("agents");
+        if add.is_empty() && agents.is_empty() {
+            return false;
+        }
+        let mut commands: Vec<&str> = Vec::new();
+        for entry in &add {
+            let command = js_trim(entry["command"].as_str().unwrap_or_default());
+            if commands.contains(&command) {
+                return false;
+            }
+            commands.push(command);
+        }
+        let mut seen: Vec<&str> = Vec::new();
+        for entry in &agents {
+            let agent = entry["agentId"].as_str().unwrap_or_default();
+            if seen.contains(&agent) {
+                return false;
+            }
+            seen.push(agent);
+            let names = |key: &str| -> Vec<&str> {
+                entry[key]
+                    .as_array()
+                    .map(|items| items.iter().filter_map(Value::as_str).collect())
+                    .unwrap_or_default()
+            };
+            let (give, take) = (names("give"), names("take"));
+            if give.is_empty() && take.is_empty() {
+                return false;
+            }
+            if take.iter().any(|cli| give.contains(cli)) {
+                return false;
+            }
+            for list in [&give, &take] {
+                let unique: std::collections::HashSet<&&str> = list.iter().collect();
+                if unique.len() != list.len() {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// `AssistCardSchema`: one of the kinds, each object held to its own fields.
+    fn card(value: &Value) -> bool {
+        let Some(card) = object(value) else {
+            return false;
+        };
+        let get = |key: &str| card.get(key);
+        match card.get("kind").and_then(Value::as_str) {
+            Some(
+                "pipelineExport" | "pipelineDelete" | "pipelineDiscardEdits" | "pipelineKeepMine",
+            ) => filled(get("pipelineId")),
+            Some("pipelineImport") => filled(get("attachmentId")),
+            Some("pipelineWebhookUnattended") => {
+                filled(get("pipelineId")) && boolean(get("unattended"))
+            }
+            Some("stepSecret" | "stepVariable") => {
+                filled(get("stepId"))
+                    && filled(get("name"))
+                    && one_of(get("action"), &["set", "clear"])
+            }
+            Some("itemTypeCreate") => {
+                filled(get("projectId"))
+                    && filled(get("label"))
+                    && filled(get("plural"))
+                    && boolean(get("container"))
+                    && array(get("fields"), spec_field)
+            }
+            Some("itemTypeUpdate") => {
+                filled(get("itemTypeId"))
+                    && nullable(get("label"), filled)
+                    && nullable(get("plural"), filled)
+                    && nullable(get("container"), boolean)
+                    && nullable(get("fields"), |fields| array(fields, spec_field))
+            }
+            Some("itemTypeDelete") => filled(get("itemTypeId")),
+            Some("jobCreate") => {
+                filled(get("projectId"))
+                    && filled(get("name"))
+                    && job_trigger(get("trigger"), false)
+                    && filled(get("pipelineId"))
+                    && job_template(get("template"))
+                    && nullable(get("budgetPerOccurrenceCents"), |value| {
+                        int_from(value, 0.0)
+                    })
+                    && nullable(get("maxItemsPerHour"), |value| int_from(value, 1.0))
+                    && nullable(get("runsOn"), |value| one_of(value, &["device", "server"]))
+                    && (matches!(get("workspaceId"), None | Some(Value::Null))
+                        || filled(get("workspaceId")))
+            }
+            Some("jobUpdate") => {
+                let or_none = |value: Option<&Value>, least: f64| {
+                    int_from(value, least) || value == Some(&Value::from("none"))
+                };
+                filled(get("jobId"))
+                    && nullable(get("name"), filled)
+                    && nullable(get("trigger"), |trigger| job_trigger(trigger, true))
+                    && nullable(get("pipelineId"), filled)
+                    && nullable(get("template"), job_template)
+                    && nullable(get("budgetPerOccurrenceCents"), |value| or_none(value, 0.0))
+                    && nullable(get("maxItemsPerHour"), |value| or_none(value, 1.0))
+                    && nullable(get("runsOn"), |value| one_of(value, &["device", "server"]))
+                    && (matches!(get("workspaceId"), None | Some(Value::Null))
+                        || filled(get("workspaceId")))
+            }
+            Some("jobDelete") => filled(get("jobId")),
+            Some("jobWebhook") => {
+                filled(get("jobId")) && one_of(get("action"), &["regenerateSecret", "testEvent"])
+            }
+            Some("cliToolAdd") => {
+                filled(get("name")) && filled(get("command")) && string(get("description"))
+            }
+            Some("cliToolAttach") => {
+                filled(get("agentId")) && filled(get("cliToolId")) && boolean(get("attached"))
+            }
+            Some("cliToolsAssign") => cli_tools_assign(card),
+            Some("trialPublish") => true,
+            _ => false,
+        }
+    }
+
+    // ── DiscussionProposalSchema ────────────────────────────────────
+
+    /// `ItemKeySchema`: trimmed, not empty, and ending in `-` and digits.
+    fn item_key(value: Option<&Value>) -> bool {
+        let Some(Value::String(text)) = value else {
+            return false;
+        };
+        let key = js_trim(text);
+        let digits = key.bytes().rev().take_while(u8::is_ascii_digit).count();
+        !key.is_empty() && digits > 0 && key[..key.len() - digits].ends_with('-')
+    }
+
+    /// `ItemPrioritySchema`.
+    fn priority(value: Option<&Value>) -> bool {
+        int_from(value, 0.0)
+    }
+
+    /// A repository-relative path: not empty, and no white space (`/^\S+$/`).
+    fn touch(value: &Value) -> bool {
+        matches!(value, Value::String(path) if !path.is_empty() && !path.chars().any(is_js_space))
+    }
+
+    /// `DependencyOnStorySchema`.
+    fn dependency_on_story(value: &Value) -> bool {
+        int_from(Some(value), 0.0)
+            || object(value).is_some_and(|gate| {
+                int_from(gate.get("story"), 0.0)
+                    && one_of(gate.get("wait"), &["finished", "reached", "none"])
+                    && optional(gate.get("step"), filled)
+            })
+    }
+
+    /// `PlannedStorySchema`.
+    fn planned_story(value: &Value) -> bool {
+        object(value).is_some_and(|story| {
+            filled(story.get("title"))
+                && optional(story.get("repository"), string)
+                && string(story.get("body"))
+                && array_min_one(story.get("acceptance_criteria"), |criterion| {
+                    filled(Some(criterion))
+                })
+                && array_or_absent(story.get("depends_on"), dependency_on_story)
+                && array_or_absent(story.get("touches"), touch)
+                && optional(story.get("base_branch"), string)
+                && optional(story.get("existing_branch"), string)
+                && optional(story.get("priority"), priority)
+        })
+    }
+
+    /// The fields every single-item proposal shares (`attachable`).
+    fn attachable(proposal: &Map<String, Value>) -> bool {
+        optional(proposal.get("parent"), item_key)
+            && optional(proposal.get("pipeline"), filled_trimmed)
+            && filled(proposal.get("title"))
+            && string(proposal.get("body"))
+            && optional(proposal.get("priority"), priority)
+            && optional(proposal.get("reference"), string)
+            && optional(proposal.get("reviewers"), |reviewers| {
+                array(reviewers, |reviewer| reviewer.is_string())
+            })
+    }
+
+    /// `DiscussionProposalSchema`, refinements included.
+    fn proposal(value: &Value) -> bool {
+        let Some(proposal) = object(value) else {
+            return false;
+        };
+        let get = |key: &str| proposal.get(key);
+        match get("action").and_then(Value::as_str) {
+            Some("new_feature") => {
+                optional(get("pipeline"), filled_trimmed)
+                    && filled(get("title"))
+                    && filled(get("understanding"))
+                    && array_or_absent(get("decisions"), |decision| {
+                        object(decision).is_some_and(|decision| {
+                            filled(decision.get("topic")) && filled(decision.get("decision"))
+                        })
+                    })
+                    && optional(get("priority"), priority)
+                    && optional(get("reference"), string)
+                    && optional(get("reviewers"), |reviewers| {
+                        array(reviewers, Value::is_string)
+                    })
+                    && array_min_one(get("stories"), planned_story)
+            }
+            Some("new_story") => {
+                attachable(proposal)
+                    && array_min_one(get("acceptance_criteria"), |criterion| {
+                        filled(Some(criterion))
+                    })
+                    && array_or_absent(get("depends_on"), |key| item_key(Some(key)))
+                    && array_or_absent(get("touches"), touch)
+                    && optional(get("repository"), string)
+                    && optional(get("base_branch"), string)
+                    && optional(get("existing_branch"), string)
+            }
+            Some("new_bug") => {
+                attachable(proposal)
+                    && ["steps_to_reproduce", "expected", "actual", "environment"]
+                        .iter()
+                        .all(|key| filled(get(key)))
+                    && array_or_absent(get("acceptance_criteria"), |criterion| {
+                        filled(Some(criterion))
+                    })
+                    && optional(get("repository"), string)
+            }
+            Some("amend") => {
+                let fields_ok = item_key(get("item"))
+                    && filled(get("why"))
+                    && optional(get("title"), filled)
+                    && optional(get("body"), string)
+                    && optional(get("acceptance_criteria"), |criteria| {
+                        array_min_one(criteria, |criterion| filled(Some(criterion)))
+                    })
+                    && optional(get("priority"), priority);
+                fields_ok
+                    && ["title", "body", "acceptance_criteria", "priority"]
+                        .iter()
+                        .any(|key| proposal.contains_key(*key))
+            }
+            Some("reorder") => {
+                let keys = |key: &str| array_or_absent(get(key), |entry| item_key(Some(entry)));
+                let length = |key: &str| get(key).and_then(Value::as_array).map_or(0, Vec::len);
+                item_key(get("item"))
+                    && keys("add_depends_on")
+                    && keys("remove_depends_on")
+                    && filled(get("why"))
+                    && (length("add_depends_on") > 0 || length("remove_depends_on") > 0)
+            }
+            _ => false,
+        }
+    }
 }
 
 #[cfg(test)]

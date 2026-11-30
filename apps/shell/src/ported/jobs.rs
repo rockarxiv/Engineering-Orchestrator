@@ -416,7 +416,7 @@ fn parse_mapping(value: Option<&Value>) -> Option<Value> {
 }
 
 /// `JobTriggerSchema.parse`: the trigger with its defaults, or `None` where zod throws.
-fn parse_trigger(value: &Value) -> Option<Value> {
+pub(crate) fn parse_trigger(value: &Value) -> Option<Value> {
     let fields = value.as_object()?;
     match fields.get("kind")?.as_str()? {
         "manual" => Some(json!({ "kind": "manual" })),
@@ -477,7 +477,7 @@ fn parse_trigger(value: &Value) -> Option<Value> {
 }
 
 /// `JobTemplateSchema.parse`.
-fn parse_template(value: &Value) -> Option<Value> {
+pub(crate) fn parse_template(value: &Value) -> Option<Value> {
     let fields = value.as_object()?;
     Some(json!({
         "type": filled(fields.get("type"))?,
@@ -2423,7 +2423,7 @@ fn has_text(value: &Value) -> bool {
 }
 
 /// `fieldLabel`: `_` and `-` runs as spaces, trimmed, the first letter capitalised.
-fn field_label(name: &str) -> String {
+pub(crate) fn field_label(name: &str) -> String {
     let mut words = String::with_capacity(name.len());
     let mut in_run = false;
     for c in name.chars() {
@@ -2447,7 +2447,7 @@ fn field_label(name: &str) -> String {
 }
 
 /// `withArticle`.
-fn with_article(label: &str) -> String {
+pub(crate) fn with_article(label: &str) -> String {
     let vowel = label
         .chars()
         .next()
