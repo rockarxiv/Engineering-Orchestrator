@@ -42,6 +42,13 @@ desktop-schedule-rs = { path = "../../rust/desktop-schedule-rs" }
 core-schemas-jobs-rs = { path = "../../rust/core-schemas-jobs-rs" }
 core-limits-rs = { path = "../../rust/core-limits-rs" }
 core-schemas-clitools-rs = { path = "../../rust/core-schemas-clitools-rs" }
+# The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
+# (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
+# RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+aes-gcm = "0.10"
+sha2 = "0.10"
 
 # os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
 [target.'cfg(not(windows))'.dependencies]
