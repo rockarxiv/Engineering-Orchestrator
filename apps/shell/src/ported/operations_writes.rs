@@ -27,26 +27,10 @@
 //!   pauses or resumes the running scheduler loop (`engine.pause`, `engine.resume`, cancelling
 //!   running work on request) and answers from its memory (`isPaused`, `activeRunCount`,
 //!   `finishingRunCount`). Needs: the engine.
-//! - `jobs:create`, `jobs:update` — a save that moves a job asks `backendAuthKinds`, which spawns
-//!   each backend's CLI to learn how this machine is signed in (`jobs/placement.ts`); a watch
-//!   trigger is checked against the module host (`watchTriggerProblem`); and the answer is a
-//!   `jobSummary`, whose `nextRunAt` is the schedule's next occurrence in its IANA time zone,
-//!   which the shell has no rules for (`runs.rs` leaves `jobs:list` for the same reason). Needs:
-//!   the job scheduler's schedule module (`schedule/cron.ts`, `schedule/timeZone.ts`) and the
-//!   runtime manager's sign-in probes.
-//! - `jobs:pause` — one `UPDATE jobs`, but its answer is a `jobSummary` (`nextRunAt`, above).
-//!   Needs: the job scheduler's schedule module.
-//! - `jobs:resume` — `jobSummary` again, and resuming a watch job kicks the watch intake loop
-//!   running in the backend's memory (`resumeWatch`, `kickWatchIntake`) so it is checked now
-//!   rather than at the next tick. Needs: the job scheduler's schedule module and the watch
-//!   intake loop.
-//! - `jobs:regenerateSecret` — mints a webhook secret and saves it through `updateJob`, then
-//!   answers a `jobSummary`. Needs: the job scheduler's schedule module.
-//! - `jobs:delete` — `deleteJob` archives items and tombstones the job, but `markJobDeleted`
-//!   drops orphaned webhook waivers through `dropWebhookWaiversWithoutEntry`, which asks
-//!   `isReplica`: a predicate the device record registers in the backend's memory from whether
-//!   this desktop is linked to an organisation's record (`db/recordRole.ts`, `markReplica`).
-//!   Needs: the device record (organisation link).
+//! - `jobs:pause`, `jobs:create`, `jobs:update`, `jobs:regenerateSecret`, `jobs:resume` and
+//!   `jobs:delete` have moved to `jobs.rs`, on the ported schedule (`desktop-schedule-rs`), with
+//!   the cases that still need the backend (CLI sign-in probes, watch triggers, a replica's
+//!   waivers) handed back to it there.
 //! - `jobs:runNow` — fires the job: the pipeline's module entry rules run in the module host
 //!   (`jobEntryVerdicts`), and a filed item wakes the engine (`notifyStateChange`). Needs: the
 //!   module host and the engine.
