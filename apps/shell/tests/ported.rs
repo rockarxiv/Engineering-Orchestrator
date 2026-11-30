@@ -22,6 +22,8 @@ mod pipelines;
 mod projects;
 #[path = "ported/runs.rs"]
 mod runs;
+#[path = "ported/knowledge_writes.rs"]
+mod knowledge_writes;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
 #[path = "ported/items_writes.rs"]
