@@ -32,12 +32,18 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt"] }
 base64 = "0.22"
+
+# os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
+[target.'cfg(not(windows))'.dependencies]
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 sha1 = "0.10"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 secret-service = { version = "5", features = ["rt-tokio-crypto-rust"] }
 zbus = { version = "5", default-features = false, features = ["tokio"] }
+futures-util = { version = "0.3", default-features = false }
+# The same GTK tauri 2.13 links, for message boxes (dialogs.rs says why).
+gtk = "0.19"
 rand = "0.8"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -49,6 +55,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 rand = "0.8"
 
 [dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 aes = "0.8"
 cbc = { version = "0.1", features = ["alloc"] }
 

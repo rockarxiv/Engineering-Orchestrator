@@ -1037,6 +1037,8 @@ dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",
  "cbc 0.1.2",
+ "futures-util",
+ "gtk",
  "pbkdf2",
  "rand 0.8.8",
  "secret-service",

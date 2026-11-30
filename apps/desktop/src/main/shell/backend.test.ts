@@ -116,6 +116,15 @@ describe("EO's backend under the Tauri shell", () => {
     expect(await next((line) => line.t === "push" && line.channel === "push:config:changed")).toMatchObject({ payload: {} });
   });
 
+  it("says the canvas has gone when the shell reports its window closed, as Electron's `closed` does", async () => {
+    const out = { t: "event", name: "state", fullScreen: false, online: true, mainWindow: true };
+    send({ ...out, canvas: true });
+    send({ ...out, canvas: false });
+    expect(await next((line) => line.t === "push" && line.channel === "push:canvas:changed")).toMatchObject({
+      payload: { poppedOut: false, restore: null },
+    });
+  });
+
   it("holds a close it was asked about, then asks the shell to quit once it may", async () => {
     send({ t: "event", name: "closeRequested", id: 5, kind: "quit" });
     expect(await next((line) => line.t === "decided" && line.id === 5)).toEqual({ t: "decided", id: 5, prevented: true });
