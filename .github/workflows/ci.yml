@@ -420,7 +420,11 @@ jobs:
       - name: Install the shell's system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libgtk-3-dev librsvg2-dev webkit2gtk-driver xvfb xauth dbus openbox xdg-desktop-portal xdg-desktop-portal-gtk xdotool
+          # Newer Ubuntu renamed webkit2gtk-driver; either provides WebKitWebDriver.
+          driver=webkit2gtk-driver
+          if apt-cache show webkitgtk-webdriver >/dev/null 2>&1; then driver=webkitgtk-webdriver; fi
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libgtk-3-dev librsvg2-dev "$driver" xvfb xauth dbus openbox xdg-desktop-portal xdg-desktop-portal-gtk xdotool
+          command -v WebKitWebDriver
 
       - name: Install Rust and tauri-driver
         run: |
