@@ -30,6 +30,21 @@
     ],
     "app_settings": [
       "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
     ]
   },
   "observations": [
@@ -90,6 +105,31 @@
               "updated_at": 1793610000000
             }
           ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
           "changed": [],
           "removed": []
         }
@@ -159,6 +199,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [],
@@ -212,6 +277,31 @@
           "removed": []
         },
         "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
           "added": [],
           "changed": [],
           "removed": []
@@ -311,6 +401,66 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [
+            {
+              "id": "<id#7>",
+              "job_id": "<id#8>",
+              "due_at": 1793609400000,
+              "fired_at": 1793612520000,
+              "status": "fired",
+              "reason": null,
+              "item_id": "<id#1>",
+              "offer_comment_id": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [
+            {
+              "id": "<id#9>",
+              "job_id": "<id#8>",
+              "received_at": 1793609400000,
+              "event_key": "deploy-42",
+              "payload": "{\"id\":\"deploy-42\",\"summary\":\"Deploy 42 failed\",\"detail\":\"The canary did not come up.\"}",
+              "outcome": "created",
+              "reason": null,
+              "item_id": "<id#1>"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [
+            {
+              "id": "<id#10>",
+              "item_id": "<id#1>",
+              "comment_id": "<id#6>",
+              "storage_path": "<data>/EO/attachments/files/<id#10>.json",
+              "name": "payload.json",
+              "mime_type": "application/json",
+              "size": 86,
+              "managed": 1,
+              "created_at": 1793612520000,
+              "jira_sync_error": null
+            }
+          ],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [
@@ -385,6 +535,31 @@
           "removed": []
         },
         "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
           "added": [],
           "changed": [],
           "removed": []

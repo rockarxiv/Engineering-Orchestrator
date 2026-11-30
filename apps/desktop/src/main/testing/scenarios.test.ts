@@ -20,9 +20,10 @@ import type { Scenario } from "../testing/scenarios/format.js";
  * (`eo-core-host`) as the shell, held to the same recording:
  *
  *   mixed:       the core owns nothing, so every invoke goes through the Rust router and back;
- *   mixed:test   the core owns W0's test subsystem, which the backend never calls.
+ *   mixed:test   the core owns W0's test subsystem, which the backend never calls;
+ *   mixed:jobs   the core owns W1's job scheduler, watch intake and module launcher.
  *
- * Each wave adds its own (`mixed:jobs`) and keeps the earlier ones (CORE.md §3.1). The core
+ * Each wave adds its own and keeps the earlier ones (CORE.md §3.1). The core
  * host is built from apps/shell (`buildCoreHost`), or taken from `EO_CORE_HOST`.
  *
  *   EO_UPDATE_SCENARIOS=1   rewrites each scenario's compiled JSON and its timeline
@@ -79,7 +80,7 @@ describe.skipIf(!linux)("scenarios, against the TypeScript backend (Linux: the r
 // Where there is no Rust toolchain and nobody asked for the scenarios, the mixed configurations
 // are skipped rather than failed: CI's scenario job (EO_SCENARIOS=1) always runs them.
 const coreHostBuildable = process.env.EO_CORE_HOST !== undefined || spawnSync("cargo", ["--version"], { stdio: "ignore" }).status === 0;
-const MIXED: Configuration[] = ["mixed:", "mixed:test"];
+const MIXED: Configuration[] = ["mixed:", "mixed:test", "mixed:jobs"];
 
 describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1"))("scenarios, with the Rust core host as the shell (rust/CORE.md §3.1, mixed)", () => {
   let coreHost = "";
@@ -104,7 +105,7 @@ describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1
     const scratch = mkdtempSync(join(tmpdir(), "eo-core-host-"));
     let host: CoreHost | null = null;
     try {
-      host = startCoreHost({ binary: coreHost, owns: ["test"], start, prompts: sourceTreeResources().prompts, ids: scenarioUuidv7 });
+      host = startCoreHost({ binary: coreHost, owns: ["test"], start, prompts: sourceTreeResources().prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: sourceTreeResources().moduleHost });
       const running = host;
       // A backend, as far as the host can tell: what it writes for the backend, by line.
       const said: Record<string, unknown>[] = [];

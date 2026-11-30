@@ -31,9 +31,13 @@ pub struct OnByDefault {
 /// What Rust owns when nothing turns it off, wave by wave (CORE.md §2): W1 `jobs`, then W2
 /// `outbound`, `notifier` and `view`, and so on.
 pub const DEFAULTS: &[OnByDefault] = &[
-    // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`). On no
-    // OS yet: the default flips, per OS, once every scenario passes in the harness's `mixed:jobs`
-    // configuration and in every earlier one (CORE.md §3.1), the module host included.
+    // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`). Every
+    // scenario passes in the harness's `mixed:jobs` configuration on Linux, the module host
+    // included, but it is on nowhere yet: two of a module's reads, `ctx.items()` and
+    // `ctx.itemByKey()`, still answer "unavailable" from Rust, so a watch module using them would
+    // break where Rust owns jobs. It turns on for Linux once they are ported. Not on Windows
+    // until `eo-process` can open a child's descriptors past stderr there; not on macOS until
+    // the harness has run there.
     OnByDefault {
         subsystem: "jobs",
         on: &[],
@@ -182,13 +186,10 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_owned_today() {
-        assert!(DEFAULTS.iter().all(|default| default.on.is_empty()));
+    fn node_owns_everything_by_default_today() {
         for platform in ["linux", "darwin", "win32"] {
             assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
         }
-        let scratch = std::env::temp_dir().join(format!("eo-rust-owns-{}", std::process::id()));
-        assert!(this_launch(&scratch, "linux").is_empty());
     }
 
     #[test]
@@ -244,8 +245,10 @@ mod tests {
         let scratch = std::env::temp_dir().join(format!("eo-rust-off-{}", std::process::id()));
         std::fs::create_dir_all(&scratch).expect("a scratch directory");
         std::fs::write(scratch.join(RUST_OFF_FILE), "").expect("the file is written");
-        // Nothing is on by default, so the file changes nothing yet; what it says is held above.
+        // An empty file turns everything off.
         assert!(this_launch(&scratch, "linux").is_empty());
+        std::fs::write(scratch.join(RUST_OFF_FILE), "notifier").expect("the file is written");
+        assert!(!this_launch(&scratch, "linux").has("notifier"));
         let _ = std::fs::remove_dir_all(&scratch);
     }
 

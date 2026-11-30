@@ -6,10 +6,8 @@
 //! it: the repository (`jobRepository`, `jobs/repository.ts`) and the template's blanks
 //! (`fillTemplate`, `jobs/template.ts`).
 //!
-//! Not here, and so refused rather than guessed at (the module's doc in `mod.rs` lists them):
-//! running a `module` entry rule's check, which needs the module host
-//! ([`super::module_host`]). A pipeline with one refuses the firing in the sentence the
-//! TypeScript uses when nothing at the door can wait for a module.
+//! A pipeline's `module` entry rules are judged with the verdicts the door worked out before its
+//! transaction ([`super::entry`]), as the TypeScript's doors run them before theirs.
 
 use rusqlite::Connection;
 use rusqlite::types::Value as Sql;
@@ -26,15 +24,12 @@ use super::versions::{entry_rules_of, json_column, stored_snapshot, version_for_
 /// `DEFAULT_KEY_PREFIX` (`itemsRepo.ts`).
 const DEFAULT_KEY_PREFIX: &str = "EO";
 
-/// `NOWHERE_WAITS` (`entryRulesRepo.ts`).
-const NOWHERE_WAITS: &str =
-    "cannot run where this item is arriving from: nothing here waits for a module";
-
 // ── Item types ──────────────────────────────────────────────────────
 
 /// An item type as `resolveItemType` answers it.
 pub struct ItemType {
     pub id: String,
+    pub container: bool,
     /// `qualifiedItemType(type)`: `<pack>:<slug>`.
     pub qualified: String,
     pub declared_fields: Vec<String>,
@@ -78,7 +73,7 @@ pub fn resolve_item_type(
     let found = all(
         connection,
         &format!(
-            "SELECT id, pack_slug, slug, spec_shape FROM item_types WHERE {filter} ORDER BY item_types.pack_slug ASC"
+            "SELECT id, pack_slug, slug, spec_shape, container FROM item_types WHERE {filter} ORDER BY item_types.pack_slug ASC"
         ),
         &parameters,
     )?;
@@ -87,6 +82,7 @@ pub fn resolve_item_type(
         let shape = crate::ported::items::spec_shape_of(&json_column(&row[3])?);
         matches.push(ItemType {
             id: as_text(&row[0]).unwrap_or_default(),
+            container: super::context::flag(&row[4]),
             qualified: format!(
                 "{}:{}",
                 as_text(&row[1]).unwrap_or_else(|| "null".into()),
@@ -190,6 +186,8 @@ pub struct NewItem {
     pub pipeline_id: String,
     pub step_id: String,
     pub created_by: String,
+    /// `git`: the `git` extension it is created with (`storyGitState`), or none.
+    pub git: Option<Value>,
 }
 
 /// What `createItem` answered.
@@ -198,28 +196,40 @@ pub enum Created {
     Refused { problem: String, at_entry: bool },
 }
 
-/// `newItemEntryRefusal(db, arrival, item)`: the data rules first, then a `module` rule — which
-/// refuses here, since no verdict can be waited for (module.rs says why).
-fn creation_refusal(
+/// What `newItemEntryRefusal` judges before the module rules: the data rules' refusal, or the
+/// rules to hand the module rules, and the pipeline's name.
+pub enum DataRules {
+    Refused(String),
+    Pass {
+        rules: Vec<Value>,
+        pipeline_name: String,
+    },
+}
+
+/// The data rules of the pipeline this input enters.
+pub fn data_rules(
     connection: &Connection,
     ids: &dyn Ids,
     now: i64,
     input: &NewItem,
     item_type: &ItemType,
-) -> Fallible<Option<String>> {
+) -> Fallible<DataRules> {
     let rules = entry_rules_for_arrival(connection, ids, now, &input.pipeline_id, &input.step_id)?;
-    if rules.is_empty() {
-        return Ok(None);
-    }
     let pipeline_name = rows::pipeline(connection, &input.pipeline_id)?
         .map_or_else(|| "This pipeline".to_owned(), |pipeline| pipeline.name);
+    if rules.is_empty() {
+        return Ok(DataRules::Pass {
+            rules,
+            pipeline_name,
+        });
+    }
     let facts = json!({
         "itemType": item_type.qualified,
         "body": input.body,
         "spec": input.spec,
         "hasWorkspace": input.workspace_id.is_some(),
         "declaredFields": item_type.declared_fields,
-        "extensions": { "jira": { "key": null }, "git": {} },
+        "extensions": { "jira": { "key": null }, "git": input.git.clone().unwrap_or_else(|| json!({})) },
     });
     let data = entryrules_rs::port::entry_refusal(
         pipeline_name.clone(),
@@ -228,75 +238,41 @@ fn creation_refusal(
         Some(entry_rule_kinds()),
     )
     .map_err(broken)?;
-    if let Value::String(refusal) = data {
-        return Ok(Some(refusal));
-    }
-    let checks =
-        entryrules_rs::port::module_entry_checks(Value::Array(rules), item_type.qualified.clone())
-            .map_err(broken)?;
-    let Some(checks) = checks.as_array().filter(|checks| !checks.is_empty()) else {
-        return Ok(None);
-    };
-    // `cannotRunHere(NOWHERE_WAITS)`: the first module that cannot run says why, else the first.
-    let mut refusal = None;
-    for (index, check) in checks.iter().enumerate() {
-        let id = check["module"].as_str().unwrap_or_default();
-        let module = if id.is_empty() {
-            None
-        } else {
-            rows::module(connection, id)?
-        };
-        let clause = unfit_module_clause(check, module.as_ref())?;
-        if index == 0 || clause.is_some() {
-            let why = clause.clone().unwrap_or_else(|| NOWHERE_WAITS.to_owned());
-            let words = module_refusal_words(&check["rules"][0], module.as_ref(), id, &why);
-            refusal = Some(format!(
-                "\"{pipeline_name}\" needs these before work can enter it: {words}."
-            ));
-        }
-        if clause.is_some() {
-            break;
-        }
-    }
-    Ok(refusal)
+    Ok(match data {
+        Value::String(refusal) => DataRules::Refused(refusal),
+        _ => DataRules::Pass {
+            rules,
+            pipeline_name,
+        },
+    })
 }
 
-/// `unfitModuleClause(check, module)`, as far as a module row says it.
-fn unfit_module_clause(check: &Value, module: Option<&rows::Module>) -> Fallible<Option<String>> {
-    if check["module"].as_str().is_none_or(str::is_empty) {
-        return Ok(Some("cannot run: the rule names no module".into()));
-    }
-    let shape = module.map_or(Value::Null, |module| {
-        json!({
-            "id": module.id,
-            "name": module.name,
-            "manifest": module.manifest,
-            "approvedAt": if module.approved { json!(0) } else { Value::Null },
-            "archivedAt": if module.archived { json!(0) } else { Value::Null },
-        })
-    });
-    let problem = if shape.is_null() {
-        Some("is not a module this installation has".to_owned())
-    } else {
-        entryrules_rs::port::entry_check_module_problem(shape).map_err(broken)?
+/// `newItemEntryRefusal(db, arrival, item)`: the data rules first, then the module rules, with
+/// the verdicts the door worked out beforehand (`entry::module_verdict`).
+fn creation_refusal(
+    connection: &Connection,
+    ids: &dyn Ids,
+    now: i64,
+    input: &NewItem,
+    item_type: &ItemType,
+    verdicts: Option<&super::entry::Verdicts>,
+) -> Fallible<Option<String>> {
+    let (rules, pipeline_name) = match data_rules(connection, ids, now, input, item_type)? {
+        DataRules::Refused(refusal) => return Ok(Some(refusal)),
+        DataRules::Pass {
+            rules,
+            pipeline_name,
+        } => (rules, pipeline_name),
     };
-    if problem.is_none() && module.is_some() {
+    let Some(arrival) = super::entry::arrival(connection, input, item_type, rules, pipeline_name)?
+    else {
         return Ok(None);
-    }
-    let subject = match (module, check["moduleVersion"].as_f64()) {
-        (Some(module), Some(version)) if !module.archived => {
-            format!("its v{}", crate::ported::js::number(version))
-        }
-        _ => "it".to_owned(),
     };
-    Ok(Some(format!(
-        "cannot run: {subject} {}",
-        problem.unwrap_or_else(|| "is not a module this installation has".to_owned())
-    )))
+    Ok(super::entry::module_verdict(&arrival, verdicts))
 }
 
 /// `moduleRefusalWords(rule, module, id, why)`.
-fn module_refusal_words(
+pub fn module_refusal_words(
     rule: &Value,
     module: Option<&rows::Module>,
     id: &str,
@@ -386,6 +362,7 @@ pub fn create_item(
     ids: &dyn Ids,
     now: i64,
     input: &NewItem,
+    verdicts: Option<&super::entry::Verdicts>,
 ) -> Fallible<Created> {
     let item_type =
         match resolve_item_type(connection, input.project_id.as_deref(), &input.type_name)? {
@@ -397,7 +374,7 @@ pub fn create_item(
                 });
             }
         };
-    if let Some(problem) = creation_refusal(connection, ids, now, input, &item_type)? {
+    if let Some(problem) = creation_refusal(connection, ids, now, input, &item_type, verdicts)? {
         return Ok(Created::Refused {
             problem,
             at_entry: true,
@@ -434,6 +411,18 @@ pub fn create_item(
             Sql::Integer(now),
         ]),
     )?;
+    // `setGitState`, only where there is something to write.
+    if let Some(git) = &input.git {
+        connection.execute(
+            "INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES (?1, 'git', ?2, ?3) \
+             ON CONFLICT (item_id, extension) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+            rusqlite::params_from_iter([
+                text(&id),
+                Sql::Text(super::branch::git_extension_row(git).to_string()),
+                Sql::Integer(now),
+            ]),
+        )?;
+    }
     Ok(Created::Item { id })
 }
 
@@ -670,26 +659,90 @@ fn blank_of(text: &str) -> Option<(&str, usize)> {
         .then_some((word, lead + word_len + trail + 2))
 }
 
-/// The process's local time zone, as V8 finds it: `TZ` when it names a zone, else the
-/// `/etc/localtime` link's zone, else UTC.
-fn local_zone() -> String {
-    let named = std::env::var("TZ")
-        .ok()
-        .map(|zone| zone.trim_start_matches(':').to_owned())
-        .filter(|zone| {
-            desktop_schedule_rs::port::is_known_time_zone(zone.clone()).unwrap_or(false)
-        });
-    if let Some(zone) = named {
-        return zone;
+/// ICU's `isValidOlsonID`: no digit before the end (or a comma), or one of four POSIX names.
+fn valid_olson_id(id: &str) -> bool {
+    !id.chars().any(|c| c.is_ascii_digit() || c == ',')
+        || matches!(id, "PST8PDT" | "MST7MDT" | "CST6CDT" | "EST5EDT")
+}
+
+/// ICU's `skipZoneIDPrefix`: `posix/` and `right/` dropped.
+fn skip_zone_prefix(id: &str) -> &str {
+    id.strip_prefix("posix/")
+        .or_else(|| id.strip_prefix("right/"))
+        .unwrap_or(id)
+}
+
+/// ICU's `TZZONEINFO`.
+const ZONEINFO: &str = "/usr/share/zoneinfo/";
+
+/// ICU's `searchForTZFile`: the first file under the zoneinfo directory, in the order the
+/// directory lists it, with `/etc/localtime`'s bytes; `posixrules` and `localtime` skipped.
+fn search_for_tz_file(directory: &std::path::Path, wanted: &[u8]) -> Option<String> {
+    let entries = std::fs::read_dir(directory).ok()?;
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name == "posixrules" || name == "localtime" {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() {
+            if let Some(found) = search_for_tz_file(&path, wanted) {
+                return Some(found);
+            }
+            continue;
+        }
+        if std::fs::metadata(&path).is_ok_and(|metadata| metadata.len() == wanted.len() as u64)
+            && std::fs::read(&path).is_ok_and(|bytes| bytes == wanted)
+        {
+            return path
+                .to_string_lossy()
+                .strip_prefix(ZONEINFO)
+                .map(str::to_owned);
+        }
     }
-    std::fs::read_link("/etc/localtime")
-        .ok()
-        .and_then(|target| {
+    None
+}
+
+/// ICU's `uprv_tzname(0)`, as `TimeZone::detectHostTimeZone` asks it on Linux and macOS: `TZ`
+/// when it has the form of a zone's name (a leading `:` and a `posix/` or `right/` dropped);
+/// else what `/etc/localtime` resolves to (`realpath`) after `/zoneinfo/`; else, where it is a
+/// file rather than a link, the zoneinfo file with the same bytes; else nothing.
+fn host_zone_id() -> Option<String> {
+    if let Ok(tz) = std::env::var("TZ")
+        && valid_olson_id(&tz)
+    {
+        return Some(skip_zone_prefix(tz.strip_prefix(':').unwrap_or(&tz)).to_owned());
+    }
+    let link = std::path::Path::new("/etc/localtime");
+    match std::fs::canonicalize(link) {
+        Ok(target) if target != link => {
             let target = target.to_string_lossy().into_owned();
-            target
-                .split_once("zoneinfo/")
-                .map(|(_, zone)| zone.to_owned())
-        })
+            let tail = target
+                .find("/zoneinfo/")
+                .map(|at| &target[at + "/zoneinfo/".len()..])?;
+            let id = skip_zone_prefix(tail);
+            valid_olson_id(id).then(|| id.to_owned())
+        }
+        _ => {
+            let wanted = std::fs::read(link).ok()?;
+            let found = search_for_tz_file(std::path::Path::new(ZONEINFO), &wanted)?;
+            let id = skip_zone_prefix(&found).to_owned();
+            valid_olson_id(&id).then_some(id)
+        }
+    }
+}
+
+/// The process's local time zone, as V8 resolves it through ICU (`detectHostTimeZone`): the
+/// zone [`host_zone_id`] names where ICU's database has it, else UTC — ICU's unknown zone for
+/// no name at all, and for a name it does not have, a fixed zone at the C library's offset for
+/// it, which is UTC for every name of that form glibc cannot find either. On Windows ICU asks
+/// the system instead, which this does not: UTC there (and `jobs` is not Rust's there).
+fn local_zone() -> String {
+    if eo_process::Platform::current() == eo_process::Platform::Win32 {
+        return "UTC".to_owned();
+    }
+    host_zone_id()
+        .filter(|zone| !zone.is_empty())
         .filter(|zone| desktop_schedule_rs::port::is_known_time_zone(zone.clone()).unwrap_or(false))
         .unwrap_or_else(|| "UTC".to_owned())
 }
@@ -711,4 +764,21 @@ pub fn date_key_in(ms: f64, zone: &str) -> String {
         field("month"),
         field("day")
     )
+}
+
+#[cfg(test)]
+mod zone_tests {
+    use super::*;
+
+    #[test]
+    fn a_zone_s_name_is_read_as_icu_reads_tz() {
+        assert!(valid_olson_id("Europe/Berlin"));
+        assert!(valid_olson_id(""));
+        assert!(valid_olson_id("EST5EDT"));
+        assert!(!valid_olson_id("UTC+3"));
+        assert!(!valid_olson_id("CST6CDT5,J129,J131/19:30"));
+        assert_eq!(skip_zone_prefix("posix/Europe/Paris"), "Europe/Paris");
+        assert_eq!(skip_zone_prefix("right/UTC"), "UTC");
+        assert_eq!(skip_zone_prefix("America/New_York"), "America/New_York");
+    }
 }

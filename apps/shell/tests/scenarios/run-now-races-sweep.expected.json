@@ -30,6 +30,21 @@
     ],
     "app_settings": [
       "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
     ]
   },
   "observations": [
@@ -90,6 +105,31 @@
               "updated_at": 1793609940000
             }
           ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
           "changed": [],
           "removed": []
         }
@@ -156,6 +196,31 @@
           "removed": []
         },
         "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
           "added": [],
           "changed": [],
           "removed": []
@@ -257,6 +322,42 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [
+            {
+              "id": "<id#1>",
+              "job_id": "<id#2>",
+              "due_at": 1793609970000,
+              "fired_at": 1793609970000,
+              "status": "fired",
+              "reason": null,
+              "item_id": "<id#3>",
+              "offer_comment_id": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [
@@ -342,6 +443,42 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [
+            {
+              "id": "<id#9>",
+              "job_id": "<id#2>",
+              "due_at": 1793610000000,
+              "fired_at": null,
+              "status": "skipped",
+              "reason": "previous still open",
+              "item_id": null,
+              "offer_comment_id": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [
@@ -415,6 +552,31 @@
           "removed": []
         },
         "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
           "added": [],
           "changed": [],
           "removed": []

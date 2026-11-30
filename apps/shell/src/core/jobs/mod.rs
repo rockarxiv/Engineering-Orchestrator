@@ -10,7 +10,15 @@
 //!   run as an intake check and its findings filed (`jobs/watch.ts`). A kick
 //!   (`core.jobs.kickWatch`, from the backend's `resumeWatch`) sweeps now, and one that arrives
 //!   while a sweep runs is remembered and swept again before the loop lets go.
-//! - **The module launcher** ([`module_host`]): the seam a check runs through.
+//! - **The module launcher** ([`module_host`], [`run_module`]): `node moduleHost.mjs` started
+//!   by `eo-process` with descriptors 3–6 open, spoken to as `modules/runModule.ts` speaks to it
+//!   (the request on stdin, the transcript on fd 3, the signed result on fd 4, signed answers on
+//!   fds 5 and 6 from the store, [`reads`]), under the module time limit on the core's timers,
+//!   its tree killed when the limit passes. A watch check is `createWatchCheck`: the module's
+//!   readiness ([`readiness`]) and `ctx.run`/`ctx.project` ([`context`]) first.
+//! - **Module entry rules** ([`entry`]): every job door — the catch-up, a webhook's release, a
+//!   watch finding — runs a pipeline's `module` entry checks before its transaction and files
+//!   with their verdicts, as `jobEntryVerdicts` and `fireJob` do.
 //!
 //! Every read a write depends on is inside that write's `BEGIN IMMEDIATE` transaction
 //! ([`Writer::write`]), because the backend writes the same rows from `jobs:runNow`,
@@ -20,26 +28,32 @@
 //! (`messages:changed`, a watch filing's `items:changed`), and announcements through the core's
 //! bus as `effect`s (`commentPosted` for a payload's note, `stateChanged` for a watch filing).
 //!
-//! What this does not do yet, and so where it differs from the backend (each is the reason the
-//! default stays off, `owns.rs`):
+//! Where it is not yet the backend, said where it happens:
 //!
-//! - **A module host.** Starting `node moduleHost.mjs` with descriptors 3–6 open is
-//!   `eo-process`'s to do and it cannot yet ([`module_host`]); until it can, a watch check fails
-//!   as the backend's does with no host configured, and is retried on the watch's backoff.
-//! - **Module entry rules.** A pipeline whose entry has a `module` rule for what a job files is
-//!   refused at the door ("nothing here waits for a module"), where the backend runs the check
-//!   first (`catchUpEntryVerdicts`, `jobEntryVerdicts`).
-//! - **A finding's existing branch, and a repository named by forge path.** The developer pack's
-//!   branch check and a repository's git remote are not read here: a finding naming a branch is
-//!   refused, and one naming a repository is matched by name only.
-//! - **The local day of `{{date}}`** is read from `TZ` or `/etc/localtime`, which is how V8 finds
-//!   it on Linux and macOS; elsewhere it is UTC.
+//! - **Two module reads** ([`reads`]): `ctx.itemByKey()` and `ctx.items()` answer `unavailable`;
+//!   a run's `resultKey` is the result it reported, without the developer pack's reading.
+//! - **On Windows** no module host can be started from Rust yet (`eo-process`'s pipes), so a
+//!   check there fails, saying so, and `jobs` is not Rust's there by default (`owns.rs`).
+//! - **The local day of `{{date}}`** is the zone ICU resolves for V8 (`item::local_zone`): `TZ`,
+//!   `/etc/localtime`'s real path, or the zoneinfo file with its bytes. A name ICU does not have is
+//!   a fixed zone at glibc's offset for it there, and UTC here; on Windows, where ICU asks the
+//!   system, it is UTC here.
+//! - **A repository's forge path** and **an entry check's `git.targetBranch`** are the developer
+//!   pack's ([`forge`], [`entry`]), reached here by the git kind's slug rather than through a
+//!   registry of kinds, which W5 brings.
 
+pub mod branch;
+pub mod context;
+pub mod entry;
 pub mod fire;
+pub mod forge;
 pub mod interval;
 pub mod item;
 pub mod module_host;
+pub mod readiness;
+pub mod reads;
 pub mod rows;
+pub mod run_module;
 pub mod schedule;
 pub mod versions;
 pub mod watch;
@@ -161,6 +175,14 @@ impl Jobs {
         let Some(core) = self.core.upgrade() else {
             return;
         };
+        // The login shell's PATH, read once, as `startMain` starts reading it at launch: what a
+        // module host is given, and where `needs.bin` is looked for (EO-655).
+        tokio::task::spawn_local(async {
+            eo_process::search_path::resolve_search_path(
+                &eo_process::search_path::ReadShellPathOptions::default(),
+            )
+            .await;
+        });
         let timers = Arc::clone(&core.timers);
         let held = Rc::downgrade(&core);
         let doing: interval::Doing = Rc::new(move || held.upgrade().map(|core| core.busy()));
@@ -201,6 +223,25 @@ impl Jobs {
             doing,
         );
         *self.watch.borrow_mut() = Some(watch_loop);
+    }
+
+    /// What a check is run with: the store, the clock and the core's timers.
+    pub(crate) fn check_env(&self) -> module_host::CheckEnv {
+        let timers = self.core.upgrade().map_or_else(
+            || Arc::new(crate::core::timers::TokioTimers) as Arc<dyn crate::core::timers::Timers>,
+            |core| Arc::clone(&core.timers),
+        );
+        module_host::CheckEnv {
+            store: Arc::clone(&self.deps.store),
+            user_data: self
+                .deps
+                .attachments
+                .as_deref()
+                .and_then(std::path::Path::parent)
+                .map(std::path::Path::to_path_buf),
+            clock: Arc::clone(&self.deps.clock),
+            timers,
+        }
     }
 
     /// Both loops stopped; a tick in flight finishes.
@@ -252,6 +293,13 @@ impl Jobs {
             }
         }
         for job in considered {
+            // A pipeline's module entry rules first (EO-736): the sweep files synchronously, so
+            // what they say of each item it could file is asked beforehand, against its clock.
+            let entry_verdicts = if self.meets_module_rules(&job) {
+                Some(self.catch_up_entry_verdicts(&job, now).await)
+            } else {
+                None
+            };
             let caught = self.write_at(now, |tx| {
                 let Some(job) = rows::get_job(tx.connection, &job.id)? else {
                     return Ok(schedule::CaughtUp::default());
@@ -259,7 +307,7 @@ impl Jobs {
                 if job.deleted() || rows::adopting(tx.connection, &job)? {
                     return Ok(schedule::CaughtUp::default());
                 }
-                schedule::catch_up_job(tx, &job, false)
+                schedule::catch_up_job(tx, &job, false, entry_verdicts.as_ref())
             });
             match caught {
                 Ok(caught) => {
@@ -273,6 +321,27 @@ impl Jobs {
             }
         }
         total
+    }
+
+    /// `catchUpEntryVerdicts(db, [job], now)`: the verdicts on every occurrence the sweep could
+    /// fire for this job at `now`, each judged as its firing will judge it.
+    async fn catch_up_entry_verdicts(&self, job: &rows::Job, now: i64) -> entry::Verdicts {
+        let mut verdicts = entry::Verdicts::new();
+        if job.kind() != "schedule" || job.paused() {
+            return verdicts;
+        }
+        #[allow(clippy::cast_precision_loss)]
+        let due = self
+            .read(|c| schedule::due_for(c, job, now as f64))
+            .unwrap_or_default();
+        for due_at in due {
+            let options = fire::FireOptions {
+                due_at,
+                ..fire::FireOptions::default()
+            };
+            verdicts.extend(self.job_entry_verdicts(job, &options).await);
+        }
+        verdicts
     }
 
     /// `releaseHeldWebhookEvents`: oldest first, as each job may file. Answers the items filed.
@@ -290,12 +359,38 @@ impl Jobs {
                 continue;
             };
             let mut told_owner_of_repository = false;
+            let with_rules = self.meets_module_rules(&job);
             for held in self.read(|c| rows::held_events(c, &job_id))? {
+                let entry_verdicts = if with_rules {
+                    let empty =
+                        json!({ "title": null, "body": null, "eventKey": null, "spec": {} });
+                    let mapping = job
+                        .trigger
+                        .get("mapping")
+                        .filter(|mapping| !mapping.is_null())
+                        .unwrap_or(&empty);
+                    let options = fire::FireOptions {
+                        due_at: held.received_at,
+                        fired_at: Some(now as f64),
+                        overrides: webhook::item_from_payload(mapping, &held.payload),
+                        ..fire::FireOptions::default()
+                    };
+                    Some(self.job_entry_verdicts(&job, &options).await)
+                } else {
+                    None
+                };
                 let filed = self.write_at(now, |tx| {
                     let Some(job) = rows::get_job(tx.connection, &job_id)? else {
                         return Ok(webhook::Filed::Stopped);
                     };
-                    webhook::release_one(tx, &job, replica, &held, told_owner_of_repository)
+                    webhook::release_one(
+                        tx,
+                        &job,
+                        replica,
+                        &held,
+                        told_owner_of_repository,
+                        entry_verdicts.clone(),
+                    )
                 })?;
                 match filed {
                     webhook::Filed::Refused { for_repository } => {

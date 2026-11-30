@@ -46,7 +46,7 @@ use crate::link::{CloseKind, FromBackend, Keychain, ToBackend, WindowState, ipc_
 use crate::ported;
 use crate::router::{Answer, Fallback, Request, Router};
 
-pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>]";
+pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>]";
 
 /// How long a harness id may take before the host mints its own and says so.
 const ID_WAIT: Duration = Duration::from_secs(30);
@@ -77,6 +77,10 @@ pub struct Options {
     pub ids: IdsChoice,
     /// The role prompts the ported agent channels read; the development build's by default.
     pub prompts: Option<PathBuf>,
+    /// The Node a module host runs on: `EO_SHELL_NODE` or `node`, as the shell's, by default.
+    pub node: Option<PathBuf>,
+    /// `moduleHost.mjs`: beside the development backend, as the shell's, by default.
+    pub module_host: Option<PathBuf>,
 }
 
 /// The command line, without the program's name.
@@ -86,6 +90,8 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
     let mut start = None;
     let mut ids = IdsChoice::Uuidv7;
     let mut prompts = None;
+    let mut node = None;
+    let mut module_host = None;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let (flag, inline) = match arg.split_once('=') {
@@ -126,6 +132,8 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
                 }
             }
             "--prompts" => prompts = Some(PathBuf::from(value()?)),
+            "--node" => node = Some(PathBuf::from(value()?)),
+            "--module-host" => module_host = Some(PathBuf::from(value()?)),
             other => return Err(format!("{other} is not an option")),
         }
     }
@@ -143,6 +151,8 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
         clock,
         ids,
         prompts,
+        node,
+        module_host,
     })
 }
 
@@ -152,16 +162,35 @@ pub struct Context {
     pub user_data: PathBuf,
     pub store: Arc<ported::store::Store>,
     pub writer: Arc<ported::write::Writer>,
+    pub clock: Arc<dyn Clock>,
+    pub ids: Arc<dyn Ids>,
+    /// The keychain the harness's `hello` names, which module secrets decrypt with.
+    pub keychain: Keychain,
+    /// Which Node runs which `moduleHost.mjs`.
+    pub module_host: super::jobs::module_host::ModuleHostCommand,
 }
 
 /// The subsystems `owns` names, ready to install, or why one cannot be hosted. Each wave adds its
-/// subsystem here (W1: `jobs`), and `test` is the W0 one that exists for tests
-/// ([`actor::Echo`]).
-pub fn subsystems(owns: &RustOwns, _context: &Context) -> Result<Vec<(String, Install)>, String> {
+/// subsystem here (W1: `jobs`, as `shell.rs` installs it, its loops started once the backend is
+/// ready), and `test` is the W0 one that exists for tests ([`actor::Echo`]).
+pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Install)>, String> {
     owns.names()
         .into_iter()
         .map(|name| match name.as_str() {
             "test" => Ok(actor::echo()),
+            super::jobs::NAME => Ok(super::jobs::install(super::jobs::Config {
+                store: Arc::clone(&context.store),
+                writer: Arc::clone(&context.writer),
+                clock: Arc::clone(&context.clock),
+                ids: Arc::clone(&context.ids),
+                check: Arc::new(super::jobs::module_host::ModuleHost::new(
+                    context.module_host.clone(),
+                    context.user_data.clone(),
+                    super::jobs::module_host::KeychainSource::Known(context.keychain.clone()),
+                )),
+                attachments: Some(context.user_data.join("attachments")),
+                interval: super::jobs::MINUTE,
+            })),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
             )),
@@ -552,10 +581,25 @@ impl Host {
             )
             .with_ids(Arc::clone(&ids)),
         );
+        let backend = crate::backend::backend_command(&|name| std::env::var_os(name));
+        let mut module_host = super::jobs::module_host::ModuleHostCommand::beside_backend(
+            backend.node,
+            &backend.entry,
+        );
+        if let Some(node) = &options.node {
+            module_host.node = node.clone().into_os_string();
+        }
+        if let Some(path) = &options.module_host {
+            module_host.host_path.clone_from(path);
+        }
         let context = Context {
             user_data: user_data.clone(),
             store: Arc::clone(&store),
             writer: Arc::clone(&writer),
+            clock: Arc::clone(&clock),
+            ids: Arc::clone(&ids),
+            keychain: keychain(hello),
+            module_host,
         };
         let core = actor::start_hosted(
             Config {
@@ -638,8 +682,11 @@ impl Host {
 
     fn heard_from_backend(&self, message: FromBackend) {
         match message {
-            // The shell opens the window here; the harness has nothing to open.
-            FromBackend::Ready => {}
+            // The shell opens the window here, which the harness has nothing to do for, and
+            // starts the loops of what the core owns (`shell.rs`), as here.
+            FromBackend::Ready => {
+                self.core.run(|_| super::jobs::start_installed());
+            }
             FromBackend::Result { id, result } => self.wire.resolve(id, result),
             FromBackend::Answered { id, value, error } => self.wire.answered(
                 id,
@@ -879,11 +926,13 @@ mod tests {
                 clock: ClockChoice::System,
                 ids: IdsChoice::Uuidv7,
                 prompts: None,
+                node: None,
+                module_host: None,
             })
         );
         assert_eq!(
             parse_args(args(
-                "--owns jobs,test --clock virtual --start 1700000000000 --ids harness --prompts /p"
+                "--owns jobs,test --clock virtual --start 1700000000000 --ids harness --prompts /p --node /n --module-host /m.mjs"
             )),
             Ok(Options {
                 owns: RustOwns::of(["test", "jobs"]),
@@ -892,6 +941,8 @@ mod tests {
                 },
                 ids: IdsChoice::Harness,
                 prompts: Some(PathBuf::from("/p")),
+                node: Some(PathBuf::from("/n")),
+                module_host: Some(PathBuf::from("/m.mjs")),
             })
         );
         assert_eq!(
@@ -928,6 +979,19 @@ mod tests {
                 Arc::new(SystemClock),
                 Arc::new(Pusher(Arc::new(Wire::new(Arc::new(Lines::default().0))))),
             )),
+            clock: Arc::new(SystemClock),
+            ids: Arc::new(Uuidv7),
+            keychain: Keychain {
+                scheme: "linux",
+                v10: None,
+                v11: None,
+                backend: "basic_text".into(),
+                available: false,
+            },
+            module_host: super::super::jobs::module_host::ModuleHostCommand {
+                node: "node".into(),
+                host_path: PathBuf::from("/nowhere/moduleHost.mjs"),
+            },
         };
         let names = |owns: &RustOwns| {
             subsystems(owns, &context)
@@ -935,6 +999,10 @@ mod tests {
         };
         assert_eq!(names(&RustOwns::none()), Ok(vec![]));
         assert_eq!(names(&RustOwns::of(["test"])), Ok(vec!["test".to_owned()]));
+        assert_eq!(
+            names(&RustOwns::of(["jobs", "test"])),
+            Ok(vec!["jobs".to_owned(), "test".to_owned()])
+        );
         assert_eq!(
             names(&RustOwns::of(["test", "weather"])),
             Err(
@@ -1036,6 +1104,8 @@ mod tests {
             clock: ClockChoice::Virtual { start_ms: start },
             ids: IdsChoice::Harness,
             prompts: None,
+            node: None,
+            module_host: None,
         });
         host.send(hello(&scratch));
         let said = host.next();
@@ -1181,6 +1251,8 @@ mod tests {
             clock: ClockChoice::System,
             ids: IdsChoice::Uuidv7,
             prompts: None,
+            node: None,
+            module_host: None,
         });
         host.send(hello(std::path::Path::new("/nowhere")));
         assert_eq!(
@@ -1199,6 +1271,8 @@ mod tests {
             clock: ClockChoice::System,
             ids: IdsChoice::Uuidv7,
             prompts: None,
+            node: None,
+            module_host: None,
         });
         host.send(json!({ "t": "ready" }));
         assert!(

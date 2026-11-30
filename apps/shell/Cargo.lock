@@ -1158,6 +1158,7 @@ dependencies = [
  "eo-process",
  "futures-util",
  "gtk",
+ "hmac 0.12.1",
  "pbkdf2",
  "rand 0.8.8",
  "rusqlite",

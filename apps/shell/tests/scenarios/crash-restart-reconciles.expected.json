@@ -30,6 +30,21 @@
     ],
     "app_settings": [
       "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
     ]
   },
   "observations": [
@@ -183,6 +198,31 @@
               "updated_at": 1793610000000
             }
           ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
           "changed": [],
           "removed": []
         }
@@ -505,6 +545,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [],
@@ -695,6 +760,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [
@@ -845,6 +935,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [],
@@ -936,6 +1051,31 @@
           "removed": []
         },
         "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
           "added": [],
           "changed": [],
           "removed": []
@@ -1166,6 +1306,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [
@@ -1256,7 +1421,7 @@
             "--resume=<id#9>",
             "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
             "--mcp-config",
-            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\"},\"alwaysLoad\":true}}}",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#2>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#2>\\\"}\"},\"alwaysLoad\":true}}}",
             "--setting-sources=project",
             "--strict-mcp-config",
             "--permission-mode=bypassPermissions",
@@ -1515,6 +1680,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [],
@@ -1580,7 +1770,7 @@
             "--resume=<id#9>",
             "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
             "--mcp-config",
-            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\"},\"alwaysLoad\":true}}}",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#2>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#2>\\\"}\"},\"alwaysLoad\":true}}}",
             "--setting-sources=project",
             "--strict-mcp-config",
             "--permission-mode=bypassPermissions",
@@ -1868,6 +2058,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [
@@ -1967,7 +2182,7 @@
             "--resume=<id#9>",
             "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
             "--mcp-config",
-            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\"},\"alwaysLoad\":true}}}",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#2>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#2>\\\"}\"},\"alwaysLoad\":true}}}",
             "--setting-sources=project",
             "--strict-mcp-config",
             "--permission-mode=bypassPermissions",
@@ -2138,6 +2353,31 @@
           "added": [],
           "changed": [],
           "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
         }
       },
       "pushes": [
@@ -2245,7 +2485,7 @@
             "--resume=<id#9>",
             "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
             "--mcp-config",
-            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\"},\"alwaysLoad\":true}}}",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#2>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#2>\\\"}\"},\"alwaysLoad\":true}}}",
             "--setting-sources=project",
             "--strict-mcp-config",
             "--permission-mode=bypassPermissions",

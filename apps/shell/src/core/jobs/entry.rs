@@ -1,0 +1,701 @@
+//! A pipeline's `module` entry rules at a job's door (EO-736, ARCHITECTURE.md, "Entry rules"):
+//! `modules/entryChecks.ts` (`withModuleEntryChecks`, `moduleEntryRefusal`, `judge`) and the
+//! verdict half of `db/repos/entryRulesRepo.ts` (`moduleVerdict`, `entryCheckModule`,
+//! `unfitModuleClause`).
+//!
+//! A door files in one synchronous transaction, and a module is a subprocess, so the door's
+//! checks run first and the firing then reads their verdicts — `jobEntryVerdicts` before
+//! `fireJob`, as the TypeScript's three job doors do (the scheduler's catch-up, a webhook's
+//! release, a watch finding). A verdict is keyed by the arrival and by the rules and module
+//! revisions it was reached under, so one whose rules or module changed while its check ran is
+//! not found by the firing, which refuses saying so rather than letting the old answer stand.
+//!
+//! The item an entry check is shown (`ctx.item()`, `ctx.entry`, `ctx.run`, `ctx.workspace`,
+//! `ctx.project`) is the item as it would enter, built as `moduleItemView` and `moduleRunContext`
+//! build it; an item a job files is always one being created, so it has no id, key, comments,
+//! relations or history yet. Its `git.targetBranch` is `pullRequestTargetBranch`'s answer for an
+//! item with no dependencies — the base it names, else its repository's — which is every item a
+//! job files.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use rusqlite::Connection;
+use rusqlite::types::Value as Sql;
+use serde_json::{Map, Value, json};
+
+use super::Jobs;
+use super::context::{self, WorkspaceRow, js_number};
+use super::fire::{self, FireOptions};
+use super::item::{self, DataRules, ItemType, NewItem};
+use super::module_host::{ModuleOutcome, node_tmpdir};
+use super::readiness;
+use super::rows::{self, Fallible, Job, Module, as_number, as_text, broken, one, text};
+use super::run_module::{self, RunRequest};
+use super::versions::json_column;
+
+/// What each arrival's module rules said: the refusal, or `None` for "let it in".
+pub type Verdicts = BTreeMap<String, Option<String>>;
+
+/// `NOWHERE_WAITS`, `CHANGED_WHILE_RUNNING` (`entryRulesRepo.ts`).
+const NOWHERE_WAITS: &str =
+    "cannot run where this item is arriving from: nothing here waits for a module";
+const CHANGED_WHILE_RUNNING: &str = "was asked under entry rules or a module that changed while it ran, so its answer no longer stands";
+
+/// `NO_HOST`.
+const NO_HOST: &str = "EO here has no module host to run it on";
+
+/// `ENTRY_CHECK_PASS`, `ENTRY_CHECK_REFUSE`.
+const PASS: &str = "pass";
+const REFUSE: &str = "refuse";
+
+/// The rounds a door is run before what it has is final (`MAX_ROUNDS`).
+const MAX_ROUNDS: usize = 64;
+
+/// The module a check runs (`entryCheckModule`): the version its rules pin, or the module as it
+/// stands; `gone` where the pinned version is not kept.
+#[derive(Debug, Clone)]
+pub struct EntryModule {
+    pub module: Module,
+    pub gone: bool,
+    /// `[updatedAt, approvedAt, archivedAt]`: what a verdict was reached under.
+    revision: Value,
+}
+
+/// One arrival at a door with module rules, as the door met it.
+pub struct Arrival {
+    pub fingerprint: String,
+    arrival_key: String,
+    pub checks: Vec<Value>,
+    pub modules: Vec<Option<EntryModule>>,
+    pub pipeline_id: String,
+    pub pipeline_name: String,
+    pub input: NewItem,
+    pub item_type_id: String,
+    pub container: bool,
+}
+
+/// `entryCheckModule(db, check)`.
+fn entry_check_module(connection: &Connection, check: &Value) -> Fallible<Option<EntryModule>> {
+    let id = check["module"].as_str().unwrap_or_default();
+    if id.is_empty() {
+        return Ok(None);
+    }
+    let Some(row) = one(
+        connection,
+        "SELECT updated_at, approved_at, archived_at FROM modules WHERE id = ?1",
+        &[text(id)],
+    )?
+    else {
+        return Ok(None);
+    };
+    let Some(mut module) = rows::module(connection, id)? else {
+        return Ok(None);
+    };
+    let number = |value: &Sql| as_number(value).map_or(Value::Null, js_number);
+    let mut revision = vec![number(&row[0]), number(&row[1]), number(&row[2])];
+    let Some(version) = check["moduleVersion"].as_f64() else {
+        return Ok(Some(EntryModule {
+            module,
+            gone: false,
+            revision: Value::Array(revision),
+        }));
+    };
+    let pinned = one(
+        connection,
+        "SELECT code, manifest, approved_at FROM module_versions WHERE module_id = ?1 AND number = ?2",
+        &[text(id), rows::bind_number(version)],
+    )?;
+    let Some(pinned) = pinned else {
+        return Ok(Some(EntryModule {
+            module,
+            gone: true,
+            revision: Value::Array(revision),
+        }));
+    };
+    module.code = as_text(&pinned[0]).unwrap_or_default();
+    module.manifest = json_column(&pinned[1])?;
+    module.approved = !matches!(pinned[2], Sql::Null);
+    revision[1] = number(&pinned[2]);
+    Ok(Some(EntryModule {
+        module,
+        gone: false,
+        revision: Value::Array(revision),
+    }))
+}
+
+/// `unfitModuleClause(check, module)`.
+fn unfit_module_clause(check: &Value, module: Option<&EntryModule>) -> Fallible<Option<String>> {
+    if check["module"].as_str().is_none_or(str::is_empty) {
+        return Ok(Some("cannot run: the rule names no module".into()));
+    }
+    if let Some(entry) = module.filter(|entry| entry.gone) {
+        let _ = entry;
+        let version = check["moduleVersion"]
+            .as_f64()
+            .map_or_else(|| "?".to_owned(), |version| js_number(version).to_string());
+        return Ok(Some(format!(
+            "cannot run: the v{version} it pins is not kept any more"
+        )));
+    }
+    let shape = module.map_or(Value::Null, |entry| {
+        let module = &entry.module;
+        json!({
+            "id": module.id,
+            "name": module.name,
+            "manifest": module.manifest,
+            "approvedAt": if module.approved { json!(0) } else { Value::Null },
+            "archivedAt": if module.archived { json!(0) } else { Value::Null },
+        })
+    });
+    let problem = if shape.is_null() {
+        Some("is not a module this installation has".to_owned())
+    } else {
+        entryrules_rs::port::entry_check_module_problem(shape).map_err(broken)?
+    };
+    if problem.is_none() && module.is_some() {
+        return Ok(None);
+    }
+    let subject = match (module, check["moduleVersion"].as_f64()) {
+        (Some(entry), Some(version)) if !entry.module.archived => {
+            format!("its v{}", js_number(version))
+        }
+        _ => "it".to_owned(),
+    };
+    Ok(Some(format!(
+        "cannot run: {subject} {}",
+        problem.unwrap_or_else(|| "is not a module this installation has".to_owned())
+    )))
+}
+
+/// `entryRefusalSentence(pipelineName, [moduleRefusalWords(…)])` for the check at `index`.
+fn refusing(arrival: &Arrival, index: usize, why: &str) -> String {
+    let check = &arrival.checks[index];
+    let module = arrival.modules[index].as_ref().map(|entry| &entry.module);
+    let words = item::module_refusal_words(
+        &check["rules"][0],
+        module,
+        check["module"].as_str().unwrap_or_default(),
+        why,
+    );
+    format!(
+        "\"{}\" needs these before work can enter it: {words}.",
+        arrival.pipeline_name
+    )
+}
+
+/// The module rules this input meets, and what they are judged under; `None` where none apply.
+pub fn arrival(
+    connection: &Connection,
+    input: &NewItem,
+    item_type: &ItemType,
+    rules: Vec<Value>,
+    pipeline_name: String,
+) -> Fallible<Option<Arrival>> {
+    if rules.is_empty() {
+        return Ok(None);
+    }
+    let checks =
+        entryrules_rs::port::module_entry_checks(Value::Array(rules), item_type.qualified.clone())
+            .map_err(broken)?;
+    let Some(checks) = checks
+        .as_array()
+        .filter(|checks| !checks.is_empty())
+        .cloned()
+    else {
+        return Ok(None);
+    };
+    let mut modules = Vec::with_capacity(checks.len());
+    for check in &checks {
+        modules.push(entry_check_module(connection, check)?);
+    }
+    // `arrivalKeyOf`: what the item is, without what a creation mints afresh each time.
+    let arrival_key = json!({
+        "door": "job",
+        "creating": true,
+        "fromStepId": null,
+        "facts": {
+            "typeId": item_type.id,
+            "title": input.title,
+            "body": input.body,
+            "spec": input.spec,
+            "projectId": input.project_id,
+            "workspaceId": input.workspace_id,
+            "pipelineId": input.pipeline_id,
+            "stepId": input.step_id,
+            "createdBy": input.created_by,
+            "git": input.git,
+        },
+    })
+    .to_string();
+    // `basisOf`: the checks with their rules' words and limits, and each module's revision.
+    let basis: Vec<Value> = checks
+        .iter()
+        .zip(&modules)
+        .map(|(check, module)| {
+            json!({
+                "module": check["module"],
+                "moduleVersion": check["moduleVersion"],
+                "timeoutMs": check["timeoutMs"],
+                "rules": check["rules"].as_array().map(|rules| rules.iter().map(|rule| rule.get("message").cloned().unwrap_or(Value::Null)).collect::<Vec<_>>()),
+                "revision": module.as_ref().map_or(Value::Null, |entry| entry.revision.clone()),
+            })
+        })
+        .collect();
+    Ok(Some(Arrival {
+        fingerprint: format!("{arrival_key}\n{}", Value::Array(basis)),
+        arrival_key,
+        checks,
+        modules,
+        pipeline_id: input.pipeline_id.clone(),
+        pipeline_name,
+        input: NewItem {
+            type_name: input.type_name.clone(),
+            title: input.title.clone(),
+            body: input.body.clone(),
+            spec: input.spec.clone(),
+            project_id: input.project_id.clone(),
+            workspace_id: input.workspace_id.clone(),
+            pipeline_id: input.pipeline_id.clone(),
+            step_id: input.step_id.clone(),
+            created_by: input.created_by.clone(),
+            git: input.git.clone(),
+        },
+        item_type_id: item_type.id.clone(),
+        container: item_type.container,
+    }))
+}
+
+/// `moduleVerdict(db, item, creating, null)` at a door run for the last time (`final`): the
+/// verdict reached for it, else a refusal saying the check could not run here.
+pub fn module_verdict(arrival: &Arrival, verdicts: Option<&Verdicts>) -> Option<String> {
+    // The modules as they are now: one deleted, unapproved or edited out of being an entry
+    // check keeps the item out, in the listed order.
+    let unfit = || -> Option<String> {
+        for (index, check) in arrival.checks.iter().enumerate() {
+            if let Ok(Some(why)) = unfit_module_clause(check, arrival.modules[index].as_ref()) {
+                return Some(refusing(arrival, index, &why));
+            }
+        }
+        None
+    };
+    let cannot_run_here = |why: &str| unfit().unwrap_or_else(|| refusing(arrival, 0, why));
+    let Some(verdicts) = verdicts else {
+        return Some(cannot_run_here(NOWHERE_WAITS));
+    };
+    if let Some(verdict) = verdicts.get(&arrival.fingerprint) {
+        return verdict.clone().or_else(unfit);
+    }
+    let prefix = format!("{}\n", arrival.arrival_key);
+    let changed = verdicts.keys().any(|key| key.starts_with(&prefix));
+    Some(cannot_run_here(if changed {
+        CHANGED_WHILE_RUNNING
+    } else {
+        NOWHERE_WAITS
+    }))
+}
+
+/// `clause(text)`: trimmed, with its closing stops and spaces dropped.
+fn clause(text: &str) -> String {
+    crate::ported::js_trim(text)
+        .trim_end_matches(|c: char| c == '.' || c.is_whitespace())
+        .to_owned()
+}
+
+/// The person's name a module is told created the item (`getPerson(db, id)?.name`).
+fn person_name(connection: &Connection, id: &str) -> Fallible<Value> {
+    Ok(one(
+        connection,
+        "SELECT name FROM people WHERE id = ?1",
+        &[text(id)],
+    )?
+    .and_then(|row| as_text(&row[0]))
+    .map_or(Value::Null, Value::String))
+}
+
+/// The step an item would arrive on, as a module reads it.
+fn step_view(connection: &Connection, step_id: &str) -> Fallible<Value> {
+    let Some(step) = one(
+        connection,
+        "SELECT id, name, type, agent_id FROM pipeline_steps WHERE id = ?1",
+        &[text(step_id)],
+    )?
+    else {
+        return Ok(Value::Null);
+    };
+    let kind = as_text(&step[2]).unwrap_or_default();
+    let agent = as_text(&step[3]).filter(|_| kind == "agent");
+    let owner_role = match &agent {
+        None => Value::Null,
+        Some(agent) => one(
+            connection,
+            "SELECT role FROM agents WHERE id = ?1",
+            &[text(agent)],
+        )?
+        .and_then(|row| as_text(&row[0]))
+        .map_or(Value::Null, Value::String),
+    };
+    Ok(json!({
+        "id": as_text(&step[0]),
+        "name": as_text(&step[1]),
+        "kind": kind,
+        "ownerRole": owner_role,
+        "agentId": agent,
+    }))
+}
+
+impl Arrival {
+    /// The workspace the item would carry.
+    fn workspace(&self, connection: &Connection) -> Fallible<Option<WorkspaceRow>> {
+        match &self.input.workspace_id {
+            None => Ok(None),
+            Some(id) => context::workspace_row(connection, id),
+        }
+    }
+
+    /// `pullRequestTargetBranch(db, item)` for an item with no dependencies: the base it names,
+    /// else its repository's; null off a repository.
+    fn target_branch(&self, workspace: Option<&WorkspaceRow>) -> Value {
+        let Some(workspace) = workspace.filter(|workspace| workspace.is_git()) else {
+            return Value::Null;
+        };
+        let named = self
+            .input
+            .git
+            .as_ref()
+            .and_then(|git| git["baseBranch"].as_str());
+        named
+            .or_else(|| workspace.text("baseBranch"))
+            .map_or(Value::Null, |branch| Value::String(branch.to_owned()))
+    }
+
+    /// `moduleItemView(db, item, targetBranch)` with `id`, `key`, `createdAt` and `updatedAt`
+    /// null: the item as it would enter.
+    fn entering_view(&self, connection: &Connection) -> Fallible<Value> {
+        let type_row = one(
+            connection,
+            "SELECT slug, spec_shape FROM item_types WHERE id = ?1",
+            &[text(&self.item_type_id)],
+        )?;
+        let (slug, fields) = match type_row {
+            None => (Value::Null, Vec::new()),
+            Some(row) => (
+                as_text(&row[0]).map_or(Value::Null, Value::String),
+                context::spec_fields(&json_column(&row[1])?),
+            ),
+        };
+        let git = super::branch::git_extension_row(self.input.git.as_ref().unwrap_or(&Value::Null));
+        let workspace = self.workspace(connection)?;
+        let reviewers = match &workspace {
+            Some(workspace) if workspace.is_git() => workspace
+                .config
+                .get("forgeReviewers")
+                .cloned()
+                .unwrap_or_else(|| json!([])),
+            _ => json!([]),
+        };
+        let extensions = match &self.input.git {
+            Some(_) => json!({ "git": git }),
+            None => json!({}),
+        };
+        Ok(json!({
+            "id": null,
+            "key": null,
+            "type": slug,
+            "title": self.input.title,
+            "body": self.input.body,
+            "parentKey": null,
+            "branch": git["branch"],
+            "prUrl": git["pullRequest"],
+            "jiraKey": null,
+            "createdAt": null,
+            "updatedAt": null,
+            "comments": [],
+            "spec": self.input.spec.clone().unwrap_or_else(|| json!({})),
+            "fields": fields,
+            "priority": 0,
+            "heldAt": null,
+            "archivedAt": null,
+            "trial": false,
+            "createdBy": person_name(connection, &self.input.created_by)?,
+            "pipeline": context::pipeline_ref(connection, Some(&self.pipeline_id))?,
+            "step": step_view(connection, &self.input.step_id)?,
+            "pipelineVersion": null,
+            "git": {
+                "branch": git["branch"],
+                "baseBranch": git["baseBranch"],
+                "namedBranch": git["namedBranch"],
+                "attachedAt": git["attachedAt"],
+                "pullRequest": git["pullRequest"],
+                "reference": git["reference"],
+                "targetBranch": self.target_branch(workspace.as_ref()),
+                "reviewers": git["reviewers"],
+                "pullRequestReviewers": reviewers,
+            },
+            "extensions": extensions,
+            "parent": null,
+            "children": [],
+            "dependsOn": [],
+            "dependedOnBy": [],
+            "attachments": [],
+        }))
+    }
+
+    /// `moduleRunContext(db, { item, runId: "", workspace, now })` for the item as it would
+    /// enter: on its entry step, a first attempt, from nowhere, watched by nothing yet.
+    fn run_context(
+        &self,
+        connection: &Connection,
+        cwd: &std::path::Path,
+        workspace: Option<&WorkspaceRow>,
+        guessed_forge: Option<&str>,
+    ) -> Fallible<Value> {
+        let step = one(
+            connection,
+            "SELECT id, name FROM pipeline_steps WHERE id = ?1",
+            &[text(&self.input.step_id)],
+        )?
+        .map_or(
+            Value::Null,
+            |row| json!({ "id": as_text(&row[0]), "name": as_text(&row[1]) }),
+        );
+        let git = workspace
+            .filter(|workspace| workspace.is_git())
+            .map_or(Value::Null, |git| {
+                let text = |key: &str| git.config.get(key).cloned().unwrap_or(Value::Null);
+                let kind = match git.config.get("forgeKind") {
+                    Some(Value::String(kind)) => Value::String(kind.clone()),
+                    _ => guessed_forge.map_or(Value::Null, |kind| Value::String(kind.to_owned())),
+                };
+                json!({
+                    "repositoryName": text("name"),
+                    "mainCheckout": text("repoPath"),
+                    "worktreePath": cwd.to_string_lossy(),
+                    "baseBranch": text("baseBranch"),
+                    "testCommand": text("testCommand"),
+                    "lintCommand": text("lintCommand"),
+                    "buildCommand": text("buildCommand"),
+                    "forge": {
+                        "kind": kind,
+                        "remote": text("forgeRemote"),
+                        "draft": text("forgeDraft"),
+                        "opensPullRequests": text("forgeOpenPr"),
+                    },
+                })
+            });
+        Ok(json!({
+            "run": {
+                "step": step,
+                "pipeline": context::pipeline_ref(connection, Some(&self.pipeline_id))?,
+                "attempt": 1,
+                "cameFrom": { "step": null, "result": null },
+                "trial": false,
+                "watch": null,
+            },
+            "workspace": {
+                "kind": workspace.map_or("none", |workspace| workspace.kind.as_str()),
+                "id": workspace.map(|workspace| workspace.id.clone()),
+                "name": workspace.map(WorkspaceRow::label),
+                "git": git,
+            },
+            "project": context::project_snapshot(connection, self.input.project_id.as_deref())?,
+        }))
+    }
+}
+
+impl Jobs {
+    /// `jobEntryVerdicts(db, job, options)`: what the pipeline's module entry rules say of the
+    /// item this firing would file, run before the firing. Empty where there is nothing to run.
+    /// Each round reads the arrival in a transaction of its own, because reading the rules may
+    /// bind the pipeline's current version, as the TypeScript's read does.
+    pub(crate) async fn job_entry_verdicts(&self, job: &Job, options: &FireOptions) -> Verdicts {
+        let mut verdicts = Verdicts::new();
+        for _ in 0..MAX_ROUNDS {
+            let met = self.write(|tx| -> Fallible<Option<Arrival>> {
+                let Some(input) = fire::input_to_judge(tx.connection, job, options)? else {
+                    return Ok(None);
+                };
+                let Ok(item_type) = item::resolve_item_type(
+                    tx.connection,
+                    input.project_id.as_deref(),
+                    &input.type_name,
+                )?
+                else {
+                    return Ok(None);
+                };
+                match item::data_rules(tx.connection, tx.ids, tx.now, &input, &item_type)? {
+                    DataRules::Refused(_) => Ok(None),
+                    DataRules::Pass {
+                        rules,
+                        pipeline_name,
+                    } => arrival(tx.connection, &input, &item_type, rules, pipeline_name),
+                }
+            });
+            let arrival = match met {
+                Ok(Some(arrival)) => arrival,
+                Ok(None) => return verdicts,
+                Err(error) => {
+                    eprintln!(
+                        "[eo] the entry rules of \"{}\" could not be read: {error}",
+                        job.name
+                    );
+                    return verdicts;
+                }
+            };
+            if verdicts.contains_key(&arrival.fingerprint) {
+                return verdicts;
+            }
+            let verdict = self.module_entry_refusal(&arrival).await;
+            verdicts.insert(arrival.fingerprint.clone(), verdict);
+        }
+        verdicts
+    }
+
+    /// `jobMeetsModuleRules(db, job)`: whether the job files onto a pipeline with a `module`
+    /// entry rule for what it files.
+    pub(crate) fn meets_module_rules(&self, job: &Job) -> bool {
+        let read = self.read(|c| -> Fallible<bool> {
+            let (Some(template), Some(pipeline_id)) = (&job.template, &job.pipeline_id) else {
+                return Ok(false);
+            };
+            let Some(pipeline) = rows::pipeline(c, pipeline_id)? else {
+                return Ok(false);
+            };
+            let type_name = template["type"].as_str().unwrap_or_default();
+            let Ok(item_type) = item::resolve_item_type(c, job.project_id.as_deref(), type_name)?
+            else {
+                return Ok(false);
+            };
+            let Some(stored) = one(
+                c,
+                "SELECT entry_rules FROM pipelines WHERE id = ?1",
+                &[text(&pipeline.id)],
+            )?
+            else {
+                return Ok(false);
+            };
+            let rules = super::versions::entry_rules_of(Some(&json_column(&stored[0])?))
+                .unwrap_or_default();
+            let checks =
+                entryrules_rs::port::module_entry_checks(Value::Array(rules), item_type.qualified)
+                    .map_err(broken)?;
+            Ok(checks.as_array().is_some_and(|checks| !checks.is_empty()))
+        });
+        read.unwrap_or(false)
+    }
+
+    /// `moduleEntryRefusal(db, arrival)`: one run per module, in the order the rules list them,
+    /// stopping at the first refusal.
+    async fn module_entry_refusal(&self, arrival: &Arrival) -> Option<String> {
+        for index in 0..arrival.checks.len() {
+            if let Some(why) = self.judge(arrival, index).await {
+                return Some(refusing(arrival, index, &why));
+            }
+        }
+        None
+    }
+
+    /// `judge`: why one module keeps this arrival out, as a clause about it, or `None` on `pass`.
+    async fn judge(&self, arrival: &Arrival, index: usize) -> Option<String> {
+        let check = &arrival.checks[index];
+        let entry = arrival.modules[index].as_ref();
+        let unfit = unfit_module_clause(check, entry)
+            .unwrap_or_else(|error| Some(format!("failed: {error}")));
+        let Some(entry) = entry.filter(|_| unfit.is_none()) else {
+            return Some(unfit.unwrap_or_else(|| {
+                "cannot run: it is not a module this installation has".to_owned()
+            }));
+        };
+        let module = &entry.module;
+        let env = self.check_env();
+        let Some(host) = self.deps.check.host_for(&env) else {
+            return Some(format!("cannot run here: {NO_HOST}"));
+        };
+        let workspace = self.read(|c| arrival.workspace(c)).ok().flatten();
+        let git = workspace.as_ref().filter(|workspace| workspace.is_git());
+        let cwd = match git.and_then(|git| git.text("repoPath")) {
+            Some(path) if std::path::Path::new(path).exists() => PathBuf::from(path),
+            _ => node_tmpdir(),
+        };
+        let files = host.files_for(&module.manifest);
+        let resolved = match readiness::resolve_module_run(&module.manifest, files.as_ref(), &cwd) {
+            Ok(resolved) => resolved,
+            Err(error) => return Some(format!("failed: {}", clause(&error))),
+        };
+        let problems = readiness::readiness_problems(&resolved.readiness);
+        if !problems.is_empty() {
+            return Some(format!("cannot run here: {}", problems.join("; ")));
+        }
+        let guessed = match git {
+            Some(git) if !git.config.get("forgeKind").is_some_and(Value::is_string) => {
+                match git.text("repoPath") {
+                    Some(repo) => {
+                        super::forge::guess_forge_from_remote(
+                            repo,
+                            git.text("forgeRemote").unwrap_or("origin"),
+                        )
+                        .await
+                    }
+                    None => None,
+                }
+            }
+            _ => None,
+        };
+        let views = self.read(|c| -> Fallible<(Value, Value)> {
+            Ok((
+                arrival.entering_view(c)?,
+                arrival.run_context(c, &cwd, workspace.as_ref(), guessed)?,
+            ))
+        });
+        let (entering, context) = match views {
+            Ok(views) => views,
+            Err(error) => return Some(format!("failed: {}", clause(&error))),
+        };
+        let timeout_ms = check["timeoutMs"]
+            .as_f64()
+            .unwrap_or(run_module::DEFAULT_MODULE_TIMEOUT_MS);
+        let launcher = host.launcher(&env.store);
+        let request = RunRequest {
+            module,
+            item_key: Some(String::new()),
+            intake: None,
+            project_id: arrival.input.project_id.clone(),
+            cwd,
+            inputs: Value::Object(Map::new()),
+            env: resolved.env,
+            variables: resolved.variables,
+            timeout_ms: Some(timeout_ms),
+            context,
+            entry: json!({
+                "door": "job",
+                "pipeline": { "id": arrival.pipeline_id, "name": arrival.pipeline_name },
+                "fromStep": null,
+            }),
+            entering,
+        };
+        let outcome =
+            run_module::run_module(&launcher, &request, Arc::clone(&env.timers), &mut |_| {}).await;
+        match outcome {
+            ModuleOutcome::Failed {
+                timed_out: true, ..
+            } => Some(format!(
+                "did not answer within {}",
+                core_limits_rs::port::describe_duration(timeout_ms).unwrap_or_default()
+            )),
+            ModuleOutcome::Failed { reason, .. } => Some(format!("failed: {}", clause(&reason))),
+            ModuleOutcome::Answered { result, .. } if result == PASS => None,
+            ModuleOutcome::Answered { result, reason, .. } if result == REFUSE => {
+                let reason = clause(reason.as_deref().unwrap_or_default());
+                Some(if reason.is_empty() {
+                    "refused it, without saying why".to_owned()
+                } else {
+                    format!("refused it: {reason}")
+                })
+            }
+            ModuleOutcome::Answered { result, .. } => Some(format!(
+                "answered \"{result}\", which is neither {PASS} nor {REFUSE}"
+            )),
+        }
+    }
+}
