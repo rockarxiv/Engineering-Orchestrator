@@ -35,6 +35,13 @@ base64 = "0.22"
 rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 unicode-normalization = "0.1.26"
 uuid = { version = "1.29.3", features = ["v7"] }
+# Pure modules ported in phase 1 (rust/), used by the ported handlers as they are used in the
+# backend: the schedule's cron and IANA time zones (tzdata pinned to Electron's), job wording,
+# time limits, and CLI tool drafts.
+desktop-schedule-rs = { path = "../../rust/desktop-schedule-rs" }
+core-schemas-jobs-rs = { path = "../../rust/core-schemas-jobs-rs" }
+core-limits-rs = { path = "../../rust/core-limits-rs" }
+core-schemas-clitools-rs = { path = "../../rust/core-schemas-clitools-rs" }
 
 # os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
 [target.'cfg(not(windows))'.dependencies]

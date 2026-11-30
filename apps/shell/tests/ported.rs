@@ -145,6 +145,20 @@ async fn on_macos_the_title_bar_is_never_coloured() {
     assert!(platform.coloured.lock().expect("lock").is_empty());
 }
 
+/// For the platform channels, which hold no secrets.
+fn no_secrets() -> Arc<eo_shell::ported::secrets::Secrets> {
+    Arc::new(eo_shell::ported::secrets::Secrets {
+        keychain: eo_shell::link::Keychain {
+            scheme: "linux",
+            v10: None,
+            v11: None,
+            backend: "basic_text".into(),
+            available: false,
+        },
+        user_data: "/nonexistent".into(),
+    })
+}
+
 /// For the platform channels, which never write.
 fn no_writer() -> Arc<eo_shell::ported::write::Writer> {
     struct Nowhere;
