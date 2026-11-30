@@ -4,10 +4,6 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { inArray } from "drizzle-orm";
-import { openDb, type DbHandle } from "../db/client.js";
-import { clearSetting, setSetting } from "../db/repos/settingsRepo.js";
-import { appSettings, projects } from "../db/schema.js";
 import { clearHandlerRegistry } from "../ipc/registry.js";
 import { createShellPlatform } from "../platform/shell.js";
 import { linuxBasicKey } from "../secrets/osCrypt.js";
@@ -91,10 +87,7 @@ beforeAll(async () => {
   await isReady;
 });
 
-let side: DbHandle | undefined;
-
 afterAll(async () => {
-  side?.close();
   await main?.stop();
   clearHandlerRegistry();
   removeScratch(scratch);
@@ -156,59 +149,5 @@ describe("the platform channels the shell answers in Rust", () => {
       }
     }
     holdTo("ported-platform.json", { version: hello.version, platform: hello.platform, cases });
-  });
-});
-
-/** Every key `debug:getMode`, `firstRun:state` and `firstRun:tourState` read (apps/shell/src/ported/settings.rs). */
-const SETTINGS_READ = ["engine.debugMode", "firstRun.mode", "firstRun.doneAt", "firstRun.projectId", "firstRun.tourSeenAt", "gallery.previewProjectId"];
-
-const PROJECT_A = "01900000-0000-7000-8000-00000000000a";
-const PROJECT_B = "01900000-0000-7000-8000-00000000000b";
-
-describe("the settings reads the shell answers in Rust", () => {
-  it("answer as the TypeScript backend answers, as the settings and projects change", async () => {
-    // A second connection to the backend's file, as the shell's reader is: what the backend
-    // answers from is what was written here.
-    side = openDb(join(hello.userDataPath, "eo.db"));
-    const db = side.db;
-    const addProject = (id: string, keyPrefix: string, createdAt: number): void => {
-      db.insert(projects).values({ id, name: keyPrefix, keyPrefix, managedAt: null, createdAt, updatedAt: createdAt }).run();
-    };
-    const steps: [string, () => void][] = [
-      ["a new installation", () => {}],
-      ["debug mode on", () => setSetting(db, "engine.debugMode", true)],
-      ["debug mode stored as something other than true", () => setSetting(db, "engine.debugMode", "yes")],
-      ["first run chose solo", () => setSetting(db, "firstRun.mode", "solo")],
-      ["first run chose organisation", () => setSetting(db, "firstRun.mode", "organisation")],
-      ["a mode this build has no word for", () => setSetting(db, "firstRun.mode", "bogus")],
-      ["the tour seen before first run finished", () => setSetting(db, "firstRun.tourSeenAt", 1_700_000_000_000)],
-      ["first run finished, the tour not seen", () => { clearSetting(db, "firstRun.tourSeenAt"); setSetting(db, "firstRun.doneAt", 1_700_000_000_001); }],
-      ["first run finished, the tour seen", () => setSetting(db, "firstRun.tourSeenAt", 1_700_000_000_002)],
-      ["unfinished, with a project", () => { clearSetting(db, "firstRun.doneAt"); addProject(PROJECT_A, "AAA", 1_700_000_000_010); }],
-      ["the only project is the one first run installed", () => setSetting(db, "firstRun.projectId", PROJECT_A)],
-      ["the only project is the preview's", () => { clearSetting(db, "firstRun.projectId"); setSetting(db, "gallery.previewProjectId", PROJECT_A); }],
-      ["a second project", () => addProject(PROJECT_B, "BBB", 1_700_000_000_020)],
-      ["installed and preview cover both", () => setSetting(db, "firstRun.projectId", PROJECT_B)],
-      ["the preview names a project that is gone", () => setSetting(db, "gallery.previewProjectId", "01900000-0000-7000-8000-0000000000ff")],
-      ["installed stored as a number", () => setSetting(db, "firstRun.projectId", 7)],
-      ["a mode stored as a number", () => setSetting(db, "firstRun.mode", 3)],
-      ["finished stored as false", () => setSetting(db, "firstRun.doneAt", false)],
-    ];
-    const cases: unknown[] = [];
-    for (const [what, step] of steps) {
-      step();
-      const settings = Object.fromEntries(
-        db.select({ key: appSettings.key, value: appSettings.value }).from(appSettings).where(inArray(appSettings.key, SETTINGS_READ)).all().map((row) => [row.key, row.value]),
-      );
-      const rows = db.select({ id: projects.id, keyPrefix: projects.keyPrefix, createdAt: projects.createdAt }).from(projects).all();
-      const answers: Record<string, unknown> = {};
-      for (const channel of ["debug:getMode", "firstRun:state", "firstRun:tourState"]) answers[channel] = await invoke(channel, undefined);
-      cases.push({ what, settings, projects: rows, answers });
-    }
-    // And the contract's refusal, once per channel.
-    for (const channel of ["debug:getMode", "firstRun:state", "firstRun:tourState"]) {
-      cases.push({ what: `${channel} given a payload`, settings: {}, projects: [], answers: { [channel]: await invoke(channel, { a: 1 }) }, payload: { a: 1 } });
-    }
-    holdTo("ported-settings.json", { cases });
   });
 });

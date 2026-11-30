@@ -10,7 +10,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use super::store::Store;
-use super::{check_void, ok, ready, refused};
+
 use crate::router::{Answer, Request, Router};
 
 const DEBUG_MODE_KEY: &str = "engine.debugMode";
@@ -23,7 +23,7 @@ const PREVIEW_PROJECT_KEY: &str = "gallery.previewProjectId";
 
 pub const CHANNELS: [&str; 3] = ["debug:getMode", "firstRun:state", "firstRun:tourState"];
 
-pub fn register(router: Router, store: Arc<dyn Store>) -> Router {
+pub fn register(router: Router, store: Arc<Store>) -> Router {
     let debug = Arc::clone(&store);
     let first_run = Arc::clone(&store);
     router
@@ -40,7 +40,7 @@ pub fn register(router: Router, store: Arc<dyn Store>) -> Router {
                     }
                     _ => Value::Null,
                 };
-                Ok(json!({ "done": first_run_done(first_run.as_ref())?, "mode": mode }))
+                Ok(json!({ "done": first_run_done(&first_run)?, "mode": mode }))
             })
         })
         .with("firstRun:tourState", move |request: Request| -> Answer {
@@ -60,7 +60,7 @@ fn present(value: Option<Value>) -> bool {
 /// `firstRunDone`: finished, or any project other than the preview's and the one first run
 /// installed. The preview counts only while its project exists (`previewProjectId`), which
 /// changes nothing here: a project that does not exist is not in the list either.
-fn first_run_done(store: &dyn Store) -> Result<bool, String> {
+fn first_run_done(store: &Store) -> Result<bool, String> {
     if present(store.setting(DONE_KEY)?) {
         return Ok(true);
     }
@@ -74,20 +74,7 @@ fn first_run_done(store: &dyn Store) -> Result<bool, String> {
         .any(|id| !is(&preview, id) && !is(&installed, id)))
 }
 
-/// A void channel's answer, or the error `handleIpcRequest` gives a handler that threw. A read
-/// the database refuses (a corrupt JSON value, a query SQLite fails) is that, in the packaged
-/// build's words. An unpackaged backend says `String(error)` instead, a V8 message this cannot
-/// reproduce; the details go to stderr here. It is the one place these channels' answers can
-/// differ, and only on a database the backend could not read either.
+/// A void channel's answer (`super::answer_void`).
 fn answer(request: &Request, read: impl FnOnce() -> Result<Value, String>) -> Answer {
-    ready(match check_void(request.payload.as_ref()) {
-        Err(issues) => refused(&request.channel, issues),
-        Ok(()) => match read() {
-            Ok(data) => ok(data),
-            Err(error) => {
-                eprintln!("[eo-shell] {} could not be read: {error}", request.channel);
-                json!({ "ok": false, "error": { "message": "Internal error" } })
-            }
-        },
-    })
+    super::answer_void(request, read)
 }

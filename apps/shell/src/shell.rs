@@ -105,9 +105,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     });
     let _ = shell.router.set(ported::router(
         Arc::new(ShellPlatform(Arc::downgrade(&shell))),
-        Arc::new(ported::store::SqliteStore::new(
-            shell.user_data.join("eo.db"),
-        )),
+        Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
     ));
     app.manage(Arc::clone(&shell));
 

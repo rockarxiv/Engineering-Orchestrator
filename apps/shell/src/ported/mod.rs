@@ -10,7 +10,13 @@
 //! The TypeScript handlers stay registered in the backend. Calls that do not come from a window
 //! (EO's MCP hosts, the assistant) still reach them there, and both sides answer alike.
 
+pub mod agents;
+pub mod items;
+pub mod knowledge;
+pub mod pipelines;
 pub mod platform;
+pub mod projects;
+pub mod runs;
 pub mod settings;
 pub mod store;
 
@@ -18,12 +24,47 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::router::{Answer, Router};
+use crate::router::{Answer, Request, Router};
 
 /// Every ported channel.
-pub fn router(platform: Arc<dyn platform::Platform>, store: Arc<dyn store::Store>) -> Router {
+pub fn router(platform: Arc<dyn platform::Platform>, store: Arc<store::Store>) -> Router {
     let router = platform::register(Router::default(), platform);
-    settings::register(router, store)
+    let router = settings::register(router, Arc::clone(&store));
+    let router = projects::register(router, Arc::clone(&store));
+    let router = items::register(router, Arc::clone(&store));
+    let router = runs::register(router, Arc::clone(&store));
+    let router = pipelines::register(router, Arc::clone(&store));
+    let router = agents::register(router, Arc::clone(&store));
+    knowledge::register(router, store)
+}
+
+/// A channel's answer: the payload checked by `check`, then `read`, in the envelope.
+///
+/// A read that fails (a corrupt JSON value, a query SQLite refuses) is answered as
+/// `handleIpcRequest` answers a handler that threw, in the packaged build's words. An unpackaged
+/// backend says `String(error)` instead, a V8 message this cannot reproduce; the details go to
+/// stderr here. It is the one place a ported read's answer can differ, and only on a database
+/// the backend could not read either.
+pub fn answer<P>(
+    request: &Request,
+    check: impl FnOnce(Option<&Value>) -> Result<P, Vec<String>>,
+    read: impl FnOnce(P) -> Result<Value, String>,
+) -> Answer {
+    ready(match check(request.payload.as_ref()) {
+        Err(issues) => refused(&request.channel, issues),
+        Ok(payload) => match read(payload) {
+            Ok(data) => ok(data),
+            Err(error) => {
+                eprintln!("[eo-shell] {} could not be read: {error}", request.channel);
+                json!({ "ok": false, "error": { "message": "Internal error" } })
+            }
+        },
+    })
+}
+
+/// [`answer`] for a channel whose payload is `z.void()`.
+pub fn answer_void(request: &Request, read: impl FnOnce() -> Result<Value, String>) -> Answer {
+    answer(request, check_void, |()| read())
 }
 
 /// `{ ok: true, data }`.
