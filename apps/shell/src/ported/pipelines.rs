@@ -14,22 +14,38 @@
 //! - `moduleVersions:list`, `moduleVersions:get`: `modules`, `module_versions`, `module_tests`,
 //!   and `pipeline_steps` with `pipelines` for the pins (`livePins`).
 //! - `moduleTests:list`: `modules` and `module_tests`.
+//! - `pipelineSteps:list` (`listPipelineStepViews`, recorded on its own in
+//!   `ported-pipelines-steps.json`, [`STEPS_CHANNELS`]), every field of each column head: the
+//!   board's steps (`listStepsForPipeline` less the off-board ones, through `toStep` and
+//!   `toStepView`) and who runs each agent step (`stepAgentOf`, `stepAgentProblem` against the
+//!   pipeline's own project); the routes; where work enters, its rules as `EntryRulesSchema`
+//!   reads them, the refusal's sentence (`entryRuleWords`, `entryRefusalSentence`) and each rule's
+//!   line (`shownEntryRule`, with `versionLabel` and `describeDuration`), a module rule by its
+//!   module's name and a pack's kind in its own words (`super::registry::entry_rule_kind`); the
+//!   kind the steps inherit (`projectWorkspaceKind`) and the project's workspaces through
+//!   `workspaceView`, whose `problem` stats the disk (`super::workspaces`); what each head says is
+//!   checked (`stepVerifications`: `stepWorkspaceKind`, `super::registry::verification_of_kind`)
+//!   and who a person's step waits on (a group always, a person only outside solo mode); the
+//!   hand-off targets (`listRoutableStepsElsewhere`, by pipeline); what each step holds
+//!   (`stepOccupancy`: items archived ones and all, the active runs, `listIncomingHandOffs`); the
+//!   current version with its author's name (`versionAuthorName`: a person, a module update, a
+//!   template update); what is finishing on older versions (`itemsOnOlderVersions`); the ghosts
+//!   (`listRetiredStepsForPipeline` against the live items); `webhook.entry`, the pipeline's live
+//!   jobs read through `JobTriggerSchema` and `JobTemplateSchema` (`super::jobs`) and
+//!   `webhook.unattended`; and `outsideReach` (`outsideReachByStep`): a step whose agent can reach
+//!   a deliverable server whose setup — the pack's (`super::registry::pack_connector`), else the
+//!   row's own as `ConnectorSetupSchema` reads it — says it has side effects
+//!   (`sideEffectingServersByStep`), a builtin that sends (`builtinHasSideEffects`), and a module
+//!   whose manifest sends or creates. The rows `registryForProject` reads are read as it reads
+//!   them (`super::knowledge`), so a row it would throw on fails here too. The answer is held to
+//!   the response schema; a stored value it refuses (a position stored as text, a tone or a type
+//!   it has no word for, a time limit or a version that is not a positive whole number) is
+//!   answered in the deterministic words an unpackaged backend gives that failure, and a throw
+//!   in a packaged one's. Nothing is handed back: every part of the answer is the database, the
+//!   disk, or the folds the shell holds.
 //!
 //! Left with the backend:
 //!
-//! - `pipelineSteps:list` — the second fold it read is built in Rust now beside the registry
-//!   (`super::registry::verification_of_kind`: the workspace kinds the packs install, held to
-//!   `verificationOfKind` by `ported-registry-kinds.json`), but three parts of its answer are
-//!   still not the database's. `workspaces` is each pickable workspace through `workspaceView`,
-//!   whose `problem` stats the file system for every git and folder workspace
-//!   (`repositoryReadProblem`, `folderPathProblem`: `statSync`) — nearly every pipeline a
-//!   project configures, so a `with_partial` port would answer almost nothing. `outsideReach`
-//!   asks a third fold held in the backend's memory, the connectors the packs install
-//!   (`packConnectors()` in `sideEffectingServersByStep`), beside each step agent's MCP servers
-//!   and every module's manifest at its pinned version (`outsideReachByStep`, `moduleAtPin`).
-//!   And `webhook.entry` reads the pipeline's jobs through `JobTriggerSchema`, which `jobs.rs`
-//!   holds and this group does not. The rest (`stepAgentProblem`, the entry rules' words, the
-//!   hand-offs, holds, version, ghosts) is pure but waits on those.
 //! - `modules:readiness` searches `PATH` on this device (`searchDirectories`, the file system)
 //!   and resolves secrets and variables from the scope directories under userData
 //!   (`moduleReadiness`, `readOrganisationSecretEntry`), and names the device.
@@ -91,7 +107,12 @@ pub(crate) const PIPELINE_JSON: [&str; 8] = [
     "template_applied",
 ];
 
+/// The column heads, which the folds and the disk checks unblocked, recorded on their own
+/// (`ported-pipelines-steps.json`).
+pub const STEPS_CHANNELS: [&str; 1] = ["pipelineSteps:list"];
+
 pub fn register(router: Router, store: Arc<Store>) -> Router {
+    let steps = Arc::clone(&store);
     let pipelines = Arc::clone(&store);
     let versions = Arc::clone(&store);
     let version = Arc::clone(&store);
@@ -117,6 +138,9 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
                     get_module_version(connection, &module_id, number)
                 })
             })
+        })
+        .with("pipelineSteps:list", move |request: Request| -> Answer {
+            step_views::answer(&steps, &request)
         })
         .with("moduleTests:list", move |request: Request| -> Answer {
             super::answer(&request, check_module_id, |module_id| {
@@ -1229,6 +1253,1558 @@ fn collate(a: &str, b: &str) -> std::cmp::Ordering {
         }
     }
     std::cmp::Ordering::Equal
+}
+
+// ── pipelineSteps:list ──────────────────────────────────────────────
+
+/// `pipelineSteps:list` (`listPipelineStepViews`), each column head whole: the steps on the
+/// board and who runs each agent step, the routes, where work enters and what it must have
+/// there, the hand-off targets, what each step holds, the project's workspaces, what each head
+/// says is checked and who a person's step waits on, the version and what is finishing on older
+/// ones, the ghosts, whether a webhook files here, and what reaches outside EO.
+mod step_views {
+    use std::collections::{HashMap, HashSet};
+
+    use rusqlite::Connection;
+    use rusqlite::types::Value as Sql;
+    use serde_json::{Map, Value, json};
+
+    use super::super::items::{self, all, take};
+    use super::super::store::Store;
+    use super::super::{jobs, knowledge, registry, workspaces};
+    use super::{MODULE_ENTRY_RULE_KIND, PIPELINE_JSON, PipelineScope};
+    use crate::router::{Answer, Request};
+
+    type Read<T> = Result<T, String>;
+
+    /// `NONE_KIND` (`packages/core/src/schemas/workspaces.ts`), which is also `NO_WORKSPACE`.
+    const NONE_KIND: &str = "none";
+    /// `PREVIEW_AGENT_KEY` (`packages/core/src/domain.ts`).
+    const PREVIEW_AGENT_KEY: &str = "eoPreviewAgent";
+    const MODULE_AUTHOR_PREFIX: &str = "module:";
+    const TEMPLATE_AUTHOR_PREFIX: &str = "template:";
+    const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
+
+    /// `handleIpcRequest` around `listPipelineStepViews`: the payload checked, the handler run,
+    /// its answer held to the response schema — a failure there in the words an unpackaged
+    /// backend gives it, which are its own; a throw in a packaged one's.
+    pub(super) fn answer(store: &Store, request: &Request) -> Answer {
+        let channel = &request.channel;
+        let pipeline_id = match check(request.payload.as_ref()) {
+            Err(issues) => return super::super::ready(super::super::refused(channel, issues)),
+            Ok(pipeline_id) => pipeline_id,
+        };
+        let read = store
+            .read(|connection| Ok(list(connection, &pipeline_id)))
+            .and_then(|it| it);
+        super::super::ready(match read {
+            Ok(answer) if holds_to_schema(&answer) => super::super::ok(answer),
+            Ok(_) => json!({
+                "ok": false,
+                "error": {
+                    "message": format!(
+                        "Error: Handler for \"{channel}\" returned a response that fails its own schema"
+                    ),
+                },
+            }),
+            Err(error) => {
+                eprintln!("[eo-shell] {channel} could not be read: {error}");
+                json!({ "ok": false, "error": { "message": "Internal error" } })
+            }
+        })
+    }
+
+    /// `z.object({ pipelineId: z.string() })`.
+    fn check(payload: Option<&Value>) -> Result<String, Vec<String>> {
+        let fields = super::super::object(payload)?;
+        match fields.get("pipelineId") {
+            Some(Value::String(id)) => Ok(id.clone()),
+            other => Err(vec![super::super::expected("string", other)]),
+        }
+    }
+
+    // ── Rows ────────────────────────────────────────────────────────
+
+    /// A column as better-sqlite3 hands it to JavaScript.
+    fn js(value: &Sql) -> Value {
+        items::stored_js(value)
+    }
+
+    /// A JSON column as drizzle reads it: `JSON.parse` of what the driver hands over.
+    fn json_column(value: &Sql, what: &str) -> Read<Value> {
+        let text = match value {
+            Sql::Null => return Ok(Value::Null),
+            Sql::Text(text) => text.clone(),
+            Sql::Integer(number) => number.to_string(),
+            #[allow(clippy::cast_precision_loss)]
+            Sql::Real(number) => super::js_number(*number).to_string(),
+            Sql::Blob(bytes) => String::from_utf8_lossy(bytes).into_owned(),
+        };
+        serde_json::from_str(&text).map_err(|error| format!("{what}: JSON.parse: {error}"))
+    }
+
+    /// An id column, which only a database somebody else wrote holds as anything but text.
+    fn id_of(value: &Sql, what: &str) -> Read<Option<String>> {
+        match value {
+            Sql::Null => Ok(None),
+            Sql::Text(text) => Ok(Some(text.clone())),
+            _ => Err(format!("{what} is not text")),
+        }
+    }
+
+    /// A JavaScript number from JSON, written as `JSON.stringify` writes it.
+    fn normalized(value: &Value) -> Value {
+        match value {
+            Value::Number(number) => number.as_f64().map_or(Value::Null, super::js_number),
+            Value::Array(items) => Value::Array(items.iter().map(normalized).collect()),
+            Value::Object(fields) => Value::Object(
+                fields
+                    .iter()
+                    .map(|(key, item)| (key.clone(), normalized(item)))
+                    .collect(),
+            ),
+            other => other.clone(),
+        }
+    }
+
+    /// One `pipeline_steps` row, as `toStep` reads it.
+    struct Step {
+        id: String,
+        pipeline_id: String,
+        kind: Value,
+        agent_id: Option<String>,
+        entry_action: Option<String>,
+        workspace_id: Option<String>,
+        off_board: bool,
+        owner_person_id: Option<String>,
+        owner_group_id: Option<String>,
+        name: Value,
+        /// `toStepView`.
+        view: Value,
+    }
+
+    impl Step {
+        fn is(&self, kind: &str) -> bool {
+            self.kind.as_str() == Some(kind)
+        }
+    }
+
+    const STEP_COLUMNS: &str = "id, pipeline_id, position, name, type, agent_id, entry_action, instructions_summary, \
+         is_terminal, plan_mode, workspace_mode, workspace_id, off_board, owner_person_id, owner_group_id, inputs, \
+         timeout_ms, watch_every_minutes, watch_give_up_hours, watch_never_gives_up, results, module_version, brief, \
+         retired_version";
+
+    /// `toStep`, and the view `toStepView` makes of it.
+    fn to_step(mut row: Vec<Sql>) -> Read<Step> {
+        let flag = |value: &Sql| items::js_bool(value);
+        let inputs = inputs_of(&json_column(&row[15], "pipeline_steps.inputs")?)
+            .unwrap_or_else(|| json!({}));
+        let results = items::step_results(&json_column(&row[20], "pipeline_steps.results")?)
+            .map_or_else(|| json!([]), Value::Array);
+        let brief = match brief_of(&json_column(&row[22], "pipeline_steps.brief")?) {
+            Some(parts) if !parts.is_empty() => Value::Array(parts),
+            _ => Value::Null,
+        };
+        let watch = match (&row[17], &row[18]) {
+            (Sql::Null, _) | (_, Sql::Null) => Value::Null,
+            (every, give_up) => {
+                let mut watch = Map::new();
+                watch.insert("everyMinutes".into(), js(every));
+                watch.insert("giveUpAfterHours".into(), js(give_up));
+                if flag(&row[19]) {
+                    watch.insert("neverGivesUp".into(), Value::Bool(true));
+                }
+                Value::Object(watch)
+            }
+        };
+        let workspace_mode = match &row[10] {
+            Sql::Text(mode) if mode == "isolated" || mode == "read" => mode.clone(),
+            _ => "isolated".to_owned(),
+        };
+        let view = json!({
+            "id": js(&row[0]),
+            "pipelineId": js(&row[1]),
+            "position": js(&row[2]),
+            "name": js(&row[3]),
+            "type": js(&row[4]),
+            "agentId": js(&row[5]),
+            "entryAction": js(&row[6]),
+            "instructionsSummary": js(&row[7]),
+            "isTerminal": flag(&row[8]),
+            "planMode": flag(&row[9]),
+            "workspaceMode": workspace_mode,
+            "workspaceId": js(&row[11]),
+            "inputs": inputs,
+            "timeoutMs": js(&row[16]),
+            "watch": watch,
+            "results": results,
+            "moduleVersion": js(&row[21]),
+            "brief": brief,
+        });
+        Ok(Step {
+            id: id_of(&take(&mut row, 0), "pipeline_steps.id")?.unwrap_or_default(),
+            pipeline_id: id_of(&take(&mut row, 1), "pipeline_steps.pipeline_id")?
+                .unwrap_or_default(),
+            name: js(&row[3]),
+            kind: js(&row[4]),
+            agent_id: id_of(&row[5], "pipeline_steps.agent_id")?,
+            entry_action: id_of(&row[6], "pipeline_steps.entry_action")?,
+            workspace_id: id_of(&row[11], "pipeline_steps.workspace_id")?,
+            off_board: flag(&row[12]),
+            owner_person_id: id_of(&row[13], "pipeline_steps.owner_person_id")?,
+            owner_group_id: id_of(&row[14], "pipeline_steps.owner_group_id")?,
+            view,
+        })
+    }
+
+    /// `StepInputsSchema.safeParse(value).data`.
+    fn inputs_of(value: &Value) -> Option<Value> {
+        value
+            .as_object()?
+            .iter()
+            .map(|(key, value)| match value {
+                Value::String(_) | Value::Bool(_) => Some((key.clone(), value.clone())),
+                Value::Number(_) => Some((key.clone(), normalized(value))),
+                _ => None,
+            })
+            .collect::<Option<Map<String, Value>>>()
+            .map(Value::Object)
+    }
+
+    /// `StepBriefSchema.safeParse(value).data`.
+    fn brief_of(value: &Value) -> Option<Vec<Value>> {
+        let filled = |value: Option<&Value>| {
+            value
+                .and_then(Value::as_str)
+                .filter(|text| !text.is_empty())
+                .map(|text| Value::String(text.to_owned()))
+        };
+        value
+            .as_array()?
+            .iter()
+            .map(|part| {
+                let part = part.as_object()?;
+                let show = part.get("show")?.as_str()?;
+                let mut out = Map::new();
+                out.insert("show".into(), json!(show));
+                match show {
+                    "output" => {
+                        out.insert("step".into(), filled(part.get("step"))?);
+                    }
+                    "comment" => {
+                        for key in ["kind", "role"] {
+                            if let Some(value) = part.get(key) {
+                                out.insert(key.into(), filled(Some(value))?);
+                            }
+                        }
+                    }
+                    "field" => {
+                        out.insert("field".into(), filled(part.get("field"))?);
+                    }
+                    _ => return None,
+                }
+                Some(Value::Object(out))
+            })
+            .collect()
+    }
+
+    /// `listStepsForPipeline`: the current version's steps, by position.
+    fn live_steps(connection: &Connection, pipeline_id: &str) -> Read<Vec<Step>> {
+        all(
+            connection,
+            &format!(
+                "SELECT {STEP_COLUMNS} FROM pipeline_steps WHERE (pipeline_id = ?1 AND retired_version IS NULL) ORDER BY position ASC"
+            ),
+            &[Sql::Text(pipeline_id.into())],
+        )?
+        .into_iter()
+        .map(to_step)
+        .collect()
+    }
+
+    /// `listRetiredStepsForPipeline`: each removed step and the version it was last part of.
+    fn retired_steps(connection: &Connection, pipeline_id: &str) -> Read<Vec<(Step, Value)>> {
+        all(
+            connection,
+            &format!(
+                "SELECT {STEP_COLUMNS} FROM pipeline_steps WHERE (pipeline_id = ?1 AND retired_version IS NOT NULL) ORDER BY position ASC"
+            ),
+            &[Sql::Text(pipeline_id.into())],
+        )?
+        .into_iter()
+        .map(|row| {
+            let retired = js(&row[23]);
+            to_step(row).map(|step| (step, retired))
+        })
+        .collect()
+    }
+
+    /// One `pipelines` row, as `toPipeline` reads it.
+    struct Pipeline {
+        project_id: Option<String>,
+        name: Value,
+        entry_step_id: Value,
+        entry_rules: Vec<Value>,
+        webhook_unattended: bool,
+    }
+
+    /// `getPipeline`.
+    fn get_pipeline(connection: &Connection, id: &str) -> Read<Option<Pipeline>> {
+        let Some(row) = all(
+            connection,
+            &format!(
+                "SELECT project_id, name, entry_step_id, webhook_unattended, {} FROM pipelines WHERE id = ?1",
+                PIPELINE_JSON.join(", ")
+            ),
+            &[Sql::Text(id.into())],
+        )?
+        .into_iter()
+        .next() else {
+            return Ok(None);
+        };
+        let mut entry_rules = Value::Null;
+        for (index, column) in PIPELINE_JSON.iter().enumerate() {
+            let parsed = json_column(&row[4 + index], &format!("pipelines.{column}"))?;
+            if *column == "entry_rules" {
+                entry_rules = parsed;
+            }
+        }
+        Ok(Some(Pipeline {
+            project_id: id_of(&row[0], "pipelines.project_id")?,
+            name: js(&row[1]),
+            entry_step_id: js(&row[2]),
+            entry_rules: entry_rules_of(&entry_rules).unwrap_or_default(),
+            webhook_unattended: items::js_bool(&row[3]),
+        }))
+    }
+
+    /// `EntryRulesSchema.safeParse(value).data`, each rule as the schema leaves it.
+    fn entry_rules_of(value: &Value) -> Option<Vec<Value>> {
+        let filled = |value: &Value| {
+            value
+                .as_str()
+                .filter(|text| !text.is_empty())
+                .map(|text| Value::String(text.to_owned()))
+        };
+        let positive_integer = |value: &Value| {
+            let number = value.as_f64()?;
+            (number.fract() == 0.0 && number > 0.0 && number <= MAX_SAFE)
+                .then(|| super::js_number(number))
+        };
+        value
+            .as_array()?
+            .iter()
+            .map(|rule| {
+                let rule = rule.as_object()?;
+                let mut out = Map::new();
+                out.insert("kind".into(), filled(rule.get("kind")?)?);
+                for key in ["field", "module"] {
+                    if let Some(value) = rule.get(key) {
+                        out.insert(key.into(), filled(value)?);
+                    }
+                }
+                for key in ["moduleVersion", "timeoutMs"] {
+                    if let Some(value) = rule.get(key) {
+                        out.insert(key.into(), positive_integer(value)?);
+                    }
+                }
+                if let Some(types) = rule.get("types") {
+                    let types = types.as_array().filter(|types| !types.is_empty())?;
+                    let types = types.iter().map(filled).collect::<Option<Vec<_>>>()?;
+                    out.insert("types".into(), Value::Array(types));
+                }
+                if let Some(message) = rule.get("message") {
+                    out.insert("message".into(), filled(message)?);
+                }
+                Some(Value::Object(out))
+            })
+            .collect()
+    }
+
+    /// One module as `listModules(db, true)` reads it, by slug.
+    struct Module {
+        id: Value,
+        name: Value,
+        manifest: Value,
+    }
+
+    fn modules(connection: &Connection) -> Read<Vec<Module>> {
+        all(
+            connection,
+            "SELECT id, name, manifest FROM modules ORDER BY slug ASC",
+            &[],
+        )?
+        .into_iter()
+        .map(|row| {
+            Ok(Module {
+                id: js(&row[0]),
+                name: js(&row[1]),
+                manifest: json_column(&row[2], "modules.manifest")?,
+            })
+        })
+        .collect()
+    }
+
+    /// One agent as `listAgents` reads it.
+    struct Agent {
+        id: Value,
+        name: Value,
+        role: Value,
+        provider: Value,
+        model: Value,
+        config: Value,
+        enabled: bool,
+        archived_at: Value,
+        deleted_at: Value,
+        project_id: Value,
+    }
+
+    fn agents(connection: &Connection) -> Read<Vec<Agent>> {
+        all(
+            connection,
+            "SELECT id, name, role, provider, model, config, enabled, archived_at, deleted_at, project_id FROM agents",
+            &[],
+        )?
+        .into_iter()
+        .map(|row| {
+            Ok(Agent {
+                id: js(&row[0]),
+                name: js(&row[1]),
+                role: js(&row[2]),
+                provider: js(&row[3]),
+                model: js(&row[4]),
+                config: json_column(&row[5], "agents.config")?,
+                enabled: items::js_bool(&row[6]),
+                archived_at: js(&row[7]),
+                deleted_at: js(&row[8]),
+                project_id: js(&row[9]),
+            })
+        })
+        .collect()
+    }
+
+    /// `stepAgentOf`: the agent an agent step names.
+    fn step_agent<'a>(agents: &'a [Agent], step: &Step) -> Option<&'a Agent> {
+        if !step.is("agent") {
+            return None;
+        }
+        let named = step.agent_id.as_deref()?;
+        agents.iter().find(|agent| agent.id.as_str() == Some(named))
+    }
+
+    /// `${value}` in a template literal.
+    fn template(value: &Value) -> String {
+        match value {
+            Value::String(text) => text.clone(),
+            Value::Null => "null".into(),
+            Value::Number(number) => number
+                .as_f64()
+                .map_or_else(|| number.to_string(), |it| super::js_number(it).to_string()),
+            other => other.to_string(),
+        }
+    }
+
+    /// `stepAgentProblem`.
+    fn step_agent_problem(
+        agents: &[Agent],
+        step: &Step,
+        pipeline_project_id: Option<&str>,
+    ) -> Option<String> {
+        if !step.is("agent") {
+            return None;
+        }
+        if step.agent_id.is_none() {
+            return Some(
+                "No agent is chosen for this step, so nothing runs here until one is.".into(),
+            );
+        }
+        let Some(agent) = step_agent(agents, step) else {
+            return Some("This step names an agent EO no longer has, so nothing runs here until it names another.".into());
+        };
+        let name = template(&agent.name);
+        if !agent.deleted_at.is_null() {
+            return Some(format!(
+                "{name} has been deleted, so nothing runs here until the step names another agent."
+            ));
+        }
+        if !agent.archived_at.is_null() {
+            return Some(format!(
+                "{name} is archived, so nothing runs here until the step names another agent."
+            ));
+        }
+        if !agent.enabled {
+            return Some(format!(
+                "{name} is disabled, so nothing runs here until it is enabled or the step names another agent."
+            ));
+        }
+        if !agent.project_id.is_null() && agent.project_id.as_str() != pipeline_project_id {
+            return Some(match pipeline_project_id {
+                None => format!(
+                    "{name} works for one project only, and this pipeline belongs to none, so the step must name a global agent before it runs anything."
+                ),
+                Some(_) => format!(
+                    "{name} works for another project, so nothing runs here until the step names another agent."
+                ),
+            });
+        }
+        if agent.provider.as_str() == Some("") {
+            return Some(format!(
+                "{name} has no backend on this machine, so nothing runs here until one is chosen for it on the Agents screen."
+            ));
+        }
+        None
+    }
+
+    // ── Entry rules in words ────────────────────────────────────────
+
+    /// `moduleNames?.get(rule.module ?? "") ?? rule.module ?? "a module"`.
+    fn module_named(rule: &Value, names: &[(Value, Value)]) -> String {
+        let module = rule.get("module").and_then(Value::as_str);
+        let key = module.unwrap_or("");
+        names
+            .iter()
+            .rev()
+            .find(|(id, _)| id.as_str() == Some(key))
+            .map(|(_, name)| template(name))
+            .or_else(|| module.map(str::to_owned))
+            .unwrap_or_else(|| "a module".into())
+    }
+
+    /// `entryRuleWords(rule, registry.entryRuleKinds, moduleNames)`.
+    fn entry_rule_words(rule: &Value, names: &[(Value, Value)]) -> String {
+        if let Some(message) = rule.get("message").and_then(Value::as_str) {
+            let message = super::super::js_trim(message);
+            if !message.is_empty() {
+                return message.to_owned();
+            }
+        }
+        match rule["kind"].as_str().unwrap_or_default() {
+            "field" => jobs::with_article(&jobs::field_label(
+                rule.get("field").and_then(Value::as_str).unwrap_or("field"),
+            )),
+            "description" => "a description".into(),
+            "workspace" => "a workspace".into(),
+            MODULE_ENTRY_RULE_KIND => format!("a pass from \"{}\"", module_named(rule, names)),
+            kind => registry::entry_rule_kind(kind)
+                .map_or_else(|| format!("\"{kind}\""), |found| found.noun.to_owned()),
+        }
+    }
+
+    /// `describeDuration`, of a whole number of milliseconds.
+    fn describe_duration(ms: f64) -> String {
+        let number = |value: f64| super::js_number(value).to_string();
+        if ms % 60_000.0 == 0.0 {
+            let minutes = ms / 60_000.0;
+            return format!(
+                "{} minute{}",
+                number(minutes),
+                if minutes == 1.0 { "" } else { "s" }
+            );
+        }
+        if ms % 1000.0 == 0.0 {
+            let seconds = ms / 1000.0;
+            return format!(
+                "{} second{}",
+                number(seconds),
+                if seconds == 1.0 { "" } else { "s" }
+            );
+        }
+        format!("{}ms", number(ms))
+    }
+
+    /// `shownEntryRule(rule, moduleNames, registry.entryRuleKinds)`.
+    fn shown_entry_rule(rule: &Value, names: &[(Value, Value)]) -> String {
+        let module_rule = rule["kind"].as_str() == Some(MODULE_ENTRY_RULE_KIND);
+        let pinned = match rule.get("moduleVersion") {
+            Some(version) if module_rule => format!(" v{}", template(version)),
+            _ => String::new(),
+        };
+        let words = match rule.get("message").and_then(Value::as_str) {
+            Some(message) if module_rule => format!(
+                "{message} (a pass from \"{}\"{pinned})",
+                module_named(rule, names)
+            ),
+            _ => format!("{}{pinned}", entry_rule_words(rule, names)),
+        };
+        let limit = match rule.get("timeoutMs").and_then(Value::as_f64) {
+            Some(ms) if module_rule => format!(", within {}", describe_duration(ms)),
+            _ => String::new(),
+        };
+        let types = match rule.get("types").and_then(Value::as_array) {
+            None => String::new(),
+            Some(types) => {
+                let types: Vec<String> = types.iter().map(template).collect();
+                format!(" ({})", types.join(", "))
+            }
+        };
+        format!("{words}{limit}{types}")
+    }
+
+    // ── Pipelines elsewhere ─────────────────────────────────────────
+
+    /// `listPipelines(db)`: every live pipeline's id, name and entry step.
+    fn live_pipelines(connection: &Connection) -> Read<Vec<(String, Value, bool)>> {
+        super::live_pipelines(connection, PipelineScope::Every, false)?
+            .into_iter()
+            .map(|pipeline| {
+                Ok((
+                    id_of(&pipeline.id, "pipelines.id")?.unwrap_or_default(),
+                    js(&pipeline.name),
+                    pipeline.entry_step_id != Sql::Null,
+                ))
+            })
+            .collect()
+    }
+
+    /// `handOffTargets`: the other pipelines' steps a route may hand work to, by pipeline.
+    fn hand_off_targets(
+        connection: &Connection,
+        pipeline_id: &str,
+        pipeline: Option<&Pipeline>,
+        active: Option<&str>,
+        live: &[(String, Value, bool)],
+    ) -> Read<Value> {
+        let Some(pipeline) = pipeline else {
+            return Ok(json!([]));
+        };
+        let entered: HashSet<&str> = live
+            .iter()
+            .filter(|(_, _, entered)| *entered)
+            .map(|(id, _, _)| id.as_str())
+            .collect();
+        let scope = pipeline.project_id.as_deref().or(active);
+        let mut grouped: Vec<(String, Vec<Value>)> = Vec::new();
+        for other in super::listed_pipeline_ids(connection, PipelineScope::Project(scope))? {
+            if other == pipeline_id {
+                continue;
+            }
+            for step in live_steps(connection, &other)? {
+                if !entered.contains(step.pipeline_id.as_str()) || step.off_board {
+                    continue;
+                }
+                match grouped.iter_mut().find(|(id, _)| *id == step.pipeline_id) {
+                    Some((_, steps)) => steps.push(step.view),
+                    None => grouped.push((step.pipeline_id.clone(), vec![step.view])),
+                }
+            }
+        }
+        Ok(Value::Array(
+            grouped
+                .into_iter()
+                .map(|(id, steps)| {
+                    let name = live
+                        .iter()
+                        .rev()
+                        .find(|(live_id, _, _)| *live_id == id)
+                        .map_or_else(|| json!(id), |(_, name, _)| name.clone());
+                    json!({ "pipelineId": id, "pipelineName": name, "steps": steps })
+                })
+                .collect(),
+        ))
+    }
+
+    /// The items joined to their type (`selectItems`), each hydrated: its `spec` and its
+    /// extensions parsed. `live` keeps only the ones not archived (`listItems`).
+    fn item_rows(connection: &Connection, live: bool) -> Read<Vec<(Value, Value, Value)>> {
+        let filter = if live {
+            " WHERE items.archived_at IS NULL"
+        } else {
+            ""
+        };
+        let rows = all(
+            connection,
+            &format!(
+                "SELECT items.id, items.step_id, items.archived_at, items.spec FROM items INNER JOIN item_types ON items.type_id = item_types.id{filter}"
+            ),
+            &[],
+        )?;
+        let mut out = Vec::with_capacity(rows.len());
+        for row in rows {
+            json_column(&row[3], "items.spec")?;
+            out.push((js(&row[0]), js(&row[1]), js(&row[2])));
+        }
+        if !out.is_empty() {
+            for row in all(
+                connection,
+                &format!(
+                    "SELECT item_extensions.data FROM item_extensions WHERE item_extensions.item_id IN (SELECT items.id FROM items INNER JOIN item_types ON items.type_id = item_types.id{filter})"
+                ),
+                &[],
+            )? {
+                json_column(&row[0], "item_extensions.data")?;
+            }
+        }
+        Ok(out)
+    }
+
+    /// `listActiveRuns(db).map((run) => run.itemId)`, each run read whole.
+    fn active_item_ids(connection: &Connection) -> Read<Vec<Value>> {
+        let mut ids = Vec::new();
+        for row in all(
+            connection,
+            "SELECT item_id, result, verification, checks, dispatched_in FROM runs WHERE status IN ('queued', 'running')",
+            &[],
+        )? {
+            for (index, column) in [
+                (1, "runs.result"),
+                (2, "runs.verification"),
+                (3, "runs.checks"),
+                (4, "runs.dispatched_in"),
+            ] {
+                json_column(&row[index], column)?;
+            }
+            ids.push(js(&row[0]));
+        }
+        Ok(ids)
+    }
+
+    /// `stepOccupancy`: what each step of this pipeline holds, and the routes into it.
+    fn step_occupancy(
+        connection: &Connection,
+        pipeline_id: &str,
+        mine: &[String],
+        live: &[(String, Value, bool)],
+    ) -> Read<Value> {
+        let active = active_item_ids(connection)?;
+        let mut held: Vec<(String, i64, i64, i64, Vec<Value>)> = Vec::new();
+        let entry = |held: &mut Vec<(String, i64, i64, i64, Vec<Value>)>, step: &str| -> usize {
+            match held.iter().position(|(id, ..)| id == step) {
+                Some(at) => at,
+                None => {
+                    held.push((step.to_owned(), 0, 0, 0, Vec::new()));
+                    held.len() - 1
+                }
+            }
+        };
+        for (id, step_id, archived_at) in item_rows(connection, false)? {
+            let Some(step) = step_id
+                .as_str()
+                .filter(|step| mine.iter().any(|it| it == step))
+            else {
+                continue;
+            };
+            let at = entry(&mut held, step);
+            held[at].1 += 1;
+            if active.contains(&id) {
+                held[at].2 += 1;
+            }
+            if !archived_at.is_null() {
+                held[at].3 += 1;
+            }
+        }
+        // `listIncomingHandOffs`.
+        for row in all(
+            connection,
+            "SELECT pipeline_id, label, target FROM step_routes WHERE step_routes.pipeline_id <> ?1",
+            &[Sql::Text(pipeline_id.into())],
+        )? {
+            let Some(target) =
+                row_text(&row[2]).filter(|target| mine.iter().any(|it| it == target))
+            else {
+                continue;
+            };
+            let Some(pipeline_name) = live
+                .iter()
+                .rev()
+                .find(|(id, _, _)| Some(id.as_str()) == row_text(&row[0]))
+                .map(|(_, name, _)| name.clone())
+            else {
+                continue;
+            };
+            let at = entry(&mut held, target);
+            held[at]
+                .4
+                .push(json!({ "pipelineName": pipeline_name, "label": js(&row[1]) }));
+        }
+        Ok(Value::Array(
+            held.into_iter()
+                .map(|(step, items, running, archived, routes_in)| {
+                    json!({
+                        "stepId": step,
+                        "items": items,
+                        "running": running,
+                        "archived": archived,
+                        "routesIn": routes_in,
+                    })
+                })
+                .collect(),
+        ))
+    }
+
+    fn row_text(value: &Sql) -> Option<&str> {
+        match value {
+            Sql::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
+    // ── Workspaces and who waits ────────────────────────────────────
+
+    /// A workspace's kind as JavaScript holds it.
+    fn kind_of(workspace: &workspaces::Workspace) -> Value {
+        js(&workspace.kind)
+    }
+
+    fn fault(fault: workspaces::Fault) -> String {
+        fault.0
+    }
+
+    /// `projectWorkspaceKind`.
+    fn project_workspace_kind(connection: &Connection, project_id: Option<&str>) -> Read<Value> {
+        let Some(project_id) = project_id else {
+            return Ok(json!(NONE_KIND));
+        };
+        let list = workspaces::project_workspace_list(connection, project_id).map_err(fault)?;
+        Ok(list.first().map_or_else(|| json!(NONE_KIND), kind_of))
+    }
+
+    /// `stepWorkspaceKind`.
+    fn step_workspace_kind(connection: &Connection, step: &Step, inherited: &Value) -> Read<Value> {
+        match step.workspace_id.as_deref() {
+            None => Ok(inherited.clone()),
+            Some(NONE_KIND) => Ok(json!(NONE_KIND)),
+            Some(id) => Ok(workspaces::read_workspace(connection, id)
+                .map_err(fault)?
+                .map_or_else(|| json!(NONE_KIND), |workspace| kind_of(&workspace))),
+        }
+    }
+
+    /// `stepVerifications`.
+    fn step_verifications(
+        connection: &Connection,
+        steps: &[&Step],
+        inherited: &Value,
+    ) -> Read<Value> {
+        let people = all(connection, "SELECT id FROM people", &[])?.len();
+        let solo = people <= 1;
+        let mut out = Vec::with_capacity(steps.len());
+        for step in steps {
+            let owner = match &step.owner_person_id {
+                Some(person) if !solo => all(
+                    connection,
+                    "SELECT id, name FROM people WHERE id = ?1",
+                    &[Sql::Text(person.clone())],
+                )?
+                .into_iter()
+                .next()
+                .map(|row| (js(&row[0]), js(&row[1]))),
+                _ => None,
+            };
+            let group = match &step.owner_group_id {
+                Some(group) => all(
+                    connection,
+                    "SELECT id, name FROM groups WHERE id = ?1",
+                    &[Sql::Text(group.clone())],
+                )?
+                .into_iter()
+                .next()
+                .map(|row| (js(&row[0]), js(&row[1]))),
+                None => None,
+            };
+            let slug = step_workspace_kind(connection, step, inherited)?;
+            let kind = match slug.as_str() {
+                Some(slug) => registry::verification_of_kind(slug, step.entry_action.as_deref())?,
+                None => registry::KindVerification {
+                    checks: Vec::new(),
+                    verifies_action: false,
+                    kind_verifies: false,
+                },
+            };
+            let user = step.is("user");
+            let waits_on = group
+                .as_ref()
+                .or(owner.as_ref())
+                .map_or(Value::Null, |(_, name)| name.clone());
+            let waits_on_id = group
+                .as_ref()
+                .or(owner.as_ref())
+                .map_or(Value::Null, |(id, _)| id.clone());
+            let mut entry = json!({
+                "stepId": step.id,
+                "checks": if user { Vec::new() } else { kind.checks.clone() },
+                "verifiesAction": !user && kind.verifies_action,
+                "kindVerifies": !user && kind.kind_verifies,
+                "waitsOn": waits_on,
+                "waitsOnId": waits_on_id,
+            });
+            if group.is_some()
+                && let Value::Object(fields) = &mut entry
+            {
+                fields.insert("waitsOnKind".into(), json!("group"));
+            }
+            out.push(entry);
+        }
+        Ok(Value::Array(out))
+    }
+
+    // ── Versions ────────────────────────────────────────────────────
+
+    /// `pipelines.current_version_id`, read on its own.
+    fn current_version_id(connection: &Connection, pipeline_id: &str) -> Read<Value> {
+        Ok(all(
+            connection,
+            "SELECT current_version_id FROM pipelines WHERE id = ?1",
+            &[Sql::Text(pipeline_id.into())],
+        )?
+        .into_iter()
+        .next()
+        .map_or(Value::Null, |row| js(&row[0])))
+    }
+
+    const VERSION_COLUMNS: &str = "id, pipeline_id, number, created_at, created_by, release_notes, steps, routes, entry_rules";
+
+    /// A `pipeline_versions` row as `toVersion` reads it: every JSON column parsed on the way.
+    fn version_row(row: &[Sql]) -> Read<[Value; 6]> {
+        for (index, column) in [(6, "steps"), (7, "routes"), (8, "entry_rules")] {
+            json_column(&row[index], &format!("pipeline_versions.{column}"))?;
+        }
+        Ok([
+            js(&row[0]),
+            js(&row[1]),
+            js(&row[2]),
+            js(&row[3]),
+            js(&row[4]),
+            js(&row[5]),
+        ])
+    }
+
+    /// `versionView`: the current version, with its author's name.
+    fn version_view(connection: &Connection, current: &Value) -> Read<Value> {
+        // `if (!pipeline?.currentVersionId)`: null and the empty string alike.
+        let id = match current {
+            Value::Null => return Ok(Value::Null),
+            Value::String(id) if id.is_empty() => return Ok(Value::Null),
+            Value::Number(number) if number.as_f64() == Some(0.0) => return Ok(Value::Null),
+            other => other,
+        };
+        let bound = match id {
+            Value::String(text) => Sql::Text(text.clone()),
+            Value::Number(number) => number.as_i64().map_or_else(
+                || Sql::Real(number.as_f64().unwrap_or(f64::NAN)),
+                Sql::Integer,
+            ),
+            _ => return Ok(Value::Null),
+        };
+        let Some(row) = all(
+            connection,
+            &format!("SELECT {VERSION_COLUMNS} FROM pipeline_versions WHERE id = ?1"),
+            &[bound],
+        )?
+        .into_iter()
+        .next() else {
+            return Ok(Value::Null);
+        };
+        let [
+            id,
+            pipeline_id,
+            number,
+            created_at,
+            created_by,
+            release_notes,
+        ] = version_row(&row)?;
+        let created_by_name = match &created_by {
+            Value::String(author) => version_author_name(connection, author)?,
+            _ => Value::Null,
+        };
+        Ok(json!({
+            "id": id,
+            "pipelineId": pipeline_id,
+            "number": number,
+            "createdAt": created_at,
+            "createdBy": created_by,
+            "createdByName": created_by_name,
+            "releaseNotes": release_notes,
+        }))
+    }
+
+    /// `versionAuthorName`.
+    fn version_author_name(connection: &Connection, author: &str) -> Read<Value> {
+        if let Some(named) = author.strip_prefix(MODULE_AUTHOR_PREFIX) {
+            let (slug, version) = match named.rfind('@') {
+                None | Some(0) => (named, None),
+                Some(at) => {
+                    let number = items::js_text_number(&named[at + 1..]);
+                    let whole = number.is_finite() && number.fract() == 0.0 && number > 0.0;
+                    (&named[..at], whole.then_some(number))
+                }
+            };
+            let name = all(
+                connection,
+                "SELECT name, manifest FROM modules WHERE slug = ?1 LIMIT 1",
+                &[Sql::Text(slug.into())],
+            )?
+            .into_iter()
+            .next()
+            .map(|row| {
+                json_column(&row[1], "modules.manifest")?;
+                Ok::<_, String>(js(&row[0]))
+            })
+            .transpose()?
+            .filter(|name| !name.is_null())
+            .map_or_else(|| slug.to_owned(), |name| template(&name));
+            return Ok(json!(match version {
+                None => format!("a {name} update"),
+                Some(number) => format!("the {name} v{} update", super::js_number(number)),
+            }));
+        }
+        if let Some(named) = author.strip_prefix(TEMPLATE_AUTHOR_PREFIX) {
+            return Ok(json!(match named.rfind('@') {
+                None | Some(0) => "a template update".to_owned(),
+                Some(at) => format!("the {} {} template update", &named[..at], &named[at + 1..]),
+            }));
+        }
+        Ok(all(
+            connection,
+            "SELECT name FROM people WHERE id = ?1",
+            &[Sql::Text(author.into())],
+        )?
+        .into_iter()
+        .next()
+        .map_or(Value::Null, |row| js(&row[0])))
+    }
+
+    /// `itemsOnOlderVersions`: each older version still holding live items, newest first.
+    fn finishing_on(connection: &Connection, pipeline_id: &str, current: &Value) -> Read<Value> {
+        let counts = all(
+            connection,
+            "SELECT pipeline_version_id, count(*) FROM items WHERE (pipeline_id = ?1 AND archived_at IS NULL) GROUP BY pipeline_version_id",
+            &[Sql::Text(pipeline_id.into())],
+        )?;
+        let mut numbers: Vec<(Value, Value)> = Vec::new();
+        for row in all(
+            connection,
+            &format!(
+                "SELECT {VERSION_COLUMNS} FROM pipeline_versions WHERE pipeline_id = ?1 ORDER BY number ASC"
+            ),
+            &[Sql::Text(pipeline_id.into())],
+        )? {
+            let [id, _, number, ..] = version_row(&row)?;
+            match numbers.iter_mut().find(|(known, _)| *known == id) {
+                Some(entry) => entry.1 = number,
+                None => numbers.push((id, number)),
+            }
+        }
+        let mut older: Vec<(f64, Value, Value)> = Vec::new();
+        for row in counts {
+            let version = js(&row[0]);
+            if version.is_null() || version == *current {
+                continue;
+            }
+            let Some((_, number)) = numbers.iter().find(|(id, _)| *id == version) else {
+                continue;
+            };
+            older.push((
+                number.as_f64().unwrap_or(f64::NAN),
+                number.clone(),
+                js(&row[1]),
+            ));
+        }
+        older.sort_by(|a, b| {
+            let difference = b.0 - a.0;
+            if difference > 0.0 {
+                std::cmp::Ordering::Greater
+            } else if difference < 0.0 {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        });
+        Ok(Value::Array(
+            older
+                .into_iter()
+                .map(|(_, number, items)| json!({ "number": number, "items": items }))
+                .collect(),
+        ))
+    }
+
+    /// `ghostColumns`.
+    fn ghost_columns(connection: &Connection, pipeline_id: &str) -> Read<Value> {
+        let live: Vec<Value> = item_rows(connection, true)?
+            .into_iter()
+            .map(|(_, step_id, _)| step_id)
+            .filter(|step_id| !step_id.is_null())
+            .collect();
+        let mut ghosts = Vec::new();
+        for (step, version) in retired_steps(connection, pipeline_id)? {
+            let holding = live
+                .iter()
+                .filter(|step_id| step_id.as_str() == Some(step.id.as_str()))
+                .count();
+            if holding > 0 {
+                ghosts.push(json!({
+                    "stepId": step.id,
+                    "name": step.name,
+                    "version": version,
+                    "holding": holding,
+                }));
+            }
+        }
+        Ok(Value::Array(ghosts))
+    }
+
+    /// `pipelineHasWebhookEntry`: the pipeline's live jobs, each read as `toJob` reads it.
+    fn webhook_entry(connection: &Connection, pipeline_id: &str) -> Read<bool> {
+        let mut entry = false;
+        for row in all(
+            connection,
+            "SELECT trigger, template FROM jobs WHERE (jobs.pipeline_id = ?1 AND jobs.deleted_at IS NULL)",
+            &[Sql::Text(pipeline_id.into())],
+        )? {
+            let trigger = jobs::parse_trigger(&json_column(&row[0], "jobs.trigger")?)
+                .ok_or("ZodError: a job trigger JobTriggerSchema refuses")?;
+            let template = json_column(&row[1], "jobs.template")?;
+            if !template.is_null() && jobs::parse_template(&template).is_none() {
+                return Err("ZodError: a job template JobTemplateSchema refuses".into());
+            }
+            entry |= trigger["kind"] == "webhook";
+        }
+        Ok(entry)
+    }
+
+    // ── What reaches outside EO ─────────────────────────────────────
+
+    /// `isDeliverableMcpServer`'s `reservedMcpServerName(name) === null`: EO's own names, and
+    /// what `Object.prototype` answers for a lower-cased one.
+    fn reserved_server_name(name: &str) -> bool {
+        let key = super::super::js_trim(name).to_lowercase();
+        ["eo", "repo", "eo_admin", "constructor", "__proto__"].contains(&key.as_str())
+    }
+
+    /// `ConnectorSetupSchema.safeParse(value)`, and whether what it reads says `sideEffects`.
+    fn connector_side_effects(value: &Value) -> bool {
+        let Some(setup) = value.as_object() else {
+            return false;
+        };
+        let strings = |value: Option<&Value>, default: bool| match value {
+            None => default,
+            Some(Value::Array(items)) => items.iter().all(Value::is_string),
+            Some(_) => false,
+        };
+        let string = |value: Option<&Value>| matches!(value, Some(Value::String(_)));
+        let oauth = match setup.get("oauth") {
+            None | Some(Value::Null) => true,
+            Some(Value::Object(oauth)) => {
+                ["authorizeUrl", "tokenUrl", "clientId", "tokenSecretName"]
+                    .iter()
+                    .all(|key| string(oauth.get(*key)))
+                    && strings(oauth.get("scopes"), true)
+            }
+            Some(_) => false,
+        };
+        let side_effects = match setup.get("sideEffects") {
+            None => Some(false),
+            Some(Value::Bool(flag)) => Some(*flag),
+            Some(_) => None,
+        };
+        string(setup.get("label"))
+            && setup
+                .get("kind")
+                .and_then(Value::as_str)
+                .is_some_and(|kind| ["token", "oauth", "none"].contains(&kind))
+            && strings(setup.get("secretNames"), true)
+            && oauth
+            && side_effects == Some(true)
+    }
+
+    /// `sideEffectingServersByStep`: the servers an agent step's agent can reach that change
+    /// something outside EO, by step.
+    fn side_effecting_servers(
+        connection: &Connection,
+        steps: &[&Step],
+        agents: &[Agent],
+    ) -> Read<HashMap<String, Vec<String>>> {
+        // `listMcpServers(db)`, each read as `toServer` reads it.
+        let servers = all(
+            connection,
+            "SELECT id, name, enabled, archived_at, args, headers, env_names, connector FROM mcp_servers ORDER BY name ASC",
+            &[],
+        )?;
+        let mut sending: Vec<(String, String)> = Vec::new();
+        for row in &servers {
+            for (index, column) in [
+                (4, "mcp_servers.args"),
+                (5, "mcp_servers.headers"),
+                (6, "mcp_servers.env_names"),
+            ] {
+                json_column(&row[index], column)?;
+            }
+            let connector = json_column(&row[7], "mcp_servers.connector")?;
+            let (Sql::Text(id), Sql::Text(name)) = (&row[0], &row[1]) else {
+                continue;
+            };
+            if !items::js_bool(&row[2]) || row[3] != Sql::Null || reserved_server_name(name) {
+                continue;
+            }
+            let side_effects = match registry::pack_connector(name) {
+                Some(pack) => pack.side_effects == Some(true),
+                None => connector_side_effects(&connector),
+            };
+            if side_effects {
+                sending.push((id.clone(), name.clone()));
+            }
+        }
+        if sending.is_empty() {
+            return Ok(HashMap::new());
+        }
+        // `listAgentAttachments(db)`: every server and skill read, and each agent's servers.
+        for row in all(
+            connection,
+            "SELECT files FROM skills ORDER BY slug ASC",
+            &[],
+        )? {
+            json_column(&row[0], "skills.files")?;
+        }
+        let attached = all(
+            connection,
+            "SELECT agent_id, server_id FROM agent_mcp_servers",
+            &[],
+        )?;
+        let mut by_step = HashMap::new();
+        for step in steps {
+            let Some(agent) = step_agent(agents, step) else {
+                continue;
+            };
+            if !agent.enabled || !agent.archived_at.is_null() {
+                continue;
+            }
+            match &agent.config {
+                Value::Null => return Err("TypeError: the agent's config is null".into()),
+                Value::Object(config)
+                    if config.get(PREVIEW_AGENT_KEY) == Some(&Value::Bool(true)) =>
+                {
+                    continue;
+                }
+                _ => {}
+            }
+            let mut names: Vec<String> = Vec::new();
+            for row in &attached {
+                if js(&row[0]) != agent.id {
+                    continue;
+                }
+                let server = js(&row[1]);
+                if let Some((_, name)) = sending.iter().find(|(id, _)| server.as_str() == Some(id))
+                    && !names.contains(name)
+                {
+                    names.push(name.clone());
+                }
+            }
+            if names.is_empty() {
+                continue;
+            }
+            names.sort_by(|a, b| super::super::js::utf16_cmp(a, b));
+            by_step.insert(step.id.clone(), names);
+        }
+        Ok(by_step)
+    }
+
+    /// `outsideReachByStep` (`webhookReach` for each step).
+    fn outside_reach(
+        steps: &[&Step],
+        modules: &[Module],
+        servers: &HashMap<String, Vec<String>>,
+    ) -> Value {
+        let mut reach = Map::new();
+        for step in steps {
+            let found = if servers.get(&step.id).is_some_and(|names| !names.is_empty()) {
+                Some("sends")
+            } else if step.is("builtin") {
+                registry::builtin_has_side_effects(step.entry_action.as_deref()).then_some("sends")
+            } else if step.is("module")
+                && let Some(action) = step.entry_action.as_deref()
+            {
+                let manifest = modules
+                    .iter()
+                    .rev()
+                    .find(|module| module.id.as_str() == Some(action))
+                    .map(|module| &module.manifest);
+                match manifest {
+                    Some(manifest) if manifest.get("sideEffects") == Some(&Value::Bool(true)) => {
+                        Some("sends")
+                    }
+                    Some(manifest)
+                        if manifest.get("needs").and_then(|needs| needs.get("create"))
+                            == Some(&Value::Bool(true)) =>
+                    {
+                        Some("creates")
+                    }
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            if let Some(found) = found {
+                reach.insert(step.id.clone(), json!(found));
+            }
+        }
+        Value::Object(reach)
+    }
+
+    // ── The answer ──────────────────────────────────────────────────
+
+    /// `listPipelineStepViews`, before its answer is held to the response schema.
+    fn list(connection: &Connection, pipeline_id: &str) -> Read<Value> {
+        let steps = live_steps(connection, pipeline_id)?;
+        let on_board: Vec<&Step> = steps.iter().filter(|step| !step.off_board).collect();
+        let pipeline = get_pipeline(connection, pipeline_id)?;
+        let active = items::active_project_id(connection)?;
+        let own_project = pipeline
+            .as_ref()
+            .and_then(|pipeline| pipeline.project_id.clone());
+        let project_id = own_project.clone().or_else(|| active.clone());
+        let inherited = project_workspace_kind(connection, project_id.as_deref())?;
+        let modules = modules(connection)?;
+        let module_names: Vec<(Value, Value)> = modules
+            .iter()
+            .map(|module| (module.id.clone(), module.name.clone()))
+            .collect();
+        let agents = agents(connection)?;
+
+        let mut step_agents = Map::new();
+        for step in &on_board {
+            if !step.is("agent") {
+                continue;
+            }
+            let agent = step_agent(&agents, step);
+            let field =
+                |pick: fn(&Agent) -> &Value| agent.map_or(Value::Null, |agent| pick(agent).clone());
+            step_agents.insert(
+                step.id.clone(),
+                json!({
+                    "name": field(|agent| &agent.name),
+                    "kind": field(|agent| &agent.role),
+                    "provider": field(|agent| &agent.provider),
+                    "model": field(|agent| &agent.model),
+                    "problem": step_agent_problem(&agents, step, own_project.as_deref()),
+                }),
+            );
+        }
+
+        let (pipeline_name, entry_rules) = match &pipeline {
+            Some(pipeline) => (template(&pipeline.name), pipeline.entry_rules.clone()),
+            None => (String::new(), Vec::new()),
+        };
+        let entry_sentence = if entry_rules.is_empty() {
+            Value::Null
+        } else {
+            let words: Vec<String> = entry_rules
+                .iter()
+                .map(|rule| entry_rule_words(rule, &module_names))
+                .collect();
+            json!(format!(
+                "\"{pipeline_name}\" needs these before work can enter it: {}.",
+                words.join(", ")
+            ))
+        };
+        let entry_rule_lines: Vec<String> = entry_rules
+            .iter()
+            .map(|rule| shown_entry_rule(rule, &module_names))
+            .collect();
+
+        let routes: Vec<Value> = all(
+            connection,
+            "SELECT id, pipeline_id, from_step_id, result_key, label, tone, target, position, traversal_limit FROM step_routes WHERE step_routes.pipeline_id = ?1 ORDER BY step_routes.position ASC",
+            &[Sql::Text(pipeline_id.into())],
+        )?
+        .iter()
+        .map(|row| {
+            json!({
+                "id": js(&row[0]),
+                "pipelineId": js(&row[1]),
+                "fromStepId": js(&row[2]),
+                "resultKey": js(&row[3]),
+                "label": js(&row[4]),
+                "tone": js(&row[5]),
+                "target": js(&row[6]),
+                "position": js(&row[7]),
+                "traversalLimit": js(&row[8]),
+            })
+        })
+        .collect();
+
+        let workspace_views = match project_id.as_deref() {
+            None => Vec::new(),
+            Some(project_id) => {
+                let list =
+                    workspaces::project_workspace_list(connection, project_id).map_err(fault)?;
+                list.iter()
+                    .map(|workspace| workspaces::workspace_view(connection, workspace))
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(fault)?
+            }
+        };
+        let verification = step_verifications(connection, &on_board, &inherited)?;
+        let live = live_pipelines(connection)?;
+        let elsewhere = hand_off_targets(
+            connection,
+            pipeline_id,
+            pipeline.as_ref(),
+            active.as_deref(),
+            &live,
+        )?;
+        let mine: Vec<String> = steps.iter().map(|step| step.id.clone()).collect();
+        let holds = step_occupancy(connection, pipeline_id, &mine, &live)?;
+        let current = current_version_id(connection, pipeline_id)?;
+        let version = version_view(connection, &current)?;
+        let finishing = finishing_on(connection, pipeline_id, &current)?;
+        let ghosts = ghost_columns(connection, pipeline_id)?;
+        let entry = webhook_entry(connection, pipeline_id)?;
+
+        // `registryForProject(db, projectId)`: the rows it reads, read as it reads them.
+        knowledge::defined_actions(connection)?;
+        knowledge::item_types_for(connection, project_id.as_deref())?;
+        knowledge::action_settings(connection)?;
+        let servers = side_effecting_servers(connection, &on_board, &agents)?;
+        let reach = outside_reach(&on_board, &modules, &servers);
+
+        Ok(json!({
+            "steps": on_board.iter().map(|step| step.view.clone()).collect::<Vec<_>>(),
+            "stepAgents": step_agents,
+            "pipelineProjectId": own_project,
+            "entryStepId": pipeline.as_ref().map_or(Value::Null, |pipeline| pipeline.entry_step_id.clone()),
+            "entryRules": entry_rules,
+            "entrySentence": entry_sentence,
+            "entryRuleLines": entry_rule_lines,
+            "routes": routes,
+            "workspaceKind": inherited,
+            "workspaces": workspace_views,
+            "verification": verification,
+            "elsewhere": elsewhere,
+            "holds": holds,
+            "version": version,
+            "finishingOn": finishing,
+            "ghosts": ghosts,
+            "webhook": {
+                "entry": entry,
+                "unattended": pipeline.as_ref().is_some_and(|pipeline| pipeline.webhook_unattended),
+            },
+            "outsideReach": reach,
+        }))
+    }
+
+    // ── The response schema ─────────────────────────────────────────
+
+    fn string(value: &Value) -> bool {
+        value.is_string()
+    }
+
+    fn string_or_null(value: &Value) -> bool {
+        value.is_string() || value.is_null()
+    }
+
+    /// `z.number()`: finite.
+    fn number(value: &Value) -> bool {
+        value.as_f64().is_some_and(f64::is_finite)
+    }
+
+    /// `z.number().int()`: a safe integer.
+    fn int(value: &Value) -> bool {
+        value
+            .as_f64()
+            .is_some_and(|number| number.fract() == 0.0 && number.abs() <= MAX_SAFE)
+    }
+
+    fn positive_int(value: &Value) -> bool {
+        int(value) && value.as_f64().is_some_and(|number| number > 0.0)
+    }
+
+    fn all_of(value: &Value, check: impl Fn(&Value) -> bool) -> bool {
+        value
+            .as_array()
+            .is_some_and(|items| items.iter().all(check))
+    }
+
+    /// `PipelineStepViewSchema`: what can be out of shape is what `toStep` takes off the row
+    /// unparsed.
+    fn step_view(view: &Value) -> bool {
+        let watch = &view["watch"];
+        let watch_ok = watch.is_null()
+            || (number(&watch["everyMinutes"]) && number(&watch["giveUpAfterHours"]));
+        string(&view["id"])
+            && string(&view["pipelineId"])
+            && number(&view["position"])
+            && string(&view["name"])
+            && view["type"]
+                .as_str()
+                .is_some_and(|kind| ["agent", "user", "builtin", "module"].contains(&kind))
+            && string_or_null(&view["agentId"])
+            && string_or_null(&view["entryAction"])
+            && string_or_null(&view["instructionsSummary"])
+            && string_or_null(&view["workspaceId"])
+            && (view["timeoutMs"].is_null() || positive_int(&view["timeoutMs"]))
+            && watch_ok
+            && (view["moduleVersion"].is_null() || positive_int(&view["moduleVersion"]))
+    }
+
+    /// `StepRouteViewSchema`.
+    fn route_view(route: &Value) -> bool {
+        [
+            "id",
+            "pipelineId",
+            "fromStepId",
+            "resultKey",
+            "label",
+            "target",
+        ]
+        .iter()
+        .all(|key| string(&route[*key]))
+            && route["tone"]
+                .as_str()
+                .is_some_and(|tone| ["success", "warning", "info", "danger"].contains(&tone))
+            && number(&route["position"])
+            && (route["traversalLimit"].is_null()
+                || (int(&route["traversalLimit"])
+                    && route["traversalLimit"].as_f64().is_some_and(|it| it >= 1.0)))
+    }
+
+    /// The contract's response schema for `pipelineSteps:list`, over what the handler built.
+    fn holds_to_schema(answer: &Value) -> bool {
+        let agents_ok = answer["stepAgents"].as_object().is_some_and(|agents| {
+            agents.values().all(|agent| {
+                ["name", "kind", "provider", "model", "problem"]
+                    .iter()
+                    .all(|key| string_or_null(&agent[*key]))
+            })
+        });
+        let elsewhere_ok = all_of(&answer["elsewhere"], |target| {
+            string(&target["pipelineId"])
+                && string(&target["pipelineName"])
+                && all_of(&target["steps"], step_view)
+        });
+        let holds_ok = all_of(&answer["holds"], |hold| {
+            all_of(&hold["routesIn"], |route| {
+                string(&route["pipelineName"]) && string(&route["label"])
+            })
+        });
+        let verification_ok = all_of(&answer["verification"], |entry| {
+            string_or_null(&entry["waitsOn"]) && string_or_null(&entry["waitsOnId"])
+        });
+        let version = &answer["version"];
+        let version_ok = version.is_null()
+            || (string(&version["id"])
+                && string(&version["pipelineId"])
+                && positive_int(&version["number"])
+                && number(&version["createdAt"])
+                && string_or_null(&version["createdBy"])
+                && string_or_null(&version["createdByName"])
+                && string_or_null(&version["releaseNotes"]));
+        let finishing_ok = all_of(&answer["finishingOn"], |older| {
+            positive_int(&older["number"]) && positive_int(&older["items"])
+        });
+        let ghosts_ok = all_of(&answer["ghosts"], |ghost| {
+            string(&ghost["name"]) && positive_int(&ghost["version"])
+        });
+        all_of(&answer["steps"], step_view)
+            && agents_ok
+            && all_of(&answer["routes"], route_view)
+            && string_or_null(&answer["entryStepId"])
+            && string(&answer["workspaceKind"])
+            && elsewhere_ok
+            && holds_ok
+            && verification_ok
+            && version_ok
+            && finishing_ok
+            && ghosts_ok
+    }
 }
 
 #[cfg(test)]

@@ -21,6 +21,79 @@ async fn the_pipeline_and_module_reads_answer_as_the_typescript_backend_does() {
     .await;
 }
 
+/// `value` with every `from` in its strings written `to`.
+fn swap(value: &Value, from: &str, to: &str) -> Value {
+    match value {
+        Value::String(text) => Value::String(text.replace(from, to)),
+        Value::Array(items) => {
+            Value::Array(items.iter().map(|item| swap(item, from, to)).collect())
+        }
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(key, item)| (key.clone(), swap(item, from, to)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+/// The column heads (`pipelineSteps:list`) against `ported-pipelines-steps.json`. Their
+/// workspaces stat the disk, so the recorded tree is made again under a fresh directory for each
+/// case, and its path written in where the recording says `<root>` and back out of each answer.
+#[tokio::test]
+async fn the_column_heads_answer_as_the_typescript_backend_does() {
+    let recorded = common::fixture("ported-pipelines-steps.json");
+    let placeholder = recorded["root"].as_str().expect("root");
+    let cases = recorded["cases"].as_array().expect("cases");
+    assert!(cases.len() > 10, "a recording of {} cases", cases.len());
+    for (index, case) in cases.iter().enumerate() {
+        let root = std::env::temp_dir().join(format!(
+            "eo-ported-pipeline-steps-{}-{index}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        for entry in recorded["disk"].as_array().expect("disk") {
+            let path = root.join(entry["path"].as_str().expect("path"));
+            if entry["dir"] == true {
+                std::fs::create_dir_all(&path).expect("a directory");
+            } else {
+                std::fs::create_dir_all(path.parent().expect("a parent")).expect("its directory");
+                std::fs::write(&path, entry["text"].as_str().expect("text")).expect("a file");
+            }
+        }
+        let real = root.to_string_lossy().into_owned();
+        let connection = migrated();
+        load(&connection, &swap(&case["tables"], placeholder, &real));
+        let store = Arc::new(Store::from_connection(connection).expect("a store"));
+        let router = ported::pipelines::register(Default::default(), store);
+        for call in case["calls"].as_array().expect("calls") {
+            let channel = call["channel"].as_str().expect("channel");
+            assert!(ported::pipelines::STEPS_CHANNELS.contains(&channel));
+            let answer = router
+                .dispatch(
+                    Request {
+                        window: "main".into(),
+                        channel: channel.into(),
+                        payload: call.get("payload").cloned(),
+                    },
+                    &Unreachable,
+                )
+                .await;
+            assert_eq!(
+                swap(&answer, &real, placeholder),
+                call["result"],
+                "{}: {}",
+                case["what"],
+                call.get("payload")
+                    .map(Value::to_string)
+                    .unwrap_or_default()
+            );
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
 /// Every table these channels read, empty: what the migrations seed is not the case's.
 const TABLES: [&str; 8] = [
     "app_settings",
@@ -215,4 +288,48 @@ async fn an_older_version_whose_tests_are_not_a_list_cannot_be_opened() {
         ask(tables, "moduleVersions:list", json!({ "moduleId": MODULE })).await,
         failed()
     );
+}
+
+/// The column heads read every row their TypeScript reads, so a row whose JSON does not parse,
+/// or a job whose trigger its schema refuses, fails the answer as it throws there.
+#[tokio::test]
+async fn a_column_head_over_a_row_that_cannot_be_read_fails() {
+    let pipeline = json!({ "id": "p1", "name": "P", "created_at": 1, "updated_at": 1 });
+    let step = |extra: Value| {
+        let mut step = json!({ "id": "s1", "pipeline_id": "p1", "position": 0, "name": "S" });
+        if let (Value::Object(step), Value::Object(extra)) = (&mut step, extra) {
+            step.extend(extra);
+        }
+        step
+    };
+    let unreadable = [
+        json!({ "pipelines": [pipeline], "pipeline_steps": [step(json!({ "inputs": "{" }))] }),
+        json!({
+            "pipelines": [pipeline],
+            "pipeline_steps": [step(json!({ "agent_id": "a1" }))],
+            "agents": [{ "id": "a1", "name": "A", "role": "r", "provider": "claude", "instructions": "", "config": "nope" }],
+        }),
+        json!({
+            "pipelines": [pipeline],
+            "jobs": [{ "id": "j1", "name": "J", "trigger": "{\"kind\":\"later\"}", "pipeline_id": "p1", "owner_id": "o", "created_at": 1, "updated_at": 1 }],
+        }),
+        json!({
+            "pipelines": [{ "id": "p1", "name": "P", "current_version_id": "v1", "created_at": 1, "updated_at": 1 }],
+            "pipeline_versions": [{ "id": "v1", "pipeline_id": "p1", "number": 1, "steps": "[", "routes": "[]", "created_at": 1 }],
+        }),
+    ];
+    for tables in unreadable {
+        let mut all = json!({
+            "agents": [], "jobs": [], "pipeline_versions": [], "workspaces": [], "people": [],
+            "mcp_servers": [], "action_definitions": [], "action_settings": [], "item_types": [],
+        });
+        if let (Value::Object(all), Value::Object(given)) = (&mut all, tables.clone()) {
+            all.extend(given);
+        }
+        assert_eq!(
+            ask(all, "pipelineSteps:list", json!({ "pipelineId": "p1" })).await,
+            failed(),
+            "{tables}"
+        );
+    }
 }
