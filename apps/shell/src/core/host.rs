@@ -182,8 +182,8 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
     owns.names()
         .into_iter()
         .map(|name| match name.as_str() {
-            "test" => Ok(actor::echo()),
-            super::jobs::NAME => Ok(super::jobs::install(super::jobs::Config {
+            "test" => Ok(vec![actor::echo()]),
+            super::jobs::NAME => Ok(vec![super::jobs::install(super::jobs::Config {
                 store: Arc::clone(&context.store),
                 writer: Arc::clone(&context.writer),
                 clock: Arc::clone(&context.clock),
@@ -195,7 +195,7 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                 )),
                 attachments: Some(context.user_data.join("attachments")),
                 interval: super::jobs::MINUTE,
-            })),
+            })]),
             super::outbound::NAME => Ok(super::outbound::install(super::outbound::Config {
                 store: Arc::clone(&context.store),
                 writer: Arc::clone(&context.writer),
@@ -203,20 +203,21 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                 user_data: context.user_data.clone(),
                 keychain: context.keychain.clone(),
             })),
-            super::notifier::NAME => Ok(super::notifier::install(super::notifier::Config {
+            super::notifier::NAME => Ok(vec![super::notifier::install(super::notifier::Config {
                 store: Arc::clone(&context.store),
                 pusher: Arc::clone(&context.pusher),
                 machine: Arc::clone(&context.machine),
-            })),
-            super::view::NAME => Ok(super::view::install(super::view::Config {
+            })]),
+            super::view::NAME => Ok(vec![super::view::install(super::view::Config {
                 pusher: Arc::clone(&context.pusher),
                 machine: Arc::clone(&context.machine),
-            })),
+            })]),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
             )),
         })
-        .collect()
+        .collect::<Result<Vec<_>, String>>()
+        .map(|installs| installs.into_iter().flatten().collect())
 }
 
 /// Where the host's lines go: one whole line at a time, from any thread.

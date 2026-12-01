@@ -124,8 +124,8 @@ as `platform.rustOwns` (`startMain`'s `rust.has(name)`) and does not start what 
 shell starts only what is in it. Ownership never changes while the app runs.
 
 A subsystem is in `rustOwns` when the shell's default table (`src/core/owns.rs`, `DEFAULTS`)
-turns it on for this OS and no kill switch turns it off: on Linux today, `jobs` (W1), `notifier`
-and `view` (W2). The kill
+turns it on for this OS and no kill switch turns it off: on Linux today, `jobs` (W1), `notifier`,
+`outbound` and `view` (W2). The kill
 switches, read only by the shell:
 
 - `EO_RUST=off`: Rust owns nothing.
@@ -146,7 +146,8 @@ core method <name>" }`. The subsystems and the methods the backend calls:
 | `core.notifier.refresh` | `{}` | `null`; the inbox read, the badge set and what is new notified, when the backend would have read it (the baseline, and its coalesced reads) |
 | `core.view.published` | `{}` | the snapshot the last `view:publish` held, or `null`; what `view:current` and the assistant's board resolve |
 | `core.outbound.sweep` | `{}` | `null`; the archive and message sweeps' launch pass, and their daily loops, where `startMain` would have started its own (once) |
-| `core.outbound.start` | `{}` | `null`; the outbox drain, every 20 s (`EO_OUTBOX_INTERVAL_MS`), from where `startMain` starts what reads the keychain (once) |
+| `core.outbound.start` | `{}` | `null`; the outbox drain, every 20 s (`EO_OUTBOX_INTERVAL_MS`), and the Jira pull, now and every minute, from where `startMain` starts what reads the keychain (once) |
+| `core.jira.kick` | `{}` | `null`; the Jira pull ticks now (`requestJiraPullDrain`, after a key is attached), unless a tick is in flight |
 
 While the core owns `view`, the router answers `view:publish`, `canvas:*` and `updates:*`, and the
 shell tells the core every `state` it reports; while it owns `notifier`, a `notificationClicked`

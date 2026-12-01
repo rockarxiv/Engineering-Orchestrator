@@ -5,6 +5,8 @@ import { notifyCommentPinned, notifyCommentPosted, notifyCommentsRemoved, notify
 import { getComment } from "../db/repos/commentsRepo.js";
 import { notifyAssignmentAsked, onAssignmentAsked } from "../db/assignmentEvents.js";
 import { notifyVersionMoveAsked, onVersionMoveAsked } from "../db/versionMoveEvents.js";
+import { notifyItemAttachmentRemoved, notifyItemAttachmentsAdded, onItemAttachmentsChanged } from "../db/itemAttachmentEvents.js";
+import { attachmentRecordOf, getAttachment, type AttachmentRecord } from "../db/repos/attachmentsRepo.js";
 
 /**
  * What a write made in Rust tells this backend it caused (apps/shell/LINK.md, `effect`), so the
@@ -46,6 +48,31 @@ export const ShellEffectSchema = z.discriminatedUnion("kind", [
   }),
   /** `notifyVersionMoveAsked`: a move to another pipeline version sent to the organisation's record. */
   z.object({ kind: z.literal("versionMoveAsked"), itemId: z.string(), version: z.number(), commentId: z.string(), note: z.string() }),
+  /**
+   * `notifyItemAttachmentsAdded` and `notifyItemAttachmentRemoved` (db/itemAttachmentEvents.ts):
+   * an item's own files put on it, by id, read back once the write has committed, and files taken
+   * off it, whole, since their rows are gone (rust/CORE.md W2, the Jira pull's files).
+   */
+  z.object({
+    kind: z.literal("itemAttachmentsChanged"),
+    itemId: z.string(),
+    added: z.array(z.string()),
+    removed: z.array(
+      z.object({
+        id: z.string(),
+        itemId: z.string(),
+        commentId: z.string().nullable(),
+        path: z.string(),
+        name: z.string(),
+        mimeType: z.string(),
+        size: z.number(),
+        managed: z.boolean(),
+        jiraAttachmentId: z.string().nullable(),
+        jiraSyncError: z.string().nullable(),
+        createdAt: z.number(),
+      }),
+    ),
+  }),
 ]);
 export type ShellEffect = z.infer<typeof ShellEffectSchema>;
 
@@ -86,6 +113,15 @@ export function applyShellEffect(targets: EffectTargets, raw: unknown): string |
     case "versionMoveAsked":
       notifyVersionMoveAsked(targets.db, { itemId: effect.itemId as Uuid, version: effect.version, commentId: effect.commentId as Uuid, note: effect.note });
       return null;
+    case "itemAttachmentsChanged": {
+      if (effect.added.length > 0) {
+        const added = effect.added.map((id) => getAttachment(targets.db, id as Uuid)).filter((record): record is AttachmentRecord => record !== undefined);
+        if (added.length < effect.added.length) return `an attachment of ${effect.itemId} is not in the database`;
+        notifyItemAttachmentsAdded(targets.db, effect.itemId as Uuid, added);
+      }
+      for (const removed of effect.removed) notifyItemAttachmentRemoved(targets.db, attachmentRecordOf(removed));
+      return null;
+    }
     case "mentionSettled":
       notifyMentionSettled(targets.db, {
         commentId: effect.commentId as Uuid,
@@ -112,10 +148,31 @@ export function observeShellEffects(db: Db, observed: Set<(effect: ShellEffect) 
     onMentionSettled(db, (settled) => listener({ kind: "mentionSettled", ...settled })),
     onAssignmentAsked(db, (asked) => listener({ kind: "assignmentAsked", asked })),
     onVersionMoveAsked(db, (asked) => listener({ kind: "versionMoveAsked", ...asked })),
+    onItemAttachmentsChanged(db, {
+      added: (itemId, files) => listener({ kind: "itemAttachmentsChanged", itemId, added: files.map((file) => file.id), removed: [] }),
+      removed: (file) => listener({ kind: "itemAttachmentsChanged", itemId: file.itemId, added: [], removed: [attachmentFields(file)] }),
+    }),
   ];
   observed.add(listener);
   return () => {
     observed.delete(listener);
     for (const stop of stops) stop();
+  };
+}
+
+/** What `itemAttachmentsChanged` carries of a removed file: its row, without what is derived from it. */
+function attachmentFields(file: AttachmentRecord): Extract<ShellEffect, { kind: "itemAttachmentsChanged" }>["removed"][number] {
+  return {
+    id: file.id,
+    itemId: file.itemId,
+    commentId: file.commentId,
+    path: file.path,
+    name: file.name,
+    mimeType: file.mimeType,
+    size: file.size,
+    managed: file.managed,
+    jiraAttachmentId: file.jiraAttachmentId,
+    jiraSyncError: file.jiraSyncError,
+    createdAt: file.createdAt,
   };
 }

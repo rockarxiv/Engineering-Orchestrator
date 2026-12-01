@@ -13,31 +13,32 @@
 //!   message is deleted 7 days after it was handled, and nobody keeps more than 100 handled
 //!   ones; `messages:changed` when any went.
 //! - **The outbox drain** (`outbox/`) and its Jira sender (`packs/developer/jira/sender.ts`):
-//!   [`drain`], every twenty seconds, over the HTTP client in [`client`]. While Rust owns
-//!   `outbound` the backend starts no drain.
+//!   [`drain`], every twenty seconds, over the HTTP client in [`client`].
+//! - **The Jira pull** (`pullSchedule.ts`, `pull.ts`, `attachments.ts`): [`pull`], at its start
+//!   and every minute, and at once when Node asks (`core.jira.kick`, where an attach would have
+//!   kicked the backend's schedule). Comments come in as a person's (`commentPosted`), fields as
+//!   an edit with the engine's note, files through the attachment store with
+//!   `itemAttachmentsChanged`; whether this desktop is a replica is asked of the backend.
 //!
-//! Not here yet, and so still the backend's whether or not Rust owns `outbound`: **the Jira pull**
-//! (`pullSchedule.ts`, `pull.ts`) and its kick (`requestJiraPullDrain`, which becomes
-//! `core.jira.kick` when the pull moves). Its attachment sync downloads into the attachment
-//! store (`AttachmentStorage.storeImported`) and announces the files
-//! (`notifyItemAttachmentsAdded`, which has no effect in `ShellEffectSchema` yet), and it checks
-//! `isReplica`, which the backend holds. Until it moves `outbound` is not on by default anywhere
-//! (`owns.rs`).
+//! While Rust owns `outbound` the backend starts none of these; `EO_RUST_OFF=outbound` returns
+//! them all.
 //!
 //! Each loop starts when the backend's own would have, because the backend says when: the sweeps
-//! where `startMain` would have started them (`core.outbound.sweep`), the drain where `startMain`
-//! starts what reads the keychain, once the window has loaded (`core.outbound.start`). The
-//! sweeps' launch pass therefore runs at the same line of the backend's start, and writes what
-//! the backend's would have; but its announcements cross the link afterwards. The backend's ran
-//! inside `startMain`'s synchronous start, before its effect observers were attached and before
-//! a window or the link's push relay could hear a push, so nothing outside the backend saw them;
-//! these reach the backend a moment after its start returns, and its listeners — and anything
-//! the shell relays pushes to — hear them then. No call over a process boundary can be inside
-//! another process's synchronous section, so that difference stays (`sweeps-at-launch` was
-//! recorded and differs in `mixed:…outbound…` for that reason alone).
+//! where `startMain` would have started them (`core.outbound.sweep`), the drain and the pull where
+//! `startMain` starts what reads the keychain, once the window has loaded
+//! (`core.outbound.start`). The sweeps' launch pass therefore runs at the same line of the
+//! backend's start, and writes what the backend's would have; but its announcements cross the
+//! link afterwards. The backend's ran inside `startMain`'s synchronous start, before its effect
+//! observers were attached and before a window or the link's push relay could hear a push, so
+//! nothing outside the backend saw them; these reach the backend a moment after its start returns,
+//! and its listeners — and anything the shell relays pushes to — hear them then. No call over a
+//! process boundary can be inside another process's synchronous section, so that difference
+//! stays. No window is open at that moment, and nothing a person sees differs, so it does not
+//! hold `outbound` back (`owns.rs`).
 
 mod client;
 mod drain;
+mod pull;
 #[cfg(test)]
 mod tests;
 
@@ -101,24 +102,55 @@ pub struct Outbound {
     swept: Cell<bool>,
     started: Cell<bool>,
     http: RefCell<Option<Rc<client::Http>>>,
+    /// The Jira pull's loop, which `core.jira.kick` ticks now.
+    pull: RefCell<Option<Rc<IntervalLoop>>>,
+    /// When the pull last swept every project (`lastPullAt`).
+    last_pull_at: Cell<i64>,
 }
 
-/// `outbound`, as [`crate::core::Config::subsystems`] takes it.
-pub fn install(config: Config) -> (String, Install) {
-    (
-        NAME.to_owned(),
-        Box::new(move |core: &Rc<Core>| {
-            Rc::new_cyclic(|me| Outbound {
-                deps: config,
-                core: Rc::downgrade(core),
-                me: me.clone(),
-                loops: RefCell::new(Vec::new()),
-                swept: Cell::new(false),
-                started: Cell::new(false),
-                http: RefCell::new(None),
-            }) as Rc<dyn Subsystem>
-        }),
-    )
+/// `JIRA`: the name `core.jira.kick` reaches this subsystem by (rust/CORE.md W2).
+pub const JIRA: &str = "jira";
+
+/// The Jira pull's tick (`startJiraPull`'s `intervalMs`).
+pub const PULL_EVERY: Duration = Duration::from_secs(60);
+
+/// The same subsystem under its second name, for `core.jira.*`.
+struct Jira(Weak<Outbound>);
+
+thread_local! {
+    /// The `outbound` installed last on this thread, which `jira`, installed after it, answers for.
+    static INSTALLED: RefCell<Weak<Outbound>> = const { RefCell::new(Weak::new()) };
+}
+
+/// `outbound` and `jira`, as [`crate::core::Config::subsystems`] takes them, in that order.
+pub fn install(config: Config) -> Vec<(String, Install)> {
+    vec![
+        (
+            NAME.to_owned(),
+            Box::new(move |core: &Rc<Core>| {
+                let outbound = Rc::new_cyclic(|me| Outbound {
+                    deps: config,
+                    core: Rc::downgrade(core),
+                    me: me.clone(),
+                    loops: RefCell::new(Vec::new()),
+                    swept: Cell::new(false),
+                    started: Cell::new(false),
+                    http: RefCell::new(None),
+                    pull: RefCell::new(None),
+                    last_pull_at: Cell::new(0),
+                });
+                INSTALLED.with(|installed| *installed.borrow_mut() = Rc::downgrade(&outbound));
+                outbound as Rc<dyn Subsystem>
+            }),
+        ),
+        (
+            JIRA.to_owned(),
+            Box::new(|_: &Rc<Core>| {
+                Rc::new(Jira(INSTALLED.with(|installed| installed.borrow().clone())))
+                    as Rc<dyn Subsystem>
+            }),
+        ),
+    ]
 }
 
 /// `parseInt(process.env.EO_OUTBOX_INTERVAL_MS, 10)`, when it is a positive number.
@@ -229,9 +261,70 @@ impl Outbound {
             }),
             drain_interval(std::env::var("EO_OUTBOX_INTERVAL_MS").ok().as_deref()),
             Arc::clone(&core.timers),
+            Rc::clone(&doing),
+        );
+        let pulled = Rc::downgrade(self);
+        let pull = IntervalLoop::start(
+            Rc::new(move || {
+                let outbound = pulled.upgrade();
+                Box::pin(async move {
+                    if let Some(outbound) = outbound {
+                        outbound.pull().await;
+                    }
+                })
+            }),
+            PULL_EVERY,
+            Arc::clone(&core.timers),
             doing,
         );
-        self.loops.borrow_mut().push(drain);
+        *self.pull.borrow_mut() = Some(Rc::clone(&pull));
+        self.loops.borrow_mut().extend([drain, pull]);
+    }
+
+    /// `requestJiraPullDrain`: the pull ticks now, unless a tick is in flight or it has not
+    /// started; the marker it is about waits for the next tick either way.
+    pub fn kick_pull(&self) {
+        let pull = self.pull.borrow().clone();
+        if let Some(pull) = pull {
+            pull.kick();
+        }
+    }
+
+    /// One tick of the Jira pull (`startJiraPull`'s `tick`), logged as the backend logs it.
+    async fn pull(self: Rc<Self>) {
+        let Some(http) = self.http.borrow().clone() else {
+            return;
+        };
+        let credentials = self.credentials();
+        let cwd = std::env::current_dir().unwrap_or_default();
+        let attachments = self.deps.user_data.join("attachments");
+        let owe = |owed: drain::Owed| self.owe(owed);
+        let puller = pull::Puller {
+            store: &self.deps.store,
+            writer: &self.deps.writer,
+            http: &http,
+            credentials: &credentials,
+            attachments: &attachments,
+            cwd: &cwd,
+            owe: &owe,
+        };
+        match puller.tick(&self.last_pull_at).await {
+            Ok(None) => {}
+            Ok(Some(result)) => {
+                if result.comments > 0 || result.edits > 0 || result.attachments > 0 {
+                    eprintln!(
+                        "[eo] pulled {} comment(s), {} edit(s), and {} attachment change(s) from Jira",
+                        result.comments, result.edits, result.attachments
+                    );
+                    // `onPulled`.
+                    self.deps.writer.push("items:changed", json!({}));
+                }
+                if let Some(problem) = result.problem {
+                    eprintln!("[eo] Jira sync: {problem}");
+                }
+            }
+            Err(error) => eprintln!("[eo] Jira sync failed: {error}"),
+        }
     }
 
     fn credentials(&self) -> drain::Credentials {
@@ -449,6 +542,17 @@ impl Subsystem for Outbound {
         match method {
             "sweep" => this.start_sweeps(),
             "start" => this.start_sending(),
+            _ => return None,
+        }
+        Some(Box::pin(std::future::ready(Ok(Value::Null))))
+    }
+}
+
+impl Subsystem for Jira {
+    fn call(&self, _core: &Rc<Core>, method: &str, _args: Value) -> Option<LocalAnswer> {
+        let outbound = self.0.upgrade()?;
+        match method {
+            "kick" => outbound.kick_pull(),
             _ => return None,
         }
         Some(Box::pin(std::future::ready(Ok(Value::Null))))

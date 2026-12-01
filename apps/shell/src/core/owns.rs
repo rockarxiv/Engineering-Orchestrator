@@ -53,15 +53,19 @@ pub const DEFAULTS: &[OnByDefault] = &[
         subsystem: "view",
         on: &["linux"],
     },
-    // W2's `outbound`: off everywhere. The core runs the archive and message sweeps and the
-    // outbox drain with its Jira sender (`core::outbound`), and every scenario passes in
-    // `mixed:jobs,notifier,outbound,view` (`jira-outbox-drain` and `jira-outbox-retry` among
-    // them); but the Jira pull and its kick (`core.jira.kick`) are not ported, so the backend
-    // still runs them, and the sweeps' launch pass announces after `startMain`'s synchronous
-    // start rather than inside it (`core::outbound` says why that cannot change).
+    // W2: the archive and message sweeps, the outbox drain with its Jira sender, and the Jira
+    // pull with its kick (`core::outbound`), on Linux, where every scenario passes in
+    // `mixed:jobs,notifier,outbound,view` (`jira-outbox-drain`, `jira-outbox-retry`,
+    // `jira-pull-mirrors` and `jira-pull-kick` among them). One difference is left, and it holds
+    // nothing back: the sweeps' launch pass is asked for at the line of `startMain` where the
+    // backend's ran and writes what it wrote, but its announcements (`items:changed`,
+    // `messages:changed`, each note's `commentPosted`) reach the backend's listeners and any
+    // window a moment after `startMain`'s synchronous start returns, where the backend's went
+    // out inside it and reached nobody outside the backend. No window is open then, and a person
+    // sees the same board either way. Not on macOS or Windows until the harness has run there.
     OnByDefault {
         subsystem: "outbound",
-        on: &[],
+        on: &["linux"],
     },
 ];
 
@@ -207,10 +211,10 @@ mod tests {
     }
 
     #[test]
-    fn jobs_the_notifier_and_the_view_are_rust_s_on_linux_alone_today() {
+    fn jobs_outbound_the_notifier_and_the_view_are_rust_s_on_linux_alone_today() {
         assert_eq!(
             decide(DEFAULTS, "linux", &env(&[]), None).names(),
-            ["jobs", "notifier", "view"]
+            ["jobs", "notifier", "outbound", "view"]
         );
         for platform in ["darwin", "win32"] {
             assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
@@ -219,7 +223,7 @@ mod tests {
             decide(
                 DEFAULTS,
                 "linux",
-                &env(&[("EO_RUST_OFF", "notifier,view")]),
+                &env(&[("EO_RUST_OFF", "notifier,outbound,view")]),
                 None
             )
             .names(),

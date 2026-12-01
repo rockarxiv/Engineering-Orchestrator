@@ -18,6 +18,7 @@ import type { JiraRequest, JiraRoute } from "./scenarios/format.js";
  *   undici's random `----formdata-undici-0` and eleven digits; it is recorded as
  *   `<boundary>`.
  * - `busy` counts requests received and not yet answered in full, for the harness's quiescence.
+ * - `$FAKE_JIRA` in an answer is the server's own address, as a Jira's content URLs name it.
  */
 export interface FakeJira {
   /** `http://127.0.0.1:<port>`. */
@@ -60,10 +61,10 @@ export async function startFakeJira(routes: readonly JiraRoute[]): Promise<FakeJ
     const status = route.status ?? 200;
     if (route.text !== undefined) {
       response.writeHead(status, { "content-type": route.contentType ?? "text/plain", connection: "close" });
-      response.end(route.text);
+      response.end(route.text.split("$FAKE_JIRA").join(url));
     } else if (route.json !== undefined) {
       response.writeHead(status, { "content-type": "application/json", connection: "close" });
-      response.end(JSON.stringify(route.json));
+      response.end(JSON.stringify(route.json).split("$FAKE_JIRA").join(url));
     } else {
       // Neither client keeps a connection open between requests, so nothing idles past a step.
       response.writeHead(status, { connection: "close" });
@@ -71,6 +72,7 @@ export async function startFakeJira(routes: readonly JiraRoute[]): Promise<FakeJ
     }
   };
 
+  let url = "";
   const server: Server = createServer((request, response) => {
     busy += 1;
     response.once("close", () => {
@@ -82,9 +84,10 @@ export async function startFakeJira(routes: readonly JiraRoute[]): Promise<FakeJ
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   const { port } = server.address() as AddressInfo;
+  url = `http://127.0.0.1:${port}`;
 
   return {
-    url: `http://127.0.0.1:${port}`,
+    url,
     get busy() {
       return busy;
     },

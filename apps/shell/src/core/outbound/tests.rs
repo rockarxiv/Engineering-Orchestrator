@@ -355,3 +355,84 @@ fn a_token_is_read_from_its_file_and_a_path_that_is_not_an_id_is_refused() {
     );
     std::fs::remove_dir_all(&directory).expect("ok");
 }
+
+#[test]
+fn a_pulled_file_is_named_and_typed_as_attachment_storage_does_it() {
+    use super::pull;
+    assert_eq!(pull::safe_display_name("../trace.log"), "trace.log");
+    assert_eq!(pull::safe_display_name("a\\b\\c.txt"), "c.txt");
+    assert_eq!(pull::safe_display_name("dir/"), "dir");
+    assert_eq!(pull::safe_display_name(" \u{1}\u{7f} "), "attachment");
+    assert_eq!(pull::stored_extension("trace.log"), ".log");
+    assert_eq!(pull::stored_extension(".bashrc"), "");
+    assert_eq!(pull::stored_extension("a.tar.gz"), ".gz");
+    assert_eq!(pull::stored_extension("x.t-x t"), ".txt");
+    assert_eq!(
+        pull::stored_extension("x.abcdefghijklmnopqrstuvwxyz"),
+        ".abcdefghijklmnopqrs"
+    );
+    assert_eq!(
+        pull::mime_type_for("x", &[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        "image/png"
+    );
+    assert_eq!(pull::mime_type_for("x", b"%PDF-1.7"), "application/pdf");
+    assert_eq!(pull::mime_type_for("Notes.MD", b"# hi"), "text/markdown");
+    assert_eq!(
+        pull::mime_type_for("data", b"??"),
+        "application/octet-stream"
+    );
+}
+
+#[test]
+fn a_pull_reads_state_keys_and_results_as_the_typescript_does() {
+    use super::pull::{self, JiraState, Pulled};
+    assert_eq!(pull::jira_project_of("KAN-10"), "KAN");
+    assert_eq!(pull::jira_project_of("KAN"), "KA");
+    assert_eq!(
+        JiraState::read(Some(
+            r#"{"key":"KAN-1","id":"7","sync":true,"pullPending":true}"#
+        )),
+        JiraState {
+            key: Some("KAN-1".into()),
+            id: Some("7".into()),
+            sync: true,
+            pull_pending: true
+        }
+    );
+    assert_eq!(
+        JiraState::read(Some(r#"{"pullPending":"yes"}"#)),
+        JiraState::read(None)
+    );
+    let problem = |text: &str| Pulled {
+        problem: Some(text.into()),
+        ..Pulled::default()
+    };
+    let combined = pull::combine(vec![
+        Pulled {
+            comments: 2,
+            edits: 1,
+            attachments: 1,
+            skipped: 1,
+            problem: None,
+        },
+        problem("a"),
+        problem("b"),
+        problem("a"),
+    ]);
+    assert_eq!(
+        (
+            combined.comments,
+            combined.edits,
+            combined.attachments,
+            combined.skipped
+        ),
+        (2, 1, 1, 1)
+    );
+    assert_eq!(combined.problem.as_deref(), Some("a\nb"));
+    assert_eq!(pull::combine(vec![Pulled::default()]).problem, None);
+    assert_eq!(
+        client::form_encode(r#"project = "KAN" AND x"#),
+        "project+%3D+%22KAN%22+AND+x"
+    );
+    assert_eq!(client::form_encode("a,b*-._~"), "a%2Cb*-._%7E");
+}

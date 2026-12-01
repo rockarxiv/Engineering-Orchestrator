@@ -96,6 +96,14 @@ pub enum Announcement {
         comment_id: String,
         note: String,
     },
+    /// `notifyItemAttachmentsAdded` (the ids of the files put on the item, read back once
+    /// committed) and `notifyItemAttachmentRemoved` (each removed file, whole, since its row is
+    /// gone).
+    ItemAttachmentsChanged {
+        item_id: String,
+        added: Vec<String>,
+        removed: Vec<Value>,
+    },
 }
 
 /// Which bus an announcement is on: what a subscriber listens to.
@@ -108,6 +116,7 @@ pub enum Kind {
     MentionSettled,
     AssignmentAsked,
     VersionMoveAsked,
+    ItemAttachmentsChanged,
 }
 
 impl Announcement {
@@ -120,6 +129,7 @@ impl Announcement {
             Self::MentionSettled { .. } => Kind::MentionSettled,
             Self::AssignmentAsked { .. } => Kind::AssignmentAsked,
             Self::VersionMoveAsked { .. } => Kind::VersionMoveAsked,
+            Self::ItemAttachmentsChanged { .. } => Kind::ItemAttachmentsChanged,
         }
     }
 
@@ -145,7 +155,8 @@ pub fn listeners_owner(kind: Kind) -> &'static str {
         | Kind::CommentsRemoved
         | Kind::MentionSettled
         | Kind::AssignmentAsked
-        | Kind::VersionMoveAsked => "core",
+        | Kind::VersionMoveAsked
+        | Kind::ItemAttachmentsChanged => "core",
     }
 }
 
@@ -419,6 +430,14 @@ mod tests {
                     note: "n".into(),
                 },
                 json!({ "kind": "versionMoveAsked", "itemId": "i", "version": 3, "commentId": "c", "note": "n" }),
+            ),
+            (
+                Announcement::ItemAttachmentsChanged {
+                    item_id: "i".into(),
+                    added: vec!["a".into()],
+                    removed: vec![json!({ "id": "r", "itemId": "i" })],
+                },
+                json!({ "kind": "itemAttachmentsChanged", "itemId": "i", "added": ["a"], "removed": [{ "id": "r", "itemId": "i" }] }),
             ),
         ];
         for (announcement, effect) in cases {
