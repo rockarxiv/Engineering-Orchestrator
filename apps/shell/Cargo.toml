@@ -105,6 +105,17 @@ core-trialplan-rs = { path = "../../rust/core-trialplan-rs" }
 desktop-skills-rs = { path = "../../rust/desktop-skills-rs" }
 desktop-memory-rs = { path = "../../rust/desktop-memory-rs" }
 desktop-supervisor-rs = { path = "../../rust/desktop-supervisor-rs" }
+# W7c's discussion cards, item-type cards and job cards (src/core/roles): the gated ports of what
+# they call from @eo/core (CORE.md rule 6): the discussion proposals as `AssistOutputSchema`
+# composes them, a priority's name, and a type's authoring rules.
+core-schemas-assist-rs = { path = "../../rust/core-schemas-assist-rs" }
+core-schemas-priority-rs = { path = "../../rust/core-schemas-priority-rs" }
+core-itemtypeauthoring-rs = { path = "../../rust/core-itemtypeauthoring-rs" }
+# W7c's assistant replies and cards (src/core/roles/assist_*.rs): beside `AssistOutputSchema`'s
+# crate above, the gated ports of a proposed action's draft and of a reserved variable name
+# (CORE.md rule 6).
+core-schemas-actiondefinition-rs = { path = "../../rust/core-schemas-actiondefinition-rs" }
+core-schemas-environmentvariables-rs = { path = "../../rust/core-schemas-environmentvariables-rs" }
 regex = "1"
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The

@@ -206,16 +206,16 @@ pub fn proposed_pipeline_problem(
     Ok(Value::String(problems.join("\n")))
 }
 
-fn refusal(reason: impl Into<String>) -> Value {
+pub(crate) fn refusal(reason: impl Into<String>) -> Value {
     json!({ "ok": false, "reason": reason.into() })
 }
 
-fn key_of(item: &Value) -> String {
+pub(crate) fn key_of(item: &Value) -> String {
     template(field(item, "key"))
 }
 
 /// `namedReference(value)`: trimmed, and none for a blank one.
-fn named_reference(value: Option<&Value>) -> Option<String> {
+pub(crate) fn named_reference(value: Option<&Value>) -> Option<String> {
     let named = crate::ported::js_trim(value?.as_str()?);
     (!named.is_empty()).then(|| named.to_owned())
 }
@@ -281,7 +281,7 @@ fn reference_problem(value: &str) -> Option<String> {
 }
 
 /// `referenceRefusal(title, reference)`.
-fn reference_refusal(title: &str, reference: Option<&str>) -> Option<String> {
+pub(crate) fn reference_refusal(title: &str, reference: Option<&str>) -> Option<String> {
     let problem = reference_problem(reference?)?;
     Some(format!(
         "\"{title}\" names a Reference EO cannot use. {problem}"
@@ -290,7 +290,10 @@ fn reference_refusal(title: &str, reference: Option<&str>) -> Option<String> {
 
 /// `proposedReviewers(title, sent)` through `normaliseReviewers` (EO-743): the reviewers as stored,
 /// none where none were sent, or the refusal.
-fn proposed_reviewers(title: &str, sent: Option<&Value>) -> Result<Option<Value>, String> {
+pub(crate) fn proposed_reviewers(
+    title: &str,
+    sent: Option<&Value>,
+) -> Result<Option<Value>, String> {
     let Some(sent) = sent else {
         return Ok(None);
     };

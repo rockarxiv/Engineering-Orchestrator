@@ -990,12 +990,12 @@ fn items_of_type(connection: &Connection, id: &str) -> Out<i64> {
 }
 
 /// `EMPTY_SPEC_SHAPE`.
-fn empty_spec_shape() -> Value {
+pub(crate) fn empty_spec_shape() -> Value {
     json!({ "type": "object", "properties": {}, "required": [] })
 }
 
 /// `SpecShapeSchema.safeParse`: loose at both levels, defaults filled in. `None` where it fails.
-fn parse_spec_shape(raw: &Value) -> Option<Value> {
+pub(crate) fn parse_spec_shape(raw: &Value) -> Option<Value> {
     let shape = raw.as_object()?;
     let mut parsed = shape.clone();
     match shape.get("type") {
