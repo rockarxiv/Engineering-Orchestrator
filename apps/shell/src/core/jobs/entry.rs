@@ -655,7 +655,7 @@ impl Jobs {
         let timeout_ms = check["timeoutMs"]
             .as_f64()
             .unwrap_or(run_module::DEFAULT_MODULE_TIMEOUT_MS);
-        let launcher = host.launcher(&env.store);
+        let launcher = host.launcher(&env.store, &env.writer);
         let request = RunRequest {
             module,
             item_key: Some(String::new()),

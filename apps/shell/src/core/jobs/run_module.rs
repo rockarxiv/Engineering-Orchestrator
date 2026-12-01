@@ -26,7 +26,9 @@
 //! Node's: virtual in the harness, so a scenario's module runs on the clock its backend's would.
 
 use std::ffi::OsString;
+use std::future::Future;
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -75,11 +77,14 @@ const CREATION_DEPENDS_ON_REFUSAL: &str = "dependsOn is a list of item keys, lik
 const NO_READER: &str =
     "This build of EO gave the module host no way to read its database, so no ticket can be read.";
 
+/// What a whole-item read resolves with: it may have to ask the backend.
+pub type ItemRead<'a> = Pin<Box<dyn Future<Output = Result<Value, String>> + 'a>>;
+
 /// What answers the host's reads on fd 6 (`ModuleItemReader`): each answer is the payload's
 /// value, already in the shape the TypeScript sends it.
 pub trait ItemReads {
     /// `{ item }`: the whole item, or null where no item has the key.
-    fn read(&self, key: &str) -> Result<Value, String>;
+    fn read<'a>(&'a self, key: &'a str) -> ItemRead<'a>;
     /// `{ exists }`.
     fn exists(&self, key: &str) -> Result<bool, String>;
     /// `{ runs }`: null where no item has the key.
@@ -908,7 +913,7 @@ impl Run<'_> {
                     _ => if key.is_empty() {
                         Ok(Value::Null)
                     } else {
-                        items.read(&key)
+                        items.read(&key).await
                     }
                     .map(|item| json!({ "item": item })),
                 };
@@ -1402,8 +1407,8 @@ mod tests {
         struct OneItem;
 
         impl ItemReads for OneItem {
-            fn read(&self, _key: &str) -> Result<Value, String> {
-                Err("no view here".into())
+            fn read<'a>(&'a self, _key: &'a str) -> ItemRead<'a> {
+                Box::pin(std::future::ready(Err("no view here".into())))
             }
             fn exists(&self, key: &str) -> Result<bool, String> {
                 Ok(key == "EO-1")

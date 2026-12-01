@@ -155,6 +155,15 @@ describe("EO's backend under the Tauri shell", () => {
     expect(await next((line) => line.t === "answered" && line.id === 105)).toMatchObject({ error: expect.any(String) });
   });
 
+  it("answers a question whose answer waits once it has it, and says why one could not be answered", async () => {
+    // The developer pack's pull-request target (W1, a module's `ctx.itemByKey()` in Rust): an
+    // item that is not there targets nothing, and arguments that are not the question's fail.
+    send({ t: "ask", id: 106, question: "pullRequestTargetBranch", args: { itemId: "01900000-0000-7000-8000-00000000dead" } });
+    send({ t: "ask", id: 107, question: "pullRequestTargetBranch", args: "not the arguments" });
+    expect(await next((line) => line.t === "answered" && line.id === 106)).toEqual({ t: "answered", id: 106, value: null });
+    expect(await next((line) => line.t === "answered" && line.id === 107)).toMatchObject({ error: expect.any(String) });
+  });
+
   it("holds a close it was asked about, then asks the shell to quit once it may", async () => {
     send({ t: "event", name: "closeRequested", id: 5, kind: "quit" });
     expect(await next((line) => line.t === "decided" && line.id === 5)).toEqual({ t: "decided", id: 5, prevented: true });
