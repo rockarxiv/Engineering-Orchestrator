@@ -347,6 +347,8 @@ The table below covers each wave. **State** is what moves. **Link while mixed** 
 
 Notes on the waves:
 
+- **Where W2 stands.** `notifier` and `view` are in the core and on by default on Linux (`apps/shell/src/core/notifier.rs`, `view/`). Two things went differently from the row above. The notifier is told *when* to read by Node (`core.notifier.refresh`, from a coalescer kept on Node's timers beside the engine's announcements that drive it) rather than refreshing on every relayed push: the pushes are a superset that set the badge more often, and a window on the core's timers closes after Node's timers due at the same instant, so neither matched the recordings; the coalescer moves with its triggers in W7. And Node asks for the snapshot with `call core.view.published` rather than an `ask`, since the snapshot is now the core's. `outbound` holds the two sweeps (`core/outbound.rs`) and is off everywhere: the outbox drain and the Jira pull and sender need an HTTP client the shell does not depend on, and the sweeps' launch pass runs at `Ready`, after the backend's would have announced it.
+
 - **W1 and W2 are where the first production soak of the mixed state happens.** Two processes write SQLite there with their own loops. If something goes wrong, it goes wrong in loops nobody watches for seconds, not in a run.
 - **W5 is optional, and the order is deliberate.** It moves the git-heavy code under the TypeScript supervisor, which is still the reference. A difference between TS and Rust there is then a pack difference and not a supervisor difference. It also exercises `eo-process` on real trees before W7.
 - **W6 is phase 1's exit criterion, made shippable.** The Rust adapters run in production under the TS supervisor first. W7 then removes the hop.

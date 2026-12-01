@@ -6,7 +6,7 @@ import { applyShellEffect, observeShellEffects, type ShellEffect } from "./ipc/s
 import { homedir } from "node:os";
 import { startAgentWriteBridge, type AgentWriteBridge } from "./mcp/writeBridge.js";
 import { join } from "node:path";
-import { aliasNotice, aliasRetirementReached, type JobRunsOn } from "@eo/core";
+import { aliasNotice, aliasRetirementReached, ViewSnapshotSchema, type JobRunsOn } from "@eo/core";
 import { announceSweep, startArchiveSweep } from "./archive/schedule.js";
 import { onMessageAnswered, startMessageSweep } from "./messages/messages.js";
 import { chooseTemplateAgent, TEMPLATE_AGENT_CHOICE_SOURCE } from "./gallery/updateAgents.js";
@@ -43,6 +43,7 @@ import { CLAUDE_SDK, resolvePackageSet } from "./runtimes/packages.js";
 import { announceAddedFieldCollisions } from "./ipc/itemTypeCommands.js";
 import { createInstallRequest, quitOrInstall } from "./ipc/updateCommands.js";
 import { assistDeltaView } from "./ipc/assistCommands.js";
+import { readPublishedViewFrom } from "./ipc/currentView.js";
 import { watchAssistDeltas } from "./ipc/assistDeltas.js";
 import { startJobScheduler } from "./jobs/scheduler.js";
 import { receiveWebhook, webhookAnswerWord } from "./jobs/webhook.js";
@@ -51,7 +52,7 @@ import { approvedModuleTestWriteRefusal } from "./roles/assist.js";
 import { recordScenarioApprovalWithdrawal, scenarioModuleWriteRefusal } from "./roles/scenario.js";
 import { createModuleChangeStaging } from "./roles/moduleChangeProposals.js";
 import { createMcpHost } from "./mcpHost/index.js";
-import { createInboxNotifier, notificationFor, notificationForMessage } from "./notifications.js";
+import { createInboxNotifier, notificationFor, notificationForMessage, remoteInboxNotifier } from "./notifications.js";
 import { startOutboxDrain } from "./outbox/drainLoop.js";
 import { retireForgeQueue } from "./outbox/retireForgeQueue.js";
 import { retireConversationRooms } from "./ipc/retireConversationRooms.js";
@@ -70,7 +71,7 @@ import { resolveSearchPath } from "./process/searchPath.js";
 import { runtimeRoot } from "./runtimes/install.js";
 import { onRuntimeAuthInvalidated } from "./runtimes/auth.js";
 import { createShutdownCoordinator, type ShutdownChoice } from "./shutdownCoordinator.js";
-import { startDeferredAutoUpdate } from "./updater.js";
+import { startAutoUpdate, startDeferredAutoUpdate, type UpdateController } from "./updater.js";
 
 /**
  * What `startMain` hands back to whoever started it.
@@ -259,7 +260,10 @@ export function startMain(platform: Platform): RunningMain {
   // U-04: the badge and notifications follow the inbox. Created before
   // the engine so it can be driven by engine changes rather than
   // polled — the engine already knows when a mention appeared.
-  const notifier = createInboxNotifier(db, {
+  // While the Rust core owns the notifier (rust/CORE.md W2) it reads the inbox and shows what is
+  // new itself, and this side tells it when to read: the baseline, and the same coalesced reads
+  // the engine's announcements and messages ask for. `EO_RUST_OFF=notifier` brings it back.
+  const notifier = rust.has("notifier") ? notifierInRust(platform) : createInboxNotifier(db, {
     // What it says is notifications.ts's (the file about when somebody
     // is interrupted); showing it is the platform's (KAN-127). Composed
     // here, which is the one place that has both.
@@ -755,10 +759,13 @@ export function startMain(platform: Platform): RunningMain {
   // otherwise never reach a daily tick.
   // `announceSweep` logs it and pushes `items:changed` (EO-384), so a
   // window open across the sweep stops counting what it put away.
-  const stopArchiveSweep = startArchiveSweep(db, { onSwept: announceSweep });
+  // While the Rust core owns `outbound` (rust/CORE.md W2) it runs both sweeps;
+  // `EO_RUST_OFF=outbound` brings them back here.
+  const sweepsInRust = rust.has("outbound");
+  const stopArchiveSweep = sweepsInRust ? () => {} : startArchiveSweep(db, { onSwept: announceSweep });
   // EO-725: a handled message is deleted 7 days after it was handled, and
   // nobody keeps more than 100 handled ones. Open ones are never touched.
-  const stopMessageSweep = startMessageSweep(db);
+  const stopMessageSweep = sweepsInRust ? () => {} : startMessageSweep(db);
 
   // EO-304's loop, now that EO-306 has given it something to fire: a
   // `schedule` job's occurrences, caught up within their grace or
@@ -863,7 +870,10 @@ export function startMain(platform: Platform): RunningMain {
   // electron-updater uses whichever is set without being told; it is
   // read here only so the startup log says which way the feed is read.
   const updateToken = process.env["GH_TOKEN"] ?? process.env["GITHUB_TOKEN"];
-  const updates = startDeferredAutoUpdate({
+  // While the Rust core owns `view` (rust/CORE.md W2) the shell answers `updates:*` itself, and
+  // what is left here is a controller that never stages anything, for the quit path's question.
+  const viewInRust = rust.has("view");
+  const updates = viewInRust ? noUpdater() : startDeferredAutoUpdate({
     deps: {
       isPackaged: platform.isPackaged,
       ...(updateToken ? { token: updateToken } : {}),
@@ -892,6 +902,15 @@ export function startMain(platform: Platform): RunningMain {
     // have to wait for a refetch to hear it.
     onReplaced: () => emitPush("updates:changed", {}),
   });
+
+  // The snapshot of the screen is the core's while it owns `view`: `view:current` and the
+  // assistant's board ask it for what it holds.
+  if (viewInRust) {
+    readPublishedViewFrom(async () => {
+      const held = await (platform.callCore?.("core.view.published", {}) ?? Promise.resolve(null));
+      return ViewSnapshotSchema.nullable().parse(held);
+    });
+  }
 
   /**
    * Set once the process is on its way down, by whichever way out came
@@ -1185,4 +1204,23 @@ export function startMain(platform: Platform): RunningMain {
       await engine.shutdown();
     },
   };
+}
+
+/** An updater for a process whose `updates:*` the Rust core answers: nothing is ever staged. */
+function noUpdater(): { current: () => UpdateController } {
+  const none = startAutoUpdate({ isPackaged: false, log: () => {} });
+  return { current: () => none };
+}
+
+/**
+ * The inbox notifier while the Rust core owns it: each read told to the core
+ * (`core.notifier.refresh`), at the moments `createInboxNotifier` would have read
+ * (`remoteInboxNotifier`).
+ */
+function notifierInRust(platform: Platform): { refresh: () => void; scheduleRefresh: () => void } {
+  return remoteInboxNotifier(() => {
+    platform.callCore?.("core.notifier.refresh", {}).catch((error: unknown) => {
+      console.error("[eo] the Rust core's notifier could not read the inbox:", error);
+    });
+  });
 }

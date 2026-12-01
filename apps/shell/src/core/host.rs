@@ -40,6 +40,7 @@ use super::actor::{self, Config, CoreHandle, Install};
 use super::bus::Relay;
 use super::clock::{Clock, SystemClock};
 use super::ids::{Ids, Uuidv7, uuidv7};
+use super::machine::Machine;
 use super::owns::RustOwns;
 use super::timers::{Timers, TokioTimers, VirtualTime};
 use crate::link::{CloseKind, FromBackend, Keychain, ToBackend, WindowState, ipc_error};
@@ -168,6 +169,10 @@ pub struct Context {
     pub keychain: Keychain,
     /// Which Node runs which `moduleHost.mjs`.
     pub module_host: super::jobs::module_host::ModuleHostCommand,
+    /// Where a subsystem's pushes go: the backend, which emits them as its own.
+    pub pusher: Arc<dyn ported::write::Pusher>,
+    /// Where its Platform calls go: the harness, which plays the windows.
+    pub machine: Arc<dyn Machine>,
 }
 
 /// The subsystems `owns` names, ready to install, or why one cannot be hosted. Each wave adds its
@@ -190,6 +195,20 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                 )),
                 attachments: Some(context.user_data.join("attachments")),
                 interval: super::jobs::MINUTE,
+            })),
+            super::outbound::NAME => Ok(super::outbound::install(super::outbound::Config {
+                store: Arc::clone(&context.store),
+                writer: Arc::clone(&context.writer),
+                interval: super::outbound::DAILY,
+            })),
+            super::notifier::NAME => Ok(super::notifier::install(super::notifier::Config {
+                store: Arc::clone(&context.store),
+                pusher: Arc::clone(&context.pusher),
+                machine: Arc::clone(&context.machine),
+            })),
+            super::view::NAME => Ok(super::view::install(super::view::Config {
+                pusher: Arc::clone(&context.pusher),
+                machine: Arc::clone(&context.machine),
             })),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
@@ -368,6 +387,17 @@ impl Relay for Pusher {
     }
 }
 
+/// The core's Platform calls, to the harness, which plays the windows: `perform`, answered by
+/// nothing, since the core reads nothing back (`core::machine`).
+struct Performer(Arc<Wire>);
+
+impl Machine for Performer {
+    fn perform(&self, method: &str, args: Value) {
+        self.0
+            .harness("perform", json!({ "method": method, "args": args }));
+    }
+}
+
 /// Ids asked of the harness: `{"op":"id","id":n}` out, `{"op":"id","id":n,"value":"…"}` back.
 /// The answer is taken off the input by the reader thread itself, so a mint on the thread that
 /// handles the other lines does not wait on that thread.
@@ -536,6 +566,9 @@ fn shell_event(event: &Value) -> Option<ToBackend> {
 struct Host {
     wire: Arc<Wire>,
     core: CoreHandle,
+    owns: RustOwns,
+    /// What the updater answers while the core owns `view`.
+    updates: super::view::Updates,
     router: Router,
     time: Option<Arc<VirtualTime>>,
     platform: Arc<Platform>,
@@ -600,6 +633,8 @@ impl Host {
             ids: Arc::clone(&ids),
             keychain: keychain(hello),
             module_host,
+            pusher: Arc::new(Pusher(Arc::clone(&wire))),
+            machine: Arc::new(Performer(Arc::clone(&wire))),
         };
         let core = actor::start_hosted(
             Config {
@@ -622,7 +657,7 @@ impl Host {
         let prompts = options.prompts.clone().unwrap_or_else(|| {
             ported::registry::development_prompts_dir(&crate::backend::development_entry())
         });
-        let router = ported::router(
+        let mut router = ported::router(
             Arc::clone(&platform) as Arc<dyn ported::platform::Platform>,
             store,
             writer,
@@ -632,10 +667,22 @@ impl Host {
             }),
             prompts,
         );
+        let updates = super::view::Updates {
+            packaged: hello
+                .get("isPackaged")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            manual: hello.get("platform").and_then(Value::as_str) == Some("darwin"),
+        };
+        if options.owns.has(super::view::NAME) {
+            router = super::view::register(router, &core, updates);
+        }
         wire.out.line(&hello_line(hello, &options.owns));
         Ok(Self {
             wire,
             core,
+            owns: options.owns.clone(),
+            updates,
             router,
             time,
             platform,
@@ -685,7 +732,13 @@ impl Host {
             // The shell opens the window here, which the harness has nothing to do for, and
             // starts the loops of what the core owns (`shell.rs`), as here.
             FromBackend::Ready => {
-                self.core.run(|_| super::jobs::start_installed());
+                self.core.run(|_| {
+                    super::jobs::start_installed();
+                    super::outbound::start_installed();
+                });
+                if self.owns.has(super::view::NAME) {
+                    self.updates.started(&Pusher(Arc::clone(&self.wire)));
+                }
             }
             FromBackend::Result { id, result } => self.wire.resolve(id, result),
             FromBackend::Answered { id, value, error } => self.wire.answered(
@@ -779,15 +832,31 @@ impl Host {
             "event" => {
                 let event = line.get("event").unwrap_or(&Value::Null);
                 match shell_event(event) {
+                    // A notification the core showed is the core's to answer when clicked.
+                    Some(ToBackend::NotificationClicked { id })
+                        if self.owns.has(super::notifier::NAME) =>
+                    {
+                        drop(self.core.call("core.notifier.clicked", json!({ "id": id })));
+                    }
                     Some(message) => {
                         if let ToBackend::State {
                             window,
                             main_window,
                         } = &message
                         {
-                            let mut windows = lock(&self.platform.windows);
-                            windows.full_screen = window.full_screen;
-                            windows.main = *main_window;
+                            {
+                                let mut windows = lock(&self.platform.windows);
+                                windows.full_screen = window.full_screen;
+                                windows.main = *main_window;
+                            }
+                            // What the shell does with every report it sends while the core
+                            // owns `view`: the canvas and the view follow the windows.
+                            if self.owns.has(super::view::NAME) {
+                                drop(self.core.call(
+                                    "core.view.reported",
+                                    json!({ "canvas": window.canvas, "mainWindow": main_window }),
+                                ));
+                            }
                         }
                         self.wire.backend(&message);
                     }
@@ -992,6 +1061,8 @@ mod tests {
                 node: "node".into(),
                 host_path: PathBuf::from("/nowhere/moduleHost.mjs"),
             },
+            pusher: Arc::new(Pusher(Arc::new(Wire::new(Arc::new(Lines::default().0))))),
+            machine: Arc::new(crate::core::machine::NoMachine),
         };
         let names = |owns: &RustOwns| {
             subsystems(owns, &context)

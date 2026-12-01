@@ -60,6 +60,10 @@ export type Step =
   | { do: "wake" }
   /** The shell reports the network gone or back. */
   | { do: "online"; online: boolean }
+  /** The shell reports its windows: the canvas window out or gone, the main window there or not. */
+  | { do: "window"; canvas: boolean; mainWindow: boolean }
+  /** The person clicks the notification the shell was asked to show with this id. */
+  | { do: "click"; notification: number }
   /**
    * The backend dies without shutting down: its timers never fire again, its link and children
    * are cut off from it, and the database and the fake CLIs' state are kept. The next step is

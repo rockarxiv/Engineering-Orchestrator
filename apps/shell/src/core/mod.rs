@@ -28,8 +28,12 @@ pub mod clock;
 pub mod host;
 pub mod ids;
 pub mod jobs;
+pub mod machine;
+pub mod notifier;
+pub mod outbound;
 pub mod owns;
 pub mod timers;
+pub mod view;
 
 pub use actor::{
     Answer, Busy, Config, Core, CoreHandle, Install, LocalAnswer, Quiet, Subsystem, is_core_method,

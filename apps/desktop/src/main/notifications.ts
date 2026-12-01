@@ -147,3 +147,16 @@ export function createInboxNotifier(db: Db, deps: NotifierDeps) {
     scheduleRefresh: (): void => scheduled("inbox"),
   };
 }
+
+/**
+ * The notifier while the Tauri shell's core reads the inbox and shows what is new (rust/CORE.md
+ * W2, `notifier`): the reads are the core's (`refresh`), and when they happen is still decided
+ * here, by the same coalescing window on this process's timers. Whatever asks for a read — the
+ * engine's announcements, `messages:changed` — is in this process until the engine moves (W7),
+ * and a window kept beside them closes in the same order relative to them as it always has, so
+ * the core reads exactly when `createInboxNotifier` would have.
+ */
+export function remoteInboxNotifier(refresh: () => void, refreshWindowMs: number = CHANGE_PUSH_WINDOW_MS): { refresh: () => void; scheduleRefresh: () => void } {
+  const scheduled = coalescePerKey(refreshWindowMs, () => refresh());
+  return { refresh, scheduleRefresh: (): void => scheduled("inbox") };
+}

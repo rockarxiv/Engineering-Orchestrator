@@ -526,6 +526,9 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     host.onHarnessLine((line) => {
       if (!attached) return;
       traffic.lines += 1;
+      // A Platform call the core made itself (the notifier's badge, the canvas window): the
+      // windows' to perform, as a backend's call is, and nothing is read back.
+      if (line.op === "perform") traffic.calls.push({ method: String(line.method), args: line.args ?? null });
       if (line.op === "result") waiting.get(line.id as number)?.(line.result);
       if (line.op === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
     });
@@ -1082,6 +1085,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         return undefined;
       case "online":
         backend?.event({ name: "state", fullScreen: false, canvas: false, online: step.online, mainWindow: true });
+        return undefined;
+      case "click":
+        backend?.event({ name: "notificationClicked", id: step.notification });
+        return undefined;
+      case "window":
+        backend?.event({ name: "state", fullScreen: false, canvas: step.canvas, online: true, mainWindow: step.mainWindow });
         return undefined;
       case "crash": {
         if (!backend) throw new Error("crash before start");

@@ -727,6 +727,7 @@ fn get_item(connection: &Connection, id: &str) -> Read<Option<Item>> {
 
 /// Which live items a read takes: every one (`listItems`), or one project's, `None` being the
 /// items on no project (`listItemsForProject`).
+#[derive(Clone, Copy)]
 enum Owner<'a> {
     Every,
     Project(Option<&'a str>),
@@ -763,6 +764,72 @@ fn live_items(connection: &Connection, owner: Owner<'_>) -> Read<Vec<Item>> {
         .into_iter()
         .filter(|item| !archived.contains(&item.id))
         .collect())
+}
+
+/// One live item as the archive sweep reads it (`archive/sweep.ts`): `listItems(db)`, every item
+/// not archived whatever its project, in that read's order, with `finishedItemIds`' answer.
+pub(crate) struct SweepItem {
+    pub(crate) id: String,
+    pub(crate) step_id: Option<String>,
+    pub(crate) parent_id: Option<String>,
+    pub(crate) finished: bool,
+}
+
+/// `listItems(db)` and `finishedItemIds(db, rows)`, and the steps a finished item may have
+/// entered: every live terminal step, and each finished item's own (`sweepArchive`'s
+/// `terminalStepIds`).
+pub(crate) fn sweep_items(connection: &Connection) -> Read<(Vec<SweepItem>, Vec<String>)> {
+    let rows = all(
+        connection,
+        &format!("SELECT {ITEM_COLUMNS} FROM {ITEM_FROM} WHERE items.archived_at IS NULL"),
+        &[],
+    )?;
+    let items = rows
+        .into_iter()
+        .map(|row| item(connection, row))
+        .collect::<Read<Vec<_>>>()?;
+    let parents: HashMap<String, Option<String>> = all(
+        connection,
+        "SELECT id, parent_id FROM items WHERE archived_at IS NULL",
+        &[],
+    )?
+    .into_iter()
+    .map(|mut row| {
+        Ok((
+            text(take(&mut row, 0), "items.id")?,
+            optional_text(take(&mut row, 1), "items.parent_id")?,
+        ))
+    })
+    .collect::<Read<_>>()?;
+    let states = live_steps(connection)?;
+    let bound = steps_by_item_version(connection, &items)?;
+    let mut terminal: Vec<String> = states
+        .values()
+        .filter(|step| step.is_terminal)
+        .map(|step| step.id.clone())
+        .collect();
+    let mut swept = Vec::with_capacity(items.len());
+    for item in items {
+        let finished = match &item.step_id {
+            None => false,
+            Some(step_id) => match bound.get(&item.id) {
+                Some(own) => own.is_terminal,
+                None => states.get(step_id).is_some_and(|step| step.is_terminal),
+            },
+        };
+        if finished && let Some(step_id) = &item.step_id {
+            terminal.push(step_id.clone());
+        }
+        swept.push(SweepItem {
+            parent_id: parents.get(&item.id).cloned().flatten(),
+            id: item.id,
+            step_id: item.step_id,
+            finished,
+        });
+    }
+    terminal.sort();
+    terminal.dedup();
+    Ok((swept, terminal))
 }
 
 /// What of a step these reads ask.
@@ -1358,21 +1425,33 @@ fn inbox_list(connection: &Connection, payload: &InboxPayload) -> Read<Value> {
     };
     list_inbox(
         connection,
-        project_id.as_deref(),
+        Owner::Project(project_id.as_deref()),
         reader.as_deref(),
         &recipients,
     )
 }
 
-/// `listInbox`, for a project or for the items on none.
+/// `listInbox(db)`, unscoped, as the badge and the notifications read it (`notifications.ts`):
+/// every item on a live project, every open message to this machine's people, and no handled
+/// messages, which nothing unscoped reads.
+pub(crate) fn unscoped_inbox(connection: &Connection) -> Read<Value> {
+    let recipients = viewer_ids(connection)?;
+    list_inbox(connection, Owner::Every, None, &recipients)
+}
+
+/// `listInbox`, for a project, for the items on none, or (`Owner::Every`) for every item.
 fn list_inbox(
     connection: &Connection,
-    project_id: Option<&str>,
+    owner: Owner<'_>,
     viewer: Option<&str>,
     recipients: &[Who],
 ) -> Read<Value> {
+    let project_id = match owner {
+        Owner::Project(project_id) => Some(project_id),
+        Owner::Every => None,
+    };
     let states = live_steps(connection)?;
-    let in_scope: HashSet<String> = live_items(connection, Owner::Project(project_id))?
+    let in_scope: HashSet<String> = live_items(connection, owner)?
         .into_iter()
         .map(|item| item.id)
         .collect();
@@ -1424,10 +1503,16 @@ fn list_inbox(
 
     let open: Vec<Value> = open_messages(connection, recipients)?
         .into_iter()
-        .filter(|(project, _)| project.is_none() || project.as_deref() == project_id)
+        .filter(|(project, _)| match project_id {
+            Some(project_id) => project.is_none() || project.as_deref() == project_id,
+            None => true,
+        })
         .map(|(_, message)| message)
         .collect();
-    let handled = handled_messages(connection, recipients, project_id)?;
+    let handled = match project_id {
+        Some(project_id) => handled_messages(connection, recipients, project_id)?,
+        None => Vec::new(),
+    };
 
     // Everything is blocked when every item the engine could still move waits on an answer.
     let every = live_items(connection, Owner::Every)?;

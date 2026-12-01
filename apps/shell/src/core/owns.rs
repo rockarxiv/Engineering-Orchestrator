@@ -40,6 +40,27 @@ pub const DEFAULTS: &[OnByDefault] = &[
         subsystem: "jobs",
         on: &["linux"],
     },
+    // W2: the inbox's badge and notifications (`core::notifier`), on Linux, where every scenario
+    // passes in `mixed:jobs,notifier,view`, `notification-once` among them. Not on macOS or
+    // Windows until the harness has run there.
+    OnByDefault {
+        subsystem: "notifier",
+        on: &["linux"],
+    },
+    // W2: the current view, the canvas's tabs and the updater's answers (`core::view`), on Linux,
+    // for the same reason (`view-and-canvas`, and `ported-view.json` replayed).
+    OnByDefault {
+        subsystem: "view",
+        on: &["linux"],
+    },
+    // W2's `outbound`: off everywhere. The core runs the archive and message sweeps
+    // (`core::outbound`), but not yet the outbox drain or the Jira pull and sender, which need an
+    // HTTP client the shell does not depend on; and its first sweep runs once the backend serves
+    // rather than inside `startMain`, so what a launch sweep announces is heard later.
+    OnByDefault {
+        subsystem: "outbound",
+        on: &[],
+    },
 ];
 
 /// The file a kill switch can be written to, in the data directory.
@@ -184,12 +205,33 @@ mod tests {
     }
 
     #[test]
-    fn jobs_are_rust_s_on_linux_alone_today() {
-        assert_eq!(decide(DEFAULTS, "linux", &env(&[]), None).names(), ["jobs"]);
+    fn jobs_the_notifier_and_the_view_are_rust_s_on_linux_alone_today() {
+        assert_eq!(
+            decide(DEFAULTS, "linux", &env(&[]), None).names(),
+            ["jobs", "notifier", "view"]
+        );
         for platform in ["darwin", "win32"] {
             assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
         }
-        assert!(decide(DEFAULTS, "linux", &env(&[("EO_RUST_OFF", "jobs")]), None).is_empty());
+        assert_eq!(
+            decide(
+                DEFAULTS,
+                "linux",
+                &env(&[("EO_RUST_OFF", "notifier,view")]),
+                None
+            )
+            .names(),
+            ["jobs"]
+        );
+        assert!(
+            decide(
+                DEFAULTS,
+                "linux",
+                &env(&[("EO_RUST_OFF", "jobs,outbound,notifier,view")]),
+                None
+            )
+            .is_empty()
+        );
         assert!(decide(DEFAULTS, "linux", &env(&[("EO_RUST", "off")]), None).is_empty());
     }
 
