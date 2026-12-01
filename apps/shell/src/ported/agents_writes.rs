@@ -3807,7 +3807,7 @@ enum Plan {
 }
 
 /// `stepsInWords`.
-fn steps_in_words(steps: &[Value]) -> String {
+pub(crate) fn steps_in_words(steps: &[Value]) -> String {
     let each: Vec<String> = steps
         .iter()
         .map(|step| {
@@ -3832,7 +3832,7 @@ fn steps_in_words(steps: &[Value]) -> String {
 /// `stepsNamingAgents`: every agent step of every pipeline but a trial's, archived ones included,
 /// on the current graph and on every older version unfinished work still runs on, by the agent it
 /// names, in the order the TypeScript lists them.
-fn steps_naming_agents(
+pub(crate) fn steps_naming_agents(
     connection: &rusqlite::Connection,
 ) -> Result<HashMap<String, Vec<Value>>, String> {
     use super::items;

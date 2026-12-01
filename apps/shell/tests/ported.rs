@@ -16,6 +16,8 @@ mod agents;
 mod agents_writes;
 #[path = "ported/connectors.rs"]
 mod connectors;
+#[path = "ported/core_channels.rs"]
+mod core_channels;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_writes.rs"]

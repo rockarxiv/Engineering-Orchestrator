@@ -20,6 +20,8 @@
 //!   parked step reads back as its answer, the guards), on the store, dark until W7's flip.
 //! - [`memory`] and [`trials`]: W7c, memory's and the trials' synchronous functions, on the store,
 //!   asking what is not ported yet through [`unported`], dark until W7's flip.
+//! - [`channels`]: W7d S13a, the handlers of the contract channels that name the engine,
+//!   answered on the actor once the core owns `core`, dark until the spine wires the supervisor.
 //! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
 //!   `mixed:<owns>` configuration (rust/CORE.md §3.1, LINK.md "The core host").
 //!
@@ -34,6 +36,7 @@
 
 pub mod actor;
 pub mod bus;
+pub mod channels;
 pub mod clock;
 pub mod host;
 pub mod ids;
