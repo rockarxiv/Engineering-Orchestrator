@@ -466,10 +466,11 @@ jobs:
       - name: The ported channels' recorders
         env:
           EO_PORTED_RECORDERS: "1"
+          EO_PORTED_SKIP: "agentsWrites,itemsWrites,secrets"
           EO_RECORDER_TRACE: "1"
         # One file at a time, with room: each records hundreds of calls against a real backend,
         # and what they check is the answers, not the time.
-        run: pnpm --filter @eo/desktop exec vitest run src/main/shell/ --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000 --exclude '**/ported.agentsWrites.test.ts' --exclude '**/ported.itemsWrites.test.ts' --exclude '**/ported.secrets.test.ts'
+        run: pnpm --filter @eo/desktop exec vitest run src/main/shell/ --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000
 
       # Three recorders that pass in seconds locally, with CI=true and a bare environment, but on
       # this runner each stops on one write that never answers: cliTools:save, items:setOutput,
