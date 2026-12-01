@@ -1543,7 +1543,7 @@ fn texts(ids: &[Sql], column: &str) -> Result<Vec<String>, String> {
 /// `JSON.stringify(value)`, as drizzle writes a `{ mode: "json" }` column: an object's keys in
 /// JavaScript's own order (array indices first, ascending, then the rest as they came), and each
 /// number as `Number.prototype.toString` writes it.
-fn js_stringify(value: &Value) -> String {
+pub(crate) fn js_stringify(value: &Value) -> String {
     let mut out = String::new();
     write_js(value, &mut out);
     out

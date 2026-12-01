@@ -105,6 +105,34 @@ impl Writer {
         &self,
         write: impl FnOnce(&Transaction<'_>) -> rusqlite::Result<T>,
     ) -> Result<T, String> {
+        let mut slot = self.opened()?;
+        let Some(connection) = slot.as_mut() else {
+            return Err("the database is not open".into());
+        };
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|error| error.to_string())?;
+        let result = write(&transaction).map_err(|error| error.to_string())?;
+        transaction.commit().map_err(|error| error.to_string())?;
+        Ok(result)
+    }
+
+    /// Runs `read` on the write connection outside any transaction, as a better-sqlite3 read
+    /// runs: for the core's store (`core::store`), whose reads sit between its writes on the one
+    /// connection.
+    pub fn read<T>(
+        &self,
+        read: impl FnOnce(&Connection) -> rusqlite::Result<T>,
+    ) -> Result<T, String> {
+        let slot = self.opened()?;
+        let Some(connection) = slot.as_ref() else {
+            return Err("the database is not open".into());
+        };
+        read(connection).map_err(|error| error.to_string())
+    }
+
+    /// The connection, opened on first use.
+    fn opened(&self) -> Result<std::sync::MutexGuard<'_, Option<Connection>>, String> {
         let mut slot = self
             .connection
             .lock()
@@ -118,15 +146,7 @@ impl Writer {
             configure(&connection)?;
             *slot = Some(connection);
         }
-        let Some(connection) = slot.as_mut() else {
-            return Err("the database is not open".into());
-        };
-        let transaction = connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|error| error.to_string())?;
-        let result = write(&transaction).map_err(|error| error.to_string())?;
-        transaction.commit().map_err(|error| error.to_string())?;
-        Ok(result)
+        Ok(slot)
     }
 
     /// Asks the backend what it holds in memory (`ipc/shellAnswers.ts`).

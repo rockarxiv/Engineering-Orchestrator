@@ -46,6 +46,8 @@ mod runs;
 mod runtimes;
 #[path = "ported/secrets.rs"]
 mod secrets;
+#[path = "ported/store.rs"]
+mod store;
 #[path = "ported/sweeps.rs"]
 mod sweeps;
 #[path = "ported/workspaces.rs"]
