@@ -53,10 +53,12 @@ pub const DEFAULTS: &[OnByDefault] = &[
         subsystem: "view",
         on: &["linux"],
     },
-    // W2's `outbound`: off everywhere. The core runs the archive and message sweeps
-    // (`core::outbound`), but not yet the outbox drain or the Jira pull and sender, which need an
-    // HTTP client the shell does not depend on; and its first sweep runs once the backend serves
-    // rather than inside `startMain`, so what a launch sweep announces is heard later.
+    // W2's `outbound`: off everywhere. The core runs the archive and message sweeps and the
+    // outbox drain with its Jira sender (`core::outbound`), and every scenario passes in
+    // `mixed:jobs,notifier,outbound,view` (`jira-outbox-drain` and `jira-outbox-retry` among
+    // them); but the Jira pull and its kick (`core.jira.kick`) are not ported, so the backend
+    // still runs them, and the sweeps' launch pass announces after `startMain`'s synchronous
+    // start rather than inside it (`core::outbound` says why that cannot change).
     OnByDefault {
         subsystem: "outbound",
         on: &[],

@@ -133,6 +133,33 @@ fn every_scenario_and_timeline_parses_and_belongs_together() {
     }
 }
 
+/// A scenario serving a fake Jira observes what it received after every step, and nothing else
+/// does; every request it received was answered by a route it names or by its 404.
+#[test]
+fn only_a_scenario_with_a_fake_jira_records_requests() {
+    for name in names() {
+        let (scenario, timeline) = load(&name);
+        for observation in &timeline.observations {
+            assert_eq!(
+                observation.requests.is_some(),
+                scenario.jira.is_some(),
+                "{name}: step {} records requests only with a fake Jira",
+                observation.step
+            );
+        }
+        if let Some(jira) = &scenario.jira {
+            assert!(
+                !jira.routes.is_empty(),
+                "{name}: a fake Jira with no routes"
+            );
+            assert!(
+                timeline.keys.contains_key("outbox"),
+                "{name}: a scenario with a fake Jira observes the outbox"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_oracles_accept_every_recorded_timeline() {
     for name in names() {

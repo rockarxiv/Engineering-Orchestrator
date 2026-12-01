@@ -789,6 +789,11 @@ struct PostComment<'a> {
     parse_body: bool,
     resolve_mentions: bool,
     stays_here: bool,
+    /// The id the caller minted (the core's, from its own `Ids`), or one minted here.
+    id: Option<String>,
+    /// `jiraCommentId`: the Jira comment this one was pulled from, linked in the same
+    /// transaction (KAN-148), and never mirrored back.
+    jira_comment_id: Option<String>,
 }
 
 /// What `postComment` wrote, for its announcements.
@@ -809,7 +814,7 @@ fn post_comment(
     ours: bool,
     input: PostComment<'_>,
 ) -> R<Posted> {
-    let id = new_id();
+    let id = input.id.clone().unwrap_or_else(new_id);
     let (author_type, author_id) = match &input.author {
         Author::Person(person) => ("human", person.clone()),
         Author::Engine => ("engine", None),
@@ -828,6 +833,13 @@ fn post_comment(
             now
         ],
     )?;
+
+    if let Some(jira_comment_id) = &input.jira_comment_id {
+        connection.execute(
+            "INSERT INTO jira_comment_links (comment_id, jira_comment_id) VALUES (?1, ?2)",
+            rusqlite::params![id, jira_comment_id],
+        )?;
+    }
 
     // The body's tokens, then the explicit mentions, `dedupeMentionTargets`, and one row per
     // target, a named person and "whoever this machine is" written once each however often they
@@ -884,7 +896,7 @@ fn post_comment(
         key.filter(|key| !key.is_empty()),
         workspace,
         sync,
-        input.author == Author::Engine,
+        input.author == Author::Engine || input.jira_comment_id.is_some(),
         input.stays_here,
     ) {
         let payload = json!({ "commentId": id, "authorType": author_type, "body": input.body });
@@ -1043,6 +1055,51 @@ fn resolve_mentions(
 
 /// What `postComment` announces once its transaction has committed: the comment
 /// (`notifyCommentPosted`), then each mention it answered (`announceSettled`).
+/// A comment the core posts (rust/CORE.md W2, `core::outbound`): EO's own note, or one pulled
+/// from Jira (`author: { type: "human" }` and its `jiraCommentId`), the body's `@` tokens read as
+/// `postComment` reads them. Neither is ever mirrored to Jira, so whether this installation owns
+/// the item is not asked. Its id and the effects to announce once the transaction commits:
+/// `commentPosted`, then each mention it settled.
+pub(crate) fn post_core_comment(
+    connection: &Connection,
+    now: i64,
+    id: String,
+    item_id: &str,
+    body: &str,
+    jira_comment_id: Option<String>,
+) -> R<(String, Vec<Value>)> {
+    let posted = post_comment(
+        connection,
+        now,
+        false,
+        PostComment {
+            item_id,
+            author: if jira_comment_id.is_some() {
+                Author::Person(None)
+            } else {
+                Author::Engine
+            },
+            body,
+            kind: "note",
+            parent_id: None,
+            mentions: Vec::new(),
+            parse_body: true,
+            resolve_mentions: true,
+            stays_here: false,
+            id: Some(id),
+            jira_comment_id,
+        },
+    )?;
+    let mut effects = vec![json!({
+        "kind": "commentPosted",
+        "commentId": posted.id,
+        "staysHere": posted.stays_here,
+        "endsRun": false,
+    })];
+    effects.extend(posted.settled);
+    Ok((posted.id, effects))
+}
+
 fn announce_posted(writer: &Writer, posted: Posted) {
     writer.effect(json!({
         "kind": "commentPosted",
@@ -1173,6 +1230,8 @@ async fn set_output(writer: &Writer, item_id: &str, body: &str) -> Result<Value,
                 parse_body: false,
                 resolve_mentions: true,
                 stays_here: false,
+                id: None,
+                jira_comment_id: None,
             },
         )?;
         Ok(Some((posted, superseded)))
@@ -1654,6 +1713,8 @@ fn say_not_permitted(
             parse_body: false,
             resolve_mentions: true,
             stays_here: false,
+            id: None,
+            jira_comment_id: None,
         },
     )?;
     let (holder_id, holder_name) = refusal.holder.clone().unzip();
@@ -1713,6 +1774,8 @@ fn assign_to(
             parse_body: true,
             resolve_mentions: true,
             stays_here: false,
+            id: None,
+            jira_comment_id: None,
         },
     )?;
     let mut data =
@@ -2031,6 +2094,8 @@ async fn take_over(writer: &Writer, request: Request) -> Value {
                 parse_body: false,
                 resolve_mentions: true,
                 stays_here: false,
+                id: None,
+                jira_comment_id: None,
             },
         )?;
         Ok(Outcome::Done(Said {

@@ -200,6 +200,8 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                 store: Arc::clone(&context.store),
                 writer: Arc::clone(&context.writer),
                 interval: super::outbound::DAILY,
+                user_data: context.user_data.clone(),
+                keychain: context.keychain.clone(),
             })),
             super::notifier::NAME => Ok(super::notifier::install(super::notifier::Config {
                 store: Arc::clone(&context.store),
@@ -734,7 +736,6 @@ impl Host {
             FromBackend::Ready => {
                 self.core.run(|_| {
                     super::jobs::start_installed();
-                    super::outbound::start_installed();
                 });
                 if self.owns.has(super::view::NAME) {
                     self.updates.started(&Pusher(Arc::clone(&self.wire)));

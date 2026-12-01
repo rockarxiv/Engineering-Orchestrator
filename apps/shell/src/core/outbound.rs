@@ -12,19 +12,38 @@
 //! - **The message sweep** (`messages/messages.ts`, EO-725): at launch and daily, a handled
 //!   message is deleted 7 days after it was handled, and nobody keeps more than 100 handled
 //!   ones; `messages:changed` when any went.
+//! - **The outbox drain** (`outbox/`) and its Jira sender (`packs/developer/jira/sender.ts`):
+//!   [`drain`], every twenty seconds, over the HTTP client in [`client`]. While Rust owns
+//!   `outbound` the backend starts no drain.
 //!
-//! Not here yet, and so still the backend's while Rust owns `outbound`: **the outbox drain and
-//! the Jira pull and sender**. They speak HTTP to Jira, and the shell has no HTTP client among
-//! its dependencies (adding one is a person's decision, CLAUDE.md). Until they are here,
-//! `outbound` is not on by default anywhere (`owns.rs`).
+//! Not here yet, and so still the backend's whether or not Rust owns `outbound`: **the Jira pull**
+//! (`pullSchedule.ts`, `pull.ts`) and its kick (`requestJiraPullDrain`, which becomes
+//! `core.jira.kick` when the pull moves). Its attachment sync downloads into the attachment
+//! store (`AttachmentStorage.storeImported`) and announces the files
+//! (`notifyItemAttachmentsAdded`, which has no effect in `ShellEffectSchema` yet), and it checks
+//! `isReplica`, which the backend holds. Until it moves `outbound` is not on by default anywhere
+//! (`owns.rs`).
 //!
-//! Where it is not yet the backend: the sweeps' first pass runs once the backend is serving
-//! (`Ready`), where the backend's ran inside `startMain` before its door opened. What a launch
-//! pass archives is the same; but the backend's announcements of it went out before any window
-//! or listener of the link existed, and these go out after.
+//! Each loop starts when the backend's own would have, because the backend says when: the sweeps
+//! where `startMain` would have started them (`core.outbound.sweep`), the drain where `startMain`
+//! starts what reads the keychain, once the window has loaded (`core.outbound.start`). The
+//! sweeps' launch pass therefore runs at the same line of the backend's start, and writes what
+//! the backend's would have; but its announcements cross the link afterwards. The backend's ran
+//! inside `startMain`'s synchronous start, before its effect observers were attached and before
+//! a window or the link's push relay could hear a push, so nothing outside the backend saw them;
+//! these reach the backend a moment after its start returns, and its listeners — and anything
+//! the shell relays pushes to — hear them then. No call over a process boundary can be inside
+//! another process's synchronous section, so that difference stays (`sweeps-at-launch` was
+//! recorded and differs in `mixed:…outbound…` for that reason alone).
 
-use std::cell::RefCell;
+mod client;
+mod drain;
+#[cfg(test)]
+mod tests;
+
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
@@ -34,6 +53,7 @@ use serde_json::{Value, json};
 use crate::core::actor::{Core, Install, LocalAnswer, Subsystem};
 use crate::core::bus::Announcement;
 use crate::core::jobs::interval::{Doing, IntervalLoop};
+use crate::link::Keychain;
 use crate::ported::js;
 use crate::ported::store::Store;
 use crate::ported::write::Writer;
@@ -56,25 +76,31 @@ const HANDLED_MESSAGES_KEPT_PER_PERSON: i64 = 100;
 const ARCHIVE_AFTER_DAYS_KEY: &str = "project.archiveAfterDays";
 const DEFAULT_ARCHIVE_AFTER_DAYS: i64 = 14;
 
+/// `startOutboxDrain`'s default interval.
+pub const DRAIN_EVERY: Duration = Duration::from_secs(20);
+
 /// What the subsystem is made with. `Send`, so the shell can hand it to the core's thread.
 pub struct Config {
     pub store: Arc<Store>,
     pub writer: Arc<Writer>,
     /// Both sweeps' interval: a day, unless a test says otherwise.
     pub interval: Duration,
+    /// The data directory: the Jira tokens under `credentials/`, the files under `attachments/`.
+    pub user_data: PathBuf,
+    /// The keychain the tokens are decrypted with (the one `hello` hands the backend).
+    pub keychain: Keychain,
 }
 
 /// The subsystem, on the actor.
 pub struct Outbound {
     deps: Config,
     core: Weak<Core>,
+    /// Itself, for the methods Node calls, which start loops that hold it.
+    me: Weak<Outbound>,
     loops: RefCell<Vec<Rc<IntervalLoop>>>,
-}
-
-thread_local! {
-    /// Installed and not yet started: the loops start once the backend has migrated the database
-    /// ([`start_installed`]), as `jobs`' do.
-    static INSTALLED: RefCell<Vec<Rc<Outbound>>> = const { RefCell::new(Vec::new()) };
+    swept: Cell<bool>,
+    started: Cell<bool>,
+    http: RefCell<Option<Rc<client::Http>>>,
 }
 
 /// `outbound`, as [`crate::core::Config::subsystems`] takes it.
@@ -82,21 +108,30 @@ pub fn install(config: Config) -> (String, Install) {
     (
         NAME.to_owned(),
         Box::new(move |core: &Rc<Core>| {
-            let outbound = Rc::new(Outbound {
+            Rc::new_cyclic(|me| Outbound {
                 deps: config,
                 core: Rc::downgrade(core),
+                me: me.clone(),
                 loops: RefCell::new(Vec::new()),
-            });
-            INSTALLED.with(|installed| installed.borrow_mut().push(Rc::clone(&outbound)));
-            outbound as Rc<dyn Subsystem>
+                swept: Cell::new(false),
+                started: Cell::new(false),
+                http: RefCell::new(None),
+            }) as Rc<dyn Subsystem>
         }),
     )
 }
 
-/// Starts the sweeps of every `outbound` installed on this thread: run it on the core.
-pub fn start_installed() {
-    for outbound in INSTALLED.with(|installed| std::mem::take(&mut *installed.borrow_mut())) {
-        outbound.start();
+/// `parseInt(process.env.EO_OUTBOX_INTERVAL_MS, 10)`, when it is a positive number.
+pub fn drain_interval(env: Option<&str>) -> Duration {
+    let text = env.unwrap_or_default().trim_start();
+    let (sign, digits) = match text.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, text.strip_prefix('+').unwrap_or(text)),
+    };
+    let leading: String = digits.chars().take_while(char::is_ascii_digit).collect();
+    match leading.parse::<u64>() {
+        Ok(ms) if sign > 0 && ms > 0 => Duration::from_millis(ms),
+        _ => DRAIN_EVERY,
     }
 }
 
@@ -108,8 +143,11 @@ pub struct Swept {
 }
 
 impl Outbound {
-    /// `startArchiveSweep` and `startMessageSweep`: each now, and every interval after.
-    pub fn start(self: &Rc<Self>) {
+    /// `startArchiveSweep` and `startMessageSweep`: each now, and every interval after. Once.
+    pub fn start_sweeps(self: &Rc<Self>) {
+        if self.swept.replace(true) {
+            return;
+        }
         let Some(core) = self.core.upgrade() else {
             return;
         };
@@ -159,7 +197,86 @@ impl Outbound {
                 doing,
             ),
         ];
-        *self.loops.borrow_mut() = loops;
+        self.loops.borrow_mut().extend(loops);
+    }
+
+    /// `startOutboxDrain`: the drain every interval from now, with no drain at the start. Once.
+    pub fn start_sending(self: &Rc<Self>) {
+        if self.started.replace(true) {
+            return;
+        }
+        let Some(core) = self.core.upgrade() else {
+            return;
+        };
+        match client::Http::new() {
+            Ok(http) => *self.http.borrow_mut() = Some(Rc::new(http)),
+            Err(error) => {
+                eprintln!("[eo] {error}");
+                return;
+            }
+        }
+        let held = Rc::downgrade(&core);
+        let doing: Doing = Rc::new(move || held.upgrade().map(|core| core.busy()));
+        let drained = Rc::downgrade(self);
+        let drain = IntervalLoop::every(
+            Rc::new(move || {
+                let outbound = drained.upgrade();
+                Box::pin(async move {
+                    if let Some(outbound) = outbound {
+                        outbound.drain().await;
+                    }
+                })
+            }),
+            drain_interval(std::env::var("EO_OUTBOX_INTERVAL_MS").ok().as_deref()),
+            Arc::clone(&core.timers),
+            doing,
+        );
+        self.loops.borrow_mut().push(drain);
+    }
+
+    fn credentials(&self) -> drain::Credentials {
+        drain::Credentials {
+            directory: self.deps.user_data.join("credentials"),
+            crypt: crate::ported::secrets::OsCrypt::from_keychain(&self.deps.keychain),
+        }
+    }
+
+    /// What a write of the drain or the pull owes, told once it has committed.
+    fn owe(&self, owed: drain::Owed) {
+        if let Some(core) = self.core.upgrade() {
+            for effect in owed.effects {
+                match Announcement::from_effect(effect) {
+                    Ok(announcement) => core.bus.announce(&announcement),
+                    Err(error) => eprintln!("[eo] an outbound announcement did not read: {error}"),
+                }
+            }
+        }
+        if let Some(item_id) = owed.changed {
+            self.deps
+                .writer
+                .push("items:changed", json!({ "itemId": item_id }));
+        }
+    }
+
+    /// One drain of the `jira` channel; a failure is the channel's own, logged.
+    async fn drain(self: Rc<Self>) {
+        let Some(http) = self.http.borrow().clone() else {
+            return;
+        };
+        let credentials = self.credentials();
+        let cwd = std::env::current_dir().unwrap_or_default();
+        let sender = drain::Sender {
+            store: &self.deps.store,
+            writer: &self.deps.writer,
+            http: &http,
+            credentials: &credentials,
+            cwd: &cwd,
+        };
+        let now = self.deps.writer.now();
+        let owe = |owed: drain::Owed| self.owe(owed);
+        if let Err(error) = drain::drain_channel(&sender, now, &owe).await {
+            eprintln!("[eo] jira drain failed: {error}");
+        }
     }
 
     /// `sweepArchive(db)`, each note's `commentPosted` told once the sweep has committed.
@@ -327,7 +444,13 @@ fn last_entry_into_steps(
 }
 
 impl Subsystem for Outbound {
-    fn call(&self, _core: &Rc<Core>, _method: &str, _args: Value) -> Option<LocalAnswer> {
-        None
+    fn call(&self, _core: &Rc<Core>, method: &str, _args: Value) -> Option<LocalAnswer> {
+        let this = self.me.upgrade()?;
+        match method {
+            "sweep" => this.start_sweeps(),
+            "start" => this.start_sending(),
+            _ => return None,
+        }
+        Some(Box::pin(std::future::ready(Ok(Value::Null))))
     }
 }

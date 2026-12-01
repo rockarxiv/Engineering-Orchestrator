@@ -42,6 +42,27 @@ impl IntervalLoop {
         timers: Arc<dyn Timers>,
         doing: Doing,
     ) -> Rc<Self> {
+        Self::begin(tick, interval, timers, doing, true)
+    }
+
+    /// `setInterval(tick, interval)` held to one tick at a time (`startOutboxDrain`): the same
+    /// loop with no tick at launch.
+    pub fn every(
+        tick: Tick,
+        interval: Duration,
+        timers: Arc<dyn Timers>,
+        doing: Doing,
+    ) -> Rc<Self> {
+        Self::begin(tick, interval, timers, doing, false)
+    }
+
+    fn begin(
+        tick: Tick,
+        interval: Duration,
+        timers: Arc<dyn Timers>,
+        doing: Doing,
+        at_launch: bool,
+    ) -> Rc<Self> {
         let interval = u64::try_from(interval.as_millis())
             .unwrap_or(u64::MAX)
             .max(1);
@@ -52,7 +73,9 @@ impl IntervalLoop {
             doing,
             timer: Cell::new(None),
         });
-        looped.kick();
+        if at_launch {
+            looped.kick();
+        }
         let timed = Rc::downgrade(&looped);
         let timer = tokio::task::spawn_local(async move {
             loop {

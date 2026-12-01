@@ -90,7 +90,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         is_packaged: false,
         resources_path: None,
         platform,
-        keychain,
+        keychain: keychain.clone(),
         window: WindowState {
             full_screen: false,
             canvas: false,
@@ -116,7 +116,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     // The windows the core's subsystems open, close and raise: this shell, once it exists.
     let machine = Arc::new(ShellMachine(OnceLock::new()));
     if rust_owns.has(eo_core::outbound::NAME) {
-        // W2: the archive and message sweeps.
+        // W2: the archive and message sweeps and the outbox drain, each started when the backend
+        // asks (`core.outbound.sweep`, `core.outbound.start`).
         let database = user_data.join("eo.db");
         subsystems.push(eo_core::outbound::install(eo_core::outbound::Config {
             store: Arc::new(ported::store::Store::new(database.clone())),
@@ -129,6 +130,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
                 .with_ids(Arc::clone(&ids)),
             ),
             interval: eo_core::outbound::DAILY,
+            user_data: user_data.clone(),
+            keychain: keychain.clone(),
         }));
     }
     if rust_owns.has(eo_core::notifier::NAME) {
@@ -304,7 +307,6 @@ impl Shell {
                     // read it now, as `startMain` starts its own only after its migrations.
                     self.core.run(|_| {
                         eo_core::jobs::start_installed();
-                        eo_core::outbound::start_installed();
                     });
                     if self.owns.has(eo_core::view::NAME) {
                         self.updates.started(&BackendPusher(Arc::clone(&self.link)));

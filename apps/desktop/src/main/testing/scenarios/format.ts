@@ -73,6 +73,36 @@ export type Step =
   /** A clean stop of the running backend (RunningMain.stop), and a start on the same database. */
   | { do: "restart" };
 
+/**
+ * One answer of the fake Jira (testing/fakeJira.ts): a request with this method and path (its
+ * query included) is answered with `status` (200) and `json`, or `text` of `contentType`, or no
+ * body at all; `times` answers, unlimited when absent.
+ */
+export interface JiraRoute {
+  method: string;
+  path: string;
+  status?: number;
+  json?: unknown;
+  text?: string;
+  contentType?: string;
+  times?: number;
+}
+
+/** The fake Jira a scenario talks to, and the tokens the keychain holds for its connections. */
+export interface JiraScript {
+  routes: JiraRoute[];
+  /** The token stored for each Jira connection id, encrypted as `credentials.ts` stores one. */
+  tokens: Record<string, string>;
+}
+
+/** One request the fake Jira received, as either side sent it (testing/fakeJira.ts says what is kept). */
+export interface JiraRequest {
+  method: string;
+  path: string;
+  headers: Record<string, string>;
+  body: string;
+}
+
 /** What a scenario contains, before anything runs. */
 export interface Scenario {
   /** The file stem: `apps/shell/tests/scenarios/<name>.json`. */
@@ -91,6 +121,12 @@ export interface Scenario {
   settings: Record<string, unknown>;
   /** What the stepped fake CLIs say. */
   cli: { claude?: { turns: ClaudeTurn[] }; codex?: CodexScript };
+  /**
+   * A fake Jira, served for the whole scenario: `$FAKE_JIRA` in the rows and statements is its
+   * address. With one, the keychain is available (a Linux keyring) so the stored tokens read,
+   * the outbox and the Jira links are observed, and each observation carries the requests.
+   */
+  jira?: JiraScript;
   steps: Step[];
 }
 
@@ -138,6 +174,8 @@ export interface Observation {
   probes: unknown[];
   /** Every fake CLI process started so far. */
   processes: ProcessObservation[];
+  /** What the fake Jira received since the previous observation, in order: only with a `jira`. */
+  requests?: JiraRequest[];
 }
 
 /** A recorded timeline: `<name>.expected.json`. */
@@ -147,6 +185,15 @@ export interface Timeline {
   keys: Record<string, string[]>;
   observations: Observation[];
 }
+
+/** What a scenario with a fake Jira observes as well: the outbox, and what links EO's rows to Jira's. */
+export const JIRA_TABLES: Record<string, string[]> = {
+  outbox: ["id"],
+  jira_comment_links: ["comment_id"],
+  jira_attachment_links: ["attachment_id"],
+  connector_bindings: ["id"],
+  item_extensions: ["item_id", "extension"],
+};
 
 /** The tables the harness observes, with their primary keys. */
 export const OBSERVED_TABLES: Record<string, string[]> = {
