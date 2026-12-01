@@ -1,5 +1,5 @@
 {
-  "$comment": "The Rust ports scripts/rust-wasm.mjs builds into @eo/rust. A crate belongs here only once `rust-anything gate rust/<crate>` passes. rust/core-skill-write-tools-rs passes gate but is not shipped: its one export is an `export const` arrow function, which cannot be rebound.",
+  "$comment": "The Rust ports scripts/rust-wasm.mjs builds into @eo/rust. A crate belongs here only once `rust-anything gate rust/<crate>` passes. rust/core-skill-write-tools-rs passes gate but is not shipped: its one export is an `export const` arrow function, which cannot be rebound. rust/core-schemas-assist-rs passes gate but is not shipped either: it ports zod schemas (`AssistOutputSchema` and the schemas the roles parse on their own) for the shell to call natively, recorded through `rust/core-schemas-assist-rs/safeParse.ts`, which nothing in EO imports, so there is no function to rebind.",
   "units": [
     {
       "crate": "routing-rs"
