@@ -424,7 +424,22 @@ jobs:
   # check while Electron is what ships.
   shell-linux:
     runs-on: ubuntu-latest
+    # The runner lost contact with the server during the scenarios on d57bbaf and e506f98, which
+    # GitHub keeps no log of; this job builds four Rust targets (the shell, the provider host, the
+    # native engine, tauri-driver) and runs every scenario configuration, so disk is the likely
+    # thing to run out. No incremental caches, line tables only in dev builds' debug info, the
+    # runner's unused toolchains removed, and what is left printed before the scenarios.
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
     steps:
+      - name: Free the runner's disk
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -485,6 +500,7 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets --locked -- -D warnings
           cargo test --locked
+          rm -rf target
 
       - name: The shell's tests
         working-directory: apps/shell
@@ -535,7 +551,10 @@ jobs:
         env:
           EO_SCENARIOS: "1"
           EO_CORE_HOST: ${{ github.workspace }}/apps/shell/target/debug/eo-core-host
-        run: pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000 --retry=2
+        run: |
+          df -h /
+          free -m
+          pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000 --retry=2
 
       - name: The scenarios' Rust reader and oracles
         working-directory: apps/shell
