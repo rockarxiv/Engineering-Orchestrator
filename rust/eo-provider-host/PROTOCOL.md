@@ -7,14 +7,17 @@ few callbacks, so it can cross a process boundary. `apps/desktop/src/main/provid
 is the other half: it presents the host as `AgentProvider`s, as `claudeRustSdk.ts` presents
 `eo-claude-bridge` as the SDK's `query()`.
 
-Today the host runs **Claude's adapter** (`providers/claude.ts`, ported to `src/claude/`) and
-**Codex's app-server client** (below). Claude's adapter drives
-the Rust SDK in `rust/claude-agent-sdk` in its own process with the bridge's library
-(`eo_claude_bridge::options`), so the CLI is started with exactly what `eo-claude-bridge` would
-start it with and the bridge's stdio hop is gone.
+The host runs **both adapters**: Claude's (`providers/claude.ts`, ported to `src/claude/`) and
+Codex's (`providers/codex.ts` and the files it reaches into, ported to `src/codex/`, below), and
+what EO asks either backend outside a turn — plan usage, Codex's models and the defaults priced
+from them, and the Codex homes. Claude's adapter drives the Rust SDK in `rust/claude-agent-sdk`
+in its own process with the bridge's library (`eo_claude_bridge::options`), so the CLI is
+started with exactly what `eo-claude-bridge` would start it with and the bridge's stdio hop is
+gone.
 
-`providers/providerParity.test.ts` holds the Rust adapter to the TypeScript one: every capability
-on the shared list is proved on `claude-rust` too, by Claude's own proofs driving the host.
+`providers/providerParity.test.ts` holds the Rust adapters to the TypeScript ones: every
+capability on the shared list is proved on `claude-rust` and `codex-rust` too, by each backend's
+own proofs driving the host. `providers/rustCodexHost.test.ts` holds what no turn asks.
 
 ## The process
 
@@ -34,15 +37,21 @@ on the shared list is proved on `claude-rust` too, by Claude's own proofs drivin
 
 ### One-shot modes
 
-Two members of the interface answer synchronously, which a request over the link cannot:
+What the interface answers synchronously, which a request over the link cannot, is a one-shot
+run of the same binary, with `spawnSync(…, { windowsHide: true })`:
 
 | command | stdin | stdout |
 | --- | --- | --- |
-| `eo-provider-host describe` | `{ options, turn, node }`: the provider's data options, an `AgentSessionQuery`, Node's context | the `AgentSessionDescription` |
-| `eo-provider-host skills-section` | `{ kind: "start" \| "resume", toolDirectory, skillsBefore? }` | the section, as a JSON string |
+| `eo-provider-host describe` | `{ options, turn, node }`: the provider's data options, an `AgentSessionQuery`, Node's context | Claude's `AgentSessionDescription` |
+| `eo-provider-host skills-section` | `{ kind: "start" \| "resume", toolDirectory, skillsBefore? }` | Claude's section, as a JSON string |
+| `eo-provider-host codex-describe` | `{ options, turn, hasAdmin }` | Codex's `AgentSessionDescription` |
+| `eo-provider-host codex-skills` | `{ kind: "start" \| "resume" \| "fork", attachedSkills, opts: { cwd?, skillScope?, skillsBefore?, refuseCallsExcept? } }` | `{ slugs, offered, section, warning }` |
 
-Both are asked only by debug mode's capture (`sentCapture.ts`), the only caller of
-`describeSession` and of `onSkillsSection`, with `spawnSync(…, { windowsHide: true })`.
+Claude's two and `codex-describe` are asked only by debug mode's capture (`sentCapture.ts`), the
+only caller of `describeSession` and of `onSkillsSection`. `codex-skills` is asked by every Codex
+`start`, `resume` and `fork`: the TypeScript wrote the turn's skills into its worktree before
+those returned and said the section it wrote synchronously (`onSkillsSection`), so the host writes
+them then too. `warning` is what `warnAboutUndeliveredSkills` said, which Node prints.
 
 ## Node → host
 
@@ -135,46 +144,99 @@ Node turns `end` back into what the TypeScript adapter threw: `Error(message)`,
 The two judgements stay in TypeScript on purpose: an adapter only delivers them (KAN-126,
 EO-926), and the fence is shared with Codex's hook command.
 
-## Codex's app-server client
+## Codex's adapter
 
-Codex's adapter is still the backend's (`providers/codex.ts`); what runs here is its app-server
-client (`codexAppServer.ts`, `codexClient.ts`, ported to `src/codex/`): the app-server spawned
-in its process tree (through the run's scope) and spoken to over JSON-RPC, threads started,
-resumed and forked (by prediction or plainly, the completed turns counted), each turn's
-notifications translated to the client's `ThreadEvent`s (`TurnTranslator`), steered and
-interrupted, threads sampled, and the one app-server started ahead of its turn — the host's,
-for the whole process, as it was Node's. `rustCodexClient` in `rustProvider.ts` is the
-`CodexClient` the adapter is handed (`createCodex`, `createSideCallCodex`).
+One provider per agent, as Claude's: `rustCodexProvider` registers its options' data and says
+which of their functions Node holds; the host asks for those when the TypeScript called them.
 
 ```jsonc
 // Node → host
-{ "t": "codexClient", "client": "c1", "options": { "executablePath", "config", "env", "perTurnEnv",
-  "shutdownGraceMs", "killGraceMs", "configGuard": bool, "afterTurn": bool }, "node": {…},
-  "fake"?: { "node", "program", "scenario", "unkillable"? } }      // the parity test's stand-in
-{ "t": "codexTurn", "client": "c1", "turn": "t5", "resumeId": "…"|null, "thread": {…CodexThreadOptions},
-  "input": "…", "outputSchema"?: {…}, "warmKey"?: "…", "aborted"?: true }   // `runStreamed`; run at `read`
-{ "t": "codexPrewarm", "client": "c1", "resumeId": …, "thread": {…}, "warmKey"?: "…" }
-{ "t": "codexDropWarm" }                                          // `dropWarmCodexThread`
-{ "t": "codexSample", "id": 3, "client": "c1", "turn": "s2", "threadId": "…", "thread": {…},
-  "request": { "expectedTurnId", "prompt", "threadSource", "afterCompletedTurns"? } }
-//   reply: { "sample": { text, model, usage } } or { "error": {…} }; `abort` names the sample
-// steer, interrupt, read, finish, return, abort and done name a Codex turn as a Claude one;
-// steer and interrupt carry `received`, the events the reader has had (below).
+{ "t": "codexProvider", "provider": "p2", "options": { "executablePath"?, "config"?, "eoMcp"?,
+  "attachedServers"?, "attachedSkills"?, "searchHookCommandPath"?, "suggestionTimeoutMs"?,
+  "codexHomes"?: { "roots", "agentId" },          // an agent's own home, made ready here (EO-378)
+  "sideCallHomes"?: { "roots" },                  // the side calls' own (EO-477)
+  "shutdownGraceMs"?, "killGraceMs"?,             // the parity test's
+  "searchNudge": bool, "searchHookTrust": bool, "codexHome": bool, "reads": bool,
+  "onUnmappedEvent": bool, "sideCallModelCaches": bool, "listSideCallModels": bool } }
+{ "t": "codexForget", "provider": "p2" }
+{ "t": "codexStart", "provider": "p2", "turn": "t5", "opts": {…}, "skills": {…codex-skills}, "node": {…},
+  "fake"?: { "standIn": "f1", "node", "program", "scenario", "unkillable"? } }   // the parity test's stand-in
+{ "t": "codexResume" | "codexFork", …, "threadId": "…", "message": "…" }
+{ "t": "codexSideCall", "provider": "p2", "turn": "t6", "opts": {…}, "node": {…} }
+{ "t": "codexPrewarm", "provider": "p2", "turn": "w3", "opts": {…AgentPrewarmTurn}, "node": {…} }
+{ "t": "codexDropWarm" }                                       // dropWarm, and dropWarmCodexThread
+{ "t": "pull", "turn": "t5" }                                  // the reader asks for the next event
+// steer, interrupt, windDown, return, abort and done name a Codex turn as a Claude one.
 // host → Node
-{ "t": "codexAfterTurn", "client": "c1" }                         // options.afterTurn()
-{ "t": "codexUnmapped", "client": "c1", "notification": {…} }     // options.onUnmappedNotification
-{ "t": "codexHomeHeld", "home": "…", "held": true|false }         // holdCodexHome, which the sweep reads
-{ "t": "appServerLaunch", "client": "c1", "command", "args", "env", "pid" }   // the stand-in's launches
-{ "t": "appServerSent", "client": "c1", "line": "…" }             // and every line it was sent
-// ask `codexConfigGuard` { client, config } → options.configGuard(config): a problem or null
+{ "t": "event", "turn": "t5", "event": {…} }                   // one per pull, or:
+{ "t": "end", "turn": "t5", "error"?: {…} }
+{ "t": "release", "lease": "l4" }                              // the turn's bearer, after its app-server
+{ "t": "codexUnmapped", "provider": "p2", "event": {…} }       // options.onUnmappedEvent
+{ "t": "suggestionOutcome" | "suggestionSpend", "turn": "t5", … }   // opts.onSuggestionOutcome / Spend
+{ "t": "codexSideCallCatalog", "provider": "p2", "turn": "t6", "path": "…" }   // the parity test's look
+{ "t": "appServerLaunch", "client": "f1", "command", "args", "env", "pid" }   // the stand-in's launches
+{ "t": "appServerSent", "client": "f1", "line": "…" }          // and every line it was sent
+// asks
+// codexReads { provider, turn, variables, home: bool, directory?, itemId? }
+//   → { admin: { id, environment, url, envName } | null, values, withheld, home }
+//   the bearer (`admin(directory)`), `declaredValues` over `serverSecret`, and `codexHome(itemId)`
+//   where Node names the home — in `buildCodexOptions`'s order; a failure lets the bearer go
+// codexHome { provider } → codexHome() (a side call's)
+// codexHookTrust { provider, command, matcher } → searchHookTrust(command, matcher)
+// codexModelCaches { provider, home } → sideCallModelCaches(home)
+// codexListModels { provider, turn, home } → listSideCallModels(home, the turn's signal)
+// searchNudge { turn, tool, input, root, spelling: "codex" } → the nudge, qualified `repo/x` (EO-198)
+// fencedCall { tool, input, fence, cwd } → the fence's refusal or null (EO-926)
+// dateParse { text } → Date.parse(text), or null       // a usage limit's reset, as V8 reads it
+// now → Date.now()                                     // a suggestion's spend, on Node's clock
 ```
 
-A Codex turn's errors cross with their `name` (`AbortError`, `AppServerExitedError`,
-`AppServerRequestError`, `TurnNotEndedError` as `turn_not_ended`), which Node puts back on the
-error it throws. The TypeScript translated a notification only as its reader pulled, so a turn
-was over for a steer or an interrupt only once its reader had asked past the events before the
-one that ended it: a request says how many events its reader has had (`received`), and the host,
-which translates as notifications come, answers as the TypeScript would have.
+**A Codex turn is pulled.** The TypeScript built a turn as a chain of async generators — the
+skills said first, the hook opened, the app-server started and the thread opened, `turn/start`
+sent after `thread.started` was read, each notification translated and mapped as it was asked
+for, the app-server shut down once the reader asked past the last event, the hook closed, a
+suggested next message sampled after that — and each link did its work only when the reader asked
+past what it had last handed out. The host keeps the chain (`src/codex/pull.rs`): Node's reader
+sends `pull` when it wants an event, and the host answers with one `event` or the `end`; `return`
+runs the chain's `finally`s and answers with the `end`, carrying `turn_not_ended` when an
+app-server would not go. A turn's line is sent when it is built, as the TypeScript built its
+generators, and nothing in it runs until it is pulled. A turn's errors cross with their `name`
+(`AbortError`, `AppServerExitedError`, `AppServerRequestError`; `turn_not_ended`;
+`thread_not_found` for a lost thread), which Node puts back on the error it throws.
+
+What runs here: the turn's options and its `mcp_servers`, written inline as Codex takes them
+(EO-203), the agent's servers under their own names with their declared names as `env_vars`, a
+remote server's bearer by the variable that holds it and a header naming a variable expanded into
+one of EO's own, the repository server, EO's own service and the administrative one; the spawn
+environment, its withheld names and the sandbox's `permissions` profile and the check of Codex's
+own configuration against it; the strict answer schema and the answer read back; the `PreToolUse`
+hook's listener, its refusals and its trust (`hooks/list`, asked of Codex in a home of its own);
+the budget's interrupt and the spend read after it; the suggested next message (`thread/sample`,
+or a fork); the side call's lockdown and one-model catalogue; prices; the skills written into
+the worktree; and the Codex homes — made ready, held while an app-server runs in each, and swept.
+The hook's command is still `codexSearchHookCommand.mjs` on EO's Node: it decides nothing, carries
+the call to the listener here and prints the answer.
+
+## Codex outside a turn, and plan usage
+
+```jsonc
+// Node → host, each answered with a reply
+{ "t": "codexChooseHome", "id", "roots", "agentId", "itemId"?, "node" }
+//   → { kind: "own", path, credential, credentialPath } | { kind: "person", personHome }
+//     | { kind: "unavailable", problem } | { kind: "thrown", message }
+{ "t": "codexSideCallHome", "id", "roots", "node" }   → { ok: true, path } | { ok: false, problem }
+{ "t": "codexSweep", "id", "sweep": "w1", "roots", "node" }   → what it removed
+//   asking Node `codexHomeKept { sweep, agentId, itemId }` of each home before it is claimed
+{ "t": "codexModels" | "codexModelsCached", "id", "executablePath", "node" }  // fetchCodexModels; cached ten minutes
+{ "t": "smallModelDefault", "id", "backend", "claudeDefault", "executablePath", "node" }  // defaultSmallModel
+{ "t": "defaultAgentModel", "id", "backend", "executablePath", "node" }
+{ "t": "planUsage", "id", "backend": "claude" | "codex", "executablePath", "apiKey"?, "node" }  // a PlanUsageAnswer
+```
+
+A preparation and a sweep's claim never run at once (`STEP` in `src/codex/home.rs`): the sweep
+holds the step from asking Node whether a home is kept to renaming it out of use, as the
+TypeScript held the event loop for its synchronous step, so a home a dispatch makes ready after
+Node's answer is made after the rename. Each request is counted as work while it runs (`quiet`).
 
 ## The parity seam: a remote query
 

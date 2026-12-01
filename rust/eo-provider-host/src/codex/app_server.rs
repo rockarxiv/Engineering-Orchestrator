@@ -439,7 +439,10 @@ impl Connection {
     /// `close`: ended in the background, a survivor said on stderr.
     pub fn close(self: &Arc<Self>) {
         let connection = Arc::clone(self);
+        // Its going is work nothing outside the host can see (`quiet`).
+        let busy = crate::quiet::Busy::start();
         tokio::spawn(async move {
+            let _busy = busy;
             if let Err(error) = connection.terminate(END_GRACE_MS).await {
                 eprintln!(
                     "[codex] the app-server did not exit: TurnNotEndedError: {}",

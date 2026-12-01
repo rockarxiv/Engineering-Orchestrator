@@ -10,7 +10,7 @@ import { onCommentPosted, onCommentsRemoved } from "./db/commentEvents.js";
 import { createChangeAnnouncers } from "./changeAnnouncers.js";
 import { createDemoProvider } from "./providers/demo.js";
 import { createClaudeProvider, type AttachedServerEnvironment, type ClaudeAgentConfig, type ClaudeProviderOptions } from "./providers/claude.js";
-import { rustClaudeProvider, rustProviderHostFor, withRustCodexClient } from "./providers/rustProvider.js";
+import { rustClaudeProvider, rustCodexHomeChoice, rustCodexProvider, rustProviderHostFor } from "./providers/rustProvider.js";
 import { RUNTIMES } from "./runtimes/catalog.js";
 import { resolveRuntime } from "./runtimes/resolve.js";
 import { checkRuntimeAuth, runtimeAuth, type RuntimeAuthCheck } from "./runtimes/auth.js";
@@ -648,7 +648,7 @@ function sideCallsFor(
                 ...(options.apiKeys ? { claudeApiKey: () => readApiKey(options.apiKeys!, "claude") } : {}),
                 // Its own home or none — never `readyCodexHome`, whose
                 // keyring answer is the person's own home (EO-477).
-                ...(codexHomeRoots ? { codexHome: () => sideCallHome(codexHomeRoots) } : {}),
+                ...(codexHomeRoots ? { codexHome: () => sideCallHome(codexHomeRoots), codexHomeRoots } : {}),
               }),
             );
           }
@@ -1172,11 +1172,15 @@ function buildProvider(
         // notification nothing translates (EO-372); named by its own key.
         onUnmappedEvent: (event) => console.warn(`[eo] unmapped Codex event: ${"method" in event ? event.method : event.type}`),
       };
-      // Its app-server client in the provider host where this launch runs it in Rust (rust/CORE.md,
-      // W6): the adapter the same, its clients the host's. Rolled back with EO_RUST_PROVIDERS=off
-      // or EO_RUST_OFF=provider-codex.
+      // The adapter in the provider host where this launch runs it in Rust (rust/CORE.md, W6),
+      // its Codex homes made ready there (`codexHomes`) rather than by `readyCodexHome`. Rolled
+      // back with EO_RUST_PROVIDERS=off or EO_RUST_OFF=provider-codex.
       const host = rustProviderHostFor("codex");
-      return createCodexProvider(host ? withRustCodexClient(host, options) : options);
+      if (!host) return createCodexProvider(options);
+      // The home is made ready in the host (`codexHomes`), so `readyCodexHome` is not handed on.
+      const inHost: Omit<CodexProviderOptions, "codexHome"> = { ...options };
+      delete (inHost as CodexProviderOptions).codexHome;
+      return rustCodexProvider(host, { ...inHost, ...(codexHomeRoots ? { codexHomes: { roots: codexHomeRoots, agentId: agent.id } } : {}) });
     }
 
     case "claude": {
@@ -1295,7 +1299,9 @@ export async function codexHomePreflight(
   // The home of the item being dispatched (EO-829), made ready the way
   // the turn's own will be — and, while that item's warm process runs
   // in it, not scrubbed, which preparing never does under a running Codex.
-  const choice = chooseCodexHome({ ...seams, roots, agentId: agent.id });
+  // In the provider host where Codex's adapter runs there (W6), which holds the homes in use.
+  const host = seams.fs || seams.platform ? null : rustProviderHostFor("codex");
+  const choice = host ? await rustCodexHomeChoice(host, roots, agent.id, seams.itemId ?? null) : chooseCodexHome({ ...seams, roots, agentId: agent.id });
   await sweepUnusedCodexHomes(db, roots);
   // An agent running in the person's own home, because their sign-in is
   // in the keyring, asks the home the card asks: nothing to refuse, and
@@ -1354,6 +1360,13 @@ export function codexOwnSetupNotices(agent: Agent): string[] {
  */
 export async function sweepUnusedCodexHomes(db: Db, roots: readonly string[]): Promise<void> {
   try {
+    // In the provider host where Codex's adapter runs there (W6): it holds the homes Codex runs
+    // in and makes them ready, so it claims them too, asking this of each before it does.
+    const host = rustProviderHostFor("codex");
+    if (host) {
+      await host.sweepCodexHomes(roots, (agentId, itemId) => agentsWithCodexHomes(listAgents(db)).has(agentId) && (itemId === null || isItemLive(db, itemId)));
+      return;
+    }
     // With the sign-in in the keyring every Codex agent runs in the
     // person's own home, so no agent's home is in use.
     const keyring = await signInIsInKeyringAsync();

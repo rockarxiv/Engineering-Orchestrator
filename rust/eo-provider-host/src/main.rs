@@ -38,7 +38,7 @@ fn main() {
     };
     let code = match mode.as_deref() {
         None => runtime.block_on(serve()),
-        Some(one_shot @ ("describe" | "skills-section")) => {
+        Some(one_shot @ ("describe" | "skills-section" | "codex-skills" | "codex-describe")) => {
             runtime.block_on(async { once(one_shot) })
         }
         Some(other) => {
@@ -96,6 +96,53 @@ fn once(mode: &str) -> i32 {
                 .cloned()
                 .unwrap_or_default();
             provider.describe(&turn, &node::NodeContext::read(request.get("node")))
+        }
+        // A Codex turn's skills, written into its worktree as `start`, `resume` and `fork` write
+        // them, synchronously, because `onSkillsSection` is said before those return.
+        "codex-skills" => {
+            let attached = request
+                .get("attachedSkills")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let opts = request.get("opts").cloned().unwrap_or(Value::Null);
+            let scope = opts.get("skillScope").filter(|s| !s.is_null());
+            let cwd = opts.get("cwd").and_then(Value::as_str);
+            let mut given = match request.get("kind").and_then(Value::as_str) {
+                Some("start") => codex::skills::for_start(cwd.unwrap_or(""), &attached, scope),
+                _ => codex::skills::for_resume(
+                    cwd,
+                    &attached,
+                    scope,
+                    opts.get("skillsBefore")
+                        .and_then(Value::as_array)
+                        .map(Vec::as_slice),
+                ),
+            };
+            if request.get("kind").and_then(Value::as_str) == Some("fork")
+                && let Some(except) = opts.get("refuseCallsExcept").filter(|v| !v.is_null())
+                && !except.as_array().is_some_and(|a| {
+                    a.iter()
+                        .any(|t| t.as_str() == Some(codex::events::SKILL_READ_TOOL))
+                })
+            {
+                given.section = String::new();
+            }
+            given.to_json()
+        }
+        "codex-describe" => {
+            let link = link::Link::over(tokio::sync::mpsc::unbounded_channel().0);
+            let options = request.get("options").cloned().unwrap_or(Value::Null);
+            let provider = codex::provider::CodexProvider::new("describe", link, &options);
+            let turn = request
+                .get("turn")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            provider.describe(
+                &turn,
+                request.get("hasAdmin").and_then(Value::as_bool) == Some(true),
+            )
         }
         _ => {
             let directory = request

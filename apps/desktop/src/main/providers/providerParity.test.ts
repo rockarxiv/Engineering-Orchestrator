@@ -80,10 +80,10 @@ import { fakeAppServer, note, type FakeAppServerScenario } from "../testing/fake
 import { CLAUDE_AUTH_ERRORS, CODEX_AUTH_ERRORS } from "../testing/authErrorFixtures.js";
 import { nodeScript } from "../testing/nodeScript.js";
 import { createClaudeProvider as createTypeScriptClaudeProvider, type ClaudeProviderOptions } from "./claude.js";
-import { ProviderHost, rustClaudeProvider, rustCodexClient, rustProviderHostPath } from "./rustProvider.js";
+import { ProviderHost, rustClaudeProvider, rustCodexProvider, rustProviderHostPath } from "./rustProvider.js";
 import { claudeProcesses } from "./claudeProcess.js";
 import { codexClientOptions, codexSideCallClientOptions, createCodexProvider } from "./codex.js";
-import { CodexClient, dropWarmCodexThread, type CodexClientOptions } from "./codexClient.js";
+import { CodexClient, dropWarmCodexThread } from "./codexClient.js";
 import type { SearchNudge } from "./searchNudge.js";
 import { capturingProvider } from "./sentCapture.js";
 import { createUsageTally, type ThreadUsage } from "../supervisor/usageTally.js";
@@ -1277,8 +1277,30 @@ const RUST_CLAUDE_SKIPPED =
 let createClaudeProvider: (options?: ClaudeProviderOptions & { unkillableForTests?: boolean }) => AgentProvider = createTypeScriptClaudeProvider;
 
 /** The Codex app-server client a proof's adapter runs on: the TypeScript one, or the provider host's while `codex-rust` is proved. */
-let makeCodexClient: (options: CodexClientOptions) => ReturnType<typeof rustCodexClient> = (options) => new CodexClient(options);
-const makeRustCodexClient = (options: CodexClientOptions): ReturnType<typeof rustCodexClient> => rustCodexClient(ProviderHost.at(PROVIDER_HOST!), options);
+/**
+ * Whether Codex's proofs run the adapter in the provider host (`codex-rust`): the same options,
+ * the stand-in for the app-server run by the host, which reports what it launched and was sent.
+ */
+let codexInHost = false;
+
+type CodexProofOptions = Parameters<typeof createCodexProvider>[0];
+
+/**
+ * A side call's provider over `fake`, with `onCatalog` shown its one-model catalogue: through the
+ * TypeScript adapter's `createSideCallCodex` seam, or the host's report of it (`codex-rust`).
+ */
+function codexSideCallOver(options: NonNullable<CodexProofOptions>, fake: ReturnType<typeof fakeAppServer>, onCatalog: (catalogPath: string) => void = () => undefined) {
+  if (codexInHost) {
+    return rustCodexProvider(ProviderHost.at(PROVIDER_HOST!), { ...options, standIn: () => (fake.spawn as { standIn?: never }).standIn, shutdownGraceMs: 200, onSideCallCatalog: onCatalog });
+  }
+  return createCodexProvider({
+    ...options,
+    createSideCallCodex: (catalogPath) => {
+      onCatalog(catalogPath);
+      return new CodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 });
+    },
+  });
+}
 
 /** The Rust Claude adapter, in the provider host. */
 const createRustClaudeProvider = (options: ClaudeProviderOptions & { unkillableForTests?: boolean } = {}): AgentProvider => rustClaudeProvider(ProviderHost.at(PROVIDER_HOST!), options);
@@ -4408,12 +4430,23 @@ const STUB_EXECUTABLE = "/opt/eo/runtimes/codex/bin/codex";
 
 function codexOver(scenario: FakeAppServerScenario, options: Parameters<typeof createCodexProvider>[0] = {}) {
   const fake = fakeAppServer(scenario);
+  if (codexInHost) {
+    const provider = rustCodexProvider(ProviderHost.at(PROVIDER_HOST!), {
+      executablePath: STUB_EXECUTABLE,
+      ...options,
+      // Read at each turn, as the spawn seam was: a proof can swap the stand-in after building.
+      standIn: () => (fake.spawn as { standIn?: never }).standIn,
+      shutdownGraceMs: 200,
+      killGraceMs: 100,
+    });
+    return { fake, provider };
+  }
   const provider = createCodexProvider({
     executablePath: STUB_EXECUTABLE,
     ...options,
     // The sandbox too, the last argument (EO-934); the item is left out, as it always was here.
     createCodex: (repository, searchHook, attachFrom, memoryScopes, environmentVariables, writeBridge, withheld, adminDirectory, skillSlugs, _itemId, sandbox) =>
-      makeCodexClient({
+      new CodexClient({
         ...codexClientOptions({ executablePath: STUB_EXECUTABLE, ...options }, repository, searchHook, attachFrom, memoryScopes, environmentVariables, writeBridge, withheld, adminDirectory, skillSlugs, undefined, sandbox),
         spawn: fake.spawn,
         shutdownGraceMs: 200,
@@ -5889,12 +5922,8 @@ const CODEX: Record<CapabilityName, Proof> = {
     };
     const fake = fakeAppServer({ after: { "turn/start": [note.turnStarted(), note.agentMessage('{"picked":["e1"]}'), note.turnCompleted()] } });
     let catalog: { models?: Record<string, unknown>[] } = {};
-    const provider = createCodexProvider({
-      ...options,
-      createSideCallCodex: (catalogPath) => {
-        catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as typeof catalog;
-        return makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 });
-      },
+    const provider = codexSideCallOver(options, fake, (catalogPath) => {
+      catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as typeof catalog;
     });
     const events = await collect(provider.sideCall!(sideCallOpts));
     const args = fake.launches[0]?.args ?? [];
@@ -5931,12 +5960,8 @@ const CODEX: Record<CapabilityName, Proof> = {
     const ask = async (opts: typeof sideCallOpts & { reasoningEffort?: string }) => {
       const fake = fakeAppServer({ after: { "turn/start": [note.turnStarted(), note.agentMessage('{"picked":["e1"]}'), note.turnCompleted()] } });
       let catalog: { models?: { slug?: unknown }[] } = {};
-      const provider = createCodexProvider({
-        ...options,
-        createSideCallCodex: (catalogPath) => {
-          catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as typeof catalog;
-          return makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 });
-        },
+      const provider = codexSideCallOver(options, fake, (catalogPath) => {
+        catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as typeof catalog;
       });
       const events = await collect(provider.sideCall!(opts));
       return { events, fake, catalog };
@@ -5965,10 +5990,7 @@ const CODEX: Record<CapabilityName, Proof> = {
     const fake = fakeAppServer({
       after: { "turn/start": [note.turnStarted(), note.agentMessageDelta('{"picked":'), note.agentMessageDelta('["e1"]}'), note.agentMessage('{"picked":["e1"]}'), note.turnCompleted()] },
     });
-    const provider = createCodexProvider({
-      ...options,
-      createSideCallCodex: (catalogPath) => makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 }),
-    });
+    const provider = codexSideCallOver(options, fake);
     const events = await collect(provider.sideCall!(sideCallOpts));
     return { deltas: streamed(events).deltas, outcome: outcomeOf(events) };
   },
@@ -5989,10 +6011,7 @@ const CODEX: Record<CapabilityName, Proof> = {
         "turn/interrupt": [note.tokenUsage({ input: 3_000, output: 2_100 }), note.turnCompleted("interrupted")],
       },
     });
-    const provider = createCodexProvider({
-      ...options,
-      createSideCallCodex: (catalogPath) => makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 }),
-    });
+    const provider = codexSideCallOver(options, fake);
     return windingDown(provider, () => fake.sent.some((message) => message.method === "turn/interrupt"));
   },
 
@@ -6062,18 +6081,18 @@ const CLAUDE_RUST: Record<CapabilityName, Proof> = Object.fromEntries(
 ) as Record<CapabilityName, Proof>;
 
 /**
- * Codex's proofs, with the adapter's app-server client in the provider host: the stand-in for
+ * Codex's proofs, with the adapter in the provider host (`rustCodexProvider`): the stand-in for
  * the app-server is run by the host, which reports what it launched and was sent.
  */
 const CODEX_RUST: Record<CapabilityName, Proof> = Object.fromEntries(
   Object.entries(CODEX).map(([name, proof]) => [
     name,
     async () => {
-      makeCodexClient = makeRustCodexClient;
+      codexInHost = true;
       try {
         return await (RUST_CODEX_OWN[name as CapabilityName] ?? proof)();
       } finally {
-        makeCodexClient = (options) => new CodexClient(options);
+        codexInHost = false;
       }
     },
   ]),

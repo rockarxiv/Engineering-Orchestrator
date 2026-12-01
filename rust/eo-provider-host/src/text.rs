@@ -152,6 +152,18 @@ pub fn tool_result_event(
     ok: bool,
     output: &str,
 ) -> Value {
+    tool_result_event_with(name, call_id, ok, output, None, None)
+}
+
+/// `toolResultEvent` with its `status` and `exitCode`, said where the backend reports them.
+pub fn tool_result_event_with(
+    name: Option<&str>,
+    call_id: Option<&Value>,
+    ok: bool,
+    output: &str,
+    status: Option<&str>,
+    exit_code: Option<&Value>,
+) -> Value {
     let (output, truncated) = bound_tool_output(output);
     let mut event = Map::new();
     event.insert("type".into(), json!("tool_result"));
@@ -164,6 +176,12 @@ pub fn tool_result_event(
     event.insert("ok".into(), json!(ok));
     event.insert("output".into(), json!(output));
     event.insert("truncated".into(), json!(truncated));
+    if let Some(status) = status {
+        event.insert("status".into(), json!(status));
+    }
+    if let Some(code) = exit_code.filter(|c| !c.is_null()) {
+        event.insert("exitCode".into(), code.clone());
+    }
     Value::Object(event)
 }
 
