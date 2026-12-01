@@ -46,6 +46,8 @@ mod registry;
 mod roles;
 #[path = "ported/roles_apply.rs"]
 mod roles_apply;
+#[path = "ported/roles_architect.rs"]
+mod roles_architect;
 #[path = "ported/roles_assist.rs"]
 mod roles_assist;
 #[path = "ported/roles_assist_reply.rs"]
@@ -62,6 +64,10 @@ mod runtimes;
 mod secrets;
 #[path = "ported/store.rs"]
 mod store;
+#[path = "ported/supervisor_parts.rs"]
+mod supervisor_parts;
+#[path = "ported/supervisor_state.rs"]
+mod supervisor_state;
 #[path = "ported/sweeps.rs"]
 mod sweeps;
 #[path = "ported/trials.rs"]

@@ -235,7 +235,7 @@ fn positive_integer(value: Option<&Value>) -> Option<Value> {
 }
 
 /// `EntryRulesSchema.safeParse(value).data`.
-fn entry_rules_of(value: &Value) -> Option<Vec<Value>> {
+pub(super) fn entry_rules_of(value: &Value) -> Option<Vec<Value>> {
     value
         .as_array()?
         .iter()

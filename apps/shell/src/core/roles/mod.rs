@@ -117,6 +117,7 @@ pub mod module_change;
 pub mod module_manifest;
 pub mod module_reads;
 pub mod outputs;
+pub mod pipeline_judgements;
 pub mod pipeline_read;
 pub mod posters;
 pub mod prompts;

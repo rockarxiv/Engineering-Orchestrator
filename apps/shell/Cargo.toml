@@ -116,6 +116,31 @@ core-itemtypeauthoring-rs = { path = "../../rust/core-itemtypeauthoring-rs" }
 # (CORE.md rule 6).
 core-schemas-actiondefinition-rs = { path = "../../rust/core-schemas-actiondefinition-rs" }
 core-schemas-environmentvariables-rs = { path = "../../rust/core-schemas-environmentvariables-rs" }
+# W7d's supervisor helpers, part 1 (src/core/supervisor, rust/W7D.md S1), and W7c's architect:
+# W7b's engine, natively (the tick's input and the overlap hold; `validatePipeline`). Then the
+# gated ports of what the helpers call from @eo/core and @eo/engine (CORE.md rule 6): a route
+# resolved, a mention matched, a path quoted as code; a step's workspace pick is below.
+eo-engine = { path = "../../rust/eo-engine" }
+routing-rs = { path = "../../rust/routing-rs" }
+core-mentions-rs = { path = "../../rust/core-mentions-rs" }
+desktop-codespan-rs = { path = "../../rust/desktop-codespan-rs" }
+# W7c's architect (src/core/roles/architect.rs, pipeline_judgements.rs): beside the native
+# engine's `validatePipeline` and a step's workspace pick above, the gated ports of what a draft's
+# card and validator call from @eo/core and the desktop (CORE.md rule 6): keep checking's words
+# and settled values, a brief's words, an entry rule's words, the inputs a module declares, and an
+# agent named by its name.
+core-watch-rs = { path = "../../rust/core-watch-rs" }
+core-stepbrief-rs = { path = "../../rust/core-stepbrief-rs" }
+core-entryrules-rs = { path = "../../rust/core-entryrules-rs" }
+core-schemas-modules-rs = { path = "../../rust/core-schemas-modules-rs" }
+desktop-stepagents-rs = { path = "../../rust/desktop-stepagents-rs" }
+# W7d's supervisor helpers, part 2 (src/core/supervisor, rust/W7D.md S2): the gated ports of what
+# the state and timer helpers call from @eo/core (CORE.md rule 6): a quota window's reset and name,
+# a plan window as the rail shows it, `waitUntilMoment`, and a step's declared outputs.
+core-quota-rs = { path = "../../rust/core-quota-rs" }
+core-planusage-rs = { path = "../../rust/core-planusage-rs" }
+core-registry-core-rs = { path = "../../rust/core-registry-core-rs" }
+core-schemas-workspaces-rs = { path = "../../rust/core-schemas-workspaces-rs" }
 regex = "1"
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The

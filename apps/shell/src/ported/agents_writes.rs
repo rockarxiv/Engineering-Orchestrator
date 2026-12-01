@@ -1581,7 +1581,7 @@ fn write_js(value: &Value, out: &mut String) {
 }
 
 /// An object's own keys in the order JavaScript enumerates them.
-fn js_keys(fields: &Map<String, Value>) -> Vec<(&String, &Value)> {
+pub(crate) fn js_keys(fields: &Map<String, Value>) -> Vec<(&String, &Value)> {
     let index_of = |key: &str| -> Option<u32> {
         let canonical = key == "0" || (!key.starts_with('0') && !key.is_empty());
         if !canonical || !key.bytes().all(|byte| byte.is_ascii_digit()) {
@@ -3244,7 +3244,7 @@ struct DefinitionRow {
 }
 
 /// `toResults`: `z.array(ActionResultSchema)`, or none.
-fn to_results(value: &Value) -> Vec<Value> {
+pub(crate) fn to_results(value: &Value) -> Vec<Value> {
     let Some(results) = value.as_array() else {
         return Vec::new();
     };
@@ -3595,7 +3595,7 @@ fn describe_use(used: &Value) -> String {
 /// `actionUsedBy(db, role, action)`: `actionUses`' walk — every agent step of a live pipeline,
 /// and of each older version unfinished work is on, keyed by its agent's kind and its entry
 /// action — for the one pair. A step the current graph defines that way is said once.
-fn action_used_by(
+pub(crate) fn action_used_by(
     connection: &rusqlite::Connection,
     role: &str,
     action: &str,

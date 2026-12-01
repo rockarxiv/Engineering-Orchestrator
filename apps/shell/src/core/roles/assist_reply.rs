@@ -1345,25 +1345,18 @@ pub(crate) fn render_assist_draft(
     rendering.insert("runtimes".into(), json!([]));
     rendering.insert("modules".into(), Value::Array(modules.to_vec()));
     rendering.insert("actions".into(), Value::Array(action_drafts(output)?));
-    let mut options = Map::new();
-    if let Destination::New(name) = &destination {
-        options.insert("newPipelineName".into(), json!(name));
-    }
-    options.insert("unapprovedModulesAsPresent".into(), Value::Bool(true));
-    let rendered = deps.ask(
-        "renderDraft",
-        vec![
-            json!(judged_against(&destination)),
-            Value::Object(rendering),
-            Value::Object(options),
-        ],
-    )?;
-    Ok(
-        if field(&rendered, "ok").is_some_and(crate::ported::js::truthy) {
-            Ok(template(field(&rendered, "body")))
-        } else {
-            Err(template(field(&rendered, "reason")))
+    let options = super::architect::RenderDraftOptions {
+        new_pipeline_name: match &destination {
+            Destination::New(name) => Some(name.clone()),
+            _ => None,
         },
+        unapproved_modules_as_present: true,
+    };
+    super::architect::render_draft(
+        deps,
+        &judged_against(&destination),
+        &Value::Object(rendering),
+        &options,
     )
 }
 
