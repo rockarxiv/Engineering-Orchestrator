@@ -17,6 +17,7 @@ import { createOsCryptStore, linuxBasicKey, linuxKeyringKey } from "../secrets/o
 import type { ShellHello } from "../shell/link.js";
 import { running } from "./escapingDescendants.js";
 import { startFakeJira, type FakeJira } from "./fakeJira.js";
+import { startFakeRegistry, type FakeRegistry } from "./fakeRegistry.js";
 import { sourceTreeResources } from "./platform.js";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
@@ -311,10 +312,15 @@ export interface CoreHostOptions {
   /** The Node a module host runs on, and `moduleHost.mjs`: what the backend's own launcher runs. */
   node: string;
   moduleHost: string;
+  /** The fake npm registry's address, when the scenario serves one (`--npm-registry`). */
+  npmRegistry?: string;
 }
 
 export function startCoreHost(options: CoreHostOptions): CoreHost {
-  const args = ["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost];
+  const args = [
+    ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost],
+    ...(options.npmRegistry === undefined ? [] : ["--npm-registry", options.npmRegistry]),
+  ];
   const child = spawn(options.binary, args, {
     stdio: ["pipe", "pipe", "inherit"],
     windowsHide: true,
@@ -708,16 +714,23 @@ const IN_FLIGHT = /^(FSReq|FileHandle|GetAddrInfo|GetNameInfo|QueryReqWrap|Conne
  * A payload's `"$latest:<table>"` strings as the id of that table's newest row: what a window
  * would have read off the screen it is showing (the run it cancels, the question it answers).
  */
-function resolveLatest(db: Db, value: unknown): unknown {
+function resolveLatest(db: Db, value: unknown, previous: unknown = null): unknown {
   if (typeof value === "string") {
+    const answered = /^\$answer:([A-Za-z]+)$/.exec(value);
+    if (answered) {
+      const data = (previous as { data?: Record<string, unknown> } | null)?.data;
+      const field = data?.[answered[1] ?? ""];
+      if (field === undefined) throw new Error(`${value}: the previous answer has no such field`);
+      return field;
+    }
     const match = /^\$latest:([a-z_]+)$/.exec(value);
-    if (!match) return value;
+    if (!match) return placeholders(value);
     const row = db.get<{ id: string }>(sql.raw(`SELECT id FROM "${match[1] ?? ""}" ORDER BY rowid DESC LIMIT 1`));
     if (!row) throw new Error(`${value}: the table is empty`);
     return row.id;
   }
-  if (Array.isArray(value)) return value.map((entry) => resolveLatest(db, entry));
-  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, resolveLatest(db, entry)]));
+  if (Array.isArray(value)) return value.map((entry) => resolveLatest(db, entry, previous));
+  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, resolveLatest(db, entry, previous)]));
   return value;
 }
 
@@ -725,7 +738,7 @@ function resolveLatest(db: Db, value: unknown): unknown {
  * What the harness reads to know whether anything is still happening. In `mixed`, the core host
  * too: what it last said of itself, and its children, held to the rule the backend's are.
  */
-function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<string, FakeProcess>, core: { host: CoreHost; quiet: CoreQuiet } | null, jira: FakeJira | null): { text: string; settled: boolean } {
+function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<string, FakeProcess>, core: { host: CoreHost; quiet: CoreQuiet } | null, jira: FakeJira | null, registry: FakeRegistry | null): { text: string; settled: boolean } {
   const version = side.get<{ data_version: number }>(sql`PRAGMA data_version`)?.data_version ?? 0;
   const parts: string[] = [String(version), String(traffic.lines), String(traffic.pushes.length), String(traffic.effects.length)];
   let settled = true;
@@ -734,6 +747,11 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
   if (jira !== null) {
     parts.push(`jira:${jira.busy}:${fetches.inFlight}`);
     if (jira.busy > 0 || fetches.inFlight > 0) settled = false;
+  }
+  // The same of the fake npm registry: a download in flight is work, whichever side fetches it.
+  if (registry !== null) {
+    parts.push(`registry:${registry.busy}:${fetches.inFlight}`);
+    if (registry.busy > 0 || fetches.inFlight > 0) settled = false;
   }
   for (const name of readdirSync(stepDir).sort()) {
     const path = join(stepDir, name);
@@ -883,6 +901,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]") return counted(realFetch(input, init));
+    // npm's registry is the fake one when the scenario serves one, as the core host is told.
+    if (url.origin === "https://registry.npmjs.org" && registry !== null) return counted(realFetch(`${registry.url}${url.pathname}${url.search}`, init));
     failures.push(`the backend reached for the network: ${url.origin}`);
     return Promise.reject(new Error(`the scenario harness allows no network (${url.origin})`));
   });
@@ -897,6 +917,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const before = new Map<string, Map<string, Row>>();
   const observations: Observation[] = [];
   let probesSeen = 0;
+  /** The previous invoke's answer, which `"$answer:<field>"` reads. */
+  let lastAnswer: unknown = null;
   let backend: Backend | null = null;
   let host: CoreHost | null = null;
   const hostProblems: string[] = [];
@@ -909,6 +931,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     jira = await startFakeJira(scenario.jira.routes);
     fakeJiraUrl = jira.url;
   }
+  // The fake npm registry, when the scenario serves one: its tarballs built before anything asks.
+  let registry: FakeRegistry | null = null;
+  if (scenario.registry !== undefined) registry = await startFakeRegistry(scenario.registry.packages, scratch, placeholders);
+  // What each fake CLI answers its sign-in probe with until a sign-in through it succeeds.
+  if (scenario.cli.claude?.auth !== undefined) writeFileSync(join(stepDir, "auth-claude"), scenario.cli.claude.auth);
+  if (scenario.cli.codex?.auth !== undefined) writeFileSync(join(stepDir, "auth-codex"), scenario.cli.codex.auth);
   const keychain = keychainFor(scenario);
   const observed: Record<string, string[]> = scenario.jira === undefined ? TABLES : { ...TABLES, ...JIRA_TABLES };
 
@@ -966,7 +994,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       // In `mixed`, the core host fires its timers due now, as the line above fires Node's.
       const core = host === null ? null : { host, quiet: await host.quiet() };
       discoverFakes();
-      const now = fingerprint(side.db, traffic, stepDir, fakes, core, jira);
+      const now = fingerprint(side.db, traffic, stepDir, fakes, core, jira, registry);
       const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
         stable += 1;
@@ -1028,7 +1056,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     const ready = { opened: false };
     if (owns !== null && coreHost !== undefined) {
       const resources = sourceTreeResources();
-      host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: resources.prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: resources.moduleHost });
+      host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: resources.prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: resources.moduleHost, ...(registry === null ? {} : { npmRegistry: registry.url }) });
     }
     backend = await startBackend(userData, traffic, ready, host, keychain);
     await settle(
@@ -1078,7 +1106,19 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       if (fake.seen === 0 && entries.length > 0) fake.run = latestRun ? String(latestRun.id) : null;
       const launch = entries[0] ?? {};
       const env = (launch.env ?? {}) as Record<string, string>;
-      const added = Object.fromEntries(Object.entries(env).filter(([name, value]) => baseEnv[name] !== value).sort(([a], [b]) => a.localeCompare(b)));
+      // A sign-in's child (`claude auth login`, `codex login`) inherits whatever its spawner's own
+      // environment holds, and the Claude Agent SDK writes `CLAUDE_AGENT_SDK_VERSION` into this
+      // process's environment on its first query (`process.env.CLAUDE_AGENT_SDK_VERSION = …` in
+      // `query()`): the TypeScript SDK only, which the harness runs (`EO_RUST=off`) and a build
+      // with the Rust bridge does not. It is the SDK's mark on the harness, not something EO
+      // gives the CLI, so it is not observed there; the agents' own CLIs, which the SDK hands it
+      // on purpose, still show it.
+      const signIn = ["auth", "login"].includes(String((launch.argv as unknown[] | undefined)?.[0] ?? ""));
+      const added = Object.fromEntries(
+        Object.entries(env)
+          .filter(([name, value]) => baseEnv[name] !== value && !(signIn && name === "CLAUDE_AGENT_SDK_VERSION"))
+          .sort(([a], [b]) => a.localeCompare(b)),
+      );
       let state = "gone";
       const alive = !fake.orphaned && running(fake.pid);
       if (alive) {
@@ -1133,7 +1173,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         return undefined;
       case "invoke": {
         if (!backend) throw new Error("invoke before start");
-        return settle(backend.invoke(step.channel, resolveLatest(side.db, step.payload), step.window ?? "main"));
+        const answer = await settle(backend.invoke(step.channel, resolveLatest(side.db, step.payload, lastAnswer), step.window ?? "main"));
+        lastAnswer = answer;
+        return answer;
       }
       case "advance":
         await advance(step.ms);
@@ -1221,6 +1263,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     for (const spy of spies) spy.mockRestore();
     side.close();
     await jira?.close();
+    await registry?.close();
     fakeJiraUrl = "";
     for (const name of Object.keys(process.env)) delete process.env[name];
     Object.assign(process.env, savedEnv);

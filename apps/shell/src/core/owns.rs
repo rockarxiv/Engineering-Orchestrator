@@ -29,7 +29,7 @@ pub struct OnByDefault {
 }
 
 /// What Rust owns when nothing turns it off, wave by wave (CORE.md §2): W1 `jobs`, then W2
-/// `outbound`, `notifier` and `view`, and so on.
+/// `outbound`, `notifier` and `view`, then W3 `runtimes`, and so on.
 pub const DEFAULTS: &[OnByDefault] = &[
     // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`), on
     // Linux, where every scenario passes in the harness's `mixed:jobs` configuration and every
@@ -65,6 +65,23 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // sees the same board either way. Not on macOS or Windows until the harness has run there.
     OnByDefault {
         subsystem: "outbound",
+        on: &["linux"],
+    },
+    // W3: the runtime manager (`core::runtimes`): the auth cache, sign-ins and their children,
+    // Claude's stored key, installs, enable and remove, and the reconciliation at launch, on Linux,
+    // where every scenario passes in `mixed:jobs,notifier,outbound,runtimes,view`
+    // (`runtime-sign-in-lifts-block`, `runtime-signed-out-mid-run` and
+    // `runtime-install-enable-remove` among them) and `ported-runtimes.json` is replayed. Two
+    // differences are left, and neither is visible to a person. The launch reconciliation sends
+    // none of what it would announce before its first request: the backend's said it inside
+    // `startMain`'s synchronous start, before any window or the link's push relay could hear it.
+    // And a sign-in's child does not inherit `CLAUDE_AGENT_SDK_VERSION`, which the TypeScript
+    // Claude Agent SDK writes into the backend's own environment on its first query (the Rust
+    // bridge does not), so it is the SDK's mark on that process rather than anything EO hands
+    // the CLI. Nothing here needs `spawn_with_pipes`, so Windows waits only on the harness
+    // having run there, as macOS does.
+    OnByDefault {
+        subsystem: "runtimes",
         on: &["linux"],
     },
 ];
@@ -211,10 +228,10 @@ mod tests {
     }
 
     #[test]
-    fn jobs_outbound_the_notifier_and_the_view_are_rust_s_on_linux_alone_today() {
+    fn jobs_outbound_the_notifier_the_runtimes_and_the_view_are_rust_s_on_linux_alone_today() {
         assert_eq!(
             decide(DEFAULTS, "linux", &env(&[]), None).names(),
-            ["jobs", "notifier", "outbound", "view"]
+            ["jobs", "notifier", "outbound", "runtimes", "view"]
         );
         for platform in ["darwin", "win32"] {
             assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
@@ -223,7 +240,7 @@ mod tests {
             decide(
                 DEFAULTS,
                 "linux",
-                &env(&[("EO_RUST_OFF", "notifier,outbound,view")]),
+                &env(&[("EO_RUST_OFF", "notifier,outbound,runtimes,view")]),
                 None
             )
             .names(),
@@ -233,7 +250,7 @@ mod tests {
             decide(
                 DEFAULTS,
                 "linux",
-                &env(&[("EO_RUST_OFF", "jobs,outbound,notifier,view")]),
+                &env(&[("EO_RUST_OFF", "jobs,outbound,notifier,runtimes,view")]),
                 None
             )
             .is_empty()

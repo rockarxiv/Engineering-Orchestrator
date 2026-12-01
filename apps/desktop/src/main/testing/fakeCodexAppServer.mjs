@@ -22,7 +22,7 @@
  * Requests are always answered at once; only what follows them is stepped.
  */
 /* global fetch */
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import process from "node:process";
 import readline from "node:readline";
@@ -33,9 +33,39 @@ const cli = process.env.FAKE_CODEX_SCRIPT !== undefined && process.env.FAKE_CODE
 
 /** A probe EO ran (`login status`, `--version`), written down for the harness. */
 const probed = () => appendFileSync(`${process.env.FAKE_CODEX_STEP}/probes.jsonl`, JSON.stringify({ cli: "codex", argv: process.argv.slice(2) }) + "\n");
+/** Whether the harness said this CLI is signed out (`cli.codex.auth`), and no sign-in has happened since. */
+const signedOut = () => {
+  try {
+    return readFileSync(`${process.env.FAKE_CODEX_STEP}/auth-codex`, "utf8") === "signed_out";
+  } catch {
+    return false;
+  }
+};
 if (cli && process.argv[2] === "login" && process.argv[3] === "status") {
   probed();
+  if (signedOut()) {
+    process.stderr.write("Not logged in\n");
+    process.exit(1);
+  }
   process.stdout.write("Logged in using ChatGPT\n");
+  process.exit(0);
+}
+if (cli && process.argv[2] === "login" && process.argv[3] !== "status") {
+  // `codex login`, stepped: its own listener announced, then the URL, and then — once the harness
+  // releases it, as the browser coming back would — signed in.
+  const { createStepper } = await import("./fakeStep.mjs");
+  const step = createStepper(process.env.FAKE_CODEX_STEP, "codex");
+  const env = { ...process.env };
+  for (const name of ["FAKE_CODEX_SCRIPT", "FAKE_CODEX_STEP"]) delete env[name];
+  step.log({ argv: process.argv.slice(2), env, cwd: process.cwd() });
+  const say = (text) => {
+    step.log({ stdout: text });
+    process.stdout.write(text);
+  };
+  say("Starting local login server on http://localhost:1455.\nIf your browser did not open, navigate to this URL to authenticate:\n\nhttps://auth.openai.com/oauth/authorize?response_type=code&client_id=scenario\n");
+  await step.next();
+  writeFileSync(`${process.env.FAKE_CODEX_STEP}/auth-codex`, "signed_in");
+  say("Successfully logged in\n");
   process.exit(0);
 }
 if (cli && (process.argv.includes("--version") || process.argv.includes("-V"))) {

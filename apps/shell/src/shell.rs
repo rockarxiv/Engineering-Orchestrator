@@ -150,6 +150,26 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
         }));
     }
+    if rust_owns.has(eo_core::runtimes::NAME) {
+        // W3: the runtime manager: the auth cache, sign-ins, Claude's key and installs.
+        let database = user_data.join("eo.db");
+        subsystems.push(eo_core::runtimes::install(eo_core::runtimes::Config {
+            store: Arc::new(ported::store::Store::new(database.clone())),
+            writer: Arc::new(
+                ported::write::Writer::new(
+                    database,
+                    Arc::clone(&clock),
+                    Arc::new(BackendPusher(Arc::clone(&link))),
+                )
+                .with_ids(Arc::clone(&ids)),
+            ),
+            machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
+            user_data: user_data.clone(),
+            keychain: keychain.clone(),
+            registry: eo_core::runtimes::REGISTRY.to_owned(),
+            codex_home: None,
+        }));
+    }
     if rust_owns.has(eo_core::jobs::NAME) {
         // W1: the job scheduler and the watch intake, on the backend's database, telling the
         // backend what their writes owe over the same link the ported writes use.
@@ -221,6 +241,9 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     );
     if shell.owns.has(eo_core::view::NAME) {
         router = eo_core::view::register(router, &shell.core, shell.updates);
+    }
+    if shell.owns.has(eo_core::runtimes::NAME) {
+        router = eo_core::runtimes::register(router, &shell.core);
     }
     let _ = shell.router.set(router);
     app.manage(Arc::clone(&shell));

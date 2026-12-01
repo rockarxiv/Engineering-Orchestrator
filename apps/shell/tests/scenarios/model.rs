@@ -63,7 +63,36 @@ pub struct Scenario {
     /// The fake Jira the harness serves (`testing/fakeJira.ts`), when the scenario talks to one.
     #[serde(default)]
     pub jira: Option<JiraScript>,
+    /// The fake npm registry the harness serves (`testing/fakeRegistry.ts`), when the scenario
+    /// fetches a runtime.
+    #[serde(default)]
+    pub registry: Option<Registry>,
     pub steps: Vec<Step>,
+}
+
+/// The packages the fake npm registry publishes.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Registry {
+    pub packages: Vec<RegistryPackage>,
+}
+
+/// One package at one version: a tarball of these files.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RegistryPackage {
+    pub name: String,
+    pub version: String,
+    pub files: Vec<RegistryFile>,
+    pub unpacked_size: u64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegistryFile {
+    pub path: String,
+    pub mode: u32,
+    pub text: String,
 }
 
 /// What the fake Jira answers, and the tokens the keychain holds for each connection.
@@ -122,6 +151,9 @@ pub struct Cli {
 #[serde(deny_unknown_fields)]
 pub struct ClaudeScript {
     pub turns: Vec<ClaudeTurn>,
+    /// `signed_out`: what `auth status` says until a sign-in through it succeeds.
+    #[serde(default)]
+    pub auth: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,6 +166,9 @@ pub struct ClaudeTurn {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CodexScript {
+    /// `signed_out`: what `login status` says until a sign-in through it succeeds.
+    #[serde(default)]
+    pub auth: Option<String>,
     pub thread_id: Option<String>,
     pub turns: Vec<Vec<Map<String, Value>>>,
     pub after: Option<BTreeMap<String, Vec<Map<String, Value>>>>,

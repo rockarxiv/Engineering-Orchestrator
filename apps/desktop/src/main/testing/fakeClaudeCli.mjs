@@ -41,7 +41,7 @@
  * `auth status` answers that it is signed in, as `claude auth status --json` does.
  */
 import { spawn } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { createInterface } from "node:readline";
 
@@ -58,8 +58,54 @@ if (process.argv.includes("--version") || process.argv.includes("-v")) {
 
 if (process.argv[2] === "auth" && process.argv[3] === "status") {
   probed();
+  if (signedOut()) {
+    process.stdout.write(JSON.stringify({ loggedIn: false, authMethod: "none", apiProvider: "firstParty" }) + "\n");
+    process.exit(1);
+  }
   process.stdout.write(JSON.stringify({ loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", email: "someone@example.com", subscriptionType: "max" }) + "\n");
   process.exit(0);
+}
+
+if (process.argv[2] === "auth" && process.argv[3] === "login" && process.env.FAKE_CLAUDE_STEP) {
+  await login(process.env.FAKE_CLAUDE_STEP);
+}
+
+/** Whether the harness said this CLI is signed out (`cli.claude.auth`), and no sign-in has happened since. */
+function signedOut() {
+  try {
+    return readFileSync(`${process.env.FAKE_CLAUDE_STEP}/auth-claude`, "utf8") === "signed_out";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `claude auth login`, stepped: what 0.3.318 prints — the fallback URL, then the prompt with no
+ * line after it — and then the code read from stdin, which signs it in and ends it. Logged, as
+ * every stepped fake is, so the harness observes what EO ran and handed it.
+ */
+async function login(stepDirectory) {
+  const { createStepper } = await import("./fakeStep.mjs");
+  const step = createStepper(stepDirectory, "claude");
+  const env = { ...process.env };
+  for (const name of ["FAKE_CLAUDE_SCRIPT", "FAKE_CLAUDE_STEP"]) delete env[name];
+  step.log({ argv: process.argv.slice(2), env, cwd: process.cwd() });
+  const say = (text) => {
+    step.log({ stdout: text });
+    process.stdout.write(text);
+  };
+  // One write, so EO reads the URL and the prompt together and what it shows is the same each time.
+  say("If the browser didn't open, visit: https://claude.ai/oauth/authorize?code=true&client_id=scenario\nPaste code here if prompted > ");
+  step.idle();
+  createInterface({ input: process.stdin }).on("line", (line) => {
+    if (line.trim() === "") return;
+    step.busy();
+    step.log({ stdin: line });
+    writeFileSync(`${stepDirectory}/auth-claude`, "signed_in");
+    say("Login successful.\n");
+    process.exit(0);
+  });
+  await new Promise(() => undefined);
 }
 
 if (process.env.FAKE_CLAUDE_SCRIPT && process.env.FAKE_CLAUDE_STEP) {

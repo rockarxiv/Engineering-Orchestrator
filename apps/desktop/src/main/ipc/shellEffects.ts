@@ -7,6 +7,7 @@ import { notifyAssignmentAsked, onAssignmentAsked } from "../db/assignmentEvents
 import { notifyVersionMoveAsked, onVersionMoveAsked } from "../db/versionMoveEvents.js";
 import { notifyItemAttachmentRemoved, notifyItemAttachmentsAdded, onItemAttachmentsChanged } from "../db/itemAttachmentEvents.js";
 import { attachmentRecordOf, getAttachment, type AttachmentRecord } from "../db/repos/attachmentsRepo.js";
+import { onRuntimeSignedIn, tellRuntimeSignedIn } from "../runtimes/signedIn.js";
 
 /**
  * What a write made in Rust tells this backend it caused (apps/shell/LINK.md, `effect`), so the
@@ -73,6 +74,12 @@ export const ShellEffectSchema = z.discriminatedUnion("kind", [
       }),
     ),
   }),
+  /**
+   * `runtimeSignedIn` (runtimes/signedIn.ts, EO-795): a sign-in EO ran finished, so whatever waits
+   * on that runtime — the supervisor's runtime blocks (EO-796) — hears it (rust/CORE.md W3, the
+   * Rust core's sign-ins). The runtime's cached answer is the core's, forgotten before this is sent.
+   */
+  z.object({ kind: z.literal("runtimeSignedIn"), runtime: z.enum(["claude", "codex"]) }),
 ]);
 export type ShellEffect = z.infer<typeof ShellEffectSchema>;
 
@@ -122,6 +129,9 @@ export function applyShellEffect(targets: EffectTargets, raw: unknown): string |
       for (const removed of effect.removed) notifyItemAttachmentRemoved(targets.db, attachmentRecordOf(removed));
       return null;
     }
+    case "runtimeSignedIn":
+      tellRuntimeSignedIn(effect.runtime);
+      return null;
     case "mentionSettled":
       notifyMentionSettled(targets.db, {
         commentId: effect.commentId as Uuid,
@@ -152,6 +162,7 @@ export function observeShellEffects(db: Db, observed: Set<(effect: ShellEffect) 
       added: (itemId, files) => listener({ kind: "itemAttachmentsChanged", itemId, added: files.map((file) => file.id), removed: [] }),
       removed: (file) => listener({ kind: "itemAttachmentsChanged", itemId: file.itemId, added: [], removed: [attachmentFields(file)] }),
     }),
+    onRuntimeSignedIn((runtime) => listener({ kind: "runtimeSignedIn", runtime })),
   ];
   observed.add(listener);
   return () => {

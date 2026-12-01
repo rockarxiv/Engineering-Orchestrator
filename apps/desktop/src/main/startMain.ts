@@ -69,7 +69,7 @@ import { preflightPackPrompts, promptReader } from "./packs/promptPreflight.js";
 import { syncRolePrompts, usePromptsDir } from "./roles/prompts.js";
 import { resolveSearchPath } from "./process/searchPath.js";
 import { runtimeRoot } from "./runtimes/install.js";
-import { onRuntimeAuthInvalidated } from "./runtimes/auth.js";
+import { onRuntimeAuthInvalidated, useRuntimesCore } from "./runtimes/auth.js";
 import { createShutdownCoordinator, type ShutdownChoice } from "./shutdownCoordinator.js";
 import { startAutoUpdate, startDeferredAutoUpdate, type UpdateController } from "./updater.js";
 
@@ -301,21 +301,34 @@ export function startMain(platform: Platform): RunningMain {
   // abandoned, a key stored or removed, an install, a run refused for
   // being signed out — forgets the cached answer, and every window is
   // told to ask that runtime's status again.
+  // While the Rust core owns `runtimes` (rust/CORE.md W3) the cache is the core's and what the
+  // core does it announces itself; what this process still does to a runtime's sign-in (the
+  // supervisor forgetting an answer a run disproved) is announced here, as it always was.
   const stopRuntimeAuthPushes = onRuntimeAuthInvalidated((provider) => emitPush("runtime:changed", { provider }));
+  const runtimesInRust = rust.has("runtimes");
+  const runtimesCall = platform.callCore;
+  if (runtimesInRust && runtimesCall !== undefined) useRuntimesCore({ call: (method, args) => runtimesCall(method, args) });
 
   const managedRuntimeRoot = runtimeRoot(userDataPath);
   // The automatic update at launch: nobody pressed anything, so without
   // `runtime:changed` a window that read the status before the update
-  // finished would keep the old answer until reloaded (EO-903).
-  startManagedRuntimeReconciliation({
-    root: managedRuntimeRoot,
-    fetchImpl: (url, init) => fetch(url, init),
-    db,
-    onChanged: (provider) => {
-      emitPush("config:changed", {});
-      emitPush("runtime:changed", { provider });
-    },
-  });
+  // finished would keep the old answer until reloaded (EO-903). The core's
+  // own when it owns `runtimes`, asked for here, where this one started.
+  if (runtimesInRust) {
+    platform.callCore?.("core.runtimes.reconcile", {}).catch((error: unknown) => {
+      console.error("[eo] the Rust core could not reconcile the managed runtimes:", error);
+    });
+  } else {
+    startManagedRuntimeReconciliation({
+      root: managedRuntimeRoot,
+      fetchImpl: (url, init) => fetch(url, init),
+      db,
+      onChanged: (provider) => {
+        emitPush("config:changed", {});
+        emitPush("runtime:changed", { provider });
+      },
+    });
+  }
 
   // Staging areas for module changes (EO-813), in this profile. Every one
   // left on disk is a previous process's, abandoned, so they go at start;
@@ -1205,6 +1218,7 @@ export function startMain(platform: Platform): RunningMain {
       pushes?.stop();
       stopAssistDeltas();
       stopRuntimeAuthPushes();
+      if (runtimesInRust) useRuntimesCore(null);
       await Promise.allSettled([mcpHost.stop(), adminMcpHost.stop(), agentWriteBridge?.close() ?? Promise.resolve()]);
       await engine.shutdown();
     },

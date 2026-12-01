@@ -104,6 +104,9 @@ pub enum Announcement {
         added: Vec<String>,
         removed: Vec<Value>,
     },
+    /// `runtimeSignedIn` (`runtimes/signedIn.ts`, EO-795): a sign-in EO ran finished, which lifts
+    /// a block on that runtime (rust/CORE.md W3).
+    RuntimeSignedIn { runtime: String },
 }
 
 /// Which bus an announcement is on: what a subscriber listens to.
@@ -117,6 +120,7 @@ pub enum Kind {
     AssignmentAsked,
     VersionMoveAsked,
     ItemAttachmentsChanged,
+    RuntimeSignedIn,
 }
 
 impl Announcement {
@@ -130,6 +134,7 @@ impl Announcement {
             Self::AssignmentAsked { .. } => Kind::AssignmentAsked,
             Self::VersionMoveAsked { .. } => Kind::VersionMoveAsked,
             Self::ItemAttachmentsChanged { .. } => Kind::ItemAttachmentsChanged,
+            Self::RuntimeSignedIn { .. } => Kind::RuntimeSignedIn,
         }
     }
 
@@ -156,7 +161,9 @@ pub fn listeners_owner(kind: Kind) -> &'static str {
         | Kind::MentionSettled
         | Kind::AssignmentAsked
         | Kind::VersionMoveAsked
-        | Kind::ItemAttachmentsChanged => "core",
+        | Kind::ItemAttachmentsChanged
+        // The supervisor's, whose runtime blocks it lifts.
+        | Kind::RuntimeSignedIn => "core",
     }
 }
 
@@ -438,6 +445,12 @@ mod tests {
                     removed: vec![json!({ "id": "r", "itemId": "i" })],
                 },
                 json!({ "kind": "itemAttachmentsChanged", "itemId": "i", "added": ["a"], "removed": [{ "id": "r", "itemId": "i" }] }),
+            ),
+            (
+                Announcement::RuntimeSignedIn {
+                    runtime: "codex".into(),
+                },
+                json!({ "kind": "runtimeSignedIn", "runtime": "codex" }),
             ),
         ];
         for (announcement, effect) in cases {

@@ -1,11 +1,11 @@
-import type { IpcPayload, IpcResponse, RuntimeAuthView, RuntimeStatusView } from "@eo/core";
+import { ipcContract, type IpcPayload, type IpcResponse, type RuntimeAuthView, type RuntimeStatusView } from "@eo/core";
 import { readdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { RUNTIMES, versionFor, type RuntimeId, type RuntimeSpec } from "../runtimes/catalog.js";
 import { installRuntime, resolveRelease, type FetchLike } from "../runtimes/install.js";
 import { resolveRuntime } from "../runtimes/resolve.js";
-import { cachedRuntimeAuth, invalidateRuntimeAuth, runtimeAuth, type AuthProbeRunner } from "../runtimes/auth.js";
+import { cachedRuntimeAuth, invalidateRuntimeAuth, runtimeAuth, runtimesInCore, type AuthProbeRunner } from "../runtimes/auth.js";
 import { runtimeSignedIn } from "../runtimes/signedIn.js";
 import { cancelSignIn, signInWithApiKey, startSignIn, submitSignInCode, type SignInSpawner } from "../runtimes/signIn.js";
 import { clearApiKey, hasApiKey, storeApiKey, type ApiKeyStoreOptions } from "../runtimes/apiKey.js";
@@ -335,6 +335,13 @@ export async function runtimeStatusWithAuth(
   input: IpcPayload<"runtime:status">,
   machine: Machine = {},
 ): Promise<IpcResponse<"runtime:status">> {
+  // While the Rust core owns `runtimes` (rust/CORE.md W3) its status is the one every window
+  // reads — an update in flight is in its memory, not this process's — so this process's own
+  // readers (the plan-usage reads, an import's sign-in check) ask it the same.
+  const core = runtimesInCore();
+  if (core !== null && context.authProbe === undefined) {
+    return ipcContract["runtime:status"].response.parse(await core.call("core.runtimes.status", { ...input }));
+  }
   const status = runtimeStatus(context, input, machine);
   const provider = providerOf(input.provider);
   if (status.runtime === null || provider === null) return status;
