@@ -14,6 +14,10 @@
 //!   and forwarded to Node as the link's `effect` while Node still holds the listeners.
 //! - [`store`]: W7a, `eo-store`: the repo functions the core calls (`transitionItem`, comments
 //!   and mentions, runs and their events, leases, messages, the guardrails), dark until W7's flip.
+//! - [`roles`]: W7c, the roles' synchronous functions (what a run leaves in the thread, what a
+//!   parked step reads back as its answer, the guards), on the store, dark until W7's flip.
+//! - [`memory`] and [`trials`]: W7c, memory's and the trials' synchronous functions, on the store,
+//!   asking what is not ported yet through [`unported`], dark until W7's flip.
 //! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
 //!   `mixed:<owns>` configuration (rust/CORE.md §3.1, LINK.md "The core host").
 //!
@@ -34,12 +38,16 @@ pub mod ids;
 pub mod jobs;
 pub mod machine;
 pub mod mcp;
+pub mod memory;
 pub mod notifier;
 pub mod outbound;
 pub mod owns;
+pub mod roles;
 pub mod runtimes;
 pub mod store;
 pub mod timers;
+pub mod trials;
+pub mod unported;
 pub mod view;
 
 pub use actor::{

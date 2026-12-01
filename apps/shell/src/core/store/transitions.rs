@@ -32,11 +32,11 @@ fn written(value: Option<&Value>) -> String {
 }
 
 /// An older version's number, and its steps as its document holds them.
-type Bound = (Sql, Vec<Map<String, Value>>);
+pub(crate) type Bound = (Sql, Vec<Map<String, Value>>);
 
 /// `boundGraphForItem`'s steps and number: the older version's document an item is bound to,
 /// where it is on one and its document parses (`None` means "the live rows answer").
-fn bound_graph(
+pub(crate) fn bound_graph(
     connection: &Connection,
     pipeline_id: &Sql,
     version_id: &Sql,

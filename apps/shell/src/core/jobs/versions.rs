@@ -237,7 +237,7 @@ fn live_snapshot(connection: &Connection, pipeline_id: &str) -> Fallible<Snapsho
 }
 
 /// `toStep`: a `pipeline_steps` row as `PipelineStep`, the columns the TypeScript parses parsed.
-fn to_step(row: &[Sql]) -> Fallible<Map<String, Value>> {
+pub(crate) fn to_step(row: &[Sql]) -> Fallible<Map<String, Value>> {
     let column = |index: usize| row.get(index).cloned().unwrap_or(Sql::Null);
     let flag = |index: usize| Value::Bool(js::drizzle_bool((&column(index)).into()));
     let workspace_mode = match column(10) {

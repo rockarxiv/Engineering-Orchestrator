@@ -639,6 +639,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-agent-capabilities-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-domain-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-execution-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-foundation"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -689,6 +719,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-memory-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "icu_normalizer",
+ "regex",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-clitools-rs"
 version = "0.1.0"
 dependencies = [
@@ -699,7 +741,78 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-intake-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-jobs-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-outputschema-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-refine-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-skills-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "icu_normalizer",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-specshape-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-skillfrontmatter-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-trialplan-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -837,6 +950,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dag-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "indexmap 2.14.2",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -912,10 +1036,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-memory-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "icu_normalizer",
+ "regex",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "desktop-packs-developer-jira-rs"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "desktop-roles-conversationsteps-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "desktop-roles-pipelineread-rs"
+version = "0.1.0"
+dependencies = [
  "eo-js",
  "serde",
  "serde_json",
@@ -936,6 +1092,26 @@ dependencies = [
  "eo-js",
  "jiff 0.2.43",
  "jiff-tzdb 0.1.9",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "desktop-skills-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "desktop-supervisor-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
  "serde",
  "serde_json",
  "wasm-bindgen",
@@ -1178,21 +1354,42 @@ dependencies = [
  "archive-rs",
  "base64 0.22.1",
  "cbc 0.1.2",
+ "core-agent-capabilities-rs",
+ "core-domain-rs",
+ "core-execution-rs",
  "core-limits-rs",
+ "core-memory-rs",
  "core-schemas-clitools-rs",
+ "core-schemas-intake-rs",
  "core-schemas-jobs-rs",
+ "core-schemas-outputschema-rs",
+ "core-schemas-refine-rs",
+ "core-schemas-skills-rs",
+ "core-schemas-specshape-rs",
+ "core-skillfrontmatter-rs",
+ "core-trialplan-rs",
  "core-webhook-rs",
+ "dag-rs",
+ "desktop-memory-rs",
  "desktop-packs-developer-jira-rs",
+ "desktop-roles-conversationsteps-rs",
+ "desktop-roles-pipelineread-rs",
  "desktop-runtimes-rs",
  "desktop-schedule-rs",
+ "desktop-skills-rs",
+ "desktop-supervisor-rs",
  "entryrules-rs",
+ "eo-js",
  "eo-process",
  "futures-util",
  "gtk",
  "hmac 0.12.1",
  "pbkdf2",
  "rand 0.8.8",
+ "regex",
+ "replies-rs",
  "reqwest",
+ "reviewcoverage-rs",
  "rusqlite",
  "rustls",
  "secret-service",
@@ -2001,6 +2198,9 @@ dependencies = [
  "icu_properties",
  "icu_provider",
  "smallvec",
+ "utf16_iter",
+ "utf8_iter",
+ "write16",
  "zerovec",
 ]
 
@@ -3425,6 +3625,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "replies-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "reqwest"
 version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3461,6 +3669,16 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+]
+
+[[package]]
+name = "reviewcoverage-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -5014,6 +5232,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "utf16_iter"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c7de35d9d8757dbc1f5125dc8b51438c68b4430546a735c3a9b91aaaaf9a18a"
+dependencies = [
+ "utf_types",
+]
+
+[[package]]
 name = "utf8_iter"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5707,6 +5934,12 @@ name = "wit-bindgen"
 version = "0.57.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
+
+[[package]]
+name = "write16"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936"
 
 [[package]]
 name = "writeable"
