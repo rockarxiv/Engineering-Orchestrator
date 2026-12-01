@@ -41,7 +41,7 @@ pub mod leases;
 pub mod messages;
 pub mod run_events;
 pub mod runs;
-mod sql;
+pub(crate) mod sql;
 #[cfg(test)]
 mod tests;
 pub mod transitions;

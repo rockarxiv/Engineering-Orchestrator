@@ -74,6 +74,38 @@ desktop-runtimes-rs = { path = "../../rust/desktop-runtimes-rs" }
 # Process trees (rust/eo-process): the one crate that starts and ends children, the module host
 # among them.
 eo-process = { path = "../../rust/eo-process" }
+# W7c's roles (src/core/roles): the gated ports of what the roles call from @eo/core and
+# @eo/engine, used rather than written again (CORE.md rule 6): a reply unwrapped before it is
+# matched, a review's coverage and census, the admin grant, acceptance criteria, and a
+# conversation's turn options.
+replies-rs = { path = "../../rust/replies-rs" }
+reviewcoverage-rs = { path = "../../rust/reviewcoverage-rs" }
+core-agent-capabilities-rs = { path = "../../rust/core-agent-capabilities-rs" }
+core-domain-rs = { path = "../../rust/core-domain-rs" }
+desktop-roles-conversationsteps-rs = { path = "../../rust/desktop-roles-conversationsteps-rs" }
+core-schemas-intake-rs = { path = "../../rust/core-schemas-intake-rs" }
+core-schemas-specshape-rs = { path = "../../rust/core-schemas-specshape-rs" }
+core-schemas-outputschema-rs = { path = "../../rust/core-schemas-outputschema-rs" }
+core-schemas-refine-rs = { path = "../../rust/core-schemas-refine-rs" }
+dag-rs = { path = "../../rust/dag-rs" }
+desktop-roles-pipelineread-rs = { path = "../../rust/desktop-roles-pipelineread-rs" }
+# JavaScript value semantics (`String(number)`), as every port uses them (rust/RULES.md).
+eo-js = { path = "../../rust/eo-js" }
+# W7c's memory and trials (src/core/memory, src/core/trials): the gated ports of what they call
+# from @eo/core and of what `memory/` already had ported, used rather than written again (CORE.md
+# rule 6): a container scope's name, a proposal's fingerprint, a skill body's limit and draft, a
+# SKILL.md and its diff, a run's parsed result, the selection's ordering and section, `lastRunOf`
+# and the attempt-limit stop, a trial stop's answer. `regex` is the version the lock already holds,
+# for the prose words of a run (`\p{L}`, as the TypeScript's `u` flag reads them).
+core-memory-rs = { path = "../../rust/core-memory-rs" }
+core-schemas-skills-rs = { path = "../../rust/core-schemas-skills-rs" }
+core-skillfrontmatter-rs = { path = "../../rust/core-skillfrontmatter-rs" }
+core-execution-rs = { path = "../../rust/core-execution-rs" }
+core-trialplan-rs = { path = "../../rust/core-trialplan-rs" }
+desktop-skills-rs = { path = "../../rust/desktop-skills-rs" }
+desktop-memory-rs = { path = "../../rust/desktop-memory-rs" }
+desktop-supervisor-rs = { path = "../../rust/desktop-supervisor-rs" }
+regex = "1"
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
 # RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.

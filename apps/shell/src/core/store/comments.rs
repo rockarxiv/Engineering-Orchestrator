@@ -697,6 +697,24 @@ pub fn set_comment_pinned(
     Ok(())
 }
 
+/// `listCommentsForItem(db, itemId)`, unwindowed: the item's thread, oldest first, ties by id,
+/// each with its files (W7c: what the roles read a thread with).
+pub fn list_comments_for_item(store: &Store, item_id: &str) -> Outcome<Vec<Value>> {
+    store.read(|connection| {
+        all(
+            connection,
+            &format!(
+                "SELECT {COMMENT_COLUMNS} FROM comments LEFT JOIN jira_comment_links ON jira_comment_links.comment_id = comments.id \
+                 WHERE comments.item_id = ?1 ORDER BY comments.created_at, comments.id"
+            ),
+            &[bound(item_id)],
+        )?
+        .iter()
+        .map(|row| comment_of(connection, row))
+        .collect()
+    })
+}
+
 // ── The reads the scheduler asks ────────────────────────────────────
 
 /// `listMentionsForComment(db, commentId)`.

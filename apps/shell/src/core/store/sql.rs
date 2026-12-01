@@ -9,7 +9,7 @@ use crate::ported::js;
 use super::refuse;
 
 /// Every column of every row a statement answers, raw.
-pub(super) fn all(
+pub(crate) fn all(
     connection: &Connection,
     statement: &str,
     parameters: &[Sql],
@@ -23,7 +23,7 @@ pub(super) fn all(
 }
 
 /// The first row a statement answers, raw (drizzle's `.get()`).
-pub(super) fn first(
+pub(crate) fn first(
     connection: &Connection,
     statement: &str,
     parameters: &[Sql],
@@ -42,7 +42,7 @@ pub(super) fn first(
 }
 
 /// A column as better-sqlite3 hands it to JavaScript, then as JSON writes it.
-pub(super) fn js(value: &Sql) -> Value {
+pub(crate) fn js(value: &Sql) -> Value {
     match value {
         Sql::Null => Value::Null,
         Sql::Integer(integer) => Value::from(*integer),
@@ -53,7 +53,7 @@ pub(super) fn js(value: &Sql) -> Value {
 }
 
 /// A `{ mode: "json" }` column as drizzle reads it: `JSON.parse` of the text.
-pub(super) fn json_column(value: &Sql, what: &str) -> rusqlite::Result<Value> {
+pub(crate) fn json_column(value: &Sql, what: &str) -> rusqlite::Result<Value> {
     match value {
         Sql::Null => Ok(Value::Null),
         Sql::Text(text) => serde_json::from_str(text)
@@ -65,7 +65,7 @@ pub(super) fn json_column(value: &Sql, what: &str) -> rusqlite::Result<Value> {
 }
 
 /// A `{ mode: "boolean" }` column as drizzle reads it: `Number(value) === 1`.
-pub(super) fn boolean(value: &Sql) -> bool {
+pub(crate) fn boolean(value: &Sql) -> bool {
     match value {
         Sql::Null | Sql::Blob(_) => false,
         other => js::sql_to_number(other.into()) == 1.0,
@@ -73,7 +73,7 @@ pub(super) fn boolean(value: &Sql) -> bool {
 }
 
 /// A text column's string, where it holds one.
-pub(super) fn text(value: &Sql) -> Option<String> {
+pub(crate) fn text(value: &Sql) -> Option<String> {
     match value {
         Sql::Text(text) => Some(text.clone()),
         _ => None,
@@ -81,13 +81,13 @@ pub(super) fn text(value: &Sql) -> Option<String> {
 }
 
 /// A string bound to a statement.
-pub(super) fn bound(text: &str) -> Sql {
+pub(crate) fn bound(text: &str) -> Sql {
     Sql::Text(text.to_owned())
 }
 
 /// A JavaScript value bound to a statement as better-sqlite3 binds it: a number as an integer
 /// where it is one, else as a real; a boolean as 0 or 1; `null` as NULL; a string as text.
-pub(super) fn bind(value: &Value) -> Sql {
+pub(crate) fn bind(value: &Value) -> Sql {
     match value {
         Value::Null => Sql::Null,
         Value::Bool(flag) => Sql::Integer(i64::from(*flag)),
@@ -101,7 +101,7 @@ pub(super) fn bind(value: &Value) -> Sql {
 }
 
 /// A value written into a `{ mode: "json" }` column: `JSON.stringify`, or NULL for `null`.
-pub(super) fn json_text(value: &Value) -> Sql {
+pub(crate) fn json_text(value: &Value) -> Sql {
     match value {
         Value::Null => Sql::Null,
         other => Sql::Text(crate::ported::agents_writes::js_stringify(other)),
@@ -109,7 +109,7 @@ pub(super) fn json_text(value: &Value) -> Sql {
 }
 
 /// `(?from, ?from+1, …)` for `count` parameters.
-pub(super) fn marks(from: usize, count: usize) -> String {
+pub(crate) fn marks(from: usize, count: usize) -> String {
     let marks: Vec<String> = (from..from + count)
         .map(|index| format!("?{index}"))
         .collect();

@@ -274,6 +274,24 @@ pub fn get_run(store: &Store, id: &str) -> Outcome<Option<Value>> {
     store.read(|connection| read_run(connection, "runs.id = ?1", &[bound(id)]))
 }
 
+/// `listRunsForItem(db, itemId)`: every run of the item, oldest id first (W7c: what the roles
+/// read an item's runs with).
+pub fn list_runs_for_item(store: &Store, item_id: &str) -> Outcome<Vec<Value>> {
+    store.read(|connection| {
+        all(
+            connection,
+            &format!(
+                "SELECT {} FROM runs WHERE runs.item_id = ?1 ORDER BY runs.id ASC",
+                select_list()
+            ),
+            &[bound(item_id)],
+        )?
+        .iter()
+        .map(|row| run_of(row))
+        .collect()
+    })
+}
+
 /// `updateRun(db, id, patch)`: the patch, and `updatedAt` now unless it names one. A run that is
 /// not there throws as reading `id` off `undefined` does.
 pub fn update_run(store: &Store, id: &str, patch: &Value) -> Outcome<Value> {

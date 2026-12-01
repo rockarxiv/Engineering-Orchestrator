@@ -28,6 +28,8 @@ mod knowledge;
 mod knowledge_writes;
 #[path = "ported/mcp.rs"]
 mod mcp;
+#[path = "ported/memory.rs"]
+mod memory;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
 #[path = "ported/pipelines.rs"]
@@ -40,6 +42,12 @@ mod projects;
 mod projects_writes;
 #[path = "ported/registry.rs"]
 mod registry;
+#[path = "ported/roles.rs"]
+mod roles;
+#[path = "ported/roles_apply.rs"]
+mod roles_apply;
+#[path = "ported/roles_assist.rs"]
+mod roles_assist;
 #[path = "ported/runs.rs"]
 mod runs;
 #[path = "ported/runtimes.rs"]
@@ -50,6 +58,8 @@ mod secrets;
 mod store;
 #[path = "ported/sweeps.rs"]
 mod sweeps;
+#[path = "ported/trials.rs"]
+mod trials;
 #[path = "ported/workspaces.rs"]
 mod workspaces;
 
