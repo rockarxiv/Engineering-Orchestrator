@@ -52,6 +52,16 @@
 //!   `tests/fixtures/ported-roles-apply.json` (recorded by
 //!   `apps/desktop/src/main/shell/ported.rolesApply.test.ts`).
 //!
+//! - [`scenario`], [`scenario_output`], [`module_change`], [`module_manifest`], [`module_reads`],
+//!   [`architect`]: a module's scenario chat (`scenario.ts`): its conversation, what a turn is
+//!   handed, what EO adds to a reply from the stored test run and the turn's own log, the record of
+//!   a withdrawn approval, and a change card and its Apply (`moduleChange.ts`), with the module
+//!   catalog's reads and `ModuleManifestSchema`; and which agent answers a conversation
+//!   (`architect.ts`'s `architectAgent`). The staging area of `moduleChangeProposals.ts` and the
+//!   catalog's writes are asked through `core::unported::Unported`. Held by
+//!   `tests/ported/roles_build.rs` replaying `tests/fixtures/ported-roles-build.json` (recorded
+//!   by `apps/desktop/src/main/shell/ported.rolesBuild.test.ts`).
+//!
 //! Each function is held to the TypeScript by `tests/ported/roles.rs` replaying
 //! `tests/fixtures/ported-roles.json` (recorded by
 //! `apps/desktop/src/main/shell/ported.roles.test.ts`), byte for byte in every stored column.
@@ -60,6 +70,7 @@
 //! flip.
 
 pub mod answers;
+pub mod architect;
 pub mod assist;
 pub mod cli_tool_cards;
 pub mod conversation_thread;
@@ -71,6 +82,9 @@ pub mod intake;
 pub mod interpretation;
 pub mod item_create;
 pub mod item_dependencies;
+pub mod module_change;
+pub mod module_manifest;
+pub mod module_reads;
 pub mod outputs;
 pub mod pipeline_read;
 pub mod posters;
@@ -80,6 +94,8 @@ pub mod reads;
 pub mod refine;
 pub mod refine_apply;
 pub mod review_verdict;
+pub mod scenario;
+pub mod scenario_output;
 pub mod spec_issues;
 pub mod stand_ins;
 #[cfg(test)]
