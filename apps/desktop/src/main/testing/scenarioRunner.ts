@@ -259,7 +259,7 @@ export function ownsOf(configuration: Configuration): string[] | null {
  */
 export function buildCoreHost(): string {
   if (process.env.EO_CORE_HOST) return process.env.EO_CORE_HOST;
-  execFileSync("cargo", ["test", "--quiet", "--no-run", "--test", "scenarios"], { cwd: SHELL, stdio: ["ignore", "ignore", "inherit"] });
+  execFileSync("cargo", ["test", "--quiet", "--no-run", "--test", "scenarios"], { cwd: SHELL, stdio: ["ignore", "ignore", "inherit"], windowsHide: true });
   return join(process.env.CARGO_TARGET_DIR ?? join(SHELL, "target"), "debug", "eo-core-host");
 }
 
@@ -316,6 +316,7 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
   const args = ["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost];
   const child = spawn(options.binary, args, {
     stdio: ["pipe", "pipe", "inherit"],
+    windowsHide: true,
   });
   const problems: string[] = [];
   let gone = false;
