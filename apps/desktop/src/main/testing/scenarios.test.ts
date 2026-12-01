@@ -24,7 +24,8 @@ import type { Scenario } from "../testing/scenarios/format.js";
  *   mixed:jobs   the core owns W1's job scheduler, watch intake and module launcher;
  *   mixed:jobs,notifier,view          and W2's inbox notifier and view/canvas/updater, as Linux
  *                                     ships them by default;
- *   mixed:jobs,notifier,outbound,view and W2's sweeps too, which no OS has by default yet.
+ *   mixed:jobs,notifier,outbound,view and W2's sweeps and outbox drain too, which no OS has by
+ *                                     default yet (the Jira pull is still the backend's).
  *
  * Each wave adds its own and keeps the earlier ones (CORE.md §3.1). The core
  * host is built from apps/shell (`buildCoreHost`), or taken from `EO_CORE_HOST`.

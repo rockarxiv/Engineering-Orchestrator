@@ -60,7 +60,46 @@ pub struct Scenario {
     pub sql: Vec<String>,
     pub settings: Map<String, Value>,
     pub cli: Cli,
+    /// The fake Jira the harness serves (`testing/fakeJira.ts`), when the scenario talks to one.
+    #[serde(default)]
+    pub jira: Option<JiraScript>,
     pub steps: Vec<Step>,
+}
+
+/// What the fake Jira answers, and the tokens the keychain holds for each connection.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JiraScript {
+    pub routes: Vec<JiraRoute>,
+    pub tokens: BTreeMap<String, String>,
+}
+
+/// One answer of the fake Jira.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct JiraRoute {
+    pub method: String,
+    pub path: String,
+    #[serde(default)]
+    pub status: Option<u16>,
+    #[serde(default)]
+    pub json: Option<Value>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub content_type: Option<String>,
+    #[serde(default)]
+    pub times: Option<u32>,
+}
+
+/// One request the fake Jira received.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JiraRequest {
+    pub method: String,
+    pub path: String,
+    pub headers: BTreeMap<String, String>,
+    pub body: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -172,6 +211,9 @@ pub struct Observation {
     pub calls: Vec<Call>,
     pub probes: Vec<Value>,
     pub processes: Vec<ProcessObservation>,
+    /// What the fake Jira received since the previous observation: only with a `jira`.
+    #[serde(default)]
+    pub requests: Option<Vec<JiraRequest>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

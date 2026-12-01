@@ -13,13 +13,14 @@ import { runMigrations } from "../db/migrate.js";
 import { settleDailyBudgetNotice } from "../guardDefaultNotice.js";
 import { runtimeRoot } from "../runtimes/install.js";
 import { CLAUDE_SDK, packageSetDirectory } from "../runtimes/packages.js";
-import { linuxBasicKey } from "../secrets/osCrypt.js";
+import { createOsCryptStore, linuxBasicKey, linuxKeyringKey } from "../secrets/osCrypt.js";
 import type { ShellHello } from "../shell/link.js";
 import { running } from "./escapingDescendants.js";
+import { startFakeJira, type FakeJira } from "./fakeJira.js";
 import { sourceTreeResources } from "./platform.js";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
-import { OBSERVED_TABLES, type Observation, type ProcessObservation, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
+import { JIRA_TABLES, OBSERVED_TABLES, type Observation, type ProcessObservation, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
 
 /**
  * The scenario-level differential harness, TypeScript side (rust/CORE.md §3).
@@ -468,7 +469,7 @@ interface Traffic {
  * A backend on the scenario's data directory, its link answered by the harness (`ts`) or run
  * through the core host (`mixed`), which then answers it as the shell does.
  */
-async function startBackend(userDataPath: string, traffic: Traffic, ready: { opened: boolean }, host: CoreHost | null): Promise<Backend> {
+async function startBackend(userDataPath: string, traffic: Traffic, ready: { opened: boolean }, host: CoreHost | null, keychain: ShellHello["keychain"]): Promise<Backend> {
   const modules = await freshModules();
   const toBackend = new PassThrough();
   const fromBackend = new PassThrough();
@@ -540,7 +541,7 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     isPackaged: false,
     resourcesPath: null,
     platform: "linux",
-    keychain: { scheme: "linux", v10: linuxBasicKey().toString("base64"), v11: null, backend: "basic_text", available: false },
+    keychain,
     window: { fullScreen: false, canvas: false, online: true },
   };
   const link = modules.createShellLink(toBackend, fromBackend);
@@ -603,9 +604,23 @@ function settingRow(key: string, value: unknown, at: number): Row {
   return { key, value: JSON.stringify(value), updated_at: at };
 }
 
-/** `$FAKE_CLAUDE` and `$FAKE_CODEX` in a scenario's rows and statements, which are this machine's paths. */
+/** The fake Jira's address while a scenario serves one: what `$FAKE_JIRA` stands for. */
+let fakeJiraUrl = "";
+
+/** `$FAKE_CLAUDE`, `$FAKE_CODEX` and `$FAKE_JIRA` in a scenario's rows and statements, which are this machine's. */
 function placeholders(text: string): string {
-  return text.split("$FAKE_CLAUDE").join(FAKE_CLAUDE).split("$FAKE_CODEX").join(FAKE_CODEX);
+  return text.split("$FAKE_CLAUDE").join(FAKE_CLAUDE).split("$FAKE_CODEX").join(FAKE_CODEX).split("$FAKE_JIRA").join(fakeJiraUrl);
+}
+
+/**
+ * The keychain a scenario's backend is started with: Linux's `basic_text`, which Electron reports
+ * unavailable, unless the scenario talks to Jira, whose tokens need a keychain that reads — then
+ * a keyring's `v11` key, as a desktop with libsecret has.
+ */
+function keychainFor(scenario: Scenario): ShellHello["keychain"] {
+  const v10 = linuxBasicKey().toString("base64");
+  if (scenario.jira === undefined) return { scheme: "linux", v10, v11: null, backend: "basic_text", available: false };
+  return { scheme: "linux", v10, v11: linuxKeyringKey("scenario keyring").toString("base64"), backend: "gnome_libsecret", available: true };
 }
 
 function insert(db: Db, table: string, row: Row): void {
@@ -683,6 +698,9 @@ const JOB_TABLES: Record<string, string[]> = {
 };
 const TABLES: Record<string, string[]> = { agents: ["id"], ...OBSERVED_TABLES, ...JOB_TABLES };
 
+/** In-flight `fetch` calls to the loopback, their bodies' reads included, for quiescence. */
+const fetches = { inFlight: 0 };
+
 /** libuv requests that mean an operation has not finished yet (`process.getActiveResourcesInfo`). */
 const IN_FLIGHT = /^(FSReq|FileHandle|GetAddrInfo|GetNameInfo|QueryReqWrap|ConnectWrap|ShutdownWrap|WriteWrap|Immediate$)/;
 
@@ -707,10 +725,16 @@ function resolveLatest(db: Db, value: unknown): unknown {
  * What the harness reads to know whether anything is still happening. In `mixed`, the core host
  * too: what it last said of itself, and its children, held to the rule the backend's are.
  */
-function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<string, FakeProcess>, core: { host: CoreHost; quiet: CoreQuiet } | null): { text: string; settled: boolean } {
+function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<string, FakeProcess>, core: { host: CoreHost; quiet: CoreQuiet } | null, jira: FakeJira | null): { text: string; settled: boolean } {
   const version = side.get<{ data_version: number }>(sql`PRAGMA data_version`)?.data_version ?? 0;
   const parts: string[] = [String(version), String(traffic.lines), String(traffic.pushes.length), String(traffic.effects.length)];
   let settled = true;
+  // A request to the fake Jira, from either side, is work in flight until it is answered and the
+  // answer read; what the TypeScript does with an answer it has read is the next write it makes.
+  if (jira !== null) {
+    parts.push(`jira:${jira.busy}:${fetches.inFlight}`);
+    if (jira.busy > 0 || fetches.inFlight > 0) settled = false;
+  }
   for (const name of readdirSync(stepDir).sort()) {
     const path = join(stepDir, name);
     if (name.endsWith(".jsonl")) parts.push(`${name}:${statSync(path).size}`);
@@ -830,10 +854,35 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const spies: { mockRestore(): void }[] = [vi.spyOn(console, "log").mockImplementation(quiet("log")), vi.spyOn(console, "warn").mockImplementation(quiet("warn")), vi.spyOn(console, "error").mockImplementation(quiet("error"))];
 
   // Nothing reaches past this machine: a request anywhere but loopback is refused, and fails the scenario.
+  // A loopback request is counted until it is answered, and each read of its body until it is
+  // read (`fetches`), so quiescence waits for the TypeScript to have heard the fake Jira out.
   const realFetch = globalThis.fetch;
+  fetches.inFlight = 0;
+  const counted = async (pending: Promise<Response>): Promise<Response> => {
+    fetches.inFlight += 1;
+    try {
+      const response = await pending;
+      for (const method of ["text", "json", "arrayBuffer", "blob"] as const) {
+        const read = response[method].bind(response) as () => Promise<unknown>;
+        Object.defineProperty(response, method, {
+          value: async () => {
+            fetches.inFlight += 1;
+            try {
+              return await read();
+            } finally {
+              fetches.inFlight -= 1;
+            }
+          },
+        });
+      }
+      return response;
+    } finally {
+      fetches.inFlight -= 1;
+    }
+  };
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
-    if (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]") return realFetch(input, init);
+    if (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]") return counted(realFetch(input, init));
     failures.push(`the backend reached for the network: ${url.origin}`);
     return Promise.reject(new Error(`the scenario harness allows no network (${url.origin})`));
   });
@@ -854,6 +903,15 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const orphans: Backend[] = [];
   const dbPath = join(userData, "eo.db");
 
+  // The fake Jira, when the scenario talks to one: served before the rows that name it are written.
+  let jira: FakeJira | null = null;
+  if (scenario.jira !== undefined) {
+    jira = await startFakeJira(scenario.jira.routes);
+    fakeJiraUrl = jira.url;
+  }
+  const keychain = keychainFor(scenario);
+  const observed: Record<string, string[]> = scenario.jira === undefined ? TABLES : { ...TABLES, ...JIRA_TABLES };
+
   // The database, before anything starts: migrated, born under today's defaults as a new
   // installation is, guarded, and seeded.
   {
@@ -873,8 +931,21 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     }
     seeding.close();
   }
+  // Each Jira connection's token where `credentials.ts` keeps it, encrypted by the keychain the
+  // backend is given.
+  if (scenario.jira !== undefined) {
+    const store = createOsCryptStore({
+      scheme: "linux",
+      v10: Buffer.from(keychain.v10 ?? "", "base64"),
+      v11: keychain.v11 === null ? null : Buffer.from(keychain.v11, "base64"),
+      backend: keychain.backend,
+      available: keychain.available,
+    });
+    mkdirSync(join(userData, "credentials"), { recursive: true });
+    for (const [connection, token] of Object.entries(scenario.jira.tokens)) writeFileSync(join(userData, "credentials", `jira-${connection}.bin`), store.encryptString(token));
+  }
   const side: DbHandle = openDb(dbPath);
-  for (const [table, columns] of Object.entries(TABLES)) before.set(table, new Map(rowsOf(side.db, table).map((row) => [keyOf(row, columns), row])));
+  for (const [table, columns] of Object.entries(observed)) before.set(table, new Map(rowsOf(side.db, table).map((row) => [keyOf(row, columns), row])));
 
   const discoverFakes = (): void => {
     for (const name of readdirSync(stepDir)) {
@@ -895,7 +966,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       // In `mixed`, the core host fires its timers due now, as the line above fires Node's.
       const core = host === null ? null : { host, quiet: await host.quiet() };
       discoverFakes();
-      const now = fingerprint(side.db, traffic, stepDir, fakes, core);
+      const now = fingerprint(side.db, traffic, stepDir, fakes, core, jira);
       const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
         stable += 1;
@@ -959,7 +1030,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       const resources = sourceTreeResources();
       host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: resources.prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: resources.moduleHost });
     }
-    backend = await startBackend(userData, traffic, ready, host);
+    backend = await startBackend(userData, traffic, ready, host, keychain);
     await settle(
       (async () => {
         while (!ready.opened) await realDelay(2);
@@ -986,7 +1057,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   function observe(index: number, answer: unknown): Observation {
     discoverFakes();
     const tables: Record<string, TableDelta> = {};
-    for (const [table, columns] of Object.entries(TABLES)) {
+    for (const [table, columns] of Object.entries(observed)) {
       const rows = rowsOf(side.db, table);
       tables[table] = delta(before.get(table) ?? new Map(), rows, columns);
       before.set(table, new Map(rows.map((row) => [keyOf(row, columns), row])));
@@ -1050,6 +1121,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       calls: traffic.calls.splice(0),
       probes: fresh,
       processes,
+      ...(jira === null ? {} : { requests: jira.take() }),
     };
     return normalise(observation) as Observation;
   }
@@ -1148,12 +1220,14 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     vi.useRealTimers();
     for (const spy of spies) spy.mockRestore();
     side.close();
+    await jira?.close();
+    fakeJiraUrl = "";
     for (const name of Object.keys(process.env)) delete process.env[name];
     Object.assign(process.env, savedEnv);
     removeScratch(scratch);
   }
 
-  const timeline: Timeline = { scenario: scenario.name, keys: TABLES, observations };
+  const timeline: Timeline = { scenario: scenario.name, keys: observed, observations };
   failures.push(...checkTimeline(timeline));
   failures.push(...hostProblems);
   for (const line of consoleErrors) if (line.includes(APPEND_ONLY)) failures.push(`invariant 3: ${line.split("\n")[0]}`);

@@ -145,6 +145,8 @@ core method <name>" }`. The subsystems and the methods the backend calls:
 | `core.jobs.kickWatch` | `{}` | `null`; the watch intake sweeps now (`resumeWatch`) |
 | `core.notifier.refresh` | `{}` | `null`; the inbox read, the badge set and what is new notified, when the backend would have read it (the baseline, and its coalesced reads) |
 | `core.view.published` | `{}` | the snapshot the last `view:publish` held, or `null`; what `view:current` and the assistant's board resolve |
+| `core.outbound.sweep` | `{}` | `null`; the archive and message sweeps' launch pass, and their daily loops, where `startMain` would have started its own (once) |
+| `core.outbound.start` | `{}` | `null`; the outbox drain, every 20 s (`EO_OUTBOX_INTERVAL_MS`), from where `startMain` starts what reads the keychain (once) |
 
 While the core owns `view`, the router answers `view:publish`, `canvas:*` and `updates:*`, and the
 shell tells the core every `state` it reports; while it owns `notifier`, a `notificationClicked`

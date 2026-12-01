@@ -175,9 +175,16 @@ export function saveJiraTransitionFields(db: Db, input: IpcPayload<"jira:saveTra
   return { ok: true, problem: null };
 }
 
-/** What is still waiting to be sent — a stuck queue should be visible, not mysterious. */
+/**
+ * What is still waiting to be sent — a stuck queue should be visible, not mysterious.
+ *
+ * In one transaction, as the drain's every read-and-write of the same rows is (rust/CORE.md §2,
+ * "outbox rows vs `jira:outbox`"): while the Rust core owns `outbound` the drain is another
+ * process, and the count is taken from one snapshot of the queue rather than between two of its
+ * writes.
+ */
 export function jiraOutboxView(db: Db, input: IpcPayload<"jira:outbox">): IpcResponse<"jira:outbox"> {
-  return outboxDepth(db, input.repositoryId as Uuid, "jira");
+  return db.transaction((tx) => outboxDepth(tx as unknown as Db, input.repositoryId as Uuid, "jira"));
 }
 
 /**

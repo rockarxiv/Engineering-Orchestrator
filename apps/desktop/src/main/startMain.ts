@@ -745,10 +745,23 @@ export function startMain(platform: Platform): RunningMain {
   const retired = retireForgeQueue(db);
   if (retired > 0) console.log(`[eo] retired ${retired} pull request(s) the old forge queue was still holding`);
 
+  // While the Rust core owns `outbound` (rust/CORE.md W2) it runs the outbox drain and both
+  // sweeps, each started when this process would have started its own (`callOutbound`);
+  // `EO_RUST_OFF=outbound` brings them back here. The Jira pull is still this process's either
+  // way (not yet ported: its attachment sync stores files and announces them), and so is the
+  // forge queue's retirement above: it runs once, before anything drains, and writes rows nothing
+  // drains any more.
+  const outboundInRust = rust.has("outbound");
+  const callOutbound = (method: `core.${string}`): void => {
+    platform.callCore?.(method, {}).catch((error: unknown) => {
+      console.error(`[eo] the Rust core could not answer ${method}:`, error);
+    });
+  };
+
   const drainInterval = Number.parseInt(process.env["EO_OUTBOX_INTERVAL_MS"] ?? "", 10);
   // Its launch tick reads the Jira token, so it waits for the window
   // (EO-793), like the Jira pull and the watch jobs below.
-  const startOutbox = (): (() => void) => startOutboxDrain(
+  const startOutbox = (): (() => void) => outboundInRust ? () => {} : startOutboxDrain(
     db,
     { jira: createJiraSender(jiraContext, (itemId) => emitPush("items:changed", { itemId })) },
     Number.isFinite(drainInterval) && drainInterval > 0 ? drainInterval : undefined,
@@ -759,13 +772,13 @@ export function startMain(platform: Platform): RunningMain {
   // otherwise never reach a daily tick.
   // `announceSweep` logs it and pushes `items:changed` (EO-384), so a
   // window open across the sweep stops counting what it put away.
-  // While the Rust core owns `outbound` (rust/CORE.md W2) it runs both sweeps;
-  // `EO_RUST_OFF=outbound` brings them back here.
-  const sweepsInRust = rust.has("outbound");
-  const stopArchiveSweep = sweepsInRust ? () => {} : startArchiveSweep(db, { onSwept: announceSweep });
+  // While the Rust core owns `outbound` it runs both sweeps, their launch pass asked for here,
+  // where this process's own would have run (`core.outbound.sweep`).
+  if (outboundInRust) callOutbound("core.outbound.sweep");
+  const stopArchiveSweep = outboundInRust ? () => {} : startArchiveSweep(db, { onSwept: announceSweep });
   // EO-725: a handled message is deleted 7 days after it was handled, and
   // nobody keeps more than 100 handled ones. Open ones are never touched.
-  const stopMessageSweep = sweepsInRust ? () => {} : startMessageSweep(db);
+  const stopMessageSweep = outboundInRust ? () => {} : startMessageSweep(db);
 
   // EO-304's loop, now that EO-306 has given it something to fire: a
   // `schedule` job's occurrences, caught up within their grace or
@@ -1110,6 +1123,8 @@ export function startMain(platform: Platform): RunningMain {
     console.log("[eo] engine started");
     pushes = startPushes();
     keychainLoops.push(startOutbox(), startJiraPullLoop(), startWatches(), startPlanUsage());
+    // The Rust core's drain, at the moment this process's would have started.
+    if (outboundInRust) callOutbound("core.outbound.start");
     mcpReconciled = reconcileMcpHost();
   };
   // And once the agent write bridge has bound, or failed to. The engine's
