@@ -75,7 +75,28 @@ export type Step =
    */
   | { do: "crash" }
   /** A clean stop of the running backend (RunningMain.stop), and a start on the same database. */
-  | { do: "restart" };
+  | { do: "restart" }
+  | McpStep;
+
+/**
+ * One HTTP request to one of EO's MCP hosts, as an outside client or an agent's CLI sends it
+ * (rust/CORE.md W4). `external` is the listener Settings turns on: its port and bearer are the
+ * ones the last `mcp:*` answer gave. `admin` is EO's administrative listener: its address is the
+ * one a spawned CLI's `.mcp.json` names, and its bearer the `EO_ADMIN_TOKEN` in that CLI's
+ * environment (`as`: the fake's name), none when the CLI was given none. The session is the last
+ * one this host opened unless `session` is false. The answer is the status, the session it named,
+ * and each server-sent event's data (or the JSON body); `summary: "toolNames"` keeps only the
+ * names of a `tools/list`.
+ */
+export interface McpStep {
+  do: "mcp";
+  host: "external" | "admin";
+  as?: string;
+  method?: "POST" | "GET" | "DELETE";
+  session?: boolean;
+  body?: unknown;
+  summary?: "toolNames";
+}
 
 /**
  * One answer of the fake Jira (testing/fakeJira.ts): a request with this method and path (its
@@ -152,6 +173,8 @@ export interface Scenario {
    * runtime's install, update or description fetches (rust/CORE.md W3).
    */
   registry?: { packages: RegistryPackage[] };
+  /** The backend's keychain is a usable one, as a Jira scenario's is: what the MCP host's token needs. */
+  keyring?: boolean;
   /**
    * A fake Jira, served for the whole scenario: `$FAKE_JIRA` in the rows and statements is its
    * address. With one, the keychain is available (a Linux keyring) so the stored tokens read,

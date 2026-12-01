@@ -26,6 +26,8 @@ mod jobs;
 mod knowledge;
 #[path = "ported/knowledge_writes.rs"]
 mod knowledge_writes;
+#[path = "ported/mcp.rs"]
+mod mcp;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
 #[path = "ported/pipelines.rs"]

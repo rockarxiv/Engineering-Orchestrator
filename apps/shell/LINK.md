@@ -70,7 +70,19 @@ shell through this link.
 // posted, pinned or removed, a mention settled, the engine told that state changed. The
 // backend calls the same announcer its own writes call, after the shell has committed.
 { "t": "event", "name": "effect", "effect": { "kind": "commentPosted", "commentId": "…", "staysHere": false, "endsRun": false } }
+// A question about what the backend holds in memory, or something only it can still do
+// (`apps/desktop/src/main/ipc/shellAnswers.ts`, and the answers `startMain` adds to them),
+// answered with `answered`.
+{ "t": "ask", "id": 5, "question": "isReplica", "args": { "itemId": null } }
 ```
+
+| question | args | answer value |
+| --- | --- | --- |
+| `isReplica` | `{itemId}` | whether this desktop (or the item) is a replica of an organisation's record |
+| `isProjectReplica` | `{projectId}` | the same, of a project |
+| `sectionLock` | `{channel, payload}` | the section-locked refusal, or `null` |
+| `pullRequestTargetBranch` | `{itemId}` | the branch the item's pull request targets, or `null` |
+| `mcpTool` | `{audience, client, name, arguments?, dangerousOperations, actingAgentId, pathsFrom}` | while the core owns `mcp`: one `tools/call`, run by `answerToolCall` (`mcpHost/remote.ts`): the `CallToolResult`, put through the SDK's `CallToolResultSchema`. `error` is what the tool threw |
 
 ## Backend → shell
 
@@ -86,6 +98,9 @@ shell through this link.
 // What a write the backend made caused, in `ShellEffectSchema`'s vocabulary, for the core's
 // subscribers to hear as the backend's own listeners did. The shell never echoes it back.
 { "t": "effect", "effect": { "kind": "stateChanged", "promptly": false } }
+// The answer to an `ask`.
+{ "t": "answered", "id": 5, "value": false }
+{ "t": "answered", "id": 5, "error": "message" }
 ```
 
 | method | args | reply value |
@@ -125,7 +140,7 @@ shell starts only what is in it. Ownership never changes while the app runs.
 
 A subsystem is in `rustOwns` when the shell's default table (`src/core/owns.rs`, `DEFAULTS`)
 turns it on for this OS and no kill switch turns it off: on Linux today, `jobs` (W1), `notifier`,
-`outbound` and `view` (W2), and `runtimes` (W3). The kill
+`outbound` and `view` (W2), `runtimes` (W3) and `mcp` (W4). The kill
 switches, read only by the shell:
 
 - `EO_RUST=off`: Rust owns nothing.
@@ -153,12 +168,20 @@ core method <name>" }`. The subsystems and the methods the backend calls:
 | `core.runtimes.invalidate` | `{provider?}` | `null`; the answers forgotten and a probe in flight not written back (`invalidateRuntimeAuth`). The backend, which caused it, announces it |
 | `core.runtimes.status` | `{provider, executablePath?}` | `runtime:status`'s answer (`runtimeStatusWithAuth`), for the backend's own readers: the plan-usage reads, an import's sign-in check |
 | `core.runtimes.reconcile` | `{}` | `null`; the managed runtimes brought to their pinned versions at launch (`startManagedRuntimeReconciliation`), where `startMain` would have started its own (once) |
+| `core.mcp.adminEndpoint` | `{}` | `{url, problem}`: the administrative MCP host bound on a loopback port the OS picks (once, the first time it is asked, where `startMain` started its own), `url` `http://127.0.0.1:<port>/mcp` or `null` with the reason |
+| `core.mcp.adminLease` | `{token, agentId?, directory?}` | `null`; from now until it is let go the admin host answers this bearer, files the sessions it opens under a new owner, and stamps the agent (EO-585) and the directory files may be named from (EO-700) on its calls. The backend asks only from `adminDispatchFor`, once the agent's grant is checked (invariant 11); the bearer is drawn there, because both adapters lease synchronously. An error when `token` is missing or empty |
+| `core.mcp.adminRelease` | `{token}` | `null`; the lease let go and the sessions it opened closed (idempotent) |
+| `core.mcp.reconcile` | `{}` | the outside-client host's status (`McpHostStatus` with the token): it started, stopped or rebound to what Settings says, where `startMain` reconciled its own, once the window has loaded |
+| `core.mcp.status` | `{}` | the same status, unchanged: where `mcp:detectClients` and `mcp:registerWith` read the URL and the token a client is registered with |
+| `core.mcp.dispatch` | `{channel, payload?}` | a channel a tool reaches (`mcpTool`), through the router: its `IpcResult` when the channel is ported and the payload carries none of the door's stamps (`actingAgentId`, `pathsFrom`, `actingMcpClient`, which the ported handlers take off as a window's door does), else `null`, and the backend's registry answers it |
 
 While the core owns `view`, the router answers `view:publish`, `canvas:*` and `updates:*`, and the
 shell tells the core every `state` it reports; while it owns `notifier`, a `notificationClicked`
 goes to the core instead of the backend; while it owns `runtimes`, the router answers every
 `runtime:*` channel, a sign-in's `openExternal` is the shell's to perform, and a sign-in the CLI
-says worked reaches the backend as the effect `runtimeSignedIn {runtime}`. The Platform calls these make (`notify`,
+says worked reaches the backend as the effect `runtimeSignedIn {runtime}`; while it owns `mcp`, the
+router answers `mcp:getStatus`, `mcp:setConfig` and `mcp:regenerateToken`, the core holds both MCP
+listeners and their sessions, and every `tools/call` is the backend's to run (`ask mcpTool`). The Platform calls these make (`notify`,
 `setBadgeCount`, `showWindow`, `openCanvas`, `closeCanvas`) the shell performs itself.
 
 Announcements cross in both directions in one vocabulary, `ShellEffectSchema`

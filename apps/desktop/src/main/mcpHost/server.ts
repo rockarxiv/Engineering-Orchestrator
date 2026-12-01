@@ -266,12 +266,21 @@ export function defaultPathsFrom(audience: McpAudience): PathsFrom {
  */
 const REACHABLE_CHANNELS: ReadonlySet<string> = new Set(TOOLS.flatMap((tool) => tool.channels));
 
-const dispatch: Dispatch = (channel, payload) => {
-  if (!REACHABLE_CHANNELS.has(channel)) {
-    return Promise.resolve({ ok: false as const, error: { message: `"${channel}" is not reachable over MCP.` } });
-  }
-  return dispatchIpc(channel, payload);
-};
+function reachable(through: Dispatch): Dispatch {
+  return (channel, payload) => {
+    if (!REACHABLE_CHANNELS.has(channel)) {
+      return Promise.resolve({ ok: false as const, error: { message: `"${channel}" is not reachable over MCP.` } });
+    }
+    return through(channel, payload);
+  };
+}
+
+/**
+ * How a channel is answered once it is reachable: this process's registry, unless the Rust core
+ * runs the host (rust/CORE.md W4) and a tool's channels go back through its router
+ * (`mcpHost/remote.ts`).
+ */
+const throughRegistry: Dispatch = (channel, payload) => dispatchIpc(channel, payload);
 
 /**
  * The same seam, with the system agent that is asking put on what it
@@ -282,7 +291,7 @@ const dispatch: Dispatch = (channel, payload) => {
  * dispatches (`spelledTool`), and this is the one place that knows which
  * turn the call arrived on.
  */
-function dispatchAs(actingAgentId: string | null, pathsFrom: PathsFrom, audience: McpAudience): Dispatch {
+function dispatchAs(actingAgentId: string | null, pathsFrom: PathsFrom, audience: McpAudience, through: Dispatch = throughRegistry): Dispatch {
   // And where this caller may name files from (EO-700), stamped here for
   // the same reason: the tool has taken off whatever a client sent under
   // that name, and only the host knows who is at the other end. So is
@@ -291,7 +300,7 @@ function dispatchAs(actingAgentId: string | null, pathsFrom: PathsFrom, audience
   return (channel, payload) => {
     const asAgent = actingAgentId === null ? payload : withActingAgent(channel, payload, actingAgentId);
     const asClient = audience === "external" ? withMcpClient(channel, asAgent) : asAgent;
-    return dispatch(channel, withPathsFrom(channel, asClient, pathsFrom));
+    return reachable(through)(channel, withPathsFrom(channel, asClient, pathsFrom));
   };
 }
 
@@ -328,6 +337,7 @@ export async function answerToolCall(
   observeCall?: (tool: string, args: unknown, data: unknown) => void,
   actingAgentId: string | null = null,
   pathsFrom: PathsFrom = defaultPathsFrom(audience),
+  through: Dispatch = throughRegistry,
 ): Promise<CallToolResult> {
   const tool = toolNamed(call.name, audience);
   if (!tool) {
@@ -337,7 +347,7 @@ export async function answerToolCall(
   // round through an alias of it (KAN-162).
   const refused = refuseCall?.(canonicalToolName(tool.name), call.arguments ?? {}) ?? null;
   if (refused !== null) return { isError: true, content: [{ type: "text", text: refused }] };
-  return callTool(tool, call.arguments ?? {}, dangerousOperations, observeCall, dispatchAs(actingAgentId, pathsFrom, audience), audience);
+  return callTool(tool, call.arguments ?? {}, dangerousOperations, observeCall, dispatchAs(actingAgentId, pathsFrom, audience, through), audience);
 }
 
 /** What one tool call answers with, in MCP's shape. */

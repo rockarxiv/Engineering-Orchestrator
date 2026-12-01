@@ -47,7 +47,7 @@ export interface PortedBackend {
 
 export const FIXTURES = join(import.meta.dirname, "../../../../shell/tests/fixtures");
 
-export async function startPortedBackend(): Promise<PortedBackend> {
+export async function startPortedBackend(options: { keychain?: ShellHello["keychain"] } = {}): Promise<PortedBackend> {
   const scratch = mkdtempSync(join(tmpdir(), "eo-ported-"));
   const toBackend = new PassThrough();
   const fromBackend = new PassThrough();
@@ -77,7 +77,7 @@ export async function startPortedBackend(): Promise<PortedBackend> {
     isPackaged: false,
     resourcesPath: null,
     platform: "linux",
-    keychain: { scheme: "linux", v10: linuxBasicKey().toString("base64"), v11: null, backend: "basic_text", available: false },
+    keychain: options.keychain ?? { scheme: "linux", v10: linuxBasicKey().toString("base64"), v11: null, backend: "basic_text", available: false },
     window: { fullScreen: false, canvas: false, online: true },
   };
   const link = createShellLink(toBackend, fromBackend);
