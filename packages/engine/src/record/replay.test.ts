@@ -82,7 +82,9 @@ function questionsDiffer(recording: Recording, answers: TableAnswers): string | 
 }
 
 describe.each(["scheduler", "context", "pipeline"])("the %s recordings are still what the TypeScript does", (family) => {
-  it("answers every recorded call as it was recorded, asking its callbacks the same questions", () => {
+  // Thousands of recorded calls in one test (the scheduler's are ~6,000), so not vitest's 5s:
+  // a hosted runner took longer than that on c231f5d and 32e4570.
+  it("answers every recorded call as it was recorded, asking its callbacks the same questions", { timeout: 120_000 }, () => {
     const all = recordings(family);
     expect(all.length).toBeGreaterThan(0);
     const failures: string[] = [];
