@@ -180,6 +180,11 @@ const ALLOWLIST: readonly Allowed[] = [
     why: "Not an agent backend, for the reason given for `clients.ts` above: the command a person pastes to connect their own Codex to EO's MCP server, built once for the registration and for Settings so neither can put the token back on a command line (EO-601).",
     lines: ['if (client === "codex") return [shellCommand("codex", codexAddArgs(url)), exportLine(MCP_TOKEN_VAR, token)].join("\\n");'],
   },
+  {
+    file: "apps/desktop/src/main/testing/scenarios/scriptToCli.ts",
+    why: "The scenario harness, not EO: it turns scripted `AgentEvent` turns into what each fake CLI plays (rust/CORE.md §3.3, W7d H1), and the two fake CLIs speak different wire formats, so building a script has to know which it is writing. Nothing here reaches an agent; it would stop asking if both fakes read one format.",
+    lines: ['if (backend === "claude") return { claude: { turns: turns.map((turn, index) => ({ lines: claudeTurn(turn, index) })) } };'],
+  },
 ];
 
 const SELF = relative(repoRoot, fileURLToPath(import.meta.url)).split(sep).join("/");
