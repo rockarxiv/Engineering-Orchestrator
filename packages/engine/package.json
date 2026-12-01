@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "record:native": "vitest run --config vitest.record.config.ts"
   },
   "dependencies": {
     "@eo/core": "workspace:*",

@@ -477,6 +477,15 @@ jobs:
           cargo test --locked
           cargo build --release --locked
 
+      # W7b (rust/CORE.md): the engine as native code, dark, replayed against the TypeScript's
+      # recorded calls (rust/eo-engine/recordings; the TypeScript replays the same files in `test`).
+      - name: The native engine, linted and replayed
+        working-directory: rust/eo-engine
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+
       - name: The shell's tests
         working-directory: apps/shell
         run: cargo test --locked
