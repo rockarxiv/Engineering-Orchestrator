@@ -488,9 +488,17 @@ jobs:
       # The scenario harness that gates moving the engine to Rust (rust/CORE.md §3): the
       # TypeScript held to its recorded timelines, with its oracles on every observation. Here
       # rather than in the main suite because its quiescence checks read the whole machine.
+      # Built before the scenarios rather than by them (scenarioRunner's buildCoreHost): a
+      # cargo build inside the vitest process, beside the backends it starts, starved the
+      # runner until it lost contact with the server.
+      - name: Build the core host
+        working-directory: apps/shell
+        run: cargo build --locked --bin eo-core-host
+
       - name: The core's scenarios
         env:
           EO_SCENARIOS: "1"
+          EO_CORE_HOST: ${{ github.workspace }}/apps/shell/target/debug/eo-core-host
         run: pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000
 
       - name: The scenarios' Rust reader and oracles
