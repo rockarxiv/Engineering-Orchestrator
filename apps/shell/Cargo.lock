@@ -862,6 +862,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-mcpservers-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-modules-rs"
 version = "0.1.0"
 dependencies = [
@@ -1192,6 +1202,16 @@ dependencies = [
  "quote",
  "rustc_version",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "desktop-agentattachments-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -1569,6 +1589,7 @@ dependencies = [
  "core-schemas-environmentvariables-rs",
  "core-schemas-intake-rs",
  "core-schemas-jobs-rs",
+ "core-schemas-mcpservers-rs",
  "core-schemas-modules-rs",
  "core-schemas-outputschema-rs",
  "core-schemas-priority-rs",
@@ -1582,6 +1603,7 @@ dependencies = [
  "core-watch-rs",
  "core-webhook-rs",
  "dag-rs",
+ "desktop-agentattachments-rs",
  "desktop-codespan-rs",
  "desktop-memory-rs",
  "desktop-packs-developer-jira-rs",

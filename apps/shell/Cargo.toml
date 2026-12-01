@@ -141,6 +141,11 @@ core-quota-rs = { path = "../../rust/core-quota-rs" }
 core-planusage-rs = { path = "../../rust/core-planusage-rs" }
 core-registry-core-rs = { path = "../../rust/core-registry-core-rs" }
 core-schemas-workspaces-rs = { path = "../../rust/core-schemas-workspaces-rs" }
+# W7d S4's provider client and dispatch preparation (src/core/providers, rust/W7D.md S4): the
+# gated ports of the prompt sections a turn opens with and of which catalogue rows a dispatch may
+# deliver (CORE.md rule 6).
+desktop-agentattachments-rs = { path = "../../rust/desktop-agentattachments-rs" }
+core-schemas-mcpservers-rs = { path = "../../rust/core-schemas-mcpservers-rs" }
 regex = "1"
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The

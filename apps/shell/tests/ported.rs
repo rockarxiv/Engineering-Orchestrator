@@ -18,6 +18,8 @@ mod agents_writes;
 mod connectors;
 #[path = "ported/core_channels.rs"]
 mod core_channels;
+#[path = "ported/dispatch_prep.rs"]
+mod dispatch_prep;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_writes.rs"]
@@ -42,6 +44,8 @@ mod pipelines_writes;
 mod projects;
 #[path = "ported/projects_writes.rs"]
 mod projects_writes;
+#[path = "ported/provider_client.rs"]
+mod provider_client;
 #[path = "ported/registry.rs"]
 mod registry;
 #[path = "ported/repo.rs"]

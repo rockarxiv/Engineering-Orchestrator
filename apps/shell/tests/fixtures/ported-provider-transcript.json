@@ -1,0 +1,5674 @@
+{
+  "sessions": [
+    {
+      "name": "scripted host",
+      "intelligence": "off/codewiki",
+      "host": "scripted",
+      "script": {
+        "turns": [
+          {
+            "backend": "claude",
+            "kind": "start",
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "session-1",
+                "model": "default"
+              },
+              {
+                "type": "output",
+                "text": "Looking at the item."
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          },
+          {
+            "backend": "claude",
+            "kind": "resume",
+            "events": [
+              {
+                "type": "output",
+                "text": "Carried on."
+              }
+            ]
+          },
+          {
+            "backend": "claude",
+            "kind": "sideCall",
+            "events": [
+              {
+                "type": "output",
+                "text": "A title."
+              }
+            ]
+          },
+          {
+            "backend": "codex",
+            "kind": "start",
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "thr-1",
+                "model": "gpt-6.1-sol"
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          },
+          {
+            "backend": "codex",
+            "kind": "resume",
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "thr-1",
+                "model": "gpt-6.1-sol"
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ],
+            "error": {
+              "kind": "thread_not_found",
+              "threadId": "thr-gone",
+              "provider": "codex"
+            }
+          }
+        ],
+        "answers": {
+          "codexChooseHome": {
+            "kind": "own",
+            "path": "/homes/a",
+            "credential": "absent",
+            "credentialPath": "/home/me/.codex/auth.json"
+          },
+          "codexSweep": [
+            "/homes/old"
+          ]
+        }
+      },
+      "setup": {
+        "mcp-server-secrets/01900000-0000-7000-8000-000000000101/secret-GITHUB_TOKEN.bin": {
+          "content": "sealed:nwo-hg"
+        },
+        "organisation-secrets/secret-LINEAR_TOKEN.bin": {
+          "content": "sealed:gro-nil"
+        },
+        "organisation-secrets/secret-GH_HOST.bin": {
+          "content": "unreadable"
+        }
+      },
+      "steps": [
+        {
+          "op": "providerForAgent",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000510",
+            "name": "Claude agent",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "allowedTools": [
+                "Read",
+                "eo_admin"
+              ]
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          }
+        },
+        {
+          "op": "start",
+          "provider": 0,
+          "opts": {
+            "instructions": "You are the implementer.",
+            "context": "Do the thing.",
+            "cwd": "/work/item",
+            "environmentVariables": {
+              "GH_HOST": "github.example",
+              "LINEAR_TOKEN": "never",
+              "PATH": "/not/allowed",
+              "EO_RUN_ID": "nope"
+            },
+            "repositoryMcp": {
+              "name": "repo",
+              "command": "/opt/eo/repo-mcp",
+              "args": [],
+              "answers": [
+                "search_code"
+              ],
+              "knows": true
+            }
+          }
+        },
+        {
+          "op": "collect",
+          "turn": 0,
+          "result": {
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "session-1",
+                "model": "default"
+              },
+              {
+                "type": "output",
+                "text": "Looking at the item."
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "resume",
+          "provider": 0,
+          "threadId": "session-1",
+          "message": "carry on",
+          "opts": {
+            "cwd": "/work/item"
+          }
+        },
+        {
+          "op": "read",
+          "turn": 1,
+          "result": {
+            "done": false,
+            "value": {
+              "type": "output",
+              "text": "Carried on."
+            }
+          }
+        },
+        {
+          "op": "steer",
+          "turn": 1,
+          "message": "Mind the tests.",
+          "result": true
+        },
+        {
+          "op": "interrupt",
+          "turn": 1
+        },
+        {
+          "op": "return",
+          "turn": 1
+        },
+        {
+          "op": "sideCall",
+          "provider": 0,
+          "opts": {
+            "instructions": "Name it.",
+            "prompt": "Title?"
+          },
+          "windDown": true
+        },
+        {
+          "op": "collect",
+          "turn": 2,
+          "result": {
+            "events": []
+          }
+        },
+        {
+          "op": "prewarm",
+          "provider": 0,
+          "opts": {
+            "kind": "start",
+            "cwd": "/work/item"
+          }
+        },
+        {
+          "op": "dropWarm",
+          "provider": 0
+        },
+        {
+          "op": "providerForAgent",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000511",
+            "name": "Codex agent",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "gpt-6.1-sol",
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "sandbox": "workspace-write"
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          }
+        },
+        {
+          "op": "start",
+          "provider": 1,
+          "opts": {
+            "cwd": "/work/item",
+            "instructions": "Do it.",
+            "context": "EO-1"
+          }
+        },
+        {
+          "op": "collect",
+          "turn": 3,
+          "result": {
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "thr-1",
+                "model": "gpt-6.1-sol"
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "resume",
+          "provider": 1,
+          "threadId": "thr-gone",
+          "message": "again",
+          "opts": {
+            "cwd": "/work/item"
+          }
+        },
+        {
+          "op": "collect",
+          "turn": 4,
+          "result": {
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "thr-1",
+                "model": "gpt-6.1-sol"
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ],
+            "threw": {
+              "name": "ThreadNotFoundError",
+              "message": "The \"codex\" backend has no conversation with session id \"thr-gone\"."
+            }
+          }
+        },
+        {
+          "op": "prewarm",
+          "provider": 1,
+          "opts": {
+            "kind": "start",
+            "cwd": "/work/item"
+          }
+        },
+        {
+          "op": "providerForAgent",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000510",
+            "name": "Claude agent",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "allowedTools": [
+                "Read",
+                "eo_admin"
+              ],
+              "maxTurns": 3
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          }
+        },
+        {
+          "op": "providerForAgent",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000510",
+            "name": "Claude agent",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "allowedTools": [
+                "Read",
+                "eo_admin"
+              ],
+              "maxTurns": 3
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          },
+          "result": "cached"
+        },
+        {
+          "op": "codexHomePreflight",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000511",
+            "name": "Codex agent",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "gpt-6.1-sol",
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "sandbox": "workspace-write"
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          },
+          "roots": [
+            "/data/codex-homes"
+          ],
+          "cardSays": "signed_in",
+          "itemId": "01900000-0000-7000-8000-000000000092",
+          "result": {
+            "ok": false,
+            "reason": "Codex is signed in, but not with a credential file EO can carry into Codex agent's own Codex home: there is nothing at `/home/me/.codex/auth.json`, and Codex's configuration does not say the sign-in is in the keyring. Tick \"Let this agent use your own Codex setup\" on Codex agent to run it with your own Codex home instead. Then reply here to retry."
+          }
+        },
+        {
+          "op": "sweepUnusedCodexHomes",
+          "roots": [
+            "/data/codex-homes"
+          ]
+        },
+        {
+          "op": "quiet",
+          "result": "answered"
+        }
+      ],
+      "questions": [
+        {
+          "fn": "getSetting",
+          "args": [
+            "runtimes.enabled.claude",
+            true
+          ],
+          "returned": true
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.enabled",
+            false
+          ],
+          "returned": false
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.provider",
+            "codewiki"
+          ],
+          "returned": "codewiki"
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "runtimes.enabled.codex",
+            true
+          ],
+          "returned": true
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000511"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.enabled",
+            false
+          ],
+          "returned": false
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.provider",
+            "codewiki"
+          ],
+          "returned": "codewiki"
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000511"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "runtimes.enabled.claude",
+            true
+          ],
+          "returned": true
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.enabled",
+            false
+          ],
+          "returned": false
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.provider",
+            "codewiki"
+          ],
+          "returned": "codewiki"
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "runtimes.enabled.claude",
+            true
+          ],
+          "returned": true
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000510"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.enabled",
+            false
+          ],
+          "returned": false
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.provider",
+            "codewiki"
+          ],
+          "returned": "codewiki"
+        }
+      ],
+      "fence": [],
+      "dateParse": {},
+      "warned": [
+        "[eo] Claude agent's \"your organisation\" server declares GH_HOST, and EO can no longer read the value it holds for it.",
+        "[eo] Claude agent's \"your organisation\" server declares GH_HOST, and EO can no longer read the value it holds for it.",
+        "[eo] Claude agent's \"your organisation\" server declares GH_HOST, and EO can no longer read the value it holds for it."
+      ],
+      "log": [
+        {
+          "stdout": {
+            "t": "ready",
+            "backends": [
+              "claude",
+              "codex"
+            ]
+          }
+        },
+        {
+          "stdin": {
+            "t": "provider",
+            "provider": "p1",
+            "backend": "claude",
+            "options": {
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enableCommentTool": false,
+              "eoMcp": {
+                "serverPath": "/opt/eo/eoServer.mjs",
+                "dbPath": "/data/eo.db",
+                "enableFullThread": false,
+                "enableCommentTool": false,
+                "enableConfigTools": false,
+                "enableMemoryNote": false
+              },
+              "searchNudge": true,
+              "remoteQuery": false,
+              "unkillable": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "provider",
+            "provider": "p1",
+            "backend": "claude",
+            "options": {
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enableCommentTool": false,
+              "eoMcp": {
+                "serverPath": "/opt/eo/eoServer.mjs",
+                "dbPath": "/data/eo.db",
+                "enableFullThread": false,
+                "enableCommentTool": false,
+                "enableConfigTools": false,
+                "enableMemoryNote": false
+              },
+              "searchNudge": true,
+              "remoteQuery": false,
+              "unkillable": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "start",
+            "provider": "p1",
+            "turn": "t2",
+            "opts": {
+              "instructions": "You are the implementer.",
+              "context": "Do the thing.",
+              "cwd": "/work/item",
+              "environmentVariables": {
+                "GH_HOST": "github.example",
+                "LINEAR_TOKEN": "never",
+                "PATH": "/not/allowed",
+                "EO_RUN_ID": "nope"
+              },
+              "repositoryMcp": {
+                "name": "repo",
+                "command": "/opt/eo/repo-mcp",
+                "args": [],
+                "answers": [
+                  "search_code"
+                ],
+                "knows": true
+              }
+            },
+            "node": "<node>",
+            "lease": {
+              "id": "l3",
+              "environment": {
+                "EO_ADMIN_TOKEN": "token-1"
+              }
+            },
+            "attached": {
+              "env": {
+                "GITHUB_TOKEN": "gh-own",
+                "LINEAR_TOKEN": "lin-org"
+              },
+              "withheld": [
+                "GH_HOST"
+              ]
+            },
+            "apiKey": null,
+            "uuid": "<uuid>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "read",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t2",
+            "event": {
+              "type": "thread_started",
+              "threadId": "session-1",
+              "model": "default"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t2",
+            "event": {
+              "type": "output",
+              "text": "Looking at the item."
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t2",
+            "event": {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "over",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdin": {
+            "t": "finish",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdout": {
+            "t": "release",
+            "lease": "l3"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdin": {
+            "t": "resume",
+            "provider": "p1",
+            "turn": "t4",
+            "threadId": "session-1",
+            "message": "carry on",
+            "fork": false,
+            "opts": {
+              "cwd": "/work/item"
+            },
+            "node": "<node>",
+            "lease": {
+              "id": "l5",
+              "environment": {
+                "EO_ADMIN_TOKEN": "token-2"
+              }
+            },
+            "attached": {
+              "env": {
+                "GITHUB_TOKEN": "gh-own",
+                "LINEAR_TOKEN": "lin-org"
+              },
+              "withheld": [
+                "GH_HOST"
+              ]
+            },
+            "apiKey": null,
+            "uuid": "<uuid>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "read",
+            "turn": "t4"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t4",
+            "event": {
+              "type": "output",
+              "text": "Carried on."
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "over",
+            "turn": "t4"
+          }
+        },
+        {
+          "stdin": {
+            "t": "steer",
+            "turn": "t4",
+            "message": "Mind the tests.",
+            "uuid": "<uuid>",
+            "received": 1,
+            "id": 6
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 6,
+            "value": true
+          }
+        },
+        {
+          "stdin": {
+            "t": "interrupt",
+            "turn": "t4",
+            "received": 1,
+            "id": 7
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 7,
+            "value": null
+          }
+        },
+        {
+          "stdin": {
+            "t": "return",
+            "turn": "t4"
+          }
+        },
+        {
+          "stdout": {
+            "t": "release",
+            "lease": "l5"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t4"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t4"
+          }
+        },
+        {
+          "stdin": {
+            "t": "sideCall",
+            "provider": "p1",
+            "turn": "t8",
+            "opts": {
+              "instructions": "Name it.",
+              "prompt": "Title?"
+            },
+            "node": "<node>",
+            "apiKey": null
+          }
+        },
+        {
+          "stdin": {
+            "t": "windDown",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdin": {
+            "t": "read",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdout": {
+            "t": "over",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdin": {
+            "t": "finish",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdin": {
+            "t": "prewarm",
+            "provider": "p1",
+            "opts": {
+              "kind": "start",
+              "cwd": "/work/item"
+            },
+            "node": "<node>",
+            "lease": {
+              "id": "l9",
+              "environment": {
+                "EO_ADMIN_TOKEN": "token-3"
+              }
+            },
+            "attached": {
+              "env": {
+                "GITHUB_TOKEN": "gh-own",
+                "LINEAR_TOKEN": "lin-org"
+              },
+              "withheld": [
+                "GH_HOST"
+              ]
+            },
+            "apiKey": null
+          }
+        },
+        {
+          "stdin": {
+            "t": "dropWarm",
+            "provider": "p1"
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexProvider",
+            "provider": "p10",
+            "options": {
+              "config": {
+                "sandbox": "workspace-write",
+                "model": "gpt-6.1-sol"
+              },
+              "eoMcp": {
+                "serverPath": "/opt/eo/eoServer.mjs",
+                "dbPath": "/data/eo.db",
+                "enableFullThread": false,
+                "enableCommentTool": false,
+                "enableConfigTools": false,
+                "enableMemoryNote": false
+              },
+              "attachedServers": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000101",
+                  "name": "github",
+                  "description": "The github server.",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "github-mcp",
+                    "args": [
+                      "--stdio"
+                    ]
+                  },
+                  "envNames": [
+                    "GITHUB_TOKEN",
+                    "GH_HOST"
+                  ],
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000102",
+                  "name": "Linear",
+                  "description": "The Linear server.",
+                  "config": {
+                    "transport": "http",
+                    "url": "https://mcp.linear.app/mcp",
+                    "headers": {
+                      "Authorization": "Bearer ${LINEAR_TOKEN}",
+                      "X-Team": "eo"
+                    },
+                    "auth": {
+                      "kind": "bearer",
+                      "tokenEnvName": "LINEAR_TOKEN"
+                    }
+                  },
+                  "envNames": [
+                    "LINEAR_TOKEN"
+                  ],
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000104",
+                  "name": "off-for-now",
+                  "description": "The off-for-now server.",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "off-for-now-mcp",
+                    "args": [
+                      "--stdio"
+                    ]
+                  },
+                  "envNames": [
+                    "OFF_TOKEN"
+                  ],
+                  "enabled": false,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                }
+              ],
+              "attachedSkills": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000201",
+                  "scope": {
+                    "kind": "global"
+                  },
+                  "slug": "review-diff",
+                  "name": "The review-diff playbook",
+                  "description": "When to use review-diff: whenever it fits.",
+                  "body": "Read the diff.\n\nThen review-diff.\n",
+                  "files": [
+                    {
+                      "path": "checklist.md",
+                      "content": "- tests\n- names\n"
+                    },
+                    {
+                      "path": "deep/more.md",
+                      "content": "more\n"
+                    }
+                  ],
+                  "disableModelInvocation": false,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                }
+              ],
+              "searchHookCommandPath": "/opt/eo/codexSearchHook.mjs",
+              "codexHomes": {
+                "roots": [
+                  "/data/codex-homes"
+                ],
+                "agentId": "01900000-0000-7000-8000-000000000511"
+              },
+              "searchNudge": true,
+              "searchHookTrust": false,
+              "codexHome": false,
+              "reads": true,
+              "onUnmappedEvent": true,
+              "sideCallModelCaches": false,
+              "listSideCallModels": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexStart",
+            "provider": "p10",
+            "turn": "t11",
+            "opts": {
+              "cwd": "/work/item",
+              "instructions": "Do it.",
+              "context": "EO-1"
+            },
+            "skills": {
+              "slugs": [],
+              "offered": [],
+              "section": "",
+              "warning": null
+            },
+            "node": "<node>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t11"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t11",
+            "event": {
+              "type": "thread_started",
+              "threadId": "thr-1",
+              "model": "gpt-6.1-sol"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t11"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t11",
+            "event": {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t11"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t11"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t11"
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexResume",
+            "provider": "p10",
+            "turn": "t12",
+            "threadId": "thr-gone",
+            "message": "again",
+            "opts": {
+              "cwd": "/work/item"
+            },
+            "skills": {
+              "slugs": [],
+              "offered": [],
+              "section": "",
+              "warning": null
+            },
+            "node": "<node>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t12"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t12",
+            "event": {
+              "type": "thread_started",
+              "threadId": "thr-1",
+              "model": "gpt-6.1-sol"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t12"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t12",
+            "event": {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t12"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t12",
+            "error": {
+              "kind": "thread_not_found",
+              "threadId": "thr-gone",
+              "provider": "codex"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t12"
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexPrewarm",
+            "provider": "p10",
+            "turn": "w13",
+            "opts": {
+              "kind": "start",
+              "cwd": "/work/item"
+            },
+            "node": "<node>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "dropWarm",
+            "provider": "p1"
+          }
+        },
+        {
+          "stdin": {
+            "t": "provider",
+            "provider": "p14",
+            "backend": "claude",
+            "options": {
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ],
+                "maxTurns": 3
+              },
+              "enableCommentTool": false,
+              "eoMcp": {
+                "serverPath": "/opt/eo/eoServer.mjs",
+                "dbPath": "/data/eo.db",
+                "enableFullThread": false,
+                "enableCommentTool": false,
+                "enableConfigTools": false,
+                "enableMemoryNote": false
+              },
+              "searchNudge": true,
+              "remoteQuery": false,
+              "unkillable": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexChooseHome",
+            "roots": [
+              "/data/codex-homes"
+            ],
+            "agentId": "01900000-0000-7000-8000-000000000511",
+            "itemId": "01900000-0000-7000-8000-000000000092",
+            "node": "<node>",
+            "id": 15
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 15,
+            "value": {
+              "kind": "own",
+              "path": "/homes/a",
+              "credential": "absent",
+              "credentialPath": "/home/me/.codex/auth.json"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexSweep",
+            "sweep": "w16",
+            "roots": [
+              "/data/codex-homes"
+            ],
+            "node": "<node>",
+            "id": 17
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 17,
+            "value": [
+              "/homes/old"
+            ]
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexSweep",
+            "sweep": "w18",
+            "roots": [
+              "/data/codex-homes"
+            ],
+            "node": "<node>",
+            "id": 19
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 19,
+            "value": [
+              "/homes/old"
+            ]
+          }
+        },
+        {
+          "stdin": {
+            "t": "quiet",
+            "id": 20
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 20,
+            "value": {
+              "busy": 0,
+              "lines": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "asking host",
+      "intelligence": "off/codewiki",
+      "host": "asking",
+      "script": {
+        "asks": {
+          "claude": [
+            [
+              {
+                "q": "uuid"
+              },
+              {
+                "q": "fencedCall",
+                "args": {
+                  "tool": "Write",
+                  "input": {
+                    "file_path": "/elsewhere/x.ts"
+                  },
+                  "fence": {
+                    "root": "/work/item",
+                    "kind": "worktree"
+                  },
+                  "cwd": "/work/item"
+                }
+              },
+              {
+                "q": "fencedCall",
+                "args": {
+                  "tool": "Write",
+                  "input": {
+                    "file_path": "x.ts"
+                  },
+                  "fence": null,
+                  "cwd": null
+                }
+              },
+              {
+                "q": "dateParse",
+                "args": {
+                  "text": "2026-12-01T10:00:00.000Z"
+                }
+              },
+              {
+                "q": "dateParse",
+                "args": {
+                  "text": "not a date"
+                }
+              },
+              {
+                "q": "queryInterrupt",
+                "args": {
+                  "query": "q1"
+                }
+              },
+              {
+                "q": "bogus"
+              }
+            ],
+            [
+              {
+                "q": "searchNudge",
+                "args": {
+                  "turn": "$turn",
+                  "tool": "Grep",
+                  "input": {
+                    "pattern": "foo"
+                  },
+                  "root": "/work/item"
+                }
+              },
+              {
+                "q": "searchNudge",
+                "args": {
+                  "turn": "t-none",
+                  "tool": "Grep",
+                  "input": {},
+                  "root": "/work/item"
+                }
+              }
+            ]
+          ],
+          "codex": [
+            [
+              {
+                "q": "codexReads",
+                "args": {
+                  "provider": "$provider",
+                  "turn": "$turn",
+                  "variables": {
+                    "GH_HOST": "github.example",
+                    "LINEAR_TOKEN": "never"
+                  },
+                  "home": false,
+                  "directory": "/work/item"
+                }
+              },
+              {
+                "q": "codexHome",
+                "args": {
+                  "provider": "$provider"
+                }
+              },
+              {
+                "q": "codexHookTrust",
+                "args": {
+                  "provider": "$provider",
+                  "command": "node hook.mjs",
+                  "matcher": "*"
+                }
+              },
+              {
+                "q": "codexModelCaches",
+                "args": {
+                  "provider": "$provider",
+                  "home": "/homes/side"
+                }
+              },
+              {
+                "q": "codexListModels",
+                "args": {
+                  "provider": "$provider",
+                  "turn": "$turn",
+                  "home": "/homes/side"
+                }
+              },
+              {
+                "q": "now"
+              }
+            ],
+            [
+              {
+                "q": "searchNudge",
+                "args": {
+                  "turn": "$turn",
+                  "tool": "shell",
+                  "input": {
+                    "command": [
+                      "rg",
+                      "foo"
+                    ]
+                  },
+                  "root": "/work/item",
+                  "spelling": "codex"
+                }
+              },
+              {
+                "q": "codexReads",
+                "args": {
+                  "provider": "$provider",
+                  "turn": "$turn",
+                  "variables": {
+                    "MISSING": "from-variables"
+                  },
+                  "home": true,
+                  "directory": "/work/item",
+                  "itemId": "01900000-0000-7000-8000-000000000092"
+                }
+              },
+              {
+                "q": "codexReads",
+                "args": {
+                  "provider": "$provider",
+                  "turn": "$turn",
+                  "variables": {},
+                  "home": true
+                }
+              },
+              {
+                "q": "codexHome",
+                "args": {
+                  "provider": "$provider"
+                }
+              },
+              {
+                "q": "codexHookTrust",
+                "args": {
+                  "provider": "$provider",
+                  "command": "node hook.mjs",
+                  "matcher": "*"
+                }
+              },
+              {
+                "q": "codexModelCaches",
+                "args": {
+                  "provider": "$provider",
+                  "home": "/homes/side"
+                }
+              },
+              {
+                "q": "codexListModels",
+                "args": {
+                  "provider": "$provider",
+                  "turn": "$turn",
+                  "home": "/homes/side"
+                }
+              }
+            ]
+          ]
+        },
+        "say": {
+          "claude": [
+            [],
+            [
+              {
+                "t": "unmapped",
+                "provider": "$provider",
+                "message": {
+                  "type": "mystery"
+                }
+              }
+            ]
+          ],
+          "codex": [
+            [],
+            [
+              {
+                "t": "codexUnmapped",
+                "provider": "$provider",
+                "event": {
+                  "method": "thread/mystery"
+                }
+              },
+              {
+                "t": "suggestionOutcome",
+                "turn": "$turn",
+                "outcome": {
+                  "kind": "suggested",
+                  "text": "Ship it."
+                }
+              },
+              {
+                "t": "suggestionSpend",
+                "turn": "$turn",
+                "spend": {
+                  "tokensIn": 3,
+                  "tokensOut": 1
+                }
+              }
+            ]
+          ]
+        },
+        "events": {
+          "claude": [
+            {
+              "type": "thread_started",
+              "threadId": "session-1",
+              "model": "default"
+            },
+            {
+              "type": "output",
+              "text": "Looking at the item."
+            },
+            {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          ],
+          "codex": [
+            {
+              "type": "thread_started",
+              "threadId": "thr-1",
+              "model": "gpt-6.1-sol"
+            },
+            {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          ]
+        },
+        "kept": [
+          {
+            "agentId": "01900000-0000-7000-8000-000000000521",
+            "itemId": null
+          },
+          {
+            "agentId": "01900000-0000-7000-8000-000000000521",
+            "itemId": "01900000-0000-7000-8000-000000000092"
+          },
+          {
+            "agentId": "01900000-0000-7000-8000-000000000521",
+            "itemId": "01900000-0000-7000-8000-000000000093"
+          },
+          {
+            "agentId": "01900000-0000-7000-8000-000000000520",
+            "itemId": null
+          },
+          {
+            "agentId": "01900000-0000-7000-8000-000000000522",
+            "itemId": null
+          }
+        ],
+        "answers": {
+          "codexChooseHome": {
+            "kind": "unavailable",
+            "problem": "The disk is full."
+          }
+        }
+      },
+      "setup": {
+        "mcp-server-secrets/01900000-0000-7000-8000-000000000101/secret-GITHUB_TOKEN.bin": {
+          "content": "sealed:nwo-hg"
+        },
+        "organisation-secrets/secret-LINEAR_TOKEN.bin": {
+          "content": "sealed:gro-nil"
+        },
+        "organisation-secrets/secret-GH_HOST.bin": {
+          "content": "unreadable"
+        }
+      },
+      "steps": [
+        {
+          "op": "providerForAgent",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000520",
+            "name": "Claude agent",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "allowedTools": [
+                "Read",
+                "eo_admin"
+              ]
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          }
+        },
+        {
+          "op": "start",
+          "provider": 0,
+          "opts": {
+            "instructions": "You are the implementer.",
+            "context": "Do the thing.",
+            "cwd": "/work/item",
+            "environmentVariables": {
+              "GH_HOST": "github.example",
+              "LINEAR_TOKEN": "never",
+              "PATH": "/not/allowed",
+              "EO_RUN_ID": "nope"
+            },
+            "repositoryMcp": {
+              "name": "repo",
+              "command": "/opt/eo/repo-mcp",
+              "args": [],
+              "answers": [
+                "search_code"
+              ],
+              "knows": true
+            }
+          }
+        },
+        {
+          "op": "collect",
+          "turn": 0,
+          "result": {
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "session-1",
+                "model": "default"
+              },
+              {
+                "type": "output",
+                "text": "Looking at the item."
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "providerForAgent",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000521",
+            "name": "Codex agent",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "gpt-6.1-sol",
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "sandbox": "workspace-write"
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          }
+        },
+        {
+          "op": "start",
+          "provider": 1,
+          "opts": {
+            "cwd": "/work/item",
+            "instructions": "Do it.",
+            "context": "EO-1"
+          }
+        },
+        {
+          "op": "collect",
+          "turn": 1,
+          "result": {
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "thr-1",
+                "model": "gpt-6.1-sol"
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "registerClaude",
+          "nudge": true
+        },
+        {
+          "op": "registerCodex",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000501",
+            "name": "EO",
+            "role": "system",
+            "provider": "claude",
+            "model": null,
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "allowedTools": [
+                "Read",
+                "eo_admin"
+              ]
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          },
+          "attachedServers": [
+            {
+              "id": "01900000-0000-7000-8000-000000000101",
+              "name": "github",
+              "description": "The github server.",
+              "config": {
+                "transport": "stdio",
+                "command": "github-mcp",
+                "args": [
+                  "--stdio"
+                ]
+              },
+              "envNames": [
+                "GITHUB_TOKEN",
+                "GH_HOST"
+              ],
+              "enabled": true,
+              "archivedAt": null,
+              "createdAt": 1750000000000,
+              "updatedAt": 1750000000000
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000102",
+              "name": "Linear",
+              "description": "The Linear server.",
+              "config": {
+                "transport": "http",
+                "url": "https://mcp.linear.app/mcp",
+                "headers": {
+                  "Authorization": "Bearer ${LINEAR_TOKEN}",
+                  "X-Team": "eo"
+                },
+                "auth": {
+                  "kind": "bearer",
+                  "tokenEnvName": "LINEAR_TOKEN"
+                }
+              },
+              "envNames": [
+                "LINEAR_TOKEN"
+              ],
+              "enabled": true,
+              "archivedAt": null,
+              "createdAt": 1750000000000,
+              "updatedAt": 1750000000000
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000104",
+              "name": "off-for-now",
+              "description": "The off-for-now server.",
+              "config": {
+                "transport": "stdio",
+                "command": "off-for-now-mcp",
+                "args": [
+                  "--stdio"
+                ]
+              },
+              "envNames": [
+                "OFF_TOKEN"
+              ],
+              "enabled": false,
+              "archivedAt": null,
+              "createdAt": 1750000000000,
+              "updatedAt": 1750000000000
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000107",
+              "name": "42",
+              "description": "The 42 server.",
+              "config": {
+                "transport": "stdio",
+                "command": "42-mcp",
+                "args": [
+                  "--stdio"
+                ]
+              },
+              "envNames": [
+                "NUMBERED"
+              ],
+              "enabled": true,
+              "archivedAt": null,
+              "createdAt": 1750000000000,
+              "updatedAt": 1750000000000
+            }
+          ]
+        },
+        {
+          "op": "start",
+          "provider": 2,
+          "opts": {
+            "cwd": "/work/item",
+            "instructions": "Do it.",
+            "context": "EO-2",
+            "repositoryMcp": {
+              "name": "repo",
+              "command": "/opt/eo/repo-mcp",
+              "args": [],
+              "answers": [
+                "search_code",
+                "symbols"
+              ],
+              "knows": true
+            }
+          }
+        },
+        {
+          "op": "collect",
+          "turn": 2,
+          "result": {
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "session-1",
+                "model": "default"
+              },
+              {
+                "type": "output",
+                "text": "Looking at the item."
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "start",
+          "provider": 3,
+          "opts": {
+            "cwd": "/work/item",
+            "instructions": "Do it.",
+            "context": "EO-2",
+            "repositoryMcp": {
+              "name": "repo",
+              "command": "/opt/eo/repo-mcp",
+              "args": [],
+              "answers": [
+                "search_code",
+                "symbols"
+              ],
+              "knows": true
+            }
+          },
+          "reports": true
+        },
+        {
+          "op": "collect",
+          "turn": 3,
+          "result": {
+            "events": [
+              {
+                "type": "thread_started",
+                "threadId": "thr-1",
+                "model": "gpt-6.1-sol"
+              },
+              {
+                "type": "result",
+                "data": {
+                  "summary": "Did the work."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "reported",
+          "result": [
+            {
+              "unmapped": {
+                "type": "mystery"
+              }
+            },
+            {
+              "codexUnmapped": {
+                "method": "thread/mystery"
+              }
+            },
+            {
+              "outcome": {
+                "kind": "suggested",
+                "text": "Ship it."
+              }
+            },
+            {
+              "spend": {
+                "tokensIn": 3,
+                "tokensOut": 1
+              }
+            }
+          ]
+        },
+        {
+          "op": "codexHomePreflight",
+          "agent": {
+            "id": "01900000-0000-7000-8000-000000000521",
+            "name": "Codex agent",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "gpt-6.1-sol",
+            "instructions": "",
+            "promptHash": null,
+            "config": {
+              "sandbox": "workspace-write"
+            },
+            "enabled": true,
+            "archivedAt": null,
+            "deletedAt": null,
+            "projectId": null
+          },
+          "roots": [
+            "/data/codex-homes"
+          ],
+          "cardSays": "signed_in",
+          "itemId": "01900000-0000-7000-8000-000000000092",
+          "result": {
+            "ok": false,
+            "reason": "Codex agent runs with a Codex home of its own, which carries your sign-in and saved conversations and none of your other Codex setup, and EO could not make one: The disk is full. Tick \"Let this agent use your own Codex setup\" on Codex agent to run it with your own Codex home instead. Then reply here to retry."
+          }
+        },
+        {
+          "op": "sweepUnusedCodexHomes",
+          "roots": [
+            "/data/codex-homes"
+          ]
+        },
+        {
+          "op": "quiet",
+          "result": "answered"
+        }
+      ],
+      "questions": [
+        {
+          "fn": "getSetting",
+          "args": [
+            "runtimes.enabled.claude",
+            true
+          ],
+          "returned": true
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000520"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.enabled",
+            false
+          ],
+          "returned": false
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.provider",
+            "codewiki"
+          ],
+          "returned": "codewiki"
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000520"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000520"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "runtimes.enabled.codex",
+            true
+          ],
+          "returned": true
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000521"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.enabled",
+            false
+          ],
+          "returned": false
+        },
+        {
+          "fn": "getSetting",
+          "args": [
+            "repositoryIntelligence.provider",
+            "codewiki"
+          ],
+          "returned": "codewiki"
+        },
+        {
+          "fn": "resolveAgentAttachments",
+          "args": [
+            "01900000-0000-7000-8000-000000000521"
+          ],
+          "returned": {
+            "servers": [
+              {
+                "id": "01900000-0000-7000-8000-000000000101",
+                "name": "github",
+                "description": "The github server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "github-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "GITHUB_TOKEN",
+                  "GH_HOST"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000102",
+                "name": "Linear",
+                "description": "The Linear server.",
+                "config": {
+                  "transport": "http",
+                  "url": "https://mcp.linear.app/mcp",
+                  "headers": {
+                    "Authorization": "Bearer ${LINEAR_TOKEN}",
+                    "X-Team": "eo"
+                  },
+                  "auth": {
+                    "kind": "bearer",
+                    "tokenEnvName": "LINEAR_TOKEN"
+                  }
+                },
+                "envNames": [
+                  "LINEAR_TOKEN"
+                ],
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000104",
+                "name": "off-for-now",
+                "description": "The off-for-now server.",
+                "config": {
+                  "transport": "stdio",
+                  "command": "off-for-now-mcp",
+                  "args": [
+                    "--stdio"
+                  ]
+                },
+                "envNames": [
+                  "OFF_TOKEN"
+                ],
+                "enabled": false,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "skills": [
+              {
+                "id": "01900000-0000-7000-8000-000000000201",
+                "scope": {
+                  "kind": "global"
+                },
+                "slug": "review-diff",
+                "name": "The review-diff playbook",
+                "description": "When to use review-diff: whenever it fits.",
+                "body": "Read the diff.\n\nThen review-diff.\n",
+                "files": [
+                  {
+                    "path": "checklist.md",
+                    "content": "- tests\n- names\n"
+                  },
+                  {
+                    "path": "deep/more.md",
+                    "content": "more\n"
+                  }
+                ],
+                "disableModelInvocation": false,
+                "enabled": true,
+                "archivedAt": null,
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              }
+            ],
+            "cliTools": []
+          }
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "isItemLive",
+          "args": [
+            "01900000-0000-7000-8000-000000000092"
+          ],
+          "returned": true
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "isItemLive",
+          "args": [
+            "01900000-0000-7000-8000-000000000093"
+          ],
+          "returned": false
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "isItemLive",
+          "args": [
+            "01900000-0000-7000-8000-000000000092"
+          ],
+          "returned": true
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "isItemLive",
+          "args": [
+            "01900000-0000-7000-8000-000000000093"
+          ],
+          "returned": false
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        },
+        {
+          "fn": "listAgents",
+          "args": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000000520",
+              "name": "Claude agent",
+              "role": "implementer",
+              "provider": "claude",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000521",
+              "name": "Codex agent",
+              "role": "implementer",
+              "provider": "codex",
+              "model": "gpt-6.1-sol",
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "sandbox": "workspace-write"
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000000522",
+              "name": "Agent 34",
+              "role": "implementer",
+              "provider": "codex",
+              "model": null,
+              "instructions": "",
+              "promptHash": null,
+              "config": {
+                "inheritAmbientConfig": true
+              },
+              "enabled": true,
+              "archivedAt": null,
+              "deletedAt": null,
+              "projectId": null
+            }
+          ]
+        }
+      ],
+      "fence": [
+        {
+          "tool": "Write",
+          "input": {
+            "file_path": "/elsewhere/x.ts"
+          },
+          "fence": {
+            "root": "/work/item",
+            "kind": "worktree"
+          },
+          "cwd": "/work/item",
+          "returned": {
+            "rule": "write_outside_worktree",
+            "call": "/elsewhere/x.ts",
+            "reason": "EO refused this call: on this turn files may only be written inside the item's worktree, /work/item, and `/elsewhere/x.ts` is outside it. This is EO's fence around this turn, not a failure to work around: nothing the call would have done happened."
+          }
+        },
+        {
+          "tool": "Write",
+          "input": {
+            "file_path": "x.ts"
+          },
+          "fence": null,
+          "cwd": null,
+          "threw": "Cannot read properties of null (reading 'root')"
+        }
+      ],
+      "dateParse": {
+        "2026-12-01T10:00:00.000Z": 1796119200000,
+        "not a date": null
+      },
+      "warned": [
+        "[eo] Claude agent's \"your organisation\" server declares GH_HOST, and EO can no longer read the value it holds for it."
+      ],
+      "log": [
+        {
+          "stdout": {
+            "t": "ready",
+            "backends": [
+              "claude",
+              "codex"
+            ]
+          }
+        },
+        {
+          "stdin": {
+            "t": "provider",
+            "provider": "p1",
+            "backend": "claude",
+            "options": {
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enableCommentTool": false,
+              "eoMcp": {
+                "serverPath": "/opt/eo/eoServer.mjs",
+                "dbPath": "/data/eo.db",
+                "enableFullThread": false,
+                "enableCommentTool": false,
+                "enableConfigTools": false,
+                "enableMemoryNote": false
+              },
+              "searchNudge": true,
+              "remoteQuery": false,
+              "unkillable": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "provider",
+            "provider": "p1",
+            "backend": "claude",
+            "options": {
+              "config": {
+                "allowedTools": [
+                  "Read",
+                  "eo_admin"
+                ]
+              },
+              "enableCommentTool": false,
+              "eoMcp": {
+                "serverPath": "/opt/eo/eoServer.mjs",
+                "dbPath": "/data/eo.db",
+                "enableFullThread": false,
+                "enableCommentTool": false,
+                "enableConfigTools": false,
+                "enableMemoryNote": false
+              },
+              "searchNudge": true,
+              "remoteQuery": false,
+              "unkillable": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "start",
+            "provider": "p1",
+            "turn": "t2",
+            "opts": {
+              "instructions": "You are the implementer.",
+              "context": "Do the thing.",
+              "cwd": "/work/item",
+              "environmentVariables": {
+                "GH_HOST": "github.example",
+                "LINEAR_TOKEN": "never",
+                "PATH": "/not/allowed",
+                "EO_RUN_ID": "nope"
+              },
+              "repositoryMcp": {
+                "name": "repo",
+                "command": "/opt/eo/repo-mcp",
+                "args": [],
+                "answers": [
+                  "search_code"
+                ],
+                "knows": true
+              }
+            },
+            "node": "<node>",
+            "lease": {
+              "id": "l3",
+              "environment": {
+                "EO_ADMIN_TOKEN": "token-1"
+              }
+            },
+            "attached": {
+              "env": {
+                "GITHUB_TOKEN": "gh-own",
+                "LINEAR_TOKEN": "lin-org"
+              },
+              "withheld": [
+                "GH_HOST"
+              ]
+            },
+            "apiKey": null,
+            "uuid": "<uuid>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "read",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1001,
+            "q": "uuid"
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1001,
+            "value": "<uuid>"
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1002,
+            "q": "fencedCall",
+            "args": {
+              "tool": "Write",
+              "input": {
+                "file_path": "/elsewhere/x.ts"
+              },
+              "fence": {
+                "root": "/work/item",
+                "kind": "worktree"
+              },
+              "cwd": "/work/item"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1002,
+            "value": {
+              "rule": "write_outside_worktree",
+              "call": "/elsewhere/x.ts",
+              "reason": "EO refused this call: on this turn files may only be written inside the item's worktree, /work/item, and `/elsewhere/x.ts` is outside it. This is EO's fence around this turn, not a failure to work around: nothing the call would have done happened."
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1003,
+            "q": "fencedCall",
+            "args": {
+              "tool": "Write",
+              "input": {
+                "file_path": "x.ts"
+              },
+              "fence": null,
+              "cwd": null
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1003,
+            "value": {
+              "rule": "push_unverified",
+              "call": "Write",
+              "reason": "EO refused this call: its fence could not check it (Cannot read properties of null (reading 'root'))."
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1004,
+            "q": "dateParse",
+            "args": {
+              "text": "2026-12-01T10:00:00.000Z"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1004,
+            "value": 1796119200000
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1005,
+            "q": "dateParse",
+            "args": {
+              "text": "not a date"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1005,
+            "value": null
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1006,
+            "q": "queryInterrupt",
+            "args": {
+              "query": "q1"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1006,
+            "value": null
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1007,
+            "q": "bogus"
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1007,
+            "error": "No question bogus."
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t2",
+            "event": {
+              "type": "thread_started",
+              "threadId": "session-1",
+              "model": "default"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t2",
+            "event": {
+              "type": "output",
+              "text": "Looking at the item."
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t2",
+            "event": {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "over",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdin": {
+            "t": "finish",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdout": {
+            "t": "release",
+            "lease": "l3"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t2"
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexProvider",
+            "provider": "p4",
+            "options": {
+              "config": {
+                "sandbox": "workspace-write",
+                "model": "gpt-6.1-sol"
+              },
+              "eoMcp": {
+                "serverPath": "/opt/eo/eoServer.mjs",
+                "dbPath": "/data/eo.db",
+                "enableFullThread": false,
+                "enableCommentTool": false,
+                "enableConfigTools": false,
+                "enableMemoryNote": false
+              },
+              "attachedServers": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000101",
+                  "name": "github",
+                  "description": "The github server.",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "github-mcp",
+                    "args": [
+                      "--stdio"
+                    ]
+                  },
+                  "envNames": [
+                    "GITHUB_TOKEN",
+                    "GH_HOST"
+                  ],
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000102",
+                  "name": "Linear",
+                  "description": "The Linear server.",
+                  "config": {
+                    "transport": "http",
+                    "url": "https://mcp.linear.app/mcp",
+                    "headers": {
+                      "Authorization": "Bearer ${LINEAR_TOKEN}",
+                      "X-Team": "eo"
+                    },
+                    "auth": {
+                      "kind": "bearer",
+                      "tokenEnvName": "LINEAR_TOKEN"
+                    }
+                  },
+                  "envNames": [
+                    "LINEAR_TOKEN"
+                  ],
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000104",
+                  "name": "off-for-now",
+                  "description": "The off-for-now server.",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "off-for-now-mcp",
+                    "args": [
+                      "--stdio"
+                    ]
+                  },
+                  "envNames": [
+                    "OFF_TOKEN"
+                  ],
+                  "enabled": false,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                }
+              ],
+              "attachedSkills": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000201",
+                  "scope": {
+                    "kind": "global"
+                  },
+                  "slug": "review-diff",
+                  "name": "The review-diff playbook",
+                  "description": "When to use review-diff: whenever it fits.",
+                  "body": "Read the diff.\n\nThen review-diff.\n",
+                  "files": [
+                    {
+                      "path": "checklist.md",
+                      "content": "- tests\n- names\n"
+                    },
+                    {
+                      "path": "deep/more.md",
+                      "content": "more\n"
+                    }
+                  ],
+                  "disableModelInvocation": false,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                }
+              ],
+              "searchHookCommandPath": "/opt/eo/codexSearchHook.mjs",
+              "codexHomes": {
+                "roots": [
+                  "/data/codex-homes"
+                ],
+                "agentId": "01900000-0000-7000-8000-000000000521"
+              },
+              "searchNudge": true,
+              "searchHookTrust": false,
+              "codexHome": false,
+              "reads": true,
+              "onUnmappedEvent": true,
+              "sideCallModelCaches": false,
+              "listSideCallModels": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexStart",
+            "provider": "p4",
+            "turn": "t5",
+            "opts": {
+              "cwd": "/work/item",
+              "instructions": "Do it.",
+              "context": "EO-1"
+            },
+            "skills": {
+              "slugs": [],
+              "offered": [],
+              "section": "",
+              "warning": null
+            },
+            "node": "<node>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t5"
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1008,
+            "q": "codexReads",
+            "args": {
+              "provider": "p4",
+              "turn": "t5",
+              "variables": {
+                "GH_HOST": "github.example",
+                "LINEAR_TOKEN": "never"
+              },
+              "home": false,
+              "directory": "/work/item"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1008,
+            "value": {
+              "admin": null,
+              "values": {
+                "GITHUB_TOKEN": "gh-own",
+                "LINEAR_TOKEN": "lin-org"
+              },
+              "withheld": [
+                "GH_HOST"
+              ],
+              "home": null
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1009,
+            "q": "codexHome",
+            "args": {
+              "provider": "p4"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1009,
+            "value": null
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1010,
+            "q": "codexHookTrust",
+            "args": {
+              "provider": "p4",
+              "command": "node hook.mjs",
+              "matcher": "*"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1010,
+            "value": null
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1011,
+            "q": "codexModelCaches",
+            "args": {
+              "provider": "p4",
+              "home": "/homes/side"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1011,
+            "value": []
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1012,
+            "q": "codexListModels",
+            "args": {
+              "provider": "p4",
+              "turn": "t5",
+              "home": "/homes/side"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1012,
+            "value": null
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1013,
+            "q": "now"
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1013,
+            "value": "<now>"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t5",
+            "event": {
+              "type": "thread_started",
+              "threadId": "thr-1",
+              "model": "gpt-6.1-sol"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t5"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t5",
+            "event": {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t5"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t5"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t5"
+          }
+        },
+        {
+          "stdin": {
+            "t": "provider",
+            "provider": "p6",
+            "backend": "claude",
+            "options": {
+              "searchNudge": true,
+              "remoteQuery": false,
+              "unkillable": false
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexProvider",
+            "provider": "p7",
+            "options": {
+              "attachedServers": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000101",
+                  "name": "github",
+                  "description": "The github server.",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "github-mcp",
+                    "args": [
+                      "--stdio"
+                    ]
+                  },
+                  "envNames": [
+                    "GITHUB_TOKEN",
+                    "GH_HOST"
+                  ],
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000102",
+                  "name": "Linear",
+                  "description": "The Linear server.",
+                  "config": {
+                    "transport": "http",
+                    "url": "https://mcp.linear.app/mcp",
+                    "headers": {
+                      "Authorization": "Bearer ${LINEAR_TOKEN}",
+                      "X-Team": "eo"
+                    },
+                    "auth": {
+                      "kind": "bearer",
+                      "tokenEnvName": "LINEAR_TOKEN"
+                    }
+                  },
+                  "envNames": [
+                    "LINEAR_TOKEN"
+                  ],
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000104",
+                  "name": "off-for-now",
+                  "description": "The off-for-now server.",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "off-for-now-mcp",
+                    "args": [
+                      "--stdio"
+                    ]
+                  },
+                  "envNames": [
+                    "OFF_TOKEN"
+                  ],
+                  "enabled": false,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000107",
+                  "name": "42",
+                  "description": "The 42 server.",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "42-mcp",
+                    "args": [
+                      "--stdio"
+                    ]
+                  },
+                  "envNames": [
+                    "NUMBERED"
+                  ],
+                  "enabled": true,
+                  "archivedAt": null,
+                  "createdAt": 1750000000000,
+                  "updatedAt": 1750000000000
+                }
+              ],
+              "searchNudge": true,
+              "searchHookTrust": true,
+              "codexHome": true,
+              "reads": true,
+              "onUnmappedEvent": true,
+              "sideCallModelCaches": true,
+              "listSideCallModels": true
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "start",
+            "provider": "p6",
+            "turn": "t8",
+            "opts": {
+              "cwd": "/work/item",
+              "instructions": "Do it.",
+              "context": "EO-2",
+              "repositoryMcp": {
+                "name": "repo",
+                "command": "/opt/eo/repo-mcp",
+                "args": [],
+                "answers": [
+                  "search_code",
+                  "symbols"
+                ],
+                "knows": true
+              }
+            },
+            "node": "<node>",
+            "lease": null,
+            "attached": null,
+            "apiKey": null,
+            "uuid": "<uuid>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "read",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1014,
+            "q": "searchNudge",
+            "args": {
+              "turn": "t8",
+              "tool": "Grep",
+              "input": {
+                "pattern": "foo"
+              },
+              "root": "/work/item"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1014,
+            "value": {
+              "tool": "Grep",
+              "input": {
+                "pattern": "foo"
+              },
+              "root": "/work/item",
+              "suggest": [
+                "mcp__repo__search_code",
+                "mcp__repo__symbols"
+              ]
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1015,
+            "q": "searchNudge",
+            "args": {
+              "turn": "t-none",
+              "tool": "Grep",
+              "input": {},
+              "root": "/work/item"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1015,
+            "value": null
+          }
+        },
+        {
+          "stdout": {
+            "t": "unmapped",
+            "provider": "p6",
+            "message": {
+              "type": "mystery"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t8",
+            "event": {
+              "type": "thread_started",
+              "threadId": "session-1",
+              "model": "default"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t8",
+            "event": {
+              "type": "output",
+              "text": "Looking at the item."
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t8",
+            "event": {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "over",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdin": {
+            "t": "finish",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t8"
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexStart",
+            "provider": "p7",
+            "turn": "t9",
+            "opts": {
+              "cwd": "/work/item",
+              "instructions": "Do it.",
+              "context": "EO-2",
+              "repositoryMcp": {
+                "name": "repo",
+                "command": "/opt/eo/repo-mcp",
+                "args": [],
+                "answers": [
+                  "search_code",
+                  "symbols"
+                ],
+                "knows": true
+              }
+            },
+            "skills": {
+              "slugs": [],
+              "offered": [],
+              "section": "",
+              "warning": null
+            },
+            "node": "<node>"
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t9"
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1016,
+            "q": "searchNudge",
+            "args": {
+              "turn": "t9",
+              "tool": "shell",
+              "input": {
+                "command": [
+                  "rg",
+                  "foo"
+                ]
+              },
+              "root": "/work/item",
+              "spelling": "codex"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1016,
+            "value": {
+              "tool": "shell",
+              "input": {
+                "command": [
+                  "rg",
+                  "foo"
+                ]
+              },
+              "root": "/work/item",
+              "suggest": [
+                "repo/search_code",
+                "repo/symbols"
+              ]
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1017,
+            "q": "codexReads",
+            "args": {
+              "provider": "p7",
+              "turn": "t9",
+              "variables": {
+                "MISSING": "from-variables"
+              },
+              "home": true,
+              "directory": "/work/item",
+              "itemId": "01900000-0000-7000-8000-000000000092"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1017,
+            "value": {
+              "admin": {
+                "id": "l10",
+                "environment": {
+                  "EO_ADMIN_TOKEN": "token-2"
+                },
+                "url": "http://127.0.0.1:4555/mcp",
+                "envName": "EO_ADMIN_TOKEN"
+              },
+              "values": {
+                "GITHUB_TOKEN": "gh-own",
+                "LINEAR_TOKEN": "lin-org"
+              },
+              "withheld": [
+                "GH_HOST"
+              ],
+              "home": "/homes/01900000-0000-7000-8000-000000000092"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1018,
+            "q": "codexReads",
+            "args": {
+              "provider": "p7",
+              "turn": "t9",
+              "variables": {},
+              "home": true
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1018,
+            "value": {
+              "admin": {
+                "id": "l11",
+                "environment": {
+                  "EO_ADMIN_TOKEN": "token-3"
+                },
+                "url": "http://127.0.0.1:4555/mcp",
+                "envName": "EO_ADMIN_TOKEN"
+              },
+              "values": {
+                "GITHUB_TOKEN": "gh-own",
+                "LINEAR_TOKEN": "lin-org"
+              },
+              "withheld": [
+                "GH_HOST"
+              ],
+              "home": "/homes/agent"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1019,
+            "q": "codexHome",
+            "args": {
+              "provider": "p7"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1019,
+            "value": "/homes/agent"
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1020,
+            "q": "codexHookTrust",
+            "args": {
+              "provider": "p7",
+              "command": "node hook.mjs",
+              "matcher": "*"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1020,
+            "value": {
+              "trusted": true,
+              "matcher": "*"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1021,
+            "q": "codexModelCaches",
+            "args": {
+              "provider": "p7",
+              "home": "/homes/side"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1021,
+            "value": [
+              "/homes/side/models.json"
+            ]
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1022,
+            "q": "codexListModels",
+            "args": {
+              "provider": "p7",
+              "turn": "t9",
+              "home": "/homes/side"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1022,
+            "value": {
+              "models": [
+                "/homes/side"
+              ],
+              "aborted": false
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "codexUnmapped",
+            "provider": "p7",
+            "event": {
+              "method": "thread/mystery"
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "suggestionOutcome",
+            "turn": "t9",
+            "outcome": {
+              "kind": "suggested",
+              "text": "Ship it."
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "suggestionSpend",
+            "turn": "t9",
+            "spend": {
+              "tokensIn": 3,
+              "tokensOut": 1
+            }
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t9",
+            "event": {
+              "type": "thread_started",
+              "threadId": "thr-1",
+              "model": "gpt-6.1-sol"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t9"
+          }
+        },
+        {
+          "stdout": {
+            "t": "event",
+            "turn": "t9",
+            "event": {
+              "type": "result",
+              "data": {
+                "summary": "Did the work."
+              }
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "pull",
+            "turn": "t9"
+          }
+        },
+        {
+          "stdout": {
+            "t": "release",
+            "lease": "l10"
+          }
+        },
+        {
+          "stdout": {
+            "t": "release",
+            "lease": "l11"
+          }
+        },
+        {
+          "stdout": {
+            "t": "end",
+            "turn": "t9"
+          }
+        },
+        {
+          "stdin": {
+            "t": "done",
+            "turn": "t9"
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexChooseHome",
+            "roots": [
+              "/data/codex-homes"
+            ],
+            "agentId": "01900000-0000-7000-8000-000000000521",
+            "itemId": "01900000-0000-7000-8000-000000000092",
+            "node": "<node>",
+            "id": 12
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 12,
+            "value": {
+              "kind": "unavailable",
+              "problem": "The disk is full."
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexSweep",
+            "sweep": "w13",
+            "roots": [
+              "/data/codex-homes"
+            ],
+            "node": "<node>",
+            "id": 14
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1023,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w13",
+              "agentId": "01900000-0000-7000-8000-000000000521",
+              "itemId": null
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1023,
+            "value": true
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1024,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w13",
+              "agentId": "01900000-0000-7000-8000-000000000521",
+              "itemId": "01900000-0000-7000-8000-000000000092"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1024,
+            "value": true
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1025,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w13",
+              "agentId": "01900000-0000-7000-8000-000000000521",
+              "itemId": "01900000-0000-7000-8000-000000000093"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1025,
+            "value": false
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1026,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w13",
+              "agentId": "01900000-0000-7000-8000-000000000520",
+              "itemId": null
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1026,
+            "value": false
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1027,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w13",
+              "agentId": "01900000-0000-7000-8000-000000000522",
+              "itemId": null
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1027,
+            "value": false
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 14,
+            "value": [
+              true,
+              true,
+              false,
+              false,
+              false
+            ]
+          }
+        },
+        {
+          "stdin": {
+            "t": "codexSweep",
+            "sweep": "w15",
+            "roots": [
+              "/data/codex-homes"
+            ],
+            "node": "<node>",
+            "id": 16
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1028,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w15",
+              "agentId": "01900000-0000-7000-8000-000000000521",
+              "itemId": null
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1028,
+            "value": true
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1029,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w15",
+              "agentId": "01900000-0000-7000-8000-000000000521",
+              "itemId": "01900000-0000-7000-8000-000000000092"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1029,
+            "value": true
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1030,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w15",
+              "agentId": "01900000-0000-7000-8000-000000000521",
+              "itemId": "01900000-0000-7000-8000-000000000093"
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1030,
+            "value": false
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1031,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w15",
+              "agentId": "01900000-0000-7000-8000-000000000520",
+              "itemId": null
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1031,
+            "value": false
+          }
+        },
+        {
+          "stdout": {
+            "t": "ask",
+            "id": 1032,
+            "q": "codexHomeKept",
+            "args": {
+              "sweep": "w15",
+              "agentId": "01900000-0000-7000-8000-000000000522",
+              "itemId": null
+            }
+          }
+        },
+        {
+          "stdin": {
+            "t": "answer",
+            "id": 1032,
+            "value": false
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 16,
+            "value": [
+              true,
+              true,
+              false,
+              false,
+              false
+            ]
+          }
+        },
+        {
+          "stdin": {
+            "t": "quiet",
+            "id": 17
+          }
+        },
+        {
+          "stdout": {
+            "t": "reply",
+            "id": 17,
+            "value": {
+              "busy": 0,
+              "lines": 59
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
