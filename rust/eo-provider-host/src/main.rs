@@ -11,6 +11,7 @@
 
 mod attachments;
 mod claude;
+mod codex;
 mod host;
 mod link;
 mod node;
@@ -53,7 +54,7 @@ fn main() {
 async fn serve() -> i32 {
     let link = link::Link::stdout();
     let host = host::Host::new(std::sync::Arc::clone(&link));
-    link.send(json!({ "t": "ready", "backends": ["claude"] }));
+    link.send(json!({ "t": "ready", "backends": ["claude", "codex"] }));
     let mut lines = BufReader::new(tokio::io::stdin()).lines();
     loop {
         match lines.next_line().await {

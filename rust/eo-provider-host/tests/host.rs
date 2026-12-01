@@ -75,7 +75,7 @@ fn node() -> Value {
 #[test]
 fn a_turn_on_the_parity_seam_is_mapped_and_ends() {
     let mut host = Host::start();
-    assert_eq!(host.next("ready")["backends"], json!(["claude"]));
+    assert_eq!(host.next("ready")["backends"], json!(["claude", "codex"]));
     host.send(json!({ "t": "provider", "provider": "p1", "backend": "claude", "options": { "config": { "model": "claude-x" }, "enableCommentTool": false, "remoteQuery": true } }));
     host.send(json!({ "t": "start", "provider": "p1", "turn": "t1", "opts": { "instructions": "Be brief.", "context": "Do the thing.", "cwd": "/tmp/wt" }, "node": node(), "lease": null, "attached": null, "apiKey": null, "uuid": "u-1" }));
 

@@ -7,11 +7,11 @@ few callbacks, so it can cross a process boundary. `apps/desktop/src/main/provid
 is the other half: it presents the host as `AgentProvider`s, as `claudeRustSdk.ts` presents
 `eo-claude-bridge` as the SDK's `query()`.
 
-Today the host runs **Claude's adapter** (`providers/claude.ts`, ported to `src/claude/`), driving
+Today the host runs **Claude's adapter** (`providers/claude.ts`, ported to `src/claude/`) and
+**Codex's app-server client** (below). Claude's adapter drives
 the Rust SDK in `rust/claude-agent-sdk` in its own process with the bridge's library
 (`eo_claude_bridge::options`), so the CLI is started with exactly what `eo-claude-bridge` would
-start it with and the bridge's stdio hop is gone. Codex's adapter is still TypeScript
-(rust/CORE.md, "Where W6 stands").
+start it with and the bridge's stdio hop is gone.
 
 `providers/providerParity.test.ts` holds the Rust adapter to the TypeScript one: every capability
 on the shared list is proved on `claude-rust` too, by Claude's own proofs driving the host.
@@ -99,7 +99,7 @@ keeps the lease's `release`; the host says when to call it. `attached` is
 ## host → Node
 
 ```jsonc
-{ "t": "ready", "backends": ["claude"] }
+{ "t": "ready", "backends": ["claude", "codex"] }
 { "t": "event", "turn": "t1", "event": { …AgentEvent… } }
 { "t": "over", "turn": "t1" }                      // every event is sent; waiting for `finish` (or `return`)
 { "t": "end", "turn": "t1" }                       // the turn is over, its processes gone
@@ -134,6 +134,47 @@ Node turns `end` back into what the TypeScript adapter threw: `Error(message)`,
 
 The two judgements stay in TypeScript on purpose: an adapter only delivers them (KAN-126,
 EO-926), and the fence is shared with Codex's hook command.
+
+## Codex's app-server client
+
+Codex's adapter is still the backend's (`providers/codex.ts`); what runs here is its app-server
+client (`codexAppServer.ts`, `codexClient.ts`, ported to `src/codex/`): the app-server spawned
+in its process tree (through the run's scope) and spoken to over JSON-RPC, threads started,
+resumed and forked (by prediction or plainly, the completed turns counted), each turn's
+notifications translated to the client's `ThreadEvent`s (`TurnTranslator`), steered and
+interrupted, threads sampled, and the one app-server started ahead of its turn — the host's,
+for the whole process, as it was Node's. `rustCodexClient` in `rustProvider.ts` is the
+`CodexClient` the adapter is handed (`createCodex`, `createSideCallCodex`).
+
+```jsonc
+// Node → host
+{ "t": "codexClient", "client": "c1", "options": { "executablePath", "config", "env", "perTurnEnv",
+  "shutdownGraceMs", "killGraceMs", "configGuard": bool, "afterTurn": bool }, "node": {…},
+  "fake"?: { "node", "program", "scenario", "unkillable"? } }      // the parity test's stand-in
+{ "t": "codexTurn", "client": "c1", "turn": "t5", "resumeId": "…"|null, "thread": {…CodexThreadOptions},
+  "input": "…", "outputSchema"?: {…}, "warmKey"?: "…", "aborted"?: true }   // `runStreamed`; run at `read`
+{ "t": "codexPrewarm", "client": "c1", "resumeId": …, "thread": {…}, "warmKey"?: "…" }
+{ "t": "codexDropWarm" }                                          // `dropWarmCodexThread`
+{ "t": "codexSample", "id": 3, "client": "c1", "turn": "s2", "threadId": "…", "thread": {…},
+  "request": { "expectedTurnId", "prompt", "threadSource", "afterCompletedTurns"? } }
+//   reply: { "sample": { text, model, usage } } or { "error": {…} }; `abort` names the sample
+// steer, interrupt, read, finish, return, abort and done name a Codex turn as a Claude one;
+// steer and interrupt carry `received`, the events the reader has had (below).
+// host → Node
+{ "t": "codexAfterTurn", "client": "c1" }                         // options.afterTurn()
+{ "t": "codexUnmapped", "client": "c1", "notification": {…} }     // options.onUnmappedNotification
+{ "t": "codexHomeHeld", "home": "…", "held": true|false }         // holdCodexHome, which the sweep reads
+{ "t": "appServerLaunch", "client": "c1", "command", "args", "env", "pid" }   // the stand-in's launches
+{ "t": "appServerSent", "client": "c1", "line": "…" }             // and every line it was sent
+// ask `codexConfigGuard` { client, config } → options.configGuard(config): a problem or null
+```
+
+A Codex turn's errors cross with their `name` (`AbortError`, `AppServerExitedError`,
+`AppServerRequestError`, `TurnNotEndedError` as `turn_not_ended`), which Node puts back on the
+error it throws. The TypeScript translated a notification only as its reader pulled, so a turn
+was over for a steer or an interrupt only once its reader had asked past the events before the
+one that ended it: a request says how many events its reader has had (`received`), and the host,
+which translates as notifications come, answers as the TypeScript would have.
 
 ## The parity seam: a remote query
 

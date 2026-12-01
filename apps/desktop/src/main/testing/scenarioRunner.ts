@@ -954,8 +954,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   // The Rust provider host, for a configuration that runs Claude's adapter in it (W6): found
   // before this machine's environment is put aside, and named to the backend on globalThis.
   const rustClaude = owns?.includes("provider-claude") === true;
-  const providerHost = rustClaude ? rustProviderHostPath() : null;
-  if (rustClaude && providerHost === null) throw new Error(`${scenario.name}: ${String(options.configuration)} needs rust/eo-provider-host (pnpm rust:provider-host, or EO_PROVIDER_HOST)`);
+  const rustProviders = rustClaude || owns?.includes("provider-codex") === true;
+  const providerHost = rustProviders ? rustProviderHostPath() : null;
+  if (rustProviders && providerHost === null) throw new Error(`${scenario.name}: ${String(options.configuration)} needs rust/eo-provider-host (pnpm rust:provider-host, or EO_PROVIDER_HOST)`);
   (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = providerHost ?? undefined;
   providerHostBinary = providerHost;
 

@@ -31,6 +31,9 @@ import { agentSpawnPath } from "../process/searchPath.js";
 import { fencedCall, type FenceRefusal } from "./callFence.js";
 import type { ClaudeProviderOptions } from "./claude.js";
 import { openedFork } from "./threadFork.js";
+import { alsoDropWarmCodexThread, type CodexClientOptions, type CodexSample, type CodexSampleRequest, type CodexThread, type CodexThreadOptions, type CodexTurn, type ThreadEvent } from "./codexClient.js";
+import { holdCodexHome } from "./codexHome.js";
+import { codexClientOptions, codexSideCallClientOptions, type CodexProviderOptions } from "./codex.js";
 
 /**
  * EO's agent backends in Rust (rust/CORE.md, W6): `rust/eo-provider-host`, one long-lived child
@@ -47,7 +50,7 @@ import { openedFork } from "./threadFork.js";
  */
 
 /** The backends the host runs. Codex is not there yet (CORE.md, "Where W6 stands"). */
-export type RustBackend = "claude";
+export type RustBackend = "claude" | "codex";
 
 /**
  * Where `rust/eo-provider-host` is, or null.
@@ -88,8 +91,10 @@ export function rustProviderHostPath(env: NodeJS.ProcessEnv = process.env, resou
 export function rustProviderBackends(rustOwns: ReadonlySet<string> | undefined, env: NodeJS.ProcessEnv = process.env): Set<RustBackend> {
   const on = new Set<RustBackend>();
   if (rustOwns?.has("provider-claude") === true) on.add("claude");
+  if (rustOwns?.has("provider-codex") === true) on.add("codex");
   const off = new Set((env.EO_RUST_OFF ?? "").split(",").map((name) => name.trim()));
   if (env.EO_RUST_PROVIDERS === "on" && env.EO_RUST !== "off" && !off.has("provider-claude")) on.add("claude");
+  if (env.EO_RUST_PROVIDERS === "on" && env.EO_RUST !== "off" && !off.has("provider-codex")) on.add("codex");
   return on;
 }
 
@@ -151,10 +156,14 @@ function nodeContext(): Record<string, unknown> {
 }
 
 function errorOf(error: unknown): Error {
-  const said = (error ?? {}) as { kind?: string; message?: string; threadId?: string; pids?: number[]; detail?: string };
-  if (said.kind === "thread_not_found") return new ThreadNotFoundError({ threadId: said.threadId ?? "", provider: "claude" });
-  if (said.kind === "turn_not_ended") return new TurnNotEndedError({ provider: "claude", pids: said.pids ?? [], ...(said.detail ? { detail: said.detail } : {}) });
-  return new Error(said.message ?? "The provider host ended the turn.");
+  const said = (error ?? {}) as { kind?: string; name?: string; message?: string; threadId?: string; pids?: number[]; detail?: string; provider?: string };
+  const provider = said.provider ?? "claude";
+  if (said.kind === "thread_not_found") return new ThreadNotFoundError({ threadId: said.threadId ?? "", provider });
+  if (said.kind === "turn_not_ended") return new TurnNotEndedError({ provider, pids: said.pids ?? [], ...(said.detail ? { detail: said.detail } : {}) });
+  const thrown = new Error(said.message ?? "The provider host ended the turn.");
+  // The class the TypeScript threw is said by its name (`AbortError`, `AppServerExitedError`, …).
+  if (said.name && said.name !== "Error") thrown.name = said.name;
+  return thrown;
 }
 
 /** The host process, one per binary, started on first use and again if it ever exits. */
@@ -167,6 +176,22 @@ export class ProviderHost {
   private readonly providers = new Map<string, ProviderEntry>();
   private readonly leases = new Map<string, AdminMcpDispatch>();
   private readonly queries = new Map<string, RemoteQuery>();
+  /** Codex's clients by id (`rustCodexClient`): the functions of their options, which stay here. */
+  readonly codexClients = new Map<string, CodexClientOptions>();
+  /** The parity test's stand-ins for the app-server, where what the host launched and sent goes. */
+  readonly codexStandIns = new Map<string, CodexStandIn>();
+  /** Each Codex home an app-server runs in, held for as long as it runs (`holdCodexHome`). */
+  private readonly homesHeld = new Map<string, (() => void)[]>();
+  private droppingWarm = false;
+
+  /** The host's warm Codex app-server goes when this process's would (`dropWarmCodexThread`). */
+  dropsWarmCodexThread(): void {
+    if (this.droppingWarm) return;
+    this.droppingWarm = true;
+    alsoDropWarmCodexThread(() => {
+      if (this.child !== null) this.send({ t: "codexDropWarm" });
+    });
+  }
 
   private constructor(readonly binary: string) {}
 
@@ -355,6 +380,36 @@ export class ProviderHost {
         this.leases.delete(id);
         return;
       }
+      case "codexAfterTurn": {
+        const id = line["client"] as string;
+        const client = this.codexClients.get(id);
+        client?.afterTurn?.();
+        return;
+      }
+      case "codexUnmapped":
+        this.codexClients.get(line["client"] as string)?.onUnmappedNotification?.(line["notification"] as never);
+        return;
+      case "codexHomeHeld": {
+        const home = line["home"] as string;
+        if (line["held"] === true) {
+          this.homesHeld.set(home, [...(this.homesHeld.get(home) ?? []), holdCodexHome(home)]);
+        } else {
+          const held = this.homesHeld.get(home) ?? [];
+          held.shift()?.();
+          if (held.length === 0) this.homesHeld.delete(home);
+        }
+        return;
+      }
+      case "appServerLaunch": {
+        const standIn = this.codexStandIns.get(line["client"] as string);
+        standIn?.launches.push({ command: line["command"] as string, args: line["args"] as string[], options: { stdio: ["pipe", "pipe", "pipe"], env: line["env"] as Record<string, string>, windowsHide: true }, pid: (line["pid"] as number | null) ?? undefined });
+        return;
+      }
+      case "appServerSent": {
+        const standIn = this.codexStandIns.get(line["client"] as string);
+        standIn?.sent.push(JSON.parse(line["line"] as string) as Record<string, unknown>);
+        return;
+      }
       case "unmapped": {
         const entry = this.providers.get(line["provider"] as string);
         entry?.options.onUnmappedMessage?.(line["message"] as SDKMessage);
@@ -408,6 +463,9 @@ export class ProviderHost {
             }),
           ),
         );
+        return;
+      case "codexConfigGuard":
+        this.answer(line["id"], () => this.codexClients.get(args["client"] as string)?.configGuard?.(args["config"] as Record<string, unknown>) ?? null);
         return;
       case "queryInterrupt":
         this.answer(line["id"], () => this.queries.get(args["query"] as string)?.interrupt());
@@ -525,6 +583,8 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
   private finished = false;
   /** Whether the reader has asked for an event: what opens the turn's own query (`read`). */
   private reading = false;
+  /** How many events the reader has had, which a steer or an interrupt is said beside. */
+  private received = 0;
   private wake: (() => void) | null = null;
   private opened = false;
   private returned: Promise<void> | null = null;
@@ -582,7 +642,10 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
         }
         for (;;) {
           const event = this.queue.shift();
-          if (event !== undefined) return { done: false, value: event };
+          if (event !== undefined) {
+            this.received += 1;
+            return { done: false, value: event };
+          }
           if (this.ended) {
             if (this.ended.error) throw errorOf(this.ended.error);
             return { done: true, value: undefined };
@@ -613,13 +676,13 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
   async interrupt(): Promise<void> {
     this.open();
     if (this.ended) return;
-    await this.host.request({ t: "interrupt", turn: this.id }).catch(() => undefined);
+    await this.host.request({ t: "interrupt", turn: this.id, received: this.received }).catch(() => undefined);
   }
 
   async steer(message: string, attachments?: AgentInputAttachment[]): Promise<boolean> {
     this.open();
     if (this.ended) return false;
-    const took = await this.host.request({ t: "steer", turn: this.id, message, ...(attachments ? { attachments } : {}), uuid: uuidv7() }).catch(() => false);
+    const took = await this.host.request({ t: "steer", turn: this.id, message, ...(attachments ? { attachments } : {}), uuid: uuidv7(), received: this.received }).catch(() => false);
     return took === true;
   }
 }
@@ -727,5 +790,126 @@ export function rustClaudeProvider(host: ProviderHost, options: ClaudeProviderOp
         node: nodeContext(),
       }) as AgentSessionDescription;
     },
+  };
+}
+
+/** The parity test's stand-in for the app-server (`testing/fakeCodexAppServer.ts`), as its spawn carries it. */
+interface CodexStandIn {
+  program: string;
+  scenario: string;
+  launches: { command: string; args: readonly string[]; options: Record<string, unknown>; pid: number | undefined }[];
+  sent: Record<string, unknown>[];
+  unkillable?: boolean;
+}
+
+/** The thread options as data: the scope and the rest, as the host reads them. */
+function threadData(options: CodexThreadOptions): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(options)) as Record<string, unknown>;
+}
+
+/**
+ * Codex's app-server client, run in the provider host (rust/CORE.md, W6): the same surface as
+ * `CodexClient` — threads started, resumed and forked, turns streamed, steered and interrupted,
+ * threads sampled, the one warm app-server — for the TypeScript Codex adapter to drive, as the
+ * Claude adapter drove `eo-claude-bridge`. The app-server is spawned, spoken to and ended in
+ * Rust; what stays here are the functions of the options (`afterTurn`, `configGuard`,
+ * `onUnmappedNotification`) and the Codex homes it holds (`holdCodexHome`), which the sweep reads.
+ */
+export function rustCodexClient(host: ProviderHost, options: CodexClientOptions): Pick<CodexThread, never> & {
+  startThread: (threadOptions?: CodexThreadOptions) => CodexThread;
+  resumeThread: (threadId: string, threadOptions?: CodexThreadOptions) => CodexThread;
+  forkThread: (threadId: string, threadOptions?: CodexThreadOptions) => CodexThread;
+  prewarm: (resumeId: string | null, threadOptions: CodexThreadOptions, warmKey?: string) => void;
+  sampleThread: (threadId: string, threadOptions: CodexThreadOptions, request: CodexSampleRequest) => Promise<CodexSample>;
+} {
+  host.dropsWarmCodexThread();
+  const client = host.id("c");
+  host.codexClients.set(client, options);
+  const standIn = (options.spawn as { standIn?: CodexStandIn } | undefined)?.standIn;
+  if (standIn) host.codexStandIns.set(client, standIn);
+  if (options.spawn && !standIn) throw new Error("The Rust Codex client cannot take a spawn seam: the app-server is spawned in the provider host.");
+  host.send({
+    t: "codexClient",
+    client,
+    options: {
+      ...(options.executablePath ? { executablePath: options.executablePath } : {}),
+      ...(options.config ? { config: options.config } : {}),
+      ...(options.env ? { env: options.env } : {}),
+      ...(options.perTurnEnv ? { perTurnEnv: options.perTurnEnv } : {}),
+      ...(options.shutdownGraceMs === undefined ? {} : { shutdownGraceMs: options.shutdownGraceMs }),
+      ...(options.killGraceMs === undefined ? {} : { killGraceMs: options.killGraceMs }),
+      configGuard: options.configGuard !== undefined,
+      afterTurn: options.afterTurn !== undefined,
+    },
+    node: nodeContext(),
+    ...(standIn ? { fake: { node: process.execPath, program: standIn.program, scenario: standIn.scenario, ...(standIn.unkillable ? { unkillable: true } : {}) } } : {}),
+  });
+  const entry: ProviderEntry = { options: {} };
+  const thread = (resumeId: string | null, threadOptions: CodexThreadOptions): CodexThread => ({
+    runStreamed: async (input, turnOptions = {}) => {
+      const turn = new HostTurn(
+        host,
+        entry,
+        (id) => ({
+          t: "codexTurn",
+          client,
+          turn: id,
+          resumeId,
+          thread: threadData(threadOptions),
+          input,
+          ...(turnOptions.outputSchema === undefined ? {} : { outputSchema: turnOptions.outputSchema }),
+          ...(turnOptions.warmKey === undefined ? {} : { warmKey: turnOptions.warmKey }),
+        }),
+        turnOptions.signal,
+        undefined,
+      );
+      // Built now, as `runStreamed` builds its turn; run at the first read.
+      turn.open();
+      const reader = turn[Symbol.asyncIterator]() as unknown as AsyncIterator<ThreadEvent>;
+      const events: AsyncGenerator<ThreadEvent> = {
+        next: () => reader.next(),
+        return: async (value?: unknown) => (await reader.return?.(value)) ?? { done: true, value: undefined },
+        throw: async (error?: unknown) => {
+          await reader.return?.();
+          throw error;
+        },
+        [Symbol.asyncIterator]() {
+          return this;
+        },
+        [Symbol.asyncDispose]: async () => undefined,
+      } as AsyncGenerator<ThreadEvent>;
+      return { events, interrupt: () => turn.interrupt(), steer: (message: string) => turn.steer(message) } satisfies CodexTurn;
+    },
+  });
+  return {
+    startThread: (threadOptions = {}) => thread(null, threadOptions),
+    resumeThread: (threadId, threadOptions = {}) => thread(threadId, threadOptions),
+    forkThread: (threadId, threadOptions = {}) => thread(threadId, { ...threadOptions, fork: true }),
+    prewarm: (resumeId, threadOptions, warmKey) => {
+      host.send({ t: "codexPrewarm", client, resumeId, thread: threadData(threadOptions), ...(warmKey === undefined ? {} : { warmKey }) });
+    },
+    sampleThread: async (threadId, threadOptions, request) => {
+      const id = host.id("s");
+      const { signal, ...asked } = request;
+      const abort = () => host.send({ t: "abort", turn: id });
+      signal?.addEventListener("abort", abort, { once: true });
+      try {
+        const answer = (await host.request({ t: "codexSample", client, turn: id, threadId, thread: threadData(threadOptions), request: asked, ...(signal?.aborted ? { aborted: true } : {}) })) as { sample?: CodexSample; error?: unknown };
+        if (answer.error !== undefined) throw errorOf(answer.error);
+        return answer.sample as CodexSample;
+      } finally {
+        signal?.removeEventListener("abort", abort);
+        host.send({ t: "done", turn: id });
+      }
+    },
+  };
+}
+
+/** The Codex adapter's options with its clients in the provider host. */
+export function withRustCodexClient(host: ProviderHost, options: CodexProviderOptions): CodexProviderOptions {
+  return {
+    ...options,
+    createCodex: (...args: Parameters<NonNullable<CodexProviderOptions["createCodex"]>>) => rustCodexClient(host, codexClientOptions(options, ...args)),
+    createSideCallCodex: (catalogPath: string) => rustCodexClient(host, codexSideCallClientOptions(options, catalogPath)),
   };
 }

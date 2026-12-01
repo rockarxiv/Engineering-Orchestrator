@@ -80,10 +80,10 @@ import { fakeAppServer, note, type FakeAppServerScenario } from "../testing/fake
 import { CLAUDE_AUTH_ERRORS, CODEX_AUTH_ERRORS } from "../testing/authErrorFixtures.js";
 import { nodeScript } from "../testing/nodeScript.js";
 import { createClaudeProvider as createTypeScriptClaudeProvider, type ClaudeProviderOptions } from "./claude.js";
-import { ProviderHost, rustClaudeProvider, rustProviderHostPath } from "./rustProvider.js";
+import { ProviderHost, rustClaudeProvider, rustCodexClient, rustProviderHostPath } from "./rustProvider.js";
 import { claudeProcesses } from "./claudeProcess.js";
 import { codexClientOptions, codexSideCallClientOptions, createCodexProvider } from "./codex.js";
-import { CodexClient, dropWarmCodexThread } from "./codexClient.js";
+import { CodexClient, dropWarmCodexThread, type CodexClientOptions } from "./codexClient.js";
 import type { SearchNudge } from "./searchNudge.js";
 import { capturingProvider } from "./sentCapture.js";
 import { createUsageTally, type ThreadUsage } from "../supervisor/usageTally.js";
@@ -1259,7 +1259,7 @@ type Backend = "claude" | "codex";
  * capabilities whose stand-in spawns the CLI itself (`RUST_CLAUDE_OWN`), which the host does on
  * its own side. Codex's Rust adapter is still to come (CORE.md, "Where W6 stands").
  */
-type ProvingBackend = Backend | "claude-rust";
+type ProvingBackend = Backend | "claude-rust" | "codex-rust";
 
 /** The provider host to prove the Rust adapter in, or why it is not proved here. */
 const PROVIDER_HOST = rustProviderHostPath();
@@ -1275,6 +1275,10 @@ const RUST_CLAUDE_SKIPPED =
 
 /** The Claude adapter a proof is driving: the TypeScript one, or the Rust one while `claude-rust` is proved. */
 let createClaudeProvider: (options?: ClaudeProviderOptions & { unkillableForTests?: boolean }) => AgentProvider = createTypeScriptClaudeProvider;
+
+/** The Codex app-server client a proof's adapter runs on: the TypeScript one, or the provider host's while `codex-rust` is proved. */
+let makeCodexClient: (options: CodexClientOptions) => ReturnType<typeof rustCodexClient> = (options) => new CodexClient(options);
+const makeRustCodexClient = (options: CodexClientOptions): ReturnType<typeof rustCodexClient> => rustCodexClient(ProviderHost.at(PROVIDER_HOST!), options);
 
 /** The Rust Claude adapter, in the provider host. */
 const createRustClaudeProvider = (options: ClaudeProviderOptions & { unkillableForTests?: boolean } = {}): AgentProvider => rustClaudeProvider(ProviderHost.at(PROVIDER_HOST!), options);
@@ -4346,6 +4350,54 @@ function stubClaudeCli(messages: SDKMessage[], behaviour: { linger?: boolean; ig
   return { path, pids: read };
 }
 
+/**
+ * The two capabilities whose Codex proof records the run scopes in this process: with the
+ * app-server client in the provider host, it is the host's run scopes that plan the app-server's
+ * scope and take a warm one over, so these record there (`codex-rust`).
+ */
+const RUST_CODEX_OWN: Partial<Record<CapabilityName, Proof>> = {
+  "a run's processes in a scope of its own": async () => {
+    const host = ProviderHost.at(PROVIDER_HOST!);
+    await host.test("recordScopes");
+    try {
+      const completed = [note.turnStarted(), note.agentMessage("done"), note.turnCompleted()];
+      await collect(codexOver({ after: { "turn/start": completed } }).provider.start({ ...startOpts, processScope: RUN_SCOPE }));
+      await collect(
+        codexOver({
+          after: { "turn/start": [note.turnStarted("turn-1", "thr-persisted"), note.agentMessage("continued", "m", "turn-1", "thr-persisted"), note.turnCompleted("completed", null, "turn-1", "thr-persisted")] },
+        }).provider.resume("thr-persisted", "carry on", { cwd: "/tmp/wt", processScope: RUN_SCOPE }),
+      );
+      await collect(codexOver({ after: { "turn/start": completed } }).provider.start(startOpts));
+      const report = (await host.test("scopesReport")) as { planned: { scope: RunProcessScope; command: string; args: string[] }[] };
+      return { planned: report.planned.map((plan) => plan.scope), plannedTheBackend: report.planned.every((plan) => plan.command === STUB_EXECUTABLE && plan.args[0] === "app-server") };
+    } finally {
+      await host.test("restoreScopes");
+    }
+  },
+
+  "a warm process's scope handed to its run": async () => {
+    const host = ProviderHost.at(PROVIDER_HOST!);
+    await host.test("recordScopes");
+    const handedOver = async () => ((await host.test("scopesReport")) as { handedOver: [string, string][] }).handedOver;
+    try {
+      const { fake, provider } = codexOver({ after: { "turn/start": [note.turnStarted(), note.agentMessage("Hi."), note.turnCompleted()] } });
+      const turn = { cwd: "/tmp/wt", warmKey: "tools-v1" };
+      provider.prewarm!({ kind: "start", instructions: startOpts.instructions, ...turn, processScope: WARM_SCOPE });
+      await until(() => fake.sent.some((message) => message.method === "thread/start"));
+      await collect(provider.start({ ...startOpts, ...turn, processScope: RUN_SCOPE }));
+      const adopted = fake.launches.length === 1;
+      const first = await handedOver();
+      provider.prewarm!({ kind: "start", instructions: startOpts.instructions, ...turn, processScope: WARM_SCOPE });
+      await until(() => fake.launches.length === 2);
+      await collect(provider.start({ ...startOpts, ...turn, processScope: { ...RUN_SCOPE, memoryMaxMb: 4_096 } }));
+      const otherLimitStartsAgain = fake.launches.length === 3 && (await handedOver()).length === 1;
+      return { adopted, handedOver: first, otherLimitStartsAgain };
+    } finally {
+      await host.test("restoreScopes");
+    }
+  },
+};
+
 // ───────────────────────────── Codex ──────────────────────────────
 //
 // The stub is the app-server: a child process speaking the protocol,
@@ -4361,7 +4413,7 @@ function codexOver(scenario: FakeAppServerScenario, options: Parameters<typeof c
     ...options,
     // The sandbox too, the last argument (EO-934); the item is left out, as it always was here.
     createCodex: (repository, searchHook, attachFrom, memoryScopes, environmentVariables, writeBridge, withheld, adminDirectory, skillSlugs, _itemId, sandbox) =>
-      new CodexClient({
+      makeCodexClient({
         ...codexClientOptions({ executablePath: STUB_EXECUTABLE, ...options }, repository, searchHook, attachFrom, memoryScopes, environmentVariables, writeBridge, withheld, adminDirectory, skillSlugs, undefined, sandbox),
         spawn: fake.spawn,
         shutdownGraceMs: 200,
@@ -5841,7 +5893,7 @@ const CODEX: Record<CapabilityName, Proof> = {
       ...options,
       createSideCallCodex: (catalogPath) => {
         catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as typeof catalog;
-        return new CodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 });
+        return makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 });
       },
     });
     const events = await collect(provider.sideCall!(sideCallOpts));
@@ -5883,7 +5935,7 @@ const CODEX: Record<CapabilityName, Proof> = {
         ...options,
         createSideCallCodex: (catalogPath) => {
           catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as typeof catalog;
-          return new CodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 });
+          return makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 });
         },
       });
       const events = await collect(provider.sideCall!(opts));
@@ -5915,7 +5967,7 @@ const CODEX: Record<CapabilityName, Proof> = {
     });
     const provider = createCodexProvider({
       ...options,
-      createSideCallCodex: (catalogPath) => new CodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 }),
+      createSideCallCodex: (catalogPath) => makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 }),
     });
     const events = await collect(provider.sideCall!(sideCallOpts));
     return { deltas: streamed(events).deltas, outcome: outcomeOf(events) };
@@ -5939,7 +5991,7 @@ const CODEX: Record<CapabilityName, Proof> = {
     });
     const provider = createCodexProvider({
       ...options,
-      createSideCallCodex: (catalogPath) => new CodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 }),
+      createSideCallCodex: (catalogPath) => makeCodexClient({ ...codexSideCallClientOptions(options, catalogPath), spawn: fake.spawn, shutdownGraceMs: 200 }),
     });
     return windingDown(provider, () => fake.sent.some((message) => message.method === "turn/interrupt"));
   },
@@ -5964,6 +6016,8 @@ const CODEX: Record<CapabilityName, Proof> = {
       child.kill = () => true;
       return child;
     };
+    // The same stand-in for the provider host, told no signal reaches it (`codex-rust`).
+    Object.assign(stuck.fake.spawn, { standIn: { ...(spawn as { standIn?: object }).standIn, unkillable: true } });
     const aSurvivorIsReported = await survivorReported(stuck.provider.resume("thr-persisted", "carry on", { cwd: "/tmp/wt" }), () => stuck.fake.launches.map((launch) => launch.pid));
     return { outcome, goneOnceReadPastItsResult: gone(finished.fake.launches[0]?.pid), goneOnceAbandonedMidTurn: gone(abandoned.fake.launches[0]?.pid), aSurvivorIsReported };
   },
@@ -6007,7 +6061,25 @@ const CLAUDE_RUST: Record<CapabilityName, Proof> = Object.fromEntries(
   ]),
 ) as Record<CapabilityName, Proof>;
 
-const PROOFS: Record<ProvingBackend, Partial<Record<CapabilityName, Proof>>> = { claude: CLAUDE, codex: CODEX, "claude-rust": CLAUDE_RUST };
+/**
+ * Codex's proofs, with the adapter's app-server client in the provider host: the stand-in for
+ * the app-server is run by the host, which reports what it launched and was sent.
+ */
+const CODEX_RUST: Record<CapabilityName, Proof> = Object.fromEntries(
+  Object.entries(CODEX).map(([name, proof]) => [
+    name,
+    async () => {
+      makeCodexClient = makeRustCodexClient;
+      try {
+        return await (RUST_CODEX_OWN[name as CapabilityName] ?? proof)();
+      } finally {
+        makeCodexClient = (options) => new CodexClient(options);
+      }
+    },
+  ]),
+) as Record<CapabilityName, Proof>;
+
+const PROOFS: Record<ProvingBackend, Partial<Record<CapabilityName, Proof>>> = { claude: CLAUDE, codex: CODEX, "claude-rust": CLAUDE_RUST, "codex-rust": CODEX_RUST };
 const BACKENDS = Object.keys(PROOFS) as ProvingBackend[];
 
 /**
@@ -6056,7 +6128,7 @@ const pendingOn = (backend: ProvingBackend, name: string): string | undefined =>
 
 describe.each(CAPABILITIES)("$name: $what", (capability) => {
   for (const backend of BACKENDS) {
-    if (backend === "claude-rust" && RUST_CLAUDE_SKIPPED !== null) {
+    if ((backend === "claude-rust" || backend === "codex-rust") && RUST_CLAUDE_SKIPPED !== null) {
       it.skip(`holds on ${backend} (skipped: ${RUST_CLAUDE_SKIPPED})`, () => undefined);
       continue;
     }
@@ -6154,10 +6226,10 @@ describe("the shared list", () => {
     ]);
   });
 
-  it("is proved by every backend, the two TypeScript adapters and the Rust one in the provider host, and by nothing that is not on it", () => {
-    // Claude's Rust adapter is proved beside its TypeScript one (W6); Codex's is still to come,
-    // and is added here, as `codex-rust`, with its proofs.
-    expect(BACKENDS).toEqual(["claude", "codex", "claude-rust"]);
+  it("is proved by every backend, the two TypeScript adapters and the two in the provider host, and by nothing that is not on it", () => {
+    // Claude's Rust adapter is proved beside its TypeScript one (W6), and Codex's adapter on its
+    // app-server client in the provider host (`codex-rust`).
+    expect(BACKENDS).toEqual(["claude", "codex", "claude-rust", "codex-rust"]);
     const listed = CAPABILITIES.map((capability) => capability.name as string).sort();
     // A proof for a capability no longer on the list is a test that
     // stopped running without anybody deleting it.

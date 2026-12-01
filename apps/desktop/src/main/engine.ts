@@ -10,7 +10,7 @@ import { onCommentPosted, onCommentsRemoved } from "./db/commentEvents.js";
 import { createChangeAnnouncers } from "./changeAnnouncers.js";
 import { createDemoProvider } from "./providers/demo.js";
 import { createClaudeProvider, type AttachedServerEnvironment, type ClaudeAgentConfig, type ClaudeProviderOptions } from "./providers/claude.js";
-import { rustClaudeProvider, rustProviderHostFor } from "./providers/rustProvider.js";
+import { rustClaudeProvider, rustProviderHostFor, withRustCodexClient } from "./providers/rustProvider.js";
 import { RUNTIMES } from "./runtimes/catalog.js";
 import { resolveRuntime } from "./runtimes/resolve.js";
 import { checkRuntimeAuth, runtimeAuth, type RuntimeAuthCheck } from "./runtimes/auth.js";
@@ -21,7 +21,7 @@ import { attachmentEnvironment } from "./agentAttachments/serverEnvironment.js";
 import { releaseItemToolDirectories, writeAgentToolDirectory } from "./agentAttachments/pluginDirectory.js";
 import { adminDeliveryFor, adminDispatchFor, type AdminMcpLookup } from "./agentAttachments/adminDelivery.js";
 import type { AdminMcpEndpoint } from "./mcpHost/admin.js";
-import { createCodexProvider, SECRET_WITHHELD, type CodexAgentConfig, type ServerSecretRead } from "./providers/codex.js";
+import { createCodexProvider, SECRET_WITHHELD, type CodexAgentConfig, type CodexProviderOptions, type ServerSecretRead } from "./providers/codex.js";
 import { agentsWithCodexHomes, chooseCodexHome, codexHomeRefusal, inheritsAmbientConfig, keyringNotice, personCodexHome, signInIsInKeyring, signInIsInKeyringAsync, sideCallCodexHome, sweepCodexHomes, type CodexHomeOptions } from "./providers/codexHome.js";
 import { createSideCallProvider, sideCallSignedIn, sideCallSignInUnreachable } from "./providers/sideCallProviders.js";
 import { defaultAgentModel, resolveSmallModel, smallModelSources } from "./providers/smallModels.js";
@@ -1120,8 +1120,8 @@ function buildProvider(
     enableMemoryNote,
   };
   switch (agent.provider) {
-    case "codex":
-      return createCodexProvider({
+    case "codex": {
+      const options: CodexProviderOptions = {
         eoMcp,
         executablePath,
         // EO-108: what a person ticked onto this agent, merged into the
@@ -1171,7 +1171,13 @@ function buildProvider(
         // Either an event `mapThreadEvent` does not know or an app-server
         // notification nothing translates (EO-372); named by its own key.
         onUnmappedEvent: (event) => console.warn(`[eo] unmapped Codex event: ${"method" in event ? event.method : event.type}`),
-      });
+      };
+      // Its app-server client in the provider host where this launch runs it in Rust (rust/CORE.md,
+      // W6): the adapter the same, its clients the host's. Rolled back with EO_RUST_PROVIDERS=off
+      // or EO_RUST_OFF=provider-codex.
+      const host = rustProviderHostFor("codex");
+      return createCodexProvider(host ? withRustCodexClient(host, options) : options);
+    }
 
     case "claude": {
       const options: ClaudeProviderOptions = {

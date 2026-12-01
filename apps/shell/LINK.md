@@ -140,7 +140,8 @@ shell starts only what is in it. Ownership never changes while the app runs.
 
 A subsystem is in `rustOwns` when the shell's default table (`src/core/owns.rs`, `DEFAULTS`)
 turns it on for this OS and no kill switch turns it off: on Linux today, `jobs` (W1), `notifier`,
-`outbound` and `view` (W2), `runtimes` (W3), `mcp` (W4) and `provider-claude` (W6). The kill
+`outbound` and `view` (W2), `runtimes` (W3), `mcp` (W4), and `provider-claude` and
+`provider-codex` (W6). The kill
 switches, read only by the shell:
 
 - `EO_RUST=off`: Rust owns nothing.
@@ -155,8 +156,8 @@ Two names in `rustOwns` are not the core's: `provider-claude` and `provider-code
 agents' backends run in Rust in `rust/eo-provider-host`, a child of the backend that the backend
 starts and speaks to itself (`rust/eo-provider-host/PROTOCOL.md`), so the shell installs nothing
 for them and the core host answers them with no subsystem; the backend reads the name and builds
-that backend's agents on the host (`providers/rustProvider.ts`). Only `provider-claude` exists
-today: Codex's adapter is still the backend's.
+that backend's agents on the host (`providers/rustProvider.ts`): Claude's adapter whole, and
+Codex's app-server client under the backend's own Codex adapter.
 
 Requests from the backend to a subsystem Rust owns are `call`s named
 `core.<subsystem>.<method>`; everything after the subsystem's name is the method's

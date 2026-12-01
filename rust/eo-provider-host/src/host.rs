@@ -67,6 +67,9 @@ pub struct Host {
     providers: Mutex<HashMap<String, Arc<ClaudeProvider>>>,
     turns: Mutex<HashMap<String, TurnHandle>>,
     recording: Mutex<Option<Recorded>>,
+    /// Codex's clients and their turns (`rustCodexClient`), by Node's ids.
+    codex_clients: Mutex<HashMap<String, Arc<crate::codex::client::Client>>>,
+    codex_turns: Mutex<HashMap<String, Arc<crate::codex::CodexTurn>>>,
 }
 
 fn text(line: &Value, key: &str) -> String {
@@ -90,6 +93,8 @@ impl Host {
             remote: Arc::default(),
             providers: Mutex::default(),
             turns: Mutex::default(),
+            codex_clients: Mutex::default(),
+            codex_turns: Mutex::default(),
             recording: Mutex::default(),
         })
     }
@@ -102,6 +107,10 @@ impl Host {
                 .warn(&format!("eo-provider-host: no provider {id:?}"));
         }
         found
+    }
+
+    fn codex_turn(&self, line: &Value) -> Option<Arc<crate::codex::CodexTurn>> {
+        lock(&self.codex_turns).get(&text(line, "turn")).cloned()
     }
 
     fn turn(&self, line: &Value) -> Option<TurnHandleRef> {
@@ -178,6 +187,146 @@ impl Host {
                     line.get("apiKey").and_then(Value::as_str),
                 );
                 lock(&self.turns).insert(turn, handle);
+            }
+            "steer" if self.codex_turn(&line).is_some() => {
+                let id = line.get("id").cloned().unwrap_or(Value::Null);
+                let live = self.codex_turn(&line).map(|t| t.live());
+                let link = Arc::clone(&self.link);
+                let message = text(&line, "message");
+                let received = line.get("received").and_then(Value::as_u64);
+                tokio::spawn(async move {
+                    let took = match live {
+                        Some(live) => live.steer(&message, received).await,
+                        None => false,
+                    };
+                    link.reply(&id, Ok(json!(took)));
+                });
+            }
+            "interrupt" if self.codex_turn(&line).is_some() => {
+                let id = line.get("id").cloned();
+                let live = self.codex_turn(&line).map(|t| t.live());
+                let link = Arc::clone(&self.link);
+                let received = line.get("received").and_then(Value::as_u64);
+                tokio::spawn(async move {
+                    if let Some(live) = live {
+                        live.interrupt(received).await;
+                    }
+                    if let Some(id) = id {
+                        link.reply(&id, Ok(Value::Null));
+                    }
+                });
+            }
+            "read" | "finish" | "return" | "abort" | "done" if self.codex_turn(&line).is_some() => {
+                let Some(turn) = self.codex_turn(&line) else {
+                    return;
+                };
+                match kind.as_str() {
+                    "read" => turn.read(),
+                    "finish" => turn.finish(),
+                    "return" => turn.stop(),
+                    "abort" => turn.abort(),
+                    _ => {
+                        lock(&self.codex_turns).remove(&text(&line, "turn"));
+                    }
+                }
+            }
+            "codexClient" => {
+                let id = text(&line, "client");
+                let fake = line.get("fake").filter(|f| f.is_object()).map(|f| {
+                    crate::codex::app_server::Fake {
+                        node: text(f, "node"),
+                        program: text(f, "program"),
+                        scenario: text(f, "scenario"),
+                        client: id.clone(),
+                        unkillable: f.get("unkillable").and_then(Value::as_bool) == Some(true),
+                    }
+                });
+                let options = crate::codex::client::ClientOptions::read(
+                    &id,
+                    line.get("options").unwrap_or(&Value::Null),
+                    NodeContext::read(line.get("node")),
+                    fake,
+                );
+                lock(&self.codex_clients).insert(
+                    id,
+                    crate::codex::client::Client::new(options, Arc::clone(&self.link)),
+                );
+            }
+            "codexForget" => {
+                lock(&self.codex_clients).remove(&text(&line, "client"));
+            }
+            "codexTurn" => {
+                let Some(client) = lock(&self.codex_clients)
+                    .get(&text(&line, "client"))
+                    .cloned()
+                else {
+                    return;
+                };
+                let turn = crate::codex::CodexTurn::new(
+                    &text(&line, "turn"),
+                    client,
+                    crate::codex::spec_of(&line),
+                    Arc::clone(&self.link),
+                );
+                if line.get("aborted").and_then(Value::as_bool) == Some(true) {
+                    turn.abort();
+                }
+                lock(&self.codex_turns).insert(text(&line, "turn"), turn);
+            }
+            "codexPrewarm" => {
+                let Some(client) = lock(&self.codex_clients)
+                    .get(&text(&line, "client"))
+                    .cloned()
+                else {
+                    return;
+                };
+                client.prewarm(
+                    line.get("resumeId")
+                        .and_then(Value::as_str)
+                        .map(str::to_string),
+                    object(&line, "thread"),
+                    line.get("warmKey")
+                        .and_then(Value::as_str)
+                        .map(str::to_string),
+                );
+            }
+            "codexDropWarm" => crate::codex::client::drop_warm(),
+            "codexSample" => {
+                let id = line.get("id").cloned().unwrap_or(Value::Null);
+                let Some(client) = lock(&self.codex_clients)
+                    .get(&text(&line, "client"))
+                    .cloned()
+                else {
+                    self.link.reply(
+                        &id,
+                        Err("The provider host has no such Codex client.".into()),
+                    );
+                    return;
+                };
+                // A sample is a turn as far as its signal goes: `abort` names it.
+                let handle = crate::codex::CodexTurn::new(
+                    &text(&line, "turn"),
+                    Arc::clone(&client),
+                    crate::codex::spec_of(&Value::Null),
+                    Arc::clone(&self.link),
+                );
+                let aborted = handle.aborted();
+                if line.get("aborted").and_then(Value::as_bool) == Some(true) {
+                    handle.abort();
+                }
+                lock(&self.codex_turns).insert(text(&line, "turn"), handle);
+                let link = Arc::clone(&self.link);
+                let thread_id = text(&line, "threadId");
+                let thread = object(&line, "thread");
+                let request = line.get("request").cloned().unwrap_or(Value::Null);
+                tokio::spawn(async move {
+                    match client.sample(&thread_id, &thread, &request, aborted).await {
+                        Ok(sample) => link.reply(&id, Ok(json!({ "sample": sample }))),
+                        Err((error, pids)) => {
+                            link.reply(&id, Ok(json!({ "error": error.to_json(&pids) })))
+                        }
+                    }
+                });
             }
             "steer" => {
                 let id = line.get("id").cloned().unwrap_or(Value::Null);
