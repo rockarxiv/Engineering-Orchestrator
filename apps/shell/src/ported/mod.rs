@@ -180,7 +180,8 @@ pub fn js_trim(text: &str) -> &str {
     text.trim_matches(is_js_space)
 }
 
-fn is_js_space(c: char) -> bool {
+/// JavaScript's `\s`: its WhiteSpace and LineTerminator.
+pub fn is_js_space(c: char) -> bool {
     matches!(
         c,
         '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'

@@ -47,7 +47,7 @@ use crate::link::{CloseKind, FromBackend, Keychain, ToBackend, WindowState, ipc_
 use crate::ported;
 use crate::router::{Answer, Fallback, Request, Router};
 
-pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>]";
+pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>]";
 
 /// How long a harness id may take before the host mints its own and says so.
 const ID_WAIT: Duration = Duration::from_secs(30);
@@ -82,6 +82,9 @@ pub struct Options {
     pub node: Option<PathBuf>,
     /// `moduleHost.mjs`: beside the development backend, as the shell's, by default.
     pub module_host: Option<PathBuf>,
+    /// The npm registry the runtime manager fetches from: the real one by default, a fake one the
+    /// harness serves on the loopback when it says so.
+    pub npm_registry: Option<String>,
 }
 
 /// The command line, without the program's name.
@@ -93,6 +96,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
     let mut prompts = None;
     let mut node = None;
     let mut module_host = None;
+    let mut npm_registry = None;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let (flag, inline) = match arg.split_once('=') {
@@ -135,6 +139,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
             "--prompts" => prompts = Some(PathBuf::from(value()?)),
             "--node" => node = Some(PathBuf::from(value()?)),
             "--module-host" => module_host = Some(PathBuf::from(value()?)),
+            "--npm-registry" => npm_registry = Some(value()?),
             other => return Err(format!("{other} is not an option")),
         }
     }
@@ -154,6 +159,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
         prompts,
         node,
         module_host,
+        npm_registry,
     })
 }
 
@@ -173,6 +179,8 @@ pub struct Context {
     pub pusher: Arc<dyn ported::write::Pusher>,
     /// Where its Platform calls go: the harness, which plays the windows.
     pub machine: Arc<dyn Machine>,
+    /// The npm registry the runtime manager fetches from.
+    pub npm_registry: String,
 }
 
 /// The subsystems `owns` names, ready to install, or why one cannot be hosted. Each wave adds its
@@ -211,6 +219,15 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
             super::view::NAME => Ok(vec![super::view::install(super::view::Config {
                 pusher: Arc::clone(&context.pusher),
                 machine: Arc::clone(&context.machine),
+            })]),
+            super::runtimes::NAME => Ok(vec![super::runtimes::install(super::runtimes::Config {
+                store: Arc::clone(&context.store),
+                writer: Arc::clone(&context.writer),
+                machine: Arc::clone(&context.machine),
+                user_data: context.user_data.clone(),
+                keychain: context.keychain.clone(),
+                registry: context.npm_registry.clone(),
+                codex_home: None,
             })]),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
@@ -638,6 +655,10 @@ impl Host {
             module_host,
             pusher: Arc::new(Pusher(Arc::clone(&wire))),
             machine: Arc::new(Performer(Arc::clone(&wire))),
+            npm_registry: options
+                .npm_registry
+                .clone()
+                .unwrap_or_else(|| super::runtimes::REGISTRY.to_owned()),
         };
         let core = actor::start_hosted(
             Config {
@@ -679,6 +700,9 @@ impl Host {
         };
         if options.owns.has(super::view::NAME) {
             router = super::view::register(router, &core, updates);
+        }
+        if options.owns.has(super::runtimes::NAME) {
+            router = super::runtimes::register(router, &core);
         }
         wire.out.line(&hello_line(hello, &options.owns));
         Ok(Self {
@@ -999,11 +1023,12 @@ mod tests {
                 prompts: None,
                 node: None,
                 module_host: None,
+                npm_registry: None,
             })
         );
         assert_eq!(
             parse_args(args(
-                "--owns jobs,test --clock virtual --start 1700000000000 --ids harness --prompts /p --node /n --module-host /m.mjs"
+                "--owns jobs,test --clock virtual --start 1700000000000 --ids harness --prompts /p --node /n --module-host /m.mjs --npm-registry http://127.0.0.1:9"
             )),
             Ok(Options {
                 owns: RustOwns::of(["test", "jobs"]),
@@ -1014,6 +1039,7 @@ mod tests {
                 prompts: Some(PathBuf::from("/p")),
                 node: Some(PathBuf::from("/n")),
                 module_host: Some(PathBuf::from("/m.mjs")),
+                npm_registry: Some("http://127.0.0.1:9".into()),
             })
         );
         assert_eq!(
@@ -1065,6 +1091,7 @@ mod tests {
             },
             pusher: Arc::new(Pusher(Arc::new(Wire::new(Arc::new(Lines::default().0))))),
             machine: Arc::new(crate::core::machine::NoMachine),
+            npm_registry: super::super::runtimes::REGISTRY.to_owned(),
         };
         let names = |owns: &RustOwns| {
             subsystems(owns, &context)
@@ -1075,6 +1102,10 @@ mod tests {
         assert_eq!(
             names(&RustOwns::of(["jobs", "test"])),
             Ok(vec!["jobs".to_owned(), "test".to_owned()])
+        );
+        assert_eq!(
+            names(&RustOwns::of(["runtimes"])),
+            Ok(vec!["runtimes".to_owned()])
         );
         assert_eq!(
             names(&RustOwns::of(["test", "weather"])),
@@ -1179,6 +1210,7 @@ mod tests {
             prompts: None,
             node: None,
             module_host: None,
+            npm_registry: None,
         });
         host.send(hello(&scratch));
         let said = host.next();
@@ -1326,6 +1358,7 @@ mod tests {
             prompts: None,
             node: None,
             module_host: None,
+            npm_registry: None,
         });
         host.send(hello(std::path::Path::new("/nowhere")));
         assert_eq!(
@@ -1346,6 +1379,7 @@ mod tests {
             prompts: None,
             node: None,
             module_host: None,
+            npm_registry: None,
         });
         host.send(json!({ "t": "ready" }));
         assert!(

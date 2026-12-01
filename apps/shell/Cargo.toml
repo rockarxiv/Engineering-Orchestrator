@@ -67,6 +67,9 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # The gated port of the pack's pure Jira functions (ADF both ways, `toField`, the description's
 # shape), used natively (CORE.md rule 6).
 desktop-packs-developer-jira-rs = { path = "../../rust/desktop-packs-developer-jira-rs" }
+# W3's runtime manager (src/core/runtimes): a tarball entry's path checked as the gated port of
+# `isSafeEntryPath` checks it (CORE.md rule 6).
+desktop-runtimes-rs = { path = "../../rust/desktop-runtimes-rs" }
 # Process trees (rust/eo-process): the one crate that starts and ends children, the module host
 # among them.
 eo-process = { path = "../../rust/eo-process" }

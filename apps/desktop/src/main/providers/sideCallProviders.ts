@@ -1,5 +1,5 @@
 import type { AgentProvider } from "@eo/core";
-import { cachedRuntimeAuth, createAuthProbeRunner, probeRuntimeAuth, type AuthProvider } from "../runtimes/auth.js";
+import { cachedRuntimeAuth, cachedRuntimeAuthFromCore, createAuthProbeRunner, probeRuntimeAuth, type AuthProvider } from "../runtimes/auth.js";
 import { RUNTIMES } from "../runtimes/catalog.js";
 import { createClaudeProvider } from "./claude.js";
 import { createCodexProvider } from "./codex.js";
@@ -57,7 +57,10 @@ export async function sideCallSignedIn(backend: string, executablePath: string |
   if (!(backend in RUNTIMES)) return true;
   const provider = backend as AuthProvider;
   const storedKey = backend === "claude" ? claudeKeyHeld : false;
-  const cached = cachedRuntimeAuth(provider, executablePath, { storedKey });
+  // The core's cache while it owns `runtimes` (rust/CORE.md W3); the probe below stays this
+  // call's own either way, so its signal can end it.
+  const fromCore = cachedRuntimeAuthFromCore(provider, executablePath, { storedKey });
+  const cached = fromCore === null ? cachedRuntimeAuth(provider, executablePath, { storedKey }) : await fromCore;
   const answer = cached.state !== "unknown" ? cached : await probeRuntimeAuth({ provider, executablePath, storedKey, run: createAuthProbeRunner(undefined, signal) });
   return answer.state !== "signed_out";
 }

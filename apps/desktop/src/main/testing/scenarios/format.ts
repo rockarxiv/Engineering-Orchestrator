@@ -25,6 +25,8 @@ export interface ClaudeTurn {
 export type CodexEntry = Record<string, unknown>;
 
 export interface CodexScript {
+  /** What `codex login status` says until a sign-in through it succeeds; signed in when absent. */
+  auth?: "signed_out";
   /** The thread `thread/start` answers with. */
   threadId?: string;
   /** What each `turn/start` sends, in order across every process. */
@@ -45,7 +47,9 @@ export type Step =
    * A window's contract call, as the renderer makes it over the link. A string
    * `"$latest:<table>"` anywhere in the payload is the id of that table's newest row when the
    * step runs — the run a person cancels, the question they answer — since ids are made as the
-   * scenario goes.
+   * scenario goes; `"$answer:<field>"` is that field of the previous invoke's answer (the
+   * sign-in session a dialog goes on to address); and `$FAKE_CLAUDE`, `$FAKE_CODEX` are the
+   * fake CLIs' paths, as in the rows.
    */
   | { do: "invoke"; channel: string; payload?: unknown; window?: string }
   /** Virtual time moves on: every timer due in between fires, each followed by quiescence. */
@@ -103,6 +107,25 @@ export interface JiraRequest {
   body: string;
 }
 
+/**
+ * One file of a package the fake npm registry serves (testing/fakeRegistry.ts): its path under
+ * `package/`, its mode, and its text (`$FAKE_CLAUDE` and `$FAKE_CODEX` are the fake CLIs' paths).
+ */
+export interface RegistryFile {
+  path: string;
+  mode: number;
+  text: string;
+}
+
+/** One package at one version, as the registry publishes it: a tarball of these files, verified by its sha512. */
+export interface RegistryPackage {
+  name: string;
+  version: string;
+  files: RegistryFile[];
+  /** What the packument says lands on disk. */
+  unpackedSize: number;
+}
+
 /** What a scenario contains, before anything runs. */
 export interface Scenario {
   /** The file stem: `apps/shell/tests/scenarios/<name>.json`. */
@@ -119,8 +142,16 @@ export interface Scenario {
   sql: string[];
   /** `app_settings` rows by key: settings and guards, the value as JSON. */
   settings: Record<string, unknown>;
-  /** What the stepped fake CLIs say. */
-  cli: { claude?: { turns: ClaudeTurn[] }; codex?: CodexScript };
+  /**
+   * What the stepped fake CLIs say. `auth: "signed_out"` is what each answers its sign-in probe
+   * with until a sign-in through it succeeds (`claude auth login`, `codex login`).
+   */
+  cli: { claude?: { turns: ClaudeTurn[]; auth?: "signed_out" }; codex?: CodexScript };
+  /**
+   * A fake npm registry, served for the whole scenario in place of registry.npmjs.org: what a
+   * runtime's install, update or description fetches (rust/CORE.md W3).
+   */
+  registry?: { packages: RegistryPackage[] };
   /**
    * A fake Jira, served for the whole scenario: `$FAKE_JIRA` in the rows and statements is its
    * address. With one, the keychain is available (a Linux keyring) so the stored tokens read,

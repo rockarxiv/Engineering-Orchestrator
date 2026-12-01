@@ -64,6 +64,44 @@ export const claude = {
   exit(code: number, stderr?: string): ClaudeLine {
     return { $exit: code, ...(stderr === undefined ? {} : { stderr }) };
   },
+  /**
+   * What Claude CLI 2.1.329 says when its OAuth session expired and could not be refreshed: the
+   * synthetic assistant message and the error result, as recorded in
+   * `providers/__fixtures__/claude-0.3.329-auth-errors.json` (EO-797), on this session.
+   */
+  signedOutMidRun(): ClaudeLine[] {
+    const said = "Failed to authenticate: OAuth session expired and could not be refreshed";
+    const usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+    return [
+      {
+        type: "assistant",
+        message: { id: "msg_auth", model: "<synthetic>", role: "assistant", stop_reason: "stop_sequence", stop_sequence: "", type: "message", usage, content: [{ type: "text", text: said }] },
+        parent_tool_use_id: null,
+        session_id: "$SESSION",
+        uuid: "00000000-0000-7000-8000-0000000000c5",
+        error: "authentication_failed",
+        is_api_error_message: true,
+      },
+      {
+        type: "result",
+        subtype: "success",
+        is_error: true,
+        duration_ms: 316,
+        duration_api_ms: 0,
+        num_turns: 1,
+        result: said,
+        stop_reason: "stop_sequence",
+        terminal_reason: "api_error",
+        api_error_status: null,
+        session_id: "$SESSION",
+        total_cost_usd: 0,
+        usage,
+        modelUsage: {},
+        permission_denials: [],
+        uuid: "00000000-0000-7000-8000-0000000000c6",
+      },
+    ];
+  },
 };
 
 /** App-server notifications, as `note` in testing/fakeCodexAppServer.ts builds them, on the turn being played. */

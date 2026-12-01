@@ -125,7 +125,7 @@ shell starts only what is in it. Ownership never changes while the app runs.
 
 A subsystem is in `rustOwns` when the shell's default table (`src/core/owns.rs`, `DEFAULTS`)
 turns it on for this OS and no kill switch turns it off: on Linux today, `jobs` (W1), `notifier`,
-`outbound` and `view` (W2). The kill
+`outbound` and `view` (W2), and `runtimes` (W3). The kill
 switches, read only by the shell:
 
 - `EO_RUST=off`: Rust owns nothing.
@@ -148,10 +148,17 @@ core method <name>" }`. The subsystems and the methods the backend calls:
 | `core.outbound.sweep` | `{}` | `null`; the archive and message sweeps' launch pass, and their daily loops, where `startMain` would have started its own (once) |
 | `core.outbound.start` | `{}` | `null`; the outbox drain, every 20 s (`EO_OUTBOX_INTERVAL_MS`), and the Jira pull, now and every minute, from where `startMain` starts what reads the keychain (once) |
 | `core.jira.kick` | `{}` | `null`; the Jira pull ticks now (`requestJiraPullDrain`, after a key is attached), unless a tick is in flight |
+| `core.runtimes.auth` | `{provider, executablePath, storedKey}` | a `RuntimeAuthView`: the cached answer while it is fresh (15 s), else the probe of that binary (`runtimeAuth`), one probe for every caller asking meanwhile |
+| `core.runtimes.cached` | `{provider, executablePath, storedKey}` | a `RuntimeAuthView`: the cached answer, or `unknown` with no problem when there is none (`cachedRuntimeAuth`) |
+| `core.runtimes.invalidate` | `{provider?}` | `null`; the answers forgotten and a probe in flight not written back (`invalidateRuntimeAuth`). The backend, which caused it, announces it |
+| `core.runtimes.status` | `{provider, executablePath?}` | `runtime:status`'s answer (`runtimeStatusWithAuth`), for the backend's own readers: the plan-usage reads, an import's sign-in check |
+| `core.runtimes.reconcile` | `{}` | `null`; the managed runtimes brought to their pinned versions at launch (`startManagedRuntimeReconciliation`), where `startMain` would have started its own (once) |
 
 While the core owns `view`, the router answers `view:publish`, `canvas:*` and `updates:*`, and the
 shell tells the core every `state` it reports; while it owns `notifier`, a `notificationClicked`
-goes to the core instead of the backend. The Platform calls these make (`notify`,
+goes to the core instead of the backend; while it owns `runtimes`, the router answers every
+`runtime:*` channel, a sign-in's `openExternal` is the shell's to perform, and a sign-in the CLI
+says worked reaches the backend as the effect `runtimeSignedIn {runtime}`. The Platform calls these make (`notify`,
 `setBadgeCount`, `showWindow`, `openCanvas`, `closeCanvas`) the shell performs itself.
 
 Announcements cross in both directions in one vocabulary, `ShellEffectSchema`
@@ -171,7 +178,8 @@ rest to the backend).
 
 ```
 eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>]
-             [--ids uuidv7 | --ids harness] [--prompts <dir>]
+             [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>]
+             [--module-host <moduleHost.mjs>] [--npm-registry <url>]
 ```
 
 - `--owns`: what Rust owns (empty: nothing, `mixed:`). The host refuses to start when it names a
@@ -182,6 +190,8 @@ eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start 
 - `--ids harness`: every id the core or a ported write mints is asked of the harness (`id`), which
   answers from the counter the TypeScript backend mints from, so both sides share one sequence.
 - `--prompts`: the role prompts the ported agent channels read.
+- `--npm-registry`: where the runtime manager fetches runtimes from (`https://registry.npmjs.org`
+  unless the harness serves a fake one on the loopback).
 
 Its stdin and stdout carry two kinds of line, one JSON object each. The backend's lines (the
 "Backend → shell" section) go in verbatim, and its lines to the backend ("Shell → backend") come

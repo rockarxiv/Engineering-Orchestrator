@@ -923,6 +923,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-runtimes-rs"
+version = "0.1.0"
+dependencies = [
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "desktop-schedule-rs"
 version = "0.1.0"
 dependencies = [
@@ -1176,6 +1183,7 @@ dependencies = [
  "core-schemas-jobs-rs",
  "core-webhook-rs",
  "desktop-packs-developer-jira-rs",
+ "desktop-runtimes-rs",
  "desktop-schedule-rs",
  "entryrules-rs",
  "eo-process",
