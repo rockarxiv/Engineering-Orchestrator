@@ -516,11 +516,17 @@ jobs:
         working-directory: apps/shell
         run: cargo build --locked --bin eo-core-host
 
+      # --retry=2: on a hosted runner the harness's quiescence check (three unchanged 5ms
+      # rounds) can read a step before EO has ended a fake it is about to end, so a different
+      # scenario differs on each run, the TypeScript backend against its own recording among
+      # them (sleep-wake on 590c2e3). A retry is still held to the recording exactly, so a pass
+      # still proves the port; a wall-clock minimum per quiescence was tried and made
+      # sleep-wake, which quiesces hundreds of times, too slow to finish.
       - name: The core's scenarios
         env:
           EO_SCENARIOS: "1"
           EO_CORE_HOST: ${{ github.workspace }}/apps/shell/target/debug/eo-core-host
-        run: pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000
+        run: pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000 --retry=2
 
       - name: The scenarios' Rust reader and oracles
         working-directory: apps/shell
