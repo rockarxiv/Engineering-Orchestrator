@@ -29,6 +29,8 @@ export interface CodexScript {
   auth?: "signed_out";
   /** The thread `thread/start` answers with. */
   threadId?: string;
+  /** The model `thread/start` and `thread/resume` answer with when EO asked for none (`gpt-6.1-sol` otherwise). */
+  model?: string;
   /** What each `turn/start` sends, in order across every process. */
   turns: CodexEntry[][];
   /** What other methods send after their answer. */
@@ -76,7 +78,46 @@ export type Step =
   | { do: "crash" }
   /** A clean stop of the running backend (RunningMain.stop), and a start on the same database. */
   | { do: "restart" }
+  | CloseRequestedStep
+  | RecordServerStep
   | McpStep;
+
+/** The three answers to "Agents are still working" (shutdownCoordinator.ts's `ShutdownChoice`), in the order of its buttons. */
+export type QuitChoice = "keep-open" | "close-when-finished" | "cancel-and-close";
+
+/**
+ * The person asks to close the main window (`window`) or to quit (`quit`): the shell's
+ * `closeRequested` event (apps/shell/LINK.md), held until the backend says whether it prevented
+ * it, which is the step's answer (`{ prevented }`). Should the backend ask the person the
+ * active-agents question (`askQuestion`), `answer` is the button they press. Once the backend
+ * calls `quit` the shell closes its link and the process is gone, as `shell/index.ts` exits on
+ * it: nothing of it runs again, and the next step is normally `start`.
+ */
+export interface CloseRequestedStep {
+  do: "closeRequested";
+  kind: "window" | "quit";
+  answer: QuitChoice;
+}
+
+/**
+ * An organisation's record server (rust/CORE.md §3.1, "organisation mode"): a headless
+ * `startMain` on `platform/server.ts`, as `server/start.ts` starts one, on its own data directory
+ * and a loopback port, in this process and on the harness's clock and ids.
+ *
+ * - `start`: migrated, seeded with `seed` and `sql` (and `settings`), and serving. Its address is
+ *   `$RECORD_SERVER` in every later step's payload (a desktop's `session:signIn`), and the answer
+ *   is `{ address }`. From then on every observation carries the server's own observed tables
+ *   (`record`).
+ * - `invoke`: one of its channels over its HTTP door, as the organisation's operator (the
+ *   bearer of its configuration): the answer is the `IpcResult`. `$latest:<table>` reads the
+ *   server's database.
+ * - `stop`: stopped and its socket closed, as an operator stopping it: a desktop's requests to
+ *   it fail from now on.
+ */
+export type RecordServerStep =
+  | { do: "recordServer"; action: "start"; seed?: { table: string; rows: Row[] }[]; sql?: string[]; settings?: Record<string, unknown> }
+  | { do: "recordServer"; action: "invoke"; channel: string; payload?: unknown }
+  | { do: "recordServer"; action: "stop" };
 
 /**
  * One HTTP request to one of EO's MCP hosts, as an outside client or an agent's CLI sends it
@@ -230,6 +271,8 @@ export interface Observation {
   processes: ProcessObservation[];
   /** What the fake Jira received since the previous observation, in order: only with a `jira`. */
   requests?: JiraRequest[];
+  /** The organisation's record server's observed tables, what changed: only once a `recordServer` has started. */
+  record?: Record<string, TableDelta>;
 }
 
 /** A recorded timeline: `<name>.expected.json`. */

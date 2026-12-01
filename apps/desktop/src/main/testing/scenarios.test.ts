@@ -2,10 +2,11 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { linuxBasicKey } from "../secrets/osCrypt.js";
-import { asFileText, buildCoreHost, resetScenarioIds, runScenario, scenarioPath, scenarioUuidv7, startCoreHost, timelinePath, type Configuration, type CoreHost } from "../testing/scenarioRunner.js";
+import { asFileText, buildCoreHost, resetScenarioIds, runScenario, scenarioPath, scenarioUuidv7, startCoreHost, timelinePath, type Configuration, type CoreHost, type ScenarioRun } from "../testing/scenarioRunner.js";
 import { sourceTreeResources } from "../testing/platform.js";
 import { removeScratch } from "../testing/scratch.js";
 import type { Scenario } from "../testing/scenarios/format.js";
@@ -38,6 +39,17 @@ import type { Scenario } from "../testing/scenarios/format.js";
  *
  * Each wave adds its own and keeps the earlier ones (CORE.md §3.1). The core
  * host is built from apps/shell (`buildCoreHost`), or taken from `EO_CORE_HOST`.
+ *
+ * And W7's two (rust/W7D.md), where the core owns the loop:
+ *
+ *   mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core
+ *                                     every subsystem and `core`: the backend starts no engine;
+ *   rust                              the core host alone, with no Node backend.
+ *
+ * Under those the ratchet (scenarios/coreNotYet.json) lists each scenario not yet expected to
+ * pass, with why, per configuration. A listed scenario must still fail there, and fails as stale
+ * once it passes, so a slice's gate is its entries taken out; an unlisted one is held to the
+ * recording as in every other configuration.
  *
  *   EO_UPDATE_SCENARIOS=1   rewrites each scenario's compiled JSON and its timeline
  *   EO_SCENARIO_DUMP=<dir>  writes every observed timeline there, failing or not
@@ -105,6 +117,44 @@ const MIXED: Configuration[] = [
   "mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view",
 ];
 
+/**
+ * W7's configurations (rust/W7D.md): `core` with every subsystem it implies, and `rust`. Keyed in
+ * coreNotYet.json by `mixed` and `rust`.
+ */
+const CORE_MIXED: Configuration = "mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core";
+const CORE: { configuration: Configuration; key: "mixed" | "rust" }[] = [
+  { configuration: CORE_MIXED, key: "mixed" },
+  { configuration: "rust", key: "rust" },
+];
+
+/** The ratchet: per W7 configuration, each scenario not yet expected to pass there, and why. */
+interface CoreNotYet {
+  mixed: Record<string, string>;
+  rust: Record<string, string>;
+}
+const coreNotYet = JSON.parse(readFileSync(join(directory, "coreNotYet.json"), "utf8")) as CoreNotYet & Record<string, unknown>;
+
+/** Why a run is not what the TypeScript recorded, or null when it is. */
+function departure(name: string, run: ScenarioRun): string | null {
+  if (run.failures.length > 0) return run.failures.join("\n");
+  const recorded = JSON.parse(readFileSync(timelinePath(name), "utf8")) as unknown;
+  // As `toEqual` reads it: by value, whatever the order of keys.
+  return isDeepStrictEqual(JSON.parse(JSON.stringify(run.timeline)), recorded) ? null : "the timeline is not the recorded one";
+}
+
+describe("the ratchet of scenarios not yet expected to pass under `core` (scenarios/coreNotYet.json)", () => {
+  it("names only W7's configurations, and in each only scenarios there are, each with a reason", () => {
+    const names = new Set(scenarios.map((scenario) => scenario.name));
+    expect(Object.keys(coreNotYet).filter((key) => !key.startsWith("$")).sort()).toEqual(["mixed", "rust"]);
+    for (const { key } of CORE) {
+      for (const [name, reason] of Object.entries(coreNotYet[key])) {
+        expect(names.has(name), `coreNotYet.json's ${key} lists ${name}, which is no scenario`).toBe(true);
+        expect(typeof reason === "string" && reason.trim() !== "", `coreNotYet.json's ${key} says no reason for ${name}`).toBe(true);
+      }
+    }
+  });
+});
+
 describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1"))("scenarios, with the Rust core host as the shell (rust/CORE.md §3.1, mixed)", () => {
   let coreHost = "";
   beforeAll(() => {
@@ -118,6 +168,31 @@ describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1
       if (process.env.EO_SCENARIO_DUMP) writeFileSync(join(process.env.EO_SCENARIO_DUMP, `${name}.${configuration.replace(/[:,]/g, "_")}.observed.json`), asFileText({ timeline, failures }));
       expect(failures, `${name} broke an invariant in ${configuration}`).toEqual([]);
       expect(timeline, `${name} in ${configuration} is not what the TypeScript did when it was recorded`).toEqual(JSON.parse(readFileSync(timelinePath(name), "utf8")));
+    });
+  });
+
+  // `%s` rather than `$configuration`, which vitest cuts short with an ellipsis.
+  describe.each(CORE.map(({ configuration, key }) => [configuration, key] as const))("%s", (configuration, key) => {
+    // Held to the recording, or, where the ratchet lists the scenario, held to not passing yet.
+    it.each(scenarios.map((scenario) => [scenario.name, scenario] as const))("%s", { timeout: 180_000 }, async (name, scenario) => {
+      const listed = coreNotYet[key][name];
+      let run: ScenarioRun | null = null;
+      let thrown: unknown = null;
+      try {
+        run = await runScenario(scenario, { configuration, coreHost });
+      } catch (error) {
+        if (listed === undefined) throw error;
+        thrown = error;
+      }
+      if (process.env.EO_SCENARIO_DUMP && run !== null) writeFileSync(join(process.env.EO_SCENARIO_DUMP, `${name}.${configuration.replace(/[:,]/g, "_")}.observed.json`), asFileText(run));
+      if (listed !== undefined) {
+        const why = run === null ? String(thrown) : departure(name, run);
+        expect(why, `${name} now passes in ${configuration}: take it out of coreNotYet.json's ${key}`).not.toBeNull();
+        return;
+      }
+      if (run === null) throw new Error(`${name} did not run in ${configuration}`);
+      expect(run.failures, `${name} broke an invariant in ${configuration}`).toEqual([]);
+      expect(run.timeline, `${name} in ${configuration} is not what the TypeScript did when it was recorded`).toEqual(JSON.parse(readFileSync(timelinePath(name), "utf8")));
     });
   });
 

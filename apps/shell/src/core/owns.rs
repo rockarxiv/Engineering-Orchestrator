@@ -125,6 +125,24 @@ pub const DEFAULTS: &[OnByDefault] = &[
 /// backend, which `EO_RUST_PROVIDERS=off` turns off together.
 pub const PROVIDERS: &[&str] = &["provider-claude", "provider-codex"];
 
+/// The loop itself (rust/W7D.md): the supervisor, the device record, side calls, the write
+/// bridge and the assistant. Named now, dark, so the harness's `mixed:…,core` and `rust`
+/// configurations can be started; the core holds nothing for it yet, and it is in no
+/// [`DEFAULTS`] until the flip. Once it is, it implies [`CORE_DRIVES`].
+pub const CORE: &str = "core";
+
+/// What `core` will imply (rust/W7D.md): the subsystems the loop drives locally, so `core` is
+/// one ownership unit and their slots are never split across processes.
+pub const CORE_DRIVES: &[&str] = &[
+    "provider-claude",
+    "provider-codex",
+    "mcp",
+    "runtimes",
+    "jobs",
+    "outbound",
+    "notifier",
+];
+
 /// The file a kill switch can be written to, in the data directory.
 pub const RUST_OFF_FILE: &str = "rust-off";
 

@@ -1783,6 +1783,21 @@
           "commentId": "<id#16>",
           "staysHere": false,
           "endsRun": false
+        },
+        {
+          "kind": "transitionApplied",
+          "transition": {
+            "id": "<id#14>",
+            "itemId": "<id#1>",
+            "fromStepId": "todo",
+            "toStepId": "review",
+            "actor": "<id#8>",
+            "runId": "<id#11>",
+            "reason": "run succeeded",
+            "ts": 1793610002000,
+            "toPipelineId": "default",
+            "resultKey": "done"
+          }
         }
       ],
       "calls": [

@@ -113,11 +113,14 @@ fn every_scenario_and_timeline_parses_and_belongs_together() {
             let answered = observation.answer.is_some();
             let invoked = matches!(
                 scenario.steps[index],
-                Step::Invoke { .. } | Step::Mcp { .. }
+                Step::Invoke { .. }
+                    | Step::Mcp { .. }
+                    | Step::CloseRequested { .. }
+                    | Step::RecordServer { .. }
             );
             assert!(
                 answered <= invoked,
-                "{name}, step {index}: only an invoke or an MCP request is answered"
+                "{name}, step {index}: only an invoke, an MCP request, a close request or the record server is answered"
             );
         }
         // A release names a fake CLI the timeline has seen start by then.
@@ -161,6 +164,44 @@ fn only_a_scenario_with_a_fake_jira_records_requests() {
             );
         }
     }
+}
+
+/// The steps W7's harness added (rust/W7D.md, H1) parse as format.ts writes them, before any
+/// scenario uses them.
+#[test]
+fn the_close_and_record_server_steps_parse() {
+    let steps: Vec<Step> = serde_json::from_value(serde_json::json!([
+        { "do": "closeRequested", "kind": "quit", "answer": "cancel-and-close" },
+        { "do": "closeRequested", "kind": "window", "answer": "keep-open" },
+        { "do": "recordServer", "action": "start", "seed": [{ "table": "people", "rows": [{ "id": "p" }] }], "sql": [], "settings": { "a": 1 } },
+        { "do": "recordServer", "action": "invoke", "channel": "people:list", "payload": {} },
+        { "do": "recordServer", "action": "stop" },
+    ]))
+    .expect("the new steps parse");
+    assert!(matches!(
+        steps[0],
+        Step::CloseRequested {
+            kind: model::CloseKind::Quit,
+            answer: model::QuitChoice::CancelAndClose
+        }
+    ));
+    assert!(matches!(
+        steps[1],
+        Step::CloseRequested {
+            kind: model::CloseKind::Window,
+            answer: model::QuitChoice::KeepOpen
+        }
+    ));
+    assert!(matches!(
+        &steps[3],
+        Step::RecordServer { action: model::RecordServerAction::Invoke, channel: Some(channel), .. } if channel == "people:list"
+    ));
+    assert!(
+        serde_json::from_value::<Step>(
+            serde_json::json!({ "do": "closeRequested", "kind": "quit", "answer": "maybe" })
+        )
+        .is_err()
+    );
 }
 
 #[test]

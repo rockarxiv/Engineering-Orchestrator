@@ -107,6 +107,9 @@ pub enum Announcement {
     /// `runtimeSignedIn` (`runtimes/signedIn.ts`, EO-795): a sign-in EO ran finished, which lifts
     /// a block on that runtime (rust/CORE.md W3).
     RuntimeSignedIn { runtime: String },
+    /// `notifyTransitionApplied` (`db/transitionEvents.ts`): a move, as written — the
+    /// `AppliedTransition` its listeners are handed, whole (rust/W7D.md, H1).
+    TransitionApplied { transition: Value },
 }
 
 /// Which bus an announcement is on: what a subscriber listens to.
@@ -121,6 +124,7 @@ pub enum Kind {
     VersionMoveAsked,
     ItemAttachmentsChanged,
     RuntimeSignedIn,
+    TransitionApplied,
 }
 
 impl Announcement {
@@ -135,6 +139,7 @@ impl Announcement {
             Self::VersionMoveAsked { .. } => Kind::VersionMoveAsked,
             Self::ItemAttachmentsChanged { .. } => Kind::ItemAttachmentsChanged,
             Self::RuntimeSignedIn { .. } => Kind::RuntimeSignedIn,
+            Self::TransitionApplied { .. } => Kind::TransitionApplied,
         }
     }
 
@@ -163,7 +168,9 @@ pub fn listeners_owner(kind: Kind) -> &'static str {
         | Kind::VersionMoveAsked
         | Kind::ItemAttachmentsChanged
         // The supervisor's, whose runtime blocks it lifts.
-        | Kind::RuntimeSignedIn => "core",
+        | Kind::RuntimeSignedIn
+        // The record's queue, the dependency gates and the trial loop: the engine's listeners.
+        | Kind::TransitionApplied => "core",
     }
 }
 
@@ -451,6 +458,12 @@ mod tests {
                     runtime: "codex".into(),
                 },
                 json!({ "kind": "runtimeSignedIn", "runtime": "codex" }),
+            ),
+            (
+                Announcement::TransitionApplied {
+                    transition: json!({ "id": "t", "itemId": "i", "fromStepId": null, "toStepId": "s", "actor": "human", "runId": null, "reason": null, "ts": 1, "toPipelineId": null }),
+                },
+                json!({ "kind": "transitionApplied", "transition": { "id": "t", "itemId": "i", "fromStepId": null, "toStepId": "s", "actor": "human", "runId": null, "reason": null, "ts": 1, "toPipelineId": null } }),
             ),
         ];
         for (announcement, effect) in cases {
