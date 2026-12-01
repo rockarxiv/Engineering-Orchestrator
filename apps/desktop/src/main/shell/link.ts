@@ -59,7 +59,10 @@ export interface ShellLink {
   /** Every contract call a window makes; the answer is written back as its `result`. */
   onInvoke(handler: (invoke: ShellInvoke) => Promise<unknown>): void;
   onEvent(listener: (event: ShellEvent) => void): void;
-  /** A question a handler answered in Rust asks of this backend; the answer is written back as `answered`. */
+  /**
+   * A question a handler answered in Rust asks of this backend; the answer is written back as
+   * `answered` — at once, or when the promise a handler returns settles.
+   */
   onAsk(handler: (question: string, args: unknown) => unknown): void;
   /** A Platform method the shell performs; resolves with its reply. */
   call(method: string, args?: Record<string, unknown>): Promise<unknown>;
@@ -132,17 +135,27 @@ export function createShellLink(input: Readable, output: Writable): ShellLink {
         break;
       }
       case "ask": {
-        // Answered at once, from what this process holds: the questions are about its memory
-        // (whether it is linked to a record), which is why the shell asks rather than knows.
-        let value: unknown = null;
-        let error: string | undefined;
-        try {
-          if (askHandler === null) error = "the backend is not serving yet";
-          else value = askHandler(String(message.question), message.args ?? null);
-        } catch (thrown) {
-          error = thrown instanceof Error ? thrown.message : String(thrown);
+        // Answered from what this process holds: the questions are about its memory (whether it
+        // is linked to a record), which is why the shell asks rather than knows — or, for the
+        // developer pack's answers, about what only the pack can work out, which may wait on a
+        // forge. A plain answer is written at once, so those keep their order; one that is a
+        // promise is written when it settles.
+        const id = message.id;
+        const answered = (value: unknown): void => write({ t: "answered", id, value: value ?? null });
+        const failed = (thrown: unknown): void => write({ t: "answered", id, error: thrown instanceof Error ? thrown.message : String(thrown) });
+        if (askHandler === null) {
+          failed(new Error("the backend is not serving yet"));
+          break;
         }
-        write(error === undefined ? { t: "answered", id: message.id, value: value ?? null } : { t: "answered", id: message.id, error });
+        let value: unknown;
+        try {
+          value = askHandler(String(message.question), message.args ?? null);
+        } catch (thrown) {
+          failed(thrown);
+          break;
+        }
+        if (value instanceof Promise) void value.then(answered, failed);
+        else answered(value);
         break;
       }
       case "reply": {

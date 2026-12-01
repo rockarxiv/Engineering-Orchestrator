@@ -7,10 +7,11 @@
 //! `ported::items` beside the board and item reads they share. What `moduleItemView` is handed
 //! rather than reads is worked out here: who the pull request asks to review
 //! (`pullRequestReviewersOf`) and the branch it targets — the developer pack's
-//! `pullRequestTargetBranch`, whose answer for an item with a dependency it would stack on asks
-//! the forge or git whether that dependency merged; this core does not ask yet (W5), and
-//! reports the target as unknown (null) there. A run's `resultKey` is the result it reported:
-//! the developer pack's reading of its own actions' answers (a review's verdict) is W5's too.
+//! `pullRequestTargetBranch`. Where the item would stack on a dependency, that answer asks the
+//! forge or git whether the dependency merged, which is the developer pack's to do, so it is
+//! asked of the backend (`ask pullRequestTargetBranch`, `ipc/shellAnswers.ts`) until W5 moves the
+//! pack's run-time surface. A run's `resultKey` is the result it reported: the developer pack's
+//! reading of its own actions' answers (a review's verdict) is W5's.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -22,18 +23,43 @@ use serde_json::{Value, json};
 
 use super::context::js_number;
 use super::rows::{Fallible, all, as_number, as_text, one, text};
-use super::run_module::ItemReads;
+use super::run_module::{ItemRead, ItemReads};
 use super::versions::{json_column, stored_snapshot};
 use crate::ported::store::Store;
+use crate::ported::write::Writer;
 
-/// `moduleItemReader(db)`.
+/// `moduleItemReader(db, { targetBranch })`: the store, and the backend to ask what the
+/// developer pack says a pull request targets.
 pub struct StoreReads {
     store: Arc<Store>,
+    backend: Option<Arc<Writer>>,
 }
 
 impl StoreReads {
-    pub fn new(store: Arc<Store>) -> Self {
-        Self { store }
+    pub fn new(store: Arc<Store>, backend: Option<Arc<Writer>>) -> Self {
+        Self { store, backend }
+    }
+
+    /// `pullRequestTargetBranch(db, item)`, asked of the backend, which runs the developer pack's
+    /// stacking decision (the forge, or git, says whether a dependency merged). Null where it
+    /// cannot be asked or the answer is not a branch, as the TypeScript's own failure reads.
+    async fn asked_target_branch(&self, item_id: &str) -> Value {
+        let Some(backend) = &self.backend else {
+            return Value::Null;
+        };
+        match backend
+            .ask("pullRequestTargetBranch", json!({ "itemId": item_id }))
+            .await
+        {
+            Ok(Value::String(branch)) => Value::String(branch),
+            Ok(_) => Value::Null,
+            Err(error) => {
+                eprintln!(
+                    "[eo-core] a module's read could not ask for a pull request's target: {error}"
+                );
+                Value::Null
+            }
+        }
     }
 }
 
@@ -119,15 +145,11 @@ fn reported_result_key(parsed: &Value) -> Value {
     }
 }
 
-/// `pullRequestReviewersOf` and `pullRequestTargetBranch` for the item `id`.
-fn pull_request_extras(
-    connection: &Connection,
-    id: &str,
-) -> Fallible<crate::ported::items::ModuleItemExtras> {
-    let none = || crate::ported::items::ModuleItemExtras {
-        target_branch: Value::Null,
-        pull_request_reviewers: json!([]),
-    };
+/// What `moduleItemView` is handed for the item `id`: `pullRequestReviewersOf`, and
+/// `pullRequestTargetBranch` where the store alone answers it — `None` where the item would
+/// stack on a dependency, whose answer is the developer pack's to give (`asked_target_branch`).
+fn pull_request_extras(connection: &Connection, id: &str) -> Fallible<(Option<Value>, Value)> {
+    let none = || (Some(Value::Null), json!([]));
     let Some(row) = one(
         connection,
         "SELECT workspace_id, parent_id FROM items WHERE id = ?1",
@@ -193,16 +215,13 @@ fn pull_request_extras(
             .unwrap_or(Value::Null)
     };
     let target = if own["baseBranch"].is_string() {
-        own["baseBranch"].clone()
+        Some(own["baseBranch"].clone())
     } else if own["namedBranch"] == true || !stacks_on_anything(connection, id, &row)? {
-        base()
+        Some(base())
     } else {
-        Value::Null
+        None
     };
-    Ok(crate::ported::items::ModuleItemExtras {
-        target_branch: target,
-        pull_request_reviewers: reviewers,
-    })
+    Ok((target, reviewers))
 }
 
 /// Whether any dependency of the item is one its pull request would stack on (`stacksOn`):
@@ -229,13 +248,33 @@ fn stacks_on_anything(connection: &Connection, id: &str, item: &[Sql]) -> Fallib
 }
 
 impl ItemReads for StoreReads {
-    fn read(&self, key: &str) -> Result<Value, String> {
-        self.store.read(|c| {
-            crate::ported::items::module_item_view(c, key, |c, id| {
-                pull_request_extras(c, id).map_err(|error| error.to_string())
+    fn read<'a>(&'a self, key: &'a str) -> ItemRead<'a> {
+        Box::pin(async move {
+            // `read`: the item, what the pack says its pull request targets, then the item again
+            // as it is after the wait.
+            let found = self.store.read(|c| {
+                let Some(item) = by_key(c, key)? else {
+                    return Ok(None);
+                };
+                pull_request_extras(c, &item.id).map(|extras| Some((item.id, extras)))
+            })?;
+            let Some((id, (target, reviewers))) = found else {
+                return Ok(Value::Null);
+            };
+            let target = match target {
+                Some(target) => target,
+                None => self.asked_target_branch(&id).await,
+            };
+            self.store.read(|c| {
+                crate::ported::items::module_item_view(c, key, |_, _| {
+                    Ok(crate::ported::items::ModuleItemExtras {
+                        target_branch: target.clone(),
+                        pull_request_reviewers: reviewers.clone(),
+                    })
+                })
+                .map(|view| view.unwrap_or(Value::Null))
+                .map_err(super::rows::broken)
             })
-            .map(|view| view.unwrap_or(Value::Null))
-            .map_err(super::rows::broken)
         })
     }
 

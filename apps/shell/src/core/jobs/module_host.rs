@@ -32,6 +32,7 @@ use crate::core::timers::Timers;
 use crate::link::Keychain;
 use crate::ported::secrets::OsCrypt;
 use crate::ported::store::Store;
+use crate::ported::write::Writer;
 
 /// One finding, as `WatchFindingSchema` parsed it.
 #[derive(Debug, Clone, PartialEq)]
@@ -115,6 +116,8 @@ pub type CheckFuture = Pin<Box<dyn Future<Output = Result<CheckRun, String>>>>;
 #[derive(Clone)]
 pub struct CheckEnv {
     pub store: Arc<Store>,
+    /// The backend, asked what only it can answer (`ask`).
+    pub writer: Arc<Writer>,
     pub clock: Arc<dyn Clock>,
     pub timers: Arc<dyn Timers>,
 }
@@ -200,12 +203,15 @@ impl ModuleHost {
 
     /// `ModuleHostLauncher`: `ELECTRON_RUN_AS_NODE=1` as the backend's own launcher sets it, and
     /// the store's reads on fd 6 (`moduleItemReader`).
-    pub fn launcher(&self, store: &Arc<Store>) -> Launcher {
+    pub fn launcher(&self, store: &Arc<Store>, backend: &Arc<Writer>) -> Launcher {
         Launcher {
             node: self.0.command.node.clone(),
             host_path: self.0.command.host_path.clone(),
             host_env: vec![("ELECTRON_RUN_AS_NODE".to_owned(), "1".to_owned())],
-            items: Some(Rc::new(super::reads::StoreReads::new(Arc::clone(store)))),
+            items: Some(Rc::new(super::reads::StoreReads::new(
+                Arc::clone(store),
+                Some(Arc::clone(backend)),
+            ))),
         }
     }
 
@@ -284,7 +290,7 @@ async fn watch_check(
         let context = env.store.read(|connection| {
             context::intake_run_context(connection, &job, every * 60_000.0, now)
         })?;
-        let launcher = host.launcher(&env.store);
+        let launcher = host.launcher(&env.store, &env.writer);
         let request = RunRequest {
             module: &module,
             item_key: None,

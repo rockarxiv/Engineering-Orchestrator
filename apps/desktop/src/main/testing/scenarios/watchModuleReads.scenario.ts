@@ -106,12 +106,18 @@ export const scenario: Scenario = {
     // A repository that is not on this machine: what its config says is all a read takes of it.
     `INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('${REPOSITORY}', '${PROJECT}', 'git-worktree', ` +
       `'{"name":"web","repoPath":"/nonexistent/eo-scenario/web","baseBranch":"develop","forgeReviewers":["grace"]}', 0, ${at(60)}, ${at(60)})`,
-    `UPDATE items SET workspace_id = '${REPOSITORY}' WHERE id = '${FINISHED}'`,
+    // SC-3 is in it with no dependency, so its pull request targets the repository's base; SC-2
+    // is in it and waits on SC-3 under the same container, so its pull request stacks on SC-3's
+    // branch, unless the forge or git says it merged. Neither can say here — the repository is
+    // not on this machine, so nothing is started and no forge is asked — and an unmerged
+    // dependency is the one stacked on.
+    `UPDATE items SET workspace_id = '${REPOSITORY}' WHERE id IN ('${FINISHED}', '${STORY}')`,
     `UPDATE items SET archived_at = ${at(5)}, priority = 2 WHERE id = '${ARCHIVED}'`,
     `INSERT INTO item_deps (item_id, depends_on_id, wait, wait_step_id) VALUES ('${STORY}', '${FINISHED}', 'finished', NULL), ('${ARCHIVED}', '${STORY}', 'reached', 'done')`,
     `INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES ` +
       `('${STORY}', 'git', '{"branch":"eo/SC-2","pullRequest":"https://forge.example/pr/2","reviewers":["ada"]}', ${at(30)}), ` +
-      `('${STORY}', 'jira', '{"key":"OPS-12","id":"10012","sync":true,"pullPending":false}', ${at(30)})`,
+      `('${STORY}', 'jira', '{"key":"OPS-12","id":"10012","sync":true,"pullPending":false}', ${at(30)}), ` +
+      `('${FINISHED}', 'git', '{"branch":"eo/SC-3-finished-work"}', ${at(20)})`,
     `INSERT INTO comments (id, item_id, author_type, author_id, body, kind, pinned, created_at) VALUES ` +
       `('01900000-0000-7000-8000-000000000101', '${STORY}', 'agent', '${IMPLEMENTER}', 'Started on the form.', 'note', 0, ${at(35)}), ` +
       `('01900000-0000-7000-8000-000000000102', '${STORY}', 'human', NULL, 'Keep the old layout — café users rely on it.', 'note', 1, ${at(34)})`,

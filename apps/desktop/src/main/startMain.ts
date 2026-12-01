@@ -62,6 +62,7 @@ import { startJiraPull } from "./packs/developer/jira/pullSchedule.js";
 import { createJiraSender } from "./packs/developer/jira/sender.js";
 import { repositoryIntelligenceRoot } from "./packs/developer/repositoryIntelligence/index.js";
 import { checkGitAvailable } from "./packs/developer/workspace/index.js";
+import { pullRequestTargetBranch } from "./packs/developer/forge/openForItem.js";
 import { itemTypeContributions } from "./packs/pack.js";
 import { preflightPackPrompts, promptReader } from "./packs/promptPreflight.js";
 import { syncRolePrompts, usePromptsDir } from "./roles/prompts.js";
@@ -982,7 +983,8 @@ export function startMain(platform: Platform): RunningMain {
     // What a write the Tauri shell made in Rust caused, applied here as this process's own
     // writes apply it (ipc/shellEffects.ts). The other platforms have no shell and ignore it.
     effects: (effect) => applyShellEffect({ db, notifyStateChange: (options) => engine.notifyStateChange(options) }, effect),
-    answers: shellAnswers(db),
+    // And the developer pack's target branch, which a module's item read in Rust asks for.
+    answers: shellAnswers(db, { targetBranch: (item) => pullRequestTargetBranch(db, item) }),
     devices: createDeviceDirectory(db),
     // What this process hands a signed-in device (EO-328, ARCHITECTURE.md, "Secrets"). Read
     // afresh per request rather than captured, so a value an admin
