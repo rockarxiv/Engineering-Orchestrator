@@ -48,8 +48,12 @@ mod roles;
 mod roles_apply;
 #[path = "ported/roles_assist.rs"]
 mod roles_assist;
+#[path = "ported/roles_assist_reply.rs"]
+mod roles_assist_reply;
 #[path = "ported/roles_build.rs"]
 mod roles_build;
+#[path = "ported/roles_discussion.rs"]
+mod roles_discussion;
 #[path = "ported/runs.rs"]
 mod runs;
 #[path = "ported/runtimes.rs"]

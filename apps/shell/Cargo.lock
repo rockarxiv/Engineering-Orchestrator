@@ -709,6 +709,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-itemtypeauthoring-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-limits-rs"
 version = "0.1.0"
 dependencies = [
@@ -731,7 +741,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-actiondefinition-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-assist-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-clitools-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-environmentvariables-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -767,6 +807,14 @@ dependencies = [
  "eo-js",
  "serde",
  "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-priority-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
  "wasm-bindgen",
 ]
 
@@ -1357,12 +1405,17 @@ dependencies = [
  "core-agent-capabilities-rs",
  "core-domain-rs",
  "core-execution-rs",
+ "core-itemtypeauthoring-rs",
  "core-limits-rs",
  "core-memory-rs",
+ "core-schemas-actiondefinition-rs",
+ "core-schemas-assist-rs",
  "core-schemas-clitools-rs",
+ "core-schemas-environmentvariables-rs",
  "core-schemas-intake-rs",
  "core-schemas-jobs-rs",
  "core-schemas-outputschema-rs",
+ "core-schemas-priority-rs",
  "core-schemas-refine-rs",
  "core-schemas-skills-rs",
  "core-schemas-specshape-rs",

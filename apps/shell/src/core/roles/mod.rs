@@ -62,6 +62,28 @@
 //!   `tests/ported/roles_build.rs` replaying `tests/fixtures/ported-roles-build.json` (recorded
 //!   by `apps/desktop/src/main/shell/ported.rolesBuild.test.ts`).
 //!
+//! - [`discussion_proposals`], [`discussion_cards`]: the rest of `discussion.ts` — which of its
+//!   run's proposals a card is, the proposal a person approved applied whole in one transaction
+//!   (asked through `core::unported::Unported`, as `applyModuleChange`'s is), an amendment and a
+//!   reorder, a proposal as a hand-over, the fields a project added that may be set before Create,
+//!   and the card's body, rows and length; and [`item_type_cards`] with [`item_type_commands`]
+//!   (`itemTypeCards.ts`, and the judgements of `ipc/itemTypeCommands.ts` it asks) and
+//!   [`job_cards`] (`jobCards.ts`, with `jobs/placement.ts`'s `runsOnOf`): the assistant's
+//!   cards for item types and jobs, read and refused, never written. Held by
+//!   `tests/ported/roles_discussion.rs` replaying
+//!   `tests/fixtures/ported-roles-discussion.json` (recorded by
+//!   `apps/desktop/src/main/shell/ported.rolesDiscussion.test.ts`).
+//!
+//! - [`assist_output`], [`assist_reply`], [`assist_drafts`], [`assist_cards`]: what an `assist`
+//!   turn returned read through `AssistOutputSchema` (the gated `core-schemas-assist-rs`), the
+//!   reply posted (`postAssistReply`: the message, questions, work proposals, then the cards, the
+//!   module change, the proposed modules or the drafts, each refused with its reason where it
+//!   cannot be offered), the change, module and draft cards read back with Apply and Publish's
+//!   reads (`assist.ts`), and the person-only cards (`assistCards.ts`). What they call that is not
+//!   ported yet is asked through `core::unported::Unported`. Held by
+//!   `tests/ported/roles_assist_reply.rs` replaying `tests/fixtures/ported-roles-assist-reply.json`
+//!   (recorded by `apps/desktop/src/main/shell/ported.rolesAssistReply.test.ts`).
+//!
 //! Each function is held to the TypeScript by `tests/ported/roles.rs` replaying
 //! `tests/fixtures/ported-roles.json` (recorded by
 //! `apps/desktop/src/main/shell/ported.roles.test.ts`), byte for byte in every stored column.
@@ -72,16 +94,25 @@
 pub mod answers;
 pub mod architect;
 pub mod assist;
+pub mod assist_cards;
+pub mod assist_drafts;
+pub mod assist_output;
+pub mod assist_reply;
 pub mod cli_tool_cards;
 pub mod conversation_thread;
 pub mod dependency_change;
 pub mod discussion_apply;
+pub mod discussion_cards;
+pub mod discussion_proposals;
 pub mod feature;
 pub mod guards;
 pub mod intake;
 pub mod interpretation;
 pub mod item_create;
 pub mod item_dependencies;
+pub mod item_type_cards;
+pub mod item_type_commands;
+pub mod job_cards;
 pub mod module_change;
 pub mod module_manifest;
 pub mod module_reads;

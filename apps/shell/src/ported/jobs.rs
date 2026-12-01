@@ -397,7 +397,7 @@ fn is_webhook_path(path: &str) -> bool {
 }
 
 /// `WebhookMappingSchema.default(EMPTY_WEBHOOK_MAPPING)`.
-fn parse_mapping(value: Option<&Value>) -> Option<Value> {
+pub(crate) fn parse_mapping(value: Option<&Value>) -> Option<Value> {
     let Some(value) = value else {
         return Some(json!({ "title": null, "body": null, "eventKey": null, "spec": {} }));
     };

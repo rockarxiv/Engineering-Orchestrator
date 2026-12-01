@@ -1021,7 +1021,7 @@ pub fn post_scenario_reply(
 
 /// `postDiscussionQuestions(db, conversation, agentId, runId, questions)`: each a top-level
 /// question, its `why` on its own line, its options the card's.
-fn post_discussion_questions(
+pub fn post_discussion_questions(
     store: &Store,
     conversation: &Value,
     agent_id: &str,
