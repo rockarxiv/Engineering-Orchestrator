@@ -116,10 +116,11 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     // The windows the core's subsystems open, close and raise: this shell, once it exists.
     let machine = Arc::new(ShellMachine(OnceLock::new()));
     if rust_owns.has(eo_core::outbound::NAME) {
-        // W2: the archive and message sweeps and the outbox drain, each started when the backend
-        // asks (`core.outbound.sweep`, `core.outbound.start`).
+        // W2: the archive and message sweeps, the outbox drain and the Jira pull, each started when
+        // the backend asks (`core.outbound.sweep`, `core.outbound.start`), and the pull's kick
+        // (`core.jira.kick`).
         let database = user_data.join("eo.db");
-        subsystems.push(eo_core::outbound::install(eo_core::outbound::Config {
+        subsystems.extend(eo_core::outbound::install(eo_core::outbound::Config {
             store: Arc::new(ported::store::Store::new(database.clone())),
             writer: Arc::new(
                 ported::write::Writer::new(

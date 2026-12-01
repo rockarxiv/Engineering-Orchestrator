@@ -874,8 +874,11 @@ fn post_comment(
     }
 
     // Only the two identities a mention can target answer one: EO's own notes answer nothing.
+    // ...and a comment pulled from Jira answers nothing: it was not written here.
     let settled = match (&input.author, input.resolve_mentions) {
-        (Author::Person(person), true) => resolve_mentions(connection, now, &id, person, &input)?,
+        (Author::Person(person), true) if input.jira_comment_id.is_none() => {
+            resolve_mentions(connection, now, &id, person, &input)?
+        }
         _ => Vec::new(),
     };
 

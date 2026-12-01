@@ -70,6 +70,14 @@ pub struct Issue {
     pub updated: String,
 }
 
+/// `JiraComment`: as much of a comment as EO uses, its body flattened to text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Comment {
+    pub id: String,
+    pub body: String,
+    pub author: String,
+}
+
 /// `JiraTransition`: its id, where it leads, and what its screen asks for (`toField`'s shape).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Transition {
@@ -452,7 +460,40 @@ impl Http {
         })?;
         parse_answer(status, &decode(&bytes), &url)
     }
+
+    /// `readLimitedBytes` of `requestResponse`: the bytes, never more than `max_bytes` held.
+    pub async fn bytes(
+        &self,
+        connection: &Connection,
+        request: &Request,
+        max_bytes: usize,
+    ) -> Result<Vec<u8>, String> {
+        let mut response = self
+            .respond(connection, request)
+            .await
+            .map_err(|error| error.message)?;
+        if let Some(declared) = response.content_length()
+            && usize::try_from(declared).map_or(true, |declared| declared > max_bytes)
+        {
+            return Err(TOO_BIG.to_owned());
+        }
+        let mut data = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| "terminated".to_owned())?
+        {
+            if data.len() + chunk.len() > max_bytes {
+                return Err(TOO_BIG.to_owned());
+            }
+            data.extend_from_slice(&chunk);
+        }
+        Ok(data)
+    }
 }
+
+/// `readLimitedBytes`' refusal.
+const TOO_BIG: &str = "Jira attachment exceeds the 20 MB attachment limit.";
 
 // ─── The calls ───
 
@@ -744,4 +785,161 @@ pub fn form_body(boundary: &str, filename: &str, mime_type: &str, data: &[u8]) -
     body.extend_from_slice(data);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
     body
+}
+
+/// `search(jql, limit)`: Cloud's POST to `search/jql`, Data Center's GET with its parameters.
+pub async fn search(
+    http: &Http,
+    connection: &Connection,
+    jql: &str,
+    limit: u32,
+) -> Result<Vec<Issue>, JiraError> {
+    let request = match connection.flavour {
+        Flavour::Cloud => Request::post(
+            "/rest/api/3/search/jql".to_owned(),
+            &json!({ "jql": jql, "maxResults": limit, "fields": ISSUE_FIELDS.split(',').collect::<Vec<_>>() }),
+        ),
+        Flavour::DataCenter => Request::get(format!(
+            "/rest/api/2/search?jql={}&maxResults={limit}&fields={}",
+            form_encode(jql),
+            form_encode(ISSUE_FIELDS)
+        )),
+    };
+    let answer = http.json(connection, &request).await?;
+    Ok(answer
+        .as_ref()
+        .and_then(|answer| answer.get("issues"))
+        .and_then(Value::as_array)
+        .map(|issues| {
+            issues
+                .iter()
+                .map(|raw| to_issue(connection.flavour, Some(raw)))
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
+/// `URLSearchParams`' serialisation of one value (`application/x-www-form-urlencoded`).
+pub fn form_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        match byte {
+            b' ' => out.push('+'),
+            byte if byte.is_ascii_alphanumeric() || matches!(byte, b'*' | b'-' | b'.' | b'_') => {
+                out.push(char::from(byte));
+            }
+            byte => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
+/// `comments(key)`: every comment, oldest first, following the pages.
+pub async fn comments(
+    http: &Http,
+    connection: &Connection,
+    key: &str,
+) -> Result<Vec<Comment>, JiraError> {
+    let text = |value: Option<&Value>| match value {
+        None | Some(Value::Null) => None,
+        Some(other) => Some(js_string(other)),
+    };
+    let mut collected = Vec::new();
+    let mut start_at: usize = 0;
+    loop {
+        let path = format!(
+            "{}/issue/{}/comment?startAt={start_at}&maxResults=100&orderBy=created",
+            connection.flavour.api(),
+            encode_component(key)
+        );
+        let page = http.json(connection, &Request::get(path)).await?;
+        let batch = page
+            .as_ref()
+            .and_then(|page| page.get("comments"))
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        for raw in &batch {
+            let author = raw.get("author");
+            let named = text(author.and_then(|author| author.get("displayName")));
+            let author = match connection.flavour {
+                Flavour::Cloud => named,
+                Flavour::DataCenter => {
+                    named.or_else(|| text(author.and_then(|author| author.get("name"))))
+                }
+            }
+            .unwrap_or_else(|| "someone in Jira".to_owned());
+            let body = match connection.flavour {
+                Flavour::Cloud => desktop_packs_developer_jira_rs::port::from_adf(
+                    raw.get("body").cloned().unwrap_or(Value::Null),
+                )
+                .unwrap_or_default(),
+                Flavour::DataCenter => text(raw.get("body")).unwrap_or_default(),
+            };
+            collected.push(Comment {
+                id: text(raw.get("id")).unwrap_or_default(),
+                body: js_trim(&body),
+                author,
+            });
+        }
+        start_at += batch.len();
+        // `startAt >= (page.total ?? startAt)`.
+        let total = page.as_ref().and_then(|page| page.get("total"));
+        #[allow(clippy::cast_precision_loss)]
+        let done = batch.is_empty()
+            || match total {
+                None | Some(Value::Null) => true,
+                Some(total) => start_at as f64 >= crate::ported::js::to_number(total),
+            };
+        if done {
+            break;
+        }
+    }
+    Ok(collected)
+}
+
+/// `listAttachments(key)`: the issue's files, any with no id left out.
+pub async fn list_attachments(
+    http: &Http,
+    connection: &Connection,
+    key: &str,
+) -> Result<Vec<Attachment>, JiraError> {
+    let path = format!(
+        "{}/issue/{}?fields=attachment",
+        connection.flavour.api(),
+        encode_component(key)
+    );
+    let answer = http.json(connection, &Request::get(path)).await?;
+    Ok(answer
+        .as_ref()
+        .and_then(|answer| answer.get("fields"))
+        .and_then(|fields| fields.get("attachment"))
+        .and_then(Value::as_array)
+        .map(|raw| {
+            raw.iter()
+                .map(to_attachment)
+                .filter(|attachment| !attachment.id.is_empty())
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
+/// `downloadAttachment(attachment, maxBytes)`: the file's bytes from its content URL.
+pub async fn download_attachment(
+    http: &Http,
+    connection: &Connection,
+    attachment: &Attachment,
+    max_bytes: usize,
+) -> Result<Vec<u8>, String> {
+    if attachment.content_url.is_empty() {
+        return Err(format!(
+            "Jira attachment {} has no content URL.",
+            attachment.id
+        ));
+    }
+    let mut request = Request::get(attachment.content_url.clone());
+    request
+        .headers
+        .push(("Accept", "application/octet-stream".into()));
+    http.bytes(connection, &request, max_bytes).await
 }

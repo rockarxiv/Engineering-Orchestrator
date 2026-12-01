@@ -70,6 +70,18 @@ export function requestJiraPullDrain(): void {
 }
 
 /**
+ * Sends `requestJiraPullDrain` somewhere other than a schedule of this process's own: the Rust
+ * core's pull, while it owns `outbound` (rust/CORE.md W2, `call core.jira.kick`). The returned
+ * function takes the slot back, only if it is still this one's.
+ */
+export function kickJiraPullWith(elsewhere: () => void): () => void {
+  kickPendingDrain = elsewhere;
+  return () => {
+    if (kickPendingDrain === elsewhere) kickPendingDrain = null;
+  };
+}
+
+/**
  * Asks Jira what changed, on a timer (and once at launch).
  *
  * At launch as well as on the timer, because a desktop app closed every

@@ -1,0 +1,706 @@
+{
+  "scenario": "jira-pull-kick",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
+    ],
+    "outbox": [
+      "id"
+    ],
+    "jira_comment_links": [
+      "comment_id"
+    ],
+    "jira_attachment_links": [
+      "attachment_id"
+    ],
+    "connector_bindings": [
+      "id"
+    ],
+    "item_extensions": [
+      "item_id",
+      "extension"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": null,
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793610000000",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "outbox": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "jira_comment_links": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "jira_attachment_links": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "connector_bindings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "item_extensions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [],
+      "requests": []
+    },
+    {
+      "step": 1,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "updated": true,
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting, per key",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [
+            {
+              "id": "<id#5>",
+              "item_id": "<id#1>",
+              "author_type": "engine",
+              "author_id": null,
+              "run_id": null,
+              "body": "This ticket now mirrors KAN-7. KAN-7's comments and attachments are being brought in now, and its summary, description and acceptance criteria replace what this ticket holds — a note will record whatever they replaced.",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610000000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            },
+            {
+              "id": "<id#6>",
+              "item_id": "<id#1>",
+              "author_type": "human",
+              "author_id": null,
+              "run_id": null,
+              "body": "**jdoe** in Jira:\n\nWiki *markup* stays.",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610000000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            },
+            {
+              "id": "<id#7>",
+              "item_id": "<id#1>",
+              "author_type": "engine",
+              "author_id": null,
+              "run_id": null,
+              "body": "Updated from Jira — KAN-7 has changed.\n\n**Title** was:\n\n> Rate limiting",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610000000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [
+            {
+              "id": "<id#8>",
+              "item_id": "<id#1>",
+              "comment_id": null,
+              "storage_path": "<data>/EO/attachments/files/<id#8>.log",
+              "name": "trace.log",
+              "mime_type": "text/plain",
+              "size": 4,
+              "managed": 1,
+              "created_at": 1793610000000,
+              "jira_sync_error": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "outbox": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "jira_comment_links": {
+          "added": [
+            {
+              "comment_id": "<id#6>",
+              "jira_comment_id": "70001"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "jira_attachment_links": {
+          "added": [
+            {
+              "attachment_id": "<id#8>",
+              "jira_attachment_id": "70002"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "connector_bindings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "item_extensions": {
+          "added": [
+            {
+              "item_id": "<id#1>",
+              "extension": "jira",
+              "data": "{\"key\":\"KAN-7\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#5>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#6>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#7>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "itemAttachmentsChanged",
+          "itemId": "<id#1>",
+          "added": [
+            "<id#8>"
+          ],
+          "removed": []
+        }
+      ],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/rest/api/2/issue/KAN-7?fields=summary,description,issuetype,status,parent,updated",
+          "headers": {
+            "authorization": "Bearer <token#1>",
+            "accept": "application/json",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node"
+          },
+          "body": ""
+        },
+        {
+          "method": "GET",
+          "path": "/rest/api/2/issue/KAN-7/comment?startAt=0&maxResults=100&orderBy=created",
+          "headers": {
+            "authorization": "Bearer <token#1>",
+            "accept": "application/json",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node"
+          },
+          "body": ""
+        },
+        {
+          "method": "GET",
+          "path": "/rest/api/2/issue/KAN-7?fields=attachment",
+          "headers": {
+            "authorization": "Bearer <token#1>",
+            "accept": "application/json",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node"
+          },
+          "body": ""
+        },
+        {
+          "method": "GET",
+          "path": "/secure/attachment/70002/trace.log",
+          "headers": {
+            "authorization": "Bearer <token#1>",
+            "accept": "application/octet-stream",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node"
+          },
+          "body": ""
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "at": 60000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "outbox": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "jira_comment_links": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "jira_attachment_links": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "connector_bindings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "item_extensions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [],
+      "requests": []
+    }
+  ]
+}

@@ -59,7 +59,7 @@ import { retireConversationRooms } from "./ipc/retireConversationRooms.js";
 import { developerPack } from "./packs/developer/index.js";
 import { hasToken, rekeyJiraTokens } from "./packs/developer/jira/credentials.js";
 import { forgetLegacyJiraTokenOwners, legacyJiraTokenOwners } from "./packs/developer/jira/legacyTokenOwners.js";
-import { startJiraPull } from "./packs/developer/jira/pullSchedule.js";
+import { kickJiraPullWith, startJiraPull } from "./packs/developer/jira/pullSchedule.js";
 import { createJiraSender } from "./packs/developer/jira/sender.js";
 import { repositoryIntelligenceRoot } from "./packs/developer/repositoryIntelligence/index.js";
 import { checkGitAvailable } from "./packs/developer/workspace/index.js";
@@ -734,18 +734,18 @@ export function startMain(platform: Platform): RunningMain {
   const retired = retireForgeQueue(db);
   if (retired > 0) console.log(`[eo] retired ${retired} pull request(s) the old forge queue was still holding`);
 
-  // While the Rust core owns `outbound` (rust/CORE.md W2) it runs the outbox drain and both
-  // sweeps, each started when this process would have started its own (`callOutbound`);
-  // `EO_RUST_OFF=outbound` brings them back here. The Jira pull is still this process's either
-  // way (not yet ported: its attachment sync stores files and announces them), and so is the
-  // forge queue's retirement above: it runs once, before anything drains, and writes rows nothing
-  // drains any more.
+  // While the Rust core owns `outbound` (rust/CORE.md W2) it runs the outbox drain, the Jira
+  // pull and both sweeps, each started when this process would have started its own
+  // (`callOutbound`), and an attach's kick goes to its pull (`core.jira.kick`);
+  // `EO_RUST_OFF=outbound` brings them all back here. The forge queue's retirement above stays
+  // here: it runs once, before anything drains, and writes rows nothing drains any more.
   const outboundInRust = rust.has("outbound");
   const callOutbound = (method: `core.${string}`): void => {
     platform.callCore?.(method, {}).catch((error: unknown) => {
       console.error(`[eo] the Rust core could not answer ${method}:`, error);
     });
   };
+  const stopRustJiraKick = outboundInRust ? kickJiraPullWith(() => callOutbound("core.jira.kick")) : () => {};
 
   const drainInterval = Number.parseInt(process.env["EO_OUTBOX_INTERVAL_MS"] ?? "", 10);
   // Its launch tick reads the Jira token, so it waits for the window
@@ -825,7 +825,7 @@ export function startMain(platform: Platform): RunningMain {
 
   // Jira, the other way round: comments and edits written there reach
   // the project without anyone asking. Reads only — status stays EO's.
-  const startJiraPullLoop = (): (() => void) => startJiraPull(db, jiraContext, {
+  const startJiraPullLoop = (): (() => void) => outboundInRust ? () => {} : startJiraPull(db, jiraContext, {
     attachmentStorage,
     onPulled: (result) => {
       if (result.comments > 0 || result.edits > 0 || result.attachments > 0) emitPush("items:changed", {});
@@ -929,6 +929,7 @@ export function startMain(platform: Platform): RunningMain {
     stopMessageSweep();
     stopJobScheduler();
     stopRustWatchKick();
+    stopRustJiraKick();
     stopTrialLoop();
     updates.current().stop();
     // An MCP client holding the notification stream open would
@@ -1112,7 +1113,7 @@ export function startMain(platform: Platform): RunningMain {
     console.log("[eo] engine started");
     pushes = startPushes();
     keychainLoops.push(startOutbox(), startJiraPullLoop(), startWatches(), startPlanUsage());
-    // The Rust core's drain, at the moment this process's would have started.
+    // The Rust core's drain and pull, at the moment this process's would have started.
     if (outboundInRust) callOutbound("core.outbound.start");
     mcpReconciled = reconcileMcpHost();
   };
