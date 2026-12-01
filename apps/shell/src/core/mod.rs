@@ -22,6 +22,9 @@
 //!   asking what is not ported yet through [`unported`], dark until W7's flip.
 //! - [`channels`]: W7d S13a, the handlers of the contract channels that name the engine,
 //!   answered on the actor once the core owns `core`, dark until the spine wires the supervisor.
+//! - [`providers`]: W7d S4, the provider client (`eo-provider-host` as the shell's child, spoken
+//!   to over PROTOCOL.md) and what a dispatch prepares (`engine.ts`'s providers, the
+//!   `agentAttachments/` writers, the MCP-server and organisation secrets), dark.
 //! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
 //!   `mixed:<owns>` configuration (rust/CORE.md §3.1, LINK.md "The core host").
 //!
@@ -47,6 +50,7 @@ pub mod memory;
 pub mod notifier;
 pub mod outbound;
 pub mod owns;
+pub mod providers;
 pub mod repo;
 pub mod roles;
 pub mod runtimes;
