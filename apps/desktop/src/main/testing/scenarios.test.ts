@@ -34,7 +34,7 @@ import type { Scenario } from "../testing/scenarios/format.js";
  *                                     and W6's Claude adapter, in the Rust provider host
  *                                     (rust/eo-provider-host), a child of the backend.
  *   mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view
- *                                     and Codex's app-server client in the provider host too.
+ *                                     and Codex's adapter in the provider host too.
  *
  * Each wave adds its own and keeps the earlier ones (CORE.md §3.1). The core
  * host is built from apps/shell (`buildCoreHost`), or taken from `EO_CORE_HOST`.

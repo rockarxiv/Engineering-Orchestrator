@@ -7,6 +7,7 @@ pub mod map;
 pub mod options;
 pub mod processes;
 pub mod query;
+pub mod usage;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};

@@ -60,6 +60,22 @@ pub fn join(parts: &[&str]) -> String {
     normalize(&joined.join(&SEP.to_string()))
 }
 
+/// `path.resolve(path)`, against `cwd` where it is relative: normalised, with no trailing
+/// separator but the root's.
+pub fn resolve(path: &str, cwd: &str) -> String {
+    let absolute = path.starts_with(is_sep)
+        || (cfg!(windows) && path.len() >= 2 && path.as_bytes()[1] == b':');
+    let mut out = if absolute {
+        normalize(path)
+    } else {
+        join(&[cwd, path])
+    };
+    while out.len() > 1 && out.ends_with(is_sep) && !out.ends_with(":\\") {
+        out.pop();
+    }
+    out
+}
+
 #[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;

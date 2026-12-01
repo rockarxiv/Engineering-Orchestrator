@@ -23,11 +23,16 @@ core-deprecations-rs = { path = "../core-deprecations-rs" }
 core-schemas-environmentvariables-rs = { path = "../core-schemas-environmentvariables-rs" }
 core-skillfrontmatter-rs = { path = "../core-skillfrontmatter-rs" }
 desktop-agentattachments-rs = { path = "../desktop-agentattachments-rs" }
-tokio = { version = "1.49", features = ["macros", "rt", "rt-multi-thread", "io-std", "io-util", "sync", "time", "process"] }
+tokio = { version = "1.49", features = ["macros", "rt", "rt-multi-thread", "io-std", "io-util", "sync", "time", "process", "net", "fs"] }
 futures = "0.3"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 # A skill's content hash (`skillContentHash`): the version apps/shell already locks.
 sha2 = "=0.10.9"
+# The suggestion filters' patterns (`promptSuggestion.ts`): the version apps/shell already locks.
+regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+core-live-output-rs = { path = "../core-live-output-rs" }
+core-schemas-mcpservers-rs = { path = "../core-schemas-mcpservers-rs" }
+desktop-codespan-rs = { path = "../desktop-codespan-rs" }
 
 [dev-dependencies]
 tokio = { version = "1.49", features = ["macros", "rt", "time", "test-util"] }

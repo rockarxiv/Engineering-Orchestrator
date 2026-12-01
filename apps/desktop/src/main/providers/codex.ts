@@ -1459,6 +1459,15 @@ function declaredValues(
 }
 
 /** The inherited environment, less every name that must not be filled from it. */
+/**
+ * `declaredValues` over this agent's delivered servers: what the provider host's Codex adapter is
+ * handed of `serverSecret`'s answers, read by Node in the order this adapter reads them
+ * (`rustCodexProvider`, rust/CORE.md W6).
+ */
+export function codexDeclaredValues(options: CodexProviderOptions, variables: Readonly<Record<string, string>>): { values: Record<string, string>; withheld: Set<string> } {
+  return declaredValues(options, deliveredServers(options.attachedServers ?? []), variables);
+}
+
 function withoutNames(environment: Record<string, string>, names: ReadonlySet<string>): Record<string, string> {
   if (names.size === 0) return environment;
   return Object.fromEntries(Object.entries(environment).filter(([name]) => !names.has(name)));

@@ -178,7 +178,8 @@ lines.on("line", (line) => {
       hookIds = Object.values(message.request.hooks ?? {}).flatMap((matchers) => matchers.flatMap((m) => m.hookCallbackIds ?? []));
       response = { commands: [], agents: [], output_style: "default", available_output_styles: ["default"], models, account: { email: "someone@example.com" } };
     } else if (subtype === "get_usage") {
-      response = { session: { cost_usd: 0.001 }, plan: [{ label: "Current session", percent: 25 }] };
+      // EO_FAKE_CLAUDE_USAGE, where a test names the answer (rustCodexHost.test.ts).
+      response = process.env.EO_FAKE_CLAUDE_USAGE ? JSON.parse(process.env.EO_FAKE_CLAUDE_USAGE) : { session: { cost_usd: 0.001 }, plan: [{ label: "Current session", percent: 25 }] };
     }
     emit({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response } });
   } else if (message.type === "control_response") {

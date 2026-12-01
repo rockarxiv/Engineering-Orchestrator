@@ -2,7 +2,7 @@ import type { AgentProvider } from "@eo/core";
 import { cachedRuntimeAuth, cachedRuntimeAuthFromCore, createAuthProbeRunner, probeRuntimeAuth, type AuthProvider } from "../runtimes/auth.js";
 import { RUNTIMES } from "../runtimes/catalog.js";
 import { createClaudeProvider } from "./claude.js";
-import { rustClaudeProvider, rustProviderHostFor, withRustCodexClient } from "./rustProvider.js";
+import { rustClaudeProvider, rustCodexProvider, rustProviderHostFor } from "./rustProvider.js";
 import { createCodexProvider } from "./codex.js";
 import { personCodexHome, sideCallKeyringRefusal, signInIsInKeyring } from "./codexHome.js";
 
@@ -25,6 +25,8 @@ export interface SideCallRuntime {
   claudeApiKey?: () => string | null;
   /** The side calls' own Codex home, made ready before each call (`SIDE_CALL_CODEX_HOME`). */
   codexHome?: () => string | null;
+  /** Where that home is made, for the provider host to make it there itself (W6). */
+  codexHomeRoots?: readonly string[];
 }
 
 /** Null for a backend with no side calls of its own — the fake and the demo, which answer from a script. */
@@ -41,9 +43,12 @@ export function createSideCallProvider(backend: string, runtime: SideCallRuntime
   }
   if (backend === "codex") {
     const options = { executablePath: runtime.executablePath, ...(runtime.codexHome ? { codexHome: runtime.codexHome } : {}) };
-    // Its app-server client in the provider host where this launch runs Codex's there (W6).
+    // In the provider host where this launch runs Codex's adapter there (W6), the side calls'
+    // home made ready there too.
     const host = rustProviderHostFor("codex");
-    return createCodexProvider(host ? withRustCodexClient(host, options) : options);
+    if (!host) return createCodexProvider(options);
+    if (!runtime.codexHomeRoots) return rustCodexProvider(host, options);
+    return rustCodexProvider(host, { executablePath: runtime.executablePath, sideCallHomes: { roots: runtime.codexHomeRoots } });
   }
   return null;
 }

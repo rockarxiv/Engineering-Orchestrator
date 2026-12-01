@@ -31,9 +31,9 @@ import { agentSpawnPath } from "../process/searchPath.js";
 import { fencedCall, type FenceRefusal } from "./callFence.js";
 import type { ClaudeProviderOptions } from "./claude.js";
 import { openedFork } from "./threadFork.js";
-import { alsoDropWarmCodexThread, type CodexClientOptions, type CodexSample, type CodexSampleRequest, type CodexThread, type CodexThreadOptions, type CodexTurn, type ThreadEvent } from "./codexClient.js";
-import { holdCodexHome } from "./codexHome.js";
-import { codexClientOptions, codexSideCallClientOptions, type CodexProviderOptions } from "./codex.js";
+import { alsoDropWarmCodexThread } from "./codexClient.js";
+import { keyringNotice, type CodexHomeChoice } from "./codexHome.js";
+import { codexDeclaredValues, type CodexProviderOptions } from "./codex.js";
 
 /**
  * EO's agent backends in Rust (rust/CORE.md, W6): `rust/eo-provider-host`, one long-lived child
@@ -42,14 +42,15 @@ import { codexClientOptions, codexSideCallClientOptions, type CodexProviderOptio
  * protocol is `rust/eo-provider-host/PROTOCOL.md`.
  *
  * What stays here is what is Node's to know or to do: what the turn's reads are (the admin
- * bearer, the attached servers' values, the key — read at the moment the TypeScript adapter
- * read them), the ids (`uuidv7`, the one seam the scenario harness counts on), Node's own
- * environment and search PATH, and the two judgements an adapter only delivers — the broad-search
- * nudge (KAN-126) and the work fence (EO-926) — answered when the host asks. Everything the CLI
- * sees is decided in Rust.
+ * bearer, the attached servers' values, the key, Codex's declared values and, where Node names
+ * it, a Codex home — read at the moment the TypeScript adapter read them), the ids (`uuidv7`, the
+ * one seam the scenario harness counts on), Node's own environment, search PATH and clock, the
+ * functions a caller hands an adapter, and the two judgements an adapter only delivers — the
+ * broad-search nudge (KAN-126) and the work fence (EO-926) — answered when the host asks.
+ * Everything the CLI sees is decided in Rust.
  */
 
-/** The backends the host runs. Codex is not there yet (CORE.md, "Where W6 stands"). */
+/** The backends the host runs: both (CORE.md, "Where W6 stands"). */
 export type RustBackend = "claude" | "codex";
 
 /**
@@ -126,10 +127,14 @@ interface TurnSink {
   end: (error: unknown) => void;
   repository?: RepositoryMcpServer | undefined;
   provider: ProviderEntry;
+  /** What a Codex turn reports as it goes: its suggestion's outcome and spend, and its signal. */
+  turn?: Pick<AgentProviderResumeOptions, "onSuggestionOutcome" | "onSuggestionSpend" | "signal">;
 }
 
 interface ProviderEntry {
   options: ClaudeProviderOptions;
+  /** A Codex adapter's options (`rustCodexProvider`): the functions the host asks of Node. */
+  codex?: RustCodexOptions;
 }
 
 interface RemoteQuery {
@@ -176,12 +181,10 @@ export class ProviderHost {
   private readonly providers = new Map<string, ProviderEntry>();
   private readonly leases = new Map<string, AdminMcpDispatch>();
   private readonly queries = new Map<string, RemoteQuery>();
-  /** Codex's clients by id (`rustCodexClient`): the functions of their options, which stay here. */
-  readonly codexClients = new Map<string, CodexClientOptions>();
   /** The parity test's stand-ins for the app-server, where what the host launched and sent goes. */
   readonly codexStandIns = new Map<string, CodexStandIn>();
-  /** Each Codex home an app-server runs in, held for as long as it runs (`holdCodexHome`). */
-  private readonly homesHeld = new Map<string, (() => void)[]>();
+  /** What each Codex home sweep in flight keeps (`sweepUnusedCodexHomes`'s `keep`), by its id. */
+  private readonly sweeps = new Map<string, (agentId: string, itemId: string | null) => boolean>();
   private droppingWarm = false;
 
   /** The host's warm Codex app-server goes when this process's would (`dropWarmCodexThread`). */
@@ -232,7 +235,7 @@ export class ProviderHost {
     child.stdin.on("error", () => undefined);
     child.on("error", (error) => this.lost(`The provider host could not start: ${error.message}`));
     child.once("exit", (code, signal) => this.lost(`The provider host exited (${signal ?? `code ${String(code)}`}).`));
-    for (const provider of this.providers.keys()) this.send({ t: "provider", ...this.registration(provider) });
+    for (const provider of this.providers.keys()) this.send(this.registration(provider));
     createInterface({ input: child.stdout }).on("line", (text) => {
       if (text.trim() === "") return;
       let line: Line;
@@ -282,10 +285,10 @@ export class ProviderHost {
     });
   }
 
-  private registrations = new Map<string, Record<string, unknown>>();
+  private registrations = new Map<string, Line>();
 
-  private registration(provider: string): Record<string, unknown> {
-    return this.registrations.get(provider) ?? {};
+  private registration(provider: string): Line {
+    return this.registrations.get(provider) ?? { t: "provider" };
   }
 
   /** Registers one adapter instance: the data of its options, and which of its functions there are. */
@@ -305,10 +308,60 @@ export class ProviderHost {
         unkillable: options.unkillableForTests === true,
       },
     };
-    this.registrations.set(provider, registration);
+    this.registrations.set(provider, { t: "provider", ...registration });
     this.providers.set(provider, { options });
     this.send({ t: "provider", ...registration });
     return provider;
+  }
+
+  /** Registers one Codex adapter instance: the data of its options, and which functions it has. */
+  registerCodex(options: RustCodexOptions): string {
+    const provider = this.id("p");
+    const has = (value: unknown) => value !== undefined;
+    const line: Line = {
+      t: "codexProvider",
+      provider,
+      options: {
+        ...(options.executablePath ? { executablePath: options.executablePath } : {}),
+        ...(options.config ? { config: options.config } : {}),
+        ...(options.eoMcp ? { eoMcp: options.eoMcp } : {}),
+        ...(options.attachedServers ? { attachedServers: options.attachedServers } : {}),
+        ...(options.attachedSkills ? { attachedSkills: options.attachedSkills } : {}),
+        ...(options.searchHookCommandPath ? { searchHookCommandPath: options.searchHookCommandPath } : {}),
+        ...(options.suggestionTimeoutMs === undefined ? {} : { suggestionTimeoutMs: options.suggestionTimeoutMs }),
+        ...(options.codexHomes ? { codexHomes: options.codexHomes } : {}),
+        ...(options.sideCallHomes ? { sideCallHomes: options.sideCallHomes } : {}),
+        ...(options.shutdownGraceMs === undefined ? {} : { shutdownGraceMs: options.shutdownGraceMs }),
+        ...(options.killGraceMs === undefined ? {} : { killGraceMs: options.killGraceMs }),
+        searchNudge: has(options.searchNudge),
+        searchHookTrust: has(options.searchHookTrust),
+        codexHome: has(options.codexHome),
+        reads: has(options.admin) || has(options.serverSecret),
+        onUnmappedEvent: has(options.onUnmappedEvent),
+        sideCallModelCaches: has(options.sideCallModelCaches),
+        listSideCallModels: has(options.listSideCallModels),
+      },
+    };
+    this.registrations.set(provider, line);
+    this.providers.set(provider, { options: {}, codex: options });
+    this.send(line);
+    return provider;
+  }
+
+  /** One of the host's answers about Codex outside a turn (PROTOCOL.md, "Codex outside a turn"). */
+  ask(t: string, args: Record<string, unknown> = {}): Promise<unknown> {
+    return this.request({ t, ...args, node: nodeContext() });
+  }
+
+  /** The host's sweep of the Codex homes under `roots`, asking `keep` of each before it is claimed. */
+  async sweepCodexHomes(roots: readonly string[], keep: (agentId: string, itemId: string | null) => boolean): Promise<string[]> {
+    const sweep = this.id("w");
+    this.sweeps.set(sweep, keep);
+    try {
+      return (await this.ask("codexSweep", { sweep, roots })) as string[];
+    } finally {
+      this.sweeps.delete(sweep);
+    }
   }
 
   openTurn(id: string, sink: TurnSink): void {
@@ -327,8 +380,13 @@ export class ProviderHost {
     return this.request({ t: "outOfMemory", runId }).catch(() => null);
   }
 
+  /** What a provider was registered with: the data of its options. */
+  registrationOf(provider: string): unknown {
+    return this.registrations.get(provider)?.["options"] ?? {};
+  }
+
   /** A one-shot answer (PROTOCOL.md, "One-shot modes"): what the interface asks synchronously. */
-  once(mode: "describe" | "skills-section", input: unknown): unknown {
+  once(mode: "describe" | "skills-section" | "codex-skills" | "codex-describe", input: unknown): unknown {
     const ran = spawnSync(this.binary, [mode], { input: JSON.stringify(input), encoding: "utf8", windowsHide: true });
     if (ran.status !== 0) throw new Error(`The provider host could not answer ${mode}: ${ran.stderr || String(ran.error ?? ran.status)}`);
     return JSON.parse(ran.stdout) as unknown;
@@ -337,6 +395,37 @@ export class ProviderHost {
   /** The parity test's seams on the host's side. */
   test(op: "recordScopes" | "scopesReport" | "restoreScopes"): Promise<unknown> {
     return this.request({ t: "test", op });
+  }
+
+  private codexOptions(args: Record<string, unknown>): RustCodexOptions | undefined {
+    return this.providers.get(args["provider"] as string)?.codex;
+  }
+
+  /**
+   * What a Codex client is built with that only Node can read, in the order `buildCodexOptions`
+   * read it: the administrative bearer (EO-203, EO-444), the agent's servers' declared values
+   * (`serverSecret`, EO-377), and — where Node names it — the Codex home. A bearer minted for a
+   * client that then fails is let go, as the TypeScript's `catch` let it go.
+   */
+  private codexReads(args: Record<string, unknown>): Record<string, unknown> {
+    const options = this.codexOptions(args) ?? {};
+    const directory = args["directory"] as string | undefined;
+    const admin = options.admin ? (options.admin(directory) ?? null) : null;
+    try {
+      const declared = codexDeclaredValues(options, (args["variables"] ?? {}) as Record<string, string>);
+      const itemId = args["itemId"] as string | undefined;
+      const home = args["home"] === true ? ((itemId === undefined ? options.codexHome?.() : options.codexHome?.(itemId)) ?? null) : null;
+      const lease = this.lease(admin);
+      return {
+        admin: lease && admin ? { ...lease, url: admin.server.url, envName: admin.server.envName } : null,
+        values: declared.values,
+        withheld: [...declared.withheld],
+        home,
+      };
+    } catch (error) {
+      admin?.release();
+      throw error;
+    }
   }
 
   private answer(id: unknown, work: () => unknown): void {
@@ -380,26 +469,32 @@ export class ProviderHost {
         this.leases.delete(id);
         return;
       }
-      case "codexAfterTurn": {
-        const id = line["client"] as string;
-        const client = this.codexClients.get(id);
-        client?.afterTurn?.();
+      case "codexUnmapped": {
+        const entry = this.providers.get(line["provider"] as string);
+        entry?.codex?.onUnmappedEvent?.(line["event"] as never);
         return;
       }
-      case "codexUnmapped":
-        this.codexClients.get(line["client"] as string)?.onUnmappedNotification?.(line["notification"] as never);
-        return;
-      case "codexHomeHeld": {
-        const home = line["home"] as string;
-        if (line["held"] === true) {
-          this.homesHeld.set(home, [...(this.homesHeld.get(home) ?? []), holdCodexHome(home)]);
-        } else {
-          const held = this.homesHeld.get(home) ?? [];
-          held.shift()?.();
-          if (held.length === 0) this.homesHeld.delete(home);
+      case "suggestionOutcome": {
+        const report = this.turns.get(line["turn"] as string)?.turn?.onSuggestionOutcome;
+        try {
+          report?.(line["outcome"] as never);
+        } catch (error) {
+          console.warn(`[codex] what became of a suggested reply could not be reported: ${error instanceof Error ? error.message : String(error)}`);
         }
         return;
       }
+      case "suggestionSpend": {
+        const report = this.turns.get(line["turn"] as string)?.turn?.onSuggestionSpend;
+        try {
+          report?.(line["spend"] as never);
+        } catch (error) {
+          console.warn(`[codex] what a suggested reply spent could not be reported: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        return;
+      }
+      case "codexSideCallCatalog":
+        this.providers.get(line["provider"] as string)?.codex?.onSideCallCatalog?.(line["path"] as string);
+        return;
       case "appServerLaunch": {
         const standIn = this.codexStandIns.get(line["client"] as string);
         standIn?.launches.push({ command: line["command"] as string, args: line["args"] as string[], options: { stdio: ["pipe", "pipe", "pipe"], env: line["env"] as Record<string, string>, windowsHide: true }, pid: (line["pid"] as number | null) ?? undefined });
@@ -448,9 +543,12 @@ export class ProviderHost {
         this.answer(line["id"], async () => {
           const sink = this.turns.get(args["turn"] as string);
           const server = sink?.repository;
-          const nudge = sink?.provider.options.searchNudge;
+          const nudge = sink?.provider.codex ? sink.provider.codex.searchNudge : sink?.provider.options.searchNudge;
           if (!server || !nudge || !server.answers || !server.knows) return null;
-          return nudge({ tool: args["tool"] as string, input: args["input"], answers: server.answers, knows: server.knows, qualify: (tool) => `mcp__${server.name}__${tool}`, root: args["root"] as string });
+          // Each backend's own spelling of a tool on the repository server (EO-198): Claude's
+          // `mcp__repo__x`, Codex's `repo/x` — as `codexSearchHook.ts` qualified it.
+          const qualify = args["spelling"] === "codex" ? (tool: string) => `${server.name}/${tool}` : (tool: string) => `mcp__${server.name}__${tool}`;
+          return nudge({ tool: args["tool"] as string, input: args["input"], answers: server.answers, knows: server.knows, qualify, root: args["root"] as string });
         });
         return;
       case "fencedCall":
@@ -464,8 +562,35 @@ export class ProviderHost {
           ),
         );
         return;
-      case "codexConfigGuard":
-        this.answer(line["id"], () => this.codexClients.get(args["client"] as string)?.configGuard?.(args["config"] as Record<string, unknown>) ?? null);
+      case "codexReads":
+        this.answer(line["id"], () => this.codexReads(args));
+        return;
+      case "codexHome":
+        this.answer(line["id"], () => this.codexOptions(args)?.codexHome?.() ?? null);
+        return;
+      case "codexHookTrust":
+        this.answer(line["id"], () => this.codexOptions(args)?.searchHookTrust?.(args["command"] as string, args["matcher"] as string) ?? null);
+        return;
+      case "codexModelCaches":
+        this.answer(line["id"], () => this.codexOptions(args)?.sideCallModelCaches?.(args["home"] as string) ?? []);
+        return;
+      case "codexListModels":
+        this.answer(line["id"], () => {
+          const signal = this.turns.get(args["turn"] as string)?.turn?.signal ?? new AbortController().signal;
+          return this.codexOptions(args)?.listSideCallModels?.(args["home"] as string, signal) ?? null;
+        });
+        return;
+      case "codexHomeKept":
+        this.answer(line["id"], () => this.sweeps.get(args["sweep"] as string)?.(args["agentId"] as string, (args["itemId"] as string | null) ?? null) ?? true);
+        return;
+      case "dateParse":
+        this.answer(line["id"], () => {
+          const parsed = Date.parse(args["text"] as string);
+          return Number.isFinite(parsed) ? parsed : null;
+        });
+        return;
+      case "now":
+        this.answer(line["id"], () => Date.now());
         return;
       case "queryInterrupt":
         this.answer(line["id"], () => this.queries.get(args["query"] as string)?.interrupt());
@@ -588,6 +713,9 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
   private wake: (() => void) | null = null;
   private opened = false;
   private returned: Promise<void> | null = null;
+  /** A pulled turn (Codex's): each event asked for as the reader asks, as its generators were. */
+  private readonly pulled: boolean;
+  private pulling = false;
   readonly id: string;
 
   constructor(
@@ -596,8 +724,10 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
     private readonly build: (id: string) => Line,
     private readonly signal: AbortSignal | undefined,
     private readonly repository: RepositoryMcpServer | undefined,
+    private readonly reports?: TurnSink["turn"],
   ) {
     this.id = host.id("t");
+    this.pulled = reports !== undefined;
   }
 
   /** Sends the turn to the host, once: on the first read, steer or interrupt, or when asked. */
@@ -606,6 +736,7 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
     this.opened = true;
     this.host.openTurn(this.id, {
       event: (event) => {
+        this.pulling = false;
         this.queue.push(event);
         this.nudge();
       },
@@ -619,6 +750,7 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
       },
       repository: this.repository,
       provider: this.entry,
+      ...(this.reports ? { turn: this.reports } : {}),
     });
     const line = this.build(this.id);
     const aborted = this.signal?.aborted === true;
@@ -636,7 +768,7 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
     return {
       next: async () => {
         this.open();
-        if (!this.reading) {
+        if (!this.reading && !this.pulled) {
           this.reading = true;
           this.host.send({ t: "read", turn: this.id });
         }
@@ -655,6 +787,10 @@ class HostTurn implements InterruptibleStream<AgentEvent> {
           if (this.over && !this.finished) {
             this.finished = true;
             this.host.send({ t: "finish", turn: this.id });
+          }
+          if (this.pulled && !this.pulling) {
+            this.pulling = true;
+            this.host.send({ t: "pull", turn: this.id });
           }
           await new Promise<void>((resolve) => (this.wake = resolve));
         }
@@ -802,114 +938,143 @@ interface CodexStandIn {
   unkillable?: boolean;
 }
 
-/** The thread options as data: the scope and the rest, as the host reads them. */
-function threadData(options: CodexThreadOptions): Record<string, unknown> {
-  return JSON.parse(JSON.stringify(options)) as Record<string, unknown>;
+/**
+ * The Codex adapter's options, run in the provider host: `CodexProviderOptions`, less the two
+ * seams that replace what runs there (`createCodex`, `createSideCallCodex`), and with where the
+ * host makes a Codex home ready when it makes it itself.
+ */
+export interface RustCodexOptions extends Omit<CodexProviderOptions, "createCodex" | "createSideCallCodex"> {
+  /** An agent's own Codex home, made ready in the host before each turn (`readyCodexHome`, EO-378). */
+  codexHomes?: { roots: readonly string[]; agentId: string };
+  /** The side calls' own Codex home, made ready in the host before each call (`sideCallHome`, EO-477). */
+  sideCallHomes?: { roots: readonly string[] };
+  /** The parity test's stand-in for the app-server, read at each turn as its spawn was. */
+  standIn?: () => CodexStandIn | undefined;
+  /** The parity test's look at a side call's one-model catalogue, while it is there. */
+  onSideCallCatalog?: (path: string) => void;
+  shutdownGraceMs?: number;
+  killGraceMs?: number;
+}
+
+interface CodexSkillsGiven {
+  slugs: string[];
+  offered: AgentEvent[];
+  section: string;
+  warning: string | null;
 }
 
 /**
- * Codex's app-server client, run in the provider host (rust/CORE.md, W6): the same surface as
- * `CodexClient` — threads started, resumed and forked, turns streamed, steered and interrupted,
- * threads sampled, the one warm app-server — for the TypeScript Codex adapter to drive, as the
- * Claude adapter drove `eo-claude-bridge`. The app-server is spawned, spoken to and ended in
- * Rust; what stays here are the functions of the options (`afterTurn`, `configGuard`,
- * `onUnmappedNotification`) and the Codex homes it holds (`holdCodexHome`), which the sweep reads.
+ * The Codex adapter, run in the provider host (rust/CORE.md, W6): the same `CodexProviderOptions`
+ * the TypeScript adapter takes. The app-servers, their options and `mcp_servers` (EO-203), the
+ * hook's listener, the Codex homes, the skills written into the worktree and the side calls'
+ * lockdown are the host's; what stays here are the functions Node alone can answer, asked when
+ * the TypeScript called them. A turn is pulled (`HostTurn`'s `pull`), event by event, as the
+ * TypeScript's chain of generators was.
  */
-export function rustCodexClient(host: ProviderHost, options: CodexClientOptions): Pick<CodexThread, never> & {
-  startThread: (threadOptions?: CodexThreadOptions) => CodexThread;
-  resumeThread: (threadId: string, threadOptions?: CodexThreadOptions) => CodexThread;
-  forkThread: (threadId: string, threadOptions?: CodexThreadOptions) => CodexThread;
-  prewarm: (resumeId: string | null, threadOptions: CodexThreadOptions, warmKey?: string) => void;
-  sampleThread: (threadId: string, threadOptions: CodexThreadOptions, request: CodexSampleRequest) => Promise<CodexSample>;
-} {
+export function rustCodexProvider(host: ProviderHost, options: RustCodexOptions = {}): AgentProvider {
+  if ((options as CodexProviderOptions).createCodex || (options as CodexProviderOptions).createSideCallCodex) {
+    throw new Error("The Rust Codex adapter cannot take the createCodex or createSideCallCodex seams: they replace what runs in the provider host.");
+  }
   host.dropsWarmCodexThread();
-  const client = host.id("c");
-  host.codexClients.set(client, options);
-  const standIn = (options.spawn as { standIn?: CodexStandIn } | undefined)?.standIn;
-  if (standIn) host.codexStandIns.set(client, standIn);
-  if (options.spawn && !standIn) throw new Error("The Rust Codex client cannot take a spawn seam: the app-server is spawned in the provider host.");
-  host.send({
-    t: "codexClient",
-    client,
-    options: {
-      ...(options.executablePath ? { executablePath: options.executablePath } : {}),
-      ...(options.config ? { config: options.config } : {}),
-      ...(options.env ? { env: options.env } : {}),
-      ...(options.perTurnEnv ? { perTurnEnv: options.perTurnEnv } : {}),
-      ...(options.shutdownGraceMs === undefined ? {} : { shutdownGraceMs: options.shutdownGraceMs }),
-      ...(options.killGraceMs === undefined ? {} : { killGraceMs: options.killGraceMs }),
-      configGuard: options.configGuard !== undefined,
-      afterTurn: options.afterTurn !== undefined,
-    },
-    node: nodeContext(),
-    ...(standIn ? { fake: { node: process.execPath, program: standIn.program, scenario: standIn.scenario, ...(standIn.unkillable ? { unkillable: true } : {}) } } : {}),
-  });
-  const entry: ProviderEntry = { options: {} };
-  const thread = (resumeId: string | null, threadOptions: CodexThreadOptions): CodexThread => ({
-    runStreamed: async (input, turnOptions = {}) => {
-      const turn = new HostTurn(
-        host,
-        entry,
-        (id) => ({
-          t: "codexTurn",
-          client,
-          turn: id,
-          resumeId,
-          thread: threadData(threadOptions),
-          input,
-          ...(turnOptions.outputSchema === undefined ? {} : { outputSchema: turnOptions.outputSchema }),
-          ...(turnOptions.warmKey === undefined ? {} : { warmKey: turnOptions.warmKey }),
-        }),
-        turnOptions.signal,
-        undefined,
-      );
-      // Built now, as `runStreamed` builds its turn; run at the first read.
-      turn.open();
-      const reader = turn[Symbol.asyncIterator]() as unknown as AsyncIterator<ThreadEvent>;
-      const events: AsyncGenerator<ThreadEvent> = {
-        next: () => reader.next(),
-        return: async (value?: unknown) => (await reader.return?.(value)) ?? { done: true, value: undefined },
-        throw: async (error?: unknown) => {
-          await reader.return?.();
-          throw error;
-        },
-        [Symbol.asyncIterator]() {
-          return this;
-        },
-        [Symbol.asyncDispose]: async () => undefined,
-      } as AsyncGenerator<ThreadEvent>;
-      return { events, interrupt: () => turn.interrupt(), steer: (message: string) => turn.steer(message) } satisfies CodexTurn;
-    },
-  });
+  const provider = host.registerCodex(options);
+  const entry: ProviderEntry = { options: {}, codex: options };
+
+  /** The skills a turn is given, written into its worktree now, as `start`, `resume` and `fork` wrote them. */
+  const skillsFor = (kind: "start" | "resume" | "fork", opts: AgentProviderStartOptions | AgentProviderResumeOptions | undefined): CodexSkillsGiven => {
+    const given = host.once("codex-skills", {
+      kind,
+      attachedSkills: options.attachedSkills ?? [],
+      opts: {
+        ...(opts?.cwd ? { cwd: opts.cwd } : {}),
+        ...(opts?.skillScope ? { skillScope: opts.skillScope } : {}),
+        ...(opts && "skillsBefore" in opts && opts.skillsBefore ? { skillsBefore: opts.skillsBefore } : {}),
+        ...(opts && "refuseCallsExcept" in opts && opts.refuseCallsExcept ? { refuseCallsExcept: opts.refuseCallsExcept } : {}),
+      },
+    }) as CodexSkillsGiven;
+    if (given.warning) console.warn(given.warning);
+    opts?.onSkillsSection?.(given.section);
+    return given;
+  };
+
+  /** The stand-in a test's turn runs on, where it has one. */
+  const fake = (): Record<string, unknown> => {
+    const standIn = options.standIn?.();
+    if (!standIn) return {};
+    const id = host.id("f");
+    host.codexStandIns.set(id, standIn);
+    return { fake: { standIn: id, node: process.execPath, program: standIn.program, scenario: standIn.scenario, ...(standIn.unkillable ? { unkillable: true } : {}) } };
+  };
+
+  const turn = (build: (id: string) => Line, opts: AgentProviderStartOptions | AgentProviderResumeOptions | AgentSideCallOptions | undefined): HostTurn => {
+    const reports = {
+      ...(opts && "onSuggestionOutcome" in opts && opts.onSuggestionOutcome ? { onSuggestionOutcome: opts.onSuggestionOutcome } : {}),
+      ...(opts && "onSuggestionSpend" in opts && opts.onSuggestionSpend ? { onSuggestionSpend: opts.onSuggestionSpend } : {}),
+      ...(opts?.signal ? { signal: opts.signal } : {}),
+    };
+    const stream = new HostTurn(host, entry, build, opts?.signal, opts && "repositoryMcp" in opts ? opts.repositoryMcp : undefined, reports);
+    // Built now, as the TypeScript built its generators; nothing in it runs until it is pulled.
+    stream.open();
+    return stream;
+  };
+
   return {
-    startThread: (threadOptions = {}) => thread(null, threadOptions),
-    resumeThread: (threadId, threadOptions = {}) => thread(threadId, threadOptions),
-    forkThread: (threadId, threadOptions = {}) => thread(threadId, { ...threadOptions, fork: true }),
-    prewarm: (resumeId, threadOptions, warmKey) => {
-      host.send({ t: "codexPrewarm", client, resumeId, thread: threadData(threadOptions), ...(warmKey === undefined ? {} : { warmKey }) });
+    start(opts: AgentProviderStartOptions): InterruptibleStream<AgentEvent> {
+      const skills = skillsFor("start", opts);
+      return turn((id) => ({ t: "codexStart", provider, turn: id, opts: turnData(opts), skills, node: nodeContext(), ...fake() }), opts);
     },
-    sampleThread: async (threadId, threadOptions, request) => {
-      const id = host.id("s");
-      const { signal, ...asked } = request;
-      const abort = () => host.send({ t: "abort", turn: id });
-      signal?.addEventListener("abort", abort, { once: true });
+
+    resume(threadId: string, message: string, opts?: AgentProviderResumeOptions): InterruptibleStream<AgentEvent> {
+      const skills = skillsFor("resume", opts);
+      return turn((id) => ({ t: "codexResume", provider, turn: id, threadId, message, opts: turnData(opts ?? {}), skills, node: nodeContext(), ...fake() }), opts);
+    },
+
+    fork(threadId: string, message: string, opts?: AgentProviderResumeOptions): Promise<AgentForkResult> {
+      const skills = skillsFor("fork", opts);
+      return openedFork(threadId, turn((id) => ({ t: "codexFork", provider, turn: id, threadId, message, opts: turnData(opts ?? {}), skills, node: nodeContext(), ...fake() }), opts));
+    },
+
+    prewarm(warm: AgentPrewarmTurn): void {
+      if (warm.repositoryMcp || warm.fence || warm.sandbox) return;
+      host.send({ t: "codexPrewarm", provider, turn: host.id("w"), opts: turnData(warm), node: nodeContext(), ...fake() });
+    },
+
+    dropWarm(): void {
+      host.send({ t: "codexDropWarm" });
+    },
+
+    async *sideCall(opts: AgentSideCallOptions): AsyncIterable<AgentEvent> {
+      const stream = turn((id) => ({ t: "codexSideCall", provider, turn: id, opts: turnData(opts), node: nodeContext(), ...fake() }), opts);
+      const windDown = () => void host.send({ t: "windDown", turn: stream.id });
+      if (opts.windDown?.aborted) windDown();
+      else opts.windDown?.addEventListener("abort", windDown, { once: true });
       try {
-        const answer = (await host.request({ t: "codexSample", client, turn: id, threadId, thread: threadData(threadOptions), request: asked, ...(signal?.aborted ? { aborted: true } : {}) })) as { sample?: CodexSample; error?: unknown };
-        if (answer.error !== undefined) throw errorOf(answer.error);
-        return answer.sample as CodexSample;
+        yield* stream;
       } finally {
-        signal?.removeEventListener("abort", abort);
-        host.send({ t: "done", turn: id });
+        opts.windDown?.removeEventListener("abort", windDown);
       }
+    },
+
+    describeSession(session: AgentSessionQuery): AgentSessionDescription {
+      const admin = options.admin?.() ?? null;
+      admin?.release();
+      const registered = host.registrationOf(provider);
+      return host.once("codex-describe", { options: registered, turn: turnData(session), hasAdmin: admin !== null }) as AgentSessionDescription;
     },
   };
 }
 
-/** The Codex adapter's options with its clients in the provider host. */
-export function withRustCodexClient(host: ProviderHost, options: CodexProviderOptions): CodexProviderOptions {
-  return {
-    ...options,
-    createCodex: (...args: Parameters<NonNullable<CodexProviderOptions["createCodex"]>>) => rustCodexClient(host, codexClientOptions(options, ...args)),
-    createSideCallCodex: (catalogPath: string) => rustCodexClient(host, codexSideCallClientOptions(options, catalogPath)),
-  };
+/**
+ * `chooseCodexHome`, made in the provider host where Codex's adapter runs there (W6): the host
+ * holds the homes its app-servers run in, which a preparation must not scrub, and its sweep claims
+ * a home in one step with nothing preparing it.
+ */
+export async function rustCodexHomeChoice(host: ProviderHost, roots: readonly string[], agentId: string, itemId: string | null): Promise<CodexHomeChoice> {
+  const answer = (await host.ask("codexChooseHome", { roots, agentId, ...(itemId === null ? {} : { itemId }) })) as
+    | { kind: "own"; path: string; credential: "carried" | "absent"; credentialPath: string }
+    | { kind: "person"; personHome: string }
+    | { kind: "unavailable"; problem: string }
+    | { kind: "thrown"; message: string };
+  if (answer.kind === "thrown") throw new Error(answer.message);
+  if (answer.kind === "person") return { kind: "person", reason: "keyring", personHome: answer.personHome, notice: (agentName) => keyringNotice(agentName, answer.personHome) };
+  return answer;
 }

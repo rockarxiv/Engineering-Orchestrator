@@ -223,7 +223,7 @@ fn eo_mcp_launch(
 }
 
 /// `agentMcpLaunch`: a server EO starts for an agent, through the Rust supervisor where EO uses it.
-fn agent_mcp_launch(server: &Value, node: &NodeContext) -> Map<String, Value> {
+pub(crate) fn agent_mcp_launch(server: &Value, node: &NodeContext) -> Map<String, Value> {
     let command = server
         .get("command")
         .and_then(Value::as_str)
@@ -335,7 +335,7 @@ fn without_names(env: &mut Map<String, Value>, names: &[String]) {
     env.retain(|k, _| !names.contains(k));
 }
 
-fn without_reserved(variables: Option<&Value>) -> Map<String, Value> {
+pub(crate) fn without_reserved(variables: Option<&Value>) -> Map<String, Value> {
     match variables {
         Some(v @ Value::Object(_)) => {
             match core_schemas_environmentvariables_rs::port::without_reserved_environment_variables(
@@ -350,7 +350,7 @@ fn without_reserved(variables: Option<&Value>) -> Map<String, Value> {
 }
 
 /// `credentialFiles` and `signInSockets` added to what a sandbox hides (`hiddenIn`).
-fn hidden_in(hidden: &mut Vec<String>, env: &Env, home: &str) {
+pub(crate) fn hidden_in(hidden: &mut Vec<String>, env: &Env, home: &str) {
     let home = env
         .get("HOME")
         .filter(|h| !h.is_empty())

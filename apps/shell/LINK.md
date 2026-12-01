@@ -156,8 +156,8 @@ Two names in `rustOwns` are not the core's: `provider-claude` and `provider-code
 agents' backends run in Rust in `rust/eo-provider-host`, a child of the backend that the backend
 starts and speaks to itself (`rust/eo-provider-host/PROTOCOL.md`), so the shell installs nothing
 for them and the core host answers them with no subsystem; the backend reads the name and builds
-that backend's agents on the host (`providers/rustProvider.ts`): Claude's adapter whole, and
-Codex's app-server client under the backend's own Codex adapter.
+that backend's agents on the host (`providers/rustProvider.ts`): both adapters whole, and what
+the backend asks either of them outside a turn (plan usage; Codex's models, homes and sweep).
 
 Requests from the backend to a subsystem Rust owns are `call`s named
 `core.<subsystem>.<method>`; everything after the subsystem's name is the method's
