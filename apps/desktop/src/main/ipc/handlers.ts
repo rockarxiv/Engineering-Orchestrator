@@ -216,7 +216,7 @@ import {
 import { jobEventsCommand, regenerateWebhookSecretCommand, sendTestWebhookEventCommand } from "./jobWebhookCommands.js";
 import { askFromCanvas, canvasState, closeCanvas, openInCanvas, popOutCanvas } from "./canvasWindow.js";
 import { getDebugMode, listDebugAgents, openDebugWindow, setDebugMode } from "./debugCommands.js";
-import { publishView, readCurrentView } from "./currentView.js";
+import { publishView, readCurrentViewNow } from "./currentView.js";
 import { attachmentPath, attachmentPreview, deleteAttachmentCommand, pickAttachmentsCommand, saveAttachmentTo } from "./attachmentCommands.js";
 import { addItemAttachmentsCommand, removeItemAttachmentCommand, updateItemCommand } from "./itemAttachmentCommands.js";
 import { getAttachment } from "../db/repos/index.js";
@@ -1489,7 +1489,7 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   registerHandler("view:publish", (payload) => publishView(payload), opts);
   registerHandler(
     "view:current",
-    () => readCurrentView(db, { hasWindow: () => platform.hasWindow(), proposal: (messageId) => readAssistProposal(db, { messageId }).proposal }),
+    () => readCurrentViewNow(db, { hasWindow: () => platform.hasWindow(), proposal: (messageId) => readAssistProposal(db, { messageId }).proposal }),
     opts,
   );
 

@@ -112,7 +112,7 @@ import { answerQuestionBatch, approvalOf, approveWorkProposal, approveWorkPropos
 import { answerableQuestionIds, approvableIds, conversationView, settingsFor, TURN_STOPPED, type ConversationKind } from "./conversationView.js";
 import { deleteConversationItem } from "./deleteConversationItem.js";
 import { assistDeltaSeq } from "./assistDeltas.js";
-import { publishedPage } from "./currentView.js";
+import { publishedPageNow } from "./currentView.js";
 import { deliverToLiveRun, type EngineHandle } from "./domainCommands.js";
 import { emitPush } from "./push.js";
 import { ACTIVE_PROJECT_KEY, activeProjectId } from "./repositoryCommands.js";
@@ -250,7 +250,7 @@ export function assistDeltaView(db: Db, conversationId: string): DiscussionView 
  * first pipeline (EO-766). A route this build
  * does not know, and every screen that is not a board, answer null.
  */
-function pipelineOnScreen(db: Db, page: PageDescriptor): string | null {
+function pipelineOnScreen(db: Db, page: PageDescriptor, beside: PageDescriptor | null): string | null {
   // The chat layout's home is not a screen about anything (EO-383).
   //
   // With the canvas popped out into its own window the conversation is
@@ -267,7 +267,7 @@ function pipelineOnScreen(db: Db, page: PageDescriptor): string | null {
   // nothing has been published — a desktop whose window is closed, a
   // browser that never publishes at all — which is the same "no board"
   // every other non-board screen answers.
-  const screen = isChatHomeRoute(page.route) ? publishedPage() : page;
+  const screen = isChatHomeRoute(page.route) ? beside : page;
   if (screen === null) return null;
   // A pipeline's Changes view names its pipeline as its board does
   // (EO-524): "undo that" asked over a diff is a draft against it.
@@ -705,12 +705,17 @@ export async function sendToAssist(
   if (input.body.trim() === "" && attachmentIds.length === 0) throw new Error("A message needs text or an attachment.");
   if (attachmentIds.length > 0 && !attachmentStorage) throw new Error("Attachment storage is unavailable.");
 
+  // What the window beside the chat last published, read before anything is written: asked
+  // of the Tauri shell's core while it holds the view (rust/CORE.md W2), and at once otherwise.
+  const shown = isChatHomeRoute(input.page.route) ? publishedPageNow() : null;
+  const beside = shown instanceof Promise ? await shown : shown;
+
   // Every refusal above this line, so a rejected send leaves nothing
   // behind. Opening the room *creates* it, and a thread started by a
   // stray keystroke is a conversation nobody had.
   const conversation = existing ?? openedRoom(db, announce);
   const commentId = uuidv7();
-  const updated = recordAssistBoard(db, conversation, commentId, pipelineOnScreen(db, input.page));
+  const updated = recordAssistBoard(db, conversation, commentId, pipelineOnScreen(db, input.page, beside));
 
   const activeRun = listActiveRuns(db).find((run) => run.itemId === updated.id);
   if (input.interrupt && activeRun && engine) {

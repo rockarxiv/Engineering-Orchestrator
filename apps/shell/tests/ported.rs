@@ -42,6 +42,8 @@ mod registry;
 mod runs;
 #[path = "ported/secrets.rs"]
 mod secrets;
+#[path = "ported/sweeps.rs"]
+mod sweeps;
 #[path = "ported/workspaces.rs"]
 mod workspaces;
 

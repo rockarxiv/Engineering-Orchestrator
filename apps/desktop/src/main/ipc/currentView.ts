@@ -102,6 +102,19 @@ import { pipelineVersionsCommand } from "./pipelineCommands.js";
  */
 let published: ViewSnapshot | null = null;
 
+/**
+ * Where the snapshot is held instead, when this process does not hold it: the Tauri shell's
+ * core while it owns `view` (rust/CORE.md W2), which answers `view:publish` itself and is asked
+ * for the snapshot here (`core.view.published`). Null while it is this module's own.
+ */
+let publishedElsewhere: (() => Promise<ViewSnapshot | null>) | null = null;
+
+/** Reads the snapshot from `source` from now on, rather than holding one here. */
+export function readPublishedViewFrom(source: () => Promise<ViewSnapshot | null>): void {
+  publishedElsewhere = source;
+  published = null;
+}
+
 /** Records where the person is now, replacing whatever was there. */
 export function publishView(input: IpcPayload<"view:publish">): IpcResponse<"view:publish"> {
   published = input;
@@ -130,6 +143,17 @@ export function clearPublishedView(): void {
  */
 export function publishedPage(): ViewSnapshot["page"] | null {
   return published?.page ?? null;
+}
+
+/**
+ * `publishedPage`, wherever the snapshot is held: at once when it is here, and asked of the
+ * core when the shell holds it (`readPublishedViewFrom`). Only the second waits, so a caller
+ * on this process's own snapshot runs exactly as it always did.
+ */
+export function publishedPageNow(): ViewSnapshot["page"] | null | Promise<ViewSnapshot["page"] | null> {
+  const source = publishedElsewhere;
+  if (source === null) return publishedPage();
+  return source().then((snapshot) => snapshot?.page ?? null);
 }
 
 /** What the resolver needs from the world outside the database. */
@@ -229,10 +253,10 @@ function nothing(absence: string): CurrentViewResult {
  * wandered somewhere unlisted should cost the answer to "what am I
  * looking at", not the question they actually asked.
  */
-export function readCurrentView(db: Db, deps: CurrentViewDeps): IpcResponse<"view:current"> {
+export function readCurrentView(db: Db, deps: CurrentViewDeps, held: ViewSnapshot | null = published): IpcResponse<"view:current"> {
   if (!deps.hasWindow()) return nothing("EO has no window open, so nobody is looking at a screen.");
 
-  const snapshot = published;
+  const snapshot = held;
   if (!snapshot) return nothing("The window has not said what it is showing yet.");
 
   const route = assistPageRouteOf(snapshot.page);
@@ -279,6 +303,16 @@ export function readCurrentView(db: Db, deps: CurrentViewDeps): IpcResponse<"vie
   if (!screen) return nothing(`EO has nothing written down about \`${snapshot.page.route}\`.`);
 
   return describe(db, snapshot, route.key, { kind: "screen", screen });
+}
+
+/**
+ * `view:current`, wherever the snapshot is held (`readPublishedViewFrom`): resolved at once
+ * from this process's own, or once the core has said what it holds.
+ */
+export function readCurrentViewNow(db: Db, deps: CurrentViewDeps): IpcResponse<"view:current"> | Promise<IpcResponse<"view:current">> {
+  const source = publishedElsewhere;
+  if (source === null) return readCurrentView(db, deps);
+  return source().then((snapshot) => readCurrentView(db, deps, snapshot));
 }
 
 /** One shape for the answer, whatever kind of screen it turned out to be. */

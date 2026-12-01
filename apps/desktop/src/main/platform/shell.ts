@@ -31,6 +31,9 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
   // Electron's userData always exists by the time anything reads it; the shell's must too.
   mkdirSync(hello.userDataPath, { recursive: true });
   let state: ShellState & { mainWindow: boolean } = { mainWindow: false, ...hello.window };
+  // While the core owns `view` (rust/CORE.md W2) the shell reckons the canvas and the view from
+  // these same reports itself, and this side leaves both alone.
+  const viewInRust = (hello.rustOwns ?? []).includes("view");
   // What the shell last said, apart from what this side assumed in the meantime (`openCanvas`
   // marks the canvas out before the shell can say so): a window going is seen against this.
   let reported = { ...state };
@@ -74,11 +77,11 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
         state = { ...reported };
         // What Electron's windows do on `closed` (platform/electron.ts): what the window was
         // showing goes with it (EO-192), and the canvas's going is said to the main window.
-        if (was.canvas && !reported.canvas) {
+        if (!viewInRust && was.canvas && !reported.canvas) {
           clearPublishedView();
           canvasWindowClosed();
         }
-        if (was.mainWindow && !reported.mainWindow) clearPublishedView();
+        if (!viewInRust && was.mainWindow && !reported.mainWindow) clearPublishedView();
         break;
       }
       case "wake":

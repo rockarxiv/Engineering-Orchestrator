@@ -53,6 +53,9 @@ core-schemas-clitools-rs = { path = "../../rust/core-schemas-clitools-rs" }
 entryrules-rs = { path = "../../rust/entryrules-rs" }
 core-webhook-rs = { path = "../../rust/core-webhook-rs" }
 watch-rs = { path = "../../rust/watch-rs" }
+# W2's archive sweep (src/core/outbound.rs): which finished items leave the project, as the gated
+# port of `archivableItems` holds it (CORE.md rule 6).
+archive-rs = { path = "../../rust/archive-rs" }
 # Process trees (rust/eo-process): the one crate that starts and ends children, the module host
 # among them.
 eo-process = { path = "../../rust/eo-process" }

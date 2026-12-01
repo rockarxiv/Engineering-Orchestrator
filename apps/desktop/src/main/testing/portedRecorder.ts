@@ -40,6 +40,8 @@ export interface PortedBackend {
   takePushes(): { channel: string; payload: unknown }[];
   /** The effects the backend's writes caused since the last call (ipc/shellEffects.ts); and forgets them. */
   takeEffects(): unknown[];
+  /** The Platform calls the backend made on the shell since the last call, oldest first; and forgets them. */
+  takeCalls(): { method: string; args: unknown }[];
   stop(): Promise<void>;
 }
 
@@ -51,6 +53,7 @@ export async function startPortedBackend(): Promise<PortedBackend> {
   const fromBackend = new PassThrough();
   const waiting = new Map<number, (result: unknown) => void>();
   const pushes: { channel: string; payload: unknown }[] = [];
+  const calls: { method: string; args: unknown }[] = [];
   let ready: () => void = () => {};
   const isReady = new Promise<void>((resolve) => (ready = resolve));
   const send = (line: object): void => {
@@ -59,6 +62,7 @@ export async function startPortedBackend(): Promise<PortedBackend> {
   createInterface({ input: fromBackend }).on("line", (text) => {
     const line = JSON.parse(text) as Record<string, unknown>;
     if (line.t === "call") {
+      calls.push({ method: String(line.method), args: line.args ?? null });
       send({ t: "reply", id: line.id, value: null });
       if (line.method === "openUserInterface") setTimeout(ready, 50);
     }
@@ -104,6 +108,9 @@ export async function startPortedBackend(): Promise<PortedBackend> {
     },
     takeEffects() {
       return effects.splice(0);
+    },
+    takeCalls() {
+      return calls.splice(0);
     },
     async stop() {
       stopObserving();

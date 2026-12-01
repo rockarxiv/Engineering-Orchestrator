@@ -58,6 +58,10 @@ pub struct Shell {
     link: Arc<Link>,
     /// The Rust core (rust/CORE.md): what the backend's `call core.*` reaches.
     core: CoreHandle,
+    /// What the core owns this launch.
+    owns: eo_core::RustOwns,
+    /// What the updater answers while the core owns `view`.
+    updates: eo_core::view::Updates,
     /// The ported channels; set once the shell exists, since they answer from it.
     router: OnceLock<Router>,
     user_data: PathBuf,
@@ -109,6 +113,39 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let ids: Arc<dyn eo_core::Ids> = Arc::new(eo_core::Uuidv7);
     // Each wave installs its subsystem here when `rust_owns` names it (CORE.md §2).
     let mut subsystems = Vec::new();
+    // The windows the core's subsystems open, close and raise: this shell, once it exists.
+    let machine = Arc::new(ShellMachine(OnceLock::new()));
+    if rust_owns.has(eo_core::outbound::NAME) {
+        // W2: the archive and message sweeps.
+        let database = user_data.join("eo.db");
+        subsystems.push(eo_core::outbound::install(eo_core::outbound::Config {
+            store: Arc::new(ported::store::Store::new(database.clone())),
+            writer: Arc::new(
+                ported::write::Writer::new(
+                    database,
+                    Arc::clone(&clock),
+                    Arc::new(BackendPusher(Arc::clone(&link))),
+                )
+                .with_ids(Arc::clone(&ids)),
+            ),
+            interval: eo_core::outbound::DAILY,
+        }));
+    }
+    if rust_owns.has(eo_core::notifier::NAME) {
+        // W2: the inbox's badge and notifications.
+        subsystems.push(eo_core::notifier::install(eo_core::notifier::Config {
+            store: Arc::new(ported::store::Store::new(user_data.join("eo.db"))),
+            pusher: Arc::new(BackendPusher(Arc::clone(&link))),
+            machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
+        }));
+    }
+    if rust_owns.has(eo_core::view::NAME) {
+        // W2: the current view, the canvas's tabs and the updater's answers.
+        subsystems.push(eo_core::view::install(eo_core::view::Config {
+            pusher: Arc::new(BackendPusher(Arc::clone(&link))),
+            machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
+        }));
+    }
     if rust_owns.has(eo_core::jobs::NAME) {
         // W1: the job scheduler and the watch intake, on the backend's database, telling the
         // backend what their writes owe over the same link the ported writes use.
@@ -139,6 +176,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             interval: eo_core::jobs::MINUTE,
         }));
     }
+    let owns = rust_owns.clone();
     let core = eo_core::start(eo_core::Config {
         owns: rust_owns,
         clock: Arc::clone(&clock),
@@ -151,6 +189,12 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         app: app.clone(),
         link,
         core,
+        owns,
+        // Not packaged yet: every shell runs the development build (`hello.is_packaged`).
+        updates: eo_core::view::Updates {
+            packaged: false,
+            manual: platform == "darwin",
+        },
         router: OnceLock::new(),
         user_data,
         state: Mutex::new(State {
@@ -158,7 +202,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             ..State::default()
         }),
     });
-    let _ = shell.router.set(ported::router(
+    let _ = machine.0.set(Arc::downgrade(&shell));
+    let mut router = ported::router(
         Arc::new(ShellPlatform(Arc::downgrade(&shell))),
         Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
         Arc::new(ported::write::Writer::new(
@@ -169,7 +214,11 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         secrets,
         // The role prompts the backend reads (`usePromptsDir`), where its entry finds them.
         ported::registry::development_prompts_dir(&command.entry),
-    ));
+    );
+    if shell.owns.has(eo_core::view::NAME) {
+        router = eo_core::view::register(router, &shell.core, shell.updates);
+    }
+    let _ = shell.router.set(router);
     app.manage(Arc::clone(&shell));
 
     let _ = app.notification().on_action({
@@ -178,9 +227,17 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             if performed.action_id() == "tap"
                 && let Some(notification) = performed.notification()
             {
-                shell.link.send(&ToBackend::NotificationClicked {
-                    id: i64::from(notification.id()),
-                });
+                let id = i64::from(notification.id());
+                // The core showed it while it owns the notifier, and answers its click.
+                if shell.owns.has(eo_core::notifier::NAME) {
+                    drop(
+                        shell
+                            .core
+                            .call("core.notifier.clicked", json!({ "id": id })),
+                    );
+                } else {
+                    shell.link.send(&ToBackend::NotificationClicked { id });
+                }
             }
         }
     });
@@ -245,7 +302,13 @@ impl Shell {
                     eprintln!("[eo-shell] the backend is ready");
                     // The backend has migrated the database and served IPC: the core's loops may
                     // read it now, as `startMain` starts its own only after its migrations.
-                    self.core.run(|_| eo_core::jobs::start_installed());
+                    self.core.run(|_| {
+                        eo_core::jobs::start_installed();
+                        eo_core::outbound::start_installed();
+                    });
+                    if self.owns.has(eo_core::view::NAME) {
+                        self.updates.started(&BackendPusher(Arc::clone(&self.link)));
+                    }
                 }
                 FromBackend::Result { id, result } => self.link.resolve(id, result),
                 FromBackend::Push { channel, payload } => self.push(&channel, payload.as_ref()),
@@ -552,6 +615,13 @@ impl Shell {
             (window, changed)
         };
         if changed {
+            // The canvas and the view follow the windows while the core owns `view`.
+            if self.owns.has(eo_core::view::NAME) {
+                drop(self.core.call(
+                    "core.view.reported",
+                    json!({ "canvas": window.canvas, "mainWindow": main_window }),
+                ));
+            }
             self.link.send(&ToBackend::State {
                 window,
                 main_window,
@@ -772,6 +842,24 @@ impl ported::write::Pusher for BackendPusher {
 impl eo_core::Relay for BackendPusher {
     fn effect(&self, effect: Value) {
         self.0.send(&ToBackend::Effect { effect });
+    }
+}
+
+/// The shell, as the core's subsystems ask things of the machine (`core::machine`): each call
+/// performed as the backend's would be. Set once the shell exists, which is after the core.
+struct ShellMachine(OnceLock<Weak<Shell>>);
+
+impl eo_core::machine::Machine for ShellMachine {
+    fn perform(&self, method: &str, args: Value) {
+        let Some(shell) = self.0.get().and_then(Weak::upgrade) else {
+            return;
+        };
+        let method = method.to_owned();
+        tauri::async_runtime::spawn(async move {
+            if let Some(Err(error)) = shell.call(0, &method, args).await {
+                eprintln!("[eo-shell] the core's {method} could not be performed: {error}");
+            }
+        });
     }
 }
 

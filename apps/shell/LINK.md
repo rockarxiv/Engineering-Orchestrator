@@ -124,7 +124,8 @@ as `platform.rustOwns` (`startMain`'s `rust.has(name)`) and does not start what 
 shell starts only what is in it. Ownership never changes while the app runs.
 
 A subsystem is in `rustOwns` when the shell's default table (`src/core/owns.rs`, `DEFAULTS`)
-turns it on for this OS and no kill switch turns it off. The table is empty today. The kill
+turns it on for this OS and no kill switch turns it off: on Linux today, `jobs` (W1), `notifier`
+and `view` (W2). The kill
 switches, read only by the shell:
 
 - `EO_RUST=off`: Rust owns nothing.
@@ -137,7 +138,18 @@ switches, read only by the shell:
 Requests from the backend to a subsystem Rust owns are `call`s named
 `core.<subsystem>.<method>`; everything after the subsystem's name is the method's
 (`core.pack.git.prepare`). A method no subsystem has is answered `{ "error": "the shell has no
-core method <name>" }`. No subsystem is installed today.
+core method <name>" }`. The subsystems and the methods the backend calls:
+
+| method | args | reply value |
+| --- | --- | --- |
+| `core.jobs.kickWatch` | `{}` | `null`; the watch intake sweeps now (`resumeWatch`) |
+| `core.notifier.refresh` | `{}` | `null`; the inbox read, the badge set and what is new notified, when the backend would have read it (the baseline, and its coalesced reads) |
+| `core.view.published` | `{}` | the snapshot the last `view:publish` held, or `null`; what `view:current` and the assistant's board resolve |
+
+While the core owns `view`, the router answers `view:publish`, `canvas:*` and `updates:*`, and the
+shell tells the core every `state` it reports; while it owns `notifier`, a `notificationClicked`
+goes to the core instead of the backend. The Platform calls these make (`notify`,
+`setBadgeCount`, `showWindow`, `openCanvas`, `closeCanvas`) the shell performs itself.
 
 Announcements cross in both directions in one vocabulary, `ShellEffectSchema`
 (`apps/desktop/src/main/ipc/shellEffects.ts`): what Rust writes reaches the backend as the
@@ -189,6 +201,7 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 { "t": "harness", "op": "result", "id": 1, "result": { "ok": true, "data": … } }
 { "t": "harness", "op": "push", "channel": "push:items:changed", "payload": … } // to every window
 { "t": "harness", "op": "call", "id": 3, "method": "notify", "args": { … } }    // a Platform call
+{ "t": "harness", "op": "perform", "method": "setBadgeCount", "args": { "count": 1 } } // one the core made: nothing is read back
 { "t": "harness", "op": "decided", "id": 9, "prevented": false }
 { "t": "harness", "op": "id", "id": 4 }                                         // mint one id
 { "t": "harness", "op": "quiet", "id": 9, "busy": 0, "calls": 1, "pending": 1, "fired": 0,

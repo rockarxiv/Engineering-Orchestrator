@@ -128,6 +128,14 @@ pub enum Step {
     Online {
         online: bool,
     },
+    Window {
+        canvas: bool,
+        #[serde(rename = "mainWindow")]
+        main_window: bool,
+    },
+    Click {
+        notification: i64,
+    },
     Crash,
     Restart,
 }
