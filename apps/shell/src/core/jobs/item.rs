@@ -134,7 +134,7 @@ pub fn resolve_item_type(
 
 /// `entryRulesForArrival(db, pipelineId, stepId)`: the live rules, or, for an arrival at a
 /// retired step, those of the version that still holds it.
-fn entry_rules_for_arrival(
+pub(crate) fn entry_rules_for_arrival(
     connection: &Connection,
     ids: &dyn Ids,
     now: i64,
@@ -164,7 +164,7 @@ fn entry_rules_for_arrival(
 }
 
 /// `registry.entryRuleKinds`, as the evaluator reads a `Map`.
-fn entry_rule_kinds() -> Value {
+pub(crate) fn entry_rule_kinds() -> Value {
     let entries: Vec<Value> = ENTRY_RULE_KINDS
         .iter()
         .map(|kind| {

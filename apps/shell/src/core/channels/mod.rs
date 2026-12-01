@@ -55,6 +55,7 @@
 pub mod checks;
 pub mod commands;
 pub mod live;
+pub mod moves;
 
 use std::rc::Rc;
 
@@ -74,7 +75,7 @@ pub const NAME: &str = "channels";
 pub const OWNER: &str = "core";
 
 /// The channels this part answers.
-pub const CHANNELS: [&str; 11] = [
+pub const CHANNELS: [&str; 14] = [
     "runs:cancel",
     "engine:pause",
     "engine:resume",
@@ -86,12 +87,16 @@ pub const CHANNELS: [&str; 11] = [
     "projects:restore",
     "agents:archive",
     "agents:delete",
+    "items:move",
+    "items:moveToVersion",
+    "memory:consolidations",
 ];
 
 /// The handlers, on the core's actor: the store and the running supervisor.
 pub struct Channels {
     store: Store,
     supervisor: Rc<dyn LiveSupervisor>,
+    doors: Rc<dyn live::Doors>,
 }
 
 /// `handleIpcRequest`'s answer to a handler that threw, or to an answer that broke its own
@@ -169,7 +174,18 @@ fn consolidate_now_result(answer: Value) -> Outcome<Value> {
 
 impl Channels {
     pub fn new(store: Store, supervisor: Rc<dyn LiveSupervisor>) -> Self {
-        Self { store, supervisor }
+        Self {
+            store,
+            supervisor,
+            doors: Rc::new(live::Unwired),
+        }
+    }
+
+    /// The same handlers, reaching modules and the record through `doors`.
+    #[must_use]
+    pub fn with_doors(mut self, doors: Rc<dyn live::Doors>) -> Self {
+        self.doors = doors;
+        self
     }
 
     /// `channel`'s answer to `payload` (`None` is no payload at all), in the `IpcResult` envelope,
@@ -177,6 +193,7 @@ impl Channels {
     pub fn answer(&self, channel: &str, payload: Option<&Value>) -> Option<Value> {
         let store = &self.store;
         let supervisor = self.supervisor.as_ref();
+        let doors = self.doors.as_ref();
         let answered: Result<Outcome<Value>, Vec<String>> = match channel {
             "runs:cancel" => {
                 checks::run_id(payload).map(|run_id| commands::cancel_run(supervisor, &run_id))
@@ -207,6 +224,12 @@ impl Channels {
                 .map(|(id, confirm)| commands::archive_agent(store, supervisor, &id, confirm)),
             "agents:delete" => checks::agent_removal(payload)
                 .map(|(id, confirm)| commands::delete_agent(store, supervisor, &id, confirm)),
+            "items:move" => checks::move_item(payload)
+                .map(|input| moves::move_item(store, supervisor, doors, &input)),
+            "items:moveToVersion" => checks::move_to_version(payload)
+                .map(|input| moves::move_item_to_version(store, supervisor, doors, &input)),
+            "memory:consolidations" => checks::consolidate_now(payload)
+                .map(|scope| commands::memory_consolidations(store, supervisor, doors, &scope)),
             _ => return None,
         };
         Some(match answered {

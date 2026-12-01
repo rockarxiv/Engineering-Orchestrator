@@ -42,6 +42,8 @@ pub trait LiveSupervisor {
     /// `engine.consolidateMemoryNow(scope)` (EO-589): the consolidator's answer, as the contract's
     /// `MemoryConsolidateNowResultSchema` reads it.
     fn consolidate_memory_now(&self, scope: &Value) -> Value;
+    /// `engine.memoryConsolidationPending(scope)` (EO-589): `"queued"`, `"running"` or `null`.
+    fn memory_consolidation_pending(&self, scope: &Value) -> Value;
 }
 
 /// No supervisor yet: every method panics with its name (rust/W7D.md).
@@ -81,5 +83,42 @@ impl LiveSupervisor for Unwired {
     }
     fn consolidate_memory_now(&self, _: &Value) -> Value {
         unwired("consolidateMemoryNow")
+    }
+    fn memory_consolidation_pending(&self, _: &Value) -> Value {
+        unwired("memoryConsolidationPending")
+    }
+}
+
+/// What a channel hands to something other than the supervisor that answers later or elsewhere:
+/// a module entry check, which runs a module (`withModuleEntryChecks`, EO-736, on the core's
+/// module launcher, `core::jobs`), and the organisation's record (`notifyVersionMoveAsked`, the
+/// device record's queue, S12). The replay answers them from tables; `Unwired` panics.
+pub trait Doors {
+    /// `moduleEntryRefusal(db, arrival)`: the verdict of the module rules `checks` an item
+    /// entering as `item` (from `from_step_id`) meets at `door`, or `None` to let it in.
+    fn module_verdict(
+        &self,
+        door: &str,
+        item: &Value,
+        from_step_id: &Value,
+        checks: &Value,
+    ) -> Option<String>;
+    /// `notifyVersionMoveAsked(db, { itemId, version, commentId, note })`: a version move on an
+    /// item the record holds, asked of the record rather than written here.
+    fn version_move_asked(&self, item_id: &str, version: &Value, comment_id: &str, note: &str);
+    /// `remote.memoryConsolidations(scope)` (EO-482): a moved project's consolidations, which
+    /// its organisation's record keeps (the device record, S12).
+    fn record_memory_consolidations(&self, scope: &Value) -> Value;
+}
+
+impl Doors for Unwired {
+    fn module_verdict(&self, _: &str, _: &Value, _: &Value, _: &Value) -> Option<String> {
+        unwired("moduleEntryRefusal")
+    }
+    fn version_move_asked(&self, _: &str, _: &Value, _: &str, _: &str) {
+        unwired("notifyVersionMoveAsked")
+    }
+    fn record_memory_consolidations(&self, _: &Value) -> Value {
+        unwired("remote.memoryConsolidations")
     }
 }

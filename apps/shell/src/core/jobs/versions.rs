@@ -35,7 +35,7 @@ pub(crate) struct Version {
 
 /// `ensureCurrentVersion`: the version the pipeline is on, filing a v1 of its live graph (and
 /// binding the items on it that are bound to none) where it has never had one.
-pub(super) fn ensure_current_version(
+pub(crate) fn ensure_current_version(
     connection: &Connection,
     ids: &dyn Ids,
     now: i64,

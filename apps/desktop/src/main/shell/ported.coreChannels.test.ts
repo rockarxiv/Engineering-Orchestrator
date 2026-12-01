@@ -56,6 +56,11 @@ const GONE = id(0xe4);
 const SHELVED = id(0xe5);
 const VERSIONED = id(0xe6);
 const OTHER_OPS = id(0xe7);
+const PIPE2 = id(0x52);
+const S2_IN = id(0x68);
+const S2_NEXT = id(0x69);
+const V2 = id(0x5b);
+const V3 = id(0x5c);
 const MISSING = id(0xfff);
 
 /** Every table the channels read or write, and every one `postComment` touches. */
@@ -84,6 +89,9 @@ const TABLES = [
   "agent_mcp_servers",
   "agent_skills",
   "agent_cli_tools",
+  "devices",
+  "memory_consolidations",
+  "memories",
 ] as const;
 
 /** The channels this slice ports. */
@@ -99,6 +107,9 @@ const CHANNELS: IpcChannel[] = [
   "projects:restore",
   "agents:archive",
   "agents:delete",
+  "items:move",
+  "items:moveToVersion",
+  "memory:consolidations",
 ];
 
 /** What the stand-in supervisor answers, per method, in order; a method with no script answers its default. */
@@ -200,6 +211,59 @@ function rows(db: Db) {
       );
       this.item(itemN, { stepId: id(0x6f), versionId: id(0x5e) });
     },
+    /** A second pipeline, whose way in asks for a `customer` field when `ruled`. */
+    secondPipeline(ruled: boolean): void {
+      db.run(
+        sql`INSERT INTO pipelines (id, project_id, name, entry_step_id, entry_rules, created_at, updated_at, current_version_id)
+            VALUES (${PIPE2}, ${PROJECT}, 'Support', ${S2_IN}, ${ruled ? JSON.stringify([{ kind: "field", field: "customer" }]) : "[]"}, 1, 1, ${null})`,
+      );
+      db.run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, is_terminal) VALUES (${S2_IN}, ${PIPE2}, 0, 'Triage', 'user', 0)`);
+      db.run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, is_terminal) VALUES (${S2_NEXT}, ${PIPE2}, 1, 'Fix', 'user', 0)`);
+    },
+    /** Versions 1 and 2 of the board's pipeline (2 current, without "Build"), and 3 when asked. */
+    versions(third = false): void {
+      const step = (stepId: string, position: number, name: string, type: string) => ({
+        id: stepId, pipelineId: PIPE, position, name, type, agentId: type === "agent" ? AGENT : null, entryAction: null, instructionsSummary: null, isTerminal: stepId === S_DONE, planMode: false,
+      });
+      const v1 = [step(S_TODO, 0, "To do", "user"), step(S_BUILD, 1, "Build", "agent"), step(S_DONE, 2, "Done", "user")];
+      const v2 = [step(S_TODO, 0, "To do", "user"), step(S_DONE, 1, "Done", "user")];
+      const version = (versionId: string, number: number, steps: unknown[]): void => {
+        db.run(
+          sql`INSERT INTO pipeline_versions (id, pipeline_id, number, steps, routes, entry_step_id, created_at, entry_rules)
+              VALUES (${versionId}, ${PIPE}, ${number}, ${JSON.stringify(steps)}, '[]', ${S_TODO}, ${number}, '[]')`,
+        );
+      };
+      version(V1, 1, v1);
+      version(V2, 2, v2);
+      if (third) version(V3, 3, v1);
+      db.run(sql`UPDATE pipelines SET current_version_id = ${third ? V3 : V2} WHERE id = ${PIPE}`);
+    },
+    spec(n: number, spec: unknown): void {
+      db.run(sql`UPDATE items SET spec = ${JSON.stringify(spec)} WHERE id = ${ITEM(n)}`);
+    },
+    consolidation(
+      n: number,
+      scopeKind: string,
+      scopeId: string,
+      startedAt: number,
+      fields: { restoredAt?: number; retired?: string[]; written?: string[]; note?: string; status?: string } = {},
+    ): void {
+      db.run(
+        sql`INSERT INTO memory_consolidations (id, scope_kind, scope_id, "trigger", status, started_at, finished_at, restored_at, retired_ids, written_ids, note)
+            VALUES (${id(0x8000 + n)}, ${scopeKind}, ${scopeId}, 'schedule', ${fields.status ?? "succeeded"}, ${startedAt}, ${startedAt + 5}, ${fields.restoredAt ?? null},
+                    ${JSON.stringify(fields.retired ?? [])}, ${JSON.stringify(fields.written ?? [])}, ${fields.note ?? null})`,
+      );
+    },
+    workspace(workspaceId: string): void {
+      db.run(
+        sql`INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at)
+            VALUES (${workspaceId}, ${PROJECT}, 'folder', '{"name":"docs","path":"/docs"}', 0, 1, 1)`,
+      );
+    },
+    device(deviceId: string, personId: string): void {
+      db.run(sql`INSERT INTO people (id, name, created_at, is_admin) VALUES (${personId}, 'Dana', 2, 0)`);
+      db.run(sql`INSERT INTO devices (id, person_id, name, token_hash, created_at) VALUES (${deviceId}, ${personId}, 'Laptop', 'hash', 2)`);
+    },
     pipeline(): void {
       db.run(
         sql`INSERT INTO pipelines (id, project_id, name, entry_step_id, created_at, updated_at, current_version_id)
@@ -289,6 +353,7 @@ const DEFAULTS: Record<string, unknown> = {
   "itemLock.isHeld": false,
   dispatchBlockerFor: null,
   consolidateMemoryNow: { outcome: "started", message: "Consolidating now." },
+  memoryConsolidationPending: null,
 };
 
 const VOID = new Set(["cancelRun", "pause", "resume", "notifyStateChange"]);
@@ -326,7 +391,7 @@ const engine: EngineHandle = {
   } as unknown as EngineHandle["itemLock"],
   offerWork: unexpected("offerWork"),
   consolidateMemoryNow: (...args: unknown[]) => ask("consolidateMemoryNow", args) as ReturnType<NonNullable<EngineHandle["consolidateMemoryNow"]>>,
-  memoryConsolidationPending: unexpected("memoryConsolidationPending"),
+  memoryConsolidationPending: (...args: unknown[]) => ask("memoryConsolidationPending", args) as ReturnType<NonNullable<EngineHandle["memoryConsolidationPending"]>>,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -640,6 +705,157 @@ const CASES: Case[] = [
     ],
   },
   {
+    what: "items:move: refused payloads, a missing item, and moves within the pipeline",
+    arrange: (r) => {
+      r.board();
+      r.item(1, { stepId: S_TODO });
+      r.item(2, { stepId: null, pipelineId: null });
+      r.item(3);
+      r.item(4);
+      r.run(1, 3, "running");
+    },
+    calls: [
+      { channel: "items:move" },
+      { channel: "items:move", payload: {} },
+      { channel: "items:move", payload: { actingDeviceId: 7, itemId: 1, toStepId: 2, toPipelineId: 3, cancelActiveRun: "x", comment: 5 } },
+      { channel: "items:move", payload: { actingDeviceId: "d".repeat(101), itemId: ITEM(1), toStepId: S_BUILD } },
+      { channel: "items:move", payload: { itemId: MISSING, toStepId: S_BUILD } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S_BUILD, comment: "  Ready for the build.  " }, now: NOW + 1 },
+      { channel: "items:move", payload: { itemId: ITEM(2), toStepId: S_TODO }, now: NOW + 2 },
+      { channel: "items:move", payload: { itemId: ITEM(3), toStepId: S_DONE } },
+      { channel: "items:move", payload: { itemId: ITEM(4), toStepId: S_DONE }, supervisor: { "itemLock.isHeld": [true] } },
+      { channel: "items:move", payload: { itemId: ITEM(3), toStepId: S_DONE, cancelActiveRun: true, comment: "Done by hand" }, now: NOW + 3 },
+      { channel: "items:move", payload: { itemId: ITEM(4), toStepId: S_TODO, cancelActiveRun: true }, now: NOW + 4, supervisor: { "itemLock.isHeld": [true] } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: MISSING }, now: NOW + 5 },
+    ],
+  },
+  {
+    what: "items:move to another pipeline: mismatched pairs, a way in that refuses, and one that lets in",
+    arrange: (r) => {
+      r.board();
+      r.secondPipeline(true);
+      r.item(1, { stepId: S_TODO });
+      r.item(2, { stepId: S_TODO });
+      r.spec(2, { customer: "Acme" });
+    },
+    calls: [
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S_BUILD, toPipelineId: PIPE2 } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: MISSING, toPipelineId: PIPE2 } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S2_IN, toPipelineId: MISSING } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S2_IN, toPipelineId: PIPE2 } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S_BUILD, toPipelineId: PIPE }, now: NOW + 1 },
+      { channel: "items:move", payload: { itemId: ITEM(2), toStepId: S2_IN, toPipelineId: PIPE2 }, now: NOW + 2 },
+    ],
+  },
+  {
+    what: "items:move into an unruled pipeline, and a step the item's own version lacks",
+    arrange: (r) => {
+      r.board();
+      r.secondPipeline(false);
+      r.versions(true);
+      r.item(1, { stepId: S_TODO, versionId: V2 });
+      r.item(2, { stepId: S_TODO, versionId: V1 });
+      r.item(3, { stepId: S_TODO });
+    },
+    calls: [
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S_BUILD } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: MISSING } },
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S_DONE, toPipelineId: PIPE }, now: NOW + 1 },
+      { channel: "items:move", payload: { itemId: ITEM(2), toStepId: S_BUILD }, now: NOW + 1 },
+      { channel: "items:move", payload: { itemId: ITEM(3), toStepId: S2_NEXT, toPipelineId: PIPE2, comment: "Over to support" }, now: NOW + 2 },
+    ],
+  },
+  {
+    what: "items:move with no local person",
+    arrange: (r) => {
+      r.project(PROJECT, "Shop");
+      r.types();
+      r.agent();
+      r.pipeline();
+      r.item(1, { stepId: S_TODO });
+    },
+    calls: [{ channel: "items:move", payload: { itemId: ITEM(1), toStepId: S_BUILD } }],
+  },
+  {
+    what: "items:moveToVersion: refused payloads, items with nowhere to go, and a pipeline that files its first version",
+    arrange: (r) => {
+      r.board();
+      r.item(1, { stepId: S_TODO });
+      r.item(2, { archivedAt: 9 });
+      r.item(3, { stepId: null, pipelineId: null });
+    },
+    calls: [
+      { channel: "items:moveToVersion" },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 0 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 1.5, comment: 3 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 1e16 } },
+      { channel: "items:moveToVersion", payload: { actingDeviceId: false, itemId: 4, version: "2" } },
+      { channel: "items:moveToVersion", payload: { itemId: MISSING, version: 1 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(2), version: 1 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(3), version: 1 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 2 }, now: NOW + 1 },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 1 }, now: NOW + 2 },
+    ],
+  },
+  {
+    what: "items:moveToVersion between kept versions: refusals, a run in the way, and moves by whoever asked",
+    arrange: (r) => {
+      r.board();
+      r.versions(true);
+      r.device("device-1", id(0xa2));
+      r.item(1, { stepId: S_TODO, versionId: V1 });
+      r.item(2, { stepId: S_BUILD, versionId: V1 });
+      r.item(3, { stepId: S_TODO, versionId: V1 });
+      r.item(4, { stepId: S_TODO, versionId: V1 });
+      r.item(5, { stepId: S_TODO, versionId: V1 });
+      r.run(1, 3, "queued");
+    },
+    calls: [
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 7 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(2), version: 2 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(3), version: 2 } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(4), version: 2 }, supervisor: { "itemLock.isHeld": [true] } },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 2, comment: "  The new rules apply.  " }, now: NOW + 1 },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(4), version: 3, actingDeviceId: null }, now: NOW + 2 },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(5), version: 3, actingDeviceId: "device-1" }, now: NOW + 3 },
+      { channel: "items:moveToVersion", payload: { itemId: ITEM(2), version: 3, actingDeviceId: "unknown-device" }, now: NOW + 4 },
+    ],
+  },
+  {
+    what: "items:moveToVersion: already on the version asked for",
+    arrange: (r) => {
+      r.board();
+      r.versions();
+      r.run(9, 1, "completed");
+      r.item(1, { stepId: S_TODO, versionId: V2 });
+    },
+    calls: [{ channel: "items:moveToVersion", payload: { itemId: ITEM(1), version: 2 } }],
+  },
+  {
+    what: "memory:consolidations: refused payloads, and each kind of scope with the supervisor's queue",
+    arrange: (r) => {
+      r.board();
+      r.workspace(id(0x81));
+      r.item(1, { stepId: null, typeId: CONTAINER_TYPE });
+      r.consolidation(1, "project", PROJECT, 100, { retired: ["a", "b"], written: ["c"], note: "Merged two." });
+      r.consolidation(2, "project", PROJECT, 200, { restoredAt: 250 });
+      r.consolidation(4, "project", PROJECT, 200);
+      r.consolidation(3, "workspace", id(0x81), 150, { written: ["d"] });
+      r.consolidation(5, "container", ITEM(1), 160);
+      r.consolidation(6, "project", OTHER_PROJECT, 170, { status: "done" });
+    },
+    calls: [
+      { channel: "memory:consolidations" },
+      { channel: "memory:consolidations", payload: { scope: { kind: "team", id: "" } } },
+      { channel: "memory:consolidations", payload: { scope: { kind: "project", id: PROJECT, extra: 1 } } },
+      { channel: "memory:consolidations", payload: { scope: { kind: "workspace", id: id(0x81) } }, supervisor: { memoryConsolidationPending: ["queued"] } },
+      { channel: "memory:consolidations", payload: { scope: { kind: "container", id: ITEM(1) } }, supervisor: { memoryConsolidationPending: ["running"] } },
+      { channel: "memory:consolidations", payload: { scope: { kind: "workspace", id: MISSING } } },
+      { channel: "memory:consolidations", payload: { scope: { kind: "project", id: PROJECT } }, supervisor: { memoryConsolidationPending: ["sleeping"] } },
+      { channel: "memory:consolidations", payload: { scope: { kind: "project", id: OTHER_PROJECT } } },
+    ],
+  },
+  {
     what: "projects:restore: refused payloads, a missing project, one not archived, and a restore",
     arrange: (r) => {
       r.board();
@@ -731,6 +947,8 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
   db.run(sql`PRAGMA foreign_keys = OFF`);
   for (const table of [...TABLES].reverse()) db.run(sql.raw(`DELETE FROM "${table}"`));
   recordedCase.arrange(rows(db));
+  // Enforced while the channels write, as `openDb` has it.
+  db.run(sql`PRAGMA foreign_keys = ON`);
   const tables = snapshot(db);
 
   const heard: { fired: unknown[]; effects: unknown[]; pushes: unknown[] } = { fired: [], effects: [], pushes: [] };
