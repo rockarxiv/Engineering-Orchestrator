@@ -629,6 +629,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
+name = "context-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "cookie"
 version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -650,6 +660,16 @@ dependencies = [
 
 [[package]]
 name = "core-domain-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-entryrules-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -741,6 +761,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-mentions-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "regex",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-planusage-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-quota-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-registry-core-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "jiff 0.2.43",
+ "jiff-tzdb 0.1.9",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-actiondefinition-rs"
 version = "0.1.0"
 dependencies = [
@@ -801,6 +862,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-modules-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-outputschema-rs"
 version = "0.1.0"
 dependencies = [
@@ -850,6 +921,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-workspaces-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-skillfrontmatter-rs"
 version = "0.1.0"
 dependencies = [
@@ -860,7 +941,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-stepbrief-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-stepholds-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-trialplan-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-watch-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -1084,6 +1195,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-codespan-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "desktop-memory-rs"
 version = "0.1.0"
 dependencies = [
@@ -1147,6 +1268,16 @@ dependencies = [
 
 [[package]]
 name = "desktop-skills-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "desktop-stepagents-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -1379,6 +1510,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "eo-engine"
+version = "0.1.0"
+dependencies = [
+ "context-rs",
+ "core-domain-rs",
+ "core-entryrules-rs",
+ "core-limits-rs",
+ "core-schemas-modules-rs",
+ "core-stepbrief-rs",
+ "core-stepholds-rs",
+ "dag-rs",
+ "entryrules-rs",
+ "eo-js",
+ "modulepins-rs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "eo-js"
 version = "0.1.0"
 dependencies = [
@@ -1404,25 +1554,35 @@ dependencies = [
  "cbc 0.1.2",
  "core-agent-capabilities-rs",
  "core-domain-rs",
+ "core-entryrules-rs",
  "core-execution-rs",
  "core-itemtypeauthoring-rs",
  "core-limits-rs",
  "core-memory-rs",
+ "core-mentions-rs",
+ "core-planusage-rs",
+ "core-quota-rs",
+ "core-registry-core-rs",
  "core-schemas-actiondefinition-rs",
  "core-schemas-assist-rs",
  "core-schemas-clitools-rs",
  "core-schemas-environmentvariables-rs",
  "core-schemas-intake-rs",
  "core-schemas-jobs-rs",
+ "core-schemas-modules-rs",
  "core-schemas-outputschema-rs",
  "core-schemas-priority-rs",
  "core-schemas-refine-rs",
  "core-schemas-skills-rs",
  "core-schemas-specshape-rs",
+ "core-schemas-workspaces-rs",
  "core-skillfrontmatter-rs",
+ "core-stepbrief-rs",
  "core-trialplan-rs",
+ "core-watch-rs",
  "core-webhook-rs",
  "dag-rs",
+ "desktop-codespan-rs",
  "desktop-memory-rs",
  "desktop-packs-developer-jira-rs",
  "desktop-roles-conversationsteps-rs",
@@ -1430,8 +1590,10 @@ dependencies = [
  "desktop-runtimes-rs",
  "desktop-schedule-rs",
  "desktop-skills-rs",
+ "desktop-stepagents-rs",
  "desktop-supervisor-rs",
  "entryrules-rs",
+ "eo-engine",
  "eo-js",
  "eo-process",
  "futures-util",
@@ -1443,6 +1605,7 @@ dependencies = [
  "replies-rs",
  "reqwest",
  "reviewcoverage-rs",
+ "routing-rs",
  "rusqlite",
  "rustls",
  "secret-service",
@@ -2840,6 +3003,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "modulepins-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "muda"
 version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3773,6 +3946,16 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "routing-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

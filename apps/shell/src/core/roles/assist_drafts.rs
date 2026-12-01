@@ -24,6 +24,11 @@ use crate::core::store::{Outcome, comments, runs};
 use crate::core::unported::Deps;
 use crate::ported::js::utf16_cmp;
 
+use super::architect::{
+    ValidateDraftOptions, draft_agent_binder, draft_step_brief, draft_step_results,
+    published_step_inputs, settled_step_settings, settled_traversal_limit, validate_draft,
+    without_draft_settings,
+};
 use super::assist::{drafts_of, is_assist_proposal};
 use super::assist_output::{
     ASSIST_OUTPUT, assist_output, get_module_by_slug, get_pipeline, item_ids_on_step, list_modules,
@@ -627,19 +632,17 @@ fn read_draft_of_turn(
         return Ok(json!({ "ok": false, "reason": refused }));
     }
     let actions = action_drafts(output)?;
-    let problems = deps.ask(
-        "validateDraft",
-        vec![
-            json!(judged_against(&destination)),
-            draft.clone(),
-            Value::Array(modules.to_vec()),
-            json!({ "unapprovedModulesAsPresent": true, "actions": actions }),
-        ],
+    let problems = validate_draft(
+        deps,
+        &judged_against(&destination),
+        draft,
+        modules,
+        &ValidateDraftOptions {
+            actions: &actions,
+            unapproved_modules_as_present: true,
+        },
     )?;
     let errors: Vec<Value> = problems
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
         .iter()
         .filter(|problem| text(problem, "severity") == Some("error"))
         .map(|problem| field(problem, "message").cloned().unwrap_or(Value::Null))
@@ -806,11 +809,6 @@ fn put(object: &mut Map<String, Value>, key: &str, value: Option<Value>) {
     }
 }
 
-/// An unported answer that may be `undefined`: absent.
-fn answer(value: Value) -> Option<Value> {
-    (!crate::core::unported::is_undefined(&value)).then_some(value)
-}
-
 /// `publishableGraphOf(db, read)`.
 fn publishable_graph_of(deps: Deps<'_>, read: Value) -> Outcome<Value> {
     if field(&read, "ok") != Some(&Value::Bool(true)) {
@@ -845,12 +843,11 @@ fn publishable_graph_of(deps: Deps<'_>, read: Value) -> Outcome<Value> {
     let draft = field(&read, "draft").cloned().unwrap_or(Value::Null);
     let routes = listed(&draft, "routes");
 
-    deps.ask("draftAgentBinder", vec![json!(pipeline_id)])?;
+    let binder = draft_agent_binder(deps.store, &pipeline_id)?;
 
     let mut steps = Vec::new();
     for draft_step in listed(&draft, "steps") {
-        let stripped = deps.ask("withoutDraftSettings", vec![draft_step.clone()])?;
-        let mut step = match stripped {
+        let mut step = match without_draft_settings(draft_step) {
             Value::Object(fields) => fields,
             _ => Map::new(),
         };
@@ -874,19 +871,11 @@ fn publishable_graph_of(deps: Deps<'_>, read: Value) -> Outcome<Value> {
         let existing = step
             .get("id")
             .and_then(|id| before.get(&template(Some(id))));
-        let settled = deps.ask(
-            "settledStepSettings",
-            vec![draft_step.clone(), existing.cloned().unwrap_or(Value::Null)],
-        )?;
-        let mut bound = Map::new();
-        bound.insert("type".into(), step_type.clone().unwrap_or(Value::Null));
-        if let Some(agent) = agent {
-            bound.insert("agent".into(), agent);
-        }
-        let agent_id = deps.ask("agentFor", vec![Value::Object(bound)])?;
+        let settled = settled_step_settings(draft_step, existing)?;
+        let agent_id = binder.agent_for(step_type.as_ref(), agent.as_ref())?;
 
         let mut published = step.clone();
-        put(&mut published, "agentId", answer(agent_id));
+        published.insert("agentId".into(), agent_id);
         put(&mut published, "entryAction", entry_action.clone());
         published.insert("pipelineId".into(), json!(pipeline_id));
         if let Value::Object(settled) = &settled {
@@ -899,36 +888,22 @@ fn publishable_graph_of(deps: Deps<'_>, read: Value) -> Outcome<Value> {
         if let Some(entry_action) = &entry_action {
             runs.insert("entryAction".into(), entry_action.clone());
         }
-        let inputs = deps.ask(
-            "publishedStepInputs",
-            vec![
-                Value::Object(runs),
-                field(&settled, "inputs").cloned().unwrap_or(Value::Null),
-                Value::Array(catalog.clone()),
-                json!([]),
-            ],
+        let inputs = published_step_inputs(
+            &Value::Object(runs),
+            field(&settled, "inputs").unwrap_or(&Value::Null),
+            &catalog,
+            &[],
         )?;
-        put(&mut published, "inputs", answer(inputs));
+        published.insert("inputs".into(), inputs);
         let declared = existing
             .and_then(|existing| field(existing, "results"))
             .filter(|results| !results.is_null())
             .cloned()
             .unwrap_or_else(|| json!([]));
-        let results = deps.ask(
-            "draftStepResults",
-            vec![
-                Value::Object(step.clone()),
-                Value::Array(routes.to_vec()),
-                declared,
-            ],
-        )?;
-        put(&mut published, "results", answer(results));
+        let results = draft_step_results(&Value::Object(step.clone()), routes, &declared)?;
+        published.insert("results".into(), results);
         published.insert("moduleVersion".into(), Value::Null);
-        let brief = deps.ask(
-            "draftStepBrief",
-            vec![draft_step.clone(), existing.cloned().unwrap_or(Value::Null)],
-        )?;
-        put(&mut published, "brief", answer(brief));
+        published.insert("brief".into(), draft_step_brief(draft_step, existing)?);
         steps.push(Value::Object(published));
     }
 
@@ -947,14 +922,8 @@ fn publishable_graph_of(deps: Deps<'_>, read: Value) -> Outcome<Value> {
         let mut out = route.clone();
         out.insert("id".into(), json!(store.new_id()));
         out.insert("pipelineId".into(), json!(pipeline_id));
-        let limit = deps.ask(
-            "settledTraversalLimit",
-            vec![
-                Value::Object(route),
-                limits.get(&key).cloned().unwrap_or(Value::Null),
-            ],
-        )?;
-        put(&mut out, "traversalLimit", answer(limit));
+        let limit = settled_traversal_limit(&Value::Object(route), limits.get(&key));
+        out.insert("traversalLimit".into(), limit);
         published_routes.push(Value::Object(out));
     }
 

@@ -45,6 +45,7 @@ pub mod owns;
 pub mod roles;
 pub mod runtimes;
 pub mod store;
+pub mod supervisor;
 pub mod timers;
 pub mod trials;
 pub mod unported;

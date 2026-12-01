@@ -1205,6 +1205,36 @@ fn deliverable(server: &Server) -> bool {
         && inherited_name(name).is_none()
 }
 
+/// `sideEffectingServersByStep`'s first read (`connectors/sideEffects.ts`): the live servers that
+/// can be delivered and whose setup — the pack's first, then the row's own — says they send
+/// outside EO, as `(id, name)` by name. For the architect's draft validator (`core::roles`).
+pub(crate) fn sending_servers(connection: &Connection) -> Result<Vec<(String, String)>, String> {
+    let servers = all_servers(connection).map_err(|fault| match fault {
+        Fault::Thrown(message) | Fault::Internal(message) => message,
+        Fault::Back => "a row only the backend can read".to_owned(),
+    })?;
+    Ok(servers
+        .into_iter()
+        .filter(|server| server.archived_at.is_null() && deliverable(server))
+        .filter(|server| {
+            let name = server.name.as_str().unwrap_or_default();
+            match super::registry::pack_connector(name) {
+                Some(pack) => pack.side_effects == Some(true),
+                None => server
+                    .connector
+                    .as_ref()
+                    .is_some_and(|setup| setup.get("sideEffects") == Some(&Value::Bool(true))),
+            }
+        })
+        .map(|server| {
+            (
+                server.id_text.clone(),
+                server.name.as_str().unwrap_or_default().to_owned(),
+            )
+        })
+        .collect())
+}
+
 fn setup_label(setup: &Value) -> String {
     setup["label"].as_str().unwrap_or_default().to_owned()
 }

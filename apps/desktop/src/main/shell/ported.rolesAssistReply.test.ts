@@ -57,10 +57,10 @@ import { askedOf, beginRecording, endRecording, steadied, type Answer, type Aske
  * table afterwards.
  *
  * What is asked rather than ported, each answered by the case where its rows would be awkward and
- * always where it writes, so the rows stay the rows: `discussion.ts`'s `renderProposal`;
- * `architect.ts`'s `renderDraft`, `validateDraft` and the publish helpers (`draftAgentBinder`,
- * and each `agentFor` the binder answers, `withoutDraftSettings`, `settledStepSettings`,
- * `publishedStepInputs`, `draftStepResults`, `draftStepBrief`, `settledTraversalLimit`); the
+ * always where it writes, so the rows stay the rows: `discussion.ts`'s `renderProposal`; the
+ * folded registry with a draft's proposed actions laid over it (`withProposedActions`, written
+ * down by `testing/proposedActionsRecorder.ts`), which `architect.ts`'s `renderDraft` and
+ * `validateDraft` ask — those two and the publish helpers are ported, and run as they are; the
  * staging area (`moduleChangeProposals.ts`); the module catalog's writes (`saveModule`,
  * `addModuleTests`, `putModuleTests`, `deleteModuleTest`) and `moduleTestsWouldChange`, with
  * `saveProposedModules`' and `applyModuleChange`'s own transactions; `listModuleVersions`; the
@@ -87,35 +87,13 @@ async function partly<T extends object>(module: T, names: readonly string[]): Pr
 
 vi.mock("../roles/moduleChangeProposals.js", async (importOriginal) => (await import("../testing/unportedRecorder.js")).wrapModule(await importOriginal<object>()));
 vi.mock("../roles/discussion.js", async (importOriginal) => partly(await importOriginal<object>(), ["renderProposal"]));
-vi.mock("../roles/architect.js", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../roles/architect.js")>();
-  const { askedOf: asked } = await import("../testing/unportedRecorder.js");
-  const wrapped = await partly(original, [
-    "validateDraft",
-    "renderDraft",
-    "withoutDraftSettings",
-    "settledStepSettings",
-    "publishedStepInputs",
-    "draftStepResults",
-    "draftStepBrief",
-    "settledTraversalLimit",
-  ]);
-  return {
-    ...wrapped,
-    // A binder is a function, which JSON cannot hold: asked as `draftAgentBinder` (answering
-    // nothing), and each step it is asked about as `agentFor`.
-    draftAgentBinder: (db: Db, pipelineId: string) => {
-      let bind: ReturnType<typeof original.draftAgentBinder> = () => null;
-      const make = (id: string): undefined => {
-        bind = original.draftAgentBinder(db, id);
-        return undefined;
-      };
-      if (flags.recording) asked("draftAgentBinder", make)(pipelineId);
-      else make(pipelineId);
-      return (step: { type: string; agent: string | null }) => (flags.recording ? asked("agentFor", bind)(step) : bind(step));
-    },
-  };
-});
+vi.mock("../registry.js", async (importOriginal) =>
+  (await import("../testing/proposedActionsRecorder.js")).withProposedActionsAsked(
+    await importOriginal<typeof import("../registry.js")>(),
+    () => flags.recording,
+    () => flags.answers["withProposedActions"],
+  ),
+);
 vi.mock("@eo/core", async (importOriginal) => {
   const original = await importOriginal<typeof import("@eo/core")>();
   const { askedOf: asked } = await import("../testing/unportedRecorder.js");
@@ -369,6 +347,8 @@ const draftStep = (stepId: string, position: number, name: string, type: string,
   planMode: false,
   ...fields,
 });
+/** A draft's terminal step: the end of the line, running nothing. */
+const doneStep = (stepId: string, position: number) => draftStep(stepId, position, "Done", "user", { isTerminal: true });
 const draftRoute = (from: string, resultKey: string, target: string, fields: Record<string, unknown> = {}) => ({
   fromStepId: from,
   resultKey,
@@ -379,7 +359,7 @@ const draftRoute = (from: string, resultKey: string, target: string, fields: Rec
   ...fields,
 });
 
-/** Delivery as it stands, with a step added between Review and Done. */
+/** Delivery as it stands, with a step added between Review and Done: a graph Publish would take. */
 const DELIVERY = (fields: Record<string, unknown> = {}) => ({
   rationale: "Adds a QA step.",
   entryStepId: "dl_build",
@@ -387,8 +367,8 @@ const DELIVERY = (fields: Record<string, unknown> = {}) => ({
   steps: [
     draftStep("dl_build", 0, "Build", "agent"),
     draftStep("dl_review", 1, "Review", "user"),
-    draftStep("dl_qa", 2, "QA", "agent", { timeoutMs: 120000 }),
-    draftStep("dl_done", 3, "Done", "agent", { isTerminal: true }),
+    draftStep("dl_qa", 2, "QA", "agent"),
+    doneStep("dl_done", 3),
   ],
   routes: [
     draftRoute("dl_build", "done", "dl_review"),
@@ -401,7 +381,7 @@ const RELEASE = (fields: Record<string, unknown> = {}) => ({
   rationale: "A release pipeline.",
   entryStepId: "rel_build",
   removes: [],
-  steps: [draftStep("rel_build", 0, "Build", "agent"), draftStep("rel_done", 1, "Done", "agent", { isTerminal: true })],
+  steps: [draftStep("rel_build", 0, "Build", "agent"), doneStep("rel_done", 1)],
   routes: [draftRoute("rel_build", "done", "rel_done")],
   target: { newPipeline: "Release" },
   ...fields,
@@ -443,11 +423,6 @@ const ANSWERS: Record<string, Answer> = {
       : { ok: false, reason: "That proposal was discarded." },
   renderProposal: (_conversation: unknown, proposal: { title: string }) =>
     proposal.title.startsWith("Bad") ? { ok: false, reason: `“${proposal.title}” cannot be built.` } : { ok: true, body: `**${proposal.title}** — a story.` },
-  renderDraft: (pipelineId: string, output: { draft: { rationale: string } }, options: { newPipelineName?: string }) =>
-    output.draft.rationale.startsWith("Bad")
-      ? { ok: false, reason: "The validator refused it." }
-      : { ok: true, body: `**Draft** for ${options.newPipelineName ?? (pipelineId || "a new pipeline")}: ${output.draft.rationale}` },
-  validateDraft: () => [],
   chatPipelineProjectId: (projectId: string | null) => projectId ?? P1,
   activeProjectId: () => P1,
   listPipelines: () => [
@@ -648,7 +623,7 @@ const CASES: Case[] = [
         args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: RELEASE({ steps: [draftStep("rel_build", 0, "Build", "agent", { workspaceId: id(0x7502) }), draftStep("rel_done", 1, "Done", "agent")] }) })],
         at: 5,
       },
-      { fn: "postAssistReply", args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: RELEASE({ rationale: "Bad graph." }) })], at: 6 },
+      { fn: "postAssistReply", args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: RELEASE({ rationale: "Bad graph.", routes: [] }) })], at: 6 },
       { fn: "postAssistReply", args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: RELEASE(), modules: [proposed("fresh")], actions: [] })], at: 7 },
       { fn: "postAssistReply", args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: RELEASE(), modules: [proposed("refused")] })], at: 8 },
     ],
@@ -694,7 +669,7 @@ const CASES: Case[] = [
     calls: [
       {
         fn: "postAssistReply",
-        args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: DELIVERY({ target: { pipelineId: PIPE } }), alternatives: [DELIVERY({ target: { pipelineId: PIPE }, rationale: "Bad alternative." })] })],
+        args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: DELIVERY({ target: { pipelineId: PIPE } }), alternatives: [DELIVERY({ target: { pipelineId: PIPE }, rationale: "Bad alternative.", routes: [] })] })],
       },
       {
         fn: "postAssistReply",
@@ -759,7 +734,20 @@ const CASES: Case[] = [
       },
       {
         fn: "postAssistReply",
-        args: [CHAT(1), SYSTEM, RUN(1), reply({ draft: DELIVERY({ target: { pipelineId: PIPE }, steps: [draftStep("dl_check", 0, "Check", "module", { entryAction: MODULE(1), agent: null, inputs: { pr: 1 } })], routes: [] }) })],
+        args: [
+          CHAT(1),
+          SYSTEM,
+          RUN(1),
+          reply({
+            draft: DELIVERY({
+              target: { pipelineId: PIPE },
+              entryStepId: "dl_check",
+              removes: ["dl_build", "dl_review"],
+              steps: [draftStep("dl_check", 0, "Check", "module", { entryAction: MODULE(1), agent: null, inputs: { pr: 1 } }), doneStep("dl_done", 1)],
+              routes: [draftRoute("dl_check", "green", "dl_done"), draftRoute("dl_check", "red", "dl_done")],
+            }),
+          }),
+        ],
         at: 12,
       },
     ],
@@ -877,12 +865,22 @@ const CASES: Case[] = [
             icon: "workflow",
             entryRules: [],
             steps: [
-              draftStep("dl_build", 0, "Build", "agent", { timeoutMs: 600000 }),
+              draftStep("dl_build", 0, "Build", "agent"),
               draftStep("dl_review", 1, "Review", "user", { brief: [] }),
-              draftStep("dl_check", 2, "Check", "module", { entryAction: "fresh", agent: null }),
+              draftStep("dl_check", 2, "Check", "module", { entryAction: "fresh", agent: null, timeoutMs: 600000 }),
               draftStep("dl_lint", 3, "Lint", "module", { entryAction: MODULE(4), agent: null }),
               draftStep("dl_scan", 4, "Scan", "module", { entryAction: MODULE(2), agent: null }),
-              draftStep("dl_done", 5, "Done", "agent", { isTerminal: true }),
+              doneStep("dl_done", 5),
+            ],
+            routes: [
+              draftRoute("dl_build", "done", "dl_review"),
+              draftRoute("dl_review", "approve", "dl_check", { requiresComment: true }),
+              draftRoute("dl_check", "green", "dl_lint"),
+              draftRoute("dl_check", "red", "dl_lint"),
+              draftRoute("dl_lint", "green", "dl_scan"),
+              draftRoute("dl_lint", "red", "dl_scan"),
+              draftRoute("dl_scan", "green", "dl_done", { traversalLimit: 2 }),
+              draftRoute("dl_scan", "red", "dl_done"),
             ],
           }),
           modules: [proposed("fresh"), proposed("vanished")],
@@ -917,7 +915,7 @@ const CASES: Case[] = [
       { fn: "readAssistDraft", args: [CHAT(1), COMMENT(1)] },
       { fn: "readAssistDraft", args: [CHAT(1), COMMENT(8)] },
       { fn: "readAssistDraft", args: [CHAT(1), COMMENT(11)] },
-      { fn: "readAssistDraft", args: [CHAT(1), COMMENT(2)], answers: { validateDraft: () => [{ severity: "warning", message: "Odd." }, { severity: "error", message: "Review is unreachable." }, { severity: "error", message: "So is Done." }] } },
+      { fn: "readAssistDraft", args: [CHAT(1), COMMENT(2)], answers: { withProposedActions: () => ({ ok: false, problems: ['implementer\'s "qa": The result keys are not unique.'] }) } },
       { fn: "assistDraftForPublish", args: [CHAT(1), COMMENT(2)] },
       { fn: "assistDraftForPublish", args: [CHAT(1), COMMENT(4)] },
       { fn: "assistDraftForPublish", args: [CHAT(1), COMMENT(1)] },
@@ -934,7 +932,7 @@ const CASES: Case[] = [
     answers: ANSWERS,
     calls: [
       { fn: "assistTurnDraftAsPosted", args: [CHAT(1), RUN(1), reply()] },
-      { fn: "assistTurnDraftAsPosted", args: [CHAT(1), RUN(1), reply({ draft: RELEASE({ rationale: "Bad graph." }) })] },
+      { fn: "assistTurnDraftAsPosted", args: [CHAT(1), RUN(1), reply({ draft: RELEASE({ rationale: "Bad graph.", routes: [] }) })] },
       { fn: "assistTurnDraftAsPosted", args: [CHAT(1), RUN(1), reply({ draft: RELEASE(), modules: [proposed("refused")] })] },
       { fn: "assistTurnDraftAsPosted", args: [CHAT(1), RUN(1), reply({ draft: RELEASE(), modules: [proposed("fresh")] })] },
       { fn: "assistTurnDraftAsPosted", args: [CHAT(1), RUN(1), reply({ draft: DELIVERY({ target: { pipelineId: PIPE } }) })] },
@@ -1072,9 +1070,10 @@ let handle: DbHandle;
 /** The rows of a migrated database every case starts from. */
 let born: Record<string, unknown[]>;
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   handle = openMigratedTestDb();
+  await (await import("../testing/proposedActionsRecorder.js")).installShippedRegistry(handle.db);
   const seeded = snapshot(handle.db, TABLES);
   const discussions = (row: unknown): boolean => {
     const fields = row as Record<string, unknown>;
