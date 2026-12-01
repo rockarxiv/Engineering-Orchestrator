@@ -173,6 +173,9 @@ pub struct CodexScript {
     #[serde(default)]
     pub auth: Option<String>,
     pub thread_id: Option<String>,
+    /// The model `thread/start` answers with when EO asked for none.
+    #[serde(default)]
+    pub model: Option<String>,
     pub turns: Vec<Vec<Map<String, Value>>>,
     pub after: Option<BTreeMap<String, Vec<Map<String, Value>>>>,
 }
@@ -215,6 +218,27 @@ pub enum Step {
     },
     Crash,
     Restart,
+    /// The person asks to close the window or to quit, and answers the active-agents question
+    /// with `answer` if they are asked it (format.ts's `CloseRequestedStep`).
+    CloseRequested {
+        kind: CloseKind,
+        answer: QuitChoice,
+    },
+    /// The organisation's record server: started, asked as its operator, or stopped (format.ts's
+    /// `RecordServerStep`).
+    RecordServer {
+        action: RecordServerAction,
+        #[serde(default)]
+        seed: Option<Vec<SeedTable>>,
+        #[serde(default)]
+        sql: Option<Vec<String>>,
+        #[serde(default)]
+        settings: Option<Map<String, Value>>,
+        #[serde(default)]
+        channel: Option<String>,
+        #[serde(default)]
+        payload: Option<Value>,
+    },
     /// One HTTP request to one of EO's MCP hosts (format.ts's `McpStep`).
     Mcp {
         host: McpHost,
@@ -225,6 +249,32 @@ pub enum Step {
         body: Option<Value>,
         summary: Option<String>,
     },
+}
+
+/// What the person asked to close: the main window, or the app.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum CloseKind {
+    Window,
+    Quit,
+}
+
+/// The person's answer to "Agents are still working" (`ShutdownChoice`).
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum QuitChoice {
+    KeepOpen,
+    CloseWhenFinished,
+    CancelAndClose,
+}
+
+/// What a `recordServer` step does to the organisation's record server.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum RecordServerAction {
+    Start,
+    Invoke,
+    Stop,
 }
 
 /// Which of EO's MCP listeners a step reaches.
@@ -270,6 +320,9 @@ pub struct Observation {
     /// What the fake Jira received since the previous observation: only with a `jira`.
     #[serde(default)]
     pub requests: Option<Vec<JiraRequest>>,
+    /// The organisation's record server's observed tables: only once a `recordServer` started.
+    #[serde(default)]
+    pub record: Option<BTreeMap<String, TableDelta>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

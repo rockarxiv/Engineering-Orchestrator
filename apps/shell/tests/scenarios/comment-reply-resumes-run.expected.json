@@ -2223,6 +2223,21 @@
           "commentId": "<id#19>",
           "staysHere": false,
           "endsRun": false
+        },
+        {
+          "kind": "transitionApplied",
+          "transition": {
+            "id": "<id#18>",
+            "itemId": "<id#1>",
+            "fromStepId": "todo",
+            "toStepId": "review",
+            "actor": "<id#6>",
+            "runId": "<id#15>",
+            "reason": "run succeeded",
+            "ts": 1793610003000,
+            "toPipelineId": "default",
+            "resultKey": "done"
+          }
         }
       ],
       "calls": [

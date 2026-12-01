@@ -8,6 +8,7 @@ import { notifyVersionMoveAsked, onVersionMoveAsked } from "../db/versionMoveEve
 import { notifyItemAttachmentRemoved, notifyItemAttachmentsAdded, onItemAttachmentsChanged } from "../db/itemAttachmentEvents.js";
 import { attachmentRecordOf, getAttachment, type AttachmentRecord } from "../db/repos/attachmentsRepo.js";
 import { onRuntimeSignedIn, tellRuntimeSignedIn } from "../runtimes/signedIn.js";
+import { notifyTransitionApplied, onTransitionApplied, type AppliedTransition } from "../db/transitionEvents.js";
 
 /**
  * What a write made in Rust tells this backend it caused (apps/shell/LINK.md, `effect`), so the
@@ -80,6 +81,28 @@ export const ShellEffectSchema = z.discriminatedUnion("kind", [
    * Rust core's sign-ins). The runtime's cached answer is the core's, forgotten before this is sent.
    */
   z.object({ kind: z.literal("runtimeSignedIn"), runtime: z.enum(["claude", "codex"]) }),
+  /**
+   * `notifyTransitionApplied` (db/transitionEvents.ts): a move, as written — the audit row, the
+   * pipeline the move named and, where the caller knew it, the result it was made on — for the
+   * listeners that hear every move (the record's queue, the dependency gates, the trial loop).
+   * Rust → Node once the core's store makes moves (rust/W7D.md, the flip's effects); Node → Rust
+   * for the core's subscribers until then.
+   */
+  z.object({
+    kind: z.literal("transitionApplied"),
+    transition: z.object({
+      id: z.string(),
+      itemId: z.string(),
+      fromStepId: z.string().nullable(),
+      toStepId: z.string(),
+      actor: z.string(),
+      runId: z.string().nullable(),
+      reason: z.string().nullable(),
+      ts: z.number(),
+      toPipelineId: z.string().nullable(),
+      resultKey: z.string().nullable().optional(),
+    }),
+  }),
 ]);
 export type ShellEffect = z.infer<typeof ShellEffectSchema>;
 
@@ -132,6 +155,9 @@ export function applyShellEffect(targets: EffectTargets, raw: unknown): string |
     case "runtimeSignedIn":
       tellRuntimeSignedIn(effect.runtime);
       return null;
+    case "transitionApplied":
+      notifyTransitionApplied(targets.db, appliedTransitionOf(effect.transition));
+      return null;
     case "mentionSettled":
       notifyMentionSettled(targets.db, {
         commentId: effect.commentId as Uuid,
@@ -163,11 +189,46 @@ export function observeShellEffects(db: Db, observed: Set<(effect: ShellEffect) 
       removed: (file) => listener({ kind: "itemAttachmentsChanged", itemId: file.itemId, added: [], removed: [attachmentFields(file)] }),
     }),
     onRuntimeSignedIn((runtime) => listener({ kind: "runtimeSignedIn", runtime })),
+    onTransitionApplied(db, (transition) => listener({ kind: "transitionApplied", transition: transitionFields(transition) })),
   ];
   observed.add(listener);
   return () => {
     observed.delete(listener);
     for (const stop of stops) stop();
+  };
+}
+
+type TransitionFields = Extract<ShellEffect, { kind: "transitionApplied" }>["transition"];
+
+/** What `transitionApplied` carries of a move: the listeners' `AppliedTransition`, field for field (`resultKey` only where the caller knew it). */
+function transitionFields(transition: AppliedTransition): TransitionFields {
+  return {
+    id: transition.id,
+    itemId: transition.itemId,
+    fromStepId: transition.fromStepId,
+    toStepId: transition.toStepId,
+    actor: transition.actor,
+    runId: transition.runId,
+    reason: transition.reason,
+    ts: transition.ts,
+    toPipelineId: transition.toPipelineId,
+    ...(transition.resultKey === undefined ? {} : { resultKey: transition.resultKey }),
+  };
+}
+
+/** The move an effect carries, as `transitionItem` hands it to its listeners. */
+function appliedTransitionOf(fields: TransitionFields): AppliedTransition {
+  return {
+    id: fields.id as Uuid,
+    itemId: fields.itemId as Uuid,
+    fromStepId: fields.fromStepId,
+    toStepId: fields.toStepId,
+    actor: fields.actor,
+    runId: fields.runId as Uuid | null,
+    reason: fields.reason,
+    ts: fields.ts,
+    toPipelineId: fields.toPipelineId,
+    ...(fields.resultKey === undefined ? {} : { resultKey: fields.resultKey }),
   };
 }
 

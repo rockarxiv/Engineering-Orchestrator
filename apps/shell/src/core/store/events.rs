@@ -93,8 +93,6 @@ impl Fired {
     }
 
     /// The link's effect for it (`observeShellEffects`), where the vocabulary has one.
-    /// `transitionApplied` has none yet: the W7 row names it new, and an effect kind is added to
-    /// `ShellEffectSchema` before it is spelled here (PORTING.md).
     pub fn announcement(&self) -> Option<Announcement> {
         match self {
             Fired::CommentPosted {
@@ -137,7 +135,9 @@ impl Fired {
                 status: status.clone(),
                 addressed_by: addressed_by.clone(),
             }),
-            Fired::TransitionApplied { .. } => None,
+            Fired::TransitionApplied { transition } => Some(Announcement::TransitionApplied {
+                transition: transition.clone(),
+            }),
         }
     }
 }

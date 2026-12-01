@@ -245,6 +245,9 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
             // (rust/eo-provider-host): the core holds nothing of theirs, and the backend reads
             // the name in `hello.rustOwns`.
             provider if super::owns::PROVIDERS.contains(&provider) => Ok(Vec::new()),
+            // The loop (rust/W7D.md), dark: named so `mixed:…,core` and `rust` can start, with
+            // nothing installed for it until the spine lands (S5).
+            super::owns::CORE => Ok(Vec::new()),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
             )),
@@ -1137,6 +1140,8 @@ mod tests {
             Ok(vec!["runtimes".to_owned()])
         );
         assert_eq!(names(&RustOwns::of(["mcp"])), Ok(vec!["mcp".to_owned()]));
+        // `core` is accepted with nothing installed for it yet (rust/W7D.md).
+        assert_eq!(names(&RustOwns::of(["core"])), Ok(vec![]));
         assert_eq!(
             names(&RustOwns::of(["test", "weather"])),
             Err(

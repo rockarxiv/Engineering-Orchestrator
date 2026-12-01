@@ -22,8 +22,9 @@ import { startFakeRegistry, type FakeRegistry } from "./fakeRegistry.js";
 import { sourceTreeResources } from "./platform.js";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
-import { JIRA_TABLES, OBSERVED_TABLES, type Observation, type ProcessObservation, type McpStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
+import { JIRA_TABLES, OBSERVED_TABLES, type Observation, type ProcessObservation, type McpStep, type QuitChoice, type RecordServerStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
 import { rustProviderHostPath } from "../providers/rustProvider.js";
+import type { RunningServer } from "../server/start.js";
 
 /**
  * The scenario-level differential harness, TypeScript side (rust/CORE.md §3).
@@ -56,7 +57,7 @@ import { rustProviderHostPath } from "../providers/rustProvider.js";
  * Linux's (as the ported fixtures are). `EO_SCENARIO_DEBUG=1` prints what keeps the event loop
  * busy on every quiescence check.
  *
- * Two configurations (rust/CORE.md §3.1), held to the same recording:
+ * Three kinds of configuration (rust/CORE.md §3.1), held to the same recording:
  *
  * - `ts`: the reference. The harness is the shell: it answers the backend's link itself.
  * - `mixed:<owns>`: the shell is `eo-core-host` (apps/shell/src/core/host.rs), the Rust core
@@ -64,7 +65,11 @@ import { rustProviderHostPath } from "../providers/rustProvider.js";
  *   backend's link runs through it, and the harness plays only the windows and the person over
  *   its `harness` lines (apps/shell/LINK.md, "The core host"). Its clock is moved to each instant
  *   before either side's timers fire there, its ids are this harness's (`scenarioUuidv7`, one
- *   counter for both sides), and quiescence asks it whether it is quiet.
+ *   counter for both sides), and quiescence asks it whether it is quiet. Where it owns `core`
+ *   (rust/W7D.md), the loop is the core's, so the backend must not start its engine: the harness
+ *   holds it to that (rule 1), as `startMain.test` will once startMain skips it.
+ * - `rust`: the core host alone, owning everything (`RUST_OWNS`), with no Node backend at all —
+ *   W7's end state. A line it writes for a backend is a failure, answered so nothing waits on it.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -246,12 +251,22 @@ function realpathOr(path: string): string {
 
 export const SHELL = join(REPOSITORY, "apps/shell");
 
-/** Which side owns what (rust/CORE.md §3.1): `ts`, or `mixed:` and the subsystems the Rust core owns, comma-separated. */
-export type Configuration = "ts" | `mixed:${string}`;
+/**
+ * Which side owns what (rust/CORE.md §3.1): `ts`; `mixed:` and the subsystems the Rust core owns,
+ * comma-separated; or `rust`, the core host with no Node backend.
+ */
+export type Configuration = "ts" | "rust" | `mixed:${string}`;
+
+/**
+ * What the core owns in `rust`: the loop (`core`, rust/W7D.md) and every subsystem it drives
+ * locally, which `core` implies, with the view beside them.
+ */
+export const RUST_OWNS: readonly string[] = ["core", "jobs", "mcp", "notifier", "outbound", "provider-claude", "provider-codex", "runtimes", "view"];
 
 /** The subsystems a configuration's core host owns, or null when there is no core host (`ts`). */
 export function ownsOf(configuration: Configuration): string[] | null {
   if (configuration === "ts") return null;
+  if (configuration === "rust") return [...RUST_OWNS];
   return configuration
     .slice("mixed:".length)
     .split(",")
@@ -454,8 +469,39 @@ interface BackendModules {
   clearHandlerRegistry: typeof import("../ipc/registry.js").clearHandlerRegistry;
 }
 
-async function freshModules(): Promise<BackendModules> {
+/**
+ * What the backend started that the core owns this launch (rule 1): `createEngine` while the
+ * configuration says the core owns `core`. Kept on globalThis, as the ids are, because the mock
+ * factory that notes it runs in a module graph of its own.
+ */
+const NODE_LOOPS = Symbol.for("eo.scenarioNodeLoops");
+function nodeLoops(): string[] {
+  const holder = globalThis as unknown as Record<symbol, string[] | undefined>;
+  holder[NODE_LOOPS] ??= [];
+  return holder[NODE_LOOPS];
+}
+
+/**
+ * `coreOwned`: the core owns `core`, so the backend's own engine is the loop's second owner.
+ * `startMain` still starts it until the spine lands (rust/W7D.md, S5), so it is noted rather
+ * than refused: the scenario runs to its end and fails on that note.
+ */
+async function freshModules(coreOwned = false): Promise<BackendModules> {
   vi.resetModules();
+  if (coreOwned) {
+    vi.doMock("../engine.js", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("../engine.js")>();
+      return {
+        ...actual,
+        createEngine: (...args: Parameters<typeof actual.createEngine>) => {
+          nodeLoops().push("createEngine");
+          return actual.createEngine(...args);
+        },
+      };
+    });
+  } else {
+    vi.doUnmock("../engine.js");
+  }
   const [main, platform, link, registry] = await Promise.all([import("../startMain.js"), import("../platform/shell.js"), import("../shell/link.js"), import("../ipc/registry.js")]);
   return { startMain: main.startMain, createShellPlatform: platform.createShellPlatform, createShellLink: link.createShellLink, clearHandlerRegistry: registry.clearHandlerRegistry };
 }
@@ -477,11 +523,44 @@ interface Traffic {
 }
 
 /**
+ * The shell's side of what the person does, which a backend's link reaches: what a Platform call
+ * is answered with, what a close request was decided, and whether the backend has asked to quit.
+ */
+interface Person {
+  /** The button pressed when the backend next asks `askQuestion`, from a `closeRequested` step: its index. */
+  pressing: number | null;
+  /** A `closeRequested` waiting for the backend's `decided`, by its id. */
+  deciding: Map<number, (prevented: boolean) => void>;
+  /** The backend called `quit` or `exit`: the shell closes its link, and it is gone. */
+  quit: boolean;
+}
+
+/** A Platform call's answer, as the windows and the person give it: nothing chosen, unless a question is being answered. */
+function answerCall(person: Person, method: string): unknown {
+  if (method === "quit" || method === "exit") person.quit = true;
+  if (method !== "askQuestion" || person.pressing === null) return null;
+  const pressed = person.pressing;
+  person.pressing = null;
+  return pressed;
+}
+
+/** What a backend's link said of a `closeRequested`: the decision a step waits for. */
+function decided(person: Person, line: Record<string, unknown>): void {
+  const id = Number(line.id);
+  const waiting = person.deciding.get(id);
+  person.deciding.delete(id);
+  waiting?.(line.prevented === true);
+}
+
+/** The buttons of "Agents are still working", in order (startMain.ts, `showActiveRunsDialog`). */
+const QUIT_CHOICES: readonly QuitChoice[] = ["keep-open", "close-when-finished", "cancel-and-close"];
+
+/**
  * A backend on the scenario's data directory, its link answered by the harness (`ts`) or run
  * through the core host (`mixed`), which then answers it as the shell does.
  */
-async function startBackend(userDataPath: string, traffic: Traffic, ready: { opened: boolean }, host: CoreHost | null, keychain: ShellHello["keychain"]): Promise<Backend> {
-  const modules = await freshModules();
+async function startBackend(userDataPath: string, traffic: Traffic, ready: { opened: boolean }, host: CoreHost | null, keychain: ShellHello["keychain"], person: Person, coreOwned: boolean): Promise<Backend> {
+  const modules = await freshModules(coreOwned);
   const toBackend = new PassThrough();
   const fromBackend = new PassThrough();
   const waiting = new Map<number, (result: unknown) => void>();
@@ -498,10 +577,12 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
       if (line.t === "call") {
         const method = String(line.method);
         traffic.calls.push({ method, args: line.args ?? null });
-        // The shell's answers: no window choice is ever made, and a question is dismissed.
-        send({ t: "reply", id: line.id, value: null });
+        // The shell's answers: no window choice is ever made, and a question is dismissed unless
+        // a `closeRequested` step says which button the person presses.
+        send({ t: "reply", id: line.id, value: answerCall(person, method) });
         if (method === "openUserInterface") ready.opened = true;
       }
+      if (line.t === "decided") decided(person, line);
       if (line.t === "result") waiting.get(line.id as number)?.(line.result);
       if (line.t === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
     });
@@ -523,7 +604,7 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
       if (line.t === "call" && !String(line.method).startsWith("core.")) {
         const method = String(line.method);
         traffic.calls.push({ method, args: line.args ?? null });
-        send({ t: "reply", id: line.id, value: null });
+        send({ t: "reply", id: line.id, value: answerCall(person, method) });
         if (method === "openUserInterface") ready.opened = true;
         host.send("called", { method, args: line.args ?? null });
         return;
@@ -541,6 +622,8 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
       // A Platform call the core made itself (the notifier's badge, the canvas window): the
       // windows' to perform, as a backend's call is, and nothing is read back.
       if (line.op === "perform") traffic.calls.push({ method: String(line.method), args: line.args ?? null });
+      if (line.op === "call") answerHostCall(host, traffic, person, line);
+      if (line.op === "decided") decided(person, line);
       if (line.op === "result") waiting.get(line.id as number)?.(line.result);
       if (line.op === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
     });
@@ -592,6 +675,101 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
   };
 }
 
+/**
+ * A Platform call the core host hands the windows to answer (LINK.md, `call` … `reply`): one the
+ * core made itself and reads back. Answered as a backend's is, and recorded the same way.
+ */
+function answerHostCall(host: CoreHost, traffic: Traffic, person: Person, line: Record<string, unknown>): void {
+  const method = String(line.method);
+  traffic.calls.push({ method, args: line.args ?? null });
+  host.send("reply", { id: line.id, value: answerCall(person, method) });
+}
+
+/**
+ * `rust`: the core host is the shell and the backend both, so nothing relays a backend's lines.
+ * What it still writes for one is something the core does not yet do itself: each is a failure,
+ * answered at once (an error result, an error answer, a close let through) so nothing waits on a
+ * backend that is not there.
+ */
+function headlessCore(host: CoreHost, traffic: Traffic, ready: { opened: boolean }, person: Person, keychain: ShellHello["keychain"], userDataPath: string, failures: string[]): Backend {
+  const waiting = new Map<number, (result: unknown) => void>();
+  let attached = true;
+  const absent = (what: string): string => `\`rust\`: the core host ${what}, and there is no Node backend to do it`;
+  host.onBackendLine((text) => {
+    if (!attached) return;
+    traffic.lines += 1;
+    const line = JSON.parse(text) as Record<string, unknown>;
+    switch (line.t) {
+      case "invoke":
+        failures.push(absent(`forwarded ${String(line.channel)}`));
+        host.fromBackend(JSON.stringify({ t: "result", id: line.id, result: { ok: false, error: { message: absent(`forwarded ${String(line.channel)}`) } } }));
+        return;
+      case "ask":
+        failures.push(absent(`asked ${String(line.question)}`));
+        host.fromBackend(JSON.stringify({ t: "answered", id: line.id, error: absent(`asked ${String(line.question)}`) }));
+        return;
+      case "event":
+        if (line.name === "closeRequested") {
+          failures.push(absent("asked whether to close"));
+          host.fromBackend(JSON.stringify({ t: "decided", id: line.id, prevented: false }));
+        }
+        return;
+      default:
+        // `hello`, and replies to calls no backend made: nothing to answer.
+        return;
+    }
+  });
+  host.onHarnessLine((line) => {
+    if (!attached) return;
+    traffic.lines += 1;
+    const method = String(line.method);
+    if (line.op === "perform") traffic.calls.push({ method, args: line.args ?? null });
+    if (line.op === "call") answerHostCall(host, traffic, person, line);
+    if ((line.op === "perform" || line.op === "call") && method === "openUserInterface") ready.opened = true;
+    if (line.op === "decided") decided(person, line);
+    if (line.op === "result") waiting.get(line.id as number)?.(line.result);
+    if (line.op === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
+  });
+  const hello: ShellHello = { t: "hello", userDataPath, version: "9.9.9", isPackaged: false, resourcesPath: null, platform: "linux", keychain, window: { fullScreen: false, canvas: false, online: true } };
+  host.send("hello", { hello });
+  let nextId = 1;
+  return {
+    invoke(channel, payload, window) {
+      const id = nextId++;
+      return new Promise((resolveResult) => {
+        waiting.set(id, resolveResult);
+        host.send("invoke", { id, window, channel, ...(payload === undefined ? {} : { payload }) });
+      });
+    },
+    event(event) {
+      host.send("event", { event });
+    },
+    detach() {
+      attached = false;
+    },
+    stop() {
+      attached = false;
+      return Promise.resolve();
+    },
+  };
+}
+
+// ─── An organisation's record server ───
+
+/** The operator's bearer a scenario's record server is configured with: what `recordServer` `invoke`s present. */
+export const RECORD_OPERATOR_TOKEN = "scenario-record-operator-token";
+
+interface RecordServerRun {
+  server: RunningServer;
+  /** `http://127.0.0.1:<port>`: what `$RECORD_SERVER` stands for. */
+  address: string;
+  /** The harness's own connection to its database, for observing and `$latest`. */
+  side: DbHandle;
+  /** Its module graph's handler registry, emptied when it stops. */
+  clearHandlerRegistry: () => void;
+  stopped: boolean;
+}
+
 // ─── A run ───
 
 export interface ScenarioRun {
@@ -617,10 +795,12 @@ function settingRow(key: string, value: unknown, at: number): Row {
 
 /** The fake Jira's address while a scenario serves one: what `$FAKE_JIRA` stands for. */
 let fakeJiraUrl = "";
+/** The record server's address once a scenario has started one: what `$RECORD_SERVER` stands for. */
+let recordServerUrl = "";
 
-/** `$FAKE_CLAUDE`, `$FAKE_CODEX` and `$FAKE_JIRA` in a scenario's rows and statements, which are this machine's. */
+/** `$FAKE_CLAUDE`, `$FAKE_CODEX`, `$FAKE_JIRA` and `$RECORD_SERVER` in a scenario's rows, statements and payloads, which are this machine's. */
 function placeholders(text: string): string {
-  return text.split("$FAKE_CLAUDE").join(FAKE_CLAUDE).split("$FAKE_CODEX").join(FAKE_CODEX).split("$FAKE_JIRA").join(fakeJiraUrl);
+  return text.split("$FAKE_CLAUDE").join(FAKE_CLAUDE).split("$FAKE_CODEX").join(FAKE_CODEX).split("$FAKE_JIRA").join(fakeJiraUrl).split("$RECORD_SERVER").join(recordServerUrl);
 }
 
 /**
@@ -926,6 +1106,9 @@ export interface RunOptions {
 export async function runScenario(scenario: Scenario, options: RunOptions = {}): Promise<ScenarioRun> {
   const owns = ownsOf(options.configuration ?? "ts");
   const coreHost = options.coreHost;
+  // `rust`: no Node backend at all. Otherwise, a core that owns `core` owns the loop.
+  const headless = options.configuration === "rust";
+  const coreOwned = !headless && owns?.includes("core") === true;
   if (owns !== null && coreHost === undefined) throw new Error(`${scenario.name}: ${String(options.configuration)} needs eo-core-host (buildCoreHost)`);
   const scratch = mkdtempSync(join(tmpdir(), "eo-scenario-"));
   const userData = join(scratch, "EO");
@@ -953,12 +1136,14 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
 
   // The Rust provider host, for a configuration that runs Claude's adapter in it (W6): found
   // before this machine's environment is put aside, and named to the backend on globalThis.
-  const rustClaude = owns?.includes("provider-claude") === true;
-  const rustProviders = rustClaude || owns?.includes("provider-codex") === true;
+  const rustClaude = !headless && owns?.includes("provider-claude") === true;
+  const rustProviders = rustClaude || (!headless && owns?.includes("provider-codex") === true);
   const providerHost = rustProviders ? rustProviderHostPath() : null;
   if (rustProviders && providerHost === null) throw new Error(`${scenario.name}: ${String(options.configuration)} needs rust/eo-provider-host (pnpm rust:provider-host, or EO_PROVIDER_HOST)`);
   (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = providerHost ?? undefined;
-  providerHostBinary = providerHost;
+  // In `rust` no backend starts one, but this worker's earlier backends may have, and it lives as
+  // long as the worker (one host per Node process): known, so it is not taken for work.
+  providerHostBinary = providerHost ?? (headless ? rustProviderHostPath() : null);
 
   // A machine of its own: nothing of this one's environment reaches the backend or its children.
   // No SHELL, so EO asks no login shell for a PATH (process/searchPath.ts) and the agents' PATH
@@ -1049,6 +1234,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const hostProblems: string[] = [];
   const orphans: Backend[] = [];
   const dbPath = join(userData, "eo.db");
+  const person: Person = { pressing: null, deciding: new Map(), quit: false };
+  let nextCloseRequest = 1;
+  /** The organisation's record server, once a `recordServer` step has started one. */
+  let record: RecordServerRun | null = null;
+  const recordBefore = new Map<string, Map<string, Row>>();
+  nodeLoops().length = 0;
 
   // The fake Jira, when the scenario talks to one: served before the rows that name it are written.
   let jira: FakeJira | null = null;
@@ -1110,10 +1301,33 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     }
   };
 
+  /**
+   * The backend called `quit` (or `exit`): the shell closes its link, and `shell/index.ts` exits
+   * the process on that. Nothing of it runs again — its timers are gone and its link is cut, as a
+   * crash's are — and the core host goes with the shell. Its agents' trees were ended on the way
+   * out (the shutdown coordinator), so the fake CLIs are left as they are.
+   *
+   * Every fake timer in this process is cleared, as a crash clears them: a record server's too,
+   * which a scenario quitting beside one starts again.
+   */
+  async function exitIfQuit(): Promise<void> {
+    if (!person.quit) return;
+    person.quit = false;
+    if (backend === null) return;
+    const now = Date.now();
+    vi.clearAllTimers();
+    vi.setSystemTime(now);
+    backend.detach();
+    orphans.push(backend);
+    backend = null;
+    await endHost("close");
+  }
+
   async function quiesce(): Promise<void> {
     let stable = 0;
     let last = "";
     for (let round = 0; round < 4000; round++) {
+      await exitIfQuit();
       await vi.advanceTimersByTimeAsync(0);
       await realDelay(round < 4 ? 1 : 5);
       // In `mixed`, the core host fires its timers due now, as the line above fires Node's.
@@ -1122,6 +1336,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       discoverFakes();
       const now = fingerprint(side.db, traffic, stepDir, fakes, core, jira, registry);
       now.text += `|providers:${providers.text}`;
+      // The record server's writes, in this process: its database moving is work going on.
+      if (record !== null) now.text += `|record:${String(record.side.db.get<{ data_version: number }>(sql`PRAGMA data_version`)?.data_version ?? 0)}`;
       if (providers.busy) now.settled = false;
       const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
@@ -1186,7 +1402,15 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       const resources = sourceTreeResources();
       host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: resources.prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: resources.moduleHost, ...(registry === null ? {} : { npmRegistry: registry.url }) });
     }
-    backend = await startBackend(userData, traffic, ready, host, keychain);
+    if (headless && host !== null) {
+      // The core is the backend: it opens the window itself once it owns the loop. Until it
+      // does, the start is over once it has gone quiet without opening one.
+      backend = headlessCore(host, traffic, ready, person, keychain, userData, failures);
+      await quiesce();
+      if (!ready.opened) throw new Error(`${scenario.name}: in \`rust\` the core host went quiet without opening the window: nothing in Rust owns the loop yet (rust/W7D.md)`);
+      return;
+    }
+    backend = await startBackend(userData, traffic, ready, host, keychain, person, coreOwned);
     await settle(
       (async () => {
         while (!ready.opened) await realDelay(2);
@@ -1208,6 +1432,109 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     const fake = [...fakes.values()].find((candidate) => candidate.name === name);
     if (!fake) throw new Error(`${scenario.name}: no fake CLI called ${name} has started`);
     return fake;
+  }
+
+  /** What changed in the record server's observed tables since the last observation. */
+  function recordDeltas(server: RecordServerRun): Record<string, TableDelta> {
+    const deltas: Record<string, TableDelta> = {};
+    for (const [table, columns] of Object.entries(OBSERVED_TABLES)) {
+      const rows = rowsOf(server.side.db, table);
+      deltas[table] = delta(recordBefore.get(table) ?? new Map(), rows, columns);
+      recordBefore.set(table, new Map(rows.map((row) => [keyOf(row, columns), row])));
+    }
+    return deltas;
+  }
+
+  /** `recordServer`: an organisation's record server started, asked as its operator, or stopped. */
+  async function recordServer(step: RecordServerStep): Promise<unknown> {
+    switch (step.action) {
+      case "start": {
+        if (record !== null && !record.stopped) throw new Error(`${scenario.name}: the record server is already serving`);
+        const directory = join(scratch, "record");
+        const fresh = record === null;
+        if (fresh) {
+          mkdirSync(directory, { recursive: true });
+          // As the desktop's database is made: migrated, born under today's defaults, guarded and seeded.
+          const seeding = openDb(join(directory, "eo.db"));
+          runMigrations(seeding.db, sourceTreeResources().migrations);
+          settleDailyBudgetNotice(seeding.db);
+          guardRunEvents(seeding.db);
+          seeding.db.run(sql`PRAGMA foreign_keys = OFF`);
+          for (const { table, rows } of step.seed ?? []) for (const row of rows) insert(seeding.db, table, row);
+          for (const statement of step.sql ?? []) seeding.db.run(sql.raw(placeholders(statement)));
+          for (const [key, value] of Object.entries(step.settings ?? {})) {
+            seeding.db.run(sql`DELETE FROM app_settings WHERE key = ${key}`);
+            insert(seeding.db, "app_settings", settingRow(key, value, Date.now()));
+          }
+          seeding.close();
+        } else if (step.seed !== undefined || step.sql !== undefined || step.settings !== undefined) {
+          throw new Error(`${scenario.name}: a record server started again keeps its database, so it takes no seed`);
+        }
+        // A module graph of its own, as a server is a process of its own: its registry, its
+        // prompts and its providers are not the desktop's. Its engine is its own to start, so
+        // the desktop's rule-1 note is not on it.
+        vi.resetModules();
+        vi.doUnmock("../engine.js");
+        const [{ startServer }, registry] = await Promise.all([import("../server/start.js"), import("../ipc/registry.js")]);
+        const started = startServer(
+          { host: "127.0.0.1", port: 0, token: RECORD_OPERATOR_TOKEN, secretKey: Buffer.alloc(32, 7), userDataPath: directory, rendererDirectory: null, version: "9.9.9" },
+          { resources: sourceTreeResources(), exit: () => undefined },
+        );
+        if (!started.ok) throw new Error(`${scenario.name}: the record server did not start: ${started.problem}`);
+        const bound = await settle(
+          (async () => {
+            for (;;) {
+              const address = started.server.platform.address();
+              if (address !== null) return address;
+              await realDelay(2);
+            }
+          })(),
+        );
+        const address = `http://${bound.host}:${String(bound.port)}`;
+        recordServerUrl = address;
+        if (fresh) {
+          record = { server: started.server, address, side: openDb(join(directory, "eo.db")), clearHandlerRegistry: registry.clearHandlerRegistry, stopped: false };
+          for (const [table, columns] of Object.entries(OBSERVED_TABLES)) recordBefore.set(table, new Map(rowsOf(record.side.db, table).map((row) => [keyOf(row, columns), row])));
+        } else if (record !== null) {
+          record = { ...record, server: started.server, address, clearHandlerRegistry: registry.clearHandlerRegistry, stopped: false };
+        }
+        return { address };
+      }
+      case "invoke": {
+        if (record === null || record.stopped) throw new Error(`${scenario.name}: no record server is serving`);
+        const payload = resolveLatest(record.side.db, step.payload, lastAnswer);
+        const answer = await settle(
+          fetch(`${record.address}/ipc/${step.channel}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${RECORD_OPERATOR_TOKEN}` },
+            body: JSON.stringify({ payload }),
+          }).then(async (response) => {
+            const text = await response.text();
+            try {
+              return JSON.parse(text) as unknown;
+            } catch {
+              return { status: response.status, text };
+            }
+          }),
+        );
+        lastAnswer = answer;
+        return answer;
+      }
+      case "stop": {
+        if (record === null || record.stopped) throw new Error(`${scenario.name}: no record server is serving`);
+        await stopRecordServer(record);
+        return undefined;
+      }
+    }
+  }
+
+  async function stopRecordServer(server: RecordServerRun): Promise<void> {
+    if (server.stopped) return;
+    server.stopped = true;
+    await settle(server.server.main.stop());
+    await settle(server.server.platform.stopServing());
+    server.server.release();
+    server.clearHandlerRegistry();
   }
 
   function observe(index: number, answer: unknown): Observation {
@@ -1295,6 +1622,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       probes: fresh,
       processes,
       ...(jira === null ? {} : { requests: jira.take() }),
+      ...(record === null ? {} : { record: recordDeltas(record) }),
     };
     return normalise(observation) as Observation;
   }
@@ -1392,6 +1720,16 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         await start();
         return undefined;
       }
+      case "closeRequested": {
+        if (!backend) throw new Error("closeRequested before start");
+        const id = nextCloseRequest++;
+        person.pressing = QUIT_CHOICES.indexOf(step.answer);
+        const prevented = new Promise<boolean>((resolveDecision) => person.deciding.set(id, resolveDecision));
+        backend.event({ name: "closeRequested", id, kind: step.kind });
+        return { prevented: await settle(prevented) };
+      }
+      case "recordServer":
+        return recordServer(step);
     }
   }
 
@@ -1399,6 +1737,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     for (const [index, step] of scenario.steps.entries()) {
       const answer = await perform(step);
       await quiesce();
+      // A button the person meant for a question the backend never asked presses nothing later.
+      person.pressing = null;
       observations.push(observe(index, answer));
     }
   } finally {
@@ -1415,6 +1755,15 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       failures.push(`stopping the backend failed: ${String(error)}`);
     }
     await endHost("close");
+    if (record !== null) {
+      const server = record as RecordServerRun;
+      try {
+        await stopRecordServer(server);
+      } catch (error) {
+        failures.push(`stopping the record server failed: ${String(error)}`);
+      }
+      server.side.close();
+    }
     vi.clearAllTimers();
     vi.useRealTimers();
     for (const spy of spies) spy.mockRestore();
@@ -1422,6 +1771,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     await jira?.close();
     await registry?.close();
     fakeJiraUrl = "";
+    recordServerUrl = "";
+    vi.doUnmock("../engine.js");
     for (const name of Object.keys(process.env)) delete process.env[name];
     Object.assign(process.env, savedEnv);
     (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = undefined;
@@ -1433,6 +1784,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const timeline: Timeline = { scenario: scenario.name, keys: observed, observations };
   failures.push(...checkTimeline(timeline));
   failures.push(...hostProblems);
+  // Rule 1 (rust/CORE.md): what the core owns, the backend does not start.
+  if (coreOwned && nodeLoops().length > 0) {
+    failures.push(`rule 1: the backend started its own engine (${[...new Set(nodeLoops())].join(", ")}) though the core owns \`core\`: nothing in Rust owns the loop yet (rust/W7D.md, the flip)`);
+  }
+  nodeLoops().length = 0;
   for (const line of consoleErrors) if (line.includes(APPEND_ONLY)) failures.push(`invariant 3: ${line.split("\n")[0]}`);
   return { timeline, failures };
 }
