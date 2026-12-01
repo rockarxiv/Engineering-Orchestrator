@@ -376,7 +376,12 @@ describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioSe
       else expect(results[implementation].elapsed, implementation).toBeLessThan(2_500);
       expect(await ended(results[implementation].pid), implementation).toBe(true);
     }
-    expect(results.rust.stderr).toBe(results.node.stderr);
+    // macOS's /bin/sh reports a job ended by a signal ("closes.sh: line 4: <pid> Terminated: 15
+    // sleep 3") only when it is still alive to, which is a race between the group's SIGTERM
+    // reaching `sleep` and reaching the shell, on either implementation: the shell's word, not
+    // the supervisor's, so it is left out of the comparison.
+    const withoutJobReport = (stderr: string): string => stderr.replace(/^.*: line \d+: +\d+ Terminated(: 15)? +sleep 3\n/gm, "");
+    expect(withoutJobReport(results.rust.stderr)).toBe(withoutJobReport(results.node.stderr));
   });
 
   it.each(["SIGTERM", "SIGINT", "SIGHUP"] as const)("dies of %s as Node does, and the server goes with its input", { timeout: 30_000 }, async (signal) => {
