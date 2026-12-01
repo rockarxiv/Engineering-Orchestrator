@@ -1,0 +1,89 @@
+use super::*;
+use crate::core::actor;
+
+#[test]
+fn nothing_is_registered_unless_the_core_owns_the_loop() {
+    let (core, _inbox) = actor::channel();
+    for owns in [
+        RustOwns::none(),
+        RustOwns::of([
+            "jobs",
+            "mcp",
+            "notifier",
+            "outbound",
+            "provider-claude",
+            "provider-codex",
+            "runtimes",
+            "view",
+        ]),
+    ] {
+        let router = register(Router::default(), &owns, &core);
+        assert!(router.is_empty(), "{owns:?} registered {}", router.len());
+    }
+}
+
+#[test]
+fn under_core_every_channel_of_this_part_is_held() {
+    let (core, _inbox) = actor::channel();
+    let router = register(Router::default(), &RustOwns::of([OWNER]), &core);
+    assert_eq!(router.len(), CHANNELS.len());
+    for channel in CHANNELS {
+        assert!(router.holds(channel), "{channel}");
+    }
+}
+
+#[test]
+fn an_unwired_supervisor_names_what_reached_it() {
+    let reached = std::panic::catch_unwind(|| live::Unwired.cancel_run("r", None));
+    let message = reached
+        .err()
+        .and_then(|panic| panic.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    assert!(
+        message.starts_with("cancelRun reached the live supervisor"),
+        "{message}"
+    );
+}
+
+#[test]
+fn the_consolidators_answer_is_held_to_its_schema() {
+    assert_eq!(
+        consolidate_now_result(
+            json!({ "outcome": "queued", "behind": "consolidation", "message": "m", "x": 1 })
+        ),
+        Ok(json!({ "outcome": "queued", "behind": "consolidation", "message": "m" }))
+    );
+    assert!(consolidate_now_result(json!({ "outcome": "already", "message": "m" })).is_err());
+    assert!(consolidate_now_result(json!({ "outcome": "started", "message": 3 })).is_err());
+    assert!(consolidate_now_result(json!(null)).is_err());
+}
+
+#[test]
+fn the_engines_status_is_held_to_its_schema() {
+    let status = |active: Value| {
+        engine_status(json!({ "paused": false, "activeRunCount": active, "finishingRunCount": 0 }))
+    };
+    assert!(status(json!(2)).is_ok());
+    assert!(status(json!(-1)).is_err());
+    assert!(status(json!(1.5)).is_err());
+    assert!(status(json!("2")).is_err());
+}
+
+/// Invariant 1: these handlers never write an item's step; a hold and a resume change `held_at`
+/// alone, and an archive one column of the project.
+#[test]
+fn no_handler_here_writes_an_items_step() {
+    for source in [
+        include_str!("mod.rs"),
+        include_str!("commands.rs"),
+        include_str!("checks.rs"),
+        include_str!("live.rs"),
+    ] {
+        let flat: String = source.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            !flat.contains("SET step_id"),
+            "a handler writes items.step_id"
+        );
+        assert!(!flat.contains("run_events"), "a handler touches run_events");
+    }
+}
