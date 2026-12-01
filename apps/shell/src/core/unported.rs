@@ -15,6 +15,10 @@
 //! [`Store`] for it, on the same rows. At W7d's flip each question becomes a call to the Rust port
 //! of the function it names.
 //!
+//! W7d S3 makes the database functions among those names ports of their own: `core::repo`, whose
+//! `StoreUnported` answers each one it ports from the rows (with `transaction` and
+//! `transaction.end` a real `BEGIN IMMEDIATE` and its end) and hands every other name on.
+//!
 //! An answer is JSON as `testing/unportedRecorder.ts` writes it: `undefined` is eo-js's
 //! `{"$undefined": true}`, a `Map` and a `Set` are rust/RULES.md's `{"$map": [[k, v]..]}` and
 //! `{"$set": [..]}`.

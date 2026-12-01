@@ -614,7 +614,7 @@ fn webhook_unattended(
 
 /// `pipelineHasWebhookEntry`: every live job on the pipeline read as `toJob` reads it (a trigger
 /// or template its schema refuses throws), and whether one is a webhook's.
-fn has_webhook_entry(connection: &Connection, pipeline_id: &str) -> Fallible<bool> {
+pub(crate) fn has_webhook_entry(connection: &Connection, pipeline_id: &str) -> Fallible<bool> {
     let mut statement = connection.prepare(
         "SELECT trigger, template FROM jobs WHERE (pipeline_id = ?1 AND deleted_at IS NULL)",
     )?;

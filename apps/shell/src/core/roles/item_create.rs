@@ -712,7 +712,7 @@ pub fn judge_creation(store: &Store, input: &Value) -> Outcome<Result<Judged, St
 pub fn write_items<T>(
     store: &Store,
     judged: &[Judged],
-    after: impl FnOnce(&rusqlite::Transaction<'_>, &[String]) -> rusqlite::Result<T>,
+    after: impl FnOnce(&rusqlite::Connection, &[String]) -> rusqlite::Result<T>,
 ) -> Outcome<(Vec<String>, T)> {
     let now = store.now();
     let lent = Lent(Mutex::new(None));

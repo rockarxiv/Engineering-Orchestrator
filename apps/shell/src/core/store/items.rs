@@ -91,6 +91,19 @@ pub(super) fn workspace_of(
     }))
 }
 
+/// `enqueueOutbox(db, input)`, for the repo's writes (`core::repo`).
+pub(crate) fn enqueue_outbox_public(
+    connection: &Connection,
+    id: &str,
+    now: i64,
+    item_id: &str,
+    workspace_id: &str,
+    kind: &str,
+    payload: &Value,
+) -> rusqlite::Result<()> {
+    enqueue_outbox(connection, id, now, item_id, workspace_id, kind, payload)
+}
+
 /// `enqueueOutbox(db, input)`: due now, with no attempts.
 pub(super) fn enqueue_outbox(
     connection: &Connection,

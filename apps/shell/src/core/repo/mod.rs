@@ -1,0 +1,476 @@
+//! The repo behind W7c's seams (rust/W7D.md, S3): the TypeScript functions W7c's and W7d's ports
+//! ask through [`Unported`], answered from the database.
+//!
+//! W7c's roles, memory and trials, and W7d's supervisor helpers, reach what was not ported when
+//! they were through `Unported::call(name, args)`, one question per call, named as the TypeScript
+//! function is named, answered from a recording's table in their replays. Here each name that is a
+//! database function is a port of it on W7a's [`Store`], and [`StoreUnported`] answers a question
+//! from the store where a port exists, handing every other name on to what stands behind it: a
+//! recording's table in a replay, [`Unwired`] (which panics with the name, as W7d's seams do in a
+//! live run) until the slice that ports it lands.
+//!
+//! `db.transaction`'s boundaries, which the ports ask as `transaction` and `transaction.end`, are
+//! real: the first is `BEGIN IMMEDIATE` (a savepoint inside one already open), the second its
+//! `COMMIT` or `ROLLBACK`, so `applyModuleChange`'s post-write reads run inside the transaction
+//! its writes made, as they do in the TypeScript.
+//!
+//! Each port is held two ways: every W7c and W7d recording is replayed a second time with its
+//! questions answered here, from the replay's own rows, each answer equal to the recorded one
+//! (`tests/ported/repo_parity.rs`); and `apps/desktop/src/main/shell/ported.repo.test.ts` records
+//! each function directly, edge cases included, into `tests/fixtures/ported-repo.json`, which
+//! `tests/ported/repo.rs` replays.
+//!
+//! The names that are not database functions stay tables until their own slice: see [`TABLES`].
+
+pub mod agents;
+pub mod attachments;
+pub mod comments;
+pub mod items;
+pub mod modules;
+pub mod pipelines;
+pub mod projects;
+pub mod record;
+pub mod runs;
+pub mod settings;
+pub mod transitions;
+pub mod trials;
+pub mod versions;
+pub mod watches;
+
+use serde_json::Value;
+
+use super::store::{Outcome, Store};
+use super::unported::Unported;
+
+/// The questions this module answers from the database, each named as the TypeScript function it
+/// ports (the transaction's boundaries as the ports ask them).
+pub const PORTED: &[&str] = &[
+    "transaction",
+    "transaction.end",
+    // settingsRepo.ts
+    "getSetting",
+    "setSetting",
+    "clearSetting",
+    // agentsRepo.ts
+    "getAgent",
+    "listAgents",
+    "assistAgent",
+    // pipelineStepsRepo.ts, jobsRepo.ts
+    "getPipeline",
+    "getStep",
+    "listPipelineSteps",
+    "listStepsForPipeline",
+    "listRoutesForPipeline",
+    "listPipelines",
+    "offBoardStepIds",
+    "pipelineHasWebhookEntry",
+    // pipelineVersionsRepo.ts
+    "getPipelineVersion",
+    "pipelineVersionByNumber",
+    "versionSnapshot",
+    "boundGraphForItem",
+    "graphForItem",
+    "stepForItem",
+    "stepsOfVersion",
+    "versionHasStep",
+    "stepsByItemVersion",
+    "finishedItemIds",
+    "isFinishedOnItsVersion",
+    // projectsRepo.ts, workspacesRepo.ts, ipc/repositoryCommands.ts, ipc/pipelineHome.ts
+    "getProject",
+    "archivedProjectOf",
+    "itemsOnArchivedProjects",
+    "itemsMidAdoption",
+    "getWorkspace",
+    "workspaceLabel",
+    "projectWorkspaceList",
+    "activeProjectId",
+    "chatPipelineProjectId",
+    // itemsRepo.ts, itemDepsRepo.ts
+    "getItemByKey",
+    "listChildItemsIncludingArchived",
+    "listItemsOnStepIncludingArchived",
+    "listItemsIncludingArchived",
+    "listHeldItemIds",
+    "listAllDependencies",
+    "listDependents",
+    "listDependencies",
+    // transitionsRepo.ts
+    "listTransitionsForItem",
+    "lastMover",
+    "hasTransition",
+    "latestResultArrivals",
+    "lastHumanCommentAt",
+    "listRouteTraversals",
+    "stepEntryTransitionIds",
+    "stepEntryTimes",
+    "gateArrivals",
+    // runsRepo.ts, runEventsRepo.ts
+    "listRunsForItem",
+    "latestRunForItem",
+    "listRunsFailedSince",
+    "listDispatches",
+    "dispatchOf",
+    "listLegacyDispatches",
+    "setInferredDispatch",
+    "listAwaitingInputItemIds",
+    "resumableRunCwds",
+    "runsNeedingSync",
+    "listRunEventsSince",
+    // commentsRepo.ts (the whole thread; a window is not ported), attachmentsRepo.ts
+    "listCommentsForItem",
+    "deleteComment",
+    "getAttachment",
+    "listItemAttachments",
+    "listAttachmentsForItem",
+    // itemWatchesRepo.ts, policy/personBudget.ts
+    "getItemWatch",
+    "listItemWatches",
+    "listItemWatchesOnCurrentSteps",
+    "watchStayOf",
+    "ownerOfItem",
+    // trialsRepo.ts, trialLoopsRepo.ts
+    "getTrialPipeline",
+    "readTrialPlan",
+    "readTrialStepSources",
+    "trialItemsInRunningLoops",
+    "recordTrialRound",
+    "listTrialRounds",
+    "newestTrialRound",
+    "recordTrialOutcome",
+    "listTrialOutcomes",
+    "trialOutcomeForRun",
+    "recordTrialStop",
+    "trialStopByComment",
+    "listTrialStops",
+    "openTrialStop",
+    "answerTrialStops",
+    "trialKeptGoing",
+    "trialSpendCentsSince",
+    // modulesRepo.ts, moduleTestsRepo.ts, moduleVersionsRepo.ts, moduleTrialGrantsRepo.ts (reads)
+    "getModule",
+    "listModuleTests",
+    "moduleForkedFrom",
+    "listModuleVersions",
+    "moduleInLiveUse",
+    // messagesRepo.ts, the record's copies on a replica
+    "upsertReplicaMessage",
+    "listOpenMessageIds",
+    "isRecordCopy",
+    "forgetMessagesGoneFromTheRecord",
+    "forgetHandledRecordMessages",
+    "forgetMessage",
+];
+
+/// The names asked through [`Unported`] that this slice does not answer from the database, and
+/// stay recorded tables until the slice that owns them: what each is, and why it is not here.
+/// The first group are not database functions at all; the second are, and are left for the slice
+/// named (`tests/ported/repo_parity.rs` holds every name a recording asks to one list or the
+/// other).
+pub const TABLES: &[(&str, &str)] = &[
+    // In memory, not in the database.
+    (
+        "withProposedActions",
+        "the backend's in-memory, ajv-compiled registry fold with a draft's proposed actions",
+    ),
+    ("builtinInputs", "the registry's builtins, in memory"),
+    (
+        "sectionLockFor",
+        "the record's section locks, in the device record's memory (S12)",
+    ),
+    (
+        "watchesHeld",
+        "the supervisor's checks in flight, in memory (S2, S8)",
+    ),
+    (
+        "watchingUntil",
+        "the supervisor's checks in flight, in memory (S2, S8)",
+    ),
+    // Callbacks a caller hands in.
+    ("packMeaningInForce", "the pack's callback"),
+    ("reachedGateWarning", "the pack's callback"),
+    ("capacityKeyOf", "the pack's callback (W7b's closures)"),
+    ("dispatchGate", "the pack's callback (W7b's closures)"),
+    (
+        "dispatchBlockers",
+        "the engine's composite, asked as a callback",
+    ),
+    (
+        "engine.notifyStateChange",
+        "the engine's callback; the spine (S5) owns it",
+    ),
+    ("stepFor", "the caller's callback"),
+    ("hasActiveRun", "the caller's callback"),
+    ("ensureRun", "the caller's callback"),
+    (
+        "reviewFor",
+        "the supervisor's callback to the quiet-chat review",
+    ),
+    ("newEntries", "the consolidator's callback (S10a)"),
+    ("runsDeliveredSince", "the consolidator's callback (S10a)"),
+    // Files, processes and side calls.
+    (
+        "filesUnder",
+        "the file system (`supervisor/workspaceFiles.ts`)",
+    ),
+    (
+        "readTrialPublish",
+        "a trial's publish, read from its files (`trials/publish.ts`)",
+    ),
+    (
+        "drawReferencedModuleChange",
+        "the module-change staging area, on disk (S6)",
+    ),
+    (
+        "resolveModuleChangeProposal",
+        "the module-change staging area, on disk (S6)",
+    ),
+    (
+        "workspaceFor",
+        "the pack's workspace kinds, async (`supervisor/workspaceResolution.ts`, S4)",
+    ),
+    (
+        "skillRunScope",
+        "the pack's workspace resolution (`supervisor/workspaceResolution.ts`, S4)",
+    ),
+    (
+        "deliverableSkills",
+        "what a worktree is handed, the agent attachments' writers (S4)",
+    ),
+    (
+        "toolSurfaceVerdict",
+        "the agent attachments' fingerprints (S4)",
+    ),
+    ("sideCall", "a side call to a model (S10a)"),
+    // W7c's own functions, ported in `roles/`, that the assistant's reply asks as seams.
+    (
+        "renderProposal",
+        "W7c's `discussion.ts`, ported in roles; a seam of the reply's recording",
+    ),
+    (
+        "itemTypeCardBody",
+        "W7c's `itemTypeCards.ts`, ported in roles; a seam of the reply's recording",
+    ),
+    (
+        "itemTypeCardRefusal",
+        "W7c's `itemTypeCards.ts`, ported in roles; a seam of the reply's recording",
+    ),
+    (
+        "jobCardBody",
+        "W7c's `jobCards.ts`, ported in roles; a seam of the reply's recording",
+    ),
+    (
+        "jobCardRefusal",
+        "W7c's `jobCards.ts`, ported in roles; a seam of the reply's recording",
+    ),
+    // The gallery's template updates.
+    (
+        "heldByTheRecord",
+        "the gallery's template updates and the record (`gallery/templateUpdates.ts`, S12)",
+    ),
+    (
+        "noUpdateConflict",
+        "the gallery's update conflicts (`gallery/updateConflictDetail.ts`, S12)",
+    ),
+    // Database functions left for a later slice.
+    (
+        "saveModule",
+        "the module catalog's writes: a version filed, trial grants withdrawn (S6)",
+    ),
+    ("addModuleTests", "the module catalog's writes (S6)"),
+    ("putModuleTests", "the module catalog's writes (S6)"),
+    ("deleteModuleTest", "the module catalog's writes (S6)"),
+    ("moduleTestsWouldChange", "the module catalog's writes (S6)"),
+    ("getSkill", "the skills repository, with `saveSkill` (S10b)"),
+    (
+        "getSkillBySlug",
+        "the skills repository, with `saveSkill` (S10b)",
+    ),
+    (
+        "listSkills",
+        "the skills repository, with `saveSkill` (S10b)",
+    ),
+    (
+        "listSkillVersions",
+        "the skills repository, with `saveSkill` (S10b)",
+    ),
+    (
+        "saveSkill",
+        "the skills repository's versioned write (S10b)",
+    ),
+    (
+        "recordSkillProposal",
+        "the skill proposals' repository (S10b)",
+    ),
+    (
+        "decideSkillProposal",
+        "the skill proposals' repository (S10b)",
+    ),
+    (
+        "listDiscardedSkillProposals",
+        "the skill proposals' repository (S10b)",
+    ),
+    (
+        "skillProposalDiscarded",
+        "the skill proposals' repository (S10b)",
+    ),
+    (
+        "getMemory",
+        "the memories repository and its full-text index (S10a)",
+    ),
+    (
+        "addMemory",
+        "the memories repository and its full-text index (S10a)",
+    ),
+    (
+        "editMemory",
+        "the memories repository and its full-text index (S10a)",
+    ),
+    (
+        "retireMemory",
+        "the memories repository and its full-text index (S10a)",
+    ),
+    (
+        "restoreMemory",
+        "the memories repository and its full-text index (S10a)",
+    ),
+    (
+        "noteMemory",
+        "the memories repository and its full-text index (S10a)",
+    ),
+    (
+        "activeMemoriesIn",
+        "the memories repository and its full-text index (S10a)",
+    ),
+    ("getConsolidation", "the consolidations' repository (S10a)"),
+    (
+        "lastDeliveredAt",
+        "memory use, with the delivery it records (S10a)",
+    ),
+    (
+        "resolveAgentAttachmentsForRun",
+        "the agent attachments' resolver (S4)",
+    ),
+    ("setAgentAttachment", "the agent attachments' write (S4)"),
+    (
+        "itemEntryRefusal",
+        "the entry rules' judgement over a module's answer (S8)",
+    ),
+    ("isDiverged", "the record's divergence (S12)"),
+    (
+        "openUpdateConflict",
+        "the gallery's held template updates (S12)",
+    ),
+];
+
+/// What stands behind the repo where a name is not ported: a live run's seam, which fails loudly
+/// with the name so a scenario that reaches it stays listed (rust/W7D.md).
+pub struct Unwired;
+
+impl Unported for Unwired {
+    fn call(&self, function: &str, _: Vec<Value>) -> Outcome<Value> {
+        panic!("{function} is not ported yet, and nothing answers it")
+    }
+}
+
+/// [`Unported`] answered from the database: each name in [`PORTED`] by its port on `store`, every
+/// other name by `rest`.
+pub struct StoreUnported<'a> {
+    store: &'a Store,
+    rest: &'a dyn Unported,
+}
+
+impl<'a> StoreUnported<'a> {
+    pub fn new(store: &'a Store, rest: &'a dyn Unported) -> Self {
+        Self { store, rest }
+    }
+}
+
+impl Unported for StoreUnported<'_> {
+    fn call(&self, function: &str, args: Vec<Value>) -> Outcome<Value> {
+        match answer(self.store, function, &args) {
+            Some(answered) => answered,
+            None => self.rest.call(function, args),
+        }
+    }
+}
+
+/// The ported names that write: a replay whose case answered one of them itself does not ask the
+/// port, so the rows stay what the case left.
+pub const WRITES: &[&str] = &[
+    "transaction",
+    "transaction.end",
+    "setSetting",
+    "clearSetting",
+    "setInferredDispatch",
+    "deleteComment",
+    "recordTrialRound",
+    "recordTrialOutcome",
+    "recordTrialStop",
+    "answerTrialStops",
+    "upsertReplicaMessage",
+    "forgetMessagesGoneFromTheRecord",
+    "forgetHandledRecordMessages",
+    "forgetMessage",
+];
+
+/// Whether `function` writes.
+pub fn writes(function: &str) -> bool {
+    WRITES.contains(&function)
+}
+
+/// Whether `function` is answered here.
+pub fn ports(function: &str) -> bool {
+    PORTED.contains(&function)
+}
+
+/// `function(...args)` on `store`, where it is ported: what it returned (eo-js's `undefined` for
+/// `undefined`) or threw. `None` for a name not ported, or a form of one that is not (a windowed
+/// `listCommentsForItem`).
+pub fn answer(store: &Store, function: &str, args: &[Value]) -> Option<Outcome<Value>> {
+    match function {
+        "transaction" => Some(store.begin().map(|()| eo_js::undefined_value())),
+        "transaction.end" => Some(
+            store
+                .end(arg(args, 0).as_str() == Some("committed"))
+                .map(|()| eo_js::undefined_value()),
+        ),
+        _ => settings::answer(store, function, args)
+            .or_else(|| agents::answer(store, function, args))
+            .or_else(|| pipelines::answer(store, function, args))
+            .or_else(|| versions::answer(store, function, args))
+            .or_else(|| projects::answer(store, function, args))
+            .or_else(|| items::answer(store, function, args))
+            .or_else(|| transitions::answer(store, function, args))
+            .or_else(|| runs::answer(store, function, args))
+            .or_else(|| comments::answer(store, function, args))
+            .or_else(|| attachments::answer(store, function, args))
+            .or_else(|| watches::answer(store, function, args))
+            .or_else(|| modules::answer(store, function, args))
+            .or_else(|| trials::answer(store, function, args))
+            .or_else(|| record::answer(store, function, args)),
+    }
+}
+
+/// The argument at `index`, `null` where it was not given (the recorder writes `undefined` so).
+pub(crate) fn arg(args: &[Value], index: usize) -> &Value {
+    args.get(index).unwrap_or(&Value::Null)
+}
+
+/// The argument at `index` where it is a string.
+pub(crate) fn text(args: &[Value], index: usize) -> &str {
+    arg(args, index).as_str().unwrap_or_default()
+}
+
+/// A value the TypeScript returns where it may be `undefined`.
+pub(crate) fn or_undefined(found: Option<Value>) -> Value {
+    found.unwrap_or_else(eo_js::undefined_value)
+}
+
+/// `undefined`, for a function that returns nothing.
+pub(crate) fn nothing(done: Outcome<()>) -> Outcome<Value> {
+    done.map(|()| eo_js::undefined_value())
+}
+
+#[cfg(test)]
+mod tests;

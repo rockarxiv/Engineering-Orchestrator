@@ -1120,6 +1120,19 @@ const HEARD: [&str; 3] = ["items:changed", "runs:changed", "messages:changed"];
 
 #[test]
 fn the_supervisor_state_functions_do_what_the_typescript_functions_do() {
+    replay(None);
+}
+
+#[test]
+fn the_supervisor_state_functions_do_it_with_the_repo_answered_from_the_store() {
+    let parity = super::repo_parity::Parity::new("ported-supervisor-state.json");
+    replay(Some(&parity));
+    parity.finish();
+}
+
+/// The recording's functions replayed, their questions answered from its tables, or with
+/// `parity` by the repo's ports from the rows (`repo_parity.rs`).
+fn replay(parity: Option<&super::repo_parity::Parity>) {
     let recorded = common::fixture("ported-supervisor-state.json");
     let names: BTreeSet<String> = recorded["functions"]
         .as_array()
@@ -1147,12 +1160,14 @@ fn the_supervisor_state_functions_do_what_the_typescript_functions_do() {
         .iter()
         .enumerate()
     {
-        let root = Root::new(n);
+        // The second pass's own roots, so the two passes may run at once.
+        let root = Root::new(if parity.is_some() { 1000 + n } else { n });
         let here = root.text();
         let what = case["what"].as_str().unwrap_or_default();
         let rooted = replaced(case, "<root>", &here);
         arrange(&root.0, &rooted["files"]);
         let (store, writer, clock, pushed, recorder) = store_for(&rooted["tables"]);
+        let case_parity = parity.map(|parity| parity.case(&rooted));
         let kinds = Kinds {
             none: NoneKind::new(format!("{here}/no-disk")),
             scratch: ScratchKind::new(format!("{here}/scratch")),
@@ -1180,7 +1195,20 @@ fn the_supervisor_state_functions_do_what_the_typescript_functions_do() {
                     .map(Vec::as_slice)
                     .unwrap_or_default(),
             );
-            let answer = call(Deps::new(&store, &table), &kinds, &checks, function, &args);
+            let checked = case_parity
+                .as_ref()
+                .map(|case_parity| case_parity.checked(&store, &table));
+            let unported: &dyn eo_shell::core::unported::Unported = match &checked {
+                Some(checked) => checked,
+                None => &table,
+            };
+            let answer = call(
+                Deps::new(&store, unported),
+                &kinds,
+                &checks,
+                function,
+                &args,
+            );
             let mut mine = Map::new();
             answered(&mut mine, answer);
             let mine_out = unrandomised(&replaced(&Value::Object(mine), &here, "<root>"));
