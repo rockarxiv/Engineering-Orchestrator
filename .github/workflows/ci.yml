@@ -100,6 +100,7 @@ jobs:
           pnpm rust:mcp
           node scripts/rust-process.mjs
           pnpm rust:mcp-supervisor
+          pnpm rust:provider-host
 
       # EO contains each agent in a cgroup of its own below EO's (EO-494),
       # which needs a cgroup EO's user may write to: what a desktop session
@@ -120,6 +121,9 @@ jobs:
           export EO_REQUIRE_RUST_MCP=1
           export EO_REQUIRE_RUST_PROCESS=1
           export EO_REQUIRE_RUST_MCP_SUPERVISOR=1
+          # The Rust provider host (rust/eo-provider-host, CORE.md W6), so providerParity.test.ts
+          # proves every capability on the Rust Claude adapter too rather than skipping it.
+          export EO_REQUIRE_RUST_PROVIDER_HOST=1
           pnpm test
 
   # The suite on Windows, on every push to main and every pull request
@@ -252,7 +256,10 @@ jobs:
 
       # The bridge on Windows too, once, so a change that does not build
       # there fails here rather than at release. claudeRustSdk.test.ts
-      # itself needs a POSIX shell and says it skipped.
+      # itself needs a POSIX shell and says it skipped. The provider host
+      # (W6) likewise: built so it keeps compiling on Windows, and
+      # providerParity.test.ts skips `claude-rust` there and says why (the
+      # Rust Claude adapter is not run on Windows yet, as the bridge is not).
       - name: Build the Rust Claude bridge, MCP server and MCP supervisor
         if: matrix.shard == 1
         shell: bash
@@ -261,6 +268,7 @@ jobs:
           pnpm rust:bridge
           pnpm rust:mcp
           pnpm rust:mcp-supervisor
+          pnpm rust:provider-host
 
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
@@ -322,6 +330,7 @@ jobs:
           pnpm rust:bridge
           pnpm rust:mcp
           pnpm rust:mcp-supervisor
+          pnpm rust:provider-host
 
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
@@ -330,6 +339,7 @@ jobs:
           EO_REQUIRE_RUST_BRIDGE: "1"
           EO_REQUIRE_RUST_MCP: "1"
           EO_REQUIRE_RUST_MCP_SUPERVISOR: "1"
+          EO_REQUIRE_RUST_PROVIDER_HOST: "1"
         run: pnpm exec turbo run test '--filter=@eo/desktop' '--' '--shard=${{ matrix.shard }}/4'
 
   # Separate from the matrix: Electron needs a display, and these tests
@@ -455,6 +465,17 @@ jobs:
         run: |
           cargo fmt --check
           cargo clippy --all-targets --locked -- -D warnings
+
+      # W6's provider host (rust/CORE.md): the Rust Claude adapter the backend runs its turns in
+      # under the shell, and the scenarios below in their `provider-claude` configuration. Built
+      # here as release, where the backend and the scenario harness find it.
+      - name: The provider host, linted, tested and built
+        working-directory: rust/eo-provider-host
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+          cargo build --release --locked
 
       - name: The shell's tests
         working-directory: apps/shell

@@ -30,6 +30,9 @@ import type { Scenario } from "../testing/scenarios/format.js";
  *   mixed:jobs,mcp,notifier,outbound,runtimes,view
  *                                     and W4's MCP hosts: the outside clients' listener and EO's
  *                                     administrative one, with its per-turn leases.
+ *   mixed:jobs,mcp,notifier,outbound,provider-claude,runtimes,view
+ *                                     and W6's Claude adapter, in the Rust provider host
+ *                                     (rust/eo-provider-host), a child of the backend.
  *
  * Each wave adds its own and keeps the earlier ones (CORE.md §3.1). The core
  * host is built from apps/shell (`buildCoreHost`), or taken from `EO_CORE_HOST`.
@@ -96,6 +99,7 @@ const MIXED: Configuration[] = [
   "mixed:jobs,notifier,outbound,view",
   "mixed:jobs,notifier,outbound,runtimes,view",
   "mixed:jobs,mcp,notifier,outbound,runtimes,view",
+  "mixed:jobs,mcp,notifier,outbound,provider-claude,runtimes,view",
 ];
 
 describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1"))("scenarios, with the Rust core host as the shell (rust/CORE.md §3.1, mixed)", () => {

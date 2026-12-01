@@ -79,7 +79,8 @@ import { allGone, descendantPids, DESCENDANTS_SNIPPET, owed, sweepUp } from "../
 import { fakeAppServer, note, type FakeAppServerScenario } from "../testing/fakeCodexAppServer.js";
 import { CLAUDE_AUTH_ERRORS, CODEX_AUTH_ERRORS } from "../testing/authErrorFixtures.js";
 import { nodeScript } from "../testing/nodeScript.js";
-import { createClaudeProvider } from "./claude.js";
+import { createClaudeProvider as createTypeScriptClaudeProvider, type ClaudeProviderOptions } from "./claude.js";
+import { ProviderHost, rustClaudeProvider, rustProviderHostPath } from "./rustProvider.js";
 import { claudeProcesses } from "./claudeProcess.js";
 import { codexClientOptions, codexSideCallClientOptions, createCodexProvider } from "./codex.js";
 import { CodexClient, dropWarmCodexThread } from "./codexClient.js";
@@ -1248,6 +1249,35 @@ function suggestionsSeen(events: readonly AgentEvent[]): { text: string; threadI
 
 type CapabilityName = (typeof CAPABILITIES)[number]["name"];
 type Backend = "claude" | "codex";
+
+/**
+ * The adapters each capability is proved on (rust/CORE.md §3.6, W6): the two TypeScript ones, and
+ * Claude's in Rust, run in `rust/eo-provider-host` through `rustProvider.ts`. `claude-rust` is
+ * proved by Claude's own proofs, driving the Rust adapter where they drove the TypeScript one —
+ * the stand-in for the SDK a proof hands it (`runQuery`) is served across the link, so what a
+ * proof sees of the options is what the Rust adapter built — and by its own proof of the four
+ * capabilities whose stand-in spawns the CLI itself (`RUST_CLAUDE_OWN`), which the host does on
+ * its own side. Codex's Rust adapter is still to come (CORE.md, "Where W6 stands").
+ */
+type ProvingBackend = Backend | "claude-rust";
+
+/** The provider host to prove the Rust adapter in, or why it is not proved here. */
+const PROVIDER_HOST = rustProviderHostPath();
+if (!PROVIDER_HOST && process.env.EO_REQUIRE_RUST_PROVIDER_HOST === "1") {
+  throw new Error("EO_REQUIRE_RUST_PROVIDER_HOST is set, but rust/eo-provider-host has not been built: run `pnpm rust:provider-host`.");
+}
+const RUST_CLAUDE_SKIPPED =
+  process.platform === "win32"
+    ? "the Rust Claude adapter is not run on Windows yet, as the Rust SDK bridge is not (claudeRustBridge.ts)"
+    : PROVIDER_HOST === null
+      ? "rust/eo-provider-host is not built (pnpm rust:provider-host)"
+      : null;
+
+/** The Claude adapter a proof is driving: the TypeScript one, or the Rust one while `claude-rust` is proved. */
+let createClaudeProvider: (options?: ClaudeProviderOptions & { unkillableForTests?: boolean }) => AgentProvider = createTypeScriptClaudeProvider;
+
+/** The Rust Claude adapter, in the provider host. */
+const createRustClaudeProvider = (options: ClaudeProviderOptions & { unkillableForTests?: boolean } = {}): AgentProvider => rustClaudeProvider(ProviderHost.at(PROVIDER_HOST!), options);
 /** Drives one adapter, against its stub, to the observation the list asks for. */
 type Proof = () => Promise<unknown>;
 
@@ -4201,6 +4231,121 @@ const CLAUDE: Record<CapabilityName, Proof> = {
   },
 };
 
+/**
+ * The Rust Claude adapter's own proofs, where Claude's stand-in for the SDK spawns the CLI through
+ * the adapter's hook: in the host the CLI is spawned on the host's side, so these drive the Rust
+ * adapter's own path to a stub CLI instead (filled in below).
+ */
+const RUST_CLAUDE_OWN: Partial<Record<CapabilityName, Proof>> = {
+  "a turn EO stops reading is ended": async () => {
+    const finished = stubClaudeCli([sdk.init(), sdk.says("All done."), sdk.result()], { linger: true, ignoreSigterm: true });
+    const outcome = await readUntil(createRustClaudeProvider({ executablePath: finished.path, enableCommentTool: false, processGraceMs: 100 }).start({ ...startOpts, cwd: scratchDirectory() }), (event) => event.type === "result");
+    const abandoned = stubClaudeCli([sdk.init(), sdk.says("Working on it.")], { linger: true, ignoreSigterm: true });
+    await readUntil(createRustClaudeProvider({ executablePath: abandoned.path, enableCommentTool: false, processGraceMs: 100 }).resume("sess-1", "carry on", { cwd: scratchDirectory() }), (event) => event.type === "output");
+    const stuck = stubClaudeCli([sdk.init(), sdk.says("Working on it.")], { linger: true, ignoreSigterm: true });
+    const aSurvivorIsReported = await survivorReported(
+      createRustClaudeProvider({ executablePath: stuck.path, enableCommentTool: false, processGraceMs: 50, unkillableForTests: true }).resume("sess-1", "carry on", { cwd: scratchDirectory() }),
+      stuck.pids,
+    );
+    return { outcome, goneOnceReadPastItsResult: gone(finished.pids()[0]), goneOnceAbandonedMidTurn: gone(abandoned.pids()[0]), aSurvivorIsReported };
+  },
+
+  "a turn's whole process tree is ended": async () => {
+    const finishedFile = pidFile();
+    const finished = stubClaudeCli([sdk.init(), sdk.says("All done."), sdk.result()], { linger: true, descendants: finishedFile });
+    const outcome = await readUntil(createRustClaudeProvider({ executablePath: finished.path, enableCommentTool: false, processGraceMs: 500 }).start({ ...startOpts, cwd: scratchDirectory() }), (event) => event.type === "result");
+    const cancelledFile = pidFile();
+    const cancelled = stubClaudeCli([sdk.init(), sdk.says("Working on it.")], { linger: true, descendants: cancelledFile });
+    const controller = new AbortController();
+    await cancelAfterOutput(createRustClaudeProvider({ executablePath: cancelled.path, enableCommentTool: false, processGraceMs: 500 }).start({ ...startOpts, cwd: scratchDirectory(), signal: controller.signal }), controller);
+    return { outcome, goneOnceReadPastItsResult: await treeGone(finished.pids(), finishedFile), goneOnceCancelled: await treeGone(cancelled.pids(), cancelledFile) };
+  },
+
+  "a run's processes in a scope of its own": async () => {
+    // The host spawns the CLI itself, so it is the host's run scopes that are asked.
+    const host = ProviderHost.at(PROVIDER_HOST!);
+    await host.test("recordScopes");
+    try {
+      const cli = stubClaudeCli([sdk.init(), sdk.says("done"), sdk.result()]);
+      const provider = createRustClaudeProvider({ executablePath: cli.path, enableCommentTool: false, processGraceMs: 100 });
+      const cwd = scratchDirectory();
+      await collect(provider.start({ ...startOpts, cwd, processScope: RUN_SCOPE }));
+      await collect(provider.resume("sess-1", "carry on", { cwd, processScope: RUN_SCOPE }));
+      await collect(provider.start({ ...startOpts, cwd }));
+      const report = (await host.test("scopesReport")) as { planned: { scope: RunProcessScope; command: string }[] };
+      return { planned: report.planned.map((plan) => plan.scope), plannedTheBackend: report.planned.every((plan) => plan.command === cli.path) };
+    } finally {
+      await host.test("restoreScopes");
+    }
+  },
+
+  "a warm process's scope handed to its run": async () => {
+    // As Claude's proof, with the host's run scopes recording the hand-over.
+    const host = ProviderHost.at(PROVIDER_HOST!);
+    await host.test("recordScopes");
+    try {
+      const { runQuery, calls } = scripted([sdk.init(), sdk.says("Hi."), sdk.result({ result: "Hi." })]);
+      const provider = createClaudeProvider({ runQuery, enableCommentTool: false });
+      const turn = { cwd: "/tmp/wt", warmKey: "tools-v1" };
+      provider.prewarm!({ kind: "start", instructions: startOpts.instructions, ...turn, processScope: WARM_SCOPE });
+      await until(() => calls.length === 1);
+      await collect(provider.start({ ...startOpts, ...turn, processScope: RUN_SCOPE }));
+      const adopted = calls.length === 1;
+      const handedOver = ((await host.test("scopesReport")) as { handedOver: [string, string][] }).handedOver;
+
+      provider.prewarm!({ kind: "start", instructions: startOpts.instructions, ...turn, processScope: WARM_SCOPE });
+      await until(() => calls.length === 2);
+      await collect(provider.start({ ...startOpts, ...turn, processScope: { ...RUN_SCOPE, memoryMaxMb: 4_096 } }));
+      const otherLimitStartsAgain = calls.length === 3 && ((await host.test("scopesReport")) as { handedOver: unknown[] }).handedOver.length === 1;
+      return { adopted, handedOver, otherLimitStartsAgain };
+    } finally {
+      await host.test("restoreScopes");
+    }
+  },
+};
+
+/**
+ * A stand-in for the `claude` CLI the provider host spawns itself (POSIX: started by its
+ * shebang): it answers every control request, plays `messages` on the first user message, and
+ * then, if asked, goes on talking, ignores SIGTERM and starts the descendants a pid-kill misses
+ * (`escapingDescendants.ts`). Its pid is written down, as each Claude proof's stand-in keeps the
+ * pids it spawned.
+ */
+function stubClaudeCli(messages: SDKMessage[], behaviour: { linger?: boolean; ignoreSigterm?: boolean; descendants?: string } = {}): { path: string; pids: () => number[] } {
+  const directory = scratchDirectory();
+  const pids = join(directory, "pids");
+  const path = join(directory, "claude");
+  const source = [
+    `#!${process.execPath}`,
+    `const fs = require("node:fs");`,
+    `fs.appendFileSync(${JSON.stringify(pids)}, process.pid + "\\n");`,
+    behaviour.ignoreSigterm ? `process.on("SIGTERM", () => {});` : "",
+    behaviour.descendants ? `const pidFile = ${JSON.stringify(behaviour.descendants)}; ${DESCENDANTS_SNIPPET}` : "",
+    `const emit = (message) => process.stdout.write(JSON.stringify(message) + "\\n");`,
+    `let users = 0;`,
+    `require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {`,
+    `  if (line.trim() === "") return;`,
+    `  const message = JSON.parse(line);`,
+    `  if (message.type === "control_request") emit({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: {} } });`,
+    `  else if (message.type === "user" && ++users === 1) {`,
+    `    for (const said of ${JSON.stringify(messages)}) emit(said);`,
+    behaviour.linger ? `    setInterval(() => emit(${JSON.stringify(sdk.says("Still going."))}), 5);` : "",
+    `  }`,
+    `});`,
+    behaviour.linger ? `setInterval(() => {}, 1000);` : "",
+  ].join("\n");
+  writeFileSync(path, source);
+  chmodSync(path, 0o755);
+  const read = (): number[] => {
+    try {
+      return readFileSync(pids, "utf8").split("\n").filter(Boolean).map(Number);
+    } catch {
+      return [];
+    }
+  };
+  return { path, pids: read };
+}
+
 // ───────────────────────────── Codex ──────────────────────────────
 //
 // The stub is the app-server: a child process speaking the protocol,
@@ -5847,8 +5992,23 @@ const CODEX: Record<CapabilityName, Proof> = {
 
 // ───────────────────────────── the suite ──────────────────────────
 
-const PROOFS: Record<Backend, Partial<Record<CapabilityName, Proof>>> = { claude: CLAUDE, codex: CODEX };
-const BACKENDS = Object.keys(PROOFS) as Backend[];
+/** Claude's proofs, driving the Rust adapter; and its own where a stand-in spawns the CLI. */
+const CLAUDE_RUST: Record<CapabilityName, Proof> = Object.fromEntries(
+  Object.entries(CLAUDE).map(([name, proof]) => [
+    name,
+    async () => {
+      createClaudeProvider = createRustClaudeProvider;
+      try {
+        return await (RUST_CLAUDE_OWN[name as CapabilityName] ?? proof)();
+      } finally {
+        createClaudeProvider = createTypeScriptClaudeProvider;
+      }
+    },
+  ]),
+) as Record<CapabilityName, Proof>;
+
+const PROOFS: Record<ProvingBackend, Partial<Record<CapabilityName, Proof>>> = { claude: CLAUDE, codex: CODEX, "claude-rust": CLAUDE_RUST };
+const BACKENDS = Object.keys(PROOFS) as ProvingBackend[];
 
 /**
  * Holds one backend to one capability.
@@ -5892,10 +6052,14 @@ const WINDOWS_TIMEOUT_MS: Partial<Record<string, number>> = {
 };
 
 /** The story a backend is waiting on for a capability (`PENDING`), if it is. */
-const pendingOn = (backend: Backend, name: string): string | undefined => (PENDING as Partial<Record<Backend, Partial<Record<string, string>>>>)[backend]?.[name];
+const pendingOn = (backend: ProvingBackend, name: string): string | undefined => (PENDING as Partial<Record<ProvingBackend, Partial<Record<string, string>>>>)[backend]?.[name];
 
 describe.each(CAPABILITIES)("$name: $what", (capability) => {
   for (const backend of BACKENDS) {
+    if (backend === "claude-rust" && RUST_CLAUDE_SKIPPED !== null) {
+      it.skip(`holds on ${backend} (skipped: ${RUST_CLAUDE_SKIPPED})`, () => undefined);
+      continue;
+    }
     const story = pendingOn(backend, capability.name);
     if (story !== undefined) {
       it.fails(`is still to come on ${backend}, in ${story}`, async () => {
@@ -5990,14 +6154,16 @@ describe("the shared list", () => {
     ]);
   });
 
-  it("is proved by exactly two backends, and by nothing that is not on it", () => {
-    expect(BACKENDS).toEqual(["claude", "codex"]);
+  it("is proved by every backend, the two TypeScript adapters and the Rust one in the provider host, and by nothing that is not on it", () => {
+    // Claude's Rust adapter is proved beside its TypeScript one (W6); Codex's is still to come,
+    // and is added here, as `codex-rust`, with its proofs.
+    expect(BACKENDS).toEqual(["claude", "codex", "claude-rust"]);
     const listed = CAPABILITIES.map((capability) => capability.name as string).sort();
     // A proof for a capability no longer on the list is a test that
     // stopped running without anybody deleting it.
     // A capability still to come on a backend (`PENDING`) is on the list
     // all the same, and named there instead of among its proofs.
-    for (const backend of BACKENDS) expect([...Object.keys(PROOFS[backend]), ...Object.keys((PENDING as Partial<Record<Backend, object>>)[backend] ?? {})].sort(), backend).toEqual(listed);
+    for (const backend of BACKENDS) expect([...Object.keys(PROOFS[backend]), ...Object.keys((PENDING as Partial<Record<ProvingBackend, object>>)[backend] ?? {})].sort(), backend).toEqual(listed);
   });
 });
 

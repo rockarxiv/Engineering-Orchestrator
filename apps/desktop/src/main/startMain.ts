@@ -1,6 +1,7 @@
 import { useEoMcpServerBinary, useMcpSupervisorBinary } from "./mcp/serviceConfig.js";
 import { rustMcpServerPath } from "./mcp/eoServerRust.js";
 import { rustMcpSupervisorPath } from "./mcp/superviseStdioServerRust.js";
+import { rustProviderBackends, rustProviderHostPath, useRustProviders } from "./providers/rustProvider.js";
 import { shellAnswers } from "./ipc/shellAnswers.js";
 import { applyShellEffect, observeShellEffects, type ShellEffect } from "./ipc/shellEffects.js";
 import { homedir } from "node:os";
@@ -159,6 +160,15 @@ export function startMain(platform: Platform): RunningMain {
   // And the supervisor every delivered stdio server is wrapped in (rust/eo-mcp-supervisor),
   // in place of superviseStdioServer.mjs; EO_RUST_MCP_SUPERVISOR=off keeps the file.
   useMcpSupervisorBinary(rustMcpSupervisorPath(), resources.mcpServerSupervisor);
+  // And the agents' backends that run in the Rust provider host this launch (rust/CORE.md, W6):
+  // the Tauri shell says which in `rustOwns` (`provider-claude`); EO_RUST_PROVIDERS=off, or
+  // EO_RUST_OFF=provider-claude, keeps the TypeScript adapter.
+  const providerHost = rustProviderHostPath();
+  const providerBackends = rustProviderBackends(platform.rustOwns);
+  if (providerHost === null && providerBackends.size > 0) {
+    console.warn("[eo] rust/eo-provider-host is not built (pnpm rust:provider-host), so this launch runs every agent on its TypeScript adapter.");
+  }
+  useRustProviders(providerHost === null ? null : { host: providerHost, backends: providerBackends });
 
   // EO-655: ask the person's login shell for its PATH, so the tools EO
   // runs for them — `gh`, `glab`, a module's binaries — are found where

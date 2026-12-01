@@ -6,8 +6,7 @@
 //! and the CLI's messages, hook calls and control answers back, each as the JSON value it was.
 //! When the CLI's output ends it reports the CLI's exit and exits 0.
 
-mod options;
-mod process;
+use eo_claude_bridge::{options, process};
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -24,7 +23,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
-use crate::options::HookPlan;
+use eo_claude_bridge::options::HookPlan;
 
 /// How long the bridge waits, after the CLI exited, for its stdout to end.
 const STDOUT_GRACE: Duration = Duration::from_secs(2);

@@ -75,8 +75,8 @@ interface Allowed {
 const ALLOWLIST: readonly Allowed[] = [
   {
     file: "apps/desktop/src/main/engine.ts",
-    why: "The composition root, where an agent's backend id is turned into the adapter that runs it. The `switch` is that one decision, and it is the only place outside `providers/` that constructs either adapter.",
-    lines: ['case "codex":', 'case "claude":'],
+    why: "The composition root, where an agent's backend id is turned into the adapter that runs it — Claude's in the Rust provider host where this launch runs it there (W6). The `switch` is that one decision, and it is the only place outside `providers/` that constructs either adapter.",
+    lines: ['case "codex":', 'case "claude": {'],
   },
   {
     file: "apps/desktop/src/main/engine.ts",

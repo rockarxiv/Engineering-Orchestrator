@@ -2,6 +2,7 @@ import type { AgentProvider } from "@eo/core";
 import { cachedRuntimeAuth, cachedRuntimeAuthFromCore, createAuthProbeRunner, probeRuntimeAuth, type AuthProvider } from "../runtimes/auth.js";
 import { RUNTIMES } from "../runtimes/catalog.js";
 import { createClaudeProvider } from "./claude.js";
+import { rustClaudeProvider, rustProviderHostFor } from "./rustProvider.js";
 import { createCodexProvider } from "./codex.js";
 import { personCodexHome, sideCallKeyringRefusal, signInIsInKeyring } from "./codexHome.js";
 
@@ -29,11 +30,14 @@ export interface SideCallRuntime {
 /** Null for a backend with no side calls of its own — the fake and the demo, which answer from a script. */
 export function createSideCallProvider(backend: string, runtime: SideCallRuntime): AgentProvider | null {
   if (backend === "claude") {
-    return createClaudeProvider({
+    const options = {
       executablePath: runtime.executablePath,
       sdkEntryPath: runtime.claudeSdkEntryPath(),
       ...(runtime.claudeApiKey ? { apiKey: runtime.claudeApiKey } : {}),
-    });
+    };
+    // In the provider host where this launch runs Claude's adapter in Rust (W6), as its agents are.
+    const host = rustProviderHostFor("claude");
+    return host ? rustClaudeProvider(host, options) : createClaudeProvider(options);
   }
   if (backend === "codex") {
     return createCodexProvider({ executablePath: runtime.executablePath, ...(runtime.codexHome ? { codexHome: runtime.codexHome } : {}) });
