@@ -609,7 +609,7 @@ impl Jobs {
         };
         let module = &entry.module;
         let env = self.check_env();
-        let Some(host) = self.deps.check.host_for(&env) else {
+        let Some(host) = self.deps.check.host() else {
             return Some(format!("cannot run here: {NO_HOST}"));
         };
         let workspace = self.read(|c| arrival.workspace(c)).ok().flatten();

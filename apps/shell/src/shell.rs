@@ -125,14 +125,16 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             ),
             clock: Arc::clone(&clock),
             ids: Arc::clone(&ids),
-            check: Arc::new(eo_core::jobs::module_host::NoModuleHost {
-                command: Some(
-                    eo_core::jobs::module_host::ModuleHostCommand::beside_backend(
-                        command.node.clone(),
-                        &command.entry,
-                    ),
+            // The module host its checks run on: the backend's Node and `moduleHost.mjs`, with
+            // the keychain this shell found, which module secrets decrypt with.
+            check: Arc::new(eo_core::jobs::module_host::ModuleHost::new(
+                eo_core::jobs::module_host::ModuleHostCommand::beside_backend(
+                    command.node.clone(),
+                    &command.entry,
                 ),
-            }),
+                user_data.clone(),
+                eo_core::jobs::module_host::KeychainSource::Known(secrets.keychain.clone()),
+            )),
             attachments: Some(user_data.join("attachments")),
             interval: eo_core::jobs::MINUTE,
         }));

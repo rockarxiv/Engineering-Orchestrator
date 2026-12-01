@@ -2254,7 +2254,7 @@ fn feature_done((done, total): (usize, usize)) -> bool {
 
 /// `readGitState(data)` whole, as `GitItemStateSchema` parses it: its defaults filled and
 /// nothing else kept, or `NO_GIT_STATE` where any field is out of shape.
-fn git_state(data: Option<&Value>) -> Value {
+pub(crate) fn git_state(data: Option<&Value>) -> Value {
     let none = json!({
         "branch": null, "pullRequest": null, "baseBranch": null, "namedBranch": false,
         "attachedAt": null, "reference": null, "reviewers": null, "stackedOn": null,
@@ -5216,6 +5216,729 @@ pub(crate) mod snapshot {
                 })
                 && optional(rule.get("message"), |value| non_empty(value).is_some())
         })
+    }
+}
+
+// ── What a module reads (`ctx.items()`, `ctx.itemByKey()`) ─────────
+
+/// `MODULE_ITEMS_PAGE_MAX`, `MODULE_ITEMS_PAGE_DEFAULT` (`modules/moduleItemRead.ts`).
+const MODULE_ITEMS_PAGE_MAX: f64 = 500.0;
+const MODULE_ITEMS_PAGE_DEFAULT: f64 = 100.0;
+
+/// zod's name for what it was given, as its `received …` says it.
+fn zod_received(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "null",
+        Value::Bool(_) => "boolean",
+        Value::Number(_) => "number",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
+    }
+}
+
+/// `z.number().int()` with a floor and an optional ceiling: the first issue, as zod 4 words it.
+fn int_issue(value: &Value, min: f64, max: Option<f64>) -> Option<String> {
+    let Value::Number(number) = value else {
+        return Some(format!(
+            "Invalid input: expected number, received {}",
+            zod_received(value)
+        ));
+    };
+    let x = number.as_f64().unwrap_or(f64::NAN);
+    if !x.is_finite() || x.fract() != 0.0 {
+        return Some("Invalid input: expected int, received number".into());
+    }
+    if x > 9_007_199_254_740_991.0 {
+        return Some("Too big: expected int to be <=9007199254740991".into());
+    }
+    if x < -9_007_199_254_740_991.0 {
+        return Some("Too small: expected int to be >=-9007199254740991".into());
+    }
+    if x < min {
+        return Some(format!(
+            "Too small: expected number to be >={}",
+            super::js::number(min)
+        ));
+    }
+    match max {
+        Some(max) if x > max => Some(format!(
+            "Too big: expected number to be <={}",
+            super::js::number(max)
+        )),
+        _ => None,
+    }
+}
+
+/// `ModuleItemsFilterSchema.safeParse(filter ?? {})`: `items_list`'s filters, strict, and the
+/// page; the filters and the page, or the first issue as `path: message`.
+fn module_items_filter(filter: &Value) -> Result<(Filters, f64, f64), String> {
+    let empty = Map::new();
+    let fields = match filter {
+        Value::Null => &empty,
+        Value::Object(fields) => fields,
+        other => {
+            return Err(format!(
+                "Invalid input: expected object, received {}",
+                zod_received(other)
+            ));
+        }
+    };
+    let mut filters = Filters::default();
+    let text = |key: &str| -> Result<Option<String>, String> {
+        match fields.get(key) {
+            None => Ok(None),
+            Some(Value::String(text)) if text.is_empty() => Err(format!(
+                "{key}: Too small: expected string to have >=1 characters"
+            )),
+            Some(Value::String(text)) => Ok(Some(text.clone())),
+            Some(other) => Err(format!(
+                "{key}: Invalid input: expected string, received {}",
+                zod_received(other)
+            )),
+        }
+    };
+    filters.step_id = text("stepId")?;
+    filters.step_name = text("stepName")?;
+    filters.pipeline_id = text("pipelineId")?;
+    filters.kind = text("type")?;
+    filters.parent_key = text("parentKey")?;
+    filters.keys = match fields.get("keys") {
+        None => None,
+        Some(Value::Array(entries)) => {
+            let mut keys = Vec::with_capacity(entries.len());
+            for (index, entry) in entries.iter().enumerate() {
+                match entry {
+                    Value::String(key) if key.is_empty() => {
+                        return Err(format!(
+                            "keys.{index}: Too small: expected string to have >=1 characters"
+                        ));
+                    }
+                    Value::String(key) => keys.push(key.clone()),
+                    other => {
+                        return Err(format!(
+                            "keys.{index}: Invalid input: expected string, received {}",
+                            zod_received(other)
+                        ));
+                    }
+                }
+            }
+            if entries.is_empty() {
+                return Err("keys: Too small: expected array to have >=1 items".into());
+            }
+            if entries.len() > 1000 {
+                return Err("keys: Too big: expected array to have <=1000 items".into());
+            }
+            Some(keys)
+        }
+        Some(other) => {
+            return Err(format!(
+                "keys: Invalid input: expected array, received {}",
+                zod_received(other)
+            ));
+        }
+    };
+    filters.text = text("text")?;
+    let int = |key: &str, min: f64, max: Option<f64>| -> Result<Option<f64>, String> {
+        match fields.get(key) {
+            None => Ok(None),
+            Some(value) => match int_issue(value, min, max) {
+                Some(issue) => Err(format!("{key}: {issue}")),
+                None => Ok(value.as_f64()),
+            },
+        }
+    };
+    filters.created_since = int("createdSince", 0.0, None)?;
+    filters.updated_since = int("updatedSince", 0.0, None)?;
+    filters.at_terminal_step = match fields.get("atTerminalStep") {
+        None => None,
+        Some(Value::Bool(flag)) => Some(*flag),
+        Some(other) => {
+            return Err(format!(
+                "atTerminalStep: Invalid input: expected boolean, received {}",
+                zod_received(other)
+            ));
+        }
+    };
+    let offset = int("offset", 0.0, None)?.unwrap_or(0.0);
+    let limit =
+        int("limit", 1.0, Some(MODULE_ITEMS_PAGE_MAX))?.unwrap_or(MODULE_ITEMS_PAGE_DEFAULT);
+    const KNOWN: [&str; 12] = [
+        "stepId",
+        "stepName",
+        "pipelineId",
+        "type",
+        "parentKey",
+        "keys",
+        "text",
+        "createdSince",
+        "updatedSince",
+        "atTerminalStep",
+        "offset",
+        "limit",
+    ];
+    let unknown: Vec<String> = fields
+        .keys()
+        .filter(|key| !KNOWN.contains(&key.as_str()))
+        .map(|key| Value::String(key.clone()).to_string())
+        .collect();
+    match unknown.len() {
+        0 => Ok((filters, offset, limit)),
+        1 => Err(format!("Unrecognized key: {}", unknown[0])),
+        _ => Err(format!("Unrecognized keys: {}", unknown.join(", "))),
+    }
+}
+
+/// The step name and parent key `summarise` gives each listed row, of the rows a board read
+/// keeps (none on an off-board step), in the order it read them.
+fn summary_names(
+    connection: &Connection,
+    rows: &[Card],
+) -> Read<Vec<(Card, String, Option<String>)>> {
+    let live = live_steps(connection)?;
+    let off_board: HashSet<&String> = live
+        .values()
+        .filter(|step| step.off_board)
+        .map(|step| &step.id)
+        .collect();
+    let cards: Vec<&Card> = rows
+        .iter()
+        .filter(|card| {
+            card.step_id
+                .as_ref()
+                .is_none_or(|step| !off_board.contains(step))
+        })
+        .collect();
+    let items: Vec<Item> = cards.iter().map(|card| card.as_item()).collect();
+    let bound = steps_by_item_version(connection, &items)?;
+    let mut live_stories: Option<HashMap<String, Vec<Card>>> = None;
+    let mut named = Vec::with_capacity(cards.len());
+    for card in cards {
+        let step_name = match &card.step_id {
+            Some(step_id) => {
+                let step = bound.get(&card.id).or_else(|| live.get(step_id)).cloned();
+                let named = match step {
+                    Some(step) => Some(step.name),
+                    None => step_for_item(connection, &card.as_item())?.map(|step| step.name),
+                };
+                named.unwrap_or_else(|| step_id.clone())
+            }
+            None => {
+                if live_stories.is_none() {
+                    let mut by_parent: HashMap<String, Vec<Card>> = HashMap::new();
+                    for story in live_cards(connection)? {
+                        if let Some(parent) = &story.parent_id {
+                            by_parent.entry(parent.clone()).or_default().push(story);
+                        }
+                    }
+                    live_stories = Some(by_parent);
+                }
+                let stories = live_stories
+                    .as_ref()
+                    .and_then(|by_parent| by_parent.get(&card.id).cloned())
+                    .unwrap_or_default();
+                let progress = feature_progress(connection, &card.id, &stories, &live)?;
+                if progress.1 == 0 {
+                    "No stories yet".to_owned()
+                } else if feature_done(progress) {
+                    "Done".to_owned()
+                } else {
+                    format!("{} of {} done", progress.0, progress.1)
+                }
+            }
+        };
+        let parent = match &card.parent_id {
+            None => None,
+            Some(parent) => get_card(connection, parent)?.map(|parent| parent.key),
+        };
+        named.push((card.clone(), step_name, parent));
+    }
+    Ok(named)
+}
+
+/// `moduleItemReader(db).items(projectId, filter)`: `{ items: page }` of one project's items as
+/// `items_list` narrows them (`moduleItemSummaries`), oldest first, or `{ refused }` saying why
+/// the filter could not be read.
+pub(crate) fn module_item_page(
+    connection: &Connection,
+    project: Option<&str>,
+    filter: &Value,
+) -> Read<Value> {
+    let (filters, offset, limit) = match module_items_filter(filter) {
+        Ok(read) => read,
+        Err(issue) => {
+            return Ok(json!({
+                "refused": format!("ctx.items() could not read that filter — {issue}.")
+            }));
+        }
+    };
+    let names: HashMap<String, String> = all(
+        connection,
+        "SELECT id, name FROM pipelines WHERE trial_at IS NULL",
+        &[],
+    )?
+    .into_iter()
+    .map(|mut row| {
+        Ok((
+            text(take(&mut row, 0), "pipelines.id")?,
+            text(take(&mut row, 1), "pipelines.name")?,
+        ))
+    })
+    .collect::<Read<_>>()?;
+    let rows = shown(
+        connection,
+        items_for_project(connection, project, &filters)?,
+        true,
+    )?;
+    let mut listed = summary_names(connection, &rows)?;
+    listed.sort_by(|(a, ..), (b, ..)| super::js::utf16_cmp(&a.id, &b.id));
+    let total = listed.len();
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let (start, end) = (
+        offset.min(1e15) as usize,
+        (offset + limit).min(1e15) as usize,
+    );
+    let items: Vec<Value> = listed
+        .iter()
+        .skip(start)
+        .take(end.saturating_sub(start))
+        .map(|(card, step_name, parent_key)| {
+            json!({
+                "key": card.key,
+                "title": card.title,
+                "type": card.kind,
+                "pipelineName": card.pipeline_id.as_ref().and_then(|id| names.get(id)),
+                "stepName": step_name,
+                "parentKey": parent_key,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "items": {
+            "items": items,
+            "total": total,
+            "nextOffset": if end < total { Some(end) } else { None },
+        }
+    }))
+}
+
+/// `specFields(type.specShape)` as a module is told them: `{ name, kind, required }`.
+fn module_fields(spec_shape: &Value) -> Vec<Value> {
+    let shape = spec_shape_of(spec_shape);
+    let required: Vec<&str> = shape["required"]
+        .as_array()
+        .map(|names| names.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    shape["properties"]
+        .as_object()
+        .map(|properties| {
+            properties
+                .iter()
+                .map(|(name, property)| {
+                    let kind = match property["type"].as_str() {
+                        Some("array") => json!("string list"),
+                        _ => property["type"].clone(),
+                    };
+                    json!({ "name": name, "kind": kind, "required": required.contains(&name.as_str()) })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// What `moduleItemView` is given by the caller rather than reading: the branch the item's pull
+/// request targets (the developer pack's `pullRequestTargetBranch`) and who it asks to review.
+pub(crate) struct ModuleItemExtras {
+    pub(crate) target_branch: Value,
+    pub(crate) pull_request_reviewers: Value,
+}
+
+/// `moduleItemView(db, getItemByKey(db, key), targetBranch)`: everything EO holds about the item
+/// a key names, as `ctx.itemByKey()` reads it, or `None` where no item has the key.
+pub(crate) fn module_item_view(
+    connection: &Connection,
+    key: &str,
+    extras: impl FnOnce(&Connection, &str) -> Read<ModuleItemExtras>,
+) -> Read<Option<Value>> {
+    let Some(card) = cards_where(
+        connection,
+        " WHERE items.key = ?1",
+        &[Sql::Text(key.into())],
+    )?
+    .into_iter()
+    .next() else {
+        return Ok(None);
+    };
+    let extras = extras(connection, &card.id)?;
+    let agents = agent_index(connection)?;
+    let live = live_steps(connection)?;
+    let item = card.as_item();
+    let step = step_for_item(connection, &item)?;
+    let fields = match all(
+        connection,
+        "SELECT spec_shape FROM item_types WHERE id = ?1",
+        &[Sql::Text(card.type_id.clone())],
+    )?
+    .into_iter()
+    .next()
+    {
+        None => Vec::new(),
+        Some(row) => module_fields(&json_column(&row[0], "item_types.spec_shape")?),
+    };
+    let mut extensions = Map::new();
+    for mut row in all(
+        connection,
+        "SELECT extension, data FROM item_extensions WHERE item_id = ?1",
+        &[Sql::Text(card.id.clone())],
+    )? {
+        let data = json_column(&row[1], "item_extensions.data")?;
+        extensions.insert(text(take(&mut row, 0), "item_extensions.extension")?, data);
+    }
+    let git = git_state(extensions.get("git"));
+
+    let edges = all_edges(connection)?;
+    let parent = match &card.parent_id {
+        None => None,
+        Some(parent) => get_card(connection, parent)?,
+    };
+    let children = cards_where(
+        connection,
+        " WHERE items.parent_id = ?1",
+        &[Sql::Text(card.id.clone())],
+    )?;
+    let mut outgoing: Vec<(&Edge, Card)> = Vec::new();
+    for edge in edges.iter().filter(|edge| edge.item_id == card.id) {
+        if let Some(other) = get_card(connection, &edge.depends_on_id)? {
+            outgoing.push((edge, other));
+        }
+    }
+    let mut depended_on_by = Vec::new();
+    for edge in edges.iter().filter(|edge| edge.depends_on_id == card.id) {
+        if let Some(other) = get_card(connection, &edge.item_id)? {
+            depended_on_by.push(other);
+        }
+    }
+    let mut judged: Vec<&Card> = parent.iter().collect();
+    judged.extend(children.iter());
+    judged.extend(outgoing.iter().map(|(_, other)| other));
+    judged.extend(depended_on_by.iter());
+    let finished = finished_ids(connection, &judged, &live)?;
+    let mut stories: Option<Vec<Card>> = None;
+    let mut relation = |related: &Card| -> Read<Value> {
+        let done = if related.step_id.is_some() {
+            finished.contains(&related.id)
+        } else {
+            if stories.is_none() {
+                stories = Some(live_cards(connection)?);
+            }
+            feature_done(feature_progress(
+                connection,
+                &related.id,
+                stories.as_deref().unwrap_or_default(),
+                &live,
+            )?)
+        };
+        Ok(json!({
+            "key": related.key,
+            "title": related.title,
+            "type": related.kind,
+            "stepName": step_label(connection, related)?,
+            "finished": done,
+        }))
+    };
+
+    let mut comments = Vec::new();
+    for mut row in all(
+        connection,
+        "SELECT comments.id, comments.parent_id, comments.author_type, comments.author_id, comments.kind, comments.body, comments.pinned, comments.created_at \
+         FROM comments WHERE comments.item_id = ?1 ORDER BY comments.created_at, comments.id",
+        &[Sql::Text(card.id.clone())],
+    )? {
+        let author_id = optional_text(take(&mut row, 3), "comments.author_id")?;
+        let name = author_id
+            .and_then(|id| agents.get(&id))
+            .map(|agent| agent.name.clone())
+            .filter(|name| !name.is_empty());
+        comments.push(json!({
+            "id": text(take(&mut row, 0), "comments.id")?,
+            "parentId": optional_text(take(&mut row, 1), "comments.parent_id")?,
+            "author": { "type": text(take(&mut row, 2), "comments.author_type")?, "name": name },
+            "kind": text(take(&mut row, 4), "comments.kind")?,
+            "body": text(take(&mut row, 5), "comments.body")?,
+            "pinned": js_bool(&row[6]),
+            "createdAt": stored_js(&row[7]),
+        }));
+    }
+    let created_by = match all(
+        connection,
+        "SELECT created_by FROM items WHERE id = ?1",
+        &[Sql::Text(card.id.clone())],
+    )?
+    .into_iter()
+    .next()
+    .and_then(|mut row| {
+        optional_text(take(&mut row, 0), "items.created_by")
+            .ok()
+            .flatten()
+    }) {
+        None => Value::Null,
+        Some(id) => get_person(connection, &id)?.map_or(Value::Null, |person| json!(person.name)),
+    };
+    let pipeline = match &card.pipeline_id {
+        None => Value::Null,
+        Some(id) => all(
+            connection,
+            "SELECT id, name FROM pipelines WHERE id = ?1",
+            &[Sql::Text(id.clone())],
+        )?
+        .into_iter()
+        .next()
+        .map_or(
+            Value::Null,
+            |row| json!({ "id": stored_js(&row[0]), "name": stored_js(&row[1]) }),
+        ),
+    };
+    let step_view = step.as_ref().map_or(Value::Null, |step| {
+        let agent = step.agent_id.as_ref().filter(|_| step.kind == "agent");
+        json!({
+            "id": step.id,
+            "name": step.name,
+            "kind": step.kind,
+            "ownerRole": agent.and_then(|id| agents.get(id)).map(|agent| agent.role.clone()),
+            "agentId": agent,
+        })
+    });
+    let version = match &card.version_id {
+        None => Value::Null,
+        Some(id) => all(
+            connection,
+            "SELECT id, number FROM pipeline_versions WHERE id = ?1",
+            &[Sql::Text(id.clone())],
+        )?
+        .into_iter()
+        .next()
+        .map_or(
+            Value::Null,
+            |row| json!({ "id": stored_js(&row[0]), "number": stored_js(&row[1]) }),
+        ),
+    };
+    let attachments: Vec<Value> = all(
+        connection,
+        "SELECT id, name, mime_type, size, comment_id, created_at FROM attachments WHERE item_id = ?1 ORDER BY created_at, id",
+        &[Sql::Text(card.id.clone())],
+    )?
+    .into_iter()
+    .map(|row| {
+        json!({
+            "id": stored_js(&row[0]),
+            "name": stored_js(&row[1]),
+            "mimeType": stored_js(&row[2]),
+            "size": stored_js(&row[3]),
+            "commentId": stored_js(&row[4]),
+            "createdAt": stored_js(&row[5]),
+        })
+    })
+    .collect();
+
+    let parent_view = match &parent {
+        None => Value::Null,
+        Some(parent) => relation(parent)?,
+    };
+    let children_view = children
+        .iter()
+        .map(&mut relation)
+        .collect::<Read<Vec<_>>>()?;
+    let mut depends_on = Vec::with_capacity(outgoing.len());
+    for (edge, other) in &outgoing {
+        let mut entry = relation(other)?;
+        let wait_step = match (&edge.wait_step_id, edge.wait.as_str()) {
+            (Some(stop), "reached") => {
+                get_step(connection, stop)?.map_or(Value::Null, |step| json!(step.name))
+            }
+            _ => Value::Null,
+        };
+        if let Some(fields) = entry.as_object_mut() {
+            fields.insert("wait".into(), json!(edge.wait));
+            fields.insert("waitStep".into(), wait_step);
+        }
+        depends_on.push(entry);
+    }
+    let depended_view = depended_on_by
+        .iter()
+        .map(&mut relation)
+        .collect::<Read<Vec<_>>>()?;
+
+    Ok(Some(json!({
+        "id": card.id,
+        "key": card.key,
+        "type": card.kind,
+        "title": card.title,
+        "body": card.body,
+        "parentKey": parent.as_ref().map(|parent| parent.key.clone()),
+        "branch": git["branch"],
+        "prUrl": git["pullRequest"],
+        "jiraKey": jira_key(extensions.get("jira")),
+        "createdAt": card.created_at,
+        "updatedAt": card.updated_at,
+        "comments": comments,
+        "spec": if card.spec.is_null() { json!({}) } else { card.spec.clone() },
+        "fields": fields,
+        "priority": card.priority,
+        "heldAt": card.held_at,
+        "archivedAt": card.archived_at,
+        "trial": card.trial,
+        "createdBy": created_by,
+        "pipeline": pipeline,
+        "step": step_view,
+        "pipelineVersion": version,
+        "git": {
+            "branch": git["branch"],
+            "baseBranch": git["baseBranch"],
+            "namedBranch": git["namedBranch"],
+            "attachedAt": git["attachedAt"],
+            "pullRequest": git["pullRequest"],
+            "reference": git["reference"],
+            "targetBranch": extras.target_branch,
+            "reviewers": git["reviewers"],
+            "pullRequestReviewers": extras.pull_request_reviewers,
+        },
+        "extensions": Value::Object(extensions),
+        "parent": parent_view,
+        "children": children_view,
+        "dependsOn": depends_on,
+        "dependedOnBy": depended_view,
+        "attachments": attachments,
+    })))
+}
+
+#[cfg(test)]
+mod module_reads_tests {
+    use super::*;
+
+    /// `ModuleItemsFilterSchema.safeParse(filter ?? {})`'s first issue, as zod 4.6 gave it for
+    /// each of these (run against the schema in `modules/moduleItemRead.ts`).
+    #[test]
+    fn a_filter_is_refused_for_the_issue_zod_finds_first() {
+        let cases: [(&str, Option<&str>); 29] = [
+            (
+                r#"{"stepId":""}"#,
+                Some(r#"stepId: Too small: expected string to have >=1 characters"#),
+            ),
+            (
+                r#"{"stepId":3}"#,
+                Some(r#"stepId: Invalid input: expected string, received number"#),
+            ),
+            (
+                r#"{"keys":[]}"#,
+                Some(r#"keys: Too small: expected array to have >=1 items"#),
+            ),
+            (
+                r#"{"keys":["a",""]}"#,
+                Some(r#"keys.1: Too small: expected string to have >=1 characters"#),
+            ),
+            (
+                r#"{"keys":"x"}"#,
+                Some(r#"keys: Invalid input: expected array, received string"#),
+            ),
+            (
+                r#"{"keys":[1]}"#,
+                Some(r#"keys.0: Invalid input: expected string, received number"#),
+            ),
+            (
+                r#"{"createdSince":-1}"#,
+                Some(r#"createdSince: Too small: expected number to be >=0"#),
+            ),
+            (
+                r#"{"createdSince":1.5}"#,
+                Some(r#"createdSince: Invalid input: expected int, received number"#),
+            ),
+            (
+                r#"{"createdSince":"x"}"#,
+                Some(r#"createdSince: Invalid input: expected number, received string"#),
+            ),
+            (
+                r#"{"createdSince":-1.5}"#,
+                Some(r#"createdSince: Invalid input: expected int, received number"#),
+            ),
+            (
+                r#"{"atTerminalStep":"yes"}"#,
+                Some(r#"atTerminalStep: Invalid input: expected boolean, received string"#),
+            ),
+            (
+                r#"{"offset":-1}"#,
+                Some(r#"offset: Too small: expected number to be >=0"#),
+            ),
+            (
+                r#"{"limit":0}"#,
+                Some(r#"limit: Too small: expected number to be >=1"#),
+            ),
+            (
+                r#"{"limit":501}"#,
+                Some(r#"limit: Too big: expected number to be <=500"#),
+            ),
+            (
+                r#"{"limit":2.5}"#,
+                Some(r#"limit: Invalid input: expected int, received number"#),
+            ),
+            (r#"{"foo":1}"#, Some(r#"Unrecognized key: "foo""#)),
+            (
+                r#"{"foo":1,"bar":2}"#,
+                Some(r#"Unrecognized keys: "foo", "bar""#),
+            ),
+            (
+                r#"{"foo":1,"stepId":""}"#,
+                Some(r#"stepId: Too small: expected string to have >=1 characters"#),
+            ),
+            (
+                r#""x""#,
+                Some(r#"Invalid input: expected object, received string"#),
+            ),
+            (
+                r#"[1]"#,
+                Some(r#"Invalid input: expected object, received array"#),
+            ),
+            (
+                r#"5"#,
+                Some(r#"Invalid input: expected object, received number"#),
+            ),
+            (
+                r#"true"#,
+                Some(r#"Invalid input: expected object, received boolean"#),
+            ),
+            (
+                r#"{"keys":[""]}"#,
+                Some(r#"keys.0: Too small: expected string to have >=1 characters"#),
+            ),
+            (
+                r#"{"stepName":null}"#,
+                Some(r#"stepName: Invalid input: expected string, received null"#),
+            ),
+            (
+                r#"{"text":""}"#,
+                Some(r#"text: Too small: expected string to have >=1 characters"#),
+            ),
+            (
+                r#"{"limit":null}"#,
+                Some(r#"limit: Invalid input: expected number, received null"#),
+            ),
+            (
+                r#"{"offset":1e+300}"#,
+                Some(r#"offset: Too big: expected int to be <=9007199254740991"#),
+            ),
+            (
+                r#"{"limit":500,"offset":0,"atTerminalStep":false,"keys":["A"]}"#,
+                None,
+            ),
+            (r#"null"#, None),
+        ];
+        for (filter, expected) in cases {
+            let filter: Value = serde_json::from_str(filter).unwrap_or(Value::Null);
+            assert_eq!(
+                module_items_filter(&filter).err().as_deref(),
+                expected,
+                "{filter}"
+            );
+        }
     }
 }
 
