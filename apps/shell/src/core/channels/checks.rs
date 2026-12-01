@@ -172,3 +172,133 @@ pub fn agent_removal(payload: Option<&Value>) -> Checked<(String, bool)> {
     let confirm = flag(fields, "confirm", &mut issues);
     done(id.zip(confirm), issues)
 }
+
+/// Who asked, as the door stamped it (`ACTING_DEVICE`: `z.string().max(100).nullable().optional()`):
+/// absent on a desktop's own window, `null` for the operator's key, or a signed-in device.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Acting {
+    Absent,
+    Operator,
+    Device(String),
+}
+
+fn acting(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Acting> {
+    match fields.get("actingDeviceId") {
+        None => Some(Acting::Absent),
+        Some(Value::Null) => Some(Acting::Operator),
+        // `.max(100)` counts UTF-16 code units, as `.length` does.
+        Some(Value::String(device)) if device.encode_utf16().count() > 100 => {
+            issues.push("Too big: expected string to have <=100 characters".into());
+            None
+        }
+        Some(Value::String(device)) => Some(Acting::Device(device.clone())),
+        other => {
+            issues.push(expected("string", other));
+            None
+        }
+    }
+}
+
+/// `items:move`'s payload.
+pub struct Move {
+    pub acting: Acting,
+    pub item_id: String,
+    pub to_step_id: String,
+    pub to_pipeline_id: Option<String>,
+    pub cancel_active_run: bool,
+    pub comment: String,
+}
+
+/// `items:move`: `{ ...ACTING_DEVICE, itemId, toStepId, toPipelineId?: string,
+/// cancelActiveRun: default false, comment: default "" }`.
+pub fn move_item(payload: Option<&Value>) -> Checked<Move> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let acting = acting(fields, &mut issues);
+    let item_id = string(fields, "itemId", &mut issues);
+    let to_step_id = string(fields, "toStepId", &mut issues);
+    let to_pipeline_id = match fields.get("toPipelineId") {
+        None => Some(None),
+        Some(Value::String(id)) => Some(Some(id.clone())),
+        other => {
+            issues.push(expected("string", other));
+            None
+        }
+    };
+    let cancel = flag(fields, "cancelActiveRun", &mut issues);
+    let comment = text_or(fields, "comment", "", &mut issues);
+    let checked = match (acting, item_id, to_step_id, to_pipeline_id, cancel, comment) {
+        (
+            Some(acting),
+            Some(item_id),
+            Some(to_step_id),
+            Some(to_pipeline_id),
+            Some(cancel_active_run),
+            Some(comment),
+        ) => Some(Move {
+            acting,
+            item_id,
+            to_step_id,
+            to_pipeline_id,
+            cancel_active_run,
+            comment,
+        }),
+        _ => None,
+    };
+    done(checked, issues)
+}
+
+/// `Number.MAX_SAFE_INTEGER`.
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+/// `items:moveToVersion`'s payload.
+pub struct MoveToVersion {
+    pub acting: Acting,
+    pub item_id: String,
+    pub version: Value,
+    pub comment: String,
+}
+
+/// `items:moveToVersion`: `{ ...ACTING_DEVICE, itemId, version: z.number().int().positive(),
+/// comment: default "" }`.
+pub fn move_to_version(payload: Option<&Value>) -> Checked<MoveToVersion> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let acting = acting(fields, &mut issues);
+    let item_id = string(fields, "itemId", &mut issues);
+    let version = match fields.get("version") {
+        Some(Value::Number(number)) => {
+            let version = number.as_f64().unwrap_or(f64::NAN);
+            if version.fract() != 0.0 || !version.is_finite() {
+                issues.push("Invalid input: expected int, received number".into());
+                None
+            } else if version > MAX_SAFE_INTEGER {
+                issues.push("Too big: expected int to be <=9007199254740991".into());
+                None
+            } else if version < -MAX_SAFE_INTEGER {
+                issues.push("Too small: expected int to be >=-9007199254740991".into());
+                None
+            } else if version <= 0.0 {
+                issues.push("Too small: expected number to be >0".into());
+                None
+            } else {
+                Some(Value::Number(number.clone()))
+            }
+        }
+        other => {
+            issues.push(expected("number", other));
+            None
+        }
+    };
+    let comment = text_or(fields, "comment", "", &mut issues);
+    let checked = match (acting, item_id, version, comment) {
+        (Some(acting), Some(item_id), Some(version), Some(comment)) => Some(MoveToVersion {
+            acting,
+            item_id,
+            version,
+            comment,
+        }),
+        _ => None,
+    };
+    done(checked, issues)
+}

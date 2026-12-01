@@ -19,11 +19,11 @@ pub const ENGINE_PAUSED_KEY: &str = "engine.paused";
 /// `ACTIVE_PROJECT_KEY` (`ipc/repositoryCommands.ts`): the project the window shows.
 pub const ACTIVE_PROJECT_KEY: &str = "ui.activeProjectId";
 
-fn field<'a>(value: &'a Value, key: &str) -> &'a Value {
+pub(crate) fn field<'a>(value: &'a Value, key: &str) -> &'a Value {
     value.get(key).unwrap_or(&Value::Null)
 }
 
-fn text(value: &Value) -> String {
+pub(crate) fn text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
         other => other.to_string(),
@@ -31,14 +31,14 @@ fn text(value: &Value) -> String {
 }
 
 /// `getItem(db, id)`, or the throw every one of these handlers makes for an item that is gone.
-fn item_or_throw(store: &Store, item_id: &str) -> Outcome<Value> {
+pub(crate) fn item_or_throw(store: &Store, item_id: &str) -> Outcome<Value> {
     store
         .read(|connection| items::get_item(connection, item_id))?
         .ok_or_else(|| Thrown(format!("ticket {item_id} not found")))
 }
 
 /// `listRunsForItem(db, itemId).find(running or queued)`.
-fn active_run(store: &Store, item_id: &str) -> Outcome<Option<Value>> {
+pub(crate) fn active_run(store: &Store, item_id: &str) -> Outcome<Option<Value>> {
     let runs =
         store.read(|connection| repo::runs::list_runs_for_item(connection, item_id, None))?;
     Ok(runs
@@ -786,4 +786,146 @@ pub fn delete_agent(
         return Ok(answer(false, json!(NO_AGENT), Value::Null));
     }
     Ok(answer(true, Value::Null, impact))
+}
+
+// ── memory:consolidations ───────────────────────────────────────────
+
+/// `memoryScopeProjectId(db, scope)`: the project a memory scope belongs to.
+fn memory_scope_project_id(store: &Store, scope: &Value) -> Outcome<Value> {
+    let kind = field(scope, "kind").as_str().unwrap_or_default();
+    let id = text(field(scope, "id"));
+    if kind == "project" {
+        return Ok(json!(id));
+    }
+    store.read(|connection| {
+        if kind == "container" {
+            // `containerScopeProjectId`: the container item's project.
+            return Ok(crate::core::store::sql::first(
+                connection,
+                "SELECT project_id FROM items WHERE items.id = ?1",
+                &[crate::core::store::sql::bound(&id)],
+            )?
+            .map_or(Value::Null, |row| js(&row[0])));
+        }
+        if let Some(row) = crate::core::store::sql::first(
+            connection,
+            "SELECT project_id FROM workspaces WHERE workspaces.id = ?1",
+            &[crate::core::store::sql::bound(&id)],
+        )? {
+            return Ok(js(&row[0]));
+        }
+        Ok(crate::core::store::sql::first(
+            connection,
+            "SELECT project_id FROM memories WHERE (memories.scope_kind = ?1 AND memories.scope_id = ?2 AND memories.project_id IS NOT NULL) LIMIT ?3",
+            &[
+                crate::core::store::sql::bound(kind),
+                crate::core::store::sql::bound(&id),
+                rusqlite::types::Value::Integer(1),
+            ],
+        )?
+        .map_or(Value::Null, |row| js(&row[0])))
+    })
+}
+
+/// `listConsolidations(db, scope)` with `summariseConsolidation`: newest first, with the counts.
+/// The second half is whether every row is one `MemoryConsolidationSummarySchema` accepts, which
+/// is only judged once the whole answer is (after the supervisor has been asked).
+fn local_consolidations(store: &Store, scope: &Value) -> Outcome<(Vec<Value>, bool)> {
+    store.read(|connection| {
+        let rows = all(
+            connection,
+            "SELECT id, scope_kind, scope_id, \"trigger\", status, started_at, finished_at, restored_at, retired_ids, written_ids, note \
+             FROM memory_consolidations WHERE (memory_consolidations.scope_kind = ?1 AND memory_consolidations.scope_id = ?2) \
+             ORDER BY memory_consolidations.started_at DESC, memory_consolidations.id DESC",
+            &[
+                crate::core::store::sql::bound(&text(field(scope, "kind"))),
+                crate::core::store::sql::bound(&text(field(scope, "id"))),
+            ],
+        )?;
+        let mut views = Vec::with_capacity(rows.len());
+        let mut fits = true;
+        for row in rows {
+            let retired = crate::core::store::sql::json_column(&row[8], "memory_consolidations.retired_ids")?;
+            let written = crate::core::store::sql::json_column(&row[9], "memory_consolidations.written_ids")?;
+            // `MemoryConsolidationSummarySchema`: a row it refuses fails the whole answer.
+            let one_of = |value: &Value, options: &[&str]| value.as_str().is_some_and(|value| options.contains(&value));
+            let strings = |list: &Value| list.as_array().is_some_and(|list| list.iter().all(Value::is_string));
+            if !one_of(&js(&row[1]), &["project", "workspace", "container"])
+                || js(&row[2]).as_str().is_none_or(str::is_empty)
+                || !one_of(&js(&row[3]), &["cap", "schedule", "manual", "container_done"])
+                || !one_of(&js(&row[4]), &["running", "succeeded", "failed", "skipped", "restored"])
+                || !strings(&retired)
+                || !strings(&written)
+            {
+                fits = false;
+            }
+            let length = |list: &Value| list.as_array().map_or(0, Vec::len);
+            let view = summarise_consolidation(json!({
+                "id": js(&row[0]),
+                "scope": { "kind": js(&row[1]), "id": js(&row[2]) },
+                "trigger": js(&row[3]),
+                "status": js(&row[4]),
+                "startedAt": js(&row[5]),
+                "finishedAt": js(&row[6]),
+                "restoredAt": js(&row[7]),
+                "replacedCount": length(&retired),
+                "producedCount": length(&written),
+                "retiredIds": retired,
+                "writtenIds": written,
+                "note": js(&row[10]),
+            }));
+            views.push(view);
+        }
+        Ok((views, fits))
+    })
+}
+
+/// `summariseConsolidation(view)`: the view, its two counts, and whether it was put back.
+fn summarise_consolidation(mut view: Value) -> Value {
+    let restored = !field(&view, "restoredAt").is_null();
+    if let Value::Object(fields) = &mut view {
+        fields.insert("restored".into(), Value::Bool(restored));
+    }
+    view
+}
+
+/// `listConsolidationsCommand` (EO-480, EO-482, EO-589): the record holding the scope's project
+/// answers the list (a moved project's is the organisation's), and the supervisor says whether
+/// one is queued or running here.
+pub fn memory_consolidations(
+    store: &Store,
+    supervisor: &dyn LiveSupervisor,
+    doors: &dyn super::live::Doors,
+    scope: &Value,
+) -> Outcome<Value> {
+    let project = memory_scope_project_id(store, scope)?;
+    let moved = match &project {
+        Value::String(project) => store
+            .read(|connection| repo::projects::get_project(connection, project))?
+            .is_some_and(|project| !field(&project, "managedAt").is_null()),
+        _ => false,
+    };
+    let (consolidations, fits) = if moved {
+        let answered = doors
+            .record_memory_consolidations(scope)
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(summarise_consolidation)
+            .collect();
+        (answered, true)
+    } else {
+        local_consolidations(store, scope)?
+    };
+    let pending = supervisor.memory_consolidation_pending(scope);
+    if !fits
+        || !matches!(pending.as_str(), None | Some("queued" | "running"))
+        || !(pending.is_null() || pending.is_string())
+    {
+        return Err(Thrown(
+            "the answer fails its own schema (MemoryConsolidationsResponseSchema)".into(),
+        ));
+    }
+    Ok(json!({ "consolidations": consolidations, "pending": pending }))
 }

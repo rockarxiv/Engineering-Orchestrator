@@ -107,6 +107,9 @@ impl LiveSupervisor for Table {
     fn consolidate_memory_now(&self, scope: &Value) -> Value {
         self.ask("consolidateMemoryNow", vec![scope.clone()], true)
     }
+    fn memory_consolidation_pending(&self, scope: &Value) -> Value {
+        self.ask("memoryConsolidationPending", vec![scope.clone()], true)
+    }
 }
 
 #[derive(Default)]

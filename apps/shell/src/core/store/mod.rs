@@ -140,6 +140,11 @@ impl Store {
         self.writer.new_id()
     }
 
+    /// The writer under the store, for a port that takes its clock's or its ids' trait.
+    pub fn writer(&self) -> &Arc<Writer> {
+        &self.writer
+    }
+
     /// `isReplica(db, itemId)`.
     pub fn is_replica(&self, item_id: Option<&str>) -> bool {
         (self.replicas)(item_id)
