@@ -205,6 +205,7 @@ import { attemptLimitStop } from "./attemptLimit.js";
 import { isOutOfMemoryStop, outOfMemoryStop } from "./outOfMemory.js";
 import { scopedProvider, suggestionSpendReported } from "./scopedProvider.js";
 import { effectiveRunMemoryMaxMb, machineMemoryMb, runScopes, type RunOutOfMemory } from "../process/runScope.js";
+import { rustOutOfMemory } from "../providers/rustProvider.js";
 import { createUsageTally, sessionTotalBefore, type ThreadUsage } from "./usageTally.js";
 import {
   createRun,
@@ -2081,7 +2082,8 @@ export function createRunSupervisor(
     limits = DEFAULT_LIMITS,
 
     guards: guardOverrides,
-    outOfMemory = (runId: Uuid) => runScopes().outOfMemory(runId),
+    // The provider host's scopes first, where a backend's CLI was started in Rust (W6).
+    outOfMemory = async (runId: Uuid) => ((await rustOutOfMemory(runId)) as RunOutOfMemory | null) ?? runScopes().outOfMemory(runId),
     now = Date.now,
     watchdogIntervalMs = DEFAULT_WATCHDOG_INTERVAL_MS,
     onWake,

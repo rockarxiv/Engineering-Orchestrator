@@ -9,7 +9,8 @@ import type { Db } from "./db/client.js";
 import { onCommentPosted, onCommentsRemoved } from "./db/commentEvents.js";
 import { createChangeAnnouncers } from "./changeAnnouncers.js";
 import { createDemoProvider } from "./providers/demo.js";
-import { createClaudeProvider, type AttachedServerEnvironment, type ClaudeAgentConfig } from "./providers/claude.js";
+import { createClaudeProvider, type AttachedServerEnvironment, type ClaudeAgentConfig, type ClaudeProviderOptions } from "./providers/claude.js";
+import { rustClaudeProvider, rustProviderHostFor } from "./providers/rustProvider.js";
 import { RUNTIMES } from "./runtimes/catalog.js";
 import { resolveRuntime } from "./runtimes/resolve.js";
 import { checkRuntimeAuth, runtimeAuth, type RuntimeAuthCheck } from "./runtimes/auth.js";
@@ -1172,8 +1173,8 @@ function buildProvider(
         onUnmappedEvent: (event) => console.warn(`[eo] unmapped Codex event: ${"method" in event ? event.method : event.type}`),
       });
 
-    case "claude":
-      return createClaudeProvider({
+    case "claude": {
+      const options: ClaudeProviderOptions = {
         eoMcp,
         enableCommentTool,
         executablePath,
@@ -1199,7 +1200,13 @@ function buildProvider(
         searchNudge: repositorySearchNudge,
         config: { ...(agent.config as ClaudeAgentConfig), ...(agent.model ? { model: agent.model } : {}) },
         onUnmappedMessage: (message) => console.warn(`[eo] unmapped Claude message: ${message.type}`),
-      });
+      };
+      // In the provider host where this launch runs Claude's adapter in Rust (rust/CORE.md, W6):
+      // the same options, presented as the same AgentProvider. The rollback is a relaunch with
+      // EO_RUST_PROVIDERS=off or EO_RUST_OFF=provider-claude.
+      const host = rustProviderHostFor("claude");
+      return host ? rustClaudeProvider(host, options) : createClaudeProvider(options);
+    }
 
     default:
       // Unknown or "fake": the demo provider, which takes a feature in

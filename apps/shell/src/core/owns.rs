@@ -97,7 +97,23 @@ pub const DEFAULTS: &[OnByDefault] = &[
         subsystem: "mcp",
         on: &["linux"],
     },
+    // W6: Claude's adapter in the Rust provider host (`rust/eo-provider-host`), a child of the
+    // backend, on Linux, where `providerParity.test.ts` proves every capability on it
+    // (`claude-rust`) and every scenario passes in
+    // `mixed:jobs,mcp,notifier,outbound,provider-claude,runtimes,view`. The one difference left is
+    // the SDK's mark on the CLI (`CLAUDE_AGENT_SDK_VERSION`, the Rust SDK's own, as the
+    // production bridge already sends). Not on macOS until the harness has run there, and not
+    // on Windows, where the Rust SDK bridge is not on either. Codex's adapter
+    // (`provider-codex`) is still the backend's.
+    OnByDefault {
+        subsystem: "provider-claude",
+        on: &["linux"],
+    },
 ];
+
+/// The subsystems that are W6's adapters in the provider host (`rust/eo-provider-host`), one per
+/// backend, which `EO_RUST_PROVIDERS=off` turns off together.
+pub const PROVIDERS: &[&str] = &["provider-claude", "provider-codex"];
 
 /// The file a kill switch can be written to, in the data directory.
 pub const RUST_OFF_FILE: &str = "rust-off";
@@ -147,6 +163,11 @@ impl Off {
         };
         off.named
             .extend(names(&var("EO_RUST_OFF").unwrap_or_default(), &[',']));
+        // W6's own switch: the agents' backends back on their TypeScript adapters, both at once.
+        if var("EO_RUST_PROVIDERS").as_deref() == Some("off") {
+            off.named
+                .extend(PROVIDERS.iter().map(|name| (*name).to_owned()));
+        }
         if let Some(text) = rust_off_file {
             let listed = names(text, &[',', '\n', '\r']);
             if listed.is_empty() {
@@ -241,10 +262,50 @@ mod tests {
     }
 
     #[test]
-    fn jobs_mcp_outbound_the_notifier_the_runtimes_and_the_view_are_rust_s_on_linux_alone_today() {
+    fn the_providers_switch_turns_both_backends_off() {
+        let table = &[
+            OnByDefault {
+                subsystem: "provider-claude",
+                on: &["linux"],
+            },
+            OnByDefault {
+                subsystem: "jobs",
+                on: &["linux"],
+            },
+        ];
+        assert_eq!(
+            decide(table, "linux", &env(&[]), None).names(),
+            ["jobs", "provider-claude"]
+        );
+        assert_eq!(
+            decide(table, "linux", &env(&[("EO_RUST_PROVIDERS", "off")]), None).names(),
+            ["jobs"]
+        );
+        assert_eq!(
+            decide(
+                table,
+                "linux",
+                &env(&[("EO_RUST_OFF", "provider-claude")]),
+                None
+            )
+            .names(),
+            ["jobs"]
+        );
+    }
+
+    #[test]
+    fn the_core_s_subsystems_and_claude_s_adapter_are_rust_s_on_linux_alone_today() {
         assert_eq!(
             decide(DEFAULTS, "linux", &env(&[]), None).names(),
-            ["jobs", "mcp", "notifier", "outbound", "runtimes", "view"]
+            [
+                "jobs",
+                "mcp",
+                "notifier",
+                "outbound",
+                "provider-claude",
+                "runtimes",
+                "view"
+            ]
         );
         for platform in ["darwin", "win32"] {
             assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
@@ -253,7 +314,10 @@ mod tests {
             decide(
                 DEFAULTS,
                 "linux",
-                &env(&[("EO_RUST_OFF", "mcp,notifier,outbound,runtimes,view")]),
+                &env(&[(
+                    "EO_RUST_OFF",
+                    "mcp,notifier,outbound,provider-claude,runtimes,view"
+                )]),
                 None
             )
             .names(),
@@ -263,7 +327,10 @@ mod tests {
             decide(
                 DEFAULTS,
                 "linux",
-                &env(&[("EO_RUST_OFF", "jobs,mcp,outbound,notifier,runtimes,view")]),
+                &env(&[(
+                    "EO_RUST_OFF",
+                    "jobs,mcp,outbound,notifier,provider-claude,runtimes,view"
+                )]),
                 None
             )
             .is_empty()

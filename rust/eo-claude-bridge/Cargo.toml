@@ -6,6 +6,9 @@ rust-version = "1.90"
 publish = false
 description = "Serves one Claude Agent SDK query on the Rust SDK to EO's TypeScript adapter over stdio (PROTOCOL.md)"
 
+[lib]
+path = "src/lib.rs"
+
 [[bin]]
 name = "eo-claude-bridge"
 path = "src/main.rs"

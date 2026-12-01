@@ -241,6 +241,10 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                 version: context.version.clone(),
                 dispatch: Arc::clone(&context.routed) as Arc<dyn super::mcp::ChannelDispatch>,
             })]),
+            // W6's adapters run in the provider host, a child of the backend
+            // (rust/eo-provider-host): the core holds nothing of theirs, and the backend reads
+            // the name in `hello.rustOwns`.
+            provider if super::owns::PROVIDERS.contains(&provider) => Ok(Vec::new()),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
             )),

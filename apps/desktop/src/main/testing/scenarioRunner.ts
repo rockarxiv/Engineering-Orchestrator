@@ -23,6 +23,7 @@ import { sourceTreeResources } from "./platform.js";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
 import { JIRA_TABLES, OBSERVED_TABLES, type Observation, type ProcessObservation, type McpStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
+import { rustProviderHostPath } from "../providers/rustProvider.js";
 
 /**
  * The scenario-level differential harness, TypeScript side (rust/CORE.md §3).
@@ -70,6 +71,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const REPOSITORY = resolve(here, "../../../../..");
 export const SCENARIO_FILES = join(REPOSITORY, "apps/shell/tests/scenarios");
 export const FAKE_CLAUDE = join(here, "fakeClaudeCli.mjs");
+
+/** The Claude Agent SDK this repository pins: the version it hands the CLI as `CLAUDE_AGENT_SDK_VERSION`. */
+const TYPESCRIPT_SDK_VERSION = (JSON.parse(readFileSync(join(here, "../../../node_modules/@anthropic-ai/claude-agent-sdk/package.json"), "utf8")) as { version: string }).version;
 export const FAKE_CODEX = join(here, "fakeCodexAppServer.mjs");
 
 /** Taken before any test fakes the timers: real waiting, for real children. */
@@ -877,9 +881,39 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
   for (const [pid, state] of children) {
     parts.push(`${pid}:${state}`);
     if (state === "Z") settled = false;
-    else if (!known.has(pid)) settled = false;
+    else if (!known.has(pid) && !isProviderHost(pid)) settled = false;
   }
   return { text: parts.join("|"), settled };
+}
+
+/**
+ * The Rust provider host a `provider-claude` configuration's backend starts (W6), which is a
+ * child of this process as the backend is part of it: known, as the core host is. Its own
+ * children are the fake CLIs, each known by its step directory.
+ */
+let providerHostBinary: string | null = null;
+
+/** What every provider host the backend started says of its work in flight (W6). */
+async function providerHostsQuiet(): Promise<{ text: string; busy: boolean }> {
+  const hosts = (globalThis as { __EO_PROVIDER_HOSTS__?: Set<{ quiet(): Promise<{ busy: number; lines: number } | null> }> }).__EO_PROVIDER_HOSTS__;
+  const said: string[] = [];
+  let busy = false;
+  for (const host of hosts ?? []) {
+    const quiet = await host.quiet();
+    if (quiet === null) continue;
+    said.push(`${quiet.busy}:${quiet.lines}`);
+    if (quiet.busy > 0) busy = true;
+  }
+  return { text: said.join(","), busy };
+}
+
+function isProviderHost(pid: number): boolean {
+  if (providerHostBinary === null) return false;
+  try {
+    return readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0")[0] === providerHostBinary;
+  } catch {
+    return false;
+  }
 }
 
 export interface RunOptions {
@@ -916,6 +950,14 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   // scenario does not spend a second compiling it at a moment the harness cannot see (a module
   // being evaluated holds no request open), and every scenario finds it the same way.
   await import(pathToFileURL(join(sdkPackage, "sdk.mjs")).href);
+
+  // The Rust provider host, for a configuration that runs Claude's adapter in it (W6): found
+  // before this machine's environment is put aside, and named to the backend on globalThis.
+  const rustClaude = owns?.includes("provider-claude") === true;
+  const providerHost = rustClaude ? rustProviderHostPath() : null;
+  if (rustClaude && providerHost === null) throw new Error(`${scenario.name}: ${String(options.configuration)} needs rust/eo-provider-host (pnpm rust:provider-host, or EO_PROVIDER_HOST)`);
+  (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = providerHost ?? undefined;
+  providerHostBinary = providerHost;
 
   // A machine of its own: nothing of this one's environment reaches the backend or its children.
   // No SHELL, so EO asks no login shell for a PATH (process/searchPath.ts) and the agents' PATH
@@ -1075,8 +1117,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       await realDelay(round < 4 ? 1 : 5);
       // In `mixed`, the core host fires its timers due now, as the line above fires Node's.
       const core = host === null ? null : { host, quiet: await host.quiet() };
+      const providers = await providerHostsQuiet();
       discoverFakes();
       const now = fingerprint(side.db, traffic, stepDir, fakes, core, jira, registry);
+      now.text += `|providers:${providers.text}`;
+      if (providers.busy) now.settled = false;
       const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
         stable += 1;
@@ -1196,9 +1241,14 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       // gives the CLI, so it is not observed there; the agents' own CLIs, which the SDK hands it
       // on purpose, still show it.
       const signIn = ["auth", "login"].includes(String((launch.argv as unknown[] | undefined)?.[0] ?? ""));
+      // Where Claude's adapter runs in the Rust provider host, its CLI is started by the Rust SDK,
+      // which names its own version where the TypeScript SDK named 0.3.329, as the Rust bridge in
+      // production already does (claudeRustSdk.test.ts, KNOWN_DIFFERENCES): a difference in the
+      // SDK's mark, not in what EO gives the CLI, so it is read as the TypeScript SDK's.
       const added = Object.fromEntries(
         Object.entries(env)
           .filter(([name, value]) => baseEnv[name] !== value && !(signIn && name === "CLAUDE_AGENT_SDK_VERSION"))
+          .map(([name, value]): [string, string] => (rustClaude && name === "CLAUDE_AGENT_SDK_VERSION" ? [name, TYPESCRIPT_SDK_VERSION] : [name, value]))
           .sort(([a], [b]) => a.localeCompare(b)),
       );
       let state = "gone";
@@ -1373,6 +1423,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     fakeJiraUrl = "";
     for (const name of Object.keys(process.env)) delete process.env[name];
     Object.assign(process.env, savedEnv);
+    (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = undefined;
+    providerHostBinary = null;
+    (globalThis as { __EO_PROVIDER_HOSTS__?: unknown }).__EO_PROVIDER_HOSTS__ = undefined;
     removeScratch(scratch);
   }
 

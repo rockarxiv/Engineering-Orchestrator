@@ -104,7 +104,7 @@ impl Cli {
 }
 
 /// The TypeScript SDK's words for a CLI that could not be started (observed from 0.3.329).
-fn spawn_failure(command: &Path, error: &io::Error) -> String {
+pub fn spawn_failure(command: &Path, error: &io::Error) -> String {
     let path = command.display();
     if error.kind() == io::ErrorKind::NotFound && !command.exists() {
         format!(

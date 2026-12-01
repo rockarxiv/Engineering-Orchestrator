@@ -187,6 +187,14 @@ export function useMcpSupervisorBinary(binary: string | null, script: string): v
 }
 
 /**
+ * The two choices above, for the provider host (`providers/rustProvider.ts`), which builds both
+ * launches itself in Rust from the same facts (rust/CORE.md, W6).
+ */
+export function eoMcpLaunchChoice(): { binary: string | null; supervisor: { binary: string; script: string } | null } {
+  return { binary: chosenBinary, supervisor: chosenSupervisor };
+}
+
+/**
  * How a backend launches a delivered stdio server: `agentMcpStdioConfig`'s configuration, with
  * the supervisor binary in place of `node superviseStdioServer.mjs` where one was chosen and the
  * server is wrapped in that file. Both adapters call this and nothing else (invariant 12).
