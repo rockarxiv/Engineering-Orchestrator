@@ -28,9 +28,9 @@ fn broken(message: impl Into<String>) -> rusqlite::Error {
 // ── Versions ───────────────────────────────────────────────────────
 
 /// `PipelineVersionRow`, as far as this needs it.
-pub(super) struct Version {
-    pub(super) id: Sql,
-    pub(super) number: Sql,
+pub(crate) struct Version {
+    pub(crate) id: Sql,
+    pub(crate) number: Sql,
 }
 
 /// `ensureCurrentVersion`: the version the pipeline is on, filing a v1 of its live graph (and
@@ -129,8 +129,8 @@ fn create_pipeline_version(
 
 /// A graph document, as `PipelineGraphSnapshotSchema` parses one: each step and route in the
 /// schema's own key order with its defaults filled in, every other key dropped.
-pub(super) struct Snapshot {
-    pub(super) steps: Vec<Map<String, Value>>,
+pub(crate) struct Snapshot {
+    pub(crate) steps: Vec<Map<String, Value>>,
     routes: Vec<Map<String, Value>>,
     entry_step_id: Value,
     pub(super) entry_rules: Vec<Value>,
@@ -139,7 +139,7 @@ pub(super) struct Snapshot {
 /// `versionSnapshot` / `snapshotOf`: the document a version row holds, or nothing where its JSON
 /// is not one this build reads. A column that is not JSON at all fails the read, as drizzle's
 /// `JSON.parse` throws.
-pub(super) fn stored_snapshot(
+pub(crate) fn stored_snapshot(
     connection: &Connection,
     version_id: &Sql,
 ) -> Fallible<Option<Snapshot>> {
@@ -725,7 +725,7 @@ fn array_index(key: &str) -> Option<u32> {
 /// `versionForArrival(db, pipelineId, stepId)`: the current version, unless the step is retired,
 /// when it is the last version that still holds it (the one `retired_version` names, verified,
 /// else the newest that has it), else the current one. `None` for a pipeline that does not exist.
-pub(super) fn version_for_arrival(
+pub(crate) fn version_for_arrival(
     connection: &Connection,
     ids: &dyn Ids,
     now: i64,

@@ -518,19 +518,19 @@ fn bound(text: &str) -> Sql {
 /// A person id as JavaScript holds one where it came from a setting: usually a string, but
 /// `getSetting` casts rather than checks, so `null` and a number pass through as themselves.
 #[derive(Clone, PartialEq)]
-enum Who {
+pub(crate) enum Who {
     Id(String),
     Null,
     Number(f64),
 }
 
 impl Who {
-    fn is(&self, id: &str) -> bool {
+    pub(crate) fn is(&self, id: &str) -> bool {
         matches!(self, Who::Id(it) if it == id)
     }
 
     /// As better-sqlite3 binds it.
-    fn bound(&self) -> Sql {
+    pub(crate) fn bound(&self) -> Sql {
         match self {
             Who::Id(id) => Sql::Text(id.clone()),
             Who::Null => Sql::Null,
@@ -550,7 +550,7 @@ impl Who {
     }
 
     /// As a template literal writes it.
-    fn written(&self) -> String {
+    pub(crate) fn written(&self) -> String {
         match self {
             Who::Id(id) => id.clone(),
             Who::Null => "null".to_owned(),
@@ -590,7 +590,7 @@ fn viewer_ids(connection: &Connection) -> R<Vec<Who>> {
 }
 
 /// `viewerFor`: which of this machine's identities holds this item.
-fn viewer_for(connection: &Connection, item_id: &str) -> R<Who> {
+pub(crate) fn viewer_for(connection: &Connection, item_id: &str) -> R<Who> {
     // `onTheRecord`: on no project, or on one handed to the organisation; an item this database
     // has never heard of is the record's.
     let on_the_record = match first(
@@ -711,7 +711,7 @@ fn current_output(connection: &Connection, item_id: &str) -> R<Option<String>> {
 /// The item's `jira` extension as `readJiraState` reads it: what decides whether a comment is
 /// mirrored. Its key (`null` by default) and whether it syncs (`true` by default); a row
 /// `JiraItemStateSchema` refuses is no state at all.
-fn jira_state(connection: &Connection, item_id: &str) -> R<(Option<String>, bool)> {
+pub(crate) fn jira_state(connection: &Connection, item_id: &str) -> R<(Option<String>, bool)> {
     let stored = first(
         connection,
         "SELECT data FROM item_extensions WHERE (item_id = ?1 AND extension = 'jira')",
@@ -919,7 +919,7 @@ fn post_comment(
 
 /// `extractMentionTokens` (`packages/core/src/mentions.ts`): every `@token` in the body, in
 /// order, as `/@([a-zA-Z0-9_-]+)/g` finds them.
-fn mention_tokens(body: &str) -> Vec<&str> {
+pub(crate) fn mention_tokens(body: &str) -> Vec<&str> {
     let bytes = body.as_bytes();
     let token_byte = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-';
     let mut tokens = Vec::new();
@@ -944,7 +944,7 @@ fn mention_tokens(body: &str) -> Vec<&str> {
 }
 
 /// `normalizeMentionToken`: lower-cased, and only `[a-z0-9]` kept.
-fn normalized_mention(text: &str) -> String {
+pub(crate) fn normalized_mention(text: &str) -> String {
     text.to_lowercase()
         .chars()
         .filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
@@ -2358,7 +2358,7 @@ impl Message {
 
 /// `parseStoredCommentOptions`: a list keeps the entries `CommentOptionSchema` accepts; anything
 /// else is no options.
-fn stored_options(stored: &Value) -> Value {
+pub(crate) fn stored_options(stored: &Value) -> Value {
     match stored {
         Value::Array(entries) => Value::Array(entries.iter().filter_map(comment_option).collect()),
         _ => Value::Null,
@@ -2401,7 +2401,7 @@ fn comment_option(option: &Value) -> Option<Value> {
 }
 
 /// `MessageHandledBySchema`, as it parses: who answered or dismissed it, where that is recorded.
-fn handled_by_of(recorded: &Value) -> Option<Value> {
+pub(crate) fn handled_by_of(recorded: &Value) -> Option<Value> {
     let fields = recorded.as_object()?;
     match fields.get("kind")?.as_str()? {
         "person" => Some(json!({ "kind": "person" })),

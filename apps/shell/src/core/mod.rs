@@ -12,6 +12,8 @@
 //! - [`mcp`]: W4, the MCP hosts: the outside clients' listener and EO's administrative one.
 //! - [`bus`]: the write announcements of `db/*Events.ts`, held as `withEventsHeld` holds them,
 //!   and forwarded to Node as the link's `effect` while Node still holds the listeners.
+//! - [`store`]: W7a, `eo-store`: the repo functions the core calls (`transitionItem`, comments
+//!   and mentions, runs and their events, leases, messages, the guardrails), dark until W7's flip.
 //! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
 //!   `mixed:<owns>` configuration (rust/CORE.md §3.1, LINK.md "The core host").
 //!
@@ -36,6 +38,7 @@ pub mod notifier;
 pub mod outbound;
 pub mod owns;
 pub mod runtimes;
+pub mod store;
 pub mod timers;
 pub mod view;
 
