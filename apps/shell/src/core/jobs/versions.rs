@@ -131,9 +131,9 @@ fn create_pipeline_version(
 /// schema's own key order with its defaults filled in, every other key dropped.
 pub(crate) struct Snapshot {
     pub(crate) steps: Vec<Map<String, Value>>,
-    routes: Vec<Map<String, Value>>,
-    entry_step_id: Value,
-    pub(super) entry_rules: Vec<Value>,
+    pub(crate) routes: Vec<Map<String, Value>>,
+    pub(crate) entry_step_id: Value,
+    pub(crate) entry_rules: Vec<Value>,
 }
 
 /// `versionSnapshot` / `snapshotOf`: the document a version row holds, or nothing where its JSON
@@ -517,7 +517,7 @@ fn brief_of(value: &Value) -> Option<Value> {
 }
 
 /// `EntryRulesSchema`.
-pub(super) fn entry_rules_of(value: Option<&Value>) -> Option<Vec<Value>> {
+pub(crate) fn entry_rules_of(value: Option<&Value>) -> Option<Vec<Value>> {
     value?
         .as_array()?
         .iter()

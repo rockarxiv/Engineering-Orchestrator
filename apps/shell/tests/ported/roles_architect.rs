@@ -177,6 +177,19 @@ const FUNCTIONS: [&str; 15] = [
 
 #[test]
 fn the_architect_s_drafts_are_judged_and_rendered_as_the_typescript_does() {
+    replay(None);
+}
+
+#[test]
+fn the_architect_s_drafts_do_it_with_the_repo_answered_from_the_store() {
+    let parity = super::repo_parity::Parity::new("ported-roles-architect.json");
+    replay(Some(&parity));
+    parity.finish();
+}
+
+/// The recording replayed, its questions answered from its tables, or with `parity` by the repo's
+/// ports from the rows (`repo_parity.rs`).
+fn replay(parity: Option<&super::repo_parity::Parity>) {
     let recorded = common::fixture("ported-roles-architect.json");
     let names: BTreeSet<&str> = recorded["functions"]
         .as_array()
@@ -202,6 +215,7 @@ fn the_architect_s_drafts_are_judged_and_rendered_as_the_typescript_does() {
     for case in recorded["cases"].as_array().expect("cases") {
         let what = case["what"].as_str().unwrap_or_default();
         let (store, writer, clock, _pushed, _recorder) = store_for(&case["tables"]);
+        let case_parity = parity.map(|parity| parity.case(case));
         let mut known = HashSet::new();
         strings(&case["tables"], &mut known);
         let mut ours = Vec::new();
@@ -221,7 +235,14 @@ fn the_architect_s_drafts_are_judged_and_rendered_as_the_typescript_does() {
                 .unwrap_or_default();
             questions_asked += asked.len();
             let table = Table::new(asked);
-            let answer = call(Deps::new(&store, &table), function, &args);
+            let checked = case_parity
+                .as_ref()
+                .map(|case_parity| case_parity.checked(&store, &table));
+            let unported: &dyn eo_shell::core::unported::Unported = match &checked {
+                Some(checked) => checked,
+                None => &table,
+            };
+            let answer = call(Deps::new(&store, unported), function, &args);
             let mut mine = Map::new();
             answered(&mut mine, answer);
             mine.insert("asked".into(), Value::Array(table.asked()));

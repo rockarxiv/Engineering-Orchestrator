@@ -880,7 +880,7 @@ fn parse_folder(raw: &Value) -> Option<Map<String, Value>> {
 
 /// `parseWorkspaceConfig`: the kind's schema for git and folder (`None` where it throws), and
 /// any other kind's object as it was, or `{}` for what is not one.
-fn parse_config(kind: &Sql, raw: &Value) -> Option<Map<String, Value>> {
+pub(crate) fn parse_config(kind: &Sql, raw: &Value) -> Option<Map<String, Value>> {
     match kind {
         Sql::Text(kind) if kind == GIT_WORKTREE_KIND => parse_git(raw).ok(),
         Sql::Text(kind) if kind == FOLDER_KIND => parse_folder(raw),

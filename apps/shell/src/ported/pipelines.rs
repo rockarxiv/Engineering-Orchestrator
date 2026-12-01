@@ -336,6 +336,18 @@ pub(crate) fn listed_pipeline_ids(
         .collect()
 }
 
+/// `listPipelines(db, projectId, includeArchived).map((pipeline) => pipeline.id)`.
+pub(crate) fn listed_pipeline_ids_with(
+    connection: &Connection,
+    scope: PipelineScope<'_>,
+    include_archived: bool,
+) -> Result<Vec<Sql>, String> {
+    Ok(live_pipelines(connection, scope, include_archived)?
+        .into_iter()
+        .map(|pipeline| pipeline.id)
+        .collect())
+}
+
 /// `listPipelines(db, projectId, includeArchived)`.
 fn live_pipelines(
     connection: &Connection,
@@ -713,6 +725,29 @@ fn summary(
     summary.insert("testCount".into(), count(test_count)?);
     summary.insert("pinnedBy".into(), json!(pinned_by(pins, &row.number)));
     Ok(summary)
+}
+
+/// `listModuleVersions(db, moduleId)`: each filed version's summary, newest first (the repo's,
+/// `core::repo::modules`).
+pub(crate) fn module_versions(
+    connection: &Connection,
+    module_id: &str,
+) -> Result<Vec<Value>, String> {
+    let rows = version_rows(connection, module_id)?;
+    let pins = live_pins(connection, module_id)?;
+    let newest = rows.last().map(|row| row.id.clone());
+    let mut versions = Vec::new();
+    for row in &rows {
+        let current = Some(&row.id) == newest.as_ref();
+        let test_count = if current {
+            json!(live_tests(connection, module_id)?.len())
+        } else {
+            js_length(&row.tests)?
+        };
+        versions.push(Value::Object(summary(row, current, test_count, &pins)?));
+    }
+    versions.reverse();
+    Ok(versions)
 }
 
 /// `listModuleVersionsCommand`.

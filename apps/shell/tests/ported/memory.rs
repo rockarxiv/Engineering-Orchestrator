@@ -342,6 +342,19 @@ pub(super) fn store_for(
 
 #[test]
 fn memory_does_what_the_typescript_memory_functions_do() {
+    replay(None);
+}
+
+#[test]
+fn memory_does_it_with_the_repo_answered_from_the_store() {
+    let parity = super::repo_parity::Parity::new("ported-memory.json");
+    replay(Some(&parity));
+    parity.finish();
+}
+
+/// The recording replayed, its questions answered from its tables, or with `parity` by the repo's
+/// ports from the rows (`repo_parity.rs`).
+fn replay(parity: Option<&super::repo_parity::Parity>) {
     let recorded = common::fixture("ported-memory.json");
     let names: BTreeSet<&str> = recorded["functions"]
         .as_array()
@@ -360,6 +373,7 @@ fn memory_does_what_the_typescript_memory_functions_do() {
     for case in cases {
         let what = case["what"].as_str().unwrap_or_default();
         let (store, _writer, clock, pushed, _recorder) = store_for(&case["tables"]);
+        let case_parity = parity.map(|parity| parity.case(case));
         let mut state = None;
         let mut known = HashSet::new();
         strings(&case["tables"], &mut known);
@@ -381,8 +395,15 @@ fn memory_does_what_the_typescript_memory_functions_do() {
                     .map(Vec::as_slice)
                     .unwrap_or_default(),
             );
+            let checked = case_parity
+                .as_ref()
+                .map(|case_parity| case_parity.checked(&store, &table));
+            let unported: &dyn eo_shell::core::unported::Unported = match &checked {
+                Some(checked) => checked,
+                None => &table,
+            };
             let answer = call(
-                Deps::new(&store, &table),
+                Deps::new(&store, unported),
                 &table,
                 &mut state,
                 function,

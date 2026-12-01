@@ -14,6 +14,8 @@
 //!   and forwarded to Node as the link's `effect` while Node still holds the listeners.
 //! - [`store`]: W7a, `eo-store`: the repo functions the core calls (`transitionItem`, comments
 //!   and mentions, runs and their events, leases, messages, the guardrails), dark until W7's flip.
+//! - [`repo`]: W7d S3, the repo functions W7c's ports ask through [`unported`], answered from the
+//!   database ([`repo::StoreUnported`]), with `db.transaction`'s boundaries made real.
 //! - [`roles`]: W7c, the roles' synchronous functions (what a run leaves in the thread, what a
 //!   parked step reads back as its answer, the guards), on the store, dark until W7's flip.
 //! - [`memory`] and [`trials`]: W7c, memory's and the trials' synchronous functions, on the store,
@@ -42,6 +44,7 @@ pub mod memory;
 pub mod notifier;
 pub mod outbound;
 pub mod owns;
+pub mod repo;
 pub mod roles;
 pub mod runtimes;
 pub mod store;

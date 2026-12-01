@@ -42,6 +42,10 @@ mod projects;
 mod projects_writes;
 #[path = "ported/registry.rs"]
 mod registry;
+#[path = "ported/repo.rs"]
+mod repo;
+#[path = "ported/repo_parity.rs"]
+mod repo_parity;
 #[path = "ported/roles.rs"]
 mod roles;
 #[path = "ported/roles_apply.rs"]

@@ -46,6 +46,7 @@ pub(crate) mod sql;
 mod tests;
 pub mod transitions;
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -88,6 +89,8 @@ pub struct Store {
     writer: Arc<Writer>,
     announce: Rc<dyn Announce>,
     replicas: Replicas,
+    /// How deep the transactions [`Store::begin`] opened are: 0 outside one.
+    open: Cell<usize>,
 }
 
 impl Store {
@@ -98,6 +101,7 @@ impl Store {
             writer,
             announce,
             replicas: Rc::new(|_| false),
+            open: Cell::new(0),
         }
     }
 
@@ -142,12 +146,74 @@ impl Store {
     }
 
     /// One transaction, as drizzle's `db.transaction` runs one: committed when `write` returns,
-    /// rolled back when it fails, which is answered as what the TypeScript threw.
+    /// rolled back when it fails, which is answered as what the TypeScript threw. Inside a
+    /// transaction [`Store::begin`] opened, it is a savepoint of that one, as better-sqlite3 nests
+    /// a transaction.
     pub fn write<T>(
         &self,
-        write: impl FnOnce(&rusqlite::Transaction<'_>) -> rusqlite::Result<T>,
+        write: impl FnOnce(&rusqlite::Connection) -> rusqlite::Result<T>,
     ) -> Outcome<T> {
-        self.writer.write(write).map_err(Thrown)
+        if self.open.get() == 0 {
+            return self
+                .writer
+                .write(|transaction| write(transaction))
+                .map_err(Thrown);
+        }
+        self.writer
+            .read(|connection| {
+                connection.execute_batch("SAVEPOINT eo_store_write")?;
+                match write(connection) {
+                    Ok(done) => {
+                        connection.execute_batch("RELEASE eo_store_write")?;
+                        Ok(done)
+                    }
+                    Err(error) => {
+                        connection
+                            .execute_batch("ROLLBACK TO eo_store_write; RELEASE eo_store_write")?;
+                        Err(error)
+                    }
+                }
+            })
+            .map_err(Thrown)
+    }
+
+    /// `db.transaction(work)` as it begins, where the work spans calls of its own (a port's
+    /// `transaction` question): `BEGIN IMMEDIATE` outside any transaction, so the write lock is
+    /// held from the start as [`Writer::write`]'s is; a savepoint inside one.
+    pub fn begin(&self) -> Outcome<()> {
+        let depth = self.open.get();
+        let statement = if depth == 0 {
+            "BEGIN IMMEDIATE".to_owned()
+        } else {
+            format!("SAVEPOINT eo_store_{depth}")
+        };
+        self.writer
+            .read(|connection| connection.execute_batch(&statement))
+            .map_err(Thrown)?;
+        self.open.set(depth + 1);
+        Ok(())
+    }
+
+    /// The transaction [`Store::begin`] opened last, committed or rolled back.
+    pub fn end(&self, committed: bool) -> Outcome<()> {
+        let Some(depth) = self.open.get().checked_sub(1) else {
+            return Err(Thrown("no transaction is open".into()));
+        };
+        let statement = match (depth, committed) {
+            (0, true) => "COMMIT".to_owned(),
+            (0, false) => "ROLLBACK".to_owned(),
+            (_, true) => format!("RELEASE eo_store_{depth}"),
+            (_, false) => format!("ROLLBACK TO eo_store_{depth}; RELEASE eo_store_{depth}"),
+        };
+        self.open.set(depth);
+        self.writer
+            .read(|connection| connection.execute_batch(&statement))
+            .map_err(Thrown)
+    }
+
+    /// Whether a transaction [`Store::begin`] opened is open.
+    pub fn in_transaction(&self) -> bool {
+        self.open.get() > 0
     }
 
     /// A read on the store's connection, outside any transaction.

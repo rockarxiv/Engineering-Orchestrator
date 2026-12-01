@@ -163,6 +163,23 @@ fn read_run(
     .transpose()
 }
 
+/// Every run a statement's tail (`WHERE …`, `ORDER BY …`) answers, as `toDomain` reads each (the
+/// repo's run reads, `core::repo::runs`).
+pub(crate) fn runs_where(
+    connection: &Connection,
+    tail: &str,
+    parameters: &[Sql],
+) -> rusqlite::Result<Vec<Value>> {
+    all(
+        connection,
+        &format!("SELECT {} FROM runs {tail}", select_list()),
+        parameters,
+    )?
+    .iter()
+    .map(|row| run_of(row))
+    .collect()
+}
+
 /// `createRun(db, input)`: queued by default, on the item's step unless the input names one, and
 /// a dispatch that names its places stamped as such.
 pub fn create_run(store: &Store, input: &Value) -> Outcome<Value> {
