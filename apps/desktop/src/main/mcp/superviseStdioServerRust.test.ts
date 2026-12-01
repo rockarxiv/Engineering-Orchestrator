@@ -354,12 +354,26 @@ describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioSe
     // Node's pipe unpipes and pauses on its destination's error, and a paused stdin still reads
     // into its buffer: its EOF ends the supervisor only while nothing has been read since. Held
     // so the binary ends a server neither earlier nor later than the file would.
+    //
+    // The server is one process with nothing below it, so whether it was ended early or ran to
+    // its end is all its stderr can say. A shell waiting on a `sleep` (as this was) is two, and
+    // both supervisors SIGTERM the server's descendants first and the server a moment after
+    // (`endOnPosix`, `end_gracefully`): a shell that wakes for its `sleep`'s death in that moment
+    // reports the job and runs on to its last lines before its own SIGTERM lands — on either
+    // implementation, as often on one as on the other, and most often on a loaded machine.
     const results = await both(async (implementation) => {
       const directory = stubDirectory(implementation, `closes-stdin-${writes}`);
-      const script = join(directory, "closes.sh");
-      writeFileSync(script, `#!/bin/sh\nexec 0<&-\necho $$ > '${directory}/pid'\nsleep 3\necho 'stub: done' >&2\nexit 4\n`);
-      chmodSync(script, 0o755);
-      const run = start(implementation, ["/bin/sh", script]);
+      const script = join(directory, "closes.cjs");
+      writeFileSync(
+        script,
+        [
+          "const fs = require('node:fs');",
+          "fs.closeSync(0);",
+          `fs.writeFileSync(${JSON.stringify(join(directory, "pid"))}, String(process.pid));`,
+          "setTimeout(() => { fs.writeSync(2, 'stub: done\\n'); process.exit(4); }, 3000);",
+        ].join("\n"),
+      );
+      const run = start(implementation, [process.execPath, script]);
       const pid = await stubPid(directory);
       await sleep(200);
       for (let write = 0; write < writes; write++) {
@@ -375,13 +389,10 @@ describe.skipIf(why !== "")(`the Rust MCP supervisor behaves as superviseStdioSe
       if (late) expect(results[implementation].elapsed, implementation).toBeGreaterThanOrEqual(2_500);
       else expect(results[implementation].elapsed, implementation).toBeLessThan(2_500);
       expect(await ended(results[implementation].pid), implementation).toBe(true);
+      // Ended by EOF, it never got to its last line; left to its end, it did.
+      expect(results[implementation].stderr, implementation).toBe(late ? "stub: done\n" : "");
     }
-    // macOS's /bin/sh reports a job ended by a signal ("closes.sh: line 4: <pid> Terminated: 15
-    // sleep 3") only when it is still alive to, which is a race between the group's SIGTERM
-    // reaching `sleep` and reaching the shell, on either implementation: the shell's word, not
-    // the supervisor's, so it is left out of the comparison.
-    const withoutJobReport = (stderr: string): string => stderr.replace(/^.*: line \d+: +\d+ Terminated(: 15)? +sleep 3\n/gm, "");
-    expect(withoutJobReport(results.rust.stderr)).toBe(withoutJobReport(results.node.stderr));
+    expect(results.rust.stderr).toBe(results.node.stderr);
   });
 
   it.each(["SIGTERM", "SIGINT", "SIGHUP"] as const)("dies of %s as Node does, and the server goes with its input", { timeout: 30_000 }, async (signal) => {
