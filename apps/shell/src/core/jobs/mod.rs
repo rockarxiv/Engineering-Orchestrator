@@ -30,8 +30,10 @@
 //!
 //! Where it is not yet the backend, said where it happens:
 //!
-//! - **Two module reads** ([`reads`]): `ctx.itemByKey()` and `ctx.items()` answer `unavailable`;
-//!   a run's `resultKey` is the result it reported, without the developer pack's reading.
+//! - **The developer pack's readings in a module's reads** ([`reads`]): `ctx.itemByKey()`'s
+//!   `git.targetBranch` for an item with a dependency it would stack on (which asks the forge or
+//!   git whether that dependency merged) is null, and a run's `resultKey` is the result it
+//!   reported, without the pack's reading of its own actions' answers.
 //! - **On Windows** no module host can be started from Rust yet (`eo-process`'s pipes), so a
 //!   check there fails, saying so, and `jobs` is not Rust's there by default (`owns.rs`).
 //! - **The local day of `{{date}}`** is the zone ICU resolves for V8 (`item::local_zone`): `TZ`,
@@ -233,12 +235,6 @@ impl Jobs {
         );
         module_host::CheckEnv {
             store: Arc::clone(&self.deps.store),
-            user_data: self
-                .deps
-                .attachments
-                .as_deref()
-                .and_then(std::path::Path::parent)
-                .map(std::path::Path::to_path_buf),
             clock: Arc::clone(&self.deps.clock),
             timers,
         }

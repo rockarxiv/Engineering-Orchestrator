@@ -1,0 +1,114 @@
+{
+  "name": "watch-module-reads",
+  "description": "A watch module run as an intake check reads the board with every filter and page ctx.items() takes, reads a story, a container and a missing key whole with ctx.itemByKey(), and reads runs, step moves and attachments; what it read is kept as its check's detail.",
+  "liftedFrom": [
+    "modules/moduleItemRead.test.ts",
+    "modules/runModule.test.ts",
+    "jobs/watch.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipelines",
+      "rows": [
+        {
+          "id": "intake",
+          "name": "Intake",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "entry_step_id": "triage",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipeline_steps",
+      "rows": [
+        {
+          "id": "triage",
+          "pipeline_id": "intake",
+          "position": 0,
+          "name": "Triage",
+          "type": "user",
+          "is_terminal": 0
+        },
+        {
+          "id": "done",
+          "pipeline_id": "intake",
+          "position": 1,
+          "name": "Done",
+          "type": "user",
+          "is_terminal": 1
+        }
+      ]
+    },
+    {
+      "table": "modules",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e7",
+          "slug": "board-reader",
+          "name": "Board reader",
+          "description": "Reads the board.",
+          "code": "export default async function run(ctx) {\n  const read = {\n    page: await ctx.items(),\n    stories: await ctx.items({ type: \"story\" }),\n    second: await ctx.items({ limit: 1, offset: 1 }),\n    finished: await ctx.items({ atTerminalStep: true }),\n    under: await ctx.items({ parentKey: \"SC-1\", text: \"WORK\" }),\n    keys: await ctx.items({ keys: [\"SC-2\", \"SC-9\"] }),\n    nothing: await ctx.items({ limit: 600 }),\n    story: ctx.itemByKey(\"SC-2\"),\n    feature: ctx.itemByKey(\"SC-1\"),\n    archived: ctx.itemByKey(\"SC-4\"),\n    inRepository: ctx.itemByKey(\"SC-3\"),\n    missing: ctx.itemByKey(\"SC-99\"),\n    runs: await ctx.runs(\"SC-2\"),\n    moves: await ctx.transitions(\"SC-2\"),\n    noRuns: await ctx.runs(\"SC-99\"),\n    file: await ctx.readAttachment(\"01900000-0000-7000-8000-0000000000f5\"),\n    noFile: await ctx.readAttachment(\"01900000-0000-7000-8000-0000000000ff\"),\n  };\n  return { ok: true, result: \"waiting\", detail: JSON.stringify(read), findings: [] };\n}",
+          "manifest": "{\"name\":\"Board reader\",\"description\":\"Reads the board.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"broken\"],\"watch\":true}",
+          "approved_at": 1793606400000,
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    },
+    {
+      "table": "jobs",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000b7",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Board reader",
+          "trigger": "{\"kind\":\"watch\",\"moduleId\":\"01900000-0000-7000-8000-0000000000e7\",\"inputs\":{},\"everyMinutes\":60,\"waitWhileOpen\":false}",
+          "pipeline_id": "intake",
+          "template": "{\"type\":\"story\",\"title\":\"Read\",\"body\":null}",
+          "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_by, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000f1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'feature' AND project_id IS NULL), '01900000-0000-7000-8000-0000000000a1', 'Login rework', 'The container.', NULL, 'intake', NULL, '01a0a0af-6d78-73d8-9954-953391d30f68', 1793607000000, 1793607600000), ('01900000-0000-7000-8000-0000000000f2', 'SC-2', (SELECT id FROM item_types WHERE slug = 'story' AND project_id IS NULL), '01900000-0000-7000-8000-0000000000a1', 'Rework the login form', 'Work to do.', '{\"acceptance_criteria\":[\"It logs in.\"]}', 'intake', 'triage', '01a0a0af-6d78-73d8-9954-953391d30f68', 1793607060000, 1793608200000), ('01900000-0000-7000-8000-0000000000f3', 'SC-3', (SELECT id FROM item_types WHERE slug = 'story' AND project_id IS NULL), '01900000-0000-7000-8000-0000000000a1', 'Finished work', NULL, NULL, 'intake', 'done', NULL, 1793607120000, 1793608800000), ('01900000-0000-7000-8000-0000000000f4', 'SC-4', (SELECT id FROM item_types WHERE slug = 'bug' AND project_id IS NULL), '01900000-0000-7000-8000-0000000000a1', 'Old bug', NULL, NULL, 'intake', 'done', NULL, 1793607180000, 1793609400000)",
+    "UPDATE items SET parent_id = '01900000-0000-7000-8000-0000000000f1' WHERE id IN ('01900000-0000-7000-8000-0000000000f2', '01900000-0000-7000-8000-0000000000f3')",
+    "INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000f6', '01900000-0000-7000-8000-0000000000a1', 'git-worktree', '{\"name\":\"web\",\"repoPath\":\"/nonexistent/eo-scenario/web\",\"baseBranch\":\"develop\",\"forgeReviewers\":[\"grace\"]}', 0, 1793606400000, 1793606400000)",
+    "UPDATE items SET workspace_id = '01900000-0000-7000-8000-0000000000f6' WHERE id = '01900000-0000-7000-8000-0000000000f3'",
+    "UPDATE items SET archived_at = 1793609700000, priority = 2 WHERE id = '01900000-0000-7000-8000-0000000000f4'",
+    "INSERT INTO item_deps (item_id, depends_on_id, wait, wait_step_id) VALUES ('01900000-0000-7000-8000-0000000000f2', '01900000-0000-7000-8000-0000000000f3', 'finished', NULL), ('01900000-0000-7000-8000-0000000000f4', '01900000-0000-7000-8000-0000000000f2', 'reached', 'done')",
+    "INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES ('01900000-0000-7000-8000-0000000000f2', 'git', '{\"branch\":\"eo/SC-2\",\"pullRequest\":\"https://forge.example/pr/2\",\"reviewers\":[\"ada\"]}', 1793608200000), ('01900000-0000-7000-8000-0000000000f2', 'jira', '{\"key\":\"OPS-12\",\"id\":\"10012\",\"sync\":true,\"pullPending\":false}', 1793608200000)",
+    "INSERT INTO comments (id, item_id, author_type, author_id, body, kind, pinned, created_at) VALUES ('01900000-0000-7000-8000-000000000101', '01900000-0000-7000-8000-0000000000f2', 'agent', '019fb8c6-de91-7cdd-b0c6-3250561e04fb', 'Started on the form.', 'note', 0, 1793607900000), ('01900000-0000-7000-8000-000000000102', '01900000-0000-7000-8000-0000000000f2', 'human', NULL, 'Keep the old layout — café users rely on it.', 'note', 1, 1793607960000)",
+    "INSERT INTO runs (id, item_id, agent_id, action, step_id, status, attempt, result, error, started_at, ended_at, cost_cents) VALUES ('01900000-0000-7000-8000-000000000201', '01900000-0000-7000-8000-0000000000f2', '019fb8c6-de91-7cdd-b0c6-3250561e04fb', 'implement', 'triage', 'failed', 1, NULL, 'It broke.', 1793608020000, 1793608080000, 12), ('01900000-0000-7000-8000-000000000202', '01900000-0000-7000-8000-0000000000f2', NULL, 'triage', 'triage', 'succeeded', 2, '{\"parsed\":{\"result\":\"accepted\",\"note\":\"ok\"}}', NULL, 1793608140000, 1793608200000, NULL)",
+    "INSERT INTO transitions (id, item_id, from_step_id, to_step_id, actor, reason, ts) VALUES ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-0000000000f2', NULL, 'triage', 'human', 'Filed', 1793607060000), ('01900000-0000-7000-8000-000000000302', '01900000-0000-7000-8000-0000000000f2', 'triage', 'gone-step', '019fb8c6-de91-7cdd-b0c6-3250561e04fb', NULL, 1793608200000)",
+    "INSERT INTO attachments (id, item_id, comment_id, storage_path, name, mime_type, size, managed, created_at) VALUES ('01900000-0000-7000-8000-0000000000f5', '01900000-0000-7000-8000-0000000000f2', NULL, '/nonexistent/eo-scenario/form.png', 'form.png', 'image/png', 4, 1, 1793608260000)"
+  ],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    }
+  ]
+}

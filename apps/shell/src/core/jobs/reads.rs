@@ -3,12 +3,14 @@
 //! (`moduleRunsView`), `ctx.transitions()` (`moduleTransitionsView`), `ctx.readAttachment()`
 //! and `ctx.commentOn()`'s check that a key names an item.
 //!
-//! Two reads are not answered here yet, and say so: `ctx.itemByKey()` (`moduleItemView`, which
-//! is the item page's whole read, with the developer pack's pull-request target asked of the
-//! forge) and `ctx.items()` (`moduleItemSummaries`, the board's read). The host hands a module
-//! an `unavailable` answer as the failed read it is, so the module's own code decides what to do
-//! without one; nothing is guessed. A run's `resultKey` is the result it reported: the developer
-//! pack's reading of its own actions' answers (a review's verdict) is the pack's, and W5's.
+//! `ctx.itemByKey()` (`moduleItemView`) and `ctx.items()` (`moduleItemSummaries`) are built in
+//! `ported::items` beside the board and item reads they share. What `moduleItemView` is handed
+//! rather than reads is worked out here: who the pull request asks to review
+//! (`pullRequestReviewersOf`) and the branch it targets — the developer pack's
+//! `pullRequestTargetBranch`, whose answer for an item with a dependency it would stack on asks
+//! the forge or git whether that dependency merged; this core does not ask yet (W5), and
+//! reports the target as unknown (null) there. A run's `resultKey` is the result it reported:
+//! the developer pack's reading of its own actions' answers (a review's verdict) is W5's too.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -23,9 +25,6 @@ use super::rows::{Fallible, all, as_number, as_text, one, text};
 use super::run_module::ItemReads;
 use super::versions::{json_column, stored_snapshot};
 use crate::ported::store::Store;
-
-/// What `ctx.itemByKey()` and `ctx.items()` are told while this core cannot build their views.
-const NOT_HERE: &str = "this read is not answered by EO's Rust core yet";
 
 /// `moduleItemReader(db)`.
 pub struct StoreReads {
@@ -120,10 +119,124 @@ fn reported_result_key(parsed: &Value) -> Value {
     }
 }
 
+/// `pullRequestReviewersOf` and `pullRequestTargetBranch` for the item `id`.
+fn pull_request_extras(
+    connection: &Connection,
+    id: &str,
+) -> Fallible<crate::ported::items::ModuleItemExtras> {
+    let none = || crate::ported::items::ModuleItemExtras {
+        target_branch: Value::Null,
+        pull_request_reviewers: json!([]),
+    };
+    let Some(row) = one(
+        connection,
+        "SELECT workspace_id, parent_id FROM items WHERE id = ?1",
+        &[text(id)],
+    )?
+    else {
+        return Ok(none());
+    };
+    let workspace = match as_text(&row[0]) {
+        None => None,
+        Some(workspace) => super::context::workspace_row(connection, &workspace)?,
+    };
+    let Some(workspace) = workspace.filter(super::context::WorkspaceRow::is_git) else {
+        return Ok(none());
+    };
+    let git_of = |item: &str| -> Fallible<Value> {
+        let data = match one(
+            connection,
+            "SELECT data FROM item_extensions WHERE item_id = ?1 AND extension = 'git'",
+            &[text(item)],
+        )? {
+            None => None,
+            Some(row) => Some(json_column(&row[0])?),
+        };
+        Ok(crate::ported::items::git_state(data.as_ref()))
+    };
+    let own = git_of(id)?;
+    let parent = as_text(&row[1]);
+    // `effectiveReviewers`: its own, else its container's, else the repository's.
+    let reviewers = if !own["reviewers"].is_null() {
+        own["reviewers"].clone()
+    } else {
+        let inherited = match &parent {
+            Some(parent)
+                if one(
+                    connection,
+                    "SELECT 1 FROM items WHERE id = ?1",
+                    &[text(parent)],
+                )?
+                .is_some() =>
+            {
+                git_of(parent)?["reviewers"].clone()
+            }
+            _ => Value::Null,
+        };
+        if inherited.is_null() {
+            workspace
+                .config
+                .get("forgeReviewers")
+                .cloned()
+                .unwrap_or_else(|| json!([]))
+        } else {
+            inherited
+        }
+    };
+    // `stackDecisionFor`: a base the item names wins; a branch it names, or no dependency it
+    // would stack on, opens against the repository's base.
+    let base = || {
+        workspace
+            .config
+            .get("baseBranch")
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
+    let target = if own["baseBranch"].is_string() {
+        own["baseBranch"].clone()
+    } else if own["namedBranch"] == true || !stacks_on_anything(connection, id, &row)? {
+        base()
+    } else {
+        Value::Null
+    };
+    Ok(crate::ported::items::ModuleItemExtras {
+        target_branch: target,
+        pull_request_reviewers: reviewers,
+    })
+}
+
+/// Whether any dependency of the item is one its pull request would stack on (`stacksOn`):
+/// `reached` in the same repository, `finished` under the same container, never `none`.
+fn stacks_on_anything(connection: &Connection, id: &str, item: &[Sql]) -> Fallible<bool> {
+    let workspace = as_text(&item[0]);
+    let parent = as_text(&item[1]);
+    for edge in all(
+        connection,
+        "SELECT item_deps.wait, items.workspace_id, items.parent_id FROM item_deps \
+         INNER JOIN items ON items.id = item_deps.depends_on_id WHERE item_deps.item_id = ?1",
+        &[text(id)],
+    )? {
+        let stacks = match as_text(&edge[0]).as_deref() {
+            Some("none") => false,
+            Some("reached") => as_text(&edge[1]).is_some() && as_text(&edge[1]) == workspace,
+            _ => as_text(&edge[2]).is_some() && as_text(&edge[2]) == parent,
+        };
+        if stacks {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 impl ItemReads for StoreReads {
     fn read(&self, key: &str) -> Result<Value, String> {
-        let _ = key;
-        Err(NOT_HERE.to_owned())
+        self.store.read(|c| {
+            crate::ported::items::module_item_view(c, key, |c, id| {
+                pull_request_extras(c, id).map_err(|error| error.to_string())
+            })
+            .map(|view| view.unwrap_or(Value::Null))
+            .map_err(super::rows::broken)
+        })
     }
 
     fn exists(&self, key: &str) -> Result<bool, String> {
@@ -203,8 +316,9 @@ impl ItemReads for StoreReads {
     }
 
     fn items(&self, project: Option<&str>, filter: &Value) -> Result<Value, String> {
-        let _ = (project, filter);
-        Err(NOT_HERE.to_owned())
+        self.store.read(|c| {
+            crate::ported::items::module_item_page(c, project, filter).map_err(super::rows::broken)
+        })
     }
 
     fn attachment(&self, id: &str) -> Result<Value, String> {

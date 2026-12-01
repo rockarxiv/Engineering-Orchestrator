@@ -11,16 +11,15 @@
 //! On Windows `eo-process` cannot yet open descriptors past stderr in a child, so a check there
 //! fails, saying so, and `jobs` is not Rust's by default on Windows (`owns.rs`).
 //!
-//! [`NoModuleHost`] is what the shell installs under that name (`shell.rs`): with no command it
-//! refuses every check as `configuredWatchCheck` refuses one with no host configured; given the
-//! command, it is [`ModuleHost`], finding the keychain itself the first time a module declares
-//! a secret, since the shell's install hands it no keychain.
+//! The shell and `eo-core-host` install [`ModuleHost`] with the keychain they found. With no
+//! host at all, [`NoModuleHost`] refuses every check as `configuredWatchCheck` refuses one with
+//! none configured.
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::rc::Rc;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -116,8 +115,6 @@ pub type CheckFuture = Pin<Box<dyn Future<Output = Result<CheckRun, String>>>>;
 #[derive(Clone)]
 pub struct CheckEnv {
     pub store: Arc<Store>,
-    /// The data directory, where the module secrets are.
-    pub user_data: Option<PathBuf>,
     pub clock: Arc<dyn Clock>,
     pub timers: Arc<dyn Timers>,
 }
@@ -129,12 +126,6 @@ pub trait WatchCheck {
     /// The module host entry checks run on, where there is one (`configureEntryChecks`).
     fn host(&self) -> Option<ModuleHost> {
         None
-    }
-
-    /// The same, for a check that needs the subsystem's environment to know.
-    fn host_for(&self, env: &CheckEnv) -> Option<ModuleHost> {
-        let _ = env;
-        self.host()
     }
 }
 
@@ -170,14 +161,9 @@ impl ModuleHostCommand {
 /// Where the keychain the secrets decrypt with comes from.
 #[derive(Clone)]
 pub enum KeychainSource {
-    /// The one the shell found and sent the backend in `hello`.
+    /// The one the shell found and sent the backend in `hello`: one lookup per launch.
     Known(Keychain),
-    /// Found here, the first time it is needed, as the shell finds it (`keychain::find`).
-    FindOnFirstUse,
 }
-
-/// The keychain [`KeychainSource::FindOnFirstUse`] found: one per process, as the shell's is.
-static FOUND: OnceLock<Keychain> = OnceLock::new();
 
 /// The module host, as this core runs it: `ModuleHostLauncher` and the secrets its runs read.
 /// Cheap to clone; every clone is the same host.
@@ -203,29 +189,12 @@ impl ModuleHost {
         &self.0.command
     }
 
-    /// The secrets, read with the keychain (found now if it has to be).
+    /// The secrets, read with the keychain.
     pub fn secret_files(&self) -> SecretFiles {
-        let keychain = match &self.0.keychain {
-            KeychainSource::Known(keychain) => keychain.clone(),
-            KeychainSource::FindOnFirstUse => FOUND
-                .get_or_init(|| {
-                    let user_data = self.0.user_data.clone();
-                    // Off the core's thread: the lookup blocks on a runtime of its own.
-                    std::thread::spawn(move || crate::keychain::find(&user_data))
-                        .join()
-                        .unwrap_or_else(|_| Keychain {
-                            scheme: "linux",
-                            v10: None,
-                            v11: None,
-                            backend: "unknown".into(),
-                            available: false,
-                        })
-                })
-                .clone(),
-        };
+        let KeychainSource::Known(keychain) = &self.0.keychain;
         SecretFiles {
             user_data: self.0.user_data.clone(),
-            crypt: OsCrypt::from_keychain(&keychain),
+            crypt: OsCrypt::from_keychain(keychain),
         }
     }
 
@@ -360,30 +329,12 @@ impl WatchCheck for ModuleHost {
     }
 }
 
-/// The check the shell installs. With no command it refuses, as `configuredWatchCheck` refuses
-/// with no host configured; with one it is the module host, its data directory the one the
-/// subsystem keeps attachments in and its keychain found on first use.
-pub struct NoModuleHost {
-    pub command: Option<ModuleHostCommand>,
-}
-
-impl NoModuleHost {
-    fn installed(&self, env: &CheckEnv) -> Option<ModuleHost> {
-        let command = self.command.clone()?;
-        let user_data = env.user_data.clone()?;
-        Some(ModuleHost::new(
-            command,
-            user_data,
-            KeychainSource::FindOnFirstUse,
-        ))
-    }
-}
+/// No module host: every check refused, as `configuredWatchCheck` refuses with none configured,
+/// and every module entry rule with it (`cannot run here`).
+pub struct NoModuleHost;
 
 impl WatchCheck for NoModuleHost {
-    fn check(&self, env: &CheckEnv, job: &Job, module: &Module, trigger: &Value) -> CheckFuture {
-        if let Some(host) = self.installed(env) {
-            return host.check(env, job, module, trigger);
-        }
+    fn check(&self, _env: &CheckEnv, _job: &Job, module: &Module, _trigger: &Value) -> CheckFuture {
         let reason = format!(
             "\"{}\" cannot run: EO here has no module host to run it on.",
             module.name
@@ -392,10 +343,6 @@ impl WatchCheck for NoModuleHost {
             outcome: ModuleOutcome::failed(&reason),
             output: String::new(),
         })))
-    }
-
-    fn host_for(&self, env: &CheckEnv) -> Option<ModuleHost> {
-        self.installed(env)
     }
 }
 

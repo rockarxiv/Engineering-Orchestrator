@@ -285,7 +285,7 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
 }
 
 fn no_host() -> Arc<dyn WatchCheck + Send + Sync> {
-    Arc::new(module_host::NoModuleHost { command: None })
+    Arc::new(module_host::NoModuleHost)
 }
 
 // ── The schedule ────────────────────────────────────────────────────

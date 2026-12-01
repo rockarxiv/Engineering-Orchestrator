@@ -31,16 +31,14 @@ pub struct OnByDefault {
 /// What Rust owns when nothing turns it off, wave by wave (CORE.md §2): W1 `jobs`, then W2
 /// `outbound`, `notifier` and `view`, and so on.
 pub const DEFAULTS: &[OnByDefault] = &[
-    // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`). Every
-    // scenario passes in the harness's `mixed:jobs` configuration on Linux, the module host
-    // included, but it is on nowhere yet: two of a module's reads, `ctx.items()` and
-    // `ctx.itemByKey()`, still answer "unavailable" from Rust, so a watch module using them would
-    // break where Rust owns jobs. It turns on for Linux once they are ported. Not on Windows
-    // until `eo-process` can open a child's descriptors past stderr there; not on macOS until
-    // the harness has run there.
+    // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`), on
+    // Linux, where every scenario passes in the harness's `mixed:jobs` configuration and every
+    // earlier one, the module host and every read a module makes of the board included
+    // (`watch-module-reads`). Not on Windows until `eo-process` can open a child's descriptors
+    // past stderr there; not on macOS until the harness has run there.
     OnByDefault {
         subsystem: "jobs",
-        on: &[],
+        on: &["linux"],
     },
 ];
 
@@ -186,10 +184,13 @@ mod tests {
     }
 
     #[test]
-    fn node_owns_everything_by_default_today() {
-        for platform in ["linux", "darwin", "win32"] {
+    fn jobs_are_rust_s_on_linux_alone_today() {
+        assert_eq!(decide(DEFAULTS, "linux", &env(&[]), None).names(), ["jobs"]);
+        for platform in ["darwin", "win32"] {
             assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
         }
+        assert!(decide(DEFAULTS, "linux", &env(&[("EO_RUST_OFF", "jobs")]), None).is_empty());
+        assert!(decide(DEFAULTS, "linux", &env(&[("EO_RUST", "off")]), None).is_empty());
     }
 
     #[test]
@@ -249,6 +250,9 @@ mod tests {
         assert!(this_launch(&scratch, "linux").is_empty());
         std::fs::write(scratch.join(RUST_OFF_FILE), "notifier").expect("the file is written");
         assert!(!this_launch(&scratch, "linux").has("notifier"));
+        // And one naming `jobs` returns Linux's jobs to Node.
+        std::fs::write(scratch.join(RUST_OFF_FILE), "jobs\n").expect("the file is written");
+        assert!(!this_launch(&scratch, "linux").has("jobs"));
         let _ = std::fs::remove_dir_all(&scratch);
     }
 
