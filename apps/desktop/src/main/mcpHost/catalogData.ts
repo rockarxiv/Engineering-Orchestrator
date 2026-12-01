@@ -1,0 +1,54 @@
+import { ADMIN_MCP_SERVER_NAME } from "@eo/core";
+import { TOOLS } from "./catalog.js";
+import { GUIDES } from "./guides.js";
+import { MCP_SERVER_NAME, SERVER_INSTRUCTIONS } from "./server.js";
+
+/**
+ * What a client of EO's MCP hosts reads before a tool runs, as data (rust/CORE.md W4).
+ *
+ * The Rust core's MCP host (apps/shell/src/core/mcp) serves `initialize`, `tools/list`,
+ * `prompts/list` and `prompts/get` itself, and what it serves has to be exactly what this
+ * directory serves: a client sees every byte of a tool's description and its JSON schema, and a
+ * model reads them. So it does not rebuild them. It reads this, written out as
+ * `apps/shell/src/core/mcp/catalog.json` and held to it by `catalogData.test.ts`: every entry
+ * `tools/list` can answer with, in `TOOLS`' order, with the three facts the gate and the two
+ * audiences decide on (`kind`, `adminOnly`, `personOnly`, `externalOnly`); every guide; the
+ * instructions; and the two names the hosts call themselves.
+ *
+ * Nothing here runs a tool. A call is still answered by `answerToolCall` (server.ts), which the
+ * core asks the backend to run (`mcpHost/remote.ts`).
+ */
+export interface McpCatalogData {
+  names: { external: string; admin: string };
+  instructions: string;
+  tools: {
+    /** The entry exactly as `tools/list` answers it. */
+    listed: { name: string; description: string; inputSchema: unknown; annotations: Record<string, unknown> };
+    kind: string;
+    adminOnly: boolean;
+    personOnly: boolean;
+    externalOnly: boolean;
+  }[];
+  guides: { name: string; title: string; description: string; body: string }[];
+}
+
+export function mcpCatalogData(): McpCatalogData {
+  return {
+    names: { external: MCP_SERVER_NAME, admin: ADMIN_MCP_SERVER_NAME },
+    instructions: SERVER_INSTRUCTIONS,
+    tools: TOOLS.map((tool) => ({
+      // Built as `server.ts`'s `ListToolsRequestSchema` handler builds it, field for field.
+      listed: { name: tool.name, description: tool.description, inputSchema: tool.inputSchema, annotations: { title: tool.name, ...tool.annotations } },
+      kind: tool.kind,
+      adminOnly: tool.adminOnly === true,
+      personOnly: tool.personOnly === true,
+      externalOnly: tool.externalOnly === true,
+    })),
+    guides: GUIDES.map((guide) => ({ name: guide.name, title: guide.title, description: guide.description, body: guide.body })),
+  };
+}
+
+/** The file's text: what `catalogData.test.ts` compares and `EO_UPDATE_MCP_CATALOG=1` writes. */
+export function mcpCatalogText(): string {
+  return `${JSON.stringify(mcpCatalogData(), null, 2)}\n`;
+}

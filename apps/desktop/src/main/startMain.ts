@@ -52,6 +52,7 @@ import { approvedModuleTestWriteRefusal } from "./roles/assist.js";
 import { recordScenarioApprovalWithdrawal, scenarioModuleWriteRefusal } from "./roles/scenario.js";
 import { createModuleChangeStaging } from "./roles/moduleChangeProposals.js";
 import { createMcpHost } from "./mcpHost/index.js";
+import { remoteAdminHost, remoteToolAnswer } from "./mcpHost/remote.js";
 import { createInboxNotifier, notificationFor, notificationForMessage, remoteInboxNotifier } from "./notifications.js";
 import { startOutboxDrain } from "./outbox/drainLoop.js";
 import { retireForgeQueue } from "./outbox/retireForgeQueue.js";
@@ -355,12 +356,17 @@ export function startMain(platform: Platform): RunningMain {
   // the turn running. When that turn's case write withdraws the approval,
   // EO records it against the turn from the call's own answer, so the
   // scenario chat can say so under the reply (EO-501).
-  const adminMcpHost = createAdminMcpHost({
-    db,
-    version: platform.version,
-    refuseCall: (tool, args) => scenarioModuleWriteRefusal(db, tool, args) ?? approvedModuleTestWriteRefusal(db, tool, args),
-    observeCall: (tool, args, data) => recordScenarioApprovalWithdrawal(db, tool, args, data),
-  });
+  const refuseAdminCall = (tool: string, args: unknown): string | null =>
+    scenarioModuleWriteRefusal(db, tool, args) ?? approvedModuleTestWriteRefusal(db, tool, args);
+  const observeAdminCall = (tool: string, args: unknown, data: unknown): void => recordScenarioApprovalWithdrawal(db, tool, args, data);
+  const adminMcpHost = createAdminMcpHost({ db, version: platform.version, refuseCall: refuseAdminCall, observeCall: observeAdminCall });
+  // While the Rust core owns `mcp` (rust/CORE.md W4) both hosts are the core's: the admin host's
+  // URL and its per-turn leases are asked of it, and a tool call is answered here when it asks
+  // (`mcpHost/remote.ts`). `adminMcpHost` and `mcpHost` below are then never started.
+  const mcpInRust = rust.has("mcp") && platform.callCore !== undefined;
+  const callMcpCore = (method: string, args: unknown): Promise<unknown> =>
+    platform.callCore === undefined ? Promise.reject(new Error("no Rust core")) : platform.callCore(method as `core.${string}`, args as Record<string, unknown>);
+  const remoteAdmin = remoteAdminHost(callMcpCore);
 
   // One store, built before the record and the engine because both
   // write into it: the files a run produced are copied here and
@@ -540,7 +546,7 @@ export function startMain(platform: Platform): RunningMain {
     // And where EO's own administrative server is, for the one agent
     // whose allowlist names it (EO-182). Asked per dispatch: this is
     // null until the socket below is bound.
-    adminMcp: () => adminMcpHost.endpoint(),
+    adminMcp: () => (mcpInRust ? remoteAdmin.endpoint() : adminMcpHost.endpoint()),
     // EO-543: where the `eo` server hands every write an agent asks for,
     // so the tool answers with what EO actually wrote. Null until the
     // socket below is bound.
@@ -1004,7 +1010,19 @@ export function startMain(platform: Platform): RunningMain {
     managed,
     moduleHostPath: resources.moduleHost,
     galleryDirectory: resources.gallery,
-    mcp: { host: mcpHost, tokens: mcpTokens },
+    mcp: {
+      host: mcpHost,
+      tokens: mcpTokens,
+      ...(mcpInRust
+        ? {
+            registration: async () => {
+              const status = (await callMcpCore("core.mcp.status", {})) as { listeningPort?: unknown; token?: unknown } | null;
+              if (typeof status?.listeningPort !== "number" || typeof status.token !== "string") return null;
+              return { url: `http://127.0.0.1:${status.listeningPort}/mcp`, token: status.token };
+            },
+          }
+        : {}),
+    },
     // EO-201. `requestClose` rather than anything of the updater's own:
     // restarting into an update is a way out of the process, and the
     // coordinator owns all of those.
@@ -1030,7 +1048,11 @@ export function startMain(platform: Platform): RunningMain {
     // writes apply it (ipc/shellEffects.ts). The other platforms have no shell and ignore it.
     effects: (effect) => applyShellEffect({ db, notifyStateChange: (options) => engine.notifyStateChange(options) }, effect),
     // And the developer pack's target branch, which a module's item read in Rust asks for.
-    answers: shellAnswers(db, { targetBranch: (item) => pullRequestTargetBranch(db, item) }),
+    answers: {
+      ...shellAnswers(db, { targetBranch: (item) => pullRequestTargetBranch(db, item) }),
+      // A tool call the Rust core's MCP host hands this process to run (rust/CORE.md W4).
+      ...(mcpInRust ? { mcpTool: remoteToolAnswer({ db, callCore: callMcpCore, refuseCall: refuseAdminCall, observeCall: observeAdminCall }) } : {}),
+    },
     devices: createDeviceDirectory(db),
     // What this process hands a signed-in device (EO-328, ARCHITECTURE.md, "Secrets"). Read
     // afresh per request rather than captured, so a value an admin
@@ -1062,10 +1084,13 @@ export function startMain(platform: Platform): RunningMain {
   // Once the window has loaded (EO-793): reconciling reads its token.
   let mcpReconciled: Promise<void> = Promise.resolve();
   const reconcileMcpHost = (): Promise<void> =>
-    mcpHost.reconcile().then((status) => {
-      if (status.listeningPort !== null) console.log(`[eo] MCP server listening on 127.0.0.1:${status.listeningPort}`);
-      else if (status.problem !== null) console.warn(`[eo] MCP server not listening: ${status.problem}`);
-    });
+    (mcpInRust ? (callMcpCore("core.mcp.reconcile", {}) as Promise<{ listeningPort: number | null; problem: string | null }>) : mcpHost.reconcile()).then(
+      (status) => {
+        if (status.listeningPort !== null) console.log(`[eo] MCP server listening on 127.0.0.1:${status.listeningPort}`);
+        else if (status.problem !== null) console.warn(`[eo] MCP server not listening: ${status.problem}`);
+      },
+      (error: unknown) => console.warn(`[eo] MCP server not listening: ${String(error)}`),
+    );
 
   // And EO's own, for the same reason and at the same moment: it
   // dispatches through the registry `registerAllHandlers` just filled.
@@ -1077,9 +1102,12 @@ export function startMain(platform: Platform): RunningMain {
   //
   // The port is not logged. Nothing needs to reach it by hand, and the
   // one thing that does reach it is handed the URL directly.
-  const adminStarted = adminMcpHost.start().then((status) => {
-    if (status.problem !== null) console.warn(`[eo] EO's administrative MCP server is not listening: ${status.problem}`);
-  });
+  const adminStarted = (mcpInRust ? remoteAdmin.start() : adminMcpHost.start().then((status) => status.problem)).then(
+    (problem) => {
+      if (problem !== null) console.warn(`[eo] EO's administrative MCP server is not listening: ${problem}`);
+    },
+    (error: unknown) => console.warn(`[eo] EO's administrative MCP server is not listening: ${String(error)}`),
+  );
   // The agent write bridge (EO-543), which cannot fail startup either: a
   // turn with no bridge has write tools that answer that nothing was
   // written, because nothing could write it — never that it was.

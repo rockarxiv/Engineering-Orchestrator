@@ -67,6 +67,9 @@ pub struct Scenario {
     /// fetches a runtime.
     #[serde(default)]
     pub registry: Option<Registry>,
+    /// The backend's keychain is a usable one, as the MCP host's token needs.
+    #[serde(default)]
+    pub keyring: Option<bool>,
     pub steps: Vec<Step>,
 }
 
@@ -212,6 +215,24 @@ pub enum Step {
     },
     Crash,
     Restart,
+    /// One HTTP request to one of EO's MCP hosts (format.ts's `McpStep`).
+    Mcp {
+        host: McpHost,
+        #[serde(rename = "as")]
+        cli: Option<String>,
+        method: Option<String>,
+        session: Option<bool>,
+        body: Option<Value>,
+        summary: Option<String>,
+    },
+}
+
+/// Which of EO's MCP listeners a step reaches.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum McpHost {
+    External,
+    Admin,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]

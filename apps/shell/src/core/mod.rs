@@ -9,6 +9,7 @@
 //!   writes (`ported::write`); and [`timers`], `setTimeout`, injected the same way.
 //! - [`jobs`]: W1, the job scheduler, the watch intake and their module launcher.
 //! - [`runtimes`]: W3, the runtime manager: the auth cache, sign-ins, API keys and installs.
+//! - [`mcp`]: W4, the MCP hosts: the outside clients' listener and EO's administrative one.
 //! - [`bus`]: the write announcements of `db/*Events.ts`, held as `withEventsHeld` holds them,
 //!   and forwarded to Node as the link's `effect` while Node still holds the listeners.
 //! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
@@ -30,6 +31,7 @@ pub mod host;
 pub mod ids;
 pub mod jobs;
 pub mod machine;
+pub mod mcp;
 pub mod notifier;
 pub mod outbound;
 pub mod owns;

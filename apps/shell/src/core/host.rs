@@ -181,6 +181,10 @@ pub struct Context {
     pub machine: Arc<dyn Machine>,
     /// The npm registry the runtime manager fetches from.
     pub npm_registry: String,
+    /// What the MCP hosts say their version is: `hello.version`.
+    pub version: String,
+    /// The router, for a tool's channels, once it is built.
+    pub routed: Arc<super::mcp::Routed>,
 }
 
 /// The subsystems `owns` names, ready to install, or why one cannot be hosted. Each wave adds its
@@ -228,6 +232,14 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                 keychain: context.keychain.clone(),
                 registry: context.npm_registry.clone(),
                 codex_home: None,
+            })]),
+            super::mcp::NAME => Ok(vec![super::mcp::install(super::mcp::Config {
+                store: Arc::clone(&context.store),
+                writer: Arc::clone(&context.writer),
+                user_data: context.user_data.clone(),
+                keychain: context.keychain.clone(),
+                version: context.version.clone(),
+                dispatch: Arc::clone(&context.routed) as Arc<dyn super::mcp::ChannelDispatch>,
             })]),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
@@ -645,6 +657,7 @@ impl Host {
         if let Some(path) = &options.module_host {
             module_host.host_path.clone_from(path);
         }
+        let routed = Arc::new(super::mcp::Routed::default());
         let context = Context {
             user_data: user_data.clone(),
             store: Arc::clone(&store),
@@ -659,6 +672,12 @@ impl Host {
                 .npm_registry
                 .clone()
                 .unwrap_or_else(|| super::runtimes::REGISTRY.to_owned()),
+            version: hello
+                .get("version")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+            routed: Arc::clone(&routed),
         };
         let core = actor::start_hosted(
             Config {
@@ -704,6 +723,10 @@ impl Host {
         if options.owns.has(super::runtimes::NAME) {
             router = super::runtimes::register(router, &core);
         }
+        if options.owns.has(super::mcp::NAME) {
+            router = super::mcp::register(router, &core);
+        }
+        let _ = routed.0.set(router.clone());
         wire.out.line(&hello_line(hello, &options.owns));
         Ok(Self {
             wire,
@@ -1092,6 +1115,8 @@ mod tests {
             pusher: Arc::new(Pusher(Arc::new(Wire::new(Arc::new(Lines::default().0))))),
             machine: Arc::new(crate::core::machine::NoMachine),
             npm_registry: super::super::runtimes::REGISTRY.to_owned(),
+            version: "0.0.0".into(),
+            routed: Arc::default(),
         };
         let names = |owns: &RustOwns| {
             subsystems(owns, &context)
@@ -1107,6 +1132,7 @@ mod tests {
             names(&RustOwns::of(["runtimes"])),
             Ok(vec!["runtimes".to_owned()])
         );
+        assert_eq!(names(&RustOwns::of(["mcp"])), Ok(vec!["mcp".to_owned()]));
         assert_eq!(
             names(&RustOwns::of(["test", "weather"])),
             Err(

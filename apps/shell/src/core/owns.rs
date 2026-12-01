@@ -29,7 +29,7 @@ pub struct OnByDefault {
 }
 
 /// What Rust owns when nothing turns it off, wave by wave (CORE.md §2): W1 `jobs`, then W2
-/// `outbound`, `notifier` and `view`, then W3 `runtimes`, and so on.
+/// `outbound`, `notifier` and `view`, then W3 `runtimes`, then W4 `mcp`, and so on.
 pub const DEFAULTS: &[OnByDefault] = &[
     // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`), on
     // Linux, where every scenario passes in the harness's `mixed:jobs` configuration and every
@@ -82,6 +82,19 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // having run there, as macOS does.
     OnByDefault {
         subsystem: "runtimes",
+        on: &["linux"],
+    },
+    // W4: EO's two MCP hosts (`core::mcp`): the outside clients' listener with its sessions, gate,
+    // token and reconcile queue, and the administrative one with its per-turn leases, on Linux,
+    // where every scenario passes in `mixed:jobs,mcp,notifier,outbound,runtimes,view`
+    // (`mcp-outside-client` and `mcp-admin-lease` among them) and `ported-mcp.json` is replayed over
+    // real sockets. A tool's run stays the backend's (`ask mcpTool`), so every answer a tool gives
+    // is the TypeScript's. What is left is below a client's notice: Node's own HTTP framing (its
+    // `Date` and `Keep-Alive` headers, its raw 400 for an unparseable request), the sentence for a
+    // bind error other than a busy port, and zod's issues for malformed params beyond the
+    // wrong-type ones. Not on macOS or Windows until the harness has run there.
+    OnByDefault {
+        subsystem: "mcp",
         on: &["linux"],
     },
 ];
@@ -228,10 +241,10 @@ mod tests {
     }
 
     #[test]
-    fn jobs_outbound_the_notifier_the_runtimes_and_the_view_are_rust_s_on_linux_alone_today() {
+    fn jobs_mcp_outbound_the_notifier_the_runtimes_and_the_view_are_rust_s_on_linux_alone_today() {
         assert_eq!(
             decide(DEFAULTS, "linux", &env(&[]), None).names(),
-            ["jobs", "notifier", "outbound", "runtimes", "view"]
+            ["jobs", "mcp", "notifier", "outbound", "runtimes", "view"]
         );
         for platform in ["darwin", "win32"] {
             assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
@@ -240,7 +253,7 @@ mod tests {
             decide(
                 DEFAULTS,
                 "linux",
-                &env(&[("EO_RUST_OFF", "notifier,outbound,runtimes,view")]),
+                &env(&[("EO_RUST_OFF", "mcp,notifier,outbound,runtimes,view")]),
                 None
             )
             .names(),
@@ -250,7 +263,7 @@ mod tests {
             decide(
                 DEFAULTS,
                 "linux",
-                &env(&[("EO_RUST_OFF", "jobs,outbound,notifier,runtimes,view")]),
+                &env(&[("EO_RUST_OFF", "jobs,mcp,outbound,notifier,runtimes,view")]),
                 None
             )
             .is_empty()

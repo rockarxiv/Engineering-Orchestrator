@@ -111,10 +111,13 @@ fn every_scenario_and_timeline_parses_and_belongs_together() {
                 );
             }
             let answered = observation.answer.is_some();
-            let invoked = matches!(scenario.steps[index], Step::Invoke { .. });
+            let invoked = matches!(
+                scenario.steps[index],
+                Step::Invoke { .. } | Step::Mcp { .. }
+            );
             assert!(
                 answered <= invoked,
-                "{name}, step {index}: only an invoke is answered"
+                "{name}, step {index}: only an invoke or an MCP request is answered"
             );
         }
         // A release names a fake CLI the timeline has seen start by then.

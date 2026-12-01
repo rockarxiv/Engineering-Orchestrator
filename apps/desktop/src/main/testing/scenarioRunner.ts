@@ -3,6 +3,7 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirS
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { request as httpRequest } from "node:http";
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -21,7 +22,7 @@ import { startFakeRegistry, type FakeRegistry } from "./fakeRegistry.js";
 import { sourceTreeResources } from "./platform.js";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
-import { JIRA_TABLES, OBSERVED_TABLES, type Observation, type ProcessObservation, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
+import { JIRA_TABLES, OBSERVED_TABLES, type Observation, type ProcessObservation, type McpStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
 
 /**
  * The scenario-level differential harness, TypeScript side (rust/CORE.md §3).
@@ -623,9 +624,85 @@ function placeholders(text: string): string {
  * unavailable, unless the scenario talks to Jira, whose tokens need a keychain that reads — then
  * a keyring's `v11` key, as a desktop with libsecret has.
  */
+/** What a spawned CLI was told of EO's administrative MCP host: its `.mcp.json`'s URL, and its bearer. */
+function mcpToldTo(fake: FakeProcess): { url: string | null; bearer: string | null } {
+  let launch: { argv?: unknown; env?: Record<string, string> } = {};
+  try {
+    launch = JSON.parse(readFileSync(join(fake.dir, "log.jsonl"), "utf8").split("\n")[0] ?? "{}") as typeof launch;
+  } catch {
+    // Nothing logged yet.
+  }
+  let url: string | null = null;
+  for (const arg of Array.isArray(launch.argv) ? (launch.argv as unknown[]) : []) {
+    if (typeof arg !== "string" || !arg.endsWith(".mcp.json")) continue;
+    try {
+      const servers = (JSON.parse(readFileSync(arg, "utf8")) as { mcpServers?: Record<string, { url?: unknown }> }).mcpServers ?? {};
+      const admin = servers["eo_admin"]?.url;
+      if (typeof admin === "string") url = admin;
+    } catch {
+      // Not one EO wrote.
+    }
+  }
+  return { url, bearer: launch.env?.["EO_ADMIN_TOKEN"] ?? null };
+}
+
+/** One request to an MCP host (`McpStep`), and what a client reads of the answer. */
+async function mcpRequest(url: string, bearer: string | null, session: string | undefined, step: McpStep): Promise<{ status: number; session?: string; events?: unknown[]; body?: unknown }> {
+  const target = new URL(url);
+  const method = step.method ?? "POST";
+  const body = step.body === undefined ? undefined : JSON.stringify(step.body);
+  const headers: Record<string, string> = { host: target.host };
+  if (method !== "DELETE") headers.accept = method === "GET" ? "text/event-stream" : "application/json, text/event-stream";
+  if (body !== undefined) {
+    headers["content-type"] = "application/json";
+    headers["content-length"] = String(Buffer.byteLength(body));
+  }
+  if (bearer !== null) headers.authorization = `Bearer ${bearer}`;
+  if (session !== undefined) headers["mcp-session-id"] = session;
+  const answer = await new Promise<{ status: number; type: string; session: string | undefined; text: string }>((resolve, reject) => {
+    const req = httpRequest({ host: target.hostname, port: Number(target.port), method, path: target.pathname, headers, setHost: false }, (res) => {
+      const chunks: Buffer[] = [];
+      const type = String(res.headers["content-type"] ?? "");
+      const opened = res.headers["mcp-session-id"];
+      const named = typeof opened === "string" ? opened : undefined;
+      // A GET's stream does not end: what it opened is the answer.
+      if (method === "GET" && res.statusCode === 200) {
+        res.destroy();
+        resolve({ status: 200, type, session: named, text: "" });
+        return;
+      }
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, type, session: named, text: Buffer.concat(chunks).toString("utf8") }));
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    if (body !== undefined) req.write(body);
+    req.end();
+  });
+  const out: { status: number; session?: string; events?: unknown[]; body?: unknown } = { status: answer.status };
+  if (answer.session !== undefined) out.session = answer.session;
+  if (answer.type.startsWith("text/event-stream")) {
+    out.events = answer.text
+      .split("\n\n")
+      .filter((block) => block.startsWith("event: message"))
+      .map((block) => {
+        const event = JSON.parse(block.split("\n").find((line) => line.startsWith("data: "))?.slice(6) ?? "null") as { result?: { tools?: { name: string }[] } };
+        if (step.summary === "toolNames" && event.result?.tools !== undefined) return { ...event, result: { tools: event.result.tools.map((tool) => tool.name) } };
+        return event;
+      });
+  } else if (answer.text !== "") {
+    try {
+      out.body = JSON.parse(answer.text) as unknown;
+    } catch {
+      out.body = answer.text;
+    }
+  }
+  return out;
+}
+
 function keychainFor(scenario: Scenario): ShellHello["keychain"] {
   const v10 = linuxBasicKey().toString("base64");
-  if (scenario.jira === undefined) return { scheme: "linux", v10, v11: null, backend: "basic_text", available: false };
+  if (scenario.jira === undefined && scenario.keyring !== true) return { scheme: "linux", v10, v11: null, backend: "basic_text", available: false };
   return { scheme: "linux", v10, v11: linuxKeyringKey("scenario keyring").toString("base64"), backend: "gnome_libsecret", available: true };
 }
 
@@ -919,6 +996,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   let probesSeen = 0;
   /** The previous invoke's answer, which `"$answer:<field>"` reads. */
   let lastAnswer: unknown = null;
+  // The MCP hosts a scenario talks to (`McpStep`): the external one as the last `mcp:*` answer
+  // described it, the administrative one as a spawned CLI was told, and each one's last session.
+  let mcpExternal: { port: number; token: string } | null = null;
+  let mcpAdminUrl: string | null = null;
+  const mcpSessions = new Map<string, string>();
   let backend: Backend | null = null;
   let host: CoreHost | null = null;
   const hostProblems: string[] = [];
@@ -1174,6 +1256,30 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       case "invoke": {
         if (!backend) throw new Error("invoke before start");
         const answer = await settle(backend.invoke(step.channel, resolveLatest(side.db, step.payload, lastAnswer), step.window ?? "main"));
+        lastAnswer = answer;
+        const status = (answer as { data?: { listeningPort?: unknown; token?: unknown } } | null)?.data;
+        if (step.channel.startsWith("mcp:") && status !== undefined) {
+          mcpExternal = typeof status.listeningPort === "number" && typeof status.token === "string" ? { port: status.listeningPort, token: status.token } : null;
+        }
+        return answer;
+      }
+      case "mcp": {
+        let url: string | null;
+        let bearer: string | null;
+        if (step.host === "external") {
+          if (mcpExternal === null) throw new Error(`${scenario.name}: no mcp:* answer said the external host is listening`);
+          url = `http://127.0.0.1:${mcpExternal.port}/mcp`;
+          bearer = mcpExternal.token;
+        } else {
+          const told = mcpToldTo(fakeNamed(step.as ?? ""));
+          if (told.url !== null) mcpAdminUrl = told.url;
+          url = mcpAdminUrl;
+          bearer = told.bearer;
+          if (url === null) throw new Error(`${scenario.name}: no CLI has been told where the administrative host is`);
+        }
+        const session = step.session === false ? undefined : mcpSessions.get(step.host);
+        const answer = await settle(mcpRequest(url, bearer, session, step));
+        if (answer.session !== undefined) mcpSessions.set(step.host, answer.session);
         lastAnswer = answer;
         return answer;
       }

@@ -170,6 +170,27 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             codex_home: None,
         }));
     }
+    // W4: the MCP hosts reach the router for a tool's channels, once it is built below.
+    let routed = Arc::new(eo_core::mcp::Routed::default());
+    if rust_owns.has(eo_core::mcp::NAME) {
+        // W4: the outside clients' MCP host and EO's administrative one.
+        let database = user_data.join("eo.db");
+        subsystems.push(eo_core::mcp::install(eo_core::mcp::Config {
+            store: Arc::new(ported::store::Store::new(database.clone())),
+            writer: Arc::new(
+                ported::write::Writer::new(
+                    database,
+                    Arc::clone(&clock),
+                    Arc::new(BackendPusher(Arc::clone(&link))),
+                )
+                .with_ids(Arc::clone(&ids)),
+            ),
+            user_data: user_data.clone(),
+            keychain: keychain.clone(),
+            version: app.package_info().version.to_string(),
+            dispatch: Arc::clone(&routed) as Arc<dyn eo_core::mcp::ChannelDispatch>,
+        }));
+    }
     if rust_owns.has(eo_core::jobs::NAME) {
         // W1: the job scheduler and the watch intake, on the backend's database, telling the
         // backend what their writes owe over the same link the ported writes use.
@@ -245,6 +266,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if shell.owns.has(eo_core::runtimes::NAME) {
         router = eo_core::runtimes::register(router, &shell.core);
     }
+    if shell.owns.has(eo_core::mcp::NAME) {
+        router = eo_core::mcp::register(router, &shell.core);
+    }
+    let _ = routed.0.set(router.clone());
     let _ = shell.router.set(router);
     app.manage(Arc::clone(&shell));
 
