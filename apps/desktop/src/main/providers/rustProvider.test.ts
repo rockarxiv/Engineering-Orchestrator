@@ -10,8 +10,9 @@ import { rustProviderBackends, rustProviderHostPath } from "./rustProvider.js";
  * the scenarios' `provider-claude` configuration; this holds the switches.
  */
 describe("which backends run in the provider host", () => {
-  it("follows what the shell decided: `provider-claude` in rustOwns", () => {
+  it("follows what the shell decided: `provider-claude` and `provider-codex` in rustOwns", () => {
     expect([...rustProviderBackends(new Set(["jobs", "provider-claude"]), {})]).toEqual(["claude"]);
+    expect([...rustProviderBackends(new Set(["provider-codex"]), {})]).toEqual(["codex"]);
     expect([...rustProviderBackends(new Set(["jobs"]), {})]).toEqual([]);
   });
 
@@ -23,12 +24,13 @@ describe("which backends run in the provider host", () => {
 
   it("is off in the Electron app, which owns nothing in Rust, unless EO_RUST_PROVIDERS=on asks", () => {
     expect([...rustProviderBackends(new Set(), {})]).toEqual([]);
-    expect([...rustProviderBackends(undefined, { EO_RUST_PROVIDERS: "on" })]).toEqual(["claude"]);
+    expect([...rustProviderBackends(undefined, { EO_RUST_PROVIDERS: "on" })]).toEqual(["claude", "codex"]);
   });
 
-  it("is turned off again by EO_RUST=off and EO_RUST_OFF=provider-claude where only EO_RUST_PROVIDERS asked", () => {
+  it("is turned off again by EO_RUST=off and EO_RUST_OFF=provider-claude or provider-codex where only EO_RUST_PROVIDERS asked", () => {
     expect([...rustProviderBackends(new Set(), { EO_RUST_PROVIDERS: "on", EO_RUST: "off" })]).toEqual([]);
-    expect([...rustProviderBackends(new Set(), { EO_RUST_PROVIDERS: "on", EO_RUST_OFF: "jobs, provider-claude" })]).toEqual([]);
+    expect([...rustProviderBackends(new Set(), { EO_RUST_PROVIDERS: "on", EO_RUST_OFF: "jobs, provider-claude" })]).toEqual(["codex"]);
+    expect([...rustProviderBackends(new Set(), { EO_RUST_PROVIDERS: "on", EO_RUST_OFF: "provider-claude,provider-codex" })]).toEqual([]);
   });
 });
 

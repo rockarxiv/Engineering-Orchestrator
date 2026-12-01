@@ -126,6 +126,9 @@ export interface FakeAppServer {
 export function fakeAppServer(scenario: FakeAppServerScenario = {}): FakeAppServer {
   const launches: FakeAppServer["launches"] = [];
   const sent: FakeAppServer["sent"] = [];
+  // What the provider host needs to run the same stand-in on its side (rust/CORE.md W6): the
+  // program and its scenario, and where to record what it launched and was sent.
+  const program = scenario.descendants ? { ...scenario, descendantsSnippet: DESCENDANTS_SNIPPET } : scenario;
   const fake: FakeAppServer = {
     launches,
     sent,
@@ -144,6 +147,7 @@ export function fakeAppServer(scenario: FakeAppServerScenario = {}): FakeAppServ
       return child;
     },
   };
+  Object.assign(fake.spawn, { standIn: { program: PROGRAM, scenario: JSON.stringify(program), launches, sent } });
   return fake;
 }
 

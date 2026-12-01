@@ -109,6 +109,16 @@ pub const DEFAULTS: &[OnByDefault] = &[
         subsystem: "provider-claude",
         on: &["linux"],
     },
+    // W6: Codex's app-server client in the provider host (the JSON-RPC, the app-server's process
+    // tree, the process-wide warm thread, sampling and the turn's translation), which the
+    // TypeScript Codex adapter drives, on Linux, where `providerParity.test.ts` proves every
+    // capability on it (`codex-rust`) and every scenario passes in
+    // `mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view`. Not on
+    // macOS or Windows, as `provider-claude` is not.
+    OnByDefault {
+        subsystem: "provider-codex",
+        on: &["linux"],
+    },
 ];
 
 /// The subsystems that are W6's adapters in the provider host (`rust/eo-provider-host`), one per
@@ -281,6 +291,27 @@ mod tests {
             decide(table, "linux", &env(&[("EO_RUST_PROVIDERS", "off")]), None).names(),
             ["jobs"]
         );
+        let both = &[
+            OnByDefault {
+                subsystem: "provider-claude",
+                on: &["linux"],
+            },
+            OnByDefault {
+                subsystem: "provider-codex",
+                on: &["linux"],
+            },
+        ];
+        assert!(decide(both, "linux", &env(&[("EO_RUST_PROVIDERS", "off")]), None).is_empty());
+        assert_eq!(
+            decide(
+                both,
+                "linux",
+                &env(&[("EO_RUST_OFF", "provider-codex")]),
+                None
+            )
+            .names(),
+            ["provider-claude"]
+        );
         assert_eq!(
             decide(
                 table,
@@ -303,6 +334,7 @@ mod tests {
                 "notifier",
                 "outbound",
                 "provider-claude",
+                "provider-codex",
                 "runtimes",
                 "view"
             ]
@@ -316,7 +348,7 @@ mod tests {
                 "linux",
                 &env(&[(
                     "EO_RUST_OFF",
-                    "mcp,notifier,outbound,provider-claude,runtimes,view"
+                    "mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view"
                 )]),
                 None
             )
@@ -329,7 +361,7 @@ mod tests {
                 "linux",
                 &env(&[(
                     "EO_RUST_OFF",
-                    "jobs,mcp,outbound,notifier,provider-claude,runtimes,view"
+                    "jobs,mcp,outbound,notifier,provider-claude,provider-codex,runtimes,view"
                 )]),
                 None
             )

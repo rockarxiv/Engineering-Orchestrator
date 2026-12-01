@@ -2,7 +2,7 @@ import type { AgentProvider } from "@eo/core";
 import { cachedRuntimeAuth, cachedRuntimeAuthFromCore, createAuthProbeRunner, probeRuntimeAuth, type AuthProvider } from "../runtimes/auth.js";
 import { RUNTIMES } from "../runtimes/catalog.js";
 import { createClaudeProvider } from "./claude.js";
-import { rustClaudeProvider, rustProviderHostFor } from "./rustProvider.js";
+import { rustClaudeProvider, rustProviderHostFor, withRustCodexClient } from "./rustProvider.js";
 import { createCodexProvider } from "./codex.js";
 import { personCodexHome, sideCallKeyringRefusal, signInIsInKeyring } from "./codexHome.js";
 
@@ -40,7 +40,10 @@ export function createSideCallProvider(backend: string, runtime: SideCallRuntime
     return host ? rustClaudeProvider(host, options) : createClaudeProvider(options);
   }
   if (backend === "codex") {
-    return createCodexProvider({ executablePath: runtime.executablePath, ...(runtime.codexHome ? { codexHome: runtime.codexHome } : {}) });
+    const options = { executablePath: runtime.executablePath, ...(runtime.codexHome ? { codexHome: runtime.codexHome } : {}) };
+    // Its app-server client in the provider host where this launch runs Codex's there (W6).
+    const host = rustProviderHostFor("codex");
+    return createCodexProvider(host ? withRustCodexClient(host, options) : options);
   }
   return null;
 }
