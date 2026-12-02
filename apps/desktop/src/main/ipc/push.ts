@@ -39,6 +39,33 @@ export function emitPush<K extends IpcPushChannel>(pushChannel: K, payload: IpcP
   emitter.emit(pushChannel, parsed.data);
 }
 
+/** The push the Rust core is having this process emit, while it is emitted: what the core had heard of. */
+let relaying: { heard: string | null } | null = null;
+
+/**
+ * Emits a push the Rust core made (LINK.md, `pushed`), as this process's own, saying while its
+ * listeners hear it which comment was the newest the core had been told of when it pushed
+ * (`heard`, S13b): a push the core relays can announce only what the core had heard, while this
+ * process may since have written more.
+ */
+export function emitRelayedPush<K extends IpcPushChannel>(pushChannel: K, payload: IpcPushPayload<K>, heard: string | null): void {
+  const outer = relaying;
+  relaying = { heard };
+  try {
+    emitPush(pushChannel, payload);
+  } finally {
+    relaying = outer;
+  }
+}
+
+/**
+ * Asked by a listener while it hears a push: `undefined` for this process's own push, else the
+ * newest comment the core had heard of when it made the push it relays (null before any).
+ */
+export function relayedPushHeard(): string | null | undefined {
+  return relaying === null ? undefined : relaying.heard;
+}
+
 /**
  * Hears one push channel inside this process, after its payload has
  * passed the contract. Returns a disposer.

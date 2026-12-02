@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { DiscussionMessage, DiscussionView, IpcPushPayload } from "@eo/core";
 import type { Db } from "../db/client.js";
-import { emitPush, onPush } from "./push.js";
+import { emitPush, onPush, relayedPushHeard } from "./push.js";
 
 /**
  * An assistant chat's changes as numbered deltas (EO-553).
@@ -168,6 +168,27 @@ export function nextAssistDelta(db: Db, view: DiscussionView): IpcPushPayload<"a
 }
 
 /**
+ * A view as of what a push the Rust core relayed can announce (S13b):
+ * without the messages for comments newer than the newest one the core
+ * had been told of when it pushed (`heard`; `undefined` is this
+ * process's own push, null a push made before the core heard of any).
+ *
+ * The core announces this process's writes as it hears of them, so its
+ * `items:changed` for one comment can reach this watcher after this
+ * process has written the next — two comments posted in one call. Here
+ * a write's announcement was made as it committed, and its delta held
+ * that comment and not the next, which the next announcement carried.
+ * Comment ids are UUIDv7s, minted in order, so "newer" is a comparison;
+ * a message the core never hears of stays out only until it hears of a
+ * newer comment.
+ */
+export function asOfHeard(view: DiscussionView, heard: string | null | undefined): DiscussionView {
+  if (typeof heard !== "string") return view;
+  const messages = view.messages.filter((message) => message.id <= heard);
+  return messages.length === view.messages.length ? view : { ...view, messages };
+}
+
+/**
  * Sends an `assist:delta` after every `items:changed` that names a
  * watched assistant chat. Returns a disposer.
  *
@@ -185,9 +206,11 @@ export function nextAssistDelta(db: Db, view: DiscussionView): IpcPushPayload<"a
 export function watchAssistDeltas(db: Db, viewOf: (conversationId: string) => DiscussionView | null): () => void {
   return onPush("items:changed", ({ itemId }) => {
     if (itemId === undefined || !watchesAssistDeltas(db, itemId)) return;
+    const heard = relayedPushHeard();
     let view: DiscussionView | null;
     try {
       view = viewOf(itemId);
+      if (view !== null) view = asOfHeard(view, heard);
     } catch (error) {
       // A delta that could not be worked out is still a change the window
       // has to hear about: it drops `items:changed` for its own chat.

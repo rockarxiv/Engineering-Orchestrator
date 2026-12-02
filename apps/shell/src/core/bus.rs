@@ -188,6 +188,19 @@ pub const NODE_LISTENS_UNTIL_THE_FLIP: &str = "the flip";
 pub trait Relay: Send + Sync {
     /// One `ShellEffectSchema` effect, applied by the backend as its own writes' are.
     fn effect(&self, effect: Value);
+    /// A comment the core has been told of, posted by itself or by Node, before any subscriber
+    /// hears it (S13b). Whatever carries the core's pushes to the backend stamps each with the
+    /// newest one ([`newest_comment`]), so the backend can tell what a push it relays announces:
+    /// the backend wrote the comments, and may have written more since the core heard them.
+    fn comment_heard(&self, _comment_id: &str) {}
+}
+
+/// The newer of two comment ids, as `heard` holds them: UUIDv7s, which sort by when they were
+/// minted (`@eo/core`'s `uuidv7`, the core's `ids`).
+pub fn newest_comment(held: &mut Option<String>, comment_id: &str) {
+    if held.as_deref().is_none_or(|newest| newest < comment_id) {
+        *held = Some(comment_id.to_owned());
+    }
 }
 
 /// What a subscriber is handed. An error is said and the next subscriber is told regardless, as
@@ -276,6 +289,7 @@ impl Bus {
         if self.held() {
             return;
         }
+        self.note_comment(announcement);
         if self.node_listens(announcement.kind()) {
             self.deliver_to(announcement, Some(true));
             self.relay.effect(announcement.to_effect());
@@ -288,7 +302,20 @@ impl Bus {
     /// What Node announced about a write it made (the backend's `effect` line): told to the
     /// Rust subscribers only. Node has already told its own.
     pub fn heard(&self, announcement: &Announcement) {
+        self.note_comment(announcement);
         self.deliver(announcement);
+    }
+
+    /// A posted comment, told to the relay before anyone hears it ([`Relay::comment_heard`]):
+    /// only while the core owns the loop, the one arrangement in which the backend tells the core
+    /// of every comment it writes, so that the newest one heard is the newest one written.
+    fn note_comment(&self, announcement: &Announcement) {
+        if !self.owns.has("core") {
+            return;
+        }
+        if let Announcement::CommentPosted { comment_id, .. } = announcement {
+            self.relay.comment_heard(comment_id);
+        }
     }
 
     /// An effect for Node that no write of the core's announces: the backend applies it as its own
@@ -421,6 +448,38 @@ mod tests {
             Ok(())
         });
         heard
+    }
+
+    /// The newest comment heard, as a relay keeps it ([`newest_comment`]).
+    #[derive(Default)]
+    struct Heard(Mutex<Option<String>>);
+
+    impl Relay for Heard {
+        fn effect(&self, _: Value) {}
+        fn comment_heard(&self, comment_id: &str) {
+            newest_comment(
+                &mut self
+                    .0
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+                comment_id,
+            );
+        }
+    }
+
+    #[test]
+    fn a_relay_hears_the_newest_comment_only_while_the_core_owns_the_loop() {
+        for (owns, expected) in [
+            (RustOwns::of(["core"]), Some("c3".to_owned())),
+            (RustOwns::of(["jobs"]), None),
+        ] {
+            let relay = Arc::new(Heard::default());
+            let bus = Bus::new(owns, Arc::clone(&relay) as Arc<dyn Relay>);
+            bus.announce(&posted("c3"));
+            bus.heard(&posted("c1"));
+            bus.heard(&Announcement::StateChanged { promptly: false });
+            assert_eq!(*relay.0.lock().expect("heard"), expected);
+        }
     }
 
     #[test]

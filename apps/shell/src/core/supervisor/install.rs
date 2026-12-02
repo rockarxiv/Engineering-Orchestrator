@@ -707,6 +707,13 @@ impl LiveSupervisor for Supervisor {
     fn notify_state_change(&self, promptly: Option<bool>) {
         Supervisor::notify_state_change(self, promptly == Some(true));
     }
+    fn notify_state_change_as_the_backend(&self, promptly: Option<bool>) {
+        Supervisor::notify_state_change(self, promptly == Some(true));
+        if let Some(core) = self.core.upgrade() {
+            core.bus
+                .tell_node(json!({ "kind": "stateChanged", "promptly": promptly == Some(true) }));
+        }
+    }
     /// `consolidateMemoryNow(scope)` (EO-589): refused while EO stops, else the consolidator's.
     fn consolidate_memory_now(&self, scope: &Value) -> Value {
         let stopping = {

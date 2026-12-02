@@ -28,20 +28,20 @@ use super::common;
 
 /// The supervisor, answered from a call's table, and every question asked of it kept.
 #[derive(Default)]
-struct Table {
+pub(super) struct Table {
     answers: RefCell<VecDeque<Value>>,
-    asked: RefCell<Vec<Value>>,
+    pub(super) asked: RefCell<Vec<Value>>,
 }
 
 impl Table {
-    fn load(&self, recorded: &Value) {
+    pub(super) fn load(&self, recorded: &Value) {
         *self.answers.borrow_mut() = recorded.as_array().cloned().unwrap_or_default().into();
         self.asked.borrow_mut().clear();
     }
 
     /// One question: kept as the recording keeps it, and answered with what the TypeScript's
     /// supervisor answered the same question.
-    fn ask(&self, function: &str, args: Vec<Value>, returns: bool) -> Value {
+    pub(super) fn ask(&self, function: &str, args: Vec<Value>, returns: bool) -> Value {
         let next = self.answers.borrow_mut().pop_front();
         let answer = match &next {
             Some(entry) if entry["fn"] == function => entry.get("returned").cloned(),
@@ -137,7 +137,7 @@ impl Pack for PackTable {
 }
 
 #[derive(Default)]
-struct Pushed(std::sync::Mutex<Vec<Value>>);
+pub(super) struct Pushed(pub(super) std::sync::Mutex<Vec<Value>>);
 
 impl Pusher for Pushed {
     fn push(&self, channel: &str, payload: Value) {
@@ -188,7 +188,7 @@ fn uuids_in(text: &str) -> Vec<(usize, usize)> {
     found
 }
 
-fn strings(value: &Value, into: &mut HashSet<String>) {
+pub(super) fn strings(value: &Value, into: &mut HashSet<String>) {
     match value {
         Value::String(text) => {
             into.insert(text.clone());
@@ -204,7 +204,7 @@ fn strings(value: &Value, into: &mut HashSet<String>) {
 
 /// Ids neither the rows nor the payloads held, renamed by first appearance, an object's keys
 /// walked in sorted order.
-fn minted(value: &Value, known: &HashSet<String>, names: &mut Vec<String>) -> Value {
+pub(super) fn minted(value: &Value, known: &HashSet<String>, names: &mut Vec<String>) -> Value {
     match value {
         Value::String(text) if known.contains(text) => value.clone(),
         Value::String(text) => {
@@ -267,9 +267,20 @@ fn the_core_channels_answer_write_push_and_ask_as_the_typescript_handlers_do() {
         .iter()
         .filter_map(Value::as_str)
         .collect();
+    // S13b's channels are recorded apart (`ported-assist-channels.json`, `assist_channels.rs`).
+    let elsewhere = common::fixture("ported-assist-channels.json");
+    let elsewhere: BTreeSet<&str> = elsewhere["channels"]
+        .as_array()
+        .expect("channels")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let ours: BTreeSet<&str> = channels::CHANNELS
+        .into_iter()
+        .filter(|channel| !elsewhere.contains(channel))
+        .collect();
     assert_eq!(
-        named,
-        channels::CHANNELS.into_iter().collect(),
+        named, ours,
         "the recording and the port name the same channels"
     );
     let tables: Vec<String> = recording["tables"]
@@ -381,11 +392,7 @@ fn the_core_channels_answer_write_push_and_ask_as_the_typescript_handlers_do() {
     }
     assert_eq!(
         seen.iter().map(String::as_str).collect::<Vec<_>>(),
-        {
-            let mut ported = channels::CHANNELS.to_vec();
-            ported.sort_unstable();
-            ported
-        },
+        ours.iter().copied().collect::<Vec<_>>(),
         "every channel this part ports is recorded, and only those"
     );
     assert!(calls_made > 70, "a recording of {calls_made} calls");

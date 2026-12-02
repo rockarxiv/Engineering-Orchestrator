@@ -378,3 +378,221 @@ pub fn delete_item(payload: Option<&Value>) -> Checked<super::removals::DeleteIt
     };
     done(checked, issues)
 }
+
+// ── The assistant's and a module's scenario chat's channels (S13b) ──
+
+/// `{ <key>: z.string() }`: `assist:stop`, `assist:remove` (`conversationId`) and
+/// `scenario:clear` (`moduleId`).
+pub fn one_string(payload: Option<&Value>, key: &str) -> Checked<String> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let value = string(fields, key, &mut issues);
+    done(value, issues)
+}
+
+/// zod's own check of `z.array(z.string())`: each element that is not a string, in order.
+fn strings_of(items: &[Value], issues: &mut Vec<String>) -> Option<Vec<String>> {
+    let before = issues.len();
+    let found: Vec<String> = items
+        .iter()
+        .filter_map(|item| match item {
+            Value::String(text) => Some(text.clone()),
+            other => {
+                issues.push(expected("string", Some(other)));
+                None
+            }
+        })
+        .collect();
+    (issues.len() == before).then_some(found)
+}
+
+/// `assist:removeMany`: `{ conversationIds: z.array(z.string()).min(1) }`.
+pub fn conversation_ids(payload: Option<&Value>) -> Checked<Vec<String>> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let ids = match fields.get("conversationIds") {
+        Some(Value::Array(items)) if items.is_empty() => {
+            issues.push("Too small: expected array to have >=1 items".into());
+            None
+        }
+        Some(Value::Array(items)) => strings_of(items, &mut issues),
+        other => {
+            issues.push(expected("array", other));
+            None
+        }
+    };
+    done(ids, issues)
+}
+
+/// What `assist:send` and `scenario:send` are handed, with zod's defaults filled in.
+pub struct Send {
+    /// `scenario:send`'s module; `None` for the assistant's.
+    pub module_id: Option<String>,
+    /// `PageDescriptorSchema`'s `{ route, params }`, unknown keys dropped; `Null` for a scenario.
+    pub page: Value,
+    pub conversation_id: Option<String>,
+    pub body: String,
+    /// `None`: absent, which the handlers read as none.
+    pub attachment_ids: Option<Vec<String>>,
+    pub interrupt: bool,
+}
+
+/// `.min(min).max(max)` on a string, counting what zod 4 counts here: code points.
+fn sized(text: &str, min: usize, max: usize, issues: &mut Vec<String>) -> bool {
+    let length = text.chars().count();
+    if length < min {
+        issues.push(format!(
+            "Too small: expected string to have >={min} characters"
+        ));
+        return false;
+    }
+    if length > max {
+        issues.push(format!(
+            "Too big: expected string to have <={max} characters"
+        ));
+        return false;
+    }
+    true
+}
+
+/// `PageDescriptorSchema`: `{ route: z.string().min(1).max(200), params:
+/// z.record(z.string().min(1).max(64), z.string().min(1).max(200)).default({}) }`. A key that
+/// fails is "Invalid key in record", and its value is not read.
+fn page(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Value> {
+    let page = match fields.get("page") {
+        Some(Value::Object(page)) => page,
+        other => {
+            issues.push(expected("object", other));
+            return None;
+        }
+    };
+    let before = issues.len();
+    let route = match page.get("route") {
+        Some(Value::String(route)) => sized(route, 1, 200, issues).then(|| route.clone()),
+        other => {
+            issues.push(expected("string", other));
+            None
+        }
+    };
+    let params = match page.get("params") {
+        None => Some(Map::new()),
+        Some(Value::Object(params)) => {
+            let mut kept = Map::new();
+            for (key, value) in params {
+                let length = key.chars().count();
+                if !(1..=64).contains(&length) {
+                    issues.push("Invalid key in record".into());
+                    continue;
+                }
+                match value {
+                    Value::String(text) => {
+                        if sized(text, 1, 200, issues) {
+                            kept.insert(key.clone(), value.clone());
+                        }
+                    }
+                    other => issues.push(expected("string", Some(other))),
+                }
+            }
+            Some(kept)
+        }
+        other => {
+            issues.push(expected("record", other));
+            None
+        }
+    };
+    if issues.len() > before {
+        return None;
+    }
+    Some(json!({ "route": route?, "params": params? }))
+}
+
+/// `z.string().nullable()`.
+fn nullable_string(
+    fields: &Map<String, Value>,
+    key: &str,
+    issues: &mut Vec<String>,
+) -> Option<Option<String>> {
+    match fields.get(key) {
+        Some(Value::Null) => Some(None),
+        Some(Value::String(text)) => Some(Some(text.clone())),
+        other => {
+            issues.push(expected("string", other));
+            None
+        }
+    }
+}
+
+/// `z.array(z.string()).max(8).optional()`: more than eight is the one issue said.
+fn attachment_ids(
+    fields: &Map<String, Value>,
+    issues: &mut Vec<String>,
+) -> Option<Option<Vec<String>>> {
+    match fields.get("attachmentIds") {
+        None => Some(None),
+        Some(Value::Array(items)) if items.len() > 8 => {
+            issues.push("Too big: expected array to have <=8 items".into());
+            None
+        }
+        Some(Value::Array(items)) => strings_of(items, issues).map(Some),
+        other => {
+            issues.push(expected("array", other));
+            None
+        }
+    }
+}
+
+/// `assist:send` (`page` first) and `scenario:send` (`moduleId` first): `conversationId:
+/// z.string().nullable()`, `body: z.string().default("")`, the files, and `interrupt:
+/// z.boolean().default(false)`.
+fn send(payload: Option<&Value>, scenario: bool) -> Checked<Send> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let (module_id, page) = if scenario {
+        (
+            string(fields, "moduleId", &mut issues).map(Some),
+            Some(Value::Null),
+        )
+    } else {
+        (Some(None), page(fields, &mut issues))
+    };
+    let conversation_id = nullable_string(fields, "conversationId", &mut issues);
+    let body = text_or(fields, "body", "", &mut issues);
+    let attachment_ids = attachment_ids(fields, &mut issues);
+    let interrupt = flag(fields, "interrupt", &mut issues);
+    let checked = match (
+        module_id,
+        page,
+        conversation_id,
+        body,
+        attachment_ids,
+        interrupt,
+    ) {
+        (
+            Some(module_id),
+            Some(page),
+            Some(conversation_id),
+            Some(body),
+            Some(attachment_ids),
+            Some(interrupt),
+        ) => Some(Send {
+            module_id,
+            page,
+            conversation_id,
+            body,
+            attachment_ids,
+            interrupt,
+        }),
+        _ => None,
+    };
+    done(checked, issues)
+}
+
+/// `assist:send`.
+pub fn assist_send(payload: Option<&Value>) -> Checked<Send> {
+    send(payload, false)
+}
+
+/// `scenario:send`.
+pub fn scenario_send(payload: Option<&Value>) -> Checked<Send> {
+    send(payload, true)
+}

@@ -64,9 +64,22 @@ pub struct Link {
     next_id: AtomicU64,
     kill: Mutex<Option<oneshot::Sender<()>>>,
     exited: AtomicBool,
+    /// The newest comment the core has been told of, stamped on each push (`ToBackend::Pushed`'s
+    /// `heard`, S13b).
+    heard: Mutex<Option<String>>,
 }
 
 impl Link {
+    /// A comment the core heard of (`eo_core::Relay::comment_heard`).
+    pub fn comment_heard(&self, comment_id: &str) {
+        crate::core::bus::newest_comment(&mut lock(&self.heard), comment_id);
+    }
+
+    /// The newest comment the core has heard of, for a push it sends now.
+    pub fn heard(&self) -> Option<String> {
+        lock(&self.heard).clone()
+    }
+
     /// Writes one line. False once stdin is closed or the backend has gone.
     pub fn send(&self, message: &ToBackend) -> bool {
         match lock(&self.writer).as_ref() {
@@ -228,6 +241,7 @@ pub fn spawn(command: &BackendCommand, hello: &ToBackend) -> std::io::Result<Spa
         next_id: AtomicU64::new(1),
         kill: Mutex::new(Some(kill)),
         exited: AtomicBool::new(false),
+        heard: Mutex::new(None),
     });
     link.send(hello);
 

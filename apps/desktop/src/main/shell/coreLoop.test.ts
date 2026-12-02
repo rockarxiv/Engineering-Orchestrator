@@ -29,21 +29,21 @@ const STILL_REACHED: Record<string, string> = {
   "ipc/memoryCommands.ts:consolidateMemoryNow": "memory:consolidateNow is core.channels' under core (S13a)",
   "ipc/memoryCommands.ts:memoryConsolidationPending": "memory:consolidations is core.channels' under core (S13a part 2)",
   "ipc/domainCommands.ts:itemLock": "items:move and items:decide are core.channels' under core (S13a)",
-  "ipc/deleteItemCommand.ts:cancelRun": "items:delete and projects:delete are core.channels' under core (S13a)",
+  "ipc/deleteItemCommand.ts:cancelRun": "items:delete and projects:delete are core.channels' under core (S13a); a trial's discard is core.channels.discardTrial (S13b)",
+  "ipc/assistCommands.ts:cancelRun": "assist:stop, assist:clear, assist:send, assist:remove and assist:removeMany are core.channels' under core (S13b)",
+  "ipc/deleteConversationItem.ts:cancelRun": "assist:remove and assist:removeMany are core.channels' under core (S13b); retireConversationRooms has no engine",
+  "ipc/scenarioCommands.ts:cancelRun": "scenario:clear and scenario:send are core.channels' under core (S13b)",
   // Still the backend's channels, each failing loudly under `core` until its slice lands.
   // Calls of the core's supervisor under `core` (S7): live methods of the RemoteEngine.
   "ipc/domainCommands.ts:resumeItem": "comments:post's resume of a parked run: core.supervisor.resumeItem (S7)",
   "ipc/domainCommands.ts:steerRun": "comments:post's delivery into a live turn: core.supervisor.steerRun (S7)",
-  "ipc/deleteConversationItem.ts:cancelRun": "the assistant's chats (S13b)",
   "ipc/handlers.ts:itemLock": "the lock repositoryIntelligence's index channels claim (initialize, sync, rebuild): a synchronous claim, which needs the indexer in the core or a lock the link can hand over",
   "ipc/handlers.ts:offerWork": "record:work, a server's (S12)",
   "ipc/repositoryIntelligenceCommands.ts:cancelRun": "repositoryIntelligence:rebuildRepositoryIndex stopping what holds the checkout: the indexer is the developer pack's (W5/W8)",
   "ipc/repositoryIntelligenceCommands.ts:itemLock": "repositoryIntelligence's index channels, as handlers.ts:itemLock",
-  "ipc/assistCommands.ts:cancelRun": "the assistant's channels (S13b)",
   // Calls of the core's supervisor under `core` (S11): live methods of the RemoteEngine.
   "ipc/assistCommands.ts:prewarmConversation": "assist:prewarm: core.supervisor.prewarmConversation (S11)",
   "ipc/assistCommands.ts:suggestedReplyMade": "assist:suggestionUsed: core.supervisor.suggestedReplyMade (S11)",
-  "ipc/scenarioCommands.ts:cancelRun": "the scenario channels (S13b)",
 };
 
 const METHODS = [
@@ -130,6 +130,20 @@ describe("the engine the handlers get under `core` (shell/coreLoop.ts)", () => {
       ["core.supervisor.prewarmConversation", { itemId: "chat", agentId: "agent" }],
       ["core.supervisor.suggestedReplyMade", { conversationId: "chat", runId: "run" }],
     ]);
+  });
+
+  it("asks the core's channels to discard a trial, whose runs are the core's to stop (S13b)", async () => {
+    const asked: [string, Record<string, unknown>][] = [];
+    const discarded = { ok: true, deletedItemIds: ["item"], leftoverWorktrees: [] };
+    const engine = createRemoteEngine(
+      () => {},
+      (method, args) => {
+        asked.push([method, args]);
+        return Promise.resolve(discarded);
+      },
+    );
+    await expect(engine.discardTrial!({ trialPipelineId: "trial" })).resolves.toEqual(discarded);
+    expect(asked).toEqual([["core.channels.discardTrial", { trialPipelineId: "trial" }]]);
   });
 
   it("refuses every other method, naming it", () => {

@@ -111,6 +111,7 @@ import { getGroup } from "../db/repos/groupsRepo.js";
 import { emitPush } from "./push.js";
 import { withModuleEntryChecks } from "../modules/entryChecks.js";
 import { clearEnginePausePreference, isEnginePausePreferred, persistEnginePause } from "../engineActivity.js";
+import type { DiscardTrialResult } from "../trials/discard.js";
 
 /**
  * Tells every window this item changed. Returns its argument so it can
@@ -177,6 +178,12 @@ export interface EngineHandle {
   prewarmConversation?: (itemId: Uuid, agentId: Uuid) => Promise<boolean>;
   /** Whether EO passed on a suggested reply for this chat after this run; see `RunSupervisor.suggestedReplyMade` (EO-895). */
   suggestedReplyMade?: (conversationId: string, runId: string) => boolean | Promise<boolean>;
+  /**
+   * Discards a trial pipeline (EO-582) where the runs it stops are another process's: the Rust
+   * core's, while it owns the loop (rust/W7D.md, S13b). Absent where they are this process's,
+   * which discards it here (`trials/discard.ts`).
+   */
+  discardTrial?: (input: { trialPipelineId: string }) => Promise<DiscardTrialResult>;
   /** `promptly` brings the tick forward for a person's own send in a conversation. */
   notifyStateChange: (options?: { promptly?: boolean }) => void;
   /**
