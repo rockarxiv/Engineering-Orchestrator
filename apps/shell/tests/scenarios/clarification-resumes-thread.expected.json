@@ -1099,6 +1099,14 @@
           }
         },
         {
+          "method": "notify",
+          "args": {
+            "title": "SC-1 needs you",
+            "body": "Which tier does an expired key fall back to?\n\n_The limits differ per tier._",
+            "id": 0
+          }
+        },
+        {
           "method": "setBadgeCount",
           "args": {
             "count": 1

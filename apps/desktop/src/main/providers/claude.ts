@@ -3010,6 +3010,11 @@ export function createClaudeProvider(options: ClaudeProviderOptions = {}): Agent
     async *sideCall(opts: AgentSideCallOptions): AsyncIterable<AgentEvent> {
       const sdk = await sdkFor();
       const sdkOptions = buildSideCallOptions(opts, { executablePath: options.executablePath, apiKey: options.apiKey?.() ?? null, settingsReader: options.settingsReader });
+      // Spawned by EO, as a turn's CLI is, so it is in a process tree of
+      // its own and quitting EO ends it (EO-493), as the provider host's
+      // side call is. No run's scope: a side call belongs to none.
+      const processes = options.turnProcesses?.() ?? claudeProcesses();
+      sdkOptions.spawnClaudeCodeProcess = processes.spawn;
       const pendingCalls = new Map<string, string>();
       const blocks = new Map<number, DeltaStream | null>();
       const turnErrors: ClaudeTurnErrors = { signIn: false };
@@ -3039,6 +3044,10 @@ export function createClaudeProvider(options: ClaudeProviderOptions = {}): Agent
           // the caller holds the answer's length to (EO-577).
           yield* mapped;
         }
+      } catch (error) {
+        // EO spawned the CLI, so the SDK has no stderr to append to a
+        // failed exit: it is put back here, as on a turn (EO-93).
+        throw withStderr(error, processes.stderr());
       } finally {
         opts.windDown?.removeEventListener("abort", windDown);
         input.close();

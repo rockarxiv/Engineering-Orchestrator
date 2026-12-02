@@ -190,7 +190,15 @@ pub fn install(config: Config) -> (String, Install) {
     (
         NAME.to_owned(),
         Box::new(move |core: &Rc<Core>| {
-            let store = Rc::new(store_on(core, &config.writer));
+            // S12b: the device record (this process's own record signed out, the organisation's
+            // signed in), whose replica marker the store asks before it pushes to a tracker.
+            let record = crate::core::record::device_record::install(
+                core,
+                &config.writer,
+                &config.user_data,
+                &config.keychain,
+            );
+            let store = Rc::new(store_on(core, &config.writer).with_replicas(record.replicas()));
             let heard = HeardPack {
                 pack: NodePack::of(Arc::clone(&config.pusher)),
                 core: Rc::downgrade(core),
@@ -207,13 +215,29 @@ pub fn install(config: Config) -> (String, Install) {
                 ),
                 ..Options::default()
             };
+            // S9's guards, blocks and inactivity, bound to the supervisor once it is made.
+            let guards = super::guards::SupervisorGuards::new(Arc::clone(&core.clock));
+            // S6: the agent write bridge is the core's own, on `core::mcp`'s listener.
+            let bridge = super::agent_writes::CoreWriteBridge::new(config.user_data.clone());
+            // S7: mentions, replies, reruns, resume, steering and reconcile.
+            let mentions = super::mentions::SupervisorMentions::new();
+            let seams = Seams {
+                guards: Rc::clone(&guards) as Rc<dyn super::seams::Guards>,
+                write_bridge: Rc::clone(&bridge) as Rc<dyn super::seams::WriteBridge>,
+                mentions: Rc::clone(&mentions) as Rc<dyn super::seams::Mentions>,
+                record: Rc::new(record) as Rc<dyn super::seams::DeviceRecord>,
+                ..Seams::with_pack(Rc::clone(&pack))
+            };
             let supervisor = Supervisor::new(
                 core,
                 store,
                 options,
-                Seams::with_pack(Rc::clone(&pack)),
+                seams,
                 Rc::new(NodeContextCache::default()),
             );
+            guards.bind(core, &supervisor);
+            mentions.bind(&supervisor);
+            bridge.serve(&supervisor);
             subscribe(core, &supervisor);
             INSTALLED.with(|installed| *installed.borrow_mut() = Some(Rc::clone(&supervisor)));
             Rc::new(SupervisorSubsystem {
@@ -475,7 +499,17 @@ impl Subsystem for SupervisorSubsystem {
         let ready =
             |answer: Result<Value, String>| -> LocalAnswer { Box::pin(std::future::ready(answer)) };
         Some(match method {
-            "start" => ready(self.start(core, &args)),
+            // Answered once the start's reconcile has finished (S7), so what it wrote is there
+            // for the backend's first read of the inbox.
+            "start" => {
+                let started = self.start(core, &args);
+                let supervisor = Rc::clone(&self.supervisor);
+                Box::pin(async move {
+                    let started = started?;
+                    supervisor.reconciled().await;
+                    Ok(started)
+                })
+            }
             "stop" => {
                 self.supervisor.stop();
                 ready(Ok(Value::Null))
@@ -494,6 +528,27 @@ impl Subsystem for SupervisorSubsystem {
                     Ok(Value::Null)
                 })
             }
+            // `notifier.scheduleRefresh()` for a `messages:changed` the backend heard (S9): read
+            // in the supervisor's window, as one process reads the inbox once a window.
+            // `record.sync("published")` for a push from the record (S12b): the backend's push
+            // stream hears it, the core's device record takes it.
+            "syncRecord" => {
+                let reason = args
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or(crate::core::record::device_record::POLLING)
+                    .to_owned();
+                Box::pin(async move {
+                    match crate::core::record::device_record::installed() {
+                        Some(record) => record.sync(&reason, false).await.map_err(|error| error.0),
+                        None => Ok(Value::Null),
+                    }
+                })
+            }
+            "scheduleRefresh" => {
+                (self.supervisor.inbox_changed)();
+                ready(Ok(Value::Null))
+            }
             "notifyStateChange" => {
                 self.supervisor.notify_state_change(
                     args.get("promptly").and_then(Value::as_bool) == Some(true),
@@ -505,6 +560,41 @@ impl Subsystem for SupervisorSubsystem {
                 "activeRunCount": self.supervisor.active_run_count(),
                 "finishingRunCount": self.supervisor.finishing_run_count(),
             }))),
+            // `engine.resumeItem(itemId, { requestedBy })`, as `comments:post` asks it of the
+            // backend's RemoteEngine (S7): started, not awaited — resuming runs an agent for
+            // minutes, and the person who pressed Post is answered at once, as there.
+            "resumeItem" => {
+                let Some(item_id) = args.get("itemId").and_then(Value::as_str) else {
+                    return Some(ready(Err("resumeItem needs an itemId".into())));
+                };
+                let requested_by = args
+                    .get("requestedBy")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+                let mentions = Rc::clone(&self.supervisor.seams.mentions);
+                let item_id = item_id.to_owned();
+                self.supervisor
+                    .spawn(async move { mentions.resume_item(item_id, requested_by).await });
+                ready(Ok(Value::Null))
+            }
+            // `engine.steerRun(runId, message)` (S7): the delivery's outcome, once the backend has
+            // taken the message or not.
+            "steerRun" => {
+                let Some(run_id) = args.get("runId").and_then(Value::as_str) else {
+                    return Some(ready(Err("steerRun needs a runId".into())));
+                };
+                let Some(message) = super::steer::steered_message(&args) else {
+                    return Some(ready(Err(
+                        "steerRun needs a message with its commentId".into()
+                    )));
+                };
+                let steering = self
+                    .supervisor
+                    .seams
+                    .mentions
+                    .steer_run(run_id.to_owned(), message);
+                Box::pin(async move { Ok(steering.await) })
+            }
             "beginClose" => {
                 self.supervisor
                     .begin_close(args.get("cancelRunning").and_then(Value::as_bool) == Some(true));
@@ -563,7 +653,10 @@ impl LiveSupervisor for Supervisor {
 /// takes them.
 pub fn channels(writer: Arc<Writer>) -> (String, Install) {
     crate::core::channels::install(move |core: &Rc<Core>| {
-        let store = store_on(core, &writer);
+        let store = match crate::core::record::device_record::installed() {
+            Some(record) => store_on(core, &writer).with_replicas(record.replicas()),
+            None => store_on(core, &writer),
+        };
         let supervisor: Rc<dyn LiveSupervisor> = match installed() {
             Some(supervisor) => supervisor,
             None => Rc::new(crate::core::channels::live::Unwired),

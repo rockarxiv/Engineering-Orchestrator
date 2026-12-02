@@ -53,6 +53,7 @@
     "module_tests",
     "module_test_results",
     "module_versions",
+    "module_change_proposals",
     "outbox"
   ],
   "cases": [
@@ -519,6 +520,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -2060,6 +2062,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -2588,6 +2591,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -3910,6 +3914,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -4393,6 +4398,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -4885,6 +4891,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -5397,6 +5404,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -5980,6 +5988,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -6646,6 +6655,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -7607,6 +7617,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -8104,6 +8115,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -9115,6 +9127,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -9873,6 +9886,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004003",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer `passed` when the checks are green.",
+            "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": []
       },
       "calls": [
@@ -10824,18 +10853,65 @@
               ],
               "returned": {
                 "ok": true,
-                "body": "**Proposed change** from the frozen proposal",
-                "base": {
-                  "code": "c0de",
-                  "manifest": "m4n1"
-                },
                 "proposal": {
                   "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004003",
+                  "room": "scenario",
                   "change": {
                     "summary": "Answer `passed` when the checks are green.",
                     "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
-                    "manifest": null
-                  }
+                    "manifest": null,
+                    "moduleId": "01900000-0000-7000-8000-000000007001",
+                    "tests": [],
+                    "removeTests": []
+                  },
+                  "base": {
+                    "code": "05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac",
+                    "manifest": "8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416"
+                  },
+                  "createdAt": 55
+                },
+                "module": {
+                  "id": "01900000-0000-7000-8000-000000007001",
+                  "slug": "mod-1",
+                  "name": "Module 1",
+                  "description": "Reads checks",
+                  "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"green\" };\n}\n",
+                  "manifest": {
+                    "name": "Checks",
+                    "description": "Reads a pull request's checks",
+                    "results": [
+                      "green",
+                      "red"
+                    ],
+                    "needs": {
+                      "network": true,
+                      "bin": [
+                        "gh"
+                      ],
+                      "env": [
+                        "GH_TOKEN"
+                      ]
+                    },
+                    "inputs": {
+                      "pr": {
+                        "type": "number",
+                        "description": "The pull request"
+                      }
+                    }
+                  },
+                  "originalScript": null,
+                  "source": "user",
+                  "approvedAt": 10,
+                  "createdAt": 1,
+                  "updatedAt": 1,
+                  "archivedAt": null
+                },
+                "body": "**Proposed change to Module 1** (`mod-1`)\n\nAnswer `passed` when the checks are green.\n\n**Code**\n\n```diff\n@@ -2,6 +2,6 @@\n   const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n   if (out.code !== 0) return { ok: true, result: \"red\" };\n   ctx.log(\"checked\");\n-  return { ok: true, result: \"green\" };\n+  return { ok: true, result: \"passed\" };\n }\n \n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\nNothing is saved until you apply it. Applying saves the code, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Module 1 stop until it is approved again.",
+                "base": {
+                  "code": "05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac",
+                  "manifest": "8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416"
                 }
               }
             }
@@ -10872,7 +10948,7 @@
                 "authorId": "01900000-0000-7000-8000-0000000000e2",
                 "runId": "01900000-0000-7000-8000-000000004003",
                 "parentId": "01900000-0000-7000-8000-000000002001",
-                "body": "**Proposed change** from the frozen proposal",
+                "body": "**Proposed change to Module 1** (`mod-1`)\n\nAnswer `passed` when the checks are green.\n\n**Code**\n\n```diff\n@@ -2,6 +2,6 @@\n   const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n   if (out.code !== 0) return { ok: true, result: \"red\" };\n   ctx.log(\"checked\");\n-  return { ok: true, result: \"green\" };\n+  return { ok: true, result: \"passed\" };\n }\n \n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\nNothing is saved until you apply it. Applying saves the code, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Module 1 stop until it is approved again.",
                 "kind": "decision",
                 "options": null,
                 "attachments": [],
@@ -10929,7 +11005,7 @@
               ],
               "returned": {
                 "ok": false,
-                "reason": "No frozen proposal has that id for this conversation."
+                "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply. Freeze the change with module_change_freeze in this turn and name the id it answers with."
               }
             }
           ],
@@ -10965,7 +11041,7 @@
                 "authorId": "01900000-0000-7000-8000-0000000000e2",
                 "runId": "01900000-0000-7000-8000-000000004003",
                 "parentId": "01900000-0000-7000-8000-000000002001",
-                "body": "No frozen proposal has that id for this conversation.",
+                "body": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply. Freeze the change with module_change_freeze in this turn and name the id it answers with.",
                 "kind": "rejection",
                 "options": null,
                 "attachments": [],
@@ -11442,7 +11518,7 @@
             "project_id": "01900000-0000-7000-8000-000000000091",
             "title": "Scenarios",
             "body": null,
-            "spec": "{\"scenario\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"changes\":{\"0000ffff-0000-7000-8000-000000000018\":{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"},\"0000ffff-0000-7000-8000-000000000022\":{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"},\"0000ffff-0000-7000-8000-000000000024\":{\"proposalId\":\"01900000-0000-7000-8000-000000007300\",\"code\":\"c0de\",\"manifest\":\"m4n1\"}}},\"other\":true}",
+            "spec": "{\"scenario\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"changes\":{\"0000ffff-0000-7000-8000-000000000018\":{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"},\"0000ffff-0000-7000-8000-000000000022\":{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"},\"0000ffff-0000-7000-8000-000000000024\":{\"proposalId\":\"01900000-0000-7000-8000-000000007300\",\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"}}},\"other\":true}",
             "pipeline_id": "discussions",
             "step_id": "scenario",
             "priority": 0,
@@ -11895,7 +11971,7 @@
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e2",
             "run_id": "01900000-0000-7000-8000-000000004003",
-            "body": "**Proposed change** from the frozen proposal",
+            "body": "**Proposed change to Module 1** (`mod-1`)\n\nAnswer `passed` when the checks are green.\n\n**Code**\n\n```diff\n@@ -2,6 +2,6 @@\n   const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n   if (out.code !== 0) return { ok: true, result: \"red\" };\n   ctx.log(\"checked\");\n-  return { ok: true, result: \"green\" };\n+  return { ok: true, result: \"passed\" };\n }\n \n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\nNothing is saved until you apply it. Applying saves the code, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Module 1 stop until it is approved again.",
             "kind": "decision",
             "options": null,
             "pinned": 0,
@@ -11925,7 +12001,7 @@
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e2",
             "run_id": "01900000-0000-7000-8000-000000004003",
-            "body": "No frozen proposal has that id for this conversation.",
+            "body": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply. Freeze the change with module_change_freeze in this turn and name the id it answers with.",
             "kind": "rejection",
             "options": null,
             "pinned": 0,
@@ -12401,6 +12477,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004003",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer `passed` when the checks are green.",
+            "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": []
       }
     },
@@ -13122,6 +13214,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -14153,6 +14246,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -15021,6 +15115,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer `passed` when the checks are green.",
+            "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": []
       },
       "calls": [
@@ -15111,11 +15221,22 @@
                 "ok": true,
                 "proposal": {
                   "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004002",
+                  "room": "scenario",
                   "change": {
                     "summary": "Answer `passed` when the checks are green.",
                     "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
-                    "manifest": null
-                  }
+                    "manifest": null,
+                    "moduleId": "01900000-0000-7000-8000-000000007001",
+                    "tests": [],
+                    "removeTests": []
+                  },
+                  "base": {
+                    "code": "05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac",
+                    "manifest": "8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416"
+                  },
+                  "createdAt": 55
                 }
               }
             }
@@ -15126,7 +15247,10 @@
           "returned": {
             "summary": "Answer `passed` when the checks are green.",
             "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
-            "manifest": null
+            "manifest": null,
+            "moduleId": "01900000-0000-7000-8000-000000007001",
+            "tests": [],
+            "removeTests": []
           }
         },
         {
@@ -15149,7 +15273,7 @@
               ],
               "returned": {
                 "ok": false,
-                "reason": "That proposal was discarded."
+                "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply."
               }
             }
           ],
@@ -15350,11 +15474,22 @@
                 "ok": true,
                 "proposal": {
                   "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004002",
+                  "room": "scenario",
                   "change": {
                     "summary": "Answer `passed` when the checks are green.",
                     "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
-                    "manifest": null
-                  }
+                    "manifest": null,
+                    "moduleId": "01900000-0000-7000-8000-000000007001",
+                    "tests": [],
+                    "removeTests": []
+                  },
+                  "base": {
+                    "code": "05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac",
+                    "manifest": "8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416"
+                  },
+                  "createdAt": 55
                 }
               }
             },
@@ -15488,7 +15623,7 @@
               ],
               "returned": {
                 "ok": false,
-                "reason": "That proposal was discarded."
+                "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply."
               }
             }
           ],
@@ -15497,7 +15632,7 @@
           "pushes": [],
           "returned": {
             "ok": false,
-            "reason": "That proposal was discarded."
+            "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply."
           }
         },
         {
@@ -16712,6 +16847,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer `passed` when the checks are green.",
+            "code": "export default async function run(ctx) {\n  const out = await ctx.exec(`gh pr checks ${ctx.input.pr}`);\n  if (out.code !== 0) return { ok: true, result: \"red\" };\n  ctx.log(\"checked\");\n  return { ok: true, result: \"passed\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"05bef53ba8143e13e11cc8ce0b43537c295b6ecdfbc3601b3be929722ba272ac\",\"manifest\":\"8b8ac0f9a7ee230359cf3f495adca967132db676a56634b045b903526c743416\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": []
       }
     },
@@ -17178,6 +17329,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -18215,6 +18367,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     },
@@ -18681,6 +18834,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       },
       "calls": [
@@ -21077,6 +21231,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": []
       }
     }

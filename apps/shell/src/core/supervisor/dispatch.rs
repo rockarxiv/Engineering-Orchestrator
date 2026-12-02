@@ -30,6 +30,18 @@ pub struct DispatchOptions {
     pub initiation_id: Option<String>,
     /// `transitionOnSuccess`: `false` leaves the item where it is when the run succeeds.
     pub transition_on_success: Option<bool>,
+    /// `continueThread`: a run stopped part way, carried on in its own thread with only why it is
+    /// being spoken to again (`{ from, threadId, message }`; S9's plan limit, EO-798).
+    pub continue_thread: Option<Value>,
+    /// `stillEligible`: asked again after every preflight await, in place of the scheduler's own
+    /// question (EO-135); `false` turns the dispatch back having written nothing (S7's callers).
+    pub still_eligible: Option<Rc<dyn Fn() -> bool>>,
+    /// `holdingItemLock`: the caller already holds the item's lock for this work (EO-132).
+    pub holding_item_lock: bool,
+    /// `onRunAdmitted`: called the moment the run row is `running`.
+    pub on_run_admitted: Option<Rc<dyn Fn()>>,
+    /// `freshBecause`: the thread this would have carried on was refused already, and why (EO-703).
+    pub fresh_because: Option<String>,
 }
 
 /// What `runToCompletion` is handed about the turn's tools.
@@ -85,8 +97,21 @@ impl Supervisor {
         if dispatch["agent"].is_null() {
             self.seams.builtins.run_builtin(dispatch.clone()).await;
         } else {
+            // A run a plan limit stopped is carried on in its thread (EO-798).
+            let carried = self.seams.guards.limit_continuation(
+                &item,
+                &dispatch["agent"],
+                &action,
+                step_id.as_deref(),
+                None,
+            );
             let options = DispatchOptions {
                 step_id,
+                initiation_id: carried
+                    .as_ref()
+                    .and_then(|carried| opt_text(carried, "initiationId"))
+                    .map(str::to_owned),
+                continue_thread: carried.map(|carried| carried["continueThread"].clone()),
                 ..DispatchOptions::default()
             };
             self.dispatch_run(item.clone(), dispatch["agent"].clone(), action, options)
@@ -95,7 +120,7 @@ impl Supervisor {
         // `device.release(lease)`.
         self.slots.forget_lease(text(&lease, "itemId"));
         self.slots.poke();
-        if let Err(error) = self.record.release_lease(&self.store, &lease) {
+        if let Err(error) = self.release_lease_now(&lease).await {
             self.warn("a lease could not be released", &error);
         }
     }
@@ -108,11 +133,18 @@ impl Supervisor {
         action: String,
         options: DispatchOptions,
     ) {
-        let Some(hold) = self.item_lock.acquire(text(&item, "id")) else {
-            return;
+        let hold = if options.holding_item_lock {
+            None
+        } else {
+            let Some(hold) = self.item_lock.acquire(text(&item, "id")) else {
+                return;
+            };
+            Some(hold)
         };
         let done = self.dispatch_held(&item, &agent, &action, &options).await;
-        hold.release();
+        if let Some(hold) = hold {
+            hold.release();
+        }
         if let Err(error) = done {
             self.warn(
                 &format!("dispatching {} failed", text(&item, "key")),
@@ -197,9 +229,10 @@ impl Supervisor {
         &self,
         item_id: &str,
         agent: &Value,
-        step_id: Option<&str>,
+        options: &DispatchOptions,
         action: &str,
     ) -> Outcome<bool> {
+        let step_id = options.step_id.as_deref();
         if self.held_back(Some(agent), Some(item_id))?
             || self.get_item(item_id)?.is_none()
             || self.shelved(item_id)?
@@ -209,7 +242,10 @@ impl Supervisor {
         if !self.is_agent_available(agent).await? || self.agent_retired(agent, item_id)? {
             return Ok(false);
         }
-        self.still_eligible(item_id, agent, step_id, action)
+        match &options.still_eligible {
+            Some(still_eligible) => Ok(still_eligible()),
+            None => self.still_eligible(item_id, agent, step_id, action),
+        }
     }
 
     /// `isAgentAvailable(agent)`: its runtime is there to run (`managedProviderReady`).
@@ -334,27 +370,18 @@ impl Supervisor {
             .map_err(Thrown)?;
             return self.refuse(item, agent, action, reason, &initiation_id, next_attempt);
         }
-        let preview = item.get("previewAt").is_some_and(|at| !at.is_null());
-        if !preview
-            && !Self::is_system_agent(agent)
-            && let Some(over) = self.seams.guards.over_budget(item, agent)
-        {
+        // A job occurrence's budget, the organisation's backends, the item's budget and the day's,
+        // and the owner's day (S9's guards, in the TypeScript's order).
+        if let Some(over) = self.seams.guards.over_budget(item, agent) {
+            if self.already_refused(&item_id, &initiation_id)? {
+                return Ok(());
+            }
+            self.seams.guards.budget_refused(item, &over);
             let reason = text(&over, "reason").to_owned();
             return self.refuse(item, agent, action, reason, &initiation_id, next_attempt);
         }
-        let budget = self.budget(&item_id, agent, preview).await?;
-        if let Some(stop) = opt_text(&budget, "stop") {
-            return self.refuse(
-                item,
-                agent,
-                action,
-                stop.to_owned(),
-                &initiation_id,
-                next_attempt,
-            );
-        }
         if !self
-            .still_dispatchable(&item_id, agent, step_id, action)
+            .still_dispatchable(&item_id, agent, options, action)
             .await?
         {
             return Ok(());
@@ -377,7 +404,12 @@ impl Supervisor {
             );
         }
 
-        // The device's preflight (`device.preflight`): its runtime signed in here.
+        // The device's preflight (`device.preflight`): a runtime already blocked here is not asked
+        // again per dispatch (EO-796); the item waits, told so once.
+        if self.seams.guards.waits_for_runtime(agent, item) {
+            return Ok(());
+        }
+        // Its runtime signed in here.
         let auth = self
             .pack(
                 "engine",
@@ -386,7 +418,7 @@ impl Supervisor {
             )
             .await?;
         if !self
-            .still_dispatchable(&item_id, agent, step_id, action)
+            .still_dispatchable(&item_id, agent, options, action)
             .await?
         {
             return Ok(());
@@ -397,7 +429,9 @@ impl Supervisor {
                 .signed_out(json!({ "signedOut": auth["signedOut"], "agent": agent, "item": item, "cause": "probe" }));
             return Ok(());
         }
-        if auth.get("ok").and_then(Value::as_bool) != Some(true) {
+        if auth.get("ok").and_then(Value::as_bool) == Some(true) {
+            self.seams.guards.signed_in_here(agent, item);
+        } else {
             let reason = opt_text(&auth, "reason").map_or_else(
                 || {
                     format!(
@@ -414,7 +448,7 @@ impl Supervisor {
 
         let prepared = self.prepare_workspace(item, action).await?;
         if !self
-            .still_dispatchable(&item_id, agent, step_id, action)
+            .still_dispatchable(&item_id, agent, options, action)
             .await?
         {
             return Ok(());
@@ -432,16 +466,25 @@ impl Supervisor {
         let workspace = prepared["workspace"].clone();
         let cwd = text(&workspace, "cwd").to_owned();
 
-        // A thread of the item's to carry on (EO-89), where the role reuses one.
-        let reuses = self
-            .pack(
-                "registry",
-                "reusesThreadPerItem",
-                json!({ "agentId": text(agent, "id"), "action": action }),
-            )
-            .await?
-            .as_bool()
-            .unwrap_or(false);
+        // A run carried on in its own thread (`continueThread`), unless the workspace has moved
+        // since it was stopped: a session resumes only in the directory it was opened in.
+        let continuation = options
+            .continue_thread
+            .clone()
+            .filter(|carried| opt_text(&carried["from"], "cwd").is_none_or(|from| from == cwd));
+        // A thread of the item's to carry on (EO-89), where the role reuses one; not asked for a
+        // continuation, which names its thread itself.
+        let reuses = continuation.is_none()
+            && options.fresh_because.is_none()
+            && self
+                .pack(
+                    "registry",
+                    "reusesThreadPerItem",
+                    json!({ "agentId": text(agent, "id"), "action": action }),
+                )
+                .await?
+                .as_bool()
+                .unwrap_or(false);
         let reuse = if reuses {
             let (answers, store) = self.deps();
             Some(super::thread_reuse::find_reusable_thread(
@@ -451,36 +494,56 @@ impl Supervisor {
         } else {
             None
         };
-        let mut stale_reuse: Option<String> = None;
+        let mut stale_reuse: Option<String> = options.fresh_because.clone();
         let item_files = self.item_files_hash(&item_id)?;
-        let mut resuming = reuse.as_ref().and_then(|reuse| {
-            (text(reuse, "kind") == "resume" && !reuse["run"]["threadId"].is_null()).then(|| {
-                (
-                    reuse["run"].clone(),
-                    text(&reuse["run"], "threadId").to_owned(),
+        let mut resuming = match &continuation {
+            Some(carried) => Some((
+                carried["from"].clone(),
+                text(carried, "threadId").to_owned(),
+            )),
+            None => reuse.as_ref().and_then(|reuse| {
+                (text(reuse, "kind") == "resume" && !reuse["run"]["threadId"].is_null()).then(
+                    || {
+                        (
+                            reuse["run"].clone(),
+                            text(&reuse["run"], "threadId").to_owned(),
+                        )
+                    },
                 )
-            })
-        });
+            }),
+        };
 
-        let context = self
-            .pack(
-                "context",
-                "buildTurnContext",
-                json!({
-                    "itemId": item_id,
-                    "agentId": text(agent, "id"),
-                    "action": action,
-                    "resumingRunId": resuming.as_ref().map(|(run, _)| run["id"].clone()),
-                }),
-            )
-            .await?;
-        let context = context.as_str().unwrap_or_default().to_owned();
-        let cli_tools = self.ask("resolveAgentCliTools", vec![json!(text(agent, "id"))])?;
-        let cli_tools = cli_tools.as_array().cloned().unwrap_or_default();
+        // A continuation is told only why it is being spoken to again: everything else is
+        // already in its thread.
+        let context = match &continuation {
+            Some(carried) => text(carried, "message").to_owned(),
+            None => {
+                let context = self
+                    .pack(
+                        "context",
+                        "buildTurnContext",
+                        json!({
+                            "itemId": item_id,
+                            "agentId": text(agent, "id"),
+                            "action": action,
+                            "resumingRunId": resuming.as_ref().map(|(run, _)| run["id"].clone()),
+                        }),
+                    )
+                    .await?;
+                context.as_str().unwrap_or_default().to_owned()
+            }
+        };
+        // Not looked for on a continuation, which carries on a thread opened with them already.
+        let cli_tools = if continuation.is_some() {
+            Vec::new()
+        } else {
+            let cli_tools = self.ask("resolveAgentCliTools", vec![json!(text(agent, "id"))])?;
+            cli_tools.as_array().cloned().unwrap_or_default()
+        };
         let detections = self.detect_cli_tools(&cli_tools, &cwd);
         let attachment = self.attach_workspace(item, agent, &workspace).await?;
         if !self
-            .still_dispatchable(&item_id, agent, step_id, action)
+            .still_dispatchable(&item_id, agent, options, action)
             .await?
         {
             return Ok(());
@@ -503,10 +566,30 @@ impl Supervisor {
                 &scope,
             )?
         };
-        if self.item_files_hash(&item_id)? != item_files {
+        if let Some(carried) = &continuation {
+            // A continuation has only its message, not a context a fresh session could start
+            // from: with its tools or the item's files changed meanwhile, it turns back having
+            // written nothing, and the next tick starts the fresh session.
+            let verdict = {
+                let (answers, _) = self.deps();
+                crate::core::providers::fingerprint::agent_tool_surface_verdict(
+                    &answers,
+                    opt_text(&carried["from"], "agentAttachmentsHash"),
+                    text(agent, "id"),
+                    &scope,
+                )?
+            };
+            let born_with = opt_text(&carried["from"], "itemFilesHash")
+                .map_or_else(super::thread_reuse::empty_item_files_hash, str::to_owned);
+            if verdict != "same" || born_with != self.item_files_hash(&item_id)? {
+                return Ok(());
+            }
+        } else if self.item_files_hash(&item_id)? != item_files {
             return Ok(());
         }
-        if let Some((run, _)) = &resuming {
+        if continuation.is_none()
+            && let Some((run, _)) = &resuming
+        {
             let verdict = {
                 let (answers, _) = self.deps();
                 crate::core::providers::fingerprint::agent_tool_surface_verdict(
@@ -554,30 +637,62 @@ impl Supervisor {
             )
             .await?;
         create.insert("runtimeSource".into(), source);
-        create.insert(
-            "instructionsHash".into(),
-            json!(crate::core::roles::prompts::prompt_hash(text(
-                agent,
-                "instructions"
-            ))),
-        );
+        // What the thread was born with: a continuation's, the interrupted run's.
+        match &continuation {
+            Some(carried) => {
+                create.insert(
+                    "instructionsHash".into(),
+                    carried["from"]
+                        .get("instructionsHash")
+                        .cloned()
+                        .unwrap_or(Value::Null),
+                );
+            }
+            None => {
+                create.insert(
+                    "instructionsHash".into(),
+                    json!(crate::core::roles::prompts::prompt_hash(text(
+                        agent,
+                        "instructions"
+                    ))),
+                );
+            }
+        }
         create.insert("agentAttachmentsHash".into(), json!(tool_surface));
-        create.insert("itemFilesHash".into(), json!(item_files));
+        match &continuation {
+            Some(carried) => {
+                create.insert(
+                    "itemFilesHash".into(),
+                    carried["from"]
+                        .get("itemFilesHash")
+                        .cloned()
+                        .unwrap_or(Value::Null),
+                );
+            }
+            None => {
+                create.insert("itemFilesHash".into(), json!(item_files));
+            }
+        }
         create.insert("initiationId".into(), json!(initiation_id));
         create.insert("attempt".into(), json!(next_attempt));
         let run = runs::create_run(&self.store, &Value::Object(create))?;
         let run_id = text(&run, "id").to_owned();
 
         let memory_scopes = self.turn_memory_scopes(item)?;
-        let Some(memory) = self
-            .memory_before_start(&run, item, agent, action, &memory_scopes)
-            .await?
-        else {
-            return Ok(());
-        };
         let mut turn_context = context;
-        if let Some(section) = memory {
-            turn_context = format!("{turn_context}\n\n{section}");
+        if continuation.is_none() {
+            let Some(memory) = self
+                .memory_before_start(&run, item, agent, action, &memory_scopes)
+                .await?
+            else {
+                return Ok(());
+            };
+            if let Some(section) = memory {
+                turn_context = format!("{turn_context}\n\n{section}");
+            }
+        } else {
+            // A continuation chooses no memory again, but is told how to write it.
+            turn_context = self.with_memory_writing(&turn_context, agent, &memory_scopes)?;
         }
         if let Some(refused) = stale_reuse.clone().or_else(|| {
             reuse
@@ -617,6 +732,9 @@ impl Supervisor {
             json!({ "status": "running", "startedAt": self.now() }),
         )?;
         self.announce_run(&run_id, &item_id, "running");
+        if let Some(admitted) = &options.on_run_admitted {
+            admitted();
+        }
 
         let controller = AbortController::new();
         let output_schema = self.output_schema(item, agent, action).await?;
@@ -740,7 +858,7 @@ impl Supervisor {
     }
 
     /// `isMockedOnTrial(item, stepId)` (EO-584).
-    fn mocked_on_trial(&self, item: &Value, step_id: Option<&str>) -> Outcome<bool> {
+    pub(crate) fn mocked_on_trial(&self, item: &Value, step_id: Option<&str>) -> Outcome<bool> {
         if item.get("trialAt").is_none_or(Value::is_null) {
             return Ok(false);
         }
@@ -773,7 +891,7 @@ impl Supervisor {
     }
 
     /// `itemFilesHash(db, itemId)`.
-    fn item_files_hash(&self, item_id: &str) -> Outcome<String> {
+    pub(crate) fn item_files_hash(&self, item_id: &str) -> Outcome<String> {
         let (answers, store) = self.deps();
         super::thread_reuse::item_files_hash(Deps::new(store, &answers), item_id)
     }
@@ -834,7 +952,7 @@ impl Supervisor {
 
     /// `attachWorkspace(item, agent, workspace)`: what the workspace lends this agent for one
     /// turn, the agent's sandbox on it and whether that sandbox can start here (EO-935).
-    async fn attach_workspace(
+    pub(crate) async fn attach_workspace(
         &self,
         item: &Value,
         agent: &Value,
@@ -890,7 +1008,7 @@ impl Supervisor {
 
     /// `prepareToolDirectory(item, agent)`: the agent's tool directory written for the run's
     /// scope (EO-107), with the administrative server where its grant allows it (invariant 11).
-    fn prepare_tool_directory(
+    pub(crate) fn prepare_tool_directory(
         &self,
         item: &Value,
         agent: &Value,
@@ -995,7 +1113,7 @@ impl Supervisor {
     /// `memoryBeforeStart(run, item, agent, action, scopes, agentGone)`: the memory chosen for
     /// the run, its section and the section on writing it; `None` where the run was closed while
     /// the memory was being chosen (the selection's side call is S10a's).
-    async fn memory_before_start(
+    pub(crate) async fn memory_before_start(
         &self,
         run: &Value,
         item: &Value,
@@ -1139,15 +1257,6 @@ impl Supervisor {
     /// `processScopeOf(runId)`: the run's process scope, with its memory ceiling (EO-738).
     async fn process_scope(&self, run_id: &str) -> Outcome<Value> {
         self.pack("engine", "processScope", json!({ "runId": run_id }))
-            .await
-    }
-
-    /// The per-item and daily budgets (EO-211): what is left, and why a run may not start.
-    async fn budget(&self, item_id: &str, agent: &Value, preview: bool) -> Outcome<Value> {
-        if preview || Self::is_system_agent(agent) {
-            return Ok(json!({}));
-        }
-        self.pack("engine", "budget", json!({ "itemId": item_id }))
             .await
     }
 

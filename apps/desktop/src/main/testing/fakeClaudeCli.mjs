@@ -36,7 +36,10 @@
  *                        EO has interrupted the turn, as it does on one); `{ "$ignoreSigterm": true }`
  *                        makes only SIGKILL end it from then on. An `interrupt` control
  *                        request ends the turn at once, with an `error_during_execution`
- *                        result, as the CLI does; nothing more of it is released.
+ *                        result, as the CLI does; nothing more of it is released. A turn with
+ *                        `lingers: true` goes on past its stdin closing, to its last line,
+ *                        and the process ends there: the CLI's suggested next message comes
+ *                        after the result that closed its input (EO-807).
  *   FAKE_CLAUDE_STEP     the step directory the harness releases lines through
  *
  * `auth status` answers that it is signed in, as `claude auth status --json` does.
@@ -222,6 +225,10 @@ async function stepped(scriptFile, stepDirectory) {
   };
   let turning = false;
   let interrupted = false;
+  /** The running turn says what comes after its result even once EO has closed stdin (`lingers`). */
+  let lingering = false;
+  /** stdin closed while a lingering turn still had lines to say: the process ends once it has said them. */
+  let closeAfterTurn = false;
 
   async function runTurn() {
     turning = true;
@@ -232,6 +239,7 @@ async function stepped(scriptFile, stepDirectory) {
       step.log({ noTurnLeft: true });
     } else {
       step.log({ turn: index });
+      lingering = turns[index].lingers === true;
       for (const line of turns[index].lines ?? []) {
         if (interrupted || !(await step.next(() => interrupted))) break;
         const resolved = substitute(line, { $SESSION: session });
@@ -255,6 +263,11 @@ async function stepped(scriptFile, stepDirectory) {
       if (interrupted) emit({ type: "result", subtype: "error_during_execution", is_error: true, duration_ms: 0, duration_api_ms: 0, num_turns: 1, stop_reason: null, session_id: session, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 }, modelUsage: {}, permission_denials: [], errors: [], uuid: "00000000-0000-7000-8000-0000000000c4" });
     }
     turning = false;
+    lingering = false;
+    if (closeAfterTurn) {
+      step.busy();
+      process.exit(0);
+    }
     step.idle();
   }
 
@@ -296,6 +309,12 @@ async function stepped(scriptFile, stepDirectory) {
   });
   const closed = () => {
     step.log({ stdinClosed: true });
+    // A lingering turn goes on to its end, as the CLI goes on to the suggested next message it
+    // makes after a result once its input has closed (EO-807); it ends there.
+    if (turning && lingering) {
+      closeAfterTurn = true;
+      return;
+    }
     // On its way out, not idle: the harness waits for it to be gone, as EO does (fakeStep.mjs).
     step.busy();
     process.exit(0);
@@ -310,10 +329,19 @@ async function stepped(scriptFile, stepDirectory) {
    */
   function endedAfterItsInput() {
     let atEnd = false;
-    try {
-      atEnd = readSync(0, Buffer.alloc(1)) === 0;
-    } catch {
-      // Nothing to read yet (EAGAIN): its input is still open.
+    // Whoever ended it closes stdin and ends its tree in the same breath, and the two can reach
+    // this process a moment apart in either order: the close is waited for a moment, so which
+    // came first is EO's order and not the scheduler's.
+    const until = Date.now() + 50;
+    for (;;) {
+      try {
+        atEnd = readSync(0, Buffer.alloc(1)) === 0;
+        break;
+      } catch {
+        // Nothing to read yet (EAGAIN): its input is still open, for now.
+      }
+      if (Date.now() >= until) break;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
     }
     if (atEnd) closed();
     process.removeListener("SIGTERM", endedAfterItsInput);

@@ -18,8 +18,14 @@
 //! every relayed `items:changed`/`runs:changed`/`messages:changed` push; that reads more often
 //! than the backend does, and a window on the core's timers closes after the backend's timers
 //! due at the same instant rather than in the order they were set, which reads at other moments.
-//! Asked by the backend, a read here is the one the backend would have made, when it would have
-//! made it, so a notification comes no sooner, no later and never twice.
+//!
+//! And the read itself is the backend's, carried with the ask (`refresh`'s `inbox`,
+//! `readInboxForNotifier`): taken on its connection at the moment `createInboxNotifier` would have
+//! read. A read here when the ask arrives is one pipe round trip later, and the backend goes on
+//! writing in between: a question posted and its run parked in that gap would be read a read
+//! early, and notified a step before the TypeScript does (H2a). So a notification comes no
+//! sooner, no later and never twice. A refresh with no reading (an ask from a caller that has
+//! none, such as the core's own loop once it owns `core`) reads here, at once.
 //!
 //! A notification is shown through the [`Machine`] (`notify`, with an id of its own), and its
 //! click comes back here (`core.notifier.clicked`, from the shell's `notificationClicked`): the
@@ -104,31 +110,28 @@ impl Notifier {
         }
     }
 
-    /// `refresh`: reads the inbox, sets the badge, and notifies what is new.
-    pub fn refresh(&self) {
-        let inbox = match self
-            .deps
-            .store
-            .read(|connection| Ok(crate::ported::items::unscoped_inbox(connection)))
-        {
-            Ok(Ok(inbox)) => inbox,
-            Ok(Err(error)) | Err(error) => {
-                eprintln!("[eo] could not read the inbox for the badge: {error}");
-                return;
-            }
+    /// `refresh`: the inbox as `reading` shows it (the backend's read, `readInboxForNotifier`),
+    /// or as read here now where there is none; sets the badge, and notifies what is new.
+    pub fn refresh(&self, reading: Option<&Value>) {
+        let (inbox, do_not_disturb) = match reading {
+            Some(reading) => (
+                json!({
+                    "items": reading["items"],
+                    "messages": reading["messages"],
+                    "summary": { "openCount": reading["openCount"] },
+                }),
+                reading["doNotDisturb"].as_bool().unwrap_or(false),
+            ),
+            None => match self.read() {
+                Some(read) => read,
+                None => return,
+            },
         };
         let count = inbox["summary"]["openCount"].clone();
         self.deps
             .machine
             .perform("setBadgeCount", json!({ "count": count }));
 
-        let do_not_disturb = match self.deps.store.setting(DND_KEY) {
-            Ok(value) => value.as_ref().is_some_and(js::truthy),
-            Err(error) => {
-                eprintln!("[eo] could not read the inbox for the badge: {error}");
-                return;
-            }
-        };
         let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
         let mentions: Vec<Mention> = inbox["items"]
             .as_array()
@@ -194,6 +197,28 @@ impl Notifier {
         self.primed.set(true);
     }
 
+    /// The inbox and Do Not Disturb, read here now: `listInbox` and `DND_KEY`.
+    fn read(&self) -> Option<(Value, bool)> {
+        let inbox = match self
+            .deps
+            .store
+            .read(|connection| Ok(crate::ported::items::unscoped_inbox(connection)))
+        {
+            Ok(Ok(inbox)) => inbox,
+            Ok(Err(error)) | Err(error) => {
+                eprintln!("[eo] could not read the inbox for the badge: {error}");
+                return None;
+            }
+        };
+        match self.deps.store.setting(DND_KEY) {
+            Ok(value) => Some((inbox, value.as_ref().is_some_and(js::truthy))),
+            Err(error) => {
+                eprintln!("[eo] could not read the inbox for the badge: {error}");
+                None
+            }
+        }
+    }
+
     fn notify(&self, title: String, body: &str, opens: String) {
         // The shell's notification ids are i32 (LINK.md), so they wrap well inside one.
         let id = self.next_notification.get();
@@ -218,7 +243,7 @@ impl Notifier {
 impl Subsystem for Notifier {
     fn call(&self, _core: &Rc<Core>, method: &str, args: Value) -> Option<LocalAnswer> {
         match method {
-            "refresh" => self.refresh(),
+            "refresh" => self.refresh(args.get("inbox").filter(|inbox| inbox.is_object())),
             "clicked" => {
                 if let Some(id) = args.get("id").and_then(Value::as_i64) {
                     self.clicked(id);

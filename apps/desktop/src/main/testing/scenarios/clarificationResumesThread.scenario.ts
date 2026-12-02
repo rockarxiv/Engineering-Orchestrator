@@ -25,12 +25,7 @@ export const scenario: Scenario = {
   start: START,
   seed: project.seed,
   sql: [...project.sql, story(ITEM, "SC-1", "Rate limiting")],
-  // Do Not Disturb, so no notification is shown: where the notifier is the Rust core's
-  // (`mixed:…notifier…`), its read of the inbox lands a pipe's round trip after the TypeScript's
-  // would, and here the question and its parked run are written in that gap, so the core can
-  // notify a step before the TypeScript does (rust/CORE.md W2). That is the notifier's to settle;
-  // the badge still follows the inbox here, and notification-once is where notifying is held.
-  settings: { "notifications.doNotDisturb": true },
+  settings: {},
   cli: { claude: { turns: [{ lines: [claude.init(), claude.result(QUESTIONS)] }, { lines: [claude.init(), claude.text("Falling back to anonymous."), claude.result(IMPLEMENTED)] }, { lines: [claude.init()] }] } },
   steps: [
     { do: "start" },

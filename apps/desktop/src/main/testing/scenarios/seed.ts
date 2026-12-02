@@ -72,3 +72,49 @@ export const IMPLEMENTED = { branch: "eo/SC-1", summary: "Did the work.", handof
 
 /** A blocking question to the person, through the `eo` server's comment tool, as an agent escalates. */
 export const QUESTION = { body: "@user Should this handle empty input?", mentions: ["user"], blocking: true };
+
+/** The seeded System agent (migration 0062's id): the one agent invariant 10's caps do not hold back. */
+export const SYSTEM = "019fb8c6-de8d-7131-a72b-323288ec44ad";
+
+/**
+ * The System agent's executable as the fake Claude CLI. Its backend is left as seeded, so the
+ * scenario picks it with `agents:setBinding` as a person would: that change is observed, and is
+ * how the oracles learn whose runs the caps do not hold (an agent seeded before the start is not
+ * in the timeline).
+ */
+export function systemAgentOnFakeClaude(): string {
+  return `UPDATE agents SET config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id = '${SYSTEM}'`;
+}
+
+/** The step that puts the System agent on Delivery: an Intake step before To Do, whose understood items go to Done. */
+export function intakeStep(): string[] {
+  return [
+    `INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, entry_action, agent_id) VALUES ('ask', 'default', -1, 'Intake', 'agent', 'intake', '${SYSTEM}')`,
+    `INSERT INTO step_routes (id, pipeline_id, from_step_id, result_key, label, target, position) VALUES ('01900000-0000-7000-8000-0000000000e1', 'default', 'ask', 'done', 'Understood', 'ready_to_merge', 0)`,
+    `INSERT INTO step_routes (id, pipeline_id, from_step_id, result_key, label, target, position) VALUES ('01900000-0000-7000-8000-0000000000e2', 'default', 'ask', 'classified_non_feature', 'Not a feature', 'ready_to_merge', 1)`,
+    // Its learning review off, as the Implementer's and the Reviewer's are (seed's `deliveryProject`).
+    `INSERT INTO action_settings (id, role, action, learning_review, updated_at) VALUES ('01900000-0000-7000-8000-0000000000d3', 'system', 'intake', 0, ${START})`,
+  ];
+}
+
+/** What the intake action answers with (roles/intake.ts): understood, nothing to decide. */
+export const UNDERSTOOD = { ready: true, type: "feature", understanding: "Understood: a rate limit per key.", decisions: [] };
+
+/** What the System agent answers an assistant chat with (roles/discussion.ts): a message, nothing to ask, nothing proposed. */
+export function assistAnswer(message: string): { outcome: { message: string; questions: never[]; proposals: never[] } } {
+  return { outcome: { message, questions: [], proposals: [] } };
+}
+
+/** The assistant chat a person opens from the board: `assist:send`'s page. */
+export const BOARD_PAGE = { route: "/", params: {} };
+
+/**
+ * An implement answer long enough to be learnt from: a run is reviewed for memory only where it
+ * said fifty words or more (memory/extraction.ts).
+ */
+export const IMPLEMENTED_AT_LENGTH = {
+  branch: "eo/SC-1",
+  summary:
+    "Added the rate limit behind the gateway's middleware. The integration tests need the fixtures database seeded first, which the test script does not do on its own, so I ran the seed command before the suite. Limits are counted per key in UTC minutes, because the billing service compares them that way and the team asked for that convention.",
+  handoff: "Nothing else to flag.",
+};

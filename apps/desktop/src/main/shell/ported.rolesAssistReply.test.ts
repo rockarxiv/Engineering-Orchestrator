@@ -171,6 +171,7 @@ const TABLES = [
   "modules",
   "module_tests",
   "module_versions",
+  "module_change_proposals",
   "outbox",
   "cli_tools",
   "agent_cli_tools",
@@ -320,6 +321,13 @@ function rows(db: Db) {
                     ${fields.result === undefined ? null : json(fields.result)}, ${fields.initiationId ?? null}, -1, 50)`,
       );
     },
+    /** A proposal frozen by a turn of the chat against module 1 as the rows hold it (S6: the real staging area's row, read back for real). */
+    proposal(chatN: number, runN: number): void {
+      db.run(
+        sql`INSERT INTO module_change_proposals (id, item_id, run_id, module_id, room, summary, code, manifest, tests, remove_tests, base, created_at)
+            VALUES (${PROPOSAL}, ${CHAT(chatN)}, ${RUN(runN)}, ${MODULE(1)}, 'assist', 'Frozen.', ${OTHER_CODE}, NULL, '[]', '[]', ${json(BASE_NOW())}, 55)`,
+      );
+    },
     /** A turn's read of a pipeline's graph, answered (or not). */
     read(runN: number, seq: number, args: unknown, ok = true, tool = "mcp__eo_admin__pipeline_get"): void {
       const callId = `call-${runN}-${seq}`;
@@ -413,14 +421,6 @@ const ANSWERS: Record<string, Answer> = {
   putModuleTests: (moduleId: string, tests: { description: string; source: string }[]) =>
     tests.map((test, index) => ({ ok: true, test: { id: CASE(70 + index), moduleId, description: test.description, source: test.source, createdAt: 1, updatedAt: 1 }, approvalWithdrawn: false })),
   deleteModuleTest: () => ({ moduleId: MODULE(1), approvalWithdrawn: true }),
-  drawReferencedModuleChange: (proposalId: string) =>
-    proposalId === PROPOSAL
-      ? { ok: true, body: "**Proposed change** from the frozen proposal", base: { code: "c0de", manifest: "m4n1" }, module: { id: MODULE(1) }, proposal: { id: PROPOSAL } }
-      : { ok: false, reason: "No frozen proposal has that id for this conversation." },
-  resolveModuleChangeProposal: (proposalId: string) =>
-    proposalId === PROPOSAL
-      ? { ok: true, proposal: { id: PROPOSAL, change: { summary: "Frozen.", code: OTHER_CODE, manifest: null, moduleId: MODULE(1), tests: [], removeTests: [] } } }
-      : { ok: false, reason: "That proposal was discarded." },
   renderProposal: (_conversation: unknown, proposal: { title: string }) =>
     proposal.title.startsWith("Bad") ? { ok: false, reason: `“${proposal.title}” cannot be built.` } : { ok: true, body: `**${proposal.title}** — a story.` },
   chatPipelineProjectId: (projectId: string | null) => projectId ?? P1,
@@ -566,6 +566,7 @@ const CASES: Case[] = [
       r.base();
       r.chat(1, { assist: { boards: [], moduleChanges: { old: { moduleId: MODULE(2) } } }, kept: 1 });
       r.run(1, 1);
+      r.proposal(1, 1);
     },
     answers: ANSWERS,
     calls: [
@@ -773,6 +774,7 @@ const CASES: Case[] = [
       turn(r, reply({ changeProposalId: PROPOSAL }), [{ kind: "note" }, {}], { runN: 2, first: 4 });
       turn(r, reply({ change: CHANGE }), [{ kind: "note" }, {}], { runN: 3, first: 7 });
       turn(r, reply({ change: CHANGE }), [{ kind: "note" }, {}], { runN: 4, first: 10 });
+      r.proposal(1, 2);
     },
     answers: ANSWERS,
     calls: [

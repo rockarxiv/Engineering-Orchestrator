@@ -44,6 +44,7 @@
     "modules",
     "module_tests",
     "module_versions",
+    "module_change_proposals",
     "outbox",
     "cli_tools",
     "agent_cli_tools"
@@ -689,6 +690,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -1420,6 +1422,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -2150,6 +2153,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -3108,6 +3112,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -3822,6 +3827,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -5023,6 +5029,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -5737,6 +5744,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -7070,6 +7078,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -7784,6 +7793,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "assist",
+            "summary": "Frozen.",
+            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -8155,16 +8180,69 @@
               ],
               "returned": {
                 "ok": true,
-                "body": "**Proposed change** from the frozen proposal",
-                "base": {
-                  "code": "c0de",
-                  "manifest": "m4n1"
+                "proposal": {
+                  "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004001",
+                  "room": "assist",
+                  "change": {
+                    "summary": "Frozen.",
+                    "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
+                    "manifest": null,
+                    "moduleId": "01900000-0000-7000-8000-000000007001",
+                    "tests": [],
+                    "removeTests": []
+                  },
+                  "base": {
+                    "code": "a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b",
+                    "manifest": "9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58"
+                  },
+                  "createdAt": 55
                 },
                 "module": {
-                  "id": "01900000-0000-7000-8000-000000007001"
+                  "id": "01900000-0000-7000-8000-000000007001",
+                  "slug": "mod-1",
+                  "name": "Module 1",
+                  "description": "Reads checks",
+                  "code": "export default async function run(ctx) {\n  return { ok: true, result: \"green\" };\n}\n",
+                  "manifest": {
+                    "name": "Checks",
+                    "description": "Reads a pull request's checks",
+                    "inputs": {
+                      "pr": {
+                        "type": "number",
+                        "description": "The pull request"
+                      }
+                    },
+                    "needs": {
+                      "bin": [
+                        "gh"
+                      ],
+                      "env": [
+                        "GH_TOKEN"
+                      ],
+                      "network": true,
+                      "item": false,
+                      "comment": false,
+                      "attach": false,
+                      "create": false
+                    },
+                    "results": [
+                      "green",
+                      "red"
+                    ]
+                  },
+                  "originalScript": null,
+                  "source": "user",
+                  "approvedAt": 100,
+                  "createdAt": 1,
+                  "updatedAt": 1,
+                  "archivedAt": null
                 },
-                "proposal": {
-                  "id": "01900000-0000-7000-8000-000000007300"
+                "body": "**Proposed change to Module 1** (`mod-1`)\n\nFrozen.\n\n**Code**\n\n```diff\n@@ -1,4 +1,4 @@\n export default async function run(ctx) {\n-  return { ok: true, result: \"green\" };\n+  return { ok: true, result: \"red\" };\n }\n \n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\nNothing is saved until you apply it. Applying saves the code, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Module 1 stop until it is approved again.",
+                "base": {
+                  "code": "a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b",
+                  "manifest": "9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58"
                 }
               }
             }
@@ -8201,7 +8279,7 @@
                 "authorId": "01900000-0000-7000-8000-0000000000e2",
                 "runId": "01900000-0000-7000-8000-000000004001",
                 "parentId": null,
-                "body": "**Proposed change** from the frozen proposal",
+                "body": "**Proposed change to Module 1** (`mod-1`)\n\nFrozen.\n\n**Code**\n\n```diff\n@@ -1,4 +1,4 @@\n export default async function run(ctx) {\n-  return { ok: true, result: \"green\" };\n+  return { ok: true, result: \"red\" };\n }\n \n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\nNothing is saved until you apply it. Applying saves the code, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Module 1 stop until it is approved again.",
                 "kind": "decision",
                 "options": null,
                 "attachments": [],
@@ -8259,7 +8337,7 @@
               ],
               "returned": {
                 "ok": false,
-                "reason": "No frozen proposal has that id for this conversation."
+                "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply. Freeze the change with module_change_freeze in this turn and name the id it answers with."
               }
             }
           ],
@@ -8295,7 +8373,7 @@
                 "authorId": "01900000-0000-7000-8000-0000000000e2",
                 "runId": "01900000-0000-7000-8000-000000004001",
                 "parentId": null,
-                "body": "No frozen proposal has that id for this conversation.",
+                "body": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply. Freeze the change with module_change_freeze in this turn and name the id it answers with.",
                 "kind": "rejection",
                 "options": null,
                 "attachments": [],
@@ -8857,7 +8935,7 @@
             "project_id": "01900000-0000-7000-8000-000000000091",
             "title": "Assistance",
             "body": null,
-            "spec": "{\"assist\":{\"boards\":[],\"moduleChanges\":{\"old\":{\"moduleId\":\"01900000-0000-7000-8000-000000007002\"},\"0000ffff-0000-7000-8000-000000000002\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\"},\"0000ffff-0000-7000-8000-000000000008\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\",\"removes\":{\"01900000-0000-7000-8000-000000007102\":{\"description\":\"red when a check fails\",\"case\":\"3e7401a1ce59fa699963ca5e0da793b776ada3d28942228c0c0a439e94ffa5bc\"}}},\"0000ffff-0000-7000-8000-000000000010\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"proposalId\":\"01900000-0000-7000-8000-000000007300\",\"code\":\"c0de\",\"manifest\":\"m4n1\"}}},\"kept\":1}",
+            "spec": "{\"assist\":{\"boards\":[],\"moduleChanges\":{\"old\":{\"moduleId\":\"01900000-0000-7000-8000-000000007002\"},\"0000ffff-0000-7000-8000-000000000002\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\"},\"0000ffff-0000-7000-8000-000000000008\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\",\"removes\":{\"01900000-0000-7000-8000-000000007102\":{\"description\":\"red when a check fails\",\"case\":\"3e7401a1ce59fa699963ca5e0da793b776ada3d28942228c0c0a439e94ffa5bc\"}}},\"0000ffff-0000-7000-8000-000000000010\":{\"moduleId\":\"01900000-0000-7000-8000-000000007001\",\"proposalId\":\"01900000-0000-7000-8000-000000007300\",\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\"}}},\"kept\":1}",
             "pipeline_id": "discussions",
             "step_id": "assist",
             "priority": 0,
@@ -9016,7 +9094,7 @@
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e2",
             "run_id": "01900000-0000-7000-8000-000000004001",
-            "body": "**Proposed change** from the frozen proposal",
+            "body": "**Proposed change to Module 1** (`mod-1`)\n\nFrozen.\n\n**Code**\n\n```diff\n@@ -1,4 +1,4 @@\n export default async function run(ctx) {\n-  return { ok: true, result: \"green\" };\n+  return { ok: true, result: \"red\" };\n }\n \n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\nNothing is saved until you apply it. Applying saves the code, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Module 1 stop until it is approved again.",
             "kind": "decision",
             "options": null,
             "pinned": 0,
@@ -9046,7 +9124,7 @@
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e2",
             "run_id": "01900000-0000-7000-8000-000000004001",
-            "body": "No frozen proposal has that id for this conversation.",
+            "body": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply. Freeze the change with module_change_freeze in this turn and name the id it answers with.",
             "kind": "rejection",
             "options": null,
             "pinned": 0,
@@ -9217,6 +9295,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "assist",
+            "summary": "Frozen.",
+            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -9931,6 +10025,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -12209,6 +12304,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -12923,6 +13019,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -15651,6 +15748,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -16660,6 +16758,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -18923,6 +19022,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -19656,6 +19756,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -23128,6 +23229,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -24110,6 +24212,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "assist",
+            "summary": "Frozen.",
+            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -24157,6 +24275,9 @@
                 "ok": true,
                 "proposal": {
                   "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004002",
+                  "room": "assist",
                   "change": {
                     "summary": "Frozen.",
                     "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
@@ -24164,7 +24285,12 @@
                     "moduleId": "01900000-0000-7000-8000-000000007001",
                     "tests": [],
                     "removeTests": []
-                  }
+                  },
+                  "base": {
+                    "code": "a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b",
+                    "manifest": "9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58"
+                  },
+                  "createdAt": 55
                 }
               }
             }
@@ -24270,6 +24396,9 @@
                 "ok": true,
                 "proposal": {
                   "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004002",
+                  "room": "assist",
                   "change": {
                     "summary": "Frozen.",
                     "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
@@ -24277,7 +24406,12 @@
                     "moduleId": "01900000-0000-7000-8000-000000007001",
                     "tests": [],
                     "removeTests": []
-                  }
+                  },
+                  "base": {
+                    "code": "a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b",
+                    "manifest": "9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58"
+                  },
+                  "createdAt": 55
                 }
               }
             }
@@ -24360,6 +24494,9 @@
                 "ok": true,
                 "proposal": {
                   "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004002",
+                  "room": "assist",
                   "change": {
                     "summary": "Frozen.",
                     "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
@@ -24367,7 +24504,12 @@
                     "moduleId": "01900000-0000-7000-8000-000000007001",
                     "tests": [],
                     "removeTests": []
-                  }
+                  },
+                  "base": {
+                    "code": "a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b",
+                    "manifest": "9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58"
+                  },
+                  "createdAt": 55
                 }
               }
             }
@@ -24589,6 +24731,9 @@
                 "ok": true,
                 "proposal": {
                   "id": "01900000-0000-7000-8000-000000007300",
+                  "itemId": "01900000-0000-7000-8000-000000001001",
+                  "runId": "01900000-0000-7000-8000-000000004002",
+                  "room": "assist",
                   "change": {
                     "summary": "Frozen.",
                     "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
@@ -24596,7 +24741,12 @@
                     "moduleId": "01900000-0000-7000-8000-000000007001",
                     "tests": [],
                     "removeTests": []
-                  }
+                  },
+                  "base": {
+                    "code": "a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b",
+                    "manifest": "9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58"
+                  },
+                  "createdAt": 55
                 }
               }
             },
@@ -25694,6 +25844,22 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007300",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "assist",
+            "summary": "Frozen.",
+            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"a59143f5bf6a9588105e9c06d2cbcf40fe47a2eae4828fc37a190e837a46141b\",\"manifest\":\"9013fa38376d34a527650310a1ad49630f4d73dd65cba64f1d590920f0019b58\"}",
+            "created_at": 55
+          }
+        ],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -26513,6 +26679,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -27381,6 +27548,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -28544,6 +28712,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -29874,6 +30043,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -30980,6 +31150,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -34256,6 +34427,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -34989,6 +35161,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -36747,6 +36920,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -37759,6 +37933,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -39231,6 +39406,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -39900,6 +40076,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []
@@ -41629,6 +41806,7 @@
           }
         ],
         "module_versions": [],
+        "module_change_proposals": [],
         "outbox": [],
         "cli_tools": [],
         "agent_cli_tools": []

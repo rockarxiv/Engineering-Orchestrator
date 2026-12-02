@@ -67,9 +67,16 @@ pub struct Scenario {
     /// fetches a runtime.
     #[serde(default)]
     pub registry: Option<Registry>,
+    /// The fake CLIs installed as EO's managed runtimes, which side calls run on.
+    #[serde(default)]
+    pub managed_runtimes: Option<Vec<String>>,
     /// The backend's keychain is a usable one, as the MCP host's token needs.
     #[serde(default)]
     pub keyring: Option<bool>,
+    /// Tables observed beside the usual ones (format.ts's `OPTIONAL_TABLES`): memory, side calls,
+    /// skills, suggested replies, leases, the offline queue, trials.
+    #[serde(default)]
+    pub observe: Option<Vec<String>>,
     pub steps: Vec<Step>,
 }
 
@@ -163,6 +170,10 @@ pub struct ClaudeScript {
 #[serde(deny_unknown_fields)]
 pub struct ClaudeTurn {
     pub lines: Vec<Map<String, Value>>,
+    /// The turn goes on past its stdin closing, to its last line (the CLI's suggested next
+    /// message after the result, EO-807).
+    #[serde(default)]
+    pub lingers: Option<bool>,
 }
 
 /// What the stepped fake Codex app-server says (testing/fakeCodexAppServer.mjs).
@@ -275,6 +286,10 @@ pub enum RecordServerAction {
     Start,
     Invoke,
     Stop,
+    /// The record still running, and no request from the desktop reaching it.
+    Unreachable,
+    /// The desktop's requests reach it again.
+    Reachable,
 }
 
 /// Which of EO's MCP listeners a step reaches.

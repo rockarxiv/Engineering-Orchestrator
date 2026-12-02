@@ -91,6 +91,13 @@ export interface OutboundOptions {
   now?: () => number;
   /** Called after anything is queued, so the sync line and the board can be told to ask again. */
   onQueued?: () => void;
+  /**
+   * Only these writes, where given (rust/W7D.md, S12b). While the Rust core owns the loop its
+   * device record queues every write it hears announced; a watch's report and a side call's cost
+   * have no announcement in the core yet, and their writers are this process's, so this queues
+   * those two and nothing else.
+   */
+  only?: readonly ("watch" | "sideCall")[];
 }
 
 /**
@@ -112,6 +119,8 @@ export function queueOutbound(options: OutboundOptions): () => void {
     for (const command of commands) enqueueCommand(db, command, itemId, clock());
     options.onQueued?.();
   }
+
+  if (options.only !== undefined) return queueOnly(options, options.only, clock);
 
   const stopWatchingMoves = onTransitionApplied(db, (transition: AppliedTransition) => {
     if (!options.linked(transition.itemId)) return;
@@ -176,21 +185,14 @@ export function queueOutbound(options: OutboundOptions): () => void {
   // the news it has posted — so a check this device ran is shared state,
   // not this machine's own. Stamped zero on the way up: the record stamps
   // what it writes, because its clock is the one the others page on.
-  const stopWatchingWatches = onWatchWritten(db, (watch) => {
-    if (!options.linked(watch.itemId)) return;
-    enqueueWatchCommand(db, { kind: "watch", id: uuidv7(), ...asRecordWatch(watch), updatedAt: 0 }, watch.itemId, clock());
-    options.onQueued?.();
-  });
+  const stopWatchingWatches = watchReports(options, clock);
 
   // What a side call about a record-held item cost (EO-514). The record's
   // per-person budget sums its own `side_calls` rows, so spend that stays
   // here is spend that budget never sees. A call about no item is a
   // consolidation, which for a project the record holds runs on the
   // record and is written there.
-  const stopWatchingSideCalls = onSideCallRecorded(db, (call: SideCallRow) => {
-    if (call.itemId === null || !options.linked(call.itemId)) return;
-    queue([sideCallCommand(call, call.itemId)], call.itemId);
-  });
+  const stopWatchingSideCalls = sideCallCosts(options, clock);
 
   // The item's own files (EO-702), put on it and taken off it. A file
   // travels as a comment's does — metadata now, bytes filled in by the
@@ -230,6 +232,32 @@ export function queueOutbound(options: OutboundOptions): () => void {
     stopWatchingComments();
     stopWatchingPins();
     stopWatchingMentions();
+  };
+}
+
+/** Where a watch on a step that keeps checking now stands, queued (EO-456). */
+function watchReports(options: OutboundOptions, clock: () => number): () => void {
+  return onWatchWritten(options.db, (watch) => {
+    if (!options.linked(watch.itemId)) return;
+    enqueueWatchCommand(options.db, { kind: "watch", id: uuidv7(), ...asRecordWatch(watch), updatedAt: 0 }, watch.itemId, clock());
+    options.onQueued?.();
+  });
+}
+
+/** What a side call about a record-held item cost, queued (EO-514). */
+function sideCallCosts(options: OutboundOptions, clock: () => number): () => void {
+  return onSideCallRecorded(options.db, (call: SideCallRow) => {
+    if (call.itemId === null || !options.linked(call.itemId)) return;
+    enqueueCommand(options.db, sideCallCommand(call, call.itemId), call.itemId, clock());
+    options.onQueued?.();
+  });
+}
+
+/** `queueOutbound` for the writes `only` names and no others. */
+function queueOnly(options: OutboundOptions, only: readonly ("watch" | "sideCall")[], clock: () => number): () => void {
+  const stops = [...(only.includes("watch") ? [watchReports(options, clock)] : []), ...(only.includes("sideCall") ? [sideCallCosts(options, clock)] : [])];
+  return () => {
+    for (const stop of stops) stop();
   };
 }
 

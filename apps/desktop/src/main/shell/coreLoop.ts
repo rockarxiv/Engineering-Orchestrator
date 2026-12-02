@@ -16,14 +16,13 @@ import { sandboxAvailability } from "../providers/sandboxAvailability.js";
 import { effectiveRunMemoryMaxMb } from "../process/runScope.js";
 import { buildTurnContext } from "../supervisor/buildDispatchContext.js";
 import { withAgentSandbox } from "../supervisor/agentSandbox.js";
-import { safeTurnAttachments } from "../supervisor/runSupervisor.js";
+import { safeTurnAttachments, type SteerResult } from "../supervisor/runSupervisor.js";
 import { resolveItemWorkspace, skillRunScope } from "../supervisor/workspaceResolution.js";
 import { conversationTurnOptions, CONVERSATION_SETTINGS_KEY, ASSIST_STEP, SCENARIO_STEP } from "../roles/conversationSteps.js";
 import { stepScopeFor } from "../trials/stepModes.js";
 import { missingPackRefusal, type CodePack } from "../packs/pack.js";
 import type { WorkspaceAttachment } from "../supervisor/workspaceKind.js";
 import { checkAgentAuth, codexHomeRootsOf, codexOwnSetupNotices, configuredExecutablePath, runEnvironmentFor, runtimePathFor, runtimeSourceForAgent, withheldFor, type EngineOptions, type InstalledPacks } from "../engine.js";
-import type { AgentWriteBridge } from "../mcp/writeBridge.js";
 
 /**
  * The backend's half of the loop while the Rust core owns it (`rustOwns: core`, rust/W7D.md S5).
@@ -46,7 +45,6 @@ export interface CoreLoopDeps {
   packs: readonly CodePack[];
   installed: InstalledPacks["installed"];
   options: EngineOptions;
-  agentWriteBridge: () => Pick<AgentWriteBridge, "tokenFor"> | null;
   /** The developer pack's switch the provider cache is keyed on, handed in by the composition root, the one place that may name the pack (invariant 13). */
   repositoryIntelligenceFingerprint: () => string;
 }
@@ -102,23 +100,6 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     }
     return remaining === null ? null : Math.max(0, remaining);
   };
-  const checkBudgetGuard = (itemId: Uuid): string | null => {
-    const guards = readGuards(db);
-    if (guards.perItemBudgetCents != null) {
-      const spent = sumCostCentsForItem(db, itemId);
-      if (spent >= guards.perItemBudgetCents) {
-        return `Per-ticket cost budget of ${guards.perItemBudgetCents}¢ reached (spent ${spent}¢ so far). Stopping — raise the per-ticket budget on the Guardrails screen to let it go on.`;
-      }
-    }
-    if (guards.dailyBudgetCents != null) {
-      const spent = sumCostCentsSince(db, startOfDay(Date.now()));
-      if (spent >= guards.dailyBudgetCents) {
-        return `Daily cost budget of ${guards.dailyBudgetCents}¢ reached across all tickets (spent ${spent}¢ today). Stopping until tomorrow, or until the daily budget is raised on the Guardrails screen.`;
-      }
-    }
-    return null;
-  };
-
   const methods: Record<string, (args: Record<string, unknown>, signal: AbortSignal) => unknown> = {
     // ── The pack's scheduling callbacks, for one tick ──
     "scheduling.answers": () => {
@@ -273,7 +254,6 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       const guards = readGuards(db);
       return { runId, memoryMaxMb: effectiveRunMemoryMaxMb({ runMemoryMaxMb: guards.runMemoryMaxMb, globalConcurrency: guards.globalConcurrency }) };
     },
-    "engine.budget": ({ itemId }) => ({ stop: checkBudgetGuard(String(itemId) as Uuid) }),
     // Node's context for a turn (PROTOCOL.md, `node`) and the developer pack's switch the provider
     // cache is keyed on, read when a turn is built, as `providerForAgent` reads them.
     "engine.providerFacts": () => ({ node: nodeContext(), intelligence: deps.repositoryIntelligenceFingerprint() }),
@@ -290,11 +270,14 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       } as RecordSideCallInput);
       return null;
     },
-    // ── The agent write bridge, still this process's (S6) ──
-    "writeBridge.tokenFor": ({ itemId, writes }) => {
-      const bridge = deps.agentWriteBridge();
-      if (bridge === null) return null;
-      return Array.isArray(writes) ? bridge.tokenFor(String(itemId), writes as never) : bridge.tokenFor(String(itemId));
+    // ── A `repository_checkout` over the core's write bridge (EO-633, S6) ──
+    // Made by the kind that lends one: the item's own where it can, else any installed kind that
+    // can (`checkoutForAgent`); null where none can.
+    "kinds.referenceCheckout": async ({ slug, itemId, repository, branch }) => {
+      const own = installed.kinds.get(String(slug));
+      const lender = own?.referenceCheckout ? own : [...installed.kinds.values()].find((kind) => kind.referenceCheckout !== undefined);
+      if (!lender?.referenceCheckout) return null;
+      return lender.referenceCheckout(requireItem(db, itemId), { repository: String(repository), branch: String(branch) });
     },
   };
 
@@ -325,11 +308,16 @@ export function isConversationStep(stepId: string | null): boolean {
 
 /**
  * The engine the IPC handlers are given while the loop is the core's (rust/W7D.md, "The flip",
- * step 3): its only live method is `notifyStateChange`, which is the link's `effect
- * stateChanged`. Every other method refuses, naming itself, so a handler that still reaches one
- * fails where it is reached rather than doing nothing.
+ * step 3): `notifyStateChange` is the link's `effect stateChanged`, and `resumeItem` and
+ * `steerRun` (S7) are calls of the core's supervisor (`core.supervisor.resumeItem`, started there
+ * and not awaited, as `comments:post` never awaited it; `core.supervisor.steerRun`, answered with
+ * the delivery's outcome). Every other method refuses, naming itself, so a handler that still
+ * reaches one fails where it is reached rather than doing nothing.
  */
-export function createRemoteEngine(tellCore: (effect: ShellEffect) => void): EngineHandle {
+export function createRemoteEngine(
+  tellCore: (effect: ShellEffect) => void,
+  callCore: (method: `core.${string}`, args: Record<string, unknown>) => Promise<unknown> = () => Promise.reject(new Error("this process has no Rust core")),
+): EngineHandle {
   const refuse = (method: string) => (): never => {
     throw new Error(`${method} is the Rust core's now (rust/W7D.md, S5): no handler of this process may reach it`);
   };
@@ -338,9 +326,9 @@ export function createRemoteEngine(tellCore: (effect: ShellEffect) => void): Eng
   });
   return {
     notifyStateChange: (options) => tellCore({ kind: "stateChanged", promptly: options?.promptly === true }),
-    resumeItem: refuse("resumeItem"),
+    resumeItem: (itemId, opts) => callCore("core.supervisor.resumeItem", { itemId, requestedBy: opts?.requestedBy ?? null }).then(() => undefined),
     cancelRun: refuse("cancelRun"),
-    steerRun: refuse("steerRun"),
+    steerRun: (runId, message) => callCore("core.supervisor.steerRun", { runId, message }) as Promise<SteerResult>,
     pause: refuse("pause"),
     resume: refuse("resume"),
     isPaused: refuse("isPaused"),

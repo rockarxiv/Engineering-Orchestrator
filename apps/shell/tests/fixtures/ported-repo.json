@@ -94,6 +94,8 @@
     "moduleForkedFrom",
     "listModuleVersions",
     "moduleInLiveUse",
+    "resolveModuleChangeProposal",
+    "drawReferencedModuleChange",
     "upsertReplicaMessage",
     "listOpenMessageIds",
     "isRecordCopy",
@@ -129,6 +131,7 @@
     "modules",
     "module_tests",
     "module_versions",
+    "module_change_proposals",
     "trial_rounds",
     "trial_outcomes",
     "trial_stops",
@@ -176,6 +179,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -338,6 +342,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -670,6 +675,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -1154,6 +1160,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -1897,6 +1904,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -3689,6 +3697,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -4146,6 +4155,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -5558,6 +5568,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -5962,6 +5973,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -6682,6 +6694,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -6718,6 +6731,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -6792,6 +6806,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -7215,6 +7230,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -8146,6 +8162,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -8643,6 +8660,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -9500,6 +9518,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -10271,6 +10290,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -11995,6 +12015,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -12514,6 +12535,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -13429,6 +13451,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -13863,6 +13886,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -14510,6 +14534,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -15023,6 +15048,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -15684,6 +15710,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -16129,6 +16156,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [
           {
             "id": "01900000-0000-7000-8000-000000007201",
@@ -17132,6 +17160,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [
           {
             "id": "01900000-0000-7000-8000-000000007201",
@@ -17689,6 +17718,7 @@
             "created_at": 2
           }
         ],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -18304,6 +18334,1459 @@
             "created_at": 2
           }
         ],
+        "module_change_proposals": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": [],
+        "messages": []
+      }
+    },
+    {
+      "what": "a frozen module-change proposal read back for the conversation and run that may use it, and the card drawn from it (S6)",
+      "tables": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Owen",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a2",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 1,
+            "created_at": 10,
+            "updated_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000082",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/notes\"}",
+            "position": 0,
+            "created_at": 12,
+            "updated_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000083",
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "kind": "none",
+            "config": "{\"anything\":[1]}",
+            "position": 0,
+            "created_at": 13,
+            "updated_at": 13
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-00000000005b",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000009001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "go",
+            "label": "Go",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "Done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 0,
+            "traversal_limit": 2
+          }
+        ],
+        "pipeline_versions": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "scenario",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 22,
+            "updated_at": 22,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [],
+        "comment_mentions": [],
+        "attachments": [],
+        "jira_attachment_links": [],
+        "outbox": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "scenario",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "scenario",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000004002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "run_events": [],
+        "side_calls": [],
+        "item_watches": [],
+        "jobs": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "slug": "check",
+            "name": "Check",
+            "description": "Checks",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Check\",\"inputs\":{},\"results\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 5,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007002",
+            "slug": "gone",
+            "name": "Gone",
+            "description": "Archived",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Check\",\"inputs\":{},\"results\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": 3,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000007101",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "green",
+            "source": "t1",
+            "created_at": 2,
+            "updated_at": 2
+          }
+        ],
+        "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007501",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007502",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"stale\",\"manifest\":\"stale\"}",
+            "created_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007503",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "assist",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[{\"description\":\"two\",\"source\":\"t2\"}]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 13
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007504",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 14
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007505",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007002",
+            "room": "scenario",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 15
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007506",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "elsewhere",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 16
+          }
+        ],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": [],
+        "messages": []
+      },
+      "calls": [
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "proposal": {
+              "id": "01900000-0000-7000-8000-000000007501",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "scenario",
+              "change": {
+                "summary": "Answer two.",
+                "code": "export default 2",
+                "manifest": null,
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "tests": [],
+                "removeTests": []
+              },
+              "base": {
+                "code": "f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd",
+                "manifest": "954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a"
+              },
+              "createdAt": 11
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "moduleId": "01900000-0000-7000-8000-000000007001"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "proposal": {
+              "id": "01900000-0000-7000-8000-000000007501",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "scenario",
+              "change": {
+                "summary": "Answer two.",
+                "code": "export default 2",
+                "manifest": null,
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "tests": [],
+                "removeTests": []
+              },
+              "base": {
+                "code": "f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd",
+                "manifest": "954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a"
+              },
+              "createdAt": 11
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001002"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000007501`, so there is nothing to show or apply."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004002"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Proposal `01900000-0000-7000-8000-000000007501` was frozen by another turn of this conversation, so this one cannot name it. Nothing was saved."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "moduleId": "01900000-0000-7000-8000-000000007002"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Proposal `01900000-0000-7000-8000-000000007501` is a change to another module than the one named, so there is nothing to show or apply."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007504",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Proposal `01900000-0000-7000-8000-000000007504` could not be read back whole, so there is nothing to show or apply."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007506",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001"
+            }
+          ],
+          "fn": "resolveModuleChangeProposal",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Proposal `01900000-0000-7000-8000-000000007506` could not be read back whole, so there is nothing to show or apply."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "scenario",
+              "moduleId": "01900000-0000-7000-8000-000000007001"
+            }
+          ],
+          "fn": "drawReferencedModuleChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "proposal": {
+              "id": "01900000-0000-7000-8000-000000007501",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "scenario",
+              "change": {
+                "summary": "Answer two.",
+                "code": "export default 2",
+                "manifest": null,
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "tests": [],
+                "removeTests": []
+              },
+              "base": {
+                "code": "f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd",
+                "manifest": "954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a"
+              },
+              "createdAt": 11
+            },
+            "module": {
+              "id": "01900000-0000-7000-8000-000000007001",
+              "slug": "check",
+              "name": "Check",
+              "description": "Checks",
+              "code": "export default 1",
+              "manifest": {
+                "name": "Check",
+                "inputs": {},
+                "results": []
+              },
+              "originalScript": null,
+              "source": "user",
+              "approvedAt": 5,
+              "createdAt": 1,
+              "updatedAt": 2,
+              "archivedAt": null
+            },
+            "body": "**Proposed change to Check** (`check`)\n\nAnswer two.\n\n**Code**\n\n```diff\n@@ -1,1 +1,1 @@\n-export default 1\n+export default 2\n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\nNothing is saved until you apply it. Applying saves the code, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Check stop until it is approved again.",
+            "base": {
+              "code": "f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd",
+              "manifest": "954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a"
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "assist"
+            }
+          ],
+          "fn": "drawReferencedModuleChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Proposal `01900000-0000-7000-8000-000000007501` was frozen in another chat, so this one cannot name it. Nothing was saved."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007502",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "scenario"
+            }
+          ],
+          "fn": "drawReferencedModuleChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Check has been saved, or its test cases changed, since proposal `01900000-0000-7000-8000-000000007502` was prepared, so it would be a diff against a module it was not written for. Nothing was saved. Call module_change_prepare again and make the change against the module as it is now."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007503",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001002",
+              "runId": "01900000-0000-7000-8000-000000004002",
+              "room": "assist"
+            }
+          ],
+          "fn": "drawReferencedModuleChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "proposal": {
+              "id": "01900000-0000-7000-8000-000000007503",
+              "itemId": "01900000-0000-7000-8000-000000001002",
+              "runId": "01900000-0000-7000-8000-000000004002",
+              "room": "assist",
+              "change": {
+                "summary": "Answer two.",
+                "code": "export default 2",
+                "manifest": null,
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "tests": [
+                  {
+                    "description": "two",
+                    "source": "t2"
+                  }
+                ],
+                "removeTests": []
+              },
+              "base": {
+                "code": "f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd",
+                "manifest": "954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a"
+              },
+              "createdAt": 13
+            },
+            "module": {
+              "id": "01900000-0000-7000-8000-000000007001",
+              "slug": "check",
+              "name": "Check",
+              "description": "Checks",
+              "code": "export default 1",
+              "manifest": {
+                "name": "Check",
+                "inputs": {},
+                "results": []
+              },
+              "originalScript": null,
+              "source": "user",
+              "approvedAt": 5,
+              "createdAt": 1,
+              "updatedAt": 2,
+              "archivedAt": null
+            },
+            "body": "**Proposed change to Check** (`check`)\n\nAnswer two.\n\n**Code**\n\n```diff\n@@ -1,1 +1,1 @@\n-export default 1\n+export default 2\n```\n\n**Manifest**\n\n_The manifest is left as it is._\n\n**Test cases**\n\n- Adds “two”\n\nCases not listed here are kept as they are.\n\nNothing is saved until you apply it. Applying saves the code and the test cases above, keeps the code it has now in its history, and re-runs its tests. It also withdraws the module's approval, so steps that run Check stop until it is approved again.",
+            "base": {
+              "code": "f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd",
+              "manifest": "954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a"
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007505",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "scenario"
+            }
+          ],
+          "fn": "drawReferencedModuleChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "The module proposal `01900000-0000-7000-8000-000000007505` changes is no longer in the catalog, so there is nothing to apply it to. Nothing was saved."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "room": "scenario"
+            }
+          ],
+          "fn": "drawReferencedModuleChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "This conversation holds no module-change proposal `01900000-0000-7000-8000-000000000fff`, so there is nothing to show or apply. Freeze the change with module_change_freeze in this turn and name the id it answers with."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007501",
+            {
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "runId": "01900000-0000-7000-8000-000000004002",
+              "room": "scenario"
+            }
+          ],
+          "fn": "drawReferencedModuleChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Proposal `01900000-0000-7000-8000-000000007501` was frozen by another turn of this conversation, so this one cannot name it. Nothing was saved. Freeze the change with module_change_freeze in this turn and name the id it answers with."
+          }
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Owen",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a2",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 1,
+            "created_at": 10,
+            "updated_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000082",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/notes\"}",
+            "position": 0,
+            "created_at": 12,
+            "updated_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000083",
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "kind": "none",
+            "config": "{\"anything\":[1]}",
+            "position": 0,
+            "created_at": 13,
+            "updated_at": 13
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-00000000005b",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000009001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "go",
+            "label": "Go",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "Done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 0,
+            "traversal_limit": 2
+          }
+        ],
+        "pipeline_versions": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "scenario",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 22,
+            "updated_at": 22,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [],
+        "comment_mentions": [],
+        "attachments": [],
+        "jira_attachment_links": [],
+        "outbox": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "scenario",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "scenario",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000004002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "run_events": [],
+        "side_calls": [],
+        "item_watches": [],
+        "jobs": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "slug": "check",
+            "name": "Check",
+            "description": "Checks",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Check\",\"inputs\":{},\"results\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 5,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007002",
+            "slug": "gone",
+            "name": "Gone",
+            "description": "Archived",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Check\",\"inputs\":{},\"results\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": 3,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000007101",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "green",
+            "source": "t1",
+            "created_at": 2,
+            "updated_at": 2
+          }
+        ],
+        "module_versions": [],
+        "module_change_proposals": [
+          {
+            "id": "01900000-0000-7000-8000-000000007501",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007502",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"stale\",\"manifest\":\"stale\"}",
+            "created_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007503",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "assist",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[{\"description\":\"two\",\"source\":\"t2\"}]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 13
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007504",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "scenario",
+            "summary": "",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 14
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007505",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007002",
+            "room": "scenario",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 15
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007506",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "room": "elsewhere",
+            "summary": "Answer two.",
+            "code": "export default 2",
+            "manifest": null,
+            "tests": "[]",
+            "remove_tests": "[]",
+            "base": "{\"code\":\"f2ed650f15f224fa0836d26fabb81f0e219e1e3515d41640040073b222ffcbfd\",\"manifest\":\"954b56e2c1e443b8c164b465558ae00c1370b4aa1ee396f0519c3adef1e0ce5a\"}",
+            "created_at": 16
+          }
+        ],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -18604,6 +20087,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
@@ -19180,6 +20664,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],

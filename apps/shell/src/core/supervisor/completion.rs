@@ -97,6 +97,8 @@ impl Supervisor {
         if let Err(error) = self.close_abandoned_run(&run_id, &item_id) {
             self.warn("an abandoned run could not be closed", &error);
         }
+        // Its staging areas; what it froze stays (EO-813).
+        self.release_module_staging(&run_id);
         {
             let mut state = self.state.borrow_mut();
             state.last_known_thread_ids.remove(&run_id);
@@ -157,11 +159,18 @@ impl Supervisor {
         let item_id = text(item, "id").to_owned();
         let buffer = Rc::new(RefCell::new(RunEventBuffer::new(&json!({}))));
         let disposed = Rc::new(Cell::new(false));
+        // Claimed already where a resume claimed it before its awaits (`claimRunControl`, S7):
+        // the same claim, now with its turn and buffer.
+        self.state
+            .borrow_mut()
+            .active
+            .retain(|(id, _)| *id != run_id);
         self.state.borrow_mut().active.push((
             run_id.clone(),
             Active {
                 controller: controller.clone(),
                 stream: initial.as_ref().ok().cloned(),
+                buffer: Some(Rc::clone(&buffer)),
                 restart_intent: json!({
                     "cancelledRunId": run_id,
                     "itemId": item_id,
@@ -273,7 +282,15 @@ impl Supervisor {
             }
             Ok(())
         };
-        let on_quota = |_: &Value| {};
+        // The refusals standing against this run (EO-172), across every turn of it, and each
+        // reading on the rail's Usage block (EO-896).
+        let refusals = RefCell::new(super::quota_refusals::QuotaRefusals::default());
+        let on_quota = |event: &Value| {
+            refusals.borrow_mut().record(event);
+            self.seams.guards.quota(event);
+        };
+        // The refusal a turn that came back with nothing usable ran into (`limitReached`).
+        let mut limited: Option<Value> = None;
         let expected = turns.tool_server_names.clone();
         let role = self.defining_role(item, agent);
 
@@ -302,8 +319,9 @@ impl Supervisor {
             };
             let said = self.process_stream(&turn, &context).await;
             // Leaving the read early hands the turn back (`for await`'s `return()`): its
-            // processes end, its stdin closed.
-            if said.is_ok() {
+            // processes end, its stdin closed. An escalated turn is let go where the run is
+            // parked (`end_escalated_run`, invariant 9).
+            if said.is_ok() && !matches!(said, Ok(StreamOutcome::Escalated)) {
                 let _ = turn.return_turn().await;
             }
             self.live_drafts.end_turn(&run_id);
@@ -319,6 +337,16 @@ impl Supervisor {
                 )
             {
                 said = StreamOutcome::Result(json!(final_text));
+            }
+            // A limit was reached and the turn came back with nothing usable (EO-172): asking
+            // again cannot help, and what the item needs told is the limit.
+            #[expect(clippy::cast_precision_loss, reason = "a wall time in milliseconds")]
+            let blocking = refusals.borrow().blocking(self.now() as f64);
+            if blocking.is_some()
+                && matches!(said, StreamOutcome::Ended(_) | StreamOutcome::Error { .. })
+            {
+                limited = blocking;
+                break Ok(said);
             }
             let StreamOutcome::Result(data) = &said else {
                 break Ok(said);
@@ -336,6 +364,12 @@ impl Supervisor {
                     break Ok(said);
                 }
                 Validation::Refused(error) => {
+                    // Half a result a full window cut off fails its schema for a reason that has
+                    // nothing to do with the schema: not corrected against the spent allowance.
+                    if blocking.is_some() {
+                        limited = blocking;
+                        break Ok(said);
+                    }
                     let thread = thread_id.borrow().clone();
                     if retries < MAX_RESULT_VALIDATION_RETRIES
                         && let Some(thread) = thread
@@ -446,10 +480,22 @@ impl Supervisor {
                 } else if matches!(thrown, StreamThrow::Turn(TurnError::ThreadNotFound { .. }))
                     && thread.is_some()
                 {
-                    panic!("carryOnWithoutTheThread is not wired in Rust yet (rust/W7D.md, S7)");
+                    // The backend has no such session (EO-93): written off, and the work
+                    // started again on a fresh thread (S7).
+                    let dead = thread.clone().unwrap_or_default();
+                    self.carry_on_without_the_thread(
+                        &run_id,
+                        item,
+                        agent,
+                        action,
+                        &dead,
+                        turns.transition_on_success,
+                    )
+                    .await?;
                 } else {
+                    // `String(error)` on the row, the message alone in the thread (S9).
                     let message = turn_message(&thrown);
-                    self.update_run(&run_id, json!({ "status": "failed", "error": message, "endedAt": self.now(), "threadId": thread }))?;
+                    self.update_run(&run_id, json!({ "status": "failed", "error": turn_string(&thrown), "endedAt": self.now(), "threadId": thread }))?;
                     self.post_run_failure(&item_id, &run_id, &message)?;
                     self.announce_run(&run_id, &item_id, "failed");
                 }
@@ -476,16 +522,20 @@ impl Supervisor {
         self.state.borrow_mut().guard_trip_reasons.remove(&run_id);
         finish(self)?;
         if self.take_forced_cancellation(&run_id) {
+            if let (StreamOutcome::Escalated, Ok(turn)) = (&outcome, &stream) {
+                let _ = turn.return_turn().await;
+            }
+            return Ok(());
+        }
+        if let Some(quota) = limited {
+            self.seams.guards.limit_reached(json!({ "runId": run_id, "item": item, "agent": agent, "threadId": thread, "quota": quota }));
             return Ok(());
         }
         let now = self.now();
         match outcome {
             StreamOutcome::Escalated => {
-                self.update_run(
-                    &run_id,
-                    json!({ "status": "awaiting_input", "endedAt": now, "threadId": thread }),
-                )?;
-                self.announce_run(&run_id, &item_id, "awaiting_input");
+                self.end_escalated_run(stream.as_ref().ok(), &run_id, &item_id, thread)
+                    .await?;
             }
             StreamOutcome::Error { message, retryable } => {
                 if message == "paused" && retryable {
@@ -957,25 +1007,15 @@ impl Supervisor {
     }
 
     /// `reportQueuedMessagesHandedOn(runId, item, fromAgentName)` (EO-176): a person's message
-    /// queued for a run that ended without reading it is said on the thread; steering is S7's,
-    /// and with nothing queued there is nothing to say.
+    /// queued for a run that ended without reading it is said on the thread (S7's
+    /// `steer::report_queued_messages_handed_on_now`).
     fn report_queued_messages_handed_on(
         &self,
         run_id: &str,
-        _item: &Value,
-        _from: &str,
+        item: &Value,
+        from: &str,
     ) -> Outcome<()> {
-        let events = crate::core::store::run_events::list_run_events(&self.store, run_id)?;
-        let queued = events.as_array().is_some_and(|events| {
-            events.iter().any(|event| {
-                text(event, "type") == "human_message"
-                    && event["payload"].get("delivered").and_then(Value::as_bool) == Some(false)
-            })
-        });
-        if queued {
-            panic!("reportQueuedMessagesHandedOn is not wired in Rust yet (rust/W7D.md, S7)");
-        }
-        Ok(())
+        self.report_queued_messages_handed_on_now(run_id, item, from)
     }
 
     /// `memoryUseHeldToDelivery(runId, itemId, threadId, answer)` (EO-611): the run's `memoryUsed`
@@ -1085,7 +1125,7 @@ impl Supervisor {
     }
 
     /// `correctionOptions()`: the run's resume options with this turn's budget and environment.
-    async fn correction_options(
+    pub(crate) async fn correction_options(
         &self,
         run: &Value,
         item: &Value,
@@ -1598,7 +1638,7 @@ impl Supervisor {
     }
 
     /// `whereItStandsNow(item)`: the step's name, and the agent a mention would hand it back to.
-    fn where_it_stands_now(&self, item: &Value) -> Outcome<(String, Value)> {
+    pub(crate) fn where_it_stands_now(&self, item: &Value) -> Outcome<(String, Value)> {
         let step = self.step_for_item(item)?;
         let agents = self.ask("listAgents", Vec::new())?;
         let named = match &step {
@@ -1664,6 +1704,20 @@ fn evidence_of(checks: &[Value]) -> Option<Value> {
 }
 
 /// What a turn's error says, as `String(error)` or its `message` reads.
+/// `String(error)`: the error's name before its message, as the row keeps it.
+fn turn_string(thrown: &StreamThrow) -> String {
+    let (name, message) = match thrown {
+        StreamThrow::Aborted => ("AbortError".to_owned(), turn_message(thrown)),
+        StreamThrow::Turn(error) => (error.name(), error.message()),
+        StreamThrow::Store(message) => return message.clone(),
+    };
+    if message.is_empty() {
+        name
+    } else {
+        format!("{name}: {message}")
+    }
+}
+
 fn turn_message(thrown: &StreamThrow) -> String {
     match thrown {
         StreamThrow::Aborted => "This operation was aborted".into(),

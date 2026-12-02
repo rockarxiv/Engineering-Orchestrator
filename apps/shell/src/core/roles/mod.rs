@@ -114,6 +114,7 @@ pub mod item_type_cards;
 pub mod item_type_commands;
 pub mod job_cards;
 pub mod module_change;
+pub mod module_change_proposals;
 pub mod module_manifest;
 pub mod module_reads;
 pub mod outputs;

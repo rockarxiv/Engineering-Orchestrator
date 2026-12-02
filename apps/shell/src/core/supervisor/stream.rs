@@ -91,28 +91,57 @@ impl Supervisor {
         stream: &HostTurn,
         ctx: &StreamContext<'_>,
     ) -> Result<StreamOutcome, StreamThrow> {
-        let escalated = false;
+        // Set once the agent has escalated (S6): from then on the turn is only drained for its
+        // accounting (KAN-24), and what it says ends nothing.
+        let mut escalated = false;
         let mut remaining_drain = MAX_DRAIN_EVENTS;
         let mut final_text: Option<String> = None;
         let store = |result: Outcome<()>| result.map_err(|error| StreamThrow::Store(error.0));
+        // This turn, as the agent write bridge finds it while it is read (`liveTurns`, EO-543).
+        let live = self.open_live_turn(ctx.run_id, ctx.item, ctx.agent, &ctx.buffer);
         loop {
-            // Not busy while the turn is quiet: the next event is the host's to send.
+            // Not busy while the turn is quiet: the next event is the host's to send, or a
+            // blocking comment posted over the bridge ends the turn (`untilTurnEnded`).
             let event = {
                 let next = stream.next_event();
                 let aborted = ctx.signal.aborted_future();
+                let ended = live.ended();
                 tokio::select! {
                     biased;
-                    () = aborted => return Err(StreamThrow::Aborted),
-                    event = next => event,
+                    () = aborted => {
+                        // Cutting a turn short after the escalation is its expected end.
+                        if escalated {
+                            return Ok(StreamOutcome::Escalated);
+                        }
+                        return Err(StreamThrow::Aborted);
+                    }
+                    event = next => Some(event),
+                    () = ended, if !escalated => None,
                 }
             };
             let _busy = self.busy();
+            let Some(event) = event else {
+                // The agent posted a blocking comment (invariant 9): its run ends here. The turn
+                // is interrupted, then drained for what it spent.
+                stream.interrupt().await;
+                escalated = true;
+                continue;
+            };
             let event = match event {
                 None => break,
+                // A turn whose process could not be confirmed gone ends the run, escalated or not.
+                Some(Err(error @ TurnError::TurnNotEnded { .. })) => {
+                    return Err(StreamThrow::Turn(error));
+                }
+                // The backend objecting to being cut short is the wind-down's end, not a failure.
+                Some(Err(_)) if escalated => return Ok(StreamOutcome::Escalated),
                 Some(Err(error)) => return Err(StreamThrow::Turn(error)),
                 Some(Ok(event)) => event,
             };
             if ctx.signal.aborted() {
+                if escalated {
+                    return Ok(StreamOutcome::Escalated);
+                }
                 return Err(StreamThrow::Aborted);
             }
             self.note_activity(ctx.run_id, &event);
@@ -174,7 +203,14 @@ impl Supervisor {
                     store((ctx.on_thread_id)(text(&event, "threadId")))?;
                 }
                 "compacted" => {
-                    // The brief restated after a compaction (EO-180) is steering: S7's.
+                    // The brief restated after a compaction (EO-180), S7's.
+                    store(self.restate_brief_after_compaction(
+                        stream,
+                        ctx.run_id,
+                        ctx.item,
+                        ctx.action,
+                        &ctx.buffer,
+                    ))?;
                 }
                 "server_status" => {
                     let missing = attached_servers_missing(ctx.expected_servers, &event["servers"]);
@@ -257,16 +293,9 @@ impl Supervisor {
         })
     }
 
-    /// `noteActivity(runId, event)`: what the inactivity guard (S9) reads.
+    /// `noteActivity(runId, event)`: what the inactivity guard reads (S9's, [`super::inactivity`]).
     fn note_activity(&self, run_id: &str, event: &Value) {
-        let now = self.now();
-        let mut state = self.state.borrow_mut();
-        if let Some(activity) = state.run_activity.get_mut(run_id) {
-            activity["events"] = json!(activity["events"].as_u64().unwrap_or(0) + 1);
-            if text(event, "type") != "heartbeat" {
-                activity["lastAt"] = json!(now);
-            }
-        }
+        self.note_run_activity(run_id, event);
     }
 
     /// `recordSkillUsage(runId, buffer, item, agent, event)` (EO-718): the skills a run was

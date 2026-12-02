@@ -38,7 +38,7 @@
 
 mod client;
 mod drain;
-mod pull;
+pub(crate) mod pull;
 #[cfg(test)]
 mod tests;
 
