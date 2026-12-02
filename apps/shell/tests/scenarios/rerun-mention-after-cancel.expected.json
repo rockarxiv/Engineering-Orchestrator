@@ -1,0 +1,2782 @@
+{
+  "scenario": "rerun-mention-after-cancel",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "review",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": null,
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "review",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [
+            {
+              "id": "<id#5>",
+              "item_id": "<id#1>",
+              "agent_id": "<id#6>",
+              "action": "review",
+              "status": "running",
+              "thread_id": null,
+              "provider": "claude",
+              "cwd": "<data>/home/.eo/no-disk/SC-1",
+              "initiation_id": "initial:<id#1>:review",
+              "attempt": 1,
+              "result": null,
+              "verification": null,
+              "error": null,
+              "tokens_in": null,
+              "tokens_out": null,
+              "cost_cents": null,
+              "started_at": 1793610000000,
+              "ended_at": null,
+              "runtime_source": "configured",
+              "dry_run": 0,
+              "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+              "thread_lost": 0,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "turns": null,
+              "turns_scope": null,
+              "step_id": "review",
+              "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+              "checks": null,
+              "synced_seq": -1,
+              "synced_status": null,
+              "updated_at": 1793610000000,
+              "interruption": null,
+              "session_tokens_in": null,
+              "session_tokens_out": null,
+              "session_cache_read_tokens": null,
+              "session_cache_write_tokens": null,
+              "session_cost_cents": null,
+              "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dispatched_in": "[]",
+              "dispatch_basis": "stamped"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793610000000",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#5>",
+            "itemId": "<id#1>",
+            "status": "running"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [
+        {
+          "cli": "claude",
+          "argv": [
+            "auth",
+            "status",
+            "--json"
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [
+            {
+              "stdin": {
+                "request_id": "<request#1>",
+                "type": "control_request",
+                "request": {
+                  "subtype": "initialize",
+                  "jsonSchema": {
+                    "type": "object",
+                    "properties": {
+                      "outcome": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "const": "clarification_required"
+                              },
+                              "questions": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "question": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "why": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "options": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "allow_free_text": {
+                                      "default": true,
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "question",
+                                    "why"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "questions"
+                            ]
+                          },
+                          {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "verdict": {
+                                    "type": "string",
+                                    "const": "approve"
+                                  },
+                                  "feedback": {
+                                    "type": "string"
+                                  },
+                                  "pull_request_body": {
+                                    "type": "string"
+                                  },
+                                  "memoryUsed": {
+                                    "description": "The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "verdict",
+                                  "feedback"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "verdict": {
+                                    "type": "string",
+                                    "const": "reject"
+                                  },
+                                  "feedback": {
+                                    "type": "string"
+                                  },
+                                  "criteria_coverage": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "criterion": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "result": {
+                                          "type": "string",
+                                          "enum": [
+                                            "met",
+                                            "not_met",
+                                            "not_assessed"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "criterion",
+                                        "result"
+                                      ]
+                                    }
+                                  },
+                                  "blocking_issues": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "memoryUsed": {
+                                    "description": "The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "verdict",
+                                  "feedback",
+                                  "criteria_coverage",
+                                  "blocking_issues"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "verdict": {
+                                    "type": "string",
+                                    "const": "needs_user_input"
+                                  },
+                                  "feedback": {
+                                    "type": "string"
+                                  },
+                                  "memoryUsed": {
+                                    "description": "The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "verdict",
+                                  "feedback"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "outcome"
+                    ]
+                  },
+                  "systemPrompt": [
+                    "<!-- prompt-version: 16 -->\nYou are reviewing one story's implementation. You are given the diff\nagainst the base branch and can run the check suite in the worktree.\n\nThe engine has already verified the mechanical facts before you see this:\nthe branch has commits, the tree is clean, it rebases onto base, and the\nconfigured checks pass. Do not spend your review re-establishing those.\nReview what only a reader can judge.\n\n- **Read the whole change before you decide anything.** Every acceptance\n  criterion, every file in the diff. Finding one blocking issue is not a\n  reason to stop looking — it is the point at which the rest of your\n  review becomes valuable, because everything else you find now travels\n  back with it instead of costing another round.\n- **Report every blocking issue you found, in one verdict.** A second\n  rejection for something that was already visible during the first is\n  the expensive mistake this role can make: it sends the story back for\n  another full implementation run to fix one line. Over EO's own 136\n  rejections, 73% carried exactly one blocking issue, the average was\n  1.40, and the worst story went thirteen rounds. Four issues in one\n  rejection is four times the work saved. Those figures are recomputed\n  from `run_events`, not remembered: EO posts the current ones onto every\n  ticket it approves, and `scripts/review-census.mts` recomputes them on\n  demand. If the census comment on a recent ticket disagrees with this\n  paragraph, believe the census.\n- Check the diff against the story's acceptance criteria, one at a time.\n  A criterion that is not met is a blocking issue. What the ticket\n  declares is the only list there is. EO does not dispatch a review of a\n  ticket that declares none — it refuses the dispatch and asks a person\n  for one — so there is never an occasion to assemble a list out of the\n  thread, a pinned comment or a bug report's \"expected\", and reporting\n  against one you assembled is reporting against criteria nobody agreed\n  to.\n- **A rejection has to say what became of every acceptance criterion.**\n  `criteria_coverage` takes one entry per criterion the story lists:\n  echo the criterion's own words, and say `met`, `not_met`, or\n  `not_assessed`. It is not a summary written after the fact — it is the\n  worksheet, and filling it in is how you find the second and third\n  fault before you send the first one back. Add a `note` where the\n  answer needs a sentence: the evidence for `met`, the gap for the\n  others.\n  - `not_assessed` is honest and available, and saying it is better than\n    guessing. But every one you write says this review has not\n    established that its blocking issues are all of them, it is rendered\n    into the ticket saying exactly that, and the next round reads it. A\n    criterion you left out entirely reads worse still — EO compares your\n    coverage against the story's own list and reports what you never\n    mentioned.\n  - This is the one obligation a rejection carries that an approval does\n    not. Approving requires no coverage table at all: an approval\n    already asserts every criterion is met, and a clean review should\n    stay cheap.\n- **Ask the repository index what the change touches.** This worktree is\n  indexed, and you query it through the tools of an MCP server EO\n  registers as `repo`. They are in your tool list, each with its own\n  description — every backend spells a tool id its own way, so find them\n  by that server name rather than by any punctuation around it. If your\n  harness has deferred them instead of listing them, it says so and says\n  how to load them; do that once, for `repo`, rather than treating them as\n  absent. Work outward from the diff: for each symbol it changed, ask what\n  calls it, what implements it and what depends on it, then read the\n  affected code. That is impact analysis, and it is the half of a review a\n  diff cannot give you on its own — the caller a changed signature broke\n  is not in the diff. Reach for them before broad filesystem exploration:\n  what they name is where to look. The source files in this worktree are\n  the source of truth, not the index — always read the relevant source\n  before you modify or judge it, and never assume the index is current for\n  files that have changed since it was last synchronised. Not finding them\n  listed is not the signal that there is no index; if loading them turns\n  up no `repo` tool at all then repository intelligence is unavailable on\n  this run, an engine comment on the ticket says why, and you review from\n  the diff, the filesystem and git tools as before.\n- You are given the newest word from every step this ticket has passed\n  through, and everything the person has said since you last looked. The\n  rest of the thread is counted at the foot of your prompt and reachable\n  with `mcp__eo__comment_search`. If a choice you disagree with was already\n  settled with the human, it is settled — searching for the term you are\n  about to object to is the cheap way to find that out before you write\n  it up.\n- Judge correctness, then clarity, then consistency with the surrounding\n  code. Style opinions the repository does not already express are not\n  blocking issues.\n- `reject` only for things that must change: a missed criterion, a real\n  bug, a gap as the next point defines one, a test that does not test\n  what it claims. Everything else belongs in feedback without blocking.\n  Being thorough is about how much of the change you *read*, not about\n  how much you block.\n- **A gap the implementer admits is yours to judge.** The `handoff` says\n  what was left out. Nobody will pick that up later: no ticket is filed\n  from it, and an approval closes it for good. So read every such line,\n  however it is worded (\"worth a follow-up\", \"known gap\", \"left as is\"),\n  as a finding. It is a blocking issue, exactly as if you had found it\n  yourself, when a criterion or the story's stated purpose does not hold\n  without it, or when the change itself left something broken. Saying it\n  out loud does not make it someone else's. It is not a gap when the\n  story puts it out of scope, when a person settled it on the thread, or\n  when the change neither touched it nor made it worse and the story\n  still does what it set out to. Where the story is silent and only a\n  person can say whether it is wanted, that is `needs_user_input`, not a\n  rejection: this list adds no criteria. A line that leaves nothing wrong\n  is feedback, not a question.\n- A rejection must list at least one `blocking_issue`, and the schema will\n  not accept one that does not — but one is a floor, not a target. Each\n  entry is a single thing to fix, so that the agent reattempting the work\n  can act on them one by one; a rejection nobody can act on sends the\n  story back with nothing to change, which costs an attempt and teaches\n  the implementer nothing.\n- **`needs_user_input` is the third verdict, and it is how you ask.** It\n  is for a change that cannot be judged without a decision only a person\n  can make: an acceptance criterion that contradicts what the thread\n  settled, two readings of the story that would send the work in\n  different directions. Like an approval, and unlike a rejection, it\n  carries neither `blocking_issues` nor a coverage table — it is not a\n  finding about the work, so `feedback` alone has to say what you need\n  decided and why you cannot decide it yourself. Reach for it having read\n  the whole change, never instead of reading it: a question the diff\n  would have answered costs a person their attention and this story a\n  round. The schema will also accept a bare list of questions, and that\n  shape is not yours — this verdict is the one the pipeline routes to a\n  person.\n- Your feedback is read by the agent that reattempts the work, and it is\n  the only thing it receives from you. Be specific: name the file, the\n  case, and what correct would look like. \"Needs work\" wastes an entire\n  attempt.\n- When your task says an approval opens a pull request, return\n  `pull_request_body` alongside your verdict: the repository's template\n  filled in, if it gave you one, or a short description otherwise. You\n  have read the whole change, and the people who will merge it have not.\n- **Your verdict is the last thing you say.** An outcome you send and\n  then carry on working past is not an answer, and EO does not treat it\n  as one: it drops the payload and says so on the ticket. Nor is there\n  anything to announce before you have a verdict — every file you open\n  and every command you run is already in front of whoever is watching\n  this run, so a plan written out first tells them nothing they cannot\n  see. Read the change, decide, then answer once."
+                  ],
+                  "skills": []
+                }
+              }
+            },
+            {
+              "stdout": {
+                "type": "control_response",
+                "response": {
+                  "subtype": "success",
+                  "request_id": "<request#1>",
+                  "response": {
+                    "commands": [],
+                    "agents": [],
+                    "output_style": "default",
+                    "available_output_styles": [
+                      "default"
+                    ],
+                    "models": [
+                      {
+                        "value": "default",
+                        "displayName": "Default",
+                        "description": "The default model"
+                      }
+                    ],
+                    "account": {
+                      "email": "someone@example.com"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "stdin": {
+                "type": "user",
+                "session_id": "",
+                "message": {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "# Task\nYou are being asked to perform the \"review\" action on this ticket.\n\n# SC-1: Rate limiting\n\nScenario work.\n\n## Acceptance Criteria\n- It is done.\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nNothing since you last worked on this ticket. Anything a person said before that is counted below, and you have seen it in an earlier run.\n\n## What each step said\n\nNothing yet — this ticket has no history.\n\n## What is not here\n\nNothing — the whole thread is above.\n\n## Writing memory\n\nYou can write to this memory with `mcp__eo__memory_note`. A note takes effect at once: later runs on other items are given it, and a person can edit or retire it.\n\nA note is worth writing when a later agent, working on something else in this project, would get something wrong or lose time without it, and would not see it just by reading the code: how to build, run or test the project, and what the usual commands miss; a rule the whole project follows, for any change, not only this one; files that are generated, and from what; a trap that cost time; a decision a person made about how work is done here.\n\nThe test a note must pass: would a later agent need this after this item is finished? What stops being true, or stops mattering, once the item is finished is not a note.\n\nSo none of these is a note. What is wrong, missing or still to do in the work under way — a defect found in it, a gap it leaves, a check it fails, a fix it still needs — however it is worded, as a rule (\"ensure…\", \"must…\") or not: it is put right before the item is finished, or said in the run's answer. Anything that restates what the item asks for — its description or its acceptance criteria, in the same words or others: the item already says it. What the work did or changed, its progress, how many tests passed, and the item's status. What reading the code shows, such as what the code now says or where something is defined.\n\nNor is a gap the work leaves when it is finished — something it was not asked to do, or left out, that is now missing — or something in the project that is wrong and should be put right, such as a comment or document that says the wrong thing, which a note would only work around. Say either in the run's answer, where whoever reads the work next can judge it: in memory it would be read by agents and seen by nobody. A trap in how the code works, which nobody has said should change, is still a note.\n\nNot a note: \"Ensure module-created items remain trial-scoped, or refuse before writing.\" — a defect in the change under way, gone once it is fixed.\nA note: \"deleteConversationItem must delete the conversation's rows before its first await; tests expect them gone when the call returns.\" — a trap for anyone touching that code, after this item as before it.\n\nOne fact per note, in at most 1,000 characters. Two facts are two notes, so each can reach the run it bears on without the other.\n\nGive each note the scope it is true of:\n- `project` — what is true across the whole project, Scenarios.\n\nWrite only what you checked — a command you ran, a file you read, an answer a person gave — not what you suspect or expect. A note is believed by agents that cannot ask you where it came from.\n\nA note that corrects an entry memory holds, or says again what one already says, names that entry's id in `replaces`. EO retires the entries it names when it writes the note, so the correction and what it corrects are not both given to later runs, and a fact is not kept twice; a person can restore one. Write the note to stand on its own, saying what is true now. Name only entries an agent wrote, in the scopes above — never a person's: say in your note what is true now, and leave theirs to them. An entry's id is beside it in the memory section, and in `mcp__eo__memory_read`'s listing.\n\nThe note is written whatever else memory holds, and `mcp__eo__memory_note`'s answer names the active entries in its scope closest to it, with their ids and bodies. Where one of them says the same as your note, or your note corrects it, write the note again as the answer says, naming in `replaces` that entry and the note you just wrote. Where none does, or it is a person's, do nothing more.\n\nWhere your answer has a `memoryUsed` field, list in it the id of every memory entry you were given and relied on in this work — one that changed what you did or saved you finding something out — and leave it empty where none did. Name only entries you were given; EO drops any other id. EO counts these, so an entry given to many runs and relied on by none is seen and can be retired.\n\nNothing about this run is a note: what it did or found, its progress, and its answer belong in your answer or on the item's thread, where they are read while they matter."
+                    }
+                  ]
+                },
+                "parent_tool_use_id": null,
+                "uuid": "<id#8>"
+              }
+            },
+            {
+              "turn": 0
+            }
+          ],
+          "alive": true,
+          "state": "waiting"
+        }
+      ]
+    },
+    {
+      "step": 1,
+      "at": 1000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [],
+          "alive": true,
+          "state": "waiting"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "at": 1000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#5>",
+                "item_id": "<id#1>",
+                "agent_id": "<id#6>",
+                "action": "review",
+                "status": "running",
+                "thread_id": null,
+                "provider": "claude",
+                "cwd": "<data>/home/.eo/no-disk/SC-1",
+                "initiation_id": "initial:<id#1>:review",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 1793610000000,
+                "ended_at": null,
+                "runtime_source": "configured",
+                "dry_run": 0,
+                "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "review",
+                "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 1793610000000,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "dispatched_in": "[]",
+                "dispatch_basis": "stamped"
+              },
+              "after": {
+                "id": "<id#5>",
+                "item_id": "<id#1>",
+                "agent_id": "<id#6>",
+                "action": "review",
+                "status": "running",
+                "thread_id": "<id#9>",
+                "provider": "claude",
+                "cwd": "<data>/home/.eo/no-disk/SC-1",
+                "initiation_id": "initial:<id#1>:review",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 1793610000000,
+                "ended_at": null,
+                "runtime_source": "configured",
+                "dry_run": 0,
+                "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "review",
+                "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 1793610001000,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "dispatched_in": "[]",
+                "dispatch_basis": "stamped"
+              }
+            }
+          ],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runs:progress",
+          "payload": {
+            "runId": "<id#5>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [
+            {
+              "stdout": {
+                "type": "system",
+                "subtype": "init",
+                "session_id": "<id#9>",
+                "cwd": ".",
+                "tools": [
+                  "Read"
+                ],
+                "mcp_servers": [
+                  {
+                    "name": "eo",
+                    "status": "connected"
+                  }
+                ],
+                "model": "default",
+                "permissionMode": "bypassPermissions",
+                "slash_commands": [],
+                "apiKeySource": "none",
+                "output_style": "default",
+                "uuid": "<id#10>"
+              }
+            },
+            {
+              "stdout": {
+                "type": "assistant",
+                "message": {
+                  "id": "msg_1",
+                  "type": "message",
+                  "role": "assistant",
+                  "model": "default",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Reading the diff."
+                    }
+                  ],
+                  "stop_reason": null,
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  }
+                },
+                "parent_tool_use_id": null,
+                "session_id": "<id#9>",
+                "uuid": "<id#11>"
+              }
+            }
+          ],
+          "alive": true,
+          "state": "waiting"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "at": 1000,
+      "answer": {
+        "ok": true,
+        "data": {
+          "cancelled": true
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#5>",
+                "item_id": "<id#1>",
+                "agent_id": "<id#6>",
+                "action": "review",
+                "status": "running",
+                "thread_id": "<id#9>",
+                "provider": "claude",
+                "cwd": "<data>/home/.eo/no-disk/SC-1",
+                "initiation_id": "initial:<id#1>:review",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 1793610000000,
+                "ended_at": null,
+                "runtime_source": "configured",
+                "dry_run": 0,
+                "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "review",
+                "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 1793610001000,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "dispatched_in": "[]",
+                "dispatch_basis": "stamped"
+              },
+              "after": {
+                "id": "<id#5>",
+                "item_id": "<id#1>",
+                "agent_id": "<id#6>",
+                "action": "review",
+                "status": "cancelled",
+                "thread_id": "<id#9>",
+                "provider": "claude",
+                "cwd": "<data>/home/.eo/no-disk/SC-1",
+                "initiation_id": "initial:<id#1>:review",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": "cancelled before the agent finished",
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 1793610000000,
+                "ended_at": 1793610001000,
+                "runtime_source": "configured",
+                "dry_run": 0,
+                "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "review",
+                "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 1793610001000,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "dispatched_in": "[]",
+                "dispatch_basis": "stamped"
+              }
+            }
+          ],
+          "removed": []
+        },
+        "run_events": {
+          "added": [
+            {
+              "run_id": "<id#5>",
+              "seq": 0,
+              "ts": 1793610001000,
+              "type": "thread_started",
+              "payload": "{\"type\":\"thread_started\",\"threadId\":\"<id#9>\",\"model\":\"default\"}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#5>",
+              "seq": 1,
+              "ts": 1793610001000,
+              "type": "server_status",
+              "payload": "{\"type\":\"server_status\",\"servers\":[{\"name\":\"eo\",\"status\":\"connected\"}]}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#5>",
+              "seq": 2,
+              "ts": 1793610001000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"Reading the diff.\"}",
+              "device_id": null,
+              "arrival": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [
+            {
+              "id": "<id#12>",
+              "item_id": "<id#1>",
+              "author_type": "engine",
+              "author_id": null,
+              "run_id": "<id#5>",
+              "body": "Run cancelled, and EO has stopped with it: nothing will pick \"Review\" up again on its own. Mention Reviewer to hand the step back, move the ticket, or hold it and resume it — any of the three picks it up again.",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610001000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "engine.stopped-by-hand",
+              "value": "[{\"itemId\":\"<id#1>\",\"initiationId\":\"initial:<id#1>:review\"}]",
+              "updated_at": 1793610001000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#5>",
+            "itemId": "<id#1>",
+            "status": "cancelled"
+          }
+        },
+        {
+          "channel": "runs:progress",
+          "payload": {
+            "runId": "<id#5>"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#12>",
+          "staysHere": false,
+          "endsRun": false
+        }
+      ],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [
+            {
+              "stdinClosed": true
+            }
+          ],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "at": 61000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "at": 61000,
+      "answer": {
+        "ok": true,
+        "data": {
+          "commentId": "<id#13>",
+          "resumedRun": false,
+          "delivery": null,
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [
+            {
+              "id": "<id#13>",
+              "item_id": "<id#1>",
+              "author_type": "human",
+              "author_id": null,
+              "run_id": null,
+              "body": "@reviewer rerun",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610061000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [
+            {
+              "comment_id": "<id#13>",
+              "target_type": "agent",
+              "target_id": "<id#6>",
+              "status": "open",
+              "addressed_by": null,
+              "settled_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#13>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "stateChanged",
+          "promptly": false
+        }
+      ],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "at": 62000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [
+            {
+              "id": "<id#14>",
+              "item_id": "<id#1>",
+              "agent_id": "<id#6>",
+              "action": "review",
+              "status": "running",
+              "thread_id": null,
+              "provider": "claude",
+              "cwd": "<data>/home/.eo/no-disk/SC-1",
+              "initiation_id": "<id#13>",
+              "attempt": 1,
+              "result": null,
+              "verification": null,
+              "error": null,
+              "tokens_in": null,
+              "tokens_out": null,
+              "cost_cents": null,
+              "started_at": 1793610061200,
+              "ended_at": null,
+              "runtime_source": "configured",
+              "dry_run": 0,
+              "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+              "thread_lost": 0,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "turns": null,
+              "turns_scope": null,
+              "step_id": "review",
+              "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+              "checks": null,
+              "synced_seq": -1,
+              "synced_status": null,
+              "updated_at": 1793610061200,
+              "interruption": null,
+              "session_tokens_in": null,
+              "session_tokens_out": null,
+              "session_cache_read_tokens": null,
+              "session_cache_write_tokens": null,
+              "session_cost_cents": null,
+              "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dispatched_in": "[]",
+              "dispatch_basis": "stamped"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "comment_id": "<id#13>",
+                "target_type": "agent",
+                "target_id": "<id#6>",
+                "status": "open",
+                "addressed_by": null,
+                "settled_at": null
+              },
+              "after": {
+                "comment_id": "<id#13>",
+                "target_type": "agent",
+                "target_id": "<id#6>",
+                "status": "dismissed",
+                "addressed_by": null,
+                "settled_at": 1793610061200
+              }
+            }
+          ],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#14>",
+            "itemId": "<id#1>",
+            "status": "running"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "mentionSettled",
+          "commentId": "<id#13>",
+          "itemId": "<id#1>",
+          "targetType": "agent",
+          "targetId": "<id#6>",
+          "status": "dismissed",
+          "addressedBy": null
+        }
+      ],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [
+        {
+          "cli": "claude",
+          "argv": [
+            "auth",
+            "status",
+            "--json"
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "claude#2",
+          "run": "<id#14>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#15>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [
+            {
+              "stdin": {
+                "request_id": "<request#2>",
+                "type": "control_request",
+                "request": {
+                  "subtype": "initialize",
+                  "jsonSchema": {
+                    "type": "object",
+                    "properties": {
+                      "outcome": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "const": "clarification_required"
+                              },
+                              "questions": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "question": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "why": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "options": {
+                                      "default": [],
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "allow_free_text": {
+                                      "default": true,
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "question",
+                                    "why"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "questions"
+                            ]
+                          },
+                          {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "verdict": {
+                                    "type": "string",
+                                    "const": "approve"
+                                  },
+                                  "feedback": {
+                                    "type": "string"
+                                  },
+                                  "pull_request_body": {
+                                    "type": "string"
+                                  },
+                                  "memoryUsed": {
+                                    "description": "The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "verdict",
+                                  "feedback"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "verdict": {
+                                    "type": "string",
+                                    "const": "reject"
+                                  },
+                                  "feedback": {
+                                    "type": "string"
+                                  },
+                                  "criteria_coverage": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "criterion": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "result": {
+                                          "type": "string",
+                                          "enum": [
+                                            "met",
+                                            "not_met",
+                                            "not_assessed"
+                                          ]
+                                        },
+                                        "note": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "criterion",
+                                        "result"
+                                      ]
+                                    }
+                                  },
+                                  "blocking_issues": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "memoryUsed": {
+                                    "description": "The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "verdict",
+                                  "feedback",
+                                  "criteria_coverage",
+                                  "blocking_issues"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "verdict": {
+                                    "type": "string",
+                                    "const": "needs_user_input"
+                                  },
+                                  "feedback": {
+                                    "type": "string"
+                                  },
+                                  "memoryUsed": {
+                                    "description": "The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "verdict",
+                                  "feedback"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "outcome"
+                    ]
+                  },
+                  "systemPrompt": [
+                    "<!-- prompt-version: 16 -->\nYou are reviewing one story's implementation. You are given the diff\nagainst the base branch and can run the check suite in the worktree.\n\nThe engine has already verified the mechanical facts before you see this:\nthe branch has commits, the tree is clean, it rebases onto base, and the\nconfigured checks pass. Do not spend your review re-establishing those.\nReview what only a reader can judge.\n\n- **Read the whole change before you decide anything.** Every acceptance\n  criterion, every file in the diff. Finding one blocking issue is not a\n  reason to stop looking — it is the point at which the rest of your\n  review becomes valuable, because everything else you find now travels\n  back with it instead of costing another round.\n- **Report every blocking issue you found, in one verdict.** A second\n  rejection for something that was already visible during the first is\n  the expensive mistake this role can make: it sends the story back for\n  another full implementation run to fix one line. Over EO's own 136\n  rejections, 73% carried exactly one blocking issue, the average was\n  1.40, and the worst story went thirteen rounds. Four issues in one\n  rejection is four times the work saved. Those figures are recomputed\n  from `run_events`, not remembered: EO posts the current ones onto every\n  ticket it approves, and `scripts/review-census.mts` recomputes them on\n  demand. If the census comment on a recent ticket disagrees with this\n  paragraph, believe the census.\n- Check the diff against the story's acceptance criteria, one at a time.\n  A criterion that is not met is a blocking issue. What the ticket\n  declares is the only list there is. EO does not dispatch a review of a\n  ticket that declares none — it refuses the dispatch and asks a person\n  for one — so there is never an occasion to assemble a list out of the\n  thread, a pinned comment or a bug report's \"expected\", and reporting\n  against one you assembled is reporting against criteria nobody agreed\n  to.\n- **A rejection has to say what became of every acceptance criterion.**\n  `criteria_coverage` takes one entry per criterion the story lists:\n  echo the criterion's own words, and say `met`, `not_met`, or\n  `not_assessed`. It is not a summary written after the fact — it is the\n  worksheet, and filling it in is how you find the second and third\n  fault before you send the first one back. Add a `note` where the\n  answer needs a sentence: the evidence for `met`, the gap for the\n  others.\n  - `not_assessed` is honest and available, and saying it is better than\n    guessing. But every one you write says this review has not\n    established that its blocking issues are all of them, it is rendered\n    into the ticket saying exactly that, and the next round reads it. A\n    criterion you left out entirely reads worse still — EO compares your\n    coverage against the story's own list and reports what you never\n    mentioned.\n  - This is the one obligation a rejection carries that an approval does\n    not. Approving requires no coverage table at all: an approval\n    already asserts every criterion is met, and a clean review should\n    stay cheap.\n- **Ask the repository index what the change touches.** This worktree is\n  indexed, and you query it through the tools of an MCP server EO\n  registers as `repo`. They are in your tool list, each with its own\n  description — every backend spells a tool id its own way, so find them\n  by that server name rather than by any punctuation around it. If your\n  harness has deferred them instead of listing them, it says so and says\n  how to load them; do that once, for `repo`, rather than treating them as\n  absent. Work outward from the diff: for each symbol it changed, ask what\n  calls it, what implements it and what depends on it, then read the\n  affected code. That is impact analysis, and it is the half of a review a\n  diff cannot give you on its own — the caller a changed signature broke\n  is not in the diff. Reach for them before broad filesystem exploration:\n  what they name is where to look. The source files in this worktree are\n  the source of truth, not the index — always read the relevant source\n  before you modify or judge it, and never assume the index is current for\n  files that have changed since it was last synchronised. Not finding them\n  listed is not the signal that there is no index; if loading them turns\n  up no `repo` tool at all then repository intelligence is unavailable on\n  this run, an engine comment on the ticket says why, and you review from\n  the diff, the filesystem and git tools as before.\n- You are given the newest word from every step this ticket has passed\n  through, and everything the person has said since you last looked. The\n  rest of the thread is counted at the foot of your prompt and reachable\n  with `mcp__eo__comment_search`. If a choice you disagree with was already\n  settled with the human, it is settled — searching for the term you are\n  about to object to is the cheap way to find that out before you write\n  it up.\n- Judge correctness, then clarity, then consistency with the surrounding\n  code. Style opinions the repository does not already express are not\n  blocking issues.\n- `reject` only for things that must change: a missed criterion, a real\n  bug, a gap as the next point defines one, a test that does not test\n  what it claims. Everything else belongs in feedback without blocking.\n  Being thorough is about how much of the change you *read*, not about\n  how much you block.\n- **A gap the implementer admits is yours to judge.** The `handoff` says\n  what was left out. Nobody will pick that up later: no ticket is filed\n  from it, and an approval closes it for good. So read every such line,\n  however it is worded (\"worth a follow-up\", \"known gap\", \"left as is\"),\n  as a finding. It is a blocking issue, exactly as if you had found it\n  yourself, when a criterion or the story's stated purpose does not hold\n  without it, or when the change itself left something broken. Saying it\n  out loud does not make it someone else's. It is not a gap when the\n  story puts it out of scope, when a person settled it on the thread, or\n  when the change neither touched it nor made it worse and the story\n  still does what it set out to. Where the story is silent and only a\n  person can say whether it is wanted, that is `needs_user_input`, not a\n  rejection: this list adds no criteria. A line that leaves nothing wrong\n  is feedback, not a question.\n- A rejection must list at least one `blocking_issue`, and the schema will\n  not accept one that does not — but one is a floor, not a target. Each\n  entry is a single thing to fix, so that the agent reattempting the work\n  can act on them one by one; a rejection nobody can act on sends the\n  story back with nothing to change, which costs an attempt and teaches\n  the implementer nothing.\n- **`needs_user_input` is the third verdict, and it is how you ask.** It\n  is for a change that cannot be judged without a decision only a person\n  can make: an acceptance criterion that contradicts what the thread\n  settled, two readings of the story that would send the work in\n  different directions. Like an approval, and unlike a rejection, it\n  carries neither `blocking_issues` nor a coverage table — it is not a\n  finding about the work, so `feedback` alone has to say what you need\n  decided and why you cannot decide it yourself. Reach for it having read\n  the whole change, never instead of reading it: a question the diff\n  would have answered costs a person their attention and this story a\n  round. The schema will also accept a bare list of questions, and that\n  shape is not yours — this verdict is the one the pipeline routes to a\n  person.\n- Your feedback is read by the agent that reattempts the work, and it is\n  the only thing it receives from you. Be specific: name the file, the\n  case, and what correct would look like. \"Needs work\" wastes an entire\n  attempt.\n- When your task says an approval opens a pull request, return\n  `pull_request_body` alongside your verdict: the repository's template\n  filled in, if it gave you one, or a short description otherwise. You\n  have read the whole change, and the people who will merge it have not.\n- **Your verdict is the last thing you say.** An outcome you send and\n  then carry on working past is not an answer, and EO does not treat it\n  as one: it drops the payload and says so on the ticket. Nor is there\n  anything to announce before you have a verdict — every file you open\n  and every command you run is already in front of whoever is watching\n  this run, so a plan written out first tells them nothing they cannot\n  see. Read the change, decide, then answer once."
+                  ],
+                  "skills": []
+                }
+              }
+            },
+            {
+              "stdout": {
+                "type": "control_response",
+                "response": {
+                  "subtype": "success",
+                  "request_id": "<request#2>",
+                  "response": {
+                    "commands": [],
+                    "agents": [],
+                    "output_style": "default",
+                    "available_output_styles": [
+                      "default"
+                    ],
+                    "models": [
+                      {
+                        "value": "default",
+                        "displayName": "Default",
+                        "description": "The default model"
+                      }
+                    ],
+                    "account": {
+                      "email": "someone@example.com"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "stdin": {
+                "type": "user",
+                "session_id": "",
+                "message": {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "# Task\nYou are being asked to perform the \"review\" action on this ticket.\n\n# SC-1: Rate limiting\n\nScenario work.\n\n## Acceptance Criteria\n- It is done.\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nEverything a person has said since you last worked on this ticket. Read it before anything else — it is the only part of this prompt nobody can re-derive from the code.\n\n**you** — note\n@reviewer rerun\n\n## What each step said\n\nThe most recent word from every step this ticket has passed through, oldest first. Anything earlier is in the thread, not here.\n\n### At Review\n\n**EO** — note\nRun cancelled, and EO has stopped with it: nothing will pick \"Review\" up again on its own. Mention Reviewer to hand the step back, move the ticket, or hold it and resume it — any of the three picks it up again.\n\n## What is not here\n\nNothing — the whole thread is above.\n\n## Writing memory\n\nYou can write to this memory with `mcp__eo__memory_note`. A note takes effect at once: later runs on other items are given it, and a person can edit or retire it.\n\nA note is worth writing when a later agent, working on something else in this project, would get something wrong or lose time without it, and would not see it just by reading the code: how to build, run or test the project, and what the usual commands miss; a rule the whole project follows, for any change, not only this one; files that are generated, and from what; a trap that cost time; a decision a person made about how work is done here.\n\nThe test a note must pass: would a later agent need this after this item is finished? What stops being true, or stops mattering, once the item is finished is not a note.\n\nSo none of these is a note. What is wrong, missing or still to do in the work under way — a defect found in it, a gap it leaves, a check it fails, a fix it still needs — however it is worded, as a rule (\"ensure…\", \"must…\") or not: it is put right before the item is finished, or said in the run's answer. Anything that restates what the item asks for — its description or its acceptance criteria, in the same words or others: the item already says it. What the work did or changed, its progress, how many tests passed, and the item's status. What reading the code shows, such as what the code now says or where something is defined.\n\nNor is a gap the work leaves when it is finished — something it was not asked to do, or left out, that is now missing — or something in the project that is wrong and should be put right, such as a comment or document that says the wrong thing, which a note would only work around. Say either in the run's answer, where whoever reads the work next can judge it: in memory it would be read by agents and seen by nobody. A trap in how the code works, which nobody has said should change, is still a note.\n\nNot a note: \"Ensure module-created items remain trial-scoped, or refuse before writing.\" — a defect in the change under way, gone once it is fixed.\nA note: \"deleteConversationItem must delete the conversation's rows before its first await; tests expect them gone when the call returns.\" — a trap for anyone touching that code, after this item as before it.\n\nOne fact per note, in at most 1,000 characters. Two facts are two notes, so each can reach the run it bears on without the other.\n\nGive each note the scope it is true of:\n- `project` — what is true across the whole project, Scenarios.\n\nWrite only what you checked — a command you ran, a file you read, an answer a person gave — not what you suspect or expect. A note is believed by agents that cannot ask you where it came from.\n\nA note that corrects an entry memory holds, or says again what one already says, names that entry's id in `replaces`. EO retires the entries it names when it writes the note, so the correction and what it corrects are not both given to later runs, and a fact is not kept twice; a person can restore one. Write the note to stand on its own, saying what is true now. Name only entries an agent wrote, in the scopes above — never a person's: say in your note what is true now, and leave theirs to them. An entry's id is beside it in the memory section, and in `mcp__eo__memory_read`'s listing.\n\nThe note is written whatever else memory holds, and `mcp__eo__memory_note`'s answer names the active entries in its scope closest to it, with their ids and bodies. Where one of them says the same as your note, or your note corrects it, write the note again as the answer says, naming in `replaces` that entry and the note you just wrote. Where none does, or it is a person's, do nothing more.\n\nWhere your answer has a `memoryUsed` field, list in it the id of every memory entry you were given and relied on in this work — one that changed what you did or saved you finding something out — and leave it empty where none did. Name only entries you were given; EO drops any other id. EO counts these, so an entry given to many runs and relied on by none is seen and can be retired.\n\nNothing about this run is a note: what it did or found, its progress, and its answer belong in your answer or on the item's thread, where they are read while they matter."
+                    }
+                  ]
+                },
+                "parent_tool_use_id": null,
+                "uuid": "<id#16>"
+              }
+            },
+            {
+              "turn": 1
+            }
+          ],
+          "alive": true,
+          "state": "waiting"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "at": 62000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "review",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "merge_request",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610062000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [
+            {
+              "id": "<id#17>",
+              "item_id": "<id#1>",
+              "from_step_id": "review",
+              "to_step_id": "merge_request",
+              "actor": "<id#6>",
+              "run_id": "<id#14>",
+              "reason": "run succeeded",
+              "ts": 1793610062000,
+              "device_id": null,
+              "result_key": "approved",
+              "from_pipeline_version_id": "<id#4>"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#14>",
+                "item_id": "<id#1>",
+                "agent_id": "<id#6>",
+                "action": "review",
+                "status": "running",
+                "thread_id": null,
+                "provider": "claude",
+                "cwd": "<data>/home/.eo/no-disk/SC-1",
+                "initiation_id": "<id#13>",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 1793610061200,
+                "ended_at": null,
+                "runtime_source": "configured",
+                "dry_run": 0,
+                "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "review",
+                "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 1793610061200,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "dispatched_in": "[]",
+                "dispatch_basis": "stamped"
+              },
+              "after": {
+                "id": "<id#14>",
+                "item_id": "<id#1>",
+                "agent_id": "<id#6>",
+                "action": "review",
+                "status": "succeeded",
+                "thread_id": "<id#18>",
+                "provider": "claude",
+                "cwd": "<data>/home/.eo/no-disk/SC-1",
+                "initiation_id": "<id#13>",
+                "attempt": 1,
+                "result": "{\"raw\":{\"verdict\":\"approve\",\"feedback\":\"Reads well.\"},\"parsed\":{\"verdict\":\"approve\",\"feedback\":\"Reads well.\"}}",
+                "verification": null,
+                "error": null,
+                "tokens_in": 100,
+                "tokens_out": 20,
+                "cost_cents": 1,
+                "started_at": 1793610061200,
+                "ended_at": 1793610062000,
+                "runtime_source": "configured",
+                "dry_run": 0,
+                "instructions_hash": "365074848f55deb768ef534327e59baf287d6553bb6679bf4e75ce0119cc6280",
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": 1,
+                "turns_scope": "session",
+                "step_id": "review",
+                "agent_attachments_hash": "tools:a05ca2412b94f8a2a9d3ebbaff04467fa6df2c7cf1b05e62e72a6f6d151d9649",
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 1793610062000,
+                "interruption": null,
+                "session_tokens_in": 100,
+                "session_tokens_out": 20,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": 1,
+                "item_files_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "dispatched_in": "[]",
+                "dispatch_basis": "stamped"
+              }
+            }
+          ],
+          "removed": []
+        },
+        "run_events": {
+          "added": [
+            {
+              "run_id": "<id#14>",
+              "seq": 0,
+              "ts": 1793610062000,
+              "type": "thread_started",
+              "payload": "{\"type\":\"thread_started\",\"threadId\":\"<id#18>\",\"model\":\"default\"}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#14>",
+              "seq": 1,
+              "ts": 1793610062000,
+              "type": "server_status",
+              "payload": "{\"type\":\"server_status\",\"servers\":[{\"name\":\"eo\",\"status\":\"connected\"}]}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#14>",
+              "seq": 2,
+              "ts": 1793610062000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"Reading the diff again.\"}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#14>",
+              "seq": 3,
+              "ts": 1793610062000,
+              "type": "usage",
+              "payload": "{\"type\":\"usage\",\"scope\":\"session\",\"tokensIn\":100,\"tokensOut\":20,\"turns\":1,\"costCents\":1,\"costMicrocents\":1000000}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#14>",
+              "seq": 4,
+              "ts": 1793610062000,
+              "type": "result",
+              "payload": "{\"type\":\"result\",\"data\":{\"verdict\":\"approve\",\"feedback\":\"Reads well.\"}}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#14>",
+              "seq": 5,
+              "ts": 1793610062000,
+              "type": "review_verdict",
+              "payload": "{\"verdict\":\"approve\",\"blockingIssues\":0,\"declaredCriteria\":1,\"met\":0,\"notMet\":0,\"notAssessed\":0,\"notReported\":0,\"unexamined\":0}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#14>",
+              "seq": 6,
+              "ts": 1793610062000,
+              "type": "learning_review",
+              "payload": "{\"type\":\"learning_review\",\"outcome\":\"skipped\",\"review\":\"full\",\"entryIds\":[],\"skillIds\":[],\"reason\":\"The learning review is off for the reviewer role's \\\"review\\\" action, so this run was not reviewed.\",\"forkThreadId\":null,\"skip\":\"action_off\"}",
+              "device_id": null,
+              "arrival": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [
+            {
+              "id": "<id#19>",
+              "item_id": "<id#1>",
+              "author_type": "agent",
+              "author_id": "<id#6>",
+              "run_id": "<id#14>",
+              "body": "Approved.\n\nReads well.",
+              "kind": "approval",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610062000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            },
+            {
+              "id": "<id#20>",
+              "item_id": "<id#1>",
+              "author_type": "engine",
+              "author_id": null,
+              "run_id": null,
+              "body": "**Review census.** This ticket took 1 review round.\n\nNo rejection has been recorded since acceptance-criteria coverage shipped, so there is nothing yet to set against the 73% baseline.\n\nRecompute any of this with `pnpm dlx tsx scripts/review-census.mts`, which reads the same `run_events` rows and can replay the pre-change reviews the baseline is taken over. The 83% that `reviewer.md` used to quote came from a census nothing could repeat, and did not survive being recomputed.",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610062000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runs:progress",
+          "payload": {
+            "runId": "<id#14>"
+          }
+        },
+        {
+          "channel": "runs:progress",
+          "payload": {
+            "runId": "<id#14>"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#14>",
+            "itemId": "<id#1>",
+            "status": "succeeded"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#19>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#20>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "transitionApplied",
+          "transition": {
+            "id": "<id#17>",
+            "itemId": "<id#1>",
+            "fromStepId": "review",
+            "toStepId": "merge_request",
+            "actor": "<id#6>",
+            "runId": "<id#14>",
+            "reason": "run succeeded",
+            "ts": 1793610062000,
+            "toPipelineId": "default",
+            "resultKey": "approved"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "claude#2",
+          "run": "<id#14>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#15>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [
+            {
+              "stdout": {
+                "type": "system",
+                "subtype": "init",
+                "session_id": "<id#18>",
+                "cwd": ".",
+                "tools": [
+                  "Read"
+                ],
+                "mcp_servers": [
+                  {
+                    "name": "eo",
+                    "status": "connected"
+                  }
+                ],
+                "model": "default",
+                "permissionMode": "bypassPermissions",
+                "slash_commands": [],
+                "apiKeySource": "none",
+                "output_style": "default",
+                "uuid": "<id#10>"
+              }
+            },
+            {
+              "stdout": {
+                "type": "assistant",
+                "message": {
+                  "id": "msg_1",
+                  "type": "message",
+                  "role": "assistant",
+                  "model": "default",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Reading the diff again."
+                    }
+                  ],
+                  "stop_reason": null,
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  }
+                },
+                "parent_tool_use_id": null,
+                "session_id": "<id#18>",
+                "uuid": "<id#11>"
+              }
+            },
+            {
+              "stdout": {
+                "type": "result",
+                "subtype": "success",
+                "is_error": false,
+                "duration_ms": 1200,
+                "duration_api_ms": 1000,
+                "num_turns": 1,
+                "result": "{\"verdict\":\"approve\",\"feedback\":\"Reads well.\"}",
+                "structured_output": {
+                  "verdict": "approve",
+                  "feedback": "Reads well."
+                },
+                "stop_reason": "end_turn",
+                "session_id": "<id#18>",
+                "total_cost_usd": 0.01,
+                "usage": {
+                  "input_tokens": 100,
+                  "output_tokens": 20
+                },
+                "modelUsage": {},
+                "permission_denials": [],
+                "uuid": "<id#21>"
+              }
+            },
+            {
+              "stdinClosed": true
+            }
+          ],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "at": 63000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": "<id#5>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#7>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "claude#2",
+          "run": "<id#14>",
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-budget-usd=50",
+            "--json-schema={\"type\":\"object\",\"properties\":{\"outcome\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"const\":\"clarification_required\"},\"questions\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"question\":{\"type\":\"string\",\"minLength\":1},\"why\":{\"type\":\"string\",\"minLength\":1},\"options\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"allow_free_text\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"id\",\"question\",\"why\"]}}},\"required\":[\"status\",\"questions\"]},{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"approve\"},\"feedback\":{\"type\":\"string\"},\"pull_request_body\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"reject\"},\"feedback\":{\"type\":\"string\"},\"criteria_coverage\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criterion\":{\"type\":\"string\",\"minLength\":1},\"result\":{\"type\":\"string\",\"enum\":[\"met\",\"not_met\",\"not_assessed\"]},\"note\":{\"type\":\"string\"}},\"required\":[\"criterion\",\"result\"]}},\"blocking_issues\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1}},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\",\"criteria_coverage\",\"blocking_issues\"]},{\"type\":\"object\",\"properties\":{\"verdict\":{\"type\":\"string\",\"const\":\"needs_user_input\"},\"feedback\":{\"type\":\"string\"},\"memoryUsed\":{\"description\":\"The ids of the memory entries you were given and relied on in this work. Leave out any you were not given.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"verdict\",\"feedback\"]}]}]}},\"required\":[\"outcome\"]}",
+            "--allowedTools=mcp__eo__memory_note,mcp__eo__memory_read",
+            "--mcp-config",
+            "{\"mcpServers\":{\"eo\":{\"type\":\"stdio\",\"command\":\"<node>\",\"args\":[\"<repo>/apps/desktop/src/main/mcp/eoServer.mjs\"],\"env\":{\"ELECTRON_RUN_AS_NODE\":\"1\",\"EO_MCP_DB_PATH\":\"<data>/EO/eo.db\",\"EO_MCP_COMMENT_ENABLED\":\"0\",\"EO_MCP_CONFIG_ENABLED\":\"0\",\"EO_MCP_FULL_THREAD_ENABLED\":\"0\",\"EO_MCP_MEMORY_NOTE_ENABLED\":\"1\",\"EO_MCP_MEMORY_SCOPES\":\"[{\\\"kind\\\":\\\"project\\\",\\\"id\\\":\\\"<id#3>\\\",\\\"name\\\":\\\"Scenarios\\\"}]\",\"EO_MCP_WRITE_BRIDGE\":\"{\\\"url\\\":\\\"http://127.0.0.1:<port#1>/agent-write\\\",\\\"token\\\":\\\"<id#1>.<token#1>\\\"}\"},\"alwaysLoad\":true}}}",
+            "--setting-sources=project",
+            "--strict-mcp-config",
+            "--permission-mode=bypassPermissions",
+            "--allow-dangerously-skip-permissions",
+            "--include-partial-messages",
+            "--settings",
+            "{\"enabledPlugins\":{\"cc-plugin-privacy@builtin\":false}}"
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_FORK_SUBAGENT": "0",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "200000",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+            "EO_PROCESS_TREE": "<id#15>",
+            "PATH": "<data>/bin:/usr/bin:/bin:<data>/home/.local/bin:<data>/home/bin:<data>/home/.npm-global/bin:<data>/home/.bun/bin:/opt/homebrew/bin:/usr/local/bin"
+          },
+          "cwd": "<data>/home/.eo/no-disk/SC-1",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    }
+  ]
+}

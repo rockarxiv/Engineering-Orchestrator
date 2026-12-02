@@ -319,6 +319,24 @@ fn invariant_8_refuses_a_failed_run_nobody_was_told_about() {
     assert!(complaints(&timeline, 8) > 0);
 }
 
+/// "Stop agents and close" ends the run with no comment: what carries the work on is the forced
+/// restart persisted beside the pause. Without it the run was dropped.
+#[test]
+fn invariant_8_refuses_a_run_stopped_to_be_carried_on_when_nothing_persisted_it() {
+    let (_, mut timeline) = load("quit-cancel-and-close");
+    assert_eq!(complaints(&timeline, 8), 0, "as recorded");
+    let (index, _) = first_where(&timeline, "runs", |change| {
+        model::text(&change.after, "status") == Some("cancelled")
+    });
+    timeline.observations[index]
+        .tables
+        .get_mut("app_settings")
+        .expect("app_settings")
+        .added
+        .retain(|row| model::text(row, "key") != Some("engine.forced-restarts"));
+    assert!(complaints(&timeline, 8) > 0);
+}
+
 #[test]
 fn invariant_9_refuses_a_process_left_alive_after_an_escalation() {
     let (_, mut timeline) = load("escalation-ends-run");

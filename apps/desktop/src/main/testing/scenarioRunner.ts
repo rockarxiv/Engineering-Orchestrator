@@ -42,8 +42,8 @@ import type { RunningServer } from "../server/start.js";
  *   only `node`, `git` and the system's own tools, so no real CLI can be reached.
  *
  * After every step the harness waits for quiescence — every fake CLI waiting for a release or
- * gone, no other child process alive, nothing changing, and no timer due at the current virtual
- * time — and observes: the deltas of the observed tables, pushes, effects, the shell calls the
+ * gone (an idle one with nothing unread on its stdin), no other child process alive, no module
+ * still loading, nothing changing, and no timer due at the current virtual time — and observes: the deltas of the observed tables, pushes, effects, the shell calls the
  * backend made, the fake CLIs' probes, and each fake CLI process (argv, the environment EO
  * added, cwd, what it read and wrote, whether it is alive). Everything is normalised
  * (`normaliser`) and checked by the oracles (scenarios/oracles.ts) at once.
@@ -176,6 +176,16 @@ function childProcesses(parent: number = process.pid): Map<number, string> {
     }
   }
   return children;
+}
+
+/** One process's state letter (`R`, `S`, `D`, `Z`, …), or `""` when it is gone (`/proc`). */
+function processState(pid: number): string {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat.slice(stat.lastIndexOf(")") + 2, stat.lastIndexOf(")") + 3);
+  } catch {
+    return "";
+  }
 }
 
 // ─── Normalisation ───
@@ -511,6 +521,8 @@ interface Backend {
   event(event: Record<string, unknown>): void;
   /** Cuts the backend off: its link output is ignored from now on. */
   detach(): void;
+  /** Resolves once every Platform call it made has been recorded (`Traffic.deferred`). */
+  recorded(): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -520,6 +532,8 @@ interface Traffic {
   calls: { method: string; args: unknown }[];
   /** Every line either way, for quiescence. */
   lines: number;
+  /** Platform calls made and answered but not recorded yet: work in flight, for quiescence. */
+  deferred: number;
 }
 
 /**
@@ -565,6 +579,10 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
   const fromBackend = new PassThrough();
   const waiting = new Map<number, (result: unknown) => void>();
   let attached = true;
+  /** Records every Platform call still waiting to be (the core host's branch below): when the core is gone. */
+  let recordAll = (): void => undefined;
+  /** Resolves once no Platform call is waiting to be recorded. */
+  let whenRecorded = (): Promise<void> => Promise.resolve();
   const send = (line: object): void => {
     traffic.lines += 1;
     toBackend.write(JSON.stringify(line) + "\n");
@@ -597,24 +615,63 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     // pipe's round trip later than in the recording, and the backend's startup is not
     // indifferent to that: `engine.start()` waits on `openUserInterface`, and whether the agent
     // write bridge is listening by then decides what a reconciled run is given.
+    //
+    // Recorded in the order the backend caused it, though. The notifier's reads are the core's
+    // (`core.notifier.refresh`), and what a read shows (a badge, a notification) is a call the
+    // core makes a pipe's round trip after the backend asked for it, where the TypeScript makes it
+    // before its next line runs. A Platform call the backend makes after asking for a read — the
+    // `quit` that follows the badge a finished run asks for, under "Close when finished" — is
+    // therefore recorded once the core has answered every read asked before it, and so after
+    // whatever those reads showed: the order the TypeScript records.
+    const reads = new Set<unknown>();
+    const unrecorded: { after: Set<unknown>; call: { method: string; args: unknown } }[] = [];
+    let flushedAll: (() => void)[] = [];
+    const recordWaiting = (): void => {
+      while (unrecorded.length > 0 && [...(unrecorded[0]?.after ?? [])].every((id) => !reads.has(id))) {
+        const next = unrecorded.shift();
+        if (next === undefined) break;
+        traffic.calls.push(next.call);
+        traffic.deferred -= 1;
+        traffic.lines += 1;
+      }
+      if (unrecorded.length === 0) {
+        for (const done of flushedAll) done();
+        flushedAll = [];
+      }
+    };
+    recordAll = (): void => {
+      reads.clear();
+      recordWaiting();
+    };
+    whenRecorded = () => (unrecorded.length === 0 ? Promise.resolve() : new Promise<void>((done) => flushedAll.push(done)));
     createInterface({ input: fromBackend }).on("line", (text) => {
       if (!attached) return;
       traffic.lines += 1;
       const line = JSON.parse(text) as Record<string, unknown>;
       if (line.t === "call" && !String(line.method).startsWith("core.")) {
         const method = String(line.method);
-        traffic.calls.push({ method, args: line.args ?? null });
+        const call = { method, args: line.args ?? null };
+        if (reads.size === 0 && unrecorded.length === 0) {
+          traffic.calls.push(call);
+        } else {
+          traffic.deferred += 1;
+          unrecorded.push({ after: new Set(reads), call });
+        }
         send({ t: "reply", id: line.id, value: answerCall(person, method) });
         if (method === "openUserInterface") ready.opened = true;
         host.send("called", { method, args: line.args ?? null });
         return;
       }
+      if (line.t === "call" && String(line.method).startsWith("core.notifier.")) reads.add(line.id);
       host.fromBackend(text);
     });
     host.onBackendLine((text) => {
       if (!attached) return;
       traffic.lines += 1;
       toBackend.write(text + "\n");
+      // The core's answer to a read comes after whatever the read showed.
+      const line = JSON.parse(text) as Record<string, unknown>;
+      if (line.t === "reply" && reads.delete(line.id)) recordWaiting();
     });
     host.onHarnessLine((line) => {
       if (!attached) return;
@@ -662,13 +719,17 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     detach() {
       attached = false;
       stopObserving();
+      // Nothing will answer the reads now: what waited on them is recorded as it stands.
+      recordAll();
     },
+    recorded: () => whenRecorded(),
     async stop() {
       stopObserving();
       await main.stop();
       // What the backend said on its way out is still on its way through the core host: a
       // quiescence query is answered after every line before it.
       if (host !== null) await host.quiet().catch(() => undefined);
+      recordAll();
       modules.clearHandlerRegistry();
       attached = false;
     },
@@ -747,6 +808,7 @@ function headlessCore(host: CoreHost, traffic: Traffic, ready: { opened: boolean
     detach() {
       attached = false;
     },
+    recorded: () => Promise.resolve(),
     stop() {
       attached = false;
       return Promise.resolve();
@@ -968,6 +1030,56 @@ const TABLES: Record<string, string[]> = { agents: ["id"], ...OBSERVED_TABLES, .
 /** In-flight `fetch` calls to the loopback, their bodies' reads included, for quiescence. */
 const fetches = { inFlight: 0 };
 
+/**
+ * Modules the backend is loading through Vitest's module runner, for quiescence.
+ *
+ * Every start re-imports the backend (`vi.resetModules`), so the first time a launch takes a path
+ * that imports a module lazily — the Claude Agent SDK on its first dispatch
+ * (providers/claudeSdk.ts), the MCP SDK when a host starts — that `import()` is a round trip to
+ * Vitest's main process for the module's transform, over the worker's RPC channel. Nothing of it
+ * shows in this process's resources (the channel is a pipe that is always open), and under load
+ * the main process can take tens of milliseconds to answer: long enough for three quiet rounds to
+ * pass with the run's row written and its CLI not yet spawned, and for that step to be observed
+ * without it (`notification-once`, rust/CORE.md's H1 note). So the runner's own calls are counted
+ * while they are in flight, as `fetches` are.
+ */
+const moduleLoads = { inFlight: 0 };
+/** The worker RPC calls the module runner makes to load a module (vitest's module runner: `rpc().fetch`, `resolve`). */
+const MODULE_RPC = new Set(["fetch", "resolve", "fetchWarmModules"]);
+
+/**
+ * Counts the module runner's in-flight calls on Vitest's worker RPC until the returned function
+ * puts it back. The runner reads `__vitest_worker__.rpc` afresh for every call, so a proxy put
+ * there sees each one; where there is no such state (a Vitest without it), nothing is counted.
+ */
+function countModuleLoads(): () => void {
+  const state = (globalThis as { __vitest_worker__?: { rpc?: object } }).__vitest_worker__;
+  const original = state?.rpc;
+  if (state === undefined || original === undefined) return () => undefined;
+  moduleLoads.inFlight = 0;
+  state.rpc = new Proxy(original, {
+    get(target, name, receiver) {
+      const value: unknown = Reflect.get(target, name, receiver);
+      if (typeof name !== "string" || !MODULE_RPC.has(name) || typeof value !== "function") return value;
+      const call = value as (...args: unknown[]) => unknown;
+      return (...args: unknown[]): unknown => {
+        const result = call(...args);
+        if (result === null || typeof result !== "object" || typeof (result as { then?: unknown }).then !== "function") return result;
+        moduleLoads.inFlight += 1;
+        const settled = (): void => {
+          moduleLoads.inFlight -= 1;
+        };
+        (result as Promise<unknown>).then(settled, settled);
+        return result;
+      };
+    },
+  });
+  return () => {
+    state.rpc = original;
+    moduleLoads.inFlight = 0;
+  };
+}
+
 /** libuv requests that mean an operation has not finished yet (`process.getActiveResourcesInfo`). */
 const IN_FLIGHT = /^(FSReq|FileHandle|GetAddrInfo|GetNameInfo|QueryReqWrap|ConnectWrap|ShutdownWrap|WriteWrap|Immediate$)/;
 
@@ -1003,6 +1115,8 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
   const version = side.get<{ data_version: number }>(sql`PRAGMA data_version`)?.data_version ?? 0;
   const parts: string[] = [String(version), String(traffic.lines), String(traffic.pushes.length), String(traffic.effects.length)];
   let settled = true;
+  // A Platform call made and answered, waiting to be recorded after the reads asked before it.
+  if (traffic.deferred > 0) settled = false;
   // A request to the fake Jira, from either side, is work in flight until it is answered and the
   // answer read; what the TypeScript does with an answer it has read is the next write it makes.
   if (jira !== null) {
@@ -1043,7 +1157,15 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
     const fake = fakes.get(name);
     const alive = fake === undefined ? true : running(fake.pid);
     if (alive && !fake?.orphaned && ((state !== "idle" && state !== "waiting") || (state === "waiting" && released > consumed))) settled = false;
+    // An idle fake is blocked reading its stdin, so the kernel's running it means something
+    // arrived there and it has not read it yet: a line EO wrote (its handshake after a spawn,
+    // a steer, an interrupt) is in the pipe, which nothing else shows, and under load the fake
+    // can wait tens of milliseconds for a CPU to read it. Not quiet until it has.
+    if (alive && fake !== undefined && !fake.orphaned && state === "idle" && /^[RD]$/.test(processState(fake.pid))) settled = false;
   }
+  // A module the backend is still loading (`moduleLoads`): what it does next waits on it.
+  parts.push(`modules:${moduleLoads.inFlight}`);
+  if (moduleLoads.inFlight > 0) settled = false;
   // Work in flight inside this process that nothing else shows: a read of the process table
   // (process/processTree.ts) is hundreds of file reads and changes nothing until they are done.
   const resources = process.getActiveResourcesInfo();
@@ -1213,11 +1335,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   });
   spies.push(fetchSpy);
 
+  const stopCountingModuleLoads = countModuleLoads();
   resetScenarioIds();
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate"], now: scenario.start });
 
   const normalise = normaliser({ scratch, repository: REPOSITORY, node: process.execPath });
-  const traffic: Traffic = { pushes: [], effects: [], calls: [], lines: 0 };
+  const traffic: Traffic = { pushes: [], effects: [], calls: [], lines: 0, deferred: 0 };
   const fakes = new Map<string, FakeProcess>();
   const before = new Map<string, Map<string, Row>>();
   const observations: Observation[] = [];
@@ -1314,6 +1437,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     if (!person.quit) return;
     person.quit = false;
     if (backend === null) return;
+    // What the backend asked of the core before it quit is done before the shell closes (the
+    // core answers it while its link is still open), and recorded before the quit itself.
+    await settle(backend.recorded());
     const now = Date.now();
     vi.clearAllTimers();
     vi.setSystemTime(now);
@@ -1766,6 +1892,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     }
     vi.clearAllTimers();
     vi.useRealTimers();
+    stopCountingModuleLoads();
     for (const spy of spies) spy.mockRestore();
     side.close();
     await jira?.close();

@@ -1,0 +1,241 @@
+{
+  "name": "runtime-limit-lifts-at-reset",
+  "description": "The Implementer's Claude CLI refuses its turn with the five-hour window full until fifteen minutes on; EO stops the run and holds the runtime. Ten minutes on it is still held; past the reset the hold lifts, its message is resolved, and the stopped run is resumed in its own thread, whose result moves the item to Review.",
+  "liftedFrom": [
+    "supervisor/runtimeLimit.test.ts",
+    "supervisor/quotaLimit.test.ts",
+    "supervisor/limitHoldLift.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'todo', 1793610000000, 1793610000000)"
+  ],
+  "settings": {},
+  "cli": {
+    "claude": {
+      "turns": [
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "assistant",
+              "message": {
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": "default",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Reading the item."
+                  }
+                ],
+                "stop_reason": null,
+                "usage": {
+                  "input_tokens": 10,
+                  "output_tokens": 5
+                }
+              },
+              "parent_tool_use_id": null,
+              "session_id": "$SESSION",
+              "uuid": "00000000-0000-7000-8000-0000000000c2"
+            },
+            {
+              "type": "rate_limit_event",
+              "rate_limit_info": {
+                "status": "rejected",
+                "resetsAt": 1793610900,
+                "rateLimitType": "five_hour",
+                "utilization": 1
+              },
+              "session_id": "$SESSION",
+              "uuid": "00000000-0000-7000-8000-0000000000c7"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"half\":\"an answer, cut off\"}",
+              "structured_output": {
+                "half": "an answer, cut off"
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"branch\":\"eo/SC-1\",\"summary\":\"Did the work.\",\"handoff\":\"Nothing to flag.\"}",
+              "structured_output": {
+                "branch": "eo/SC-1",
+                "summary": "Did the work.",
+                "handoff": "Nothing to flag."
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "claude#1",
+      "n": 4
+    },
+    {
+      "do": "advance",
+      "ms": 600000
+    },
+    {
+      "do": "advance",
+      "ms": 360000
+    },
+    {
+      "do": "release",
+      "cli": "claude#2",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    }
+  ]
+}

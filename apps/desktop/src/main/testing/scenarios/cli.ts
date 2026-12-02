@@ -56,6 +56,19 @@ export const claude = {
       uuid: "00000000-0000-7000-8000-0000000000c3",
     };
   },
+  /**
+   * The CLI's reading of a plan window (`rate_limit_event`): `rejected` is the backend refusing to
+   * answer until `resetsAt` (seconds since the epoch), as Claude CLI reports a full five-hour
+   * window (EO-172, EO-798).
+   */
+  rateLimit(status: "allowed" | "rejected", resetsAt: number, utilization = status === "rejected" ? 1 : 0.25): ClaudeLine {
+    return {
+      type: "rate_limit_event",
+      rate_limit_info: { status, resetsAt, rateLimitType: "five_hour", utilization },
+      session_id: "$SESSION",
+      uuid: "00000000-0000-7000-8000-0000000000c7",
+    };
+  },
   /** A tool call on EO's `eo` MCP server, made for real by the fake, and its answer. */
   eo(tool: string, args: Record<string, unknown>): ClaudeLine {
     return { $eo: { tool, arguments: args } };

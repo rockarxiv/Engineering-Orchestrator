@@ -248,6 +248,9 @@ async function handle(message) {
 
 lines.on("close", () => {
   step?.log({ stdinClosed: true });
-  if (!scenario.ignoreEof) process.exit(0);
+  if (scenario.ignoreEof) return;
+  // On its way out, not idle: the harness waits for it to be gone, as EO does (fakeStep.mjs).
+  step?.busy();
+  process.exit(0);
 });
 step?.idle();
