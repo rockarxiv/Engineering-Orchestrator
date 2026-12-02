@@ -353,6 +353,7 @@ apps/desktop/src/main/roles/systemAgentReference.test.ts: expect(proposing).toCo
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "Once a ticket exists, `reviewers` on `item_update`, on `eo_admin`, sets them, empties them with `[]`, or clears them with `null`",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "`pullRequestReviewers` is the list the pull request step will request: the ticket's own, else its feature's, else the repository's default.",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: expect(flat).toContain("`reviewers` is the ticket's own list as stored — null when it inherits, `[]` when it is set to nobody");
+apps/desktop/src/main/shell/coreLoop.ts: return `Per-ticket cost budget of ${guards.perItemBudgetCents}¢ reached (spent ${spent}¢ so far). Stopping — raise the per-ticket budget on the Guardrails screen to let it go on.`;
 apps/desktop/src/main/shell/ported.items.test.ts: { include: ["ticket"] },
 apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: "ticket" },
 apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: ["nope", "ticket", 5] },

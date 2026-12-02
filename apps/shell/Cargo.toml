@@ -86,6 +86,8 @@ desktop-roles-conversationsteps-rs = { path = "../../rust/desktop-roles-conversa
 core-schemas-intake-rs = { path = "../../rust/core-schemas-intake-rs" }
 core-schemas-specshape-rs = { path = "../../rust/core-schemas-specshape-rs" }
 core-schemas-outputschema-rs = { path = "../../rust/core-schemas-outputschema-rs" }
+# W7d S5: a result asking for a clarification (KAN-29), and a fenced answer, read as the TypeScript reads them.
+core-schemas-clarification-rs = { path = "../../rust/core-schemas-clarification-rs" }
 core-schemas-refine-rs = { path = "../../rust/core-schemas-refine-rs" }
 dag-rs = { path = "../../rust/dag-rs" }
 desktop-roles-pipelineread-rs = { path = "../../rust/desktop-roles-pipelineread-rs" }

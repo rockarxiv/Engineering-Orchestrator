@@ -221,7 +221,7 @@ fn a_write_is_announced_on_the_bus_and_relayed_while_node_holds_the_listeners() 
 }
 
 #[test]
-fn once_the_core_is_rusts_nothing_is_relayed_and_a_hold_drops_everything() {
+fn under_core_a_write_is_relayed_while_node_listens_and_a_hold_drops_everything() {
     let (store, bus, relayed) = on_a_bus(RustOwns::of(["core"]));
     let heard = Rc::new(RefCell::new(0));
     let into = Rc::clone(&heard);
@@ -235,7 +235,14 @@ fn once_the_core_is_rusts_nothing_is_relayed_and_a_hold_drops_everything() {
     store.hold(|| comments::set_comment_pinned(&store, "c1", true, &json!({})).expect("pinned"));
     bus.hold(|| comments::set_comment_pinned(&store, "c1", false, &json!({})).expect("unpinned"));
     assert_eq!(*heard.borrow(), 1);
-    assert!(relayed.0.lock().expect("relayed").is_empty());
+    // The device record's queue, the trial loop and the recorder are Node's until the flip, so
+    // the one write not held is relayed to them too (rust/W7D.md, "The flip", step 4).
+    let unpinned = Announcement::CommentPinned {
+        comment_id: "c1".into(),
+        item_id: "i1".into(),
+        pinned: false,
+    };
+    assert_eq!(*relayed.0.lock().expect("relayed"), [unpinned.to_effect()]);
     // A write the store makes still lands while held.
     let pinned: i64 = store
         .read(|connection| {

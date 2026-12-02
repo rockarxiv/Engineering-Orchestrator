@@ -226,6 +226,12 @@ export interface Platform {
    * to call; elsewhere it is absent.
    */
   callCore?(method: `core.${string}`, args: Record<string, unknown>): Promise<unknown>;
+  /**
+   * Tells the Rust core about a write this process made, as one of `ShellEffectSchema`'s effects
+   * over the shell link's `effect` (apps/shell/LINK.md), so the core's listeners hear it as the
+   * backend's own listeners do. Only the shell's platform has a core to tell.
+   */
+  tellCore?(effect: unknown): void;
 
   // ─── What only the composition root asks (EO-318) ───
 

@@ -153,6 +153,7 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
     rustOwns: new Set(hello.rustOwns ?? []),
     // Not `ask`: a core method's failure is its caller's to handle, so it rejects.
     callCore: (method, args) => link.call(method, args),
+    tellCore: (effect) => link.effect(effect),
 
     serveIpc(door) {
       applyEffect = door?.effects;

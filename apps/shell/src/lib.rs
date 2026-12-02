@@ -20,7 +20,14 @@ mod ui;
 use shell::Shell;
 
 /// Runs the shell until it exits.
+///
+/// Every process tree EO started (an agent's CLI, the provider host, a module host, a sign-in) is
+/// ended on the way out (rust/eo-process): Tauri leaves through `process::exit` at the end of its
+/// event loop, so nothing on this stack is dropped there, and the trees are ended at its `Exit`
+/// event instead; the [`eo_process::ExitBackstop`] held here covers every other way out of `run`
+/// (the app not building, or this thread unwinding).
 pub fn run() {
+    let _backstop = eo_process::ExitBackstop::new();
     let built = tauri::Builder::default()
         // First, so a second launch is turned away before anything else starts: it shows the
         // window that is already open, as Electron's `second-instance` does.
@@ -52,10 +59,19 @@ pub fn run() {
             if let Some(shell) = Shell::get(app) {
                 shell.on_run_event(&event);
             }
+            if let tauri::RunEvent::Exit = event {
+                end_all_process_trees();
+            }
         }),
         Err(error) => {
             eprintln!("[eo-shell] {error}");
+            end_all_process_trees();
             std::process::exit(1);
         }
     }
+}
+
+/// The quit hook: every live process tree killed, synchronously, before the process goes.
+fn end_all_process_trees() {
+    eo_process::kill_all_process_trees_sync();
 }

@@ -126,9 +126,9 @@ pub const DEFAULTS: &[OnByDefault] = &[
 pub const PROVIDERS: &[&str] = &["provider-claude", "provider-codex"];
 
 /// The loop itself (rust/W7D.md): the supervisor, the device record, side calls, the write
-/// bridge and the assistant. Named now, dark, so the harness's `mixed:…,core` and `rust`
-/// configurations can be started; the core holds nothing for it yet, and it is in no
-/// [`DEFAULTS`] until the flip. Once it is, it implies [`CORE_DRIVES`].
+/// bridge and the assistant. Dark: the core installs its supervisor (S5) and the channels that
+/// reach it when it owns `core`, and `core` is in no [`DEFAULTS`] until the flip. Where it is
+/// owned it implies [`CORE_DRIVES`] ([`decide`]).
 pub const CORE: &str = "core";
 
 /// What `core` will imply (rust/W7D.md): the subsystems the loop drives locally, so `core` is
@@ -228,7 +228,7 @@ pub fn decide(
     rust_off_file: Option<&str>,
 ) -> RustOwns {
     let off = Off::read(env, rust_off_file);
-    RustOwns(
+    let decided = RustOwns(
         defaults
             .iter()
             .filter(|default| default.on.contains(&platform))
@@ -236,7 +236,24 @@ pub fn decide(
             .filter(|subsystem| !off.turns_off(subsystem))
             .map(str::to_owned)
             .collect(),
-    )
+    );
+    with_core_drives(decided, &off)
+}
+
+/// `core` is one ownership unit (rust/W7D.md): where it is owned, so is every subsystem it drives
+/// locally ([`CORE_DRIVES`]), so their slots are never split across processes; and a kill switch
+/// that returns one of them to Node returns the loop with it.
+fn with_core_drives(owns: RustOwns, off: &Off) -> RustOwns {
+    if !owns.has(CORE) {
+        return owns;
+    }
+    let RustOwns(mut names) = owns;
+    if CORE_DRIVES.iter().any(|drive| off.turns_off(drive)) {
+        names.remove(CORE);
+        return RustOwns(names);
+    }
+    names.extend(CORE_DRIVES.iter().map(|drive| (*drive).to_owned()));
+    RustOwns(names)
 }
 
 /// [`decide`] for this launch: [`DEFAULTS`], this process's environment, and the data
@@ -449,6 +466,34 @@ mod tests {
         std::fs::write(scratch.join(RUST_OFF_FILE), "jobs\n").expect("the file is written");
         assert!(!this_launch(&scratch, "linux").has("jobs"));
         let _ = std::fs::remove_dir_all(&scratch);
+    }
+
+    #[test]
+    fn the_core_brings_what_it_drives_and_goes_with_any_of_it() {
+        let table = &[
+            OnByDefault {
+                subsystem: CORE,
+                on: &["linux"],
+            },
+            OnByDefault {
+                subsystem: "view",
+                on: &["linux"],
+            },
+        ];
+        let owns = decide(table, "linux", &env(&[]), None);
+        assert!(owns.has(CORE) && owns.has("view"));
+        for drive in CORE_DRIVES {
+            assert!(owns.has(drive), "{drive}");
+        }
+        // One of the subsystems it drives returned to Node takes the loop with it.
+        let owns = decide(table, "linux", &env(&[("EO_RUST_OFF", "jobs")]), None);
+        assert!(!owns.has(CORE) && !owns.has("jobs") && owns.has("view"));
+        assert_eq!(
+            decide(table, "linux", &env(&[("EO_RUST_OFF", "core")]), None).names(),
+            ["view"]
+        );
+        // And `core` is in no default yet: the loop is Node's on every OS until the flip.
+        assert!(!DEFAULTS.iter().any(|default| default.subsystem == CORE));
     }
 
     #[test]

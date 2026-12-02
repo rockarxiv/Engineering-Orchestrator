@@ -9,6 +9,9 @@ use std::sync::Arc;
 use eo_shell::core::host;
 
 fn main() -> ExitCode {
+    // Every tree the core started (the provider host and its CLIs, module hosts) goes with it,
+    // however `main` ends (rust/eo-process).
+    let _backstop = eo_process::ExitBackstop::new();
     let options = match host::parse_args(std::env::args().skip(1)) {
         Ok(options) => options,
         Err(error) => {

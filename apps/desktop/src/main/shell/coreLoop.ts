@@ -1,0 +1,386 @@
+import type { Agent, AgentProviderStartOptions, Item, PipelineStep, Uuid } from "@eo/core";
+import { DEFAULT_JOB_RUNS_ON, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, definedActionFor, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
+import { validateRefineGraph } from "@eo/engine";
+import type { Db } from "../db/client.js";
+import { getAgent, getItem, getItemType, getProject, getRun, listActiveRuns, listItems, listPipelineSteps, stepForItem, sumCostCentsForItem, sumCostCentsSince } from "../db/repos/index.js";
+import { skillsGivenBefore } from "../db/repos/skillUsageRepo.js";
+import { forkColumns, recordSideCall, type RecordSideCallInput } from "../db/repos/sideCallsRepo.js";
+import { startOfDay } from "../dateUtils.js";
+import { readGuards } from "../ipc/configCommands.js";
+import { managedProviderReady } from "../ipc/runtimeCommands.js";
+import type { EngineHandle } from "../ipc/domainCommands.js";
+import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
+import { packMeaningInForce, registry, registryForItem } from "../registry.js";
+import { nodeContext, rustProviderHostPath } from "../providers/rustProvider.js";
+import { sandboxAvailability } from "../providers/sandboxAvailability.js";
+import { effectiveRunMemoryMaxMb } from "../process/runScope.js";
+import { buildTurnContext } from "../supervisor/buildDispatchContext.js";
+import { withAgentSandbox } from "../supervisor/agentSandbox.js";
+import { safeTurnAttachments } from "../supervisor/runSupervisor.js";
+import { resolveItemWorkspace, skillRunScope } from "../supervisor/workspaceResolution.js";
+import { conversationTurnOptions, CONVERSATION_SETTINGS_KEY, ASSIST_STEP, SCENARIO_STEP } from "../roles/conversationSteps.js";
+import { stepScopeFor } from "../trials/stepModes.js";
+import { missingPackRefusal, type CodePack } from "../packs/pack.js";
+import type { WorkspaceAttachment } from "../supervisor/workspaceKind.js";
+import { checkAgentAuth, codexHomeRootsOf, codexOwnSetupNotices, configuredExecutablePath, runEnvironmentFor, runtimePathFor, runtimeSourceForAgent, withheldFor, type EngineOptions, type InstalledPacks } from "../engine.js";
+import type { AgentWriteBridge } from "../mcp/writeBridge.js";
+
+/**
+ * The backend's half of the loop while the Rust core owns it (`rustOwns: core`, rust/W7D.md S5).
+ *
+ * The run supervisor is the core's. What it still asks of this process is what only this
+ * process can answer until later slices port it: the developer pack and the registry it folds
+ * (W5 never landed, so the pack is reached over a Rust→Node `call pack.<kind>.<method>`, the
+ * link's `ask` of `pack`, with a cancel message), and the engine's composition — the paths,
+ * secrets and runtime checks `engine.ts` builds a dispatch from. Each answer is the TypeScript the
+ * supervisor in this process would have called, unchanged.
+ *
+ * And the other way, what this process's writes announce (a comment a handler posted, a move a
+ * person made) is told to the core, whose listeners now announce items and nudge the tick: the
+ * link's `effect`. What the core told this process is not told back.
+ */
+
+/** What the pack answers are given. */
+export interface CoreLoopDeps {
+  db: Db;
+  packs: readonly CodePack[];
+  installed: InstalledPacks["installed"];
+  options: EngineOptions;
+  agentWriteBridge: () => Pick<AgentWriteBridge, "tokenFor"> | null;
+  /** The developer pack's switch the provider cache is keyed on, handed in by the composition root, the one place that may name the pack (invariant 13). */
+  repositoryIntelligenceFingerprint: () => string;
+}
+
+class PackCallCancelled extends Error {
+  constructor() {
+    super("The call was cancelled: the run it was for has been stopped.");
+    this.name = "AbortError";
+  }
+}
+
+function requireItem(db: Db, itemId: unknown): Item {
+  const item = getItem(db, String(itemId) as Uuid);
+  if (!item) throw new Error(`item ${String(itemId)} not found`);
+  return item;
+}
+
+function requireAgent(db: Db, agentId: unknown): Agent {
+  const agent = getAgent(db, String(agentId) as Uuid);
+  if (!agent) throw new Error(`agent ${String(agentId)} not found`);
+  return agent;
+}
+
+/** `runsOn(agent, item)`: a preview runs on `fake` (EO-313). */
+function runsOn(agent: Agent, item: Item): Agent {
+  return item.previewAt === null ? agent : { ...agent, provider: "fake" };
+}
+
+/**
+ * The answers to the core's `ask` of `pack`: `{ call, kind, method, args }`, answered with
+ * `{ value }`; `{ cancel: call }` aborts the call it names.
+ */
+export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unknown> {
+  const { db, installed, options } = deps;
+  const running = new Map<number, AbortController>();
+  const attachments = new Map<string, WorkspaceAttachment>();
+  let nextAttachment = 1;
+  const runtimeRoot = options.runtimeRoot ?? "";
+  const codexHomeRoots = codexHomeRootsOf(options);
+  const kindOf = (slug: unknown) => {
+    const kind = installed.kinds.get(String(slug));
+    if (!kind) throw new Error(`no installed pack has the workspace kind "${String(slug)}"`);
+    return kind;
+  };
+  const typeOf = (item: Item) => getItemType(db, item.typeId) ?? UNKNOWN_ITEM_TYPE;
+  const remainingBudgetCents = (itemId: Uuid): number | null => {
+    const guards = readGuards(db);
+    let remaining: number | null = null;
+    if (guards.perItemBudgetCents != null) remaining = guards.perItemBudgetCents - sumCostCentsForItem(db, itemId);
+    if (guards.dailyBudgetCents != null) {
+      const today = guards.dailyBudgetCents - sumCostCentsSince(db, startOfDay(Date.now()));
+      remaining = remaining === null ? today : Math.min(remaining, today);
+    }
+    return remaining === null ? null : Math.max(0, remaining);
+  };
+  const checkBudgetGuard = (itemId: Uuid): string | null => {
+    const guards = readGuards(db);
+    if (guards.perItemBudgetCents != null) {
+      const spent = sumCostCentsForItem(db, itemId);
+      if (spent >= guards.perItemBudgetCents) {
+        return `Per-ticket cost budget of ${guards.perItemBudgetCents}¢ reached (spent ${spent}¢ so far). Stopping — raise the per-ticket budget on the Guardrails screen to let it go on.`;
+      }
+    }
+    if (guards.dailyBudgetCents != null) {
+      const spent = sumCostCentsSince(db, startOfDay(Date.now()));
+      if (spent >= guards.dailyBudgetCents) {
+        return `Daily cost budget of ${guards.dailyBudgetCents}¢ reached across all tickets (spent ${spent}¢ today). Stopping until tomorrow, or until the daily budget is raised on the Guardrails screen.`;
+      }
+    }
+    return null;
+  };
+
+  const methods: Record<string, (args: Record<string, unknown>, signal: AbortSignal) => unknown> = {
+    // ── The pack's scheduling callbacks, for one tick ──
+    "scheduling.answers": () => {
+      const capacityKeys: { itemId: string; stepId: string | null; answer: unknown }[] = [];
+      const gates: { itemId: string; stepId: string | null; answer: unknown }[] = [];
+      const gate = installed.dispatchGate;
+      for (const item of listItems(db)) {
+        const step = stepForItem(db, item);
+        // Only an item whose kind is a pack's: the core answers for its own kinds.
+        const kind = item.previewAt === null ? installed.kinds.get(resolveItemWorkspace(db, item).kind) : undefined;
+        if (kind !== undefined) capacityKeys.push({ itemId: item.id, stepId: item.stepId, answer: kind.capacityKeyOf(item) });
+        if (gate && step) gates.push({ itemId: item.id, stepId: item.stepId, answer: gate(item, step) });
+      }
+      return { capacityKeys, gates, gated: gate !== undefined };
+    },
+    // ── The registry the packs fold ──
+    "registry.outputSchemaFor": ({ itemId, action, role }) => {
+      const item = requireItem(db, itemId);
+      return outputSchemaFor(registryForItem(db, item), String(action), typeOf(item), (role as string | null) ?? null) ?? null;
+    },
+    "registry.validateActionResult": ({ itemId, action, raw, role }) => {
+      const item = requireItem(db, itemId);
+      const reg = registryForItem(db, item);
+      const parsed = validateActionResult(reg, String(action), raw, typeOf(item), (role as string | null) ?? null);
+      if (!parsed.ok) return parsed;
+      if (actionSchemaName(reg, String(action), typeOf(item), (role as string | null) ?? null) === REFINE_ACTION) {
+        const graph = validateRefineGraph(refineChildren(parsed.value));
+        if (!graph.ok) return { ok: false, error: `The children parsed, but their dependency graph is invalid:\n${graph.error}` };
+      }
+      return parsed;
+    },
+    "registry.dispatchRefusal": ({ role, action }) => missingPackRefusal(deps.packs, { role: String(role), action: String(action) }),
+    "registry.reusesThreadPerItem": ({ agentId, action }) => reusesThreadPerItem(registry, requireAgent(db, agentId), String(action)),
+    "registry.definedActionFor": ({ itemId, role, action }) =>
+      definedActionFor(registryForItem(db, requireItem(db, itemId)), (role as string | null) ?? null, String(action)) !== undefined,
+    "registry.actionLearningReviewed": ({ itemId, role, action }) =>
+      actionLearningReviewed(registryForItem(db, requireItem(db, itemId)), (role as string | null) ?? null, String(action)),
+    "registry.packMeaningInForce": ({ itemId, role, action }) =>
+      packMeaningInForce(db, requireItem(db, itemId), (role as string | null) ?? null, String(action)),
+    "registry.resolveNextState": ({ currentStepId, parsedResult, action, itemId, role }) => {
+      const item = requireItem(db, itemId);
+      const roleName = (role as string | null) ?? null;
+      if (!packMeaningInForce(db, item, roleName, String(action))) return { claimed: false };
+      const steps = listPipelineSteps(db);
+      const current = stepForItem(db, item) ?? steps.find((step) => step.id === currentStepId);
+      if (!current) return { claimed: false };
+      const claimed = installed.resolveNextState(current as PipelineStep, steps, parsedResult, String(action), item, roleName);
+      return claimed === undefined ? { claimed: false } : { claimed: true, next: claimed };
+    },
+    // ── The context a turn opens with, the pack's section renderers in it ──
+    "context.buildTurnContext": async ({ itemId, agentId, action, resumingRunId }) => {
+      const item = requireItem(db, itemId);
+      const agent = requireAgent(db, agentId);
+      const resuming = typeof resumingRunId === "string" ? (getRun(db, resumingRunId as Uuid) ?? null) : null;
+      return buildTurnContext(db, item, agent, String(action), resuming, installed.sectionRenderers);
+    },
+    // ── What the pack leaves in the thread ──
+    "pack.onRunSucceeded": ({ itemId, agentId, action, parsedResult, runId }) => {
+      installed.onRunSucceeded(requireItem(db, itemId), requireAgent(db, agentId), String(action), parsedResult, String(runId) as Uuid);
+      return null;
+    },
+    // ── The pack's workspace kinds ──
+    "kinds.prepare": ({ slug, itemId, action }, signal) => kindOf(slug).prepare(requireItem(db, itemId), String(action), { signal }),
+    "kinds.attach": async ({ slug, itemId, agentId, workspace }) => {
+      const attached = await kindOf(slug).attach(requireItem(db, itemId), requireAgent(db, agentId), workspace as never);
+      const id = `a${nextAttachment++}`;
+      attachments.set(id, attached);
+      return { ...attached, attachmentId: id };
+    },
+    "kinds.releaseStale": async () => {
+      const hasActiveRun = (itemKey: string): boolean => listActiveRuns(db).some((run) => getItem(db, run.itemId)?.key === itemKey);
+      for (const kind of installed.kinds.values()) await kind.release({ what: "stale", hasActiveRun });
+      return null;
+    },
+    "kinds.syncIndexAtHandover": async ({ attachment }, signal) => {
+      const id = (attachment as { attachmentId?: string } | null)?.attachmentId;
+      const attached = id === undefined ? undefined : attachments.get(id);
+      if (id !== undefined) attachments.delete(id);
+      if (attached?.sync === undefined) return { notice: null };
+      return attached.sync(signal);
+    },
+    // ── The engine's composition ──
+    "engine.isAgentAvailable": ({ agentId }) => {
+      const agent = requireAgent(db, agentId);
+      return options.provider ? true : managedProviderReady({ root: runtimeRoot, db, configuredPath: configuredExecutablePath(agent) }, agent.provider);
+    },
+    "engine.checkAuth": ({ agentId, itemId }) => {
+      const agent = requireAgent(db, agentId);
+      return typeof itemId === "string"
+        ? checkAgentAuth(agent, runtimeRoot, db, options.apiKeys, codexHomeRoots, itemId)
+        : checkAgentAuth(agent, runtimeRoot, db, options.apiKeys, codexHomeRoots);
+    },
+    "engine.dispatchNotices": ({ agentId }) => (codexHomeRoots ? codexOwnSetupNotices(requireAgent(db, agentId)) : []),
+    "engine.runtimeSource": ({ agentId, itemId }) => {
+      if (options.provider) return null;
+      return runtimeSourceForAgent(runsOn(requireAgent(db, agentId), requireItem(db, itemId)), runtimeRoot, db);
+    },
+    "engine.withAgentSandbox": async ({ attachment, agentId, itemId, cwd }) => {
+      const agent = requireAgent(db, agentId);
+      const item = requireItem(db, itemId);
+      const attached = withAgentSandbox(attachment as WorkspaceAttachment, agent, (cwd as string | null) ?? null);
+      if (attached.sandbox === undefined || options.provider) return attached;
+      const running = runsOn(agent, item);
+      let answer: Awaited<ReturnType<typeof sandboxAvailability>> | null;
+      try {
+        answer = await sandboxAvailability(running.provider, runtimePathFor(running.provider, runtimeRoot, db, configuredExecutablePath(running)));
+      } catch (error) {
+        answer = { available: false, reason: `EO could not check whether it can start: ${error instanceof Error ? error.message : String(error)}.`, fix: "Check again from the agent's settings." };
+      }
+      if (answer === null || answer.available) return attached;
+      return {
+        ...attached,
+        sandboxRefusal:
+          `${running.name} runs sandboxed, and its "${running.provider}" sandbox cannot start on this machine, so EO did not start the run: ` +
+          `it never runs a sandboxed agent unsandboxed. ${answer.reason} ${answer.fix} ` +
+          `Or turn the sandbox off in ${running.name}'s settings. Nothing was sent to the backend.`,
+      };
+    },
+    "engine.safeTurnAttachments": ({ attachments: given }) => safeTurnAttachments(given as never),
+    "engine.skillsGivenBefore": ({ runId }) => skillsGivenBefore(db, String(runId)),
+    "engine.outOfProjectWords": ({ agentId, itemId }) => {
+      const agent = requireAgent(db, agentId);
+      const item = requireItem(db, itemId);
+      const agentProject = agent.projectId === null ? undefined : getProject(db, agent.projectId);
+      const itemProject = item.projectId === null ? undefined : getProject(db, item.projectId);
+      return { agentName: agent.name, agentProject: agentProject?.name ?? "another", itemProject: itemProject?.name ?? null };
+    },
+    "engine.discussionTurnOptions": ({ itemId, agentId }) => {
+      const item = requireItem(db, itemId);
+      const agent = requireAgent(db, agentId);
+      const { suggestNextMessage, ...conversation } = conversationTurnOptions(item);
+      const isChat = Object.keys(conversationTurnOptions(item)).length > 0;
+      const remaining = item.previewAt !== null || isSystemAgent(agent) || isChat ? null : remainingBudgetCents(item.id);
+      const scope = stepScopeFor(db, item, item.stepId);
+      const runEnvironment = options.moduleSecrets ? runEnvironmentFor(options.moduleSecrets) : undefined;
+      const runEnvironmentWithheld = options.moduleSecrets ? withheldFor(options.moduleSecrets) : undefined;
+      const environmentVariables = (scope.trialScope === undefined ? runEnvironment?.(scope.stepId) : runEnvironment?.(scope.stepId, scope.trialScope)) ?? {};
+      const withheld = scope.trialScope !== undefined && scope.stepId !== null ? (runEnvironmentWithheld?.(scope.stepId, scope.trialScope) ?? []) : [];
+      const turnItem = item.stepId === ASSIST_STEP || item.stepId === SCENARIO_STEP ? undefined : item.id;
+      return {
+        streamDeltas: true,
+        ...conversation,
+        ...(suggestNextMessage === true && isSystemAgent(agent) ? { suggestNextMessage: true } : {}),
+        ...(remaining === null ? {} : { budgetCents: remaining }),
+        skillScope: skillRunScope(db, item),
+        ...(Object.keys(environmentVariables).length > 0 ? { environmentVariables } : {}),
+        ...(withheld.length > 0 ? { withheldEnvironmentVariables: withheld } : {}),
+        ...(turnItem === undefined ? {} : { itemId: turnItem }),
+      } satisfies Partial<AgentProviderStartOptions>;
+    },
+    "engine.processScope": ({ runId }) => {
+      const guards = readGuards(db);
+      return { runId, memoryMaxMb: effectiveRunMemoryMaxMb({ runMemoryMaxMb: guards.runMemoryMaxMb, globalConcurrency: guards.globalConcurrency }) };
+    },
+    "engine.budget": ({ itemId }) => ({ stop: checkBudgetGuard(String(itemId) as Uuid) }),
+    // Node's context for a turn (PROTOCOL.md, `node`) and the developer pack's switch the provider
+    // cache is keyed on, read when a turn is built, as `providerForAgent` reads them.
+    "engine.providerFacts": () => ({ node: nodeContext(), intelligence: deps.repositoryIntelligenceFingerprint() }),
+    // What a learning review's fork spent (EO-718), in the side calls' table (S10a's).
+    "engine.recordSideCall": ({ totals, fork, ...rest }) => {
+      const spent = totals as { tokensIn: number; tokensOut: number; cacheReadTokens?: number | null; cacheWriteTokens?: number | null };
+      recordSideCall(db, {
+        ...(rest as Omit<RecordSideCallInput, "tokensIn" | "tokensOut">),
+        tokensIn: spent.tokensIn,
+        tokensOut: spent.tokensOut,
+        cacheReadTokens: spent.cacheReadTokens ?? null,
+        cacheWriteTokens: spent.cacheWriteTokens ?? null,
+        ...forkColumns((fork as Parameters<typeof forkColumns>[0]) ?? null),
+      } as RecordSideCallInput);
+      return null;
+    },
+    // ── The agent write bridge, still this process's (S6) ──
+    "writeBridge.tokenFor": ({ itemId, writes }) => {
+      const bridge = deps.agentWriteBridge();
+      if (bridge === null) return null;
+      return Array.isArray(writes) ? bridge.tokenFor(String(itemId), writes as never) : bridge.tokenFor(String(itemId));
+    },
+  };
+
+  return async (raw: unknown): Promise<unknown> => {
+    const asked = (raw ?? {}) as { call?: number; cancel?: number; kind?: string; method?: string; args?: Record<string, unknown> };
+    if (typeof asked.cancel === "number") {
+      running.get(asked.cancel)?.abort(new PackCallCancelled());
+      return null;
+    }
+    const name = `${String(asked.kind)}.${String(asked.method)}`;
+    const method = methods[name];
+    if (method === undefined) throw new Error(`the backend has no pack answer "${name}"`);
+    const controller = new AbortController();
+    const call = typeof asked.call === "number" ? asked.call : -1;
+    running.set(call, controller);
+    try {
+      return { value: (await method(asked.args ?? {}, controller.signal)) ?? null };
+    } finally {
+      running.delete(call);
+    }
+  };
+}
+
+/** Whether a step is a conversation (`CONVERSATION_SETTINGS_KEY`). */
+export function isConversationStep(stepId: string | null): boolean {
+  return stepId !== null && Object.hasOwn(CONVERSATION_SETTINGS_KEY, stepId);
+}
+
+/**
+ * The engine the IPC handlers are given while the loop is the core's (rust/W7D.md, "The flip",
+ * step 3): its only live method is `notifyStateChange`, which is the link's `effect
+ * stateChanged`. Every other method refuses, naming itself, so a handler that still reaches one
+ * fails where it is reached rather than doing nothing.
+ */
+export function createRemoteEngine(tellCore: (effect: ShellEffect) => void): EngineHandle {
+  const refuse = (method: string) => (): never => {
+    throw new Error(`${method} is the Rust core's now (rust/W7D.md, S5): no handler of this process may reach it`);
+  };
+  const itemLock = new Proxy({} as EngineHandle["itemLock"], {
+    get: (_target, property) => refuse(`itemLock.${String(property)}`),
+  });
+  return {
+    notifyStateChange: (options) => tellCore({ kind: "stateChanged", promptly: options?.promptly === true }),
+    resumeItem: refuse("resumeItem"),
+    cancelRun: refuse("cancelRun"),
+    steerRun: refuse("steerRun"),
+    pause: refuse("pause"),
+    resume: refuse("resume"),
+    isPaused: refuse("isPaused"),
+    dispatchBlockerFor: refuse("dispatchBlockerFor"),
+    activeRunCount: refuse("activeRunCount"),
+    finishingRunCount: refuse("finishingRunCount"),
+    prewarmConversation: refuse("prewarmConversation"),
+    suggestedReplyMade: refuse("suggestedReplyMade"),
+    itemLock,
+    offerWork: refuse("offerWork"),
+    consolidateMemoryNow: refuse("consolidateMemoryNow"),
+    memoryConsolidationPending: refuse("memoryConsolidationPending"),
+  };
+}
+
+/**
+ * Tells the core about this process's own writes (a comment, a pin, a removal, a settled mention,
+ * a move, a file on an item), except those the core told it about, which it heard first.
+ * Returns the stop.
+ */
+export function tellCoreOfWrites(db: Db, tellCore: (effect: ShellEffect) => void, relaying: () => boolean): () => void {
+  return observeShellEffects(db, new Set(), (effect) => {
+    if (relaying() || effect.kind === "runtimeSignedIn") return;
+    tellCore(effect);
+  });
+}
+
+/** What `core.supervisor.start` is told: where the backend keeps what a dispatch is prepared from. */
+export function supervisorStartOptions(options: EngineOptions): Record<string, unknown> {
+  return {
+    eoMcpServerPath: options.eoMcpServerPath,
+    dbPath: options.dbPath ?? null,
+    runtimeRoot: options.runtimeRoot ?? null,
+    codexHomeRoots: codexHomeRootsOf(options) ?? null,
+    codexSearchHookCommandPath: options.codexSearchHookCommandPath ?? null,
+    apiKeysDirectory: options.apiKeys?.directory ?? null,
+    mcpServerSecretsDirectory: options.mcpServerSecrets?.directory ?? null,
+    organisationSecretsDirectory: options.organisationSecrets?.directory ?? null,
+    runsWhere: options.runsWhere ?? DEFAULT_JOB_RUNS_ON,
+    // The provider host this process would have started (W6), so the core starts the same one.
+    providerHost: rustProviderHostPath(),
+  };
+}
