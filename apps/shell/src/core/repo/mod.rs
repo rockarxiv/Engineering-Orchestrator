@@ -22,6 +22,7 @@
 //!
 //! The names that are not database functions stay tables until their own slice: see [`TABLES`].
 
+pub mod agent_attachments;
 pub mod agents;
 pub mod attachments;
 pub mod comments;

@@ -147,7 +147,7 @@ interface RemoteQuery {
 const hosts = new Map<string, ProviderHost>();
 
 /** Node's half of what each turn reads from this process (PROTOCOL.md, `node`). */
-function nodeContext(): Record<string, unknown> {
+export function nodeContext(): Record<string, unknown> {
   const { binary, supervisor } = eoMcpLaunchChoice();
   return {
     env: { ...process.env },

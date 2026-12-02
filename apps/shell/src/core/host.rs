@@ -245,9 +245,17 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
             // (rust/eo-provider-host): the core holds nothing of theirs, and the backend reads
             // the name in `hello.rustOwns`.
             provider if super::owns::PROVIDERS.contains(&provider) => Ok(Vec::new()),
-            // The loop (rust/W7D.md), dark: named so `mixed:…,core` and `rust` can start, with
-            // nothing installed for it until the spine lands (S5).
-            super::owns::CORE => Ok(Vec::new()),
+            // The loop (rust/W7D.md, S5), dark: the supervisor, then the channels that reach it.
+            super::owns::CORE => Ok(vec![
+                super::supervisor::install::install(super::supervisor::install::Config {
+                    user_data: context.user_data.clone(),
+                    writer: Arc::clone(&context.writer),
+                    pusher: Arc::clone(&context.pusher),
+                    keychain: context.keychain.clone(),
+                    provider_host: None,
+                }),
+                super::supervisor::install::channels(Arc::clone(&context.writer)),
+            ]),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
             )),
@@ -733,6 +741,7 @@ impl Host {
         if options.owns.has(super::mcp::NAME) {
             router = super::mcp::register(router, &core);
         }
+        router = super::channels::register(router, &options.owns, &core);
         let _ = routed.0.set(router.clone());
         wire.out.line(&hello_line(hello, &options.owns));
         Ok(Self {
@@ -1140,8 +1149,11 @@ mod tests {
             Ok(vec!["runtimes".to_owned()])
         );
         assert_eq!(names(&RustOwns::of(["mcp"])), Ok(vec!["mcp".to_owned()]));
-        // `core` is accepted with nothing installed for it yet (rust/W7D.md).
-        assert_eq!(names(&RustOwns::of(["core"])), Ok(vec![]));
+        // `core`: the supervisor, then the channels that reach it (rust/W7D.md, S5).
+        assert_eq!(
+            names(&RustOwns::of(["core"])),
+            Ok(vec!["supervisor".to_owned(), "channels".to_owned()])
+        );
         assert_eq!(
             names(&RustOwns::of(["test", "weather"])),
             Err(

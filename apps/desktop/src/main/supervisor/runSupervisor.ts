@@ -364,7 +364,7 @@ import { currentWatch, markCheckInFlight, ownerMention, recordQuietCheck, waitin
 import { routeLimitComment, routeOverrunFor, ROUTE_LIMIT_COMMENT_PREFIX, type RouteLimitNote } from "./routeLimits.js";
 import { agentMentionChain } from "./escalation.js";
 
-function safeTurnAttachments(attachments: NonNullable<ReturnType<typeof listCommentsForItem>[number]["attachments"]>): AgentInputAttachment[] {
+export function safeTurnAttachments(attachments: NonNullable<ReturnType<typeof listCommentsForItem>[number]["attachments"]>): AgentInputAttachment[] {
   return attachments.flatMap((attachment) => attachment.id ? [{
     id: attachment.id,
     kind: attachment.kind,

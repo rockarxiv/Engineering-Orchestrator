@@ -1,3 +1,9 @@
+//! `supervisor/`: the run supervisor (rust/W7D.md). S1 and S2 brought its synchronous helpers and
+//! its state and timers; S5 brings the spine — [`run_supervisor::Supervisor`] with its one owner of
+//! concurrency ([`slots::Slots`]), the tick ([`tick`]), the dispatch ([`dispatch`]), the stream
+//! ([`stream`]), the run's end ([`completion`]), the seams later slices own ([`seams`]) and the
+//! subsystem the core installs when it owns `core` ([`install`]).
+
 pub mod agent_comments;
 pub mod asked;
 pub mod attempt_limit;
@@ -6,27 +12,39 @@ pub mod build_tick_input;
 pub mod builtins;
 pub mod change_announcers;
 pub mod coalesce;
+pub mod completion;
 pub mod core_builtins;
 pub mod dependency_gates;
+pub mod dispatch;
 pub mod dispatch_blockers;
 pub mod escalation;
 pub mod folder_kind;
+pub mod install;
 pub mod item_lock;
 pub mod live_drafts;
 pub mod manual_dispatch;
 pub mod none_kind;
 pub mod plan_usage_store;
+pub mod review;
 pub mod review_criteria;
 pub mod route_limits;
 pub mod route_result;
+pub mod run_supervisor;
 pub mod runtime_blocks;
 pub mod scratch_kind;
+pub mod seams;
 pub mod side_call_slots;
+pub mod slots;
 pub mod step_attribution;
 pub mod stopped_by_hand;
+pub mod stream;
 pub mod suggested_replies;
 pub mod test_workspace_kinds;
 pub mod thread_reuse;
+pub mod tick;
 pub mod usage_tally;
 pub mod watches;
 pub mod workspace_resolution;
+
+#[cfg(test)]
+mod spine_tests;

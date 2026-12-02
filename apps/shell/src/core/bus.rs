@@ -155,24 +155,31 @@ impl Announcement {
 }
 
 /// The subsystem whose move takes a kind's listeners out of Node. Every listener in §1.9 is the
-/// engine's, the device record's, the trial loop's or the consolidator's, and all of those move
-/// together in W7, so every kind answers `core` until a wave says otherwise.
+/// engine's, the device record's, the trial loop's or the consolidator's. The engine's move with
+/// `core` (S5); the device record's and the trial loop's are Node's until the flip, so a write
+/// the core makes is still relayed to them.
 pub fn listeners_owner(kind: Kind) -> &'static str {
     match kind {
-        Kind::StateChanged
-        | Kind::CommentPosted
+        // The engine's own nudge and the supervisor's runtime blocks: the core's once it owns the
+        // loop (S5).
+        Kind::StateChanged | Kind::RuntimeSignedIn => "core",
+        // The writes Node still has listeners for while the core owns the loop — the device
+        // record's queue, the trial loop, the Jira mirror and the recorder (rust/W7D.md, "The
+        // flip", step 4: "while a Node listener remains") — are relayed until the flip moves the
+        // last of them (F1/F2).
+        Kind::CommentPosted
         | Kind::CommentPinned
         | Kind::CommentsRemoved
         | Kind::MentionSettled
         | Kind::AssignmentAsked
         | Kind::VersionMoveAsked
         | Kind::ItemAttachmentsChanged
-        // The supervisor's, whose runtime blocks it lifts.
-        | Kind::RuntimeSignedIn
-        // The record's queue, the dependency gates and the trial loop: the engine's listeners.
-        | Kind::TransitionApplied => "core",
+        | Kind::TransitionApplied => NODE_LISTENS_UNTIL_THE_FLIP,
     }
 }
+
+/// What owns the listeners Node keeps while the core owns the loop: nothing a launch can own.
+pub const NODE_LISTENS_UNTIL_THE_FLIP: &str = "the flip";
 
 /// Where an announcement goes when Node still holds its listeners: the link's `effect` line.
 pub trait Relay: Send + Sync {

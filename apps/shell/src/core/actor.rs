@@ -127,7 +127,13 @@ pub struct Core {
     pub bus: Bus,
     subsystems: RefCell<BTreeMap<String, Rc<dyn Subsystem>>>,
     pulse: Rc<Pulse>,
+    probes: RefCell<Vec<QuietProbe>>,
 }
+
+/// A child the core drives whose own work the harness cannot see (the provider host, S5): asked
+/// with every quiescence query for `(busy, lines)`, `None` while it is not running. Its busy
+/// counts as the core's; its lines move the activity, so a line in flight is not quiet.
+pub type QuietProbe = Rc<dyn Fn() -> Pin<Box<dyn Future<Output = Option<(usize, u64)>>>>>;
 
 impl Core {
     /// The core, with its subsystems installed in the order given, on tokio's timers.
@@ -145,6 +151,7 @@ impl Core {
             timers,
             subsystems: RefCell::new(BTreeMap::new()),
             pulse: Rc::default(),
+            probes: RefCell::new(Vec::new()),
         });
         for (name, install) in config.subsystems {
             let subsystem = install(&core);
@@ -161,6 +168,30 @@ impl Core {
         self.pulse.busy.set(self.pulse.busy.get().saturating_add(1));
         self.pulse.stir();
         Busy(Rc::clone(&self.pulse))
+    }
+
+    /// Asks `probe` with every quiescence query from now on.
+    pub fn add_quiet_probe(&self, probe: QuietProbe) {
+        self.probes.borrow_mut().push(probe);
+    }
+
+    /// [`Core::quiet`], with what every probe says folded in.
+    async fn quiet_probed(&self) -> Quiet {
+        let probes: Vec<QuietProbe> = self.probes.borrow().clone();
+        let mut busy = 0;
+        let mut lines: u64 = 0;
+        for probe in probes {
+            if let Some((probe_busy, probe_lines)) = probe().await {
+                busy += probe_busy;
+                lines = lines.wrapping_add(probe_lines);
+            }
+        }
+        let quiet = self.quiet();
+        Quiet {
+            busy: quiet.busy + busy,
+            calls: quiet.calls,
+            activity: quiet.activity.wrapping_add(lines),
+        }
     }
 
     /// Whether the core is quiet, as [`CoreHandle::quiet`] answers.
@@ -321,7 +352,7 @@ pub async fn serve(core: Rc<Core>, inbox: Inbox) {
                     for _ in 0..QUIET_TURNS {
                         tokio::task::yield_now().await;
                     }
-                    let _ = reply.send(core.quiet());
+                    let _ = reply.send(core.quiet_probed().await);
                 });
             }
         }

@@ -21,7 +21,11 @@ import { loadTemplateHistory } from "./gallery/history.js";
 import { backfillPipelineOrigins, rebaseUnknownOrigins } from "./gallery/origins.js";
 import { splitSharedPipelinesOrHold } from "./gallery/sharedPipelines.js";
 import { applyTemplateUpdates } from "./gallery/templateUpdates.js";
-import { codexHomeRootsOf, createEngine, sweepUnusedCodexHomes } from "./engine.js";
+import { codexHomeRootsOf, createEngine, installPacks, sweepUnusedCodexHomes } from "./engine.js";
+import { createRemoteEngine, packAnswers, supervisorStartOptions, tellCoreOfWrites } from "./shell/coreLoop.js";
+import { listActiveRuns } from "./db/repos/runsRepo.js";
+import type { EngineHandle } from "./ipc/domainCommands.js";
+import type { ShutdownEngine } from "./shutdownCoordinator.js";
 import { installTrialLoop } from "./trials/loop.js";
 import { createDeviceDirectory } from "./identity/callers.js";
 import { createManagedDirectory } from "./managed/directory.js";
@@ -63,7 +67,7 @@ import { hasToken, rekeyJiraTokens } from "./packs/developer/jira/credentials.js
 import { forgetLegacyJiraTokenOwners, legacyJiraTokenOwners } from "./packs/developer/jira/legacyTokenOwners.js";
 import { kickJiraPullWith, startJiraPull } from "./packs/developer/jira/pullSchedule.js";
 import { createJiraSender } from "./packs/developer/jira/sender.js";
-import { repositoryIntelligenceRoot } from "./packs/developer/repositoryIntelligence/index.js";
+import { readRepositoryIntelligenceConfig, repositoryIntelligenceFingerprint, repositoryIntelligenceRoot } from "./packs/developer/repositoryIntelligence/index.js";
 import { checkGitAvailable } from "./packs/developer/workspace/index.js";
 import { pullRequestTargetBranch } from "./packs/developer/forge/openForItem.js";
 import { itemTypeContributions } from "./packs/pack.js";
@@ -604,16 +608,53 @@ export function startMain(platform: Platform): RunningMain {
     ...(Number.isFinite(demoProviderDelayMs) && demoProviderDelayMs > 0 ? { demoProviderDelayMs } : {}),
   };
   const packs = [developerPack(engineOptions)];
-  const engine = createEngine(engineOptions, packs);
+  // The loop itself (rust/W7D.md, S5): where the Rust core owns `core`, its supervisor is the
+  // loop, and this process starts none. The packs are still folded and installed here — the IPC
+  // handlers read the registry, the kinds and the gate with no engine in hand, and the core asks
+  // the pack over `call pack.*` (`shell/coreLoop.ts`) — and the handlers get an engine whose only
+  // live method is `notifyStateChange`, the link's `effect stateChanged`.
+  const coreInRust = rust.has("core") && platform.callCore !== undefined && platform.tellCore !== undefined;
+  const callCore = (method: `core.${string}`, args: Record<string, unknown> = {}): Promise<unknown> =>
+    platform.callCore?.(method, args) ?? Promise.reject(new Error("this platform has no Rust core"));
+  const tellCore = (effect: ShellEffect): void => platform.tellCore?.(effect);
+  const localEngine = coreInRust ? null : createEngine(engineOptions, packs);
+  const installedPacks = coreInRust ? installPacks(engineOptions, packs) : null;
+  const engine: EngineHandle = localEngine ?? createRemoteEngine(tellCore);
   // The engine's nudges, as the Tauri shell's recorder hears them (ipc/shellEffects.ts): a
   // handler that tells the engine something changed is observed doing so, so a write ported to
-  // Rust is held to telling it too. Nothing observes outside a recording.
+  // Rust is held to telling it too. Nothing observes outside a recording. Not under `core`,
+  // where the nudge is itself an effect, the core's.
   const effectObservers = new Set<(effect: ShellEffect) => void>();
-  const notifyEngine = engine.notifyStateChange;
-  engine.notifyStateChange = (options) => {
-    for (const observe of effectObservers) observe({ kind: "stateChanged", promptly: options?.promptly === true });
-    notifyEngine(options);
-  };
+  if (localEngine !== null) {
+    const notifyEngine = localEngine.notifyStateChange;
+    localEngine.notifyStateChange = (options) => {
+      for (const observe of effectObservers) observe({ kind: "stateChanged", promptly: options?.promptly === true });
+      notifyEngine(options);
+    };
+  }
+  // What this process writes, told to the core's listeners while it owns the loop; what the
+  // core told this process is not told back (`relayingFromCore`).
+  let relayingFromCore = false;
+  const stopTellingCore = coreInRust ? tellCoreOfWrites(db, tellCore, () => relayingFromCore) : () => {};
+  /**
+   * The shutdown coordinator's engine while the core owns the loop: each step asked of the core's
+   * supervisor, until the flip has the shell answer `closeRequested` itself. The one question the
+   * coordinator asks synchronously, how many runs are going, is answered from the rows the core
+   * keeps them in (every run it drives is `queued` or `running` there).
+   */
+  const coreStep = (method: `core.${string}`, args: Record<string, unknown> = {}): Promise<void> =>
+    callCore(method, args).then(
+      () => undefined,
+      (error: unknown) => console.warn(`[eo] the Rust core's supervisor did not answer ${method}: ${String(error)}`),
+    );
+  const shutdownEngine: ShutdownEngine =
+    localEngine ??
+    {
+      activeRunCount: () => listActiveRuns(db).length,
+      beginClose: (opts) => void coreStep("core.supervisor.beginClose", { cancelRunning: opts?.cancelRunning === true }),
+      waitForIdle: () => coreStep("core.supervisor.waitForIdle"),
+      shutdown: () => coreStep("core.supervisor.shutdown"),
+    };
 
   // KAN-129: every installed pack's item types, on first run and on
   // upgrade — the same bargain `syncRolePrompts` makes above. After
@@ -984,7 +1025,7 @@ export function startMain(platform: Platform): RunningMain {
   // leaves a downloaded update on disk rather than installing it.
   const installRequest = createInstallRequest();
   const shutdown = createShutdownCoordinator({
-    engine,
+    engine: shutdownEngine,
     showActiveRunsDialog: async (): Promise<ShutdownChoice> => {
       const choices = ["keep-open", "close-when-finished", "cancel-and-close"] as const;
       const chosen = await platform.askQuestion({
@@ -1067,12 +1108,33 @@ export function startMain(platform: Platform): RunningMain {
   platform.serveIpc({
     // What a write the Tauri shell made in Rust caused, applied here as this process's own
     // writes apply it (ipc/shellEffects.ts). The other platforms have no shell and ignore it.
-    effects: (effect) => applyShellEffect({ db, notifyStateChange: (options) => engine.notifyStateChange(options) }, effect),
+    effects: (effect) => {
+      relayingFromCore = true;
+      try {
+        return applyShellEffect({ db, notifyStateChange: (options) => engine.notifyStateChange(options) }, effect);
+      } finally {
+        relayingFromCore = false;
+      }
+    },
     // And the developer pack's target branch, which a module's item read in Rust asks for.
     answers: {
       ...shellAnswers(db, { targetBranch: (item) => pullRequestTargetBranch(db, item) }),
       // A tool call the Rust core's MCP host hands this process to run (rust/CORE.md W4).
       ...(mcpInRust ? { mcpTool: remoteToolAnswer({ db, callCore: callMcpCore, refuseCall: refuseAdminCall, observeCall: observeAdminCall }) } : {}),
+      // The developer pack, its registry and the engine's composition, as the Rust core's
+      // supervisor asks them while it owns the loop (rust/W7D.md, S5).
+      ...(installedPacks !== null
+        ? {
+            pack: packAnswers({
+              db,
+              packs,
+              installed: installedPacks.installed,
+              options: engineOptions,
+              agentWriteBridge: () => agentWriteBridge,
+              repositoryIntelligenceFingerprint: () => repositoryIntelligenceFingerprint(readRepositoryIntelligenceConfig(db)),
+            }),
+          }
+        : {}),
     },
     devices: createDeviceDirectory(db),
     // What this process hands a signed-in device (EO-328, ARCHITECTURE.md, "Secrets"). Read
@@ -1132,7 +1194,13 @@ export function startMain(platform: Platform): RunningMain {
   // The agent write bridge (EO-543), which cannot fail startup either: a
   // turn with no bridge has write tools that answer that nothing was
   // written, because nothing could write it — never that it was.
-  const writeBridgeStarted = startAgentWriteBridge((itemId, request, writes) => engine.handleAgentWrite(itemId, request, writes)).then(
+  // Under `core` the bridge still listens (its address is what a turn's `eo` server is handed),
+  // and what an agent asks it to write is S6's to port: until then it is refused, said so.
+  const writeBridgeStarted = startAgentWriteBridge((itemId, request, writes) =>
+    localEngine !== null
+      ? localEngine.handleAgentWrite(itemId, request, writes)
+      : Promise.resolve({ ok: false as const, code: "EO_UNREACHABLE", problem: "EO's agent writes are the Rust core's now, and it does not take them yet (rust/W7D.md, S6), so nothing was written." }),
+  ).then(
     (bridge) => {
       agentWriteBridge = bridge;
     },
@@ -1171,7 +1239,11 @@ export function startMain(platform: Platform): RunningMain {
     // is asked before now is lost: `notifyStateChange` on an engine that
     // has not started is a no-op, and its first tick reads everything
     // afresh.
-    engine.start();
+    if (localEngine !== null) localEngine.start();
+    else
+      callCore("core.supervisor.start", supervisorStartOptions(engineOptions)).catch((error: unknown) => {
+        console.error(`[eo] the Rust core's supervisor could not start: ${String(error)}`);
+      });
     console.log("[eo] engine started");
     pushes = startPushes();
     keychainLoops.push(startOutbox(), startJiraPullLoop(), startWatches(), startPlanUsage());
@@ -1269,7 +1341,8 @@ export function startMain(platform: Platform): RunningMain {
       stopRuntimeAuthPushes();
       if (runtimesInRust) useRuntimesCore(null);
       await Promise.allSettled([mcpHost.stop(), adminMcpHost.stop(), agentWriteBridge?.close() ?? Promise.resolve()]);
-      await engine.shutdown();
+      stopTellingCore();
+      await shutdownEngine.shutdown();
     },
   };
 }

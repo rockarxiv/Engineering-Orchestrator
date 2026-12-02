@@ -25,6 +25,8 @@
 //! - [`providers`]: W7d S4, the provider client (`eo-provider-host` as the shell's child, spoken
 //!   to over PROTOCOL.md) and what a dispatch prepares (`engine.ts`'s providers, the
 //!   `agentAttachments/` writers, the MCP-server and organisation secrets), dark.
+//! - [`supervisor`] and [`record`]: W7d S5, the spine — the supervisor's run loop and the record
+//!   that is this process (`record/localRecord.ts`), installed when the core owns `core`, dark.
 //! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
 //!   `mixed:<owns>` configuration (rust/CORE.md §3.1, LINK.md "The core host").
 //!
@@ -51,6 +53,7 @@ pub mod notifier;
 pub mod outbound;
 pub mod owns;
 pub mod providers;
+pub mod record;
 pub mod repo;
 pub mod roles;
 pub mod runtimes;

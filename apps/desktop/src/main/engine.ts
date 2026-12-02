@@ -256,37 +256,14 @@ export interface EngineOptions {
 }
 
 /**
- * Composes every piece into a running engine.
- *
- * This is the one place that knows the whole assembly, and until it
- * existed the pieces were individually correct and collectively inert —
- * G-01's workspace, G-02's verifier and R-01..R-03's role wiring all
- * had tests and no production caller. That is the failure mode this
- * file exists to close.
- *
- * **`packs` is what this installation is about** (KAN-144, ARCHITECTURE.md,
- * "Where the seams are"). The workspace, the verifier, the clean-tree check, borrowed
- * files, the repository MCP server, the index sync and the two
- * settlement hooks used to be written out below, each of them typed on
- * a worktree path or calling git; the role wiring was spread in at the
- * end of the same object. All of it is one value now, folded in by
- * `foldPacks`, and with none installed the supervisor's own defaults
- * stand — the core composes and ticks with no pack, which is the
- * invariant this phase adds.
- *
- * The default is the developer pack, so that a caller with no opinion
- * about packs — the v1 gate, a test, anything that only wants "the
- * engine EO ships" — is unaffected. `main/index.ts` names it outright,
- * because that is where an installation is actually chosen.
- *
- * Provider choice follows the agents table (ARCHITECTURE.md, "An agent is a row": roles are
- * configuration,
- * not code). Every agent configured for `fake` keeps the loop runnable
- * with no credentials and no spend, which is what makes the engine
- * demonstrable before anyone logs in.
+ * What the installed packs contribute to the whole process, installed where every reader finds
+ * it, without a supervisor (rust/W7D.md, S5): the folded registry, the workspace kinds, the
+ * dispatch gate, the connectors and the decision briefs the IPC handlers read with no engine in
+ * hand, and the module host the entry checks and the watch checks run on. `createEngine` starts
+ * with it; a backend whose loop is the Rust core's (`rustOwns: core`) calls it alone.
  */
-export function createEngine(options: EngineOptions, packs: readonly CodePack[] = [developerPack(options)]): RunSupervisor {
-  const { db, dbPath, eoMcpServerPath } = options;
+export function installPacks(options: EngineOptions, packs: readonly CodePack[] = [developerPack(options)]): InstalledPacks {
+  const { db } = options;
   // Everything the installed packs supply, as one set of supervisor
   // options and one registry, with a collision between two of them
   // refused here rather than resolved (KAN-144). Before the supervisor
@@ -318,51 +295,6 @@ export function createEngine(options: EngineOptions, packs: readonly CodePack[] 
   // that used to sit here said the opposite, which is worse than no
   // comment at all: the next person to touch this reads it and believes
   // it (EO-157).
-  const runtimeRoot = options.runtimeRoot ?? join(homedir(), ".eo", "runtimes");
-
-  // Where locked-down Codex agents' homes go (EO-378). The homes left
-  // behind while EO was not running are swept by `startMain` once the
-  // window is open (EO-566), not here: nothing the engine does on
-  // starting depends on them being gone.
-  const codexHomeRoots = codexHomeRootsOf(options);
-
-  // A `items:changed` push is not cheap on the far side — it
-  // invalidates the project, the inbox, the archive and the repository list,
-  // and the last of those stats a credentials file per repo. An agent
-  // writing five notes in a second, or an import writing fifty comments
-  // in one transaction, should cost one round of that, not fifty.
-  // Leading edge, so the first comment is never delayed.
-  //
-  // Since EO-557 the same coalescer carries every item push the engine
-  // sends — a run ending, a module creating an item — and runs have one
-  // of their own (`changeAnnouncers.ts`). U-04: the badge follows all of
-  // it through `onDomainChange`.
-  const { announceItem, announceRun } = createChangeAnnouncers(options.onDomainChange);
-
-  // The record and the device, wired into one process (EO-322,
-  // `ARCHITECTURE.md`, "The record").
-  //
-  // This is the composition root, and in solo mode it composes both
-  // roles here: the record owns item state and runs the only scheduler,
-  // the supervisor is the device that claims a dispatch under a local
-  // lease and reports what happened. `recordFor` rather than a fresh
-  // one, because the IPC commands behind a drag and a decision reach
-  // the same record over the same database — a second one would be a
-  // second name for one thing, and invariant #1 would be true of each
-  // of them separately and of neither together.
-  //
-  // Since EO-324 the composition root may hand one in, and then this
-  // line is the *default* rather than the arrangement: a desktop signed
-  // in to an organisation passes a record with a server behind it, and
-  // everything below is unchanged because it is the same interface.
-  const record = options.record ?? recordFor(db);
-
-  // The words a run is writing, a frame's worth at a time, to whichever
-  // window is watching (`liveDrafts.ts`). Not throttled by the supervisor
-  // like `runs:progress` — the store already coalesces — and carrying the
-  // text, since nothing stores it to be asked for again.
-  liveDrafts.onDelta((push) => emitPush("runs:delta", push));
-
   // The module host, built once and shared by a `module` step's runner
   // and the entry checks a pipeline's `module` rules run (EO-736).
   const moduleLauncher: ModuleHostLauncher | undefined =
@@ -413,6 +345,93 @@ export function createEngine(options: EngineOptions, packs: readonly CodePack[] 
         }
       : null,
   );
+  return { installed, moduleLauncher };
+}
+
+/** What `installPacks` folded, for the supervisor's options (or the Rust core's pack answers). */
+export interface InstalledPacks {
+  installed: Omit<ReturnType<typeof foldPacks>, "registry" | "connectors" | "briefRenderers">;
+  moduleLauncher: ModuleHostLauncher | undefined;
+}
+
+/**
+ * Composes every piece into a running engine.
+ *
+ * This is the one place that knows the whole assembly, and until it
+ * existed the pieces were individually correct and collectively inert —
+ * G-01's workspace, G-02's verifier and R-01..R-03's role wiring all
+ * had tests and no production caller. That is the failure mode this
+ * file exists to close.
+ *
+ * **`packs` is what this installation is about** (KAN-144, ARCHITECTURE.md,
+ * "Where the seams are"). The workspace, the verifier, the clean-tree check, borrowed
+ * files, the repository MCP server, the index sync and the two
+ * settlement hooks used to be written out below, each of them typed on
+ * a worktree path or calling git; the role wiring was spread in at the
+ * end of the same object. All of it is one value now, folded in by
+ * `foldPacks`, and with none installed the supervisor's own defaults
+ * stand — the core composes and ticks with no pack, which is the
+ * invariant this phase adds.
+ *
+ * The default is the developer pack, so that a caller with no opinion
+ * about packs — the v1 gate, a test, anything that only wants "the
+ * engine EO ships" — is unaffected. `main/index.ts` names it outright,
+ * because that is where an installation is actually chosen.
+ *
+ * Provider choice follows the agents table (ARCHITECTURE.md, "An agent is a row": roles are
+ * configuration,
+ * not code). Every agent configured for `fake` keeps the loop runnable
+ * with no credentials and no spend, which is what makes the engine
+ * demonstrable before anyone logs in.
+ */
+export function createEngine(options: EngineOptions, packs: readonly CodePack[] = [developerPack(options)]): RunSupervisor {
+  const { db, dbPath, eoMcpServerPath } = options;
+  const { installed, moduleLauncher } = installPacks(options, packs);
+  const runtimeRoot = options.runtimeRoot ?? join(homedir(), ".eo", "runtimes");
+
+  // Where locked-down Codex agents' homes go (EO-378). The homes left
+  // behind while EO was not running are swept by `startMain` once the
+  // window is open (EO-566), not here: nothing the engine does on
+  // starting depends on them being gone.
+  const codexHomeRoots = codexHomeRootsOf(options);
+
+  // A `items:changed` push is not cheap on the far side — it
+  // invalidates the project, the inbox, the archive and the repository list,
+  // and the last of those stats a credentials file per repo. An agent
+  // writing five notes in a second, or an import writing fifty comments
+  // in one transaction, should cost one round of that, not fifty.
+  // Leading edge, so the first comment is never delayed.
+  //
+  // Since EO-557 the same coalescer carries every item push the engine
+  // sends — a run ending, a module creating an item — and runs have one
+  // of their own (`changeAnnouncers.ts`). U-04: the badge follows all of
+  // it through `onDomainChange`.
+  const { announceItem, announceRun } = createChangeAnnouncers(options.onDomainChange);
+
+  // The record and the device, wired into one process (EO-322,
+  // `ARCHITECTURE.md`, "The record").
+  //
+  // This is the composition root, and in solo mode it composes both
+  // roles here: the record owns item state and runs the only scheduler,
+  // the supervisor is the device that claims a dispatch under a local
+  // lease and reports what happened. `recordFor` rather than a fresh
+  // one, because the IPC commands behind a drag and a decision reach
+  // the same record over the same database — a second one would be a
+  // second name for one thing, and invariant #1 would be true of each
+  // of them separately and of neither together.
+  //
+  // Since EO-324 the composition root may hand one in, and then this
+  // line is the *default* rather than the arrangement: a desktop signed
+  // in to an organisation passes a record with a server behind it, and
+  // everything below is unchanged because it is the same interface.
+  const record = options.record ?? recordFor(db);
+
+  // The words a run is writing, a frame's worth at a time, to whichever
+  // window is watching (`liveDrafts.ts`). Not throttled by the supervisor
+  // like `runs:progress` — the store already coalesces — and carrying the
+  // text, since nothing stores it to be asked for again.
+  liveDrafts.onDelta((push) => emitPush("runs:delta", push));
+
   const supervisor = createRunSupervisor({
     db,
     record,
@@ -953,12 +972,12 @@ function readAttachmentEnv(
  * (EO-487): every shared one, with the step's own over them. A function
  * of its own so the composition root reads as wiring.
  */
-function runEnvironmentFor(secrets: ModuleSecretsOptions): (stepId: string | null, trialScope?: string) => Record<string, string> {
+export function runEnvironmentFor(secrets: ModuleSecretsOptions): (stepId: string | null, trialScope?: string) => Record<string, string> {
   return (stepId, trialScope) => agentRunVariables(secrets, stepId, trialScope);
 }
 
 /** What a redirected step's agent run starts without (EO-584). A function of its own for `runEnvironmentFor`'s reason. */
-function withheldFor(secrets: ModuleSecretsOptions): (stepId: string, trialScope: string) => string[] {
+export function withheldFor(secrets: ModuleSecretsOptions): (stepId: string, trialScope: string) => string[] {
   return (stepId, trialScope) => redirectWithheldVariables(secrets, stepId, trialScope);
 }
 
@@ -968,12 +987,12 @@ function withheldFor(secrets: ModuleSecretsOptions): (stepId: string, trialScope
  * Null means "let the SDK decide", which in a packaged build means
  * nothing to run — the Agents screen says so and offers to fetch it.
  */
-function configuredExecutablePath(agent: Agent): string | null {
+export function configuredExecutablePath(agent: Agent): string | null {
   const value = agent.config["executablePath"];
   return typeof value === "string" && value.trim() !== "" ? value : null;
 }
 
-function runtimeSourceForAgent(agent: Agent, runtimeRoot: string, db: Db): RunRuntimeSource | null {
+export function runtimeSourceForAgent(agent: Agent, runtimeRoot: string, db: Db): RunRuntimeSource | null {
   if (agent.provider !== "claude" && agent.provider !== "codex") return null;
   const resolved = resolveRuntime({
     spec: RUNTIMES[agent.provider],
@@ -985,7 +1004,7 @@ function runtimeSourceForAgent(agent: Agent, runtimeRoot: string, db: Db): RunRu
   return resolved.source === "configured" ? "configured" : null;
 }
 
-function runtimePathFor(provider: string, runtimeRoot: string, db: Db, configuredPath: string | null): string | null {
+export function runtimePathFor(provider: string, runtimeRoot: string, db: Db, configuredPath: string | null): string | null {
   if (provider !== "claude" && provider !== "codex") return null;
   return resolveRuntime({
     spec: RUNTIMES[provider],
@@ -1242,7 +1261,7 @@ function buildProvider(
  * into a comment on the item instead of a stream that dies partway
  * through.
  */
-async function checkAgentAuth(
+export async function checkAgentAuth(
   agent: Agent,
   runtimeRoot: string,
   db: Db,

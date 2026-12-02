@@ -1,0 +1,597 @@
+//! The supervisor as a subsystem of the core (`core.supervisor.*`), installed only when the core
+//! owns `core` (rust/W7D.md, "The flip", step 1), with the channels that reach it (S13a's
+//! `LiveSupervisor`, made real here).
+//!
+//! It is made with the core and started by the backend at the moment `startMain` would have
+//! started its own engine (once the window is open, EO-793): `call core.supervisor.start` carries
+//! where the backend keeps what a dispatch is prepared from (the `eo` server, the database, the
+//! runtimes, the tool directories, the Codex homes, the secrets' directories). The backend's
+//! `RemoteEngine` hands `notifyStateChange` over as the link's `effect stateChanged`, which the
+//! supervisor hears on the bus.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use serde_json::{Value, json};
+
+use super::dispatch::NodeContextCache;
+use super::run_supervisor::{Cancellation, CheckAuth, Options, Providers, Supervisor};
+use super::seams::{LocalFuture, NodePack, Pack, Seams};
+use crate::core::actor::{Core, Install, LocalAnswer, Subsystem};
+use crate::core::bus::{Announcement, Kind};
+use crate::core::channels::live::LiveSupervisor;
+use crate::core::providers::client::{Launch, ProviderHostClient};
+use crate::core::providers::engine::{ProviderCache, ProviderContext, SecretsHome};
+use crate::core::store::{Announce, Fired, Store};
+use crate::core::unported::Unported;
+use crate::link::Keychain;
+use crate::ported::write::{Pusher, Writer};
+
+/// The subsystem's name: `core.supervisor.<method>`.
+pub const NAME: &str = "supervisor";
+
+/// What the supervisor is installed with.
+pub struct Config {
+    pub user_data: PathBuf,
+    pub writer: Arc<Writer>,
+    pub pusher: Arc<dyn Pusher>,
+    pub keychain: Keychain,
+    /// `rust/eo-provider-host`, as the shell finds it.
+    pub provider_host: Option<PathBuf>,
+}
+
+thread_local! {
+    /// The supervisor this thread's core installed, for the channels installed after it.
+    static INSTALLED: RefCell<Option<Rc<Supervisor>>> = const { RefCell::new(None) };
+}
+
+/// The supervisor installed on this actor's thread, if any.
+pub fn installed() -> Option<Rc<Supervisor>> {
+    INSTALLED.with(|installed| installed.borrow().clone())
+}
+
+/// The core's bus, as the store announces to it.
+struct CoreBus(std::rc::Weak<Core>);
+
+impl Announce for CoreBus {
+    fn held(&self) -> bool {
+        self.0.upgrade().is_some_and(|core| core.bus.held())
+    }
+
+    fn hold(&self, work: &mut dyn FnMut()) {
+        match self.0.upgrade() {
+            Some(core) => core.bus.hold(work),
+            None => work(),
+        }
+    }
+
+    fn fired(&self, fired: &Fired) {
+        if let Some(core) = self.0.upgrade() {
+            Announce::fired(&core.bus, fired);
+        }
+    }
+}
+
+/// A store on the core's bus.
+pub fn store_on(core: &Rc<Core>, writer: &Arc<Writer>) -> Store {
+    Store::new(Arc::clone(writer), Rc::new(CoreBus(Rc::downgrade(core))))
+}
+
+/// Where `rust/eo-provider-host` is: `EO_PROVIDER_HOST`, else beside this binary, else the
+/// workspace's own build.
+pub fn provider_host_binary() -> Option<PathBuf> {
+    let binary = if cfg!(windows) {
+        "eo-provider-host.exe"
+    } else {
+        "eo-provider-host"
+    };
+    if let Some(named) = std::env::var_os("EO_PROVIDER_HOST") {
+        let named = PathBuf::from(named);
+        return named.exists().then_some(named);
+    }
+    if let Ok(me) = std::env::current_exe()
+        && let Some(beside) = me.parent().map(|directory| directory.join(binary))
+        && beside.exists()
+    {
+        return Some(beside);
+    }
+    let built = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rust/eo-provider-host/target/release")
+        .join(binary);
+    built.exists().then_some(built)
+}
+
+/// `isEnginePausePreferred(db)`: the person's saved pause (`engine.paused`).
+fn pause_preferred(store: &Store) -> bool {
+    store
+        .read(|connection| {
+            crate::core::repo::settings::get_setting(connection, "engine.paused", &json!(false))
+        })
+        .is_ok_and(|paused| paused == json!(true))
+}
+
+/// The pack's answers, with the effects of what the backend wrote while answering told to the
+/// core's subscribers before the answer is read (`{ value, effects }`).
+struct HeardPack {
+    pack: NodePack,
+    core: std::rc::Weak<Core>,
+}
+
+impl Pack for HeardPack {
+    fn call(
+        &self,
+        kind: &str,
+        method: &str,
+        args: Value,
+        cancel: Option<super::side_call_slots::AbortSignal>,
+    ) -> LocalFuture<Result<Value, String>> {
+        let asked = self.pack.call(kind, method, args, cancel);
+        let core = self.core.clone();
+        Box::pin(async move {
+            let answer = asked.await?;
+            if let Some(core) = core.upgrade() {
+                for effect in answer["effects"].as_array().cloned().unwrap_or_default() {
+                    core.heard(effect);
+                }
+            }
+            Ok(answer.get("value").cloned().unwrap_or(Value::Null))
+        })
+    }
+}
+
+/// What the provider client and its cache ask that is not theirs.
+struct ProviderAnswers {
+    supervisor: std::rc::Weak<Supervisor>,
+    intelligence: Rc<RefCell<Value>>,
+}
+
+impl Unported for ProviderAnswers {
+    fn call(&self, function: &str, args: Vec<Value>) -> crate::core::store::Outcome<Value> {
+        if function == "repositoryIntelligenceFingerprint" {
+            return Ok(self.intelligence.borrow().clone());
+        }
+        match self.supervisor.upgrade() {
+            Some(supervisor) => supervisor.ask(function, args),
+            None => Err(crate::core::store::Thrown("the supervisor has gone".into())),
+        }
+    }
+}
+
+/// The sign-in check, asked of the engine's composition (`checkAgentAuth`).
+struct EngineAuth(Rc<dyn Pack>);
+
+impl CheckAuth for EngineAuth {
+    fn check(&self, agent: &Value, item_id: Option<&str>) -> LocalFuture<Value> {
+        let asked = self.0.call(
+            "engine",
+            "checkAuth",
+            json!({ "agentId": agent["id"], "itemId": item_id }),
+            None,
+        );
+        Box::pin(async move {
+            asked
+                .await
+                .unwrap_or_else(|reason| json!({ "ok": false, "reason": reason }))
+        })
+    }
+}
+
+/// The subsystem.
+pub struct SupervisorSubsystem {
+    supervisor: Rc<Supervisor>,
+    config: Rc<Config>,
+    pack: Rc<dyn Pack>,
+}
+
+/// `supervisor`, as [`crate::core::Config::subsystems`] takes it.
+pub fn install(config: Config) -> (String, Install) {
+    (
+        NAME.to_owned(),
+        Box::new(move |core: &Rc<Core>| {
+            let store = Rc::new(store_on(core, &config.writer));
+            let heard = HeardPack {
+                pack: NodePack::of(Arc::clone(&config.pusher)),
+                core: Rc::downgrade(core),
+            };
+            let pack: Rc<dyn Pack> = Rc::new(heard);
+            let options = Options {
+                initial_paused: pause_preferred(&store),
+                tool_directory_root: Some(
+                    config
+                        .user_data
+                        .join("agent-tools")
+                        .to_string_lossy()
+                        .into_owned(),
+                ),
+                ..Options::default()
+            };
+            let supervisor = Supervisor::new(
+                core,
+                store,
+                options,
+                Seams::with_pack(Rc::clone(&pack)),
+                Rc::new(NodeContextCache::default()),
+            );
+            subscribe(core, &supervisor);
+            INSTALLED.with(|installed| *installed.borrow_mut() = Some(Rc::clone(&supervisor)));
+            Rc::new(SupervisorSubsystem {
+                supervisor,
+                config: Rc::new(config),
+                pack,
+            }) as Rc<dyn Subsystem>
+        }),
+    )
+}
+
+/// What the engine heard on the write buses (`engine.ts:603-615`, `notifyStateChange`): a
+/// comment posted or removed announces its item; the backend's nudge brings a tick.
+fn subscribe(core: &Rc<Core>, supervisor: &Rc<Supervisor>) {
+    let weak = Rc::downgrade(supervisor);
+    let _ = core
+        .bus
+        .subscribe(Kind::CommentPosted, move |announcement| {
+            let (Some(supervisor), Announcement::CommentPosted { comment_id, .. }) =
+                (weak.upgrade(), announcement)
+            else {
+                return Ok(());
+            };
+            let comment = crate::core::store::comments::get_comment(&supervisor.store, comment_id)
+                .map_err(|error| error.0)?;
+            if let Some(item_id) = comment
+                .as_ref()
+                .and_then(|comment| comment.get("itemId"))
+                .and_then(Value::as_str)
+            {
+                supervisor.announcers.announce_item(item_id);
+            }
+            Ok(())
+        });
+    let weak = Rc::downgrade(supervisor);
+    let _ = core
+        .bus
+        .subscribe(Kind::CommentsRemoved, move |announcement| {
+            if let (Some(supervisor), Announcement::CommentsRemoved { item_id }) =
+                (weak.upgrade(), announcement)
+            {
+                supervisor.announcers.announce_item(item_id);
+            }
+            Ok(())
+        });
+    let weak = Rc::downgrade(supervisor);
+    let _ = core.bus.subscribe(Kind::StateChanged, move |announcement| {
+        if let (Some(supervisor), Announcement::StateChanged { promptly }) =
+            (weak.upgrade(), announcement)
+        {
+            supervisor.notify_state_change(*promptly);
+        }
+        Ok(())
+    });
+    // `watchDependencyRegressions(db)`: a dependency moving back past a `reached` gate (S1).
+    let weak = Rc::downgrade(supervisor);
+    let _ = core
+        .bus
+        .subscribe(Kind::TransitionApplied, move |announcement| {
+            if let (Some(supervisor), Announcement::TransitionApplied { transition }) =
+                (weak.upgrade(), announcement)
+            {
+                let (answers, store) = supervisor.deps();
+                super::dependency_gates::note_dependency_regression(
+                    crate::core::unported::Deps::new(store, &answers),
+                    transition,
+                )
+                .map_err(|error| error.0)?;
+            }
+            Ok(())
+        });
+}
+
+impl SupervisorSubsystem {
+    /// `start` with the backend's paths: the providers built, then the supervisor started.
+    fn start(&self, core: &Rc<Core>, args: &Value) -> Result<Value, String> {
+        let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_owned);
+        let named = text("providerHost")
+            .map(PathBuf::from)
+            .filter(|path| path.exists());
+        let Some(host) = named
+            .or_else(|| self.config.provider_host.clone())
+            .or_else(provider_host_binary)
+        else {
+            return Err(
+                "the supervisor could not find rust/eo-provider-host (EO_PROVIDER_HOST)".into(),
+            );
+        };
+        let node: Rc<dyn crate::core::providers::seams::NodeContext> =
+            Rc::clone(&self.supervisor.node_context)
+                as Rc<dyn crate::core::providers::seams::NodeContext>;
+        let client = ProviderHostClient::new(
+            Launch::binary(host),
+            crate::core::providers::client::Seams {
+                node,
+                fence: Rc::new(crate::core::providers::seams::Unwired),
+                ids: Arc::clone(&core.ids),
+                clock: Arc::clone(&core.clock),
+                date_parse: Rc::new(date_parse),
+            },
+        );
+        // The host's own work in flight, which the harness cannot see from here (LINK.md, "The
+        // core host"): folded into every quiescence answer.
+        {
+            let client = client.clone();
+            core.add_quiet_probe(Rc::new(move || {
+                let client = client.clone();
+                Box::pin(async move {
+                    let said = client.quiet().await?;
+                    Some((
+                        said["busy"].as_u64().unwrap_or(0) as usize,
+                        said["lines"].as_u64().unwrap_or(0),
+                    ))
+                })
+            }));
+        }
+        let secrets = |key: &str| {
+            text(key).map(|directory| SecretsHome {
+                directory: PathBuf::from(directory),
+                store: Rc::new(crate::core::providers::secrets::KeychainStore::new(
+                    &self.config.keychain,
+                )),
+            })
+        };
+        let keychain = self.config.keychain.clone();
+        let user_data = self.config.user_data.clone();
+        let api_key: crate::core::providers::client::ApiKeyFn = Rc::new(move || {
+            let encrypted = std::fs::read(
+                user_data
+                    .join("credentials")
+                    .join("runtime-claude-api-key.bin"),
+            )
+            .ok()?;
+            crate::ported::secrets::OsCrypt::from_keychain(&keychain)
+                .decrypt_string(&encrypted)
+                .ok()
+        });
+        let admin = crate::core::providers::admin_delivery::CoreAdminHost::new(core);
+        {
+            let admin = Rc::clone(&admin);
+            tokio::task::spawn_local(async move {
+                if let Some(problem) = admin.start().await {
+                    eprintln!(
+                        "[eo] the administrative MCP host is not reachable for agents: {problem}"
+                    );
+                }
+            });
+        }
+        let store_for_runtimes = Rc::clone(&self.supervisor.store);
+        let context = ProviderContext {
+            client,
+            unported: Rc::new(ProviderAnswers {
+                supervisor: Rc::downgrade(&self.supervisor),
+                intelligence: Rc::clone(&self.supervisor.intelligence),
+            }),
+            managed_enabled: Rc::new(move |provider: &str| {
+                crate::core::providers::engine::managed_runtime_enabled(
+                    &store_for_runtimes,
+                    provider,
+                )
+            }),
+            eo_mcp_server_path: text("eoMcpServerPath").unwrap_or_default(),
+            db_path: text("dbPath"),
+            runtime_root: text("runtimeRoot").unwrap_or_default(),
+            demo_provider_delay_ms: args.get("demoProviderDelayMs").and_then(Value::as_f64),
+            api_keys: text("apiKeysDirectory").map(|directory| (directory, api_key)),
+            mcp_server_secrets: secrets("mcpServerSecretsDirectory"),
+            organisation_secrets: secrets("organisationSecretsDirectory"),
+            admin: Some(admin as Rc<dyn crate::core::providers::admin_delivery::AdminHost>),
+            codex_home_roots: args
+                .get("codexHomeRoots")
+                .and_then(Value::as_array)
+                .map(|roots| {
+                    roots
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                }),
+            codex_search_hook_command_path: text("codexSearchHookCommandPath"),
+            search_nudge: Rc::new(crate::core::providers::seams::Unwired),
+            warn: Rc::new(|line: &str| eprintln!("[eo] {line}")),
+        };
+        self.supervisor.set_providers(Providers {
+            cache: ProviderCache::new(),
+            context,
+            check_auth: Rc::new(EngineAuth(Rc::clone(&self.pack))),
+        });
+        self.supervisor.start();
+        Ok(Value::Null)
+    }
+}
+
+/// `Date.parse(text)` for the ISO 8601 forms a usage limit's reset is said in
+/// (`YYYY-MM-DD`, `YYYY-MM-DDTHH:MM[:SS[.sss]]` with `Z` or an offset); `None` (`NaN`) for
+/// anything else. A date-time with no zone is read as UTC here, where V8 reads it as local time.
+fn date_parse(text: &str) -> Option<f64> {
+    let text = text.trim();
+    let digits = |part: &str| -> Option<i64> {
+        (!part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+            .then(|| part.parse().ok())?
+    };
+    let (date, rest) = text.split_at(text.find('T').unwrap_or(text.len()));
+    let mut parts = date.split('-');
+    let year = digits(parts.next()?)?;
+    let month = digits(parts.next()?)?;
+    let day = digits(parts.next()?)?;
+    if parts.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    // Days from 1970-01-01 to the civil date (Howard Hinnant's `days_from_civil`).
+    let shifted = if month <= 2 { year - 1 } else { year };
+    let era = shifted.div_euclid(400);
+    let of_era = shifted - era * 400;
+    let of_year = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + day - 1;
+    let of_cycle = of_era * 365 + of_era / 4 - of_era / 100 + of_year;
+    let days = era * 146_097 + of_cycle - 719_468;
+    let mut ms = days as f64 * 86_400_000.0;
+    let Some(time) = rest.strip_prefix('T') else {
+        return Some(ms);
+    };
+    let (clock, offset_ms) = if let Some(clock) = time.strip_suffix('Z') {
+        (clock, 0.0)
+    } else if let Some(at) = time.rfind(['+', '-']) {
+        let (clock, zone) = time.split_at(at);
+        let sign = if zone.starts_with('-') { -1.0 } else { 1.0 };
+        let mut zone = zone[1..].split(':');
+        let hours = digits(zone.next()?)? as f64;
+        let minutes = zone.next().map_or(Some(0), digits)? as f64;
+        (clock, sign * (hours * 3_600_000.0 + minutes * 60_000.0))
+    } else {
+        (time, 0.0)
+    };
+    let mut fields = clock.split(':');
+    let hours = digits(fields.next()?)?;
+    let minutes = digits(fields.next()?)?;
+    let seconds = match fields.next() {
+        None => 0.0,
+        Some(seconds) => {
+            let (whole, fraction) = seconds.split_once('.').unwrap_or((seconds, ""));
+            let whole = digits(whole)? as f64;
+            let fraction = if fraction.is_empty() {
+                0.0
+            } else {
+                format!("0.{fraction}").parse::<f64>().ok()?
+            };
+            whole + fraction
+        }
+    };
+    if hours > 24 || minutes > 59 || seconds >= 61.0 {
+        return None;
+    }
+    ms += (hours as f64) * 3_600_000.0 + (minutes as f64) * 60_000.0 + (seconds * 1000.0).floor();
+    Some(ms - offset_ms)
+}
+
+impl Subsystem for SupervisorSubsystem {
+    fn call(&self, core: &Rc<Core>, method: &str, args: Value) -> Option<LocalAnswer> {
+        let ready =
+            |answer: Result<Value, String>| -> LocalAnswer { Box::pin(std::future::ready(answer)) };
+        Some(match method {
+            "start" => ready(self.start(core, &args)),
+            "stop" => {
+                self.supervisor.stop();
+                ready(Ok(Value::Null))
+            }
+            "shutdown" => {
+                let supervisor = Rc::clone(&self.supervisor);
+                Box::pin(async move {
+                    supervisor.shutdown().await;
+                    Ok(Value::Null)
+                })
+            }
+            "waitForIdle" => {
+                let supervisor = Rc::clone(&self.supervisor);
+                Box::pin(async move {
+                    supervisor.wait_for_idle().await;
+                    Ok(Value::Null)
+                })
+            }
+            "notifyStateChange" => {
+                self.supervisor.notify_state_change(
+                    args.get("promptly").and_then(Value::as_bool) == Some(true),
+                );
+                ready(Ok(Value::Null))
+            }
+            "status" => ready(Ok(json!({
+                "paused": self.supervisor.is_paused(),
+                "activeRunCount": self.supervisor.active_run_count(),
+                "finishingRunCount": self.supervisor.finishing_run_count(),
+            }))),
+            "beginClose" => {
+                self.supervisor
+                    .begin_close(args.get("cancelRunning").and_then(Value::as_bool) == Some(true));
+                ready(Ok(Value::Null))
+            }
+            _ => return None,
+        })
+    }
+}
+
+/// S13a's seam, made real: the channels reach the supervisor this core installed.
+impl LiveSupervisor for Supervisor {
+    fn cancel_run(&self, run_id: &str, cancellation: Option<&str>) {
+        Supervisor::cancel_run(self, run_id, Cancellation::of(cancellation));
+    }
+    fn pause(&self, cancel_running: bool) {
+        Supervisor::pause(self, cancel_running);
+    }
+    fn resume(&self) {
+        Supervisor::resume(self);
+    }
+    fn is_paused(&self) -> bool {
+        Supervisor::is_paused(self)
+    }
+    fn active_run_count(&self) -> f64 {
+        Supervisor::active_run_count(self) as f64
+    }
+    fn finishing_run_count(&self) -> f64 {
+        Supervisor::finishing_run_count(self) as f64
+    }
+    fn item_lock_held(&self, item_id: &str) -> bool {
+        self.item_lock.is_held(item_id)
+    }
+    fn dispatch_blocker_for(&self, item_id: &str) -> Value {
+        self.dispatch_blocker_now(item_id).unwrap_or_else(|error| {
+            eprintln!("[eo] why {item_id} waits could not be worked out: {error}");
+            Value::Null
+        })
+    }
+    fn notify_state_change(&self, promptly: Option<bool>) {
+        Supervisor::notify_state_change(self, promptly == Some(true));
+    }
+    fn consolidate_memory_now(&self, _: &Value) -> Value {
+        panic!(
+            "consolidateMemoryNow reached the live supervisor: the memory consolidator is S10a's (rust/W7D.md)"
+        )
+    }
+    fn memory_consolidation_pending(&self, _: &Value) -> Value {
+        panic!(
+            "memoryConsolidationPending reached the live supervisor: the memory consolidator is S10a's (rust/W7D.md)"
+        )
+    }
+}
+
+/// The channels of S13a on the installed supervisor, as [`crate::core::channels::install`]
+/// takes them.
+pub fn channels(writer: Arc<Writer>) -> (String, Install) {
+    crate::core::channels::install(move |core: &Rc<Core>| {
+        let store = store_on(core, &writer);
+        let supervisor: Rc<dyn LiveSupervisor> = match installed() {
+            Some(supervisor) => supervisor,
+            None => Rc::new(crate::core::channels::live::Unwired),
+        };
+        crate::core::channels::Channels::new(store, supervisor)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::date_parse;
+
+    #[test]
+    fn a_reset_is_read_as_date_parse_reads_it() {
+        assert_eq!(date_parse("1970-01-01"), Some(0.0));
+        assert_eq!(
+            date_parse("2026-12-01T10:30:00Z"),
+            Some(1_796_121_000_000.0)
+        );
+        assert_eq!(
+            date_parse("2026-12-01T10:30:00.250Z"),
+            Some(1_796_121_000_250.0)
+        );
+        assert_eq!(
+            date_parse("2026-12-01T12:30:00+02:00"),
+            Some(1_796_121_000_000.0)
+        );
+        assert_eq!(date_parse("not a date"), None);
+        assert_eq!(date_parse("2026-13-01"), None);
+    }
+}

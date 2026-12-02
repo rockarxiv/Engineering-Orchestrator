@@ -221,6 +221,28 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             interval: eo_core::jobs::MINUTE,
         }));
     }
+    if rust_owns.has(eo_core::owns::CORE) {
+        // W7d S5: the loop — the supervisor, then the channels that reach it — dark: nothing
+        // owns `core` until the flip puts it in `DEFAULTS`.
+        let writer = Arc::new(
+            ported::write::Writer::new(
+                user_data.join("eo.db"),
+                Arc::clone(&clock),
+                Arc::new(BackendPusher(Arc::clone(&link))),
+            )
+            .with_ids(Arc::clone(&ids)),
+        );
+        subsystems.push(eo_core::supervisor::install::install(
+            eo_core::supervisor::install::Config {
+                user_data: user_data.clone(),
+                writer: Arc::clone(&writer),
+                pusher: Arc::new(BackendPusher(Arc::clone(&link))),
+                keychain: keychain.clone(),
+                provider_host: None,
+            },
+        ));
+        subsystems.push(eo_core::supervisor::install::channels(writer));
+    }
     let owns = rust_owns.clone();
     let core = eo_core::start(eo_core::Config {
         owns: rust_owns,
@@ -269,6 +291,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if shell.owns.has(eo_core::mcp::NAME) {
         router = eo_core::mcp::register(router, &shell.core);
     }
+    router = eo_core::channels::register(router, &shell.owns, &shell.core);
     let _ = routed.0.set(router.clone());
     let _ = shell.router.set(router);
     app.manage(Arc::clone(&shell));
