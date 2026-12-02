@@ -39,9 +39,9 @@ use super::versions::json_column;
 pub type Verdicts = BTreeMap<String, Option<String>>;
 
 /// `NOWHERE_WAITS`, `CHANGED_WHILE_RUNNING` (`entryRulesRepo.ts`).
-const NOWHERE_WAITS: &str =
+pub(crate) const NOWHERE_WAITS: &str =
     "cannot run where this item is arriving from: nothing here waits for a module";
-const CHANGED_WHILE_RUNNING: &str = "was asked under entry rules or a module that changed while it ran, so its answer no longer stands";
+pub(crate) const CHANGED_WHILE_RUNNING: &str = "was asked under entry rules or a module that changed while it ran, so its answer no longer stands";
 
 /// `NO_HOST`.
 const NO_HOST: &str = "EO here has no module host to run it on";
@@ -77,7 +77,10 @@ pub struct Arrival {
 }
 
 /// `entryCheckModule(db, check)`.
-fn entry_check_module(connection: &Connection, check: &Value) -> Fallible<Option<EntryModule>> {
+pub(crate) fn entry_check_module(
+    connection: &Connection,
+    check: &Value,
+) -> Fallible<Option<EntryModule>> {
     let id = check["module"].as_str().unwrap_or_default();
     if id.is_empty() {
         return Ok(None);
@@ -126,7 +129,10 @@ fn entry_check_module(connection: &Connection, check: &Value) -> Fallible<Option
 }
 
 /// `unfitModuleClause(check, module)`.
-fn unfit_module_clause(check: &Value, module: Option<&EntryModule>) -> Fallible<Option<String>> {
+pub(crate) fn unfit_module_clause(
+    check: &Value,
+    module: Option<&EntryModule>,
+) -> Fallible<Option<String>> {
     if check["module"].as_str().is_none_or(str::is_empty) {
         return Ok(Some("cannot run: the rule names no module".into()));
     }
@@ -171,17 +177,51 @@ fn unfit_module_clause(check: &Value, module: Option<&EntryModule>) -> Fallible<
 
 /// `entryRefusalSentence(pipelineName, [moduleRefusalWords(…)])` for the check at `index`.
 fn refusing(arrival: &Arrival, index: usize, why: &str) -> String {
-    let check = &arrival.checks[index];
-    let module = arrival.modules[index].as_ref().map(|entry| &entry.module);
+    refusing_of(
+        &arrival.pipeline_name,
+        &arrival.checks,
+        &arrival.modules,
+        index,
+        why,
+    )
+}
+
+/// The same, over the checks and their modules as a door met them.
+pub(crate) fn refusing_of(
+    pipeline_name: &str,
+    checks: &[Value],
+    modules: &[Option<EntryModule>],
+    index: usize,
+    why: &str,
+) -> String {
+    let check = &checks[index];
+    let module = modules[index].as_ref().map(|entry| &entry.module);
     let words = item::module_refusal_words(
         &check["rules"][0],
         module,
         check["module"].as_str().unwrap_or_default(),
         why,
     );
-    format!(
-        "\"{}\" needs these before work can enter it: {words}.",
-        arrival.pipeline_name
+    format!("\"{pipeline_name}\" needs these before work can enter it: {words}.")
+}
+
+/// `basisOf(checks, modules)`: the checks with their rules' words and limits, and each module's
+/// revision — what a verdict was reached under.
+pub(crate) fn basis_of(checks: &[Value], modules: &[Option<EntryModule>]) -> Value {
+    Value::Array(
+        checks
+            .iter()
+            .zip(modules)
+            .map(|(check, module)| {
+                json!({
+                    "module": check["module"],
+                    "moduleVersion": check["moduleVersion"],
+                    "timeoutMs": check["timeoutMs"],
+                    "rules": check["rules"].as_array().map(|rules| rules.iter().map(|rule| rule.get("message").cloned().unwrap_or(Value::Null)).collect::<Vec<_>>()),
+                    "revision": module.as_ref().map_or(Value::Null, |entry| entry.revision.clone()),
+                })
+            })
+            .collect(),
     )
 }
 
@@ -229,22 +269,9 @@ pub fn arrival(
         },
     })
     .to_string();
-    // `basisOf`: the checks with their rules' words and limits, and each module's revision.
-    let basis: Vec<Value> = checks
-        .iter()
-        .zip(&modules)
-        .map(|(check, module)| {
-            json!({
-                "module": check["module"],
-                "moduleVersion": check["moduleVersion"],
-                "timeoutMs": check["timeoutMs"],
-                "rules": check["rules"].as_array().map(|rules| rules.iter().map(|rule| rule.get("message").cloned().unwrap_or(Value::Null)).collect::<Vec<_>>()),
-                "revision": module.as_ref().map_or(Value::Null, |entry| entry.revision.clone()),
-            })
-        })
-        .collect();
+    let basis = basis_of(&checks, &modules);
     Ok(Some(Arrival {
-        fingerprint: format!("{arrival_key}\n{}", Value::Array(basis)),
+        fingerprint: format!("{arrival_key}\n{basis}"),
         arrival_key,
         checks,
         modules,

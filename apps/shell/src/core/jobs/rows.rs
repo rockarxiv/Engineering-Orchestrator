@@ -767,25 +767,10 @@ pub fn module(connection: &Connection, id: &str) -> Fallible<Option<Module>> {
     .transpose()
 }
 
-// ── Engine comments and attachments (`postComment`, `insertAttachments`) ─
-
-/// `postComment(db, { itemId, author: { type: "engine" }, kind: "note", body, parseBodyMentions:
-/// false })`: an engine note mentions nobody and settles nothing. The `commentPosted`
-/// announcement is the caller's, after the transaction commits.
-pub fn post_engine_note(
-    connection: &Connection,
-    id: &str,
-    item_id: &str,
-    body: &str,
-    now: i64,
-) -> Fallible<()> {
-    connection.execute(
-        "INSERT INTO comments (id, item_id, author_type, author_id, run_id, parent_id, body, kind, options, attachments, pinned, created_at) \
-         VALUES (?1, ?2, 'engine', NULL, NULL, NULL, ?3, 'note', NULL, '[]', 0, ?4)",
-        (id, item_id, body, now),
-    )?;
-    Ok(())
-}
+// ── Attachments (`insertAttachments`) ───────────────────────────────
+//
+// An engine note is the store's (`store::comments::post_engine_note_in`), written by the one
+// `postComment` row writer.
 
 /// One attachment row, as `insertAttachments` writes a stored file.
 pub struct AttachmentRow<'a> {

@@ -6,6 +6,8 @@ import { onCommentPinned, onCommentPosted, onCommentsRemoved, onMentionSettled }
 import { openMigratedTestDb } from "../db/testHelpers.js";
 import { onTransitionApplied } from "../db/transitionEvents.js";
 import type { ItemWorkDoors } from "../ipc/deleteItemCommand.js";
+import type { RepositoryIndexDoors } from "../ipc/repositoryIntelligenceCommands.js";
+import type { SuggestionDoors } from "../ipc/suggestionCommands.js";
 import type { EngineHandle } from "../ipc/domainCommands.js";
 import { bridgePushChannels } from "../ipc/push.js";
 import { clearHandlerRegistry, dispatchIpc } from "../ipc/registry.js";
@@ -13,6 +15,34 @@ import { observeShellEffects } from "../ipc/shellEffects.js";
 import { fakePlatform } from "../testing/platform.js";
 import { holdTo } from "../testing/portedRecorder.js";
 import { removeScratch } from "../testing/scratch.js";
+
+/**
+ * A module entry rule's verdict at a door the core runs (`items:move`, `items:decide`) is the
+ * backend's `moduleEntryRefusal`, which the core asks over `call pack.modules.entryRefusal` (F1b):
+ * `withModuleEntryChecks` is run here as the TypeScript runs it, each verdict kept in the pack's
+ * table (a case's script may answer one in its place).
+ */
+const entryChecks = vi.hoisted(() => ({
+  judged: (_args: Record<string, unknown>, verdict: string | null): string | null => verdict,
+}));
+
+vi.mock("../modules/entryChecks.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../modules/entryChecks.js")>();
+  const { runWithEntryVerdicts } = await import("../db/repos/entryRulesRepo.js");
+  const withModuleEntryChecks: typeof actual.withModuleEntryChecks = async (db, door, body, verdicts = new Map<string, string | null>()) => {
+    for (let round = 0; round < 64; round += 1) {
+      const { result, pending } = runWithEntryVerdicts(door, verdicts, body);
+      const fresh = pending.filter((check) => !verdicts.has(check.fingerprint));
+      if (fresh.length === 0) return result;
+      for (const check of fresh) {
+        const verdict = await actual.moduleEntryRefusal(db, check);
+        verdicts.set(check.fingerprint, entryChecks.judged({ door: check.door, item: check.item, fromStepId: check.fromStepId, checks: check.checks }, verdict));
+      }
+    }
+    return runWithEntryVerdicts(door, verdicts, body, { final: true }).result;
+  };
+  return { ...actual, withModuleEntryChecks };
+});
 
 /**
  * W7d S13a (rust/W7D.md): the core's channel handlers, part 1, recorded channel by channel for
@@ -124,6 +154,10 @@ const CHANNELS: IpcChannel[] = [
   "items:decide",
   "items:delete",
   "projects:delete",
+  "repositoryIntelligence:initializeRepositoryIndex",
+  "repositoryIntelligence:syncRepositoryIndex",
+  "repositoryIntelligence:rebuildRepositoryIndex",
+  "record:work",
 ];
 
 /** What the stand-in supervisor answers, per method, in order; a method with no script answers its default. */
@@ -138,6 +172,8 @@ interface Call {
   supervisor?: Script;
   /** What the pack and Jira answer a delete (`ItemWorkDoors`, the core's `call pack.items.*`). */
   pack?: Script;
+  /** `setTimeout` faked too and run out, for a handler that polls (Rebuild waiting for a run to let go). */
+  timers?: boolean;
 }
 
 interface Case {
@@ -235,6 +271,10 @@ function rows(db: Db) {
       );
       db.run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, is_terminal) VALUES (${S2_IN}, ${PIPE2}, 0, 'Triage', 'user', 0)`);
       db.run(sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, is_terminal) VALUES (${S2_NEXT}, ${PIPE2}, 1, 'Fix', 'user', 0)`);
+    },
+    /** The second pipeline's way in held to a module this installation does not have. */
+    moduleRuled(): void {
+      db.run(sql`UPDATE pipelines SET entry_rules = ${JSON.stringify([{ kind: "module", module: "gatekeeper", message: "A gatekeeper's pass" }])} WHERE id = ${PIPE2}`);
     },
     /** Versions 1 and 2 of the board's pipeline (2 current, without "Build"), and 3 when asked. */
     versions(third = false): void {
@@ -479,12 +519,14 @@ const DEFAULTS: Record<string, unknown> = {
   activeRunCount: 0,
   finishingRunCount: 0,
   "itemLock.isHeld": false,
+  "itemLock.acquire": true,
   dispatchBlockerFor: null,
+  offerWork: [],
   consolidateMemoryNow: { outcome: "started", message: "Consolidating now." },
   memoryConsolidationPending: null,
 };
 
-const VOID = new Set(["cancelRun", "pause", "resume", "notifyStateChange"]);
+const VOID = new Set(["cancelRun", "pause", "resume", "notifyStateChange", "itemLock.release"]);
 
 let script: Script = {};
 let asked: Asked[] = [];
@@ -516,8 +558,10 @@ const engine: EngineHandle = {
   notifyStateChange: (...args: unknown[]) => void ask("notifyStateChange", args),
   itemLock: {
     isHeld: (...args: unknown[]) => ask("itemLock.isHeld", args) as boolean,
+    // The claim the repository index channels hold (F1b): its release kept as a call of its own.
+    acquire: (itemId: string) => (ask("itemLock.acquire", [itemId]) === true ? () => void ask("itemLock.release", [itemId]) : null),
   } as unknown as EngineHandle["itemLock"],
-  offerWork: unexpected("offerWork"),
+  offerWork: (...args: unknown[]) => Promise.resolve(ask("offerWork", args)) as ReturnType<EngineHandle["offerWork"]>,
   consolidateMemoryNow: (...args: unknown[]) => ask("consolidateMemoryNow", args) as ReturnType<NonNullable<EngineHandle["consolidateMemoryNow"]>>,
   memoryConsolidationPending: (...args: unknown[]) => ask("memoryConsolidationPending", args) as ReturnType<NonNullable<EngineHandle["memoryConsolidationPending"]>>,
 };
@@ -534,6 +578,10 @@ const PACK_DEFAULTS: Record<string, unknown> = {
   removeWorktree: { removed: true },
   releaseReferenceCheckouts: null,
   deleteJiraIssue: { outcome: "deleted" },
+  prepare: { ok: false, problem: "EO has no note of that repository index. It may have been removed since this screen was loaded." },
+  finish: { ok: true, index: null, problem: null },
+  refusal: null,
+  settle: null,
 };
 
 function askPack(fn: string, args: Record<string, unknown>): unknown {
@@ -552,6 +600,27 @@ const itemWorkDoors: ItemWorkDoors = {
     return Promise.resolve();
   },
   deleteJiraIssue: (projectId, jiraKey) => Promise.resolve(askPack("deleteJiraIssue", { projectId, jiraKey }) as never),
+};
+
+/** The developer pack's indexer either side of the claim (the core's `call pack.repositoryIndex.*`, F1b). */
+const repositoryIndexDoors: RepositoryIndexDoors = {
+  prepare: (id, verb) => Promise.resolve(askPack("prepare", { id, verb }) as never),
+  finish: (id, verb, refused) => Promise.resolve(askPack("finish", { id, verb, refused }) as never),
+};
+
+/** What approving a suggestion asks (the core's `call pack.suggestions.*`, F1b). */
+const suggestionDoors: SuggestionDoors = {
+  refusal: (itemId, resultKey) => askPack("refusal", { itemId, resultKey }) as string | null,
+  settle: (itemId, resultKey, actingDeviceId) => {
+    askPack("settle", { itemId, resultKey, ...(actingDeviceId === undefined ? {} : { actingDeviceId }) });
+  },
+};
+
+entryChecks.judged = (args, verdict) => {
+  const scripted = packScript["entryRefusal"];
+  const answer = scripted !== undefined && scripted.length > 0 ? (scripted.shift() as string | null) : verdict;
+  packAsked.push({ fn: "entryRefusal", args: [JSON.parse(JSON.stringify(args)) as unknown], returned: answer });
+  return answer;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1366,6 +1435,141 @@ const CASES: Case[] = [
       { channel: "projects:restore", payload: { projectId: OTHER_PROJECT } },
     ],
   },
+  {
+    what: "items:decide: approving a suggestion asks whether it can be published, and publishes it after the comment and before the move",
+    arrange: (r) => {
+      r.board();
+      r.review();
+      r.suggestions();
+      r.item(1, { stepId: S_REVIEW, typeId: SUGGESTION_TYPE });
+      r.createdBy(1, AUTHOR);
+    },
+    calls: [
+      {
+        channel: "items:decide",
+        payload: { itemId: ITEM(1), resultKey: "approved" },
+        pack: { refusal: ["The pipeline this changes is not on this server any more, so there is nothing to publish it to."] },
+      },
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "approved", comment: "Ship it." }, now: NOW + 3 },
+    ],
+  },
+  {
+    what: "items:move and items:decide into a pipeline held by a module entry rule: the check asked, and its verdict",
+    arrange: (r) => {
+      r.board();
+      r.secondPipeline(false);
+      r.moduleRuled();
+      r.review(true);
+      r.item(1, { stepId: S_TODO });
+      r.item(2, { stepId: S_REVIEW });
+      r.item(3, { stepId: S_TODO });
+    },
+    calls: [
+      { channel: "items:move", payload: { itemId: ITEM(1), toStepId: S2_IN, toPipelineId: PIPE2 } },
+      { channel: "items:decide", payload: { itemId: ITEM(2), resultKey: "escalate" } },
+      { channel: "items:move", payload: { itemId: ITEM(3), toStepId: S2_IN, toPipelineId: PIPE2 }, pack: { entryRefusal: [null] } },
+    ],
+  },
+  {
+    what: "repositoryIntelligence's index channels: refused payloads, a refusal before the claim, the claim taken, one waited for, and a baseline",
+    arrange: (r) => {
+      r.board();
+      r.item(1);
+      r.run(1, 1, "running");
+    },
+    calls: [
+      { channel: "repositoryIntelligence:initializeRepositoryIndex" },
+      { channel: "repositoryIntelligence:initializeRepositoryIndex", payload: { id: "" } },
+      { channel: "repositoryIntelligence:syncRepositoryIndex", payload: { id: 5, extra: true } },
+      {
+        channel: "repositoryIntelligence:initializeRepositoryIndex",
+        payload: { id: "index-1" },
+        pack: { prepare: [{ ok: false, problem: "Repository intelligence is switched off, so EO is not indexing anything. Turn it on above to use it." }] },
+      },
+      {
+        channel: "repositoryIntelligence:initializeRepositoryIndex",
+        payload: { id: "index-1", extra: 1 },
+        pack: { prepare: [{ ok: true, itemId: ITEM(1) }], finish: [{ ok: true, index: null, problem: null }] },
+      },
+      {
+        channel: "repositoryIntelligence:syncRepositoryIndex",
+        payload: { id: "index-1" },
+        supervisor: { "itemLock.acquire": [false] },
+        pack: {
+          prepare: [{ ok: true, itemId: ITEM(1) }],
+          finish: [{ ok: false, index: null, problem: "A run is working in that checkout. EO will not touch its index until the run has finished." }],
+        },
+      },
+      {
+        channel: "repositoryIntelligence:rebuildRepositoryIndex",
+        payload: { id: "baseline" },
+        pack: { prepare: [{ ok: true, itemId: null }], finish: [{ ok: false, index: null, problem: "EO could not rebuild the index for this checkout. What the indexer said about it is on this index under Advanced." }] },
+      },
+    ],
+  },
+  {
+    what: "repositoryIntelligence:rebuildRepositoryIndex stops what holds the checkout, says so on the item, and waits for the claim",
+    arrange: (r) => {
+      r.board();
+      r.item(1);
+      r.item(2);
+      r.run(1, 1, "running");
+      r.run(2, 1, "queued");
+      r.run(3, 2, "running");
+    },
+    calls: [
+      {
+        channel: "repositoryIntelligence:rebuildRepositoryIndex",
+        payload: { id: "index-1" },
+        timers: true,
+        supervisor: { "itemLock.acquire": [false, false, true] },
+        pack: { prepare: [{ ok: true, itemId: ITEM(1) }], finish: [{ ok: true, index: null, problem: null }] },
+      },
+      {
+        channel: "repositoryIntelligence:rebuildRepositoryIndex",
+        payload: { id: "index-2" },
+        now: NOW + 20,
+        timers: true,
+        supervisor: { "itemLock.acquire": Array.from({ length: 205 }, () => false) },
+        pack: {
+          prepare: [{ ok: true, itemId: ITEM(2) }],
+          finish: [{ ok: false, index: null, problem: "EO asked the run working in that checkout to stop and it has not yet. Nothing was deleted. Try again in a moment." }],
+        },
+      },
+    ],
+  },
+  {
+    what: "record:work: refused payloads, and the offers as the record hands them to a device",
+    arrange: (r) => {
+      r.board();
+    },
+    calls: [
+      { channel: "record:work" },
+      { channel: "record:work", payload: { deviceId: "" } },
+      { channel: "record:work", payload: { deviceId: "laptop", capacity: -1 } },
+      { channel: "record:work", payload: { deviceId: "laptop", capacity: 1.5, blockedRuntimes: ["claude", "x", 2] } },
+      { channel: "record:work", payload: { deviceId: 7, capacity: "two", blockedRuntimes: "codex" } },
+      { channel: "record:work", payload: { deviceId: "laptop" } },
+      {
+        channel: "record:work",
+        payload: { deviceId: "laptop", capacity: 2, blockedRuntimes: ["codex"], extra: true },
+        supervisor: {
+          offerWork: [
+            [
+              {
+                dispatch: { item: { id: ITEM(1), key: "SHOP-1" }, stepId: S_BUILD, action: "implement", agent: { id: AGENT, name: "Builder", role: "implementer", provider: "claude" } },
+                lease: { itemId: ITEM(1), deviceId: "laptop", grantedAt: NOW, expiresAt: NOW + 60_000, renewedAt: NOW },
+              },
+              {
+                dispatch: { item: { id: ITEM(2), key: "SHOP-2" }, stepId: S_TODO, action: "triage", agent: null },
+                lease: { itemId: ITEM(2), deviceId: "laptop", grantedAt: NOW, expiresAt: NOW + 60_000 },
+              },
+            ],
+          ],
+        },
+      },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -1380,7 +1584,7 @@ beforeAll(async () => {
   const platform = fakePlatform();
   scratch = platform.userDataPath;
   const { registerAllHandlers } = await import("../ipc/handlers.js");
-  registerAllHandlers(handle.db, engine, { platform, itemWorkDoors });
+  registerAllHandlers(handle.db, engine, { platform, itemWorkDoors, repositoryIndexDoors, suggestionDoors });
 });
 
 afterAll(() => {
@@ -1463,10 +1667,12 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
       heard.fired = [];
       heard.effects = [];
       heard.pushes = [];
-      vi.useFakeTimers({ toFake: ["Date"], now });
+      vi.useFakeTimers({ toFake: call.timers === true ? ["Date", "setTimeout"] : ["Date"], now });
       let result: unknown;
       try {
-        result = await dispatchIpc(call.channel, call.payload === undefined ? undefined : structuredClone(call.payload));
+        const answering = dispatchIpc(call.channel, call.payload === undefined ? undefined : structuredClone(call.payload));
+        if (call.timers === true) await vi.runAllTimersAsync();
+        result = await answering;
       } finally {
         vi.useRealTimers();
       }

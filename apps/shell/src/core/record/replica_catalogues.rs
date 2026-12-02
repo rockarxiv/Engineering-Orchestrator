@@ -24,6 +24,7 @@ use super::remote_record::js_text;
 use crate::core::store::Store;
 use crate::core::store::sql::{all, bind, boolean, bound, first, js, json_column, json_text};
 use crate::ported::agents_writes::js_stringify;
+use crate::ported::write::Writer;
 
 // ── Skills ───────────────────────────────────────────────────────────
 
@@ -192,7 +193,7 @@ pub(crate) fn author_id_of(author: &Value) -> Value {
 
 /// `appendVersion(db, skill, action, { kind: "record" }, at)`: one version filed.
 fn append_record_version(
-    db: &Store,
+    writer: &Writer,
     connection: &Connection,
     skill: &Value,
     action: &str,
@@ -202,7 +203,7 @@ fn append_record_version(
         "INSERT INTO skill_versions (id, skill_id, action, description, body, files, author_kind, author_id, \
          restored_from, report, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'record', NULL, NULL, NULL, ?7)",
         rusqlite::params_from_iter([
-            bound(&db.new_id()),
+            bound(&writer.new_id()),
             bind(&field(skill, "id")),
             bound(action),
             bind(&field(skill, "description")),
@@ -217,7 +218,7 @@ fn append_record_version(
 /// `standAside(db, takenId, slug)`: a local skill of the arriving slug renamed, switched off and
 /// archived, which its history says.
 fn stand_aside(
-    db: &Store,
+    writer: &Writer,
     connection: &Connection,
     taken_id: &str,
     slug: &str,
@@ -232,7 +233,7 @@ fn stand_aside(
         ]),
     )?;
     if let Some((archived, _)) = skill_here(connection, taken_id)? {
-        append_record_version(db, connection, &archived, "archive", at)?;
+        append_record_version(writer, connection, &archived, "archive", at)?;
     }
     Ok(())
 }
@@ -256,7 +257,7 @@ fn slug_holder(
 /// `versionCopy(db, before, copy)`: the versions the copy carries filed under their own ids, and
 /// a `sync` version where the copy changed anything a person reads.
 fn version_copy(
-    db: &Store,
+    writer: &Writer,
     connection: &Connection,
     before: Option<&Value>,
     copy: &Value,
@@ -290,7 +291,7 @@ fn version_copy(
         )?;
     }
     if before.is_none_or(|before| !same_skill(before, &after)) {
-        append_record_version(db, connection, &after, "sync", now)?;
+        append_record_version(writer, connection, &after, "sync", now)?;
     }
     Ok(())
 }
@@ -298,8 +299,14 @@ fn version_copy(
 /// `upsertReplicaSkillIn(db, skill, projectId)`: a copy from the record written by its own id —
 /// or, where a person's lock stands in its way, the sentence saying why nothing was (EO-714).
 /// `project_id` is the record's word for the project where it gave one (`None` is `undefined`).
+///
+/// The one writer of a copy (F1b): the core's sync and drain (`repo/skills.rs`,
+/// `configuration.rs`) and the shell's own `skills:setLocked`/`skills:save` release
+/// (`ported/agents_writes.rs`) all write through it. It takes the [`Writer`] rather than the
+/// core's `Store` because only the writer's ids are read, and the shell's ported writes have no
+/// `Store`.
 pub(crate) fn upsert_replica_skill_in(
-    db: &Store,
+    writer: &Writer,
     connection: &Connection,
     skill: &Value,
     project_id: Option<&Value>,
@@ -338,7 +345,7 @@ pub(crate) fn upsert_replica_skill_in(
                  unlock or rename yours on the Skills screen."
             )));
         }
-        Some((taken, false)) => stand_aside(db, connection, &taken, &js_text(&slug), now)?,
+        Some((taken, false)) => stand_aside(writer, connection, &taken, &js_text(&slug), now)?,
         None => {}
     }
     let scope = scope_of(skill);
@@ -380,7 +387,7 @@ pub(crate) fn upsert_replica_skill_in(
         ]),
     )?;
     version_copy(
-        db,
+        writer,
         connection,
         here.as_ref().map(|(held, _)| held),
         skill,

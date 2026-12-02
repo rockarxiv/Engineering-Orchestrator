@@ -960,7 +960,7 @@ pub fn post_scenario_reply(
         conversation,
         agent_id,
         run_id,
-        field(&output, "questions"),
+        super::assist_output::listed(&output, "questions"),
     )?;
 
     let change = field(&output, "change").unwrap_or(&Value::Null);
@@ -1020,19 +1020,16 @@ pub fn post_scenario_reply(
 }
 
 /// `postDiscussionQuestions(db, conversation, agentId, runId, questions)`: each a top-level
-/// question, its `why` on its own line, its options the card's.
+/// question, its `why` on its own line, its options the card's. The one copy: the assistant's
+/// reply (`assist_reply.rs`) posts its questions through it too.
 pub fn post_discussion_questions(
     store: &Store,
     conversation: &Value,
     agent_id: &str,
     run_id: &str,
-    questions: Option<&Value>,
+    questions: &[Value],
 ) -> Outcome<()> {
-    for question in questions
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-    {
+    for question in questions {
         let mut input = comment_input(
             conversation,
             run_id,

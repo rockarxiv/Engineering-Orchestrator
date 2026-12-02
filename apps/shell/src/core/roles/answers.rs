@@ -11,8 +11,10 @@ use serde_json::{Value, json};
 use crate::core::store::{Outcome, Store, comments};
 
 use super::reads::list_agents;
-use super::stand_ins::{is_stand_in_reply, stand_in_agent_ids, without_on_your_behalf_note};
 use super::{SYSTEM_ROLE, field, text, thrown};
+use crate::core::trials::on_behalf::{
+    is_stand_in_reply, stand_in_agent_ids, without_on_your_behalf_note,
+};
 
 /// `isReplyFromPerson(comment)`.
 fn is_reply_from_person(comment: &Value) -> bool {

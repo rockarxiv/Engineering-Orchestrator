@@ -368,6 +368,47 @@ fn resolve_for_comment(
 
 // ── postComment ─────────────────────────────────────────────────────
 
+/// The comment's own row: `(id, itemId, authorType, authorId, runId, parentId, body, kind,
+/// options, pinned, createdAt)`, no files yet and never pinned at a time.
+fn insert_comment(connection: &Connection, row: [Sql; 11]) -> rusqlite::Result<()> {
+    connection.execute(
+        "INSERT INTO comments (id, item_id, author_type, author_id, run_id, parent_id, body, kind, options, attachments, pinned, pinned_at, created_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, '[]', ?10, NULL, ?11)",
+        rusqlite::params_from_iter(row),
+    )?;
+    Ok(())
+}
+
+/// `postComment(db, { itemId, author: { type: "engine" }, kind: "note", body, parseBodyMentions:
+/// false })` inside a caller's transaction: what [`post_comment`] writes for EO's own note, which
+/// mentions nobody, settles nothing and is never mirrored, so the row is all of it. The
+/// `commentPosted` announcement is the caller's, once its transaction commits. The jobs' webhook
+/// payload note and the archive sweep's note write through it (F1b: they had a copy of their own).
+pub fn post_engine_note_in(
+    connection: &Connection,
+    id: &str,
+    item_id: &str,
+    body: &str,
+    now: i64,
+) -> rusqlite::Result<()> {
+    insert_comment(
+        connection,
+        [
+            bound(id),
+            bound(item_id),
+            bound("engine"),
+            Sql::Null,
+            Sql::Null,
+            Sql::Null,
+            bound(body),
+            bound("note"),
+            Sql::Null,
+            Sql::Integer(0),
+            Sql::Integer(now),
+        ],
+    )
+}
+
 /// `postComment(db, input)`: the comment, its files, its mentions, the mentions it answers, and
 /// its Jira mirror where this installation owns it; announced once committed.
 pub fn post_comment(store: &Store, input: &Value) -> Outcome<Value> {
@@ -393,10 +434,9 @@ pub fn post_comment(store: &Store, input: &Value) -> Outcome<Value> {
             _ => Value::Null,
         };
         let options = nullish("options").unwrap_or(Value::Null);
-        transaction.execute(
-            "INSERT INTO comments (id, item_id, author_type, author_id, run_id, parent_id, body, kind, options, attachments, pinned, pinned_at, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, '[]', ?10, NULL, ?11)",
-            rusqlite::params_from_iter([
+        insert_comment(
+            transaction,
+            [
                 bound(&id),
                 bind(&item_id),
                 bind(&author_type),
@@ -408,7 +448,7 @@ pub fn post_comment(store: &Store, input: &Value) -> Outcome<Value> {
                 json_text(&options),
                 bind(&nullish("pinned").unwrap_or(Value::Bool(false))),
                 bind(&nullish("createdAt").unwrap_or_else(|| Value::from(now))),
-            ]),
+            ],
         )?;
         if let Some(jira) = fields.get("jiraCommentId") {
             transaction.execute(

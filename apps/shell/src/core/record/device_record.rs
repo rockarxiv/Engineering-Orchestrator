@@ -299,6 +299,17 @@ impl CoreDeviceRecord {
         (managed, kept)
     }
 
+    /// `remote.memoryConsolidations(scope)` (EO-482): a moved project's consolidations, which its
+    /// organisation's record keeps, every page of them; this replica's where the record cannot be
+    /// asked (`memory:consolidations` under `core`, F1b).
+    pub async fn memory_consolidations(&self, scope: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .memory_consolidations(Deps::new(&self.0.db, &answers), scope)
+            .await
+    }
+
     /// `sync(reason)` / `flush()`: one drain at a time (EO-456).
     pub async fn sync(&self, reason: &str, queue_only: bool) -> Outcome<Value> {
         let _turn = self.0.draining.lock().await;

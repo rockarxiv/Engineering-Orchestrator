@@ -351,6 +351,34 @@ fn subscribe(core: &Rc<Core>, supervisor: &Rc<Supervisor>) {
         });
 }
 
+/// `callFence.ts`'s `fencedCall` (EO-926), asked of the backend over the link's
+/// `call pack.fence.call` (`shell/coreLoop.ts`), as `rustProvider.ts` answers the host's
+/// `fencedCall` under `ts` (F1b): the fence reads the checkout through git, which is the
+/// developer pack's until W8. `null` is no refusal; a throw is the host's `push_unverified`.
+struct PackFence(Rc<dyn Pack>);
+
+impl crate::core::providers::seams::Fence for PackFence {
+    fn fenced_call(
+        &self,
+        tool: &str,
+        input: &Value,
+        fence: &Value,
+        cwd: Option<&str>,
+    ) -> LocalFuture<Result<Option<Value>, String>> {
+        let asked = self.0.call(
+            "fence",
+            "call",
+            json!({ "tool": tool, "input": input, "fence": fence, "cwd": cwd }),
+            None,
+        );
+        Box::pin(async move {
+            asked
+                .await
+                .map(|refusal| (!refusal.is_null()).then_some(refusal))
+        })
+    }
+}
+
 impl SupervisorSubsystem {
     /// `start` with the backend's paths: the providers built, then the supervisor started.
     fn start(&self, core: &Rc<Core>, args: &Value) -> Result<Value, String> {
@@ -373,7 +401,7 @@ impl SupervisorSubsystem {
             Launch::binary(host),
             crate::core::providers::client::Seams {
                 node,
-                fence: Rc::new(crate::core::providers::seams::Unwired),
+                fence: Rc::new(PackFence(Rc::clone(&self.supervisor.seams.pack))),
                 ids: Arc::clone(&core.ids),
                 clock: Arc::clone(&core.clock),
                 date_parse: Rc::new(date_parse),
@@ -675,6 +703,20 @@ impl Subsystem for SupervisorSubsystem {
     }
 }
 
+impl Supervisor {
+    /// `engine.notifyStateChange({ promptly })` made from outside the loop — a channel's handler,
+    /// the trial loop — through the core's bus ([`crate::core::bus::Bus::state_changed`]), the one
+    /// way the core's own nudges are made, so each is observed as the backend's handlers' and
+    /// listeners' were (rust/W7D.md, F1). The loop's own nudges are
+    /// [`Supervisor::notify_state_change`], which nothing observes, as in the TypeScript.
+    pub(crate) fn state_changed(&self, promptly: bool) {
+        match self.core.upgrade() {
+            Some(core) => core.bus.state_changed(promptly),
+            None => self.notify_state_change(promptly),
+        }
+    }
+}
+
 /// S13a's seam, made real: the channels reach the supervisor this core installed.
 impl LiveSupervisor for Supervisor {
     fn cancel_run(&self, run_id: &str, cancellation: Option<&str>) {
@@ -705,14 +747,7 @@ impl LiveSupervisor for Supervisor {
         })
     }
     fn notify_state_change(&self, promptly: Option<bool>) {
-        Supervisor::notify_state_change(self, promptly == Some(true));
-    }
-    fn notify_state_change_as_the_backend(&self, promptly: Option<bool>) {
-        Supervisor::notify_state_change(self, promptly == Some(true));
-        if let Some(core) = self.core.upgrade() {
-            core.bus
-                .tell_node(json!({ "kind": "stateChanged", "promptly": promptly == Some(true) }));
-        }
+        Supervisor::state_changed(self, promptly == Some(true));
     }
     /// `consolidateMemoryNow(scope)` (EO-589): refused while EO stops, else the consolidator's.
     fn consolidate_memory_now(&self, scope: &Value) -> Value {
@@ -728,6 +763,27 @@ impl LiveSupervisor for Supervisor {
     fn memory_consolidation_pending(&self, scope: &Value) -> Value {
         self.consolidator.pending(scope)
     }
+    /// The claim the repository index channels hold while the indexer works (F1b).
+    fn claim_item(&self, item_id: &str) -> Option<crate::core::channels::live::Release> {
+        self.item_lock
+            .acquire(item_id)
+            .map(|hold| Rc::new(move || hold.release()) as crate::core::channels::live::Release)
+    }
+    fn sleep(&self, ms: u64) -> LocalFuture<()> {
+        self.timers.sleep(ms)
+    }
+    /// `record:work` (F1b).
+    fn offer_work(
+        &self,
+        device_id: &str,
+        capacity: i64,
+        blocked_runtimes: &[String],
+    ) -> LocalFuture<crate::core::store::Outcome<Vec<Value>>> {
+        let me = self.this();
+        let device_id = device_id.to_owned();
+        let blocked = blocked_runtimes.to_vec();
+        Box::pin(async move { me.offer_work_for(&device_id, capacity, &blocked).await })
+    }
 }
 
 /// The channels of S13a on the installed supervisor, as [`crate::core::channels::install`]
@@ -742,7 +798,12 @@ pub fn channels(writer: Arc<Writer>) -> (String, Install) {
         match installed() {
             Some(supervisor) => {
                 let pack = Rc::clone(&supervisor.seams.pack);
-                crate::core::channels::Channels::new(store, supervisor).with_pack(pack)
+                // A version move on a record's copy told on the bus, a moved project's
+                // consolidations asked of its record (F1b).
+                let doors = Rc::new(crate::core::channels::entry::CoreDoors(Rc::downgrade(core)));
+                crate::core::channels::Channels::new(store, supervisor)
+                    .with_pack(pack)
+                    .with_doors(doors)
             }
             None => crate::core::channels::Channels::new(
                 store,

@@ -1229,12 +1229,8 @@ struct TrialLoopAnswers<'a> {
 impl Unported for TrialLoopAnswers<'_> {
     fn call(&self, function: &str, args: Vec<Value>) -> Outcome<Value> {
         if function == "engine.notifyStateChange" {
-            self.supervisor.notify_state_change(false);
-            // The loop's nudge was a backend listener's, and is observed as the backend's.
-            if let Some(core) = self.supervisor.core.upgrade() {
-                core.bus
-                    .tell_node(json!({ "kind": "stateChanged", "promptly": false }));
-            }
+            // A listener's nudge from outside the loop, observed as the core's channels' are (F1).
+            self.supervisor.state_changed(false);
             return Ok(eo_js::undefined_value());
         }
         Answers {

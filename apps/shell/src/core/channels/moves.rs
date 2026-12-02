@@ -483,7 +483,7 @@ pub(crate) fn item_entry_refusal(
         fields.insert("stepId".into(), json!(to_step_id));
         fields.insert("pipelineVersionId".into(), Value::Null);
     }
-    Ok(doors.module_verdict(door, &entering, field(item, "stepId"), &checks))
+    doors.module_verdict(door, &entering, field(item, "stepId"), &checks)
 }
 
 /// `stepNotInVersionMessage({ stepName, number })`.

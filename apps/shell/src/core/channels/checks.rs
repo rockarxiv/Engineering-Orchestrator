@@ -379,6 +379,100 @@ pub fn delete_item(payload: Option<&Value>) -> Checked<super::removals::DeleteIt
     done(checked, issues)
 }
 
+// ── The repository index channels and the record's offer (F1b) ──
+
+/// `RepositoryIndexRefSchema`: `{ id: z.string().min(1) }`.
+pub fn index_ref(payload: Option<&Value>) -> Checked<String> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let id = match fields.get("id") {
+        Some(Value::String(id)) if id.is_empty() => {
+            issues.push("Too small: expected string to have >=1 characters".into());
+            None
+        }
+        _ => string(fields, "id", &mut issues),
+    };
+    done(id, issues)
+}
+
+/// `record:work`'s payload.
+pub struct RecordWork {
+    pub device_id: String,
+    pub capacity: i64,
+    pub blocked_runtimes: Vec<String>,
+}
+
+/// `record:work`: `{ deviceId: z.string().min(1), capacity:
+/// z.number().int().nonnegative().default(1), blockedRuntimes:
+/// z.array(RuntimeIdSchema).optional() }`.
+pub fn record_work(payload: Option<&Value>) -> Checked<RecordWork> {
+    const SAFE: f64 = 9_007_199_254_740_991.0;
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let device_id = match fields.get("deviceId") {
+        Some(Value::String(id)) if id.is_empty() => {
+            issues.push("Too small: expected string to have >=1 characters".into());
+            None
+        }
+        _ => string(fields, "deviceId", &mut issues),
+    };
+    let capacity = match fields.get("capacity") {
+        None => Some(1),
+        Some(Value::Number(number)) => {
+            let value = number.as_f64().unwrap_or(f64::NAN);
+            if value.fract() != 0.0 || !value.is_finite() {
+                issues.push("Invalid input: expected int, received number".into());
+                None
+            } else if value > SAFE {
+                issues.push("Too big: expected int to be <=9007199254740991".into());
+                None
+            } else if value < -SAFE {
+                issues.push("Too small: expected int to be >=-9007199254740991".into());
+                None
+            } else if value < 0.0 {
+                issues.push("Too small: expected number to be >=0".into());
+                None
+            } else {
+                Some(value as i64)
+            }
+        }
+        other => {
+            issues.push(expected("number", other));
+            None
+        }
+    };
+    let blocked = match fields.get("blockedRuntimes") {
+        None => Some(Vec::new()),
+        Some(Value::Array(runtimes)) => {
+            let before = issues.len();
+            let found: Vec<String> = runtimes
+                .iter()
+                .filter_map(|runtime| match runtime.as_str() {
+                    Some(id @ ("claude" | "codex")) => Some(id.to_owned()),
+                    _ => {
+                        issues.push("Invalid option: expected one of \"claude\"|\"codex\"".into());
+                        None
+                    }
+                })
+                .collect();
+            (issues.len() == before).then_some(found)
+        }
+        other => {
+            issues.push(expected("array", other));
+            None
+        }
+    };
+    let checked = match (device_id, capacity, blocked) {
+        (Some(device_id), Some(capacity), Some(blocked_runtimes)) => Some(RecordWork {
+            device_id,
+            capacity,
+            blocked_runtimes,
+        }),
+        _ => None,
+    };
+    done(checked, issues)
+}
+
 // ── The assistant's and a module's scenario chat's channels (S13b) ──
 
 /// `{ <key>: z.string() }`: `assist:stop`, `assist:remove` (`conversationId`) and

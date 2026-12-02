@@ -178,7 +178,7 @@ pub fn clear(removal: Removal) -> LocalFuture<Outcome<Value>> {
         if let Value::String(expired) = field(&cleared, "expiredId") {
             stop_turn_in_put_away(&removal, &live, expired)?;
         }
-        removal.supervisor.notify_state_change_as_the_backend(None);
+        removal.supervisor.notify_state_change(None);
         let view = removal
             .door(
                 "assist",
@@ -283,9 +283,7 @@ pub fn send(removal: Removal, input: Send, scenario: bool) -> LocalFuture<Outcom
             })
         };
         let posted = removal.door(room, "sendPost", post).await?;
-        removal
-            .supervisor
-            .notify_state_change_as_the_backend(Some(true));
+        removal.supervisor.notify_state_change(Some(true));
         let view = removal
             .door(room, "view", json!({ "conversationId": conversation_id }))
             .await?;
@@ -384,7 +382,7 @@ pub fn clear_scenario(removal: Removal, module_id: String) -> LocalFuture<Outcom
                 Some(field(active, "id")),
             )?;
         }
-        removal.supervisor.notify_state_change_as_the_backend(None);
+        removal.supervisor.notify_state_change(None);
         let view = removal
             .door(
                 "scenario",

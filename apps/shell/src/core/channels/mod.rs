@@ -60,8 +60,8 @@
 //! rooms and the views are asked of the backend over `call pack.assist.*` and
 //! `call pack.scenario.*`. And `core.channels.discardTrial`, which the backend's own handlers
 //! (Approve design, the publish card, a person's Discard on a stop) ask, since the runs a
-//! discard stops are the core's. Their nudges are told to the backend too
-//! ([`live::LiveSupervisor::notify_state_change_as_the_backend`]), as the handlers' were observed.
+//! discard stops are the core's. Their nudges, as every channel's, go through the core's bus
+//! (`Bus::state_changed`), which has each observed as the handlers' were (rust/W7D.md, F1).
 //!
 //! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
 //! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls: `comments:post`
@@ -77,8 +77,11 @@ pub mod checks;
 pub mod commands;
 pub mod conversations;
 pub mod decide;
+pub mod entry;
+pub mod indexes;
 pub mod live;
 pub mod moves;
+pub mod record_work;
 pub mod removals;
 
 use std::rc::Rc;
@@ -100,7 +103,7 @@ pub const NAME: &str = "channels";
 pub const OWNER: &str = "core";
 
 /// The channels these parts answer.
-pub const CHANNELS: [&str; 24] = [
+pub const CHANNELS: [&str; 28] = [
     "runs:cancel",
     "engine:pause",
     "engine:resume",
@@ -125,6 +128,10 @@ pub const CHANNELS: [&str; 24] = [
     "assist:removeMany",
     "scenario:clear",
     "scenario:send",
+    "repositoryIntelligence:initializeRepositoryIndex",
+    "repositoryIntelligence:syncRepositoryIndex",
+    "repositoryIntelligence:rebuildRepositoryIndex",
+    "record:work",
 ];
 
 /// The handlers, on the core's actor: the store and the running supervisor.
@@ -258,6 +265,65 @@ impl Channels {
                 .map(|id| conversations::clear_scenario(removal(), id)),
             "scenario:send" => checks::scenario_send(payload)
                 .map(|input| conversations::send(removal(), input, true)),
+            "repositoryIntelligence:initializeRepositoryIndex"
+            | "repositoryIntelligence:syncRepositoryIndex"
+            | "repositoryIntelligence:rebuildRepositoryIndex" => {
+                let verb = indexes::verb_of(channel).unwrap_or("update");
+                checks::index_ref(payload).map(|id| indexes::act(removal(), id, verb))
+            }
+            "record:work" => checks::record_work(payload)
+                .map(|input| record_work::serve_work(Rc::clone(&self.supervisor), input)),
+            // A moved project's consolidations are its organisation's record's, asked over HTTP.
+            "memory:consolidations" => checks::consolidate_now(payload).map(|scope| {
+                let store = Rc::clone(&self.store);
+                let supervisor = Rc::clone(&self.supervisor);
+                let doors = Rc::clone(&self.doors);
+                Box::pin(async move {
+                    commands::memory_consolidations(
+                        &store,
+                        supervisor.as_ref(),
+                        doors.as_ref(),
+                        &scope,
+                    )
+                    .await
+                }) as LocalFuture<Outcome<Value>>
+            }),
+            // Run until the destination's module entry rules have their verdicts (EO-736).
+            "items:move" => checks::move_item(payload).map(|input| {
+                let input = Rc::new(input);
+                let supervisor = Rc::clone(&self.supervisor);
+                let store = Rc::clone(&self.store);
+                self.with_entry_checks(move |doors| {
+                        let input = Rc::clone(&input);
+                        let supervisor = Rc::clone(&supervisor);
+                        let store = Rc::clone(&store);
+                        async move {
+                            moves::move_item(&store, supervisor.as_ref(), doors.as_ref(), &input)
+                        }
+                    })
+            }),
+            "items:decide" => checks::decide(payload).map(|input| {
+                let input = Rc::new(input);
+                let supervisor = Rc::clone(&self.supervisor);
+                let store = Rc::clone(&self.store);
+                let pack = Rc::clone(&self.pack);
+                self.with_entry_checks(move |doors| {
+                    let input = Rc::clone(&input);
+                    let supervisor = Rc::clone(&supervisor);
+                    let store = Rc::clone(&store);
+                    let pack = Rc::clone(&pack);
+                    async move {
+                        decide::decide_item(
+                            &store,
+                            supervisor.as_ref(),
+                            doors.as_ref(),
+                            pack.as_ref(),
+                            &input,
+                        )
+                        .await
+                    }
+                })
+            }),
             _ => {
                 return self
                     .answer(channel, payload)
@@ -274,6 +340,20 @@ impl Channels {
                 }
             }),
         })
+    }
+
+    /// `withModuleEntryChecks(db, door, body)` over this part's store, doors and pack.
+    fn with_entry_checks<F, Fut>(&self, body: F) -> LocalFuture<Outcome<Value>>
+    where
+        F: Fn(Rc<entry::EntryDoors>) -> Fut + 'static,
+        Fut: std::future::Future<Output = Outcome<Value>> + 'static,
+    {
+        Box::pin(entry::with_module_entry_checks(
+            Rc::clone(&self.store),
+            Rc::clone(&self.doors),
+            Rc::clone(&self.pack),
+            body,
+        ))
     }
 
     /// `core.channels.discardTrial({ trialPipelineId })` (S13b): a trial pipeline discarded where
@@ -333,14 +413,8 @@ impl Channels {
                 .map(|(id, confirm)| commands::archive_agent(store, supervisor, &id, confirm)),
             "agents:delete" => checks::agent_removal(payload)
                 .map(|(id, confirm)| commands::delete_agent(store, supervisor, &id, confirm)),
-            "items:move" => checks::move_item(payload)
-                .map(|input| moves::move_item(store, supervisor, doors, &input)),
             "items:moveToVersion" => checks::move_to_version(payload)
                 .map(|input| moves::move_item_to_version(store, supervisor, doors, &input)),
-            "memory:consolidations" => checks::consolidate_now(payload)
-                .map(|scope| commands::memory_consolidations(store, supervisor, doors, &scope)),
-            "items:decide" => checks::decide(payload)
-                .map(|input| decide::decide_item(store, supervisor, doors, &input)),
             _ => return None,
         };
         Some(match answered {

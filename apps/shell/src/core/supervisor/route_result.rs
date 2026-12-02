@@ -139,7 +139,11 @@ pub fn hand_off_refusal(
 }
 
 /// `parkRefusedHandOff(db, item, refused)`.
-fn park_refused_hand_off(deps: Deps<'_>, item: &Value, refused: &str) -> Outcome<String> {
+pub(crate) fn park_refused_hand_off(
+    deps: Deps<'_>,
+    item: &Value,
+    refused: &str,
+) -> Outcome<String> {
     let reason = format!(
         "{refused} The item has stayed where it is. Add what is missing, then move it across."
     );

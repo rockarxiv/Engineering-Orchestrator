@@ -16,9 +16,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use eo_shell::core::ManualClock;
-use eo_shell::core::channels::live::LiveSupervisor;
+use eo_shell::core::channels::live::{LiveSupervisor, Release};
 use eo_shell::core::channels::{self, Channels};
-use eo_shell::core::store::{Announce, Fired, Recorder, Store};
+use eo_shell::core::store::{Announce, Fired, Outcome, Recorder, Store};
 use eo_shell::core::supervisor::seams::{LocalFuture, Pack};
 use eo_shell::core::supervisor::side_call_slots::AbortSignal;
 use eo_shell::ported::write::{Pusher, Writer};
@@ -29,8 +29,10 @@ use super::common;
 /// The supervisor, answered from a call's table, and every question asked of it kept.
 #[derive(Default)]
 pub(super) struct Table {
-    answers: RefCell<VecDeque<Value>>,
-    pub(super) asked: RefCell<Vec<Value>>,
+    answers: Rc<RefCell<VecDeque<Value>>>,
+    pub(super) asked: Rc<RefCell<Vec<Value>>>,
+    /// The case's clock, which a poll's wait moves on as the recording's faked timers did.
+    clock: RefCell<Option<Arc<ManualClock>>>,
 }
 
 impl Table {
@@ -42,27 +44,38 @@ impl Table {
     /// One question: kept as the recording keeps it, and answered with what the TypeScript's
     /// supervisor answered the same question.
     pub(super) fn ask(&self, function: &str, args: Vec<Value>, returns: bool) -> Value {
-        let next = self.answers.borrow_mut().pop_front();
-        let answer = match &next {
-            Some(entry) if entry["fn"] == function => entry.get("returned").cloned(),
-            _ => None,
-        };
-        let mut asked = Map::new();
-        asked.insert("fn".into(), Value::String(function.to_owned()));
-        asked.insert("args".into(), Value::Array(args));
-        if returns {
-            asked.insert(
-                "returned".into(),
-                answer.clone().unwrap_or(Value::String(format!(
-                    "<{function} asked where the TypeScript asked {}>",
-                    next.as_ref()
-                        .map_or("nothing".into(), |entry| entry["fn"].to_string())
-                ))),
-            );
-        }
-        self.asked.borrow_mut().push(Value::Object(asked));
-        answer.unwrap_or(Value::Null)
+        ask_of(&self.answers, &self.asked, function, args, returns)
     }
+}
+
+/// [`Table::ask`] over the table's halves, as a release handed out of it asks after the fact.
+fn ask_of(
+    answers: &RefCell<VecDeque<Value>>,
+    asked_of: &RefCell<Vec<Value>>,
+    function: &str,
+    args: Vec<Value>,
+    returns: bool,
+) -> Value {
+    let next = answers.borrow_mut().pop_front();
+    let answer = match &next {
+        Some(entry) if entry["fn"] == function => entry.get("returned").cloned(),
+        _ => None,
+    };
+    let mut asked = Map::new();
+    asked.insert("fn".into(), Value::String(function.to_owned()));
+    asked.insert("args".into(), Value::Array(args));
+    if returns {
+        asked.insert(
+            "returned".into(),
+            answer.clone().unwrap_or(Value::String(format!(
+                "<{function} asked where the TypeScript asked {}>",
+                next.as_ref()
+                    .map_or("nothing".into(), |entry| entry["fn"].to_string())
+            ))),
+        );
+    }
+    asked_of.borrow_mut().push(Value::Object(asked));
+    answer.unwrap_or(Value::Null)
 }
 
 impl LiveSupervisor for Table {
@@ -112,6 +125,44 @@ impl LiveSupervisor for Table {
     fn memory_consolidation_pending(&self, scope: &Value) -> Value {
         self.ask("memoryConsolidationPending", vec![scope.clone()], true)
     }
+    fn claim_item(&self, item_id: &str) -> Option<Release> {
+        if self.ask("itemLock.acquire", vec![json!(item_id)], true) != Value::Bool(true) {
+            return None;
+        }
+        let (answers, asked) = (Rc::clone(&self.answers), Rc::clone(&self.asked));
+        let item_id = item_id.to_owned();
+        Some(Rc::new(move || {
+            ask_of(
+                &answers,
+                &asked,
+                "itemLock.release",
+                vec![json!(item_id)],
+                false,
+            );
+        }))
+    }
+    fn sleep(&self, ms: u64) -> LocalFuture<()> {
+        if let Some(clock) = self.clock.borrow().as_ref() {
+            clock.advance(ms as i64);
+        }
+        Box::pin(std::future::ready(()))
+    }
+    fn offer_work(
+        &self,
+        device_id: &str,
+        capacity: i64,
+        blocked_runtimes: &[String],
+    ) -> LocalFuture<Outcome<Vec<Value>>> {
+        let offers = self.ask(
+            "offerWork",
+            vec![json!(device_id), json!(capacity), json!(blocked_runtimes)],
+            true,
+        );
+        Box::pin(std::future::ready(Ok(offers
+            .as_array()
+            .cloned()
+            .unwrap_or_default())))
+    }
 }
 
 /// The pack and Jira a delete asks (`call pack.items.<method>`), answered from the call's own
@@ -127,8 +178,8 @@ impl Pack for PackTable {
         args: Value,
         _: Option<AbortSignal>,
     ) -> LocalFuture<Result<Value, String>> {
-        assert_eq!(
-            kind, "items",
+        assert!(
+            ["items", "repositoryIndex", "suggestions", "modules"].contains(&kind),
             "a core channel asked the pack's {kind}.{method}"
         );
         let answer = self.0.ask(method, vec![args], true);
@@ -312,6 +363,7 @@ fn the_core_channels_answer_write_push_and_ask_as_the_typescript_handlers_do() {
             Rc::clone(&recorder) as Rc<dyn Announce>,
         );
         let table = Rc::new(Table::default());
+        *table.clock.borrow_mut() = Some(Arc::clone(&clock));
         let pack = Rc::new(PackTable::default());
         let handlers = Channels::new(store, Rc::clone(&table) as Rc<dyn LiveSupervisor>)
             .with_pack(Rc::clone(&pack) as Rc<dyn Pack>);

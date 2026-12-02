@@ -143,6 +143,7 @@ import {
   rebuildRepositoryIndexCommand,
   repositoryIntelligenceStatusCommand,
   syncRepositoryIndexCommand,
+  type RepositoryIndexDoors,
   type RepositoryIntelligenceContext,
 } from "./repositoryIntelligenceCommands.js";
 import {
@@ -308,6 +309,7 @@ import {
   suggestChangeCommand,
   suggestionDetailCommand,
   type SuggestionContext,
+  type SuggestionDoors,
 } from "./suggestionCommands.js";
 import { runtimeRoot } from "../runtimes/install.js";
 import { CLAUDE_SDK, resolvePackageSet } from "../runtimes/packages.js";
@@ -375,6 +377,16 @@ export interface HandlerResources {
    */
   assistDoors?: AssistDoors;
   scenarioDoors?: ScenarioDoors;
+  /**
+   * What approving a suggestion asks (EO-331): whether it can be published, and publishing it;
+   * the real ones when absent. A recording stands in for them (`shell/ported.coreChannels.test.ts`).
+   */
+  suggestionDoors?: SuggestionDoors;
+  /**
+   * The developer pack's indexer, either side of the claim the repository index channels take;
+   * the real one when absent. A recording stands in for it (`shell/ported.coreChannels.test.ts`).
+   */
+  repositoryIndexDoors?: RepositoryIndexDoors;
   /**
    * EO's MCP server for external clients, when this build has one.
    *
@@ -1533,7 +1545,7 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   // A person answering rather than dragging (EO-310). It goes near the
   // engine for `items:move`'s reason and one more: the step a decision
   // routes the item onto may be dispatchable the instant it arrives.
-  registerHandler("items:decide", (payload) => decideItemChecked(db, engine, payload), opts);
+  registerHandler("items:decide", (payload) => decideItemChecked(db, engine, payload, resources.suggestionDoors), opts);
   registerHandler("items:hold", (payload) => holdItem(db, engine, payload), opts);
   // Neither is a transition, so neither goes near the engine: the item
   // stays on its step and whatever is running stays running (EO-305).
@@ -2189,6 +2201,7 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
     // who has the checkout.
     itemLock,
     ...(engine ? { engine } : {}),
+    ...(resources.repositoryIndexDoors ? { doors: resources.repositoryIndexDoors } : {}),
   };
   registerHandler(
     "repositoryIntelligence:initializeRepositoryIndex",

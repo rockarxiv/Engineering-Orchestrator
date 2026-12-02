@@ -708,7 +708,7 @@ impl Supervisor {
                 };
                 let refused = match refused {
                     Some(refused) => Some(refused),
-                    None => self.hand_off_module_refusal(item, &failed_to)?,
+                    None => self.hand_off_module_refusal(item, &failed_to).await?,
                 };
                 if let Some(refused) = refused {
                     self.update_run(&run_id, json!({ "status": "awaiting_input", "error": refused, "endedAt": self.now(), "threadId": thread }))?;
@@ -792,7 +792,7 @@ impl Supervisor {
                 json!({ "itemId": item_id, "runId": run_id, "attachment": turns.attachment }),
             )
             .await?;
-            if let Some(refused) = self.hand_off_module_refusal(item, &destination)? {
+            if let Some(refused) = self.hand_off_module_refusal(item, &destination).await? {
                 self.update_run(&run_id, json!({ "status": "awaiting_input", "error": refused, "endedAt": self.now(), "threadId": thread }))?;
                 self.announce_run(&run_id, &item_id, "awaiting_input");
                 return Ok(());
@@ -817,8 +817,11 @@ impl Supervisor {
     }
 
     /// `handOffModuleRefusal(db, item, destination, enter)` before the move: a move on the same
-    /// pipeline enters at once; one to another pipeline is held to its entry rules, S8's.
-    pub(crate) fn hand_off_module_refusal(
+    /// pipeline enters at once; one to another pipeline is held to its module entry rules, the
+    /// door run until each has its verdict (the backend's `moduleEntryRefusal`, F1b), the item
+    /// read afresh on every round. `None` lets the caller make the move, with nothing awaited
+    /// between the last judgement and it; a refusal asks the person and is the reason to park on.
+    pub(crate) async fn hand_off_module_refusal(
         &self,
         item: &Value,
         destination: &Value,
@@ -834,22 +837,73 @@ impl Supervisor {
         }
         // A pipeline with no `module` entry rule runs no check at its door (`withModuleEntryChecks`),
         // and its data rules were judged already (`handOffRefusal`), so the item enters.
-        let pipeline = pipeline.and_then(Value::as_str).unwrap_or_default();
+        let pipeline = pipeline
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
         let module_rules: i64 = self.store.read(|connection| {
             connection.query_row(
                 "SELECT count(*) FROM pipelines, json_each(pipelines.entry_rules) r WHERE pipelines.id = ?1 \
                  AND json_valid(pipelines.entry_rules) AND json_type(pipelines.entry_rules) = 'array' \
                  AND json_extract(r.value, '$.kind') = 'module'",
-                [pipeline],
+                [&pipeline],
                 |row| row.get(0),
             )
         })?;
         if module_rules == 0 {
             return Ok(None);
         }
-        panic!(
-            "handOffModuleRefusal across pipelines with module entry rules is not wired in Rust yet (rust/W7D.md, S8: a route's door runs no module entry check in the core)"
-        );
+        let step_id = destination
+            .get("stepId")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let item_id = item
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let store = Rc::clone(&self.store);
+        let fallback = Rc::new(item.clone());
+        let refused = crate::core::channels::entry::with_module_entry_checks(
+            Rc::clone(&self.store),
+            Rc::new(crate::core::channels::entry::DataRulesOnly),
+            Rc::clone(&self.seams.pack),
+            move |doors| {
+                let store = Rc::clone(&store);
+                let fallback = Rc::clone(&fallback);
+                let (item_id, pipeline, step_id) =
+                    (item_id.clone(), pipeline.clone(), step_id.clone());
+                async move {
+                    let current = store
+                        .read(|connection| {
+                            crate::core::store::items::get_item(connection, &item_id)
+                        })?
+                        .unwrap_or_else(|| (*fallback).clone());
+                    crate::core::channels::moves::item_entry_refusal(
+                        &store,
+                        doors.as_ref(),
+                        "route",
+                        &current,
+                        &pipeline,
+                        &step_id,
+                    )
+                }
+            },
+        )
+        .await?;
+        match refused {
+            None => Ok(None),
+            Some(refused) => {
+                let (answers, store) = self.deps();
+                super::route_result::park_refused_hand_off(
+                    crate::core::unported::Deps::new(store, &answers),
+                    item,
+                    &refused,
+                )
+                .map(Some)
+            }
+        }
     }
 
     /// `nextStateFor(currentStep, steps, parsedResult, action, item, role)`: the pack's reading of

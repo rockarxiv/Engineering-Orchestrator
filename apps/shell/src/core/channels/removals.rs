@@ -729,7 +729,7 @@ pub(super) async fn delete_conversation_item(
     written?;
     discard_trials_of_conversation(removal, conversation_id).await?;
     remove_managed(owned)?;
-    removal.supervisor.notify_state_change_as_the_backend(None);
+    removal.supervisor.notify_state_change(None);
     Ok(())
 }
 
@@ -873,7 +873,7 @@ pub fn discard_trial(removal: Removal, trial_pipeline_id: String) -> LocalFuture
             delete_trial_pipeline_rows(store, &trial)
         })
         .await?;
-        removal.supervisor.notify_state_change_as_the_backend(None);
+        removal.supervisor.notify_state_change(None);
         Ok(json!({ "ok": true, "deletedItemIds": deleted, "leftoverWorktrees": leftover }))
     })
 }

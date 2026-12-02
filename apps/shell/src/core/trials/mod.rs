@@ -11,8 +11,8 @@
 //! - [`step_modes`]: how one step runs for one trial item, real, redirected or mocked (EO-584),
 //!   and whose secrets a run on it reads.
 //! - [`on_behalf`]: the note on what the assistant did in the person's place on a trial (EO-585),
-//!   and the acting agent a stand-in's write names. `standInAgentIds`, `isStandInReply` and
-//!   `withoutOnYourBehalfNote` are the roles' readers' and are in `core::roles::stand_ins`.
+//!   the acting agent a stand-in's write names, and the roles' readers of it (`standInAgentIds`,
+//!   `isStandInReply`, `withoutOnYourBehalfNote`).
 //! - [`modules`]: which module a trial runs for a step's module (EO-588), and its code's digest.
 //! - [`trial_loop`]: the draft's test-fix loop (EO-586): what a trial item does wakes the
 //!   assistant in the conversation the trial came from, and the guardrails stop the loop with a
