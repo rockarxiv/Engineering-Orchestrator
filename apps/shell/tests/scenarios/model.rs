@@ -195,7 +195,11 @@ pub struct CodexScript {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "do", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Step {
-    Start,
+    /// `rustOff`: this launch as `EO_RUST_OFF` set to it decides it (format.ts's `start`).
+    Start {
+        #[serde(rename = "rustOff")]
+        rust_off: Option<String>,
+    },
     Invoke {
         channel: String,
         payload: Option<Value>,

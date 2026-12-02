@@ -320,7 +320,7 @@ pub fn attach_payload_rows(
     attachment_created_at: i64,
 ) -> Fallible<()> {
     let comment_id = tx.ids.new_id();
-    rows::post_engine_note(
+    crate::core::store::comments::post_engine_note_in(
         tx.connection,
         &comment_id,
         item_id,

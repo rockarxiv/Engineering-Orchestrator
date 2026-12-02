@@ -2,9 +2,9 @@
 //! `ensureCurrentVersion` and `versionForArrival` (`db/repos/pipelineVersionsRepo.ts`), and the
 //! `PipelineGraphSnapshotSchema` parse a version filed for a never-versioned pipeline needs.
 //!
-//! The same code as `ported/pipelines_writes.rs` (`pipelines:*`' writes), which keeps its copy
-//! private to that file; a job's firing files a v1 exactly as a pipeline save does. When
-//! `eo-store` gathers the repo functions (rust/CORE.md, W0/W7a) the two become one.
+//! The one copy (F1b): `ported/pipelines_writes.rs` (`pipelines:*`' writes) kept a private copy
+//! of its own until the flip, and now files its versions through these, so a job's firing, a
+//! move's entry and a pipeline save file a version exactly alike.
 
 use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, OptionalExtension};
@@ -81,7 +81,7 @@ fn version_row(connection: &Connection, id: &Sql) -> Fallible<Option<Version>> {
 
 /// `createPipelineVersion(db, pipelineId, null, null)`: the live graph frozen as the next number,
 /// and the pipeline pointed at it.
-fn create_pipeline_version(
+pub(crate) fn create_pipeline_version(
     connection: &Connection,
     ids: &dyn Ids,
     now: i64,
@@ -165,7 +165,7 @@ pub(crate) fn stored_snapshot(
 }
 
 /// `liveSnapshot`: the graph as it stands, parsed (a parse that fails throws).
-fn live_snapshot(connection: &Connection, pipeline_id: &str) -> Fallible<Snapshot> {
+pub(crate) fn live_snapshot(connection: &Connection, pipeline_id: &str) -> Fallible<Snapshot> {
     let mut statement = connection.prepare(
         "SELECT id, pipeline_id, position, name, type, agent_id, entry_action, instructions_summary, is_terminal, \
          plan_mode, workspace_mode, workspace_id, off_board, owner_person_id, owner_group_id, inputs, timeout_ms, \
@@ -330,7 +330,7 @@ fn snapshot(
 }
 
 /// `PipelineStepViewSchema.extend({ offBoard, ownerPersonId, ownerGroupId })`.
-fn snapshot_step(value: &Value) -> Option<Map<String, Value>> {
+pub(crate) fn snapshot_step(value: &Value) -> Option<Map<String, Value>> {
     let step = value.as_object()?;
     let get = |key: &str| step.get(key);
     let mut out = Map::new();

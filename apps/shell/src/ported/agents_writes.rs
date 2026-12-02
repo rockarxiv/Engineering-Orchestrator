@@ -1359,9 +1359,8 @@ fn write_skill(
 /// Who filed a version: `author_kind` and `author_id` (`authorIdOf`).
 type Author<'a> = (&'a str, Option<&'a str>);
 
-/// A person, and the organisation's record: neither keeps an id beside its kind.
+/// A person: no id beside its kind.
 const PERSON: Author<'static> = ("person", None);
-const RECORD: Author<'static> = ("record", None);
 
 /// `appendVersion`: the skill as it stands after a write, and who made it, filed under a fresh id.
 fn append_version(
@@ -1671,22 +1670,6 @@ fn js_same(a: &Sql, b: &Sql) -> bool {
         (Value::Null, Value::Null) => true,
         _ => false,
     }
-}
-
-/// A JavaScript number, as better-sqlite3 binds it: a whole one an integer, any other a real.
-fn bound(x: f64) -> Sql {
-    if x.fract() == 0.0 && x.abs() < 9_223_372_036_854_775_808.0 {
-        #[allow(clippy::cast_possible_truncation)]
-        return Sql::Integer(x as i64);
-    }
-    Sql::Real(x)
-}
-
-/// `str.slice(-count)`, in UTF-16 code units.
-fn last_units(text: &str, count: usize) -> String {
-    let units: Vec<u16> = text.encode_utf16().collect();
-    let from = units.len().saturating_sub(count);
-    String::from_utf16_lossy(&units[from..])
 }
 
 // ── Scopes (`toScope`, `scopeColumns`, `projectOfScope`) ─────────────
@@ -2582,57 +2565,56 @@ pub(crate) fn skill_copy(value: &Value) -> Option<SkillCopy> {
     })
 }
 
-/// What `sameSkill` compares, each as JavaScript holds it.
-#[derive(PartialEq)]
-struct Compared {
-    slug: Value,
-    name: Value,
-    description: Value,
-    body: Value,
-    files: Value,
-    disable_model_invocation: bool,
-    enabled: bool,
-    scope: Value,
-    archived_at: Value,
-    created_by: &'static str,
-    locked: bool,
+impl CarriedVersion {
+    /// The version as `SkillVersionSchema` hands it on.
+    fn json(&self) -> Value {
+        let mut author = Map::new();
+        author.insert("kind".into(), json!(self.author_kind));
+        let key = match self.author_kind.as_str() {
+            "run" => Some("runId"),
+            "consolidation" => Some("consolidationId"),
+            "agent" => Some("agentId"),
+            _ => None,
+        };
+        if let (Some(key), Some(id)) = (key, &self.author_id) {
+            author.insert(key.into(), json!(id));
+        }
+        json!({
+            "id": self.id,
+            "skillId": self.skill_id,
+            "action": self.action,
+            "description": self.description,
+            "body": self.body,
+            "files": files_json(&self.files),
+            "author": author,
+            "restoredFrom": self.restored_from,
+            "report": self.report,
+            "createdAt": js::number(self.created_at),
+        })
+    }
 }
 
-impl Compared {
-    fn of_row(skill: &SkillRow) -> Self {
-        Self {
-            slug: sql_json(&skill.slug),
-            name: sql_json(&skill.name),
-            description: sql_json(&skill.description),
-            body: sql_json(&skill.body),
-            files: Value::Array(skill.files.clone()),
-            disable_model_invocation: skill.disable_model_invocation,
-            enabled: skill.enabled,
-            scope: Scope::of(&skill.scope, &skill.scope_id).json(),
-            archived_at: sql_json(&skill.archived_at),
-            created_by: if matches!(&skill.created_by, Sql::Text(by) if by == "agent") {
-                "agent"
-            } else {
-                "person"
-            },
-            locked: skill.locked,
-        }
-    }
-
-    fn of_copy(copy: &SkillCopy) -> Self {
-        Self {
-            slug: json!(copy.slug),
-            name: json!(copy.name),
-            description: json!(copy.description),
-            body: json!(copy.body),
-            files: files_json(&copy.files),
-            disable_model_invocation: copy.disable_model_invocation,
-            enabled: copy.enabled,
-            scope: copy.scope.json(),
-            archived_at: copy.archived_at.map_or(Value::Null, js::number),
-            created_by: copy.created_by,
-            locked: copy.locked,
-        }
+impl SkillCopy {
+    /// The copy as `SkillCopySchema.safeParse` hands it on: what the release writes, so a held
+    /// copy's unknown keys are left behind as the TypeScript's parse leaves them.
+    fn json(&self) -> Value {
+        json!({
+            "id": self.id,
+            "slug": self.slug,
+            "name": self.name,
+            "description": self.description,
+            "body": self.body,
+            "files": files_json(&self.files),
+            "disableModelInvocation": self.disable_model_invocation,
+            "enabled": self.enabled,
+            "scope": self.scope.json(),
+            "createdAt": js::number(self.created_at),
+            "updatedAt": js::number(self.updated_at),
+            "archivedAt": self.archived_at.map_or(Value::Null, js::number),
+            "createdBy": self.created_by,
+            "locked": self.locked,
+            "versions": self.versions.iter().map(CarriedVersion::json).collect::<Vec<_>>(),
+        })
     }
 }
 
@@ -2655,168 +2637,25 @@ fn held_copies(transaction: &Transaction<'_>) -> rusqlite::Result<Vec<(SkillCopy
 }
 
 /// `releaseHeldSkillCopies`: each held copy the lock no longer keeps out written, each in a
-/// transaction of its own as `upsertReplicaSkill` writes it.
+/// transaction of its own as `upsertReplicaSkill` writes it — by the core's one writer of a copy
+/// (`record/replica_catalogues.rs`'s `upsert_replica_skill_in`, F1b). A copy a lock still keeps
+/// out stays held: the sentence it is refused with is the drain's to tell, not this press's.
 fn release_held_copies(writer: &Writer) -> Result<(), String> {
     let held = writer.write(held_copies)?;
     for (copy, project) in held {
         let now = writer.now();
-        writer.write(|transaction| upsert_replica_skill(transaction, &copy, &project, now))?;
-    }
-    Ok(())
-}
-
-/// `upsertReplicaSkillIn`: the copy written by the record's id, unless a person's lock — on the
-/// row or on the local skill holding its slug — keeps it out, in which case nothing is written.
-fn upsert_replica_skill(
-    transaction: &Transaction<'_>,
-    copy: &SkillCopy,
-    project: &Sql,
-    now: i64,
-) -> rusqlite::Result<()> {
-    let here = skill_by(transaction, &copy.id)?;
-    if let Some(here) = &here
-        && here.locked
-    {
-        if Compared::of_row(here) == Compared::of_copy(copy) {
-            transaction.execute(
-                "DELETE FROM held_skill_copies WHERE skill_id = ?1",
-                [&copy.id],
-            )?;
-        }
-        return Ok(());
-    }
-    let holder = transaction
-        .query_row(
-            "SELECT id, locked FROM skills WHERE slug = ?1 LIMIT 1",
-            [&copy.slug],
-            |row| Ok((row.get::<_, Sql>(0)?, js::drizzle_bool(row.get_ref(1)?))),
-        )
-        .optional()?
-        .filter(|(id, _)| !matches!(id, Sql::Text(id) if *id == copy.id));
-    if let Some((holder, locked)) = holder {
-        if locked {
-            return Ok(());
-        }
-        stand_aside(transaction, &holder, &copy.slug, now)?;
-    }
-    let project = match project {
-        Sql::Null => {
-            let held = here
-                .as_ref()
-                .map(|here| Scope::of(&here.scope, &here.scope_id));
-            let held_project = match &here {
-                Some(here) => Some(project_column_of(transaction, &here.id)?),
-                None => None,
-            };
-            project_of_scope(
+        let copy = copy.json();
+        let project = sql_json(&project);
+        let project = (!project.is_null()).then_some(&project);
+        let _kept_out = writer.write(|transaction| {
+            crate::core::record::replica_catalogues::upsert_replica_skill_in(
+                writer,
                 transaction,
-                &copy.scope,
-                held.as_ref().zip(held_project.as_ref()),
-            )?
-        }
-        given => given.clone(),
-    };
-    let (scope_column, scope_id) = copy.scope.columns();
-    transaction.execute(
-        "INSERT INTO skills (id, slug, name, description, body, files, disable_model_invocation, \
-         enabled, scope, scope_id, project_id, created_at, updated_at, local_changed_at, \
-         archived_at, created_by, locked) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17) \
-         ON CONFLICT (id) DO UPDATE SET slug = excluded.slug, name = excluded.name, \
-         description = excluded.description, body = excluded.body, files = excluded.files, \
-         disable_model_invocation = excluded.disable_model_invocation, enabled = excluded.enabled, \
-         scope = excluded.scope, scope_id = excluded.scope_id, project_id = excluded.project_id, \
-         updated_at = excluded.updated_at, local_changed_at = excluded.local_changed_at, \
-         archived_at = excluded.archived_at, created_by = excluded.created_by, \
-         locked = excluded.locked",
-        rusqlite::params![
-            copy.id,
-            copy.slug,
-            copy.name,
-            copy.description,
-            copy.body,
-            js_stringify(&files_json(&copy.files)),
-            copy.disable_model_invocation,
-            copy.enabled,
-            scope_column,
-            scope_id,
-            project,
-            bound(copy.created_at),
-            bound(copy.updated_at),
-            now,
-            copy.archived_at.map(bound),
-            copy.created_by,
-            copy.locked,
-        ],
-    )?;
-    version_copy(transaction, here.as_ref(), copy, now)?;
-    transaction.execute(
-        "DELETE FROM held_skill_copies WHERE skill_id = ?1",
-        [&copy.id],
-    )?;
-    Ok(())
-}
-
-/// `standAside`: the local skill holding the slug archived, its slug moved aside, and the
-/// record's archive filed as its version.
-fn stand_aside(
-    transaction: &Transaction<'_>,
-    taken: &Sql,
-    slug: &str,
-    at: i64,
-) -> rusqlite::Result<()> {
-    transaction.execute(
-        "UPDATE skills SET slug = ?1, enabled = 0, archived_at = ?2, updated_at = ?2, \
-         local_changed_at = ?2 WHERE id = ?3",
-        (
-            format!("{slug}-local-{}", last_units(&interpolated(taken), 6)),
-            at,
-            taken,
-        ),
-    )?;
-    if let Some(archived) = skill_by(transaction, taken)? {
-        append_version(transaction, &archived, "archive", RECORD, at)?;
-    }
-    Ok(())
-}
-
-/// `versionCopy`: each version the copy carries filed under the sender's id where this history
-/// lacks it, then a `sync` version where the copy changed what a person reads.
-fn version_copy(
-    transaction: &Transaction<'_>,
-    before: Option<&SkillRow>,
-    copy: &SkillCopy,
-    now: i64,
-) -> rusqlite::Result<()> {
-    let Some(after) = skill_by(transaction, &copy.id)? else {
-        return Ok(());
-    };
-    for version in copy
-        .versions
-        .iter()
-        .filter(|version| version.skill_id == copy.id)
-    {
-        transaction.execute(
-            "INSERT INTO skill_versions (id, skill_id, action, description, body, files, \
-             author_kind, author_id, restored_from, report, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) ON CONFLICT DO NOTHING",
-            rusqlite::params![
-                version.id,
-                copy.id,
-                version.action,
-                version.description,
-                version.body,
-                js_stringify(&files_json(&version.files)),
-                version.author_kind,
-                version.author_id,
-                version.restored_from,
-                version.report.as_ref().map(js_stringify),
-                bound(version.created_at),
-            ],
-        )?;
-    }
-    if before.is_none_or(|before| Compared::of_row(before) != Compared::of_row(&after)) {
-        append_version(transaction, &after, "sync", RECORD, now)?;
+                &copy,
+                project,
+                now,
+            )
+        })?;
     }
     Ok(())
 }

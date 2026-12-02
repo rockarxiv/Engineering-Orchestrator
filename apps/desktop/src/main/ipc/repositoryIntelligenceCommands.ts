@@ -102,9 +102,10 @@ export interface RepositoryIntelligenceContext {
    *
    * The engine's own when there is one, so that this screen and a
    * dispatch cannot both decide they have the worktree. `handlers.ts`
-   * already builds exactly this — `engine?.itemLock ?? createItemLock()`
-   * — for this reason: an IPC path that starts a process in an item's
-   * worktree takes the same claim the supervisor takes.
+   * already builds exactly this — the engine's lock, else a fresh one —
+   * for this reason: an IPC path that starts a process in an item's
+   * worktree takes the same claim the supervisor takes. (While the Rust
+   * core owns the loop, the core's channel takes the claim instead.)
    *
    * Defaulted rather than required so a caller that has no engine still
    * serialises its own presses against each other.
@@ -120,6 +121,13 @@ export interface RepositoryIntelligenceContext {
    */
   stopTimeoutMs?: number;
   stopPollMs?: number;
+  /**
+   * The indexer's half of a press, either side of the claim; this
+   * database's when absent. A recording stands in for it
+   * (`shell/ported.coreChannels.test.ts`), as the Rust core asks it over
+   * the link.
+   */
+  doors?: RepositoryIndexDoors;
 }
 
 /**
@@ -414,10 +422,9 @@ async function claimItem(
 async function prepare(
   db: Db,
   ctx: RepositoryIntelligenceContext,
-  payload: IpcPayload<"repositoryIntelligence:syncRepositoryIndex">,
-  holders: Holders,
-): Promise<{ ok: true; runtime: RepositoryIntelligenceRuntime; target: RepositoryIndexTarget; release: ItemHold } | { ok: false; problem: string }> {
-  const row = getRepositoryIndexById(db, payload.id);
+  id: string,
+): Promise<{ ok: true; runtime: RepositoryIntelligenceRuntime; target: RepositoryIndexTarget; itemId: string | null } | { ok: false; problem: string }> {
+  const row = getRepositoryIndexById(db, id);
   if (!row) return { ok: false, problem: "EO has no note of that repository index. It may have been removed since this screen was loaded." };
 
   const workspacePath = workspaceFor(db, row, ctx.worktreeRoot);
@@ -464,6 +471,124 @@ async function prepare(
     return { ok: false, problem: CANNOT_RUN };
   }
 
+  // The claim comes last, and only now that EO knows it can do the work:
+  // `act` takes it once this answers, which is why the item is answered
+  // rather than claimed here. A baseline row names no item, so there is
+  // nothing to claim and nothing that could be dispatched against it.
+  // Nothing writes one yet.
+  return { ok: true, runtime, target, itemId: row.itemId };
+}
+
+/** Which of the three operations a press is: the verb its failure is said with. */
+export type RepositoryIndexVerb = keyof typeof FAILED;
+
+/** What each operation does about a run working in the checkout (`Holders`). */
+const HOLDERS: Record<RepositoryIndexVerb, Holders> = { build: "wait", update: "wait", rebuild: "stop" };
+
+/**
+ * The work each operation does once the claim is held.
+ *
+ * Rebuild's first step is the interrupted-row recovery. `indexing ->
+ * indexing` is refused by the transition table, and rightly: it is the
+ * only thing standing between EO and two builds writing to one directory.
+ * But a row saying `indexing` with nothing building is a row no button
+ * could ever move, and this screen's job is to be the way out of exactly
+ * that. So the interruption is *recorded* — `indexing -> failed` is legal
+ * and true — and the rebuild proceeds from there. Nothing weakens the
+ * rule. Safe to say plainly because of what has already been checked: no
+ * run is working in this checkout, and this process is not building it
+ * either, or `inFlight` would have turned the call away.
+ */
+function workOf(
+  db: Db,
+  verb: RepositoryIndexVerb,
+  id: string,
+): (runtime: RepositoryIntelligenceRuntime, target: RepositoryIndexTarget) => Promise<RepositoryIndexOutcome> {
+  if (verb === "build") return (runtime, target) => runtime.service.ensureIndexed(target);
+  if (verb === "update") return (runtime, target) => runtime.service.sync(target);
+  return async (runtime, target) => {
+    const row = getRepositoryIndexById(db, id);
+    if (row?.status === "indexing" || row?.status === "updating") {
+      runtime.service.setStatus(target, "failed", { errorMessage: "EO was interrupted while it was working on this index, so it never finished." });
+    }
+    return runtime.service.rebuild(target);
+  };
+}
+
+/**
+ * The indexer's half of a press, which is the developer pack's and stays
+ * in this process (W5 never landed): everything before the claim, and the
+ * work once the claim is held.
+ *
+ * Split at the claim so that the claim can be taken by whoever holds the
+ * item lock: this process's own `act` below, or, while the Rust core owns
+ * the loop, the core's channel, which claims the item and stops whatever
+ * holds it natively, and asks these two over the link (`call
+ * pack.repositoryIndex.*`, `shell/coreLoop.ts`). One sequence either way —
+ * `prepare`, the claim, `finish` — so the refusals and their order are the
+ * same whichever process holds the lock.
+ */
+export interface RepositoryIndexDoors {
+  /**
+   * The row, the checkout, the switch and the binary, in that order, with
+   * the press marked in flight: a refusal, or the item to claim (null for a
+   * baseline row). After `ok: true` the press stays in flight until
+   * `finish` is asked.
+   */
+  prepare(id: string, verb: RepositoryIndexVerb): Promise<{ ok: false; problem: string } | { ok: true; itemId: string | null }>;
+  /**
+   * The work and the answer once the claim is held — or, with `refused`,
+   * the claim's refusal answered and nothing done. Either way the press is
+   * no longer in flight once this answers, including when the work threw.
+   */
+  finish(id: string, verb: RepositoryIndexVerb, refused: string | null): Promise<IpcResponse<"repositoryIntelligence:syncRepositoryIndex">>;
+}
+
+/** The doors over this database, holding what `prepare` built for `finish` by the index's id. */
+export function repositoryIndexDoors(db: Db, ctx: RepositoryIntelligenceContext): RepositoryIndexDoors {
+  const prepared = new Map<string, { runtime: RepositoryIntelligenceRuntime; target: RepositoryIndexTarget }>();
+  return {
+    async prepare(id, _verb) {
+      if (inFlight.has(id)) return { ok: false, problem: "EO is already working on that index. It will say what happened when it has finished." };
+      inFlight.add(id);
+      try {
+        const ready = await prepare(db, ctx, id);
+        if (!ready.ok) {
+          inFlight.delete(id);
+          return ready;
+        }
+        prepared.set(id, { runtime: ready.runtime, target: ready.target });
+        return { ok: true, itemId: ready.itemId };
+      } catch (error) {
+        inFlight.delete(id);
+        throw error;
+      }
+    },
+    async finish(id, verb, refused) {
+      const ready = prepared.get(id);
+      prepared.delete(id);
+      try {
+        if (refused !== null) return refuse(refused);
+        if (ready === undefined) throw new Error(`repository index ${id} was finished without being prepared`);
+        // `finish` is synchronous; only the work is awaited.
+        return finish(db, ctx, id, verb, await workOf(db, verb, id)(ready.runtime, ready.target));
+      } finally {
+        inFlight.delete(id);
+      }
+    },
+  };
+}
+
+async function act(
+  db: Db,
+  ctx: RepositoryIntelligenceContext,
+  payload: IpcPayload<"repositoryIntelligence:syncRepositoryIndex">,
+  verb: RepositoryIndexVerb,
+): Promise<IpcResponse<"repositoryIntelligence:syncRepositoryIndex">> {
+  const doors = ctx.doors ?? repositoryIndexDoors(db, ctx);
+  const ready = await doors.prepare(payload.id, verb);
+  if (!ready.ok) return refuse(ready.problem);
+
   // Last, and only now that EO knows it can do the work.
   //
   // The claim is taken for the whole operation and held until it
@@ -488,46 +613,26 @@ async function prepare(
   // neither needs the worktree, and doing the download outside the claim
   // means a 46 MB fetch no longer holds an item nothing else can
   // dispatch against.
-  //
-  // A baseline row names no item, so there is nothing to claim and
-  // nothing that could be dispatched against it. Nothing writes one yet.
   let release: ItemHold = () => undefined;
-  if (row.itemId !== null) {
-    const claimed = await claimItem(db, ctx, row.itemId, holders);
-    if (!claimed.ok) return { ok: false, problem: claimed.problem };
-    release = claimed.release;
-  }
-
-  return { ok: true, runtime, target, release };
-}
-
-async function act(
-  db: Db,
-  ctx: RepositoryIntelligenceContext,
-  payload: IpcPayload<"repositoryIntelligence:syncRepositoryIndex">,
-  verb: keyof typeof FAILED,
-  holders: Holders,
-  work: (runtime: RepositoryIntelligenceRuntime, target: RepositoryIndexTarget) => Promise<RepositoryIndexOutcome>,
-): Promise<IpcResponse<"repositoryIntelligence:syncRepositoryIndex">> {
-  if (inFlight.has(payload.id)) return refuse("EO is already working on that index. It will say what happened when it has finished.");
-  inFlight.add(payload.id);
-  try {
-    const ready = await prepare(db, ctx, payload, holders);
-    if (!ready.ok) return refuse(ready.problem);
-
+  let refused: string | null = null;
+  if (ready.itemId !== null) {
+    let claimed: Awaited<ReturnType<typeof claimItem>>;
     try {
-      // `finish` is synchronous; only `work` is awaited. An `await` on a
-      // plain value is not wrong, but it reads as if something asynchronous
-      // happens there, and nothing does.
-      return finish(db, ctx, payload, verb, await work(ready.runtime, ready.target));
-    } finally {
-      // The claim goes back whatever happened, including a throw. A
-      // item held by a press that failed is an item nothing can
-      // dispatch against again.
-      ready.release();
+      claimed = await claimItem(db, ctx, ready.itemId, HOLDERS[verb]);
+    } catch (error) {
+      await doors.finish(payload.id, verb, String(error));
+      throw error;
     }
+    if (claimed.ok) release = claimed.release;
+    else refused = claimed.problem;
+  }
+  try {
+    return await doors.finish(payload.id, verb, refused);
   } finally {
-    inFlight.delete(payload.id);
+    // The claim goes back whatever happened, including a throw. A
+    // item held by a press that failed is an item nothing can
+    // dispatch against again.
+    release();
   }
 }
 
@@ -535,8 +640,8 @@ async function act(
 function finish(
   db: Db,
   ctx: RepositoryIntelligenceContext,
-  payload: IpcPayload<"repositoryIntelligence:syncRepositoryIndex">,
-  verb: keyof typeof FAILED,
+  id: string,
+  verb: RepositoryIndexVerb,
   outcome: RepositoryIndexOutcome,
 ): IpcResponse<"repositoryIntelligence:syncRepositoryIndex"> {
   // Re-read rather than returned from the outcome, so a refusal answers
@@ -544,7 +649,7 @@ function finish(
   // `failed` and the reason onto it, and a screen showing the *old*
   // status beside the new sentence would be showing two accounts of one
   // event.
-  const row = getRepositoryIndexById(db, payload.id);
+  const row = getRepositoryIndexById(db, id);
   const busy = busyItemIds(db);
   return {
     ok: outcome.ok,
@@ -564,7 +669,7 @@ export function initializeRepositoryIndexCommand(
   ctx: RepositoryIntelligenceContext,
   payload: IpcPayload<"repositoryIntelligence:initializeRepositoryIndex">,
 ): Promise<IpcResponse<"repositoryIntelligence:initializeRepositoryIndex">> {
-  return act(db, ctx, payload, "build", "wait", (runtime, target) => runtime.service.ensureIndexed(target));
+  return act(db, ctx, payload, "build");
 }
 
 /** Brings an index up to date with its checkout. What Refresh does. */
@@ -573,7 +678,7 @@ export function syncRepositoryIndexCommand(
   ctx: RepositoryIntelligenceContext,
   payload: IpcPayload<"repositoryIntelligence:syncRepositoryIndex">,
 ): Promise<IpcResponse<"repositoryIntelligence:syncRepositoryIndex">> {
-  return act(db, ctx, payload, "update", "wait", (runtime, target) => runtime.service.sync(target));
+  return act(db, ctx, payload, "update");
 }
 
 /**
@@ -606,25 +711,7 @@ export function rebuildRepositoryIndexCommand(
   ctx: RepositoryIntelligenceContext,
   payload: IpcPayload<"repositoryIntelligence:rebuildRepositoryIndex">,
 ): Promise<IpcResponse<"repositoryIntelligence:rebuildRepositoryIndex">> {
-  return act(db, ctx, payload, "rebuild", "stop", async (runtime, target) => {
-    // An index left mid-build by a crash or a quit, freed before the
-    // rebuild starts.
-    //
-    // `indexing -> indexing` is refused by the transition table, and
-    // rightly: it is the only thing standing between EO and two builds
-    // writing to one directory. But a row saying `indexing` with nothing
-    // building is a row no button could ever move, and this screen's job
-    // is to be the way out of exactly that. So the interruption is
-    // *recorded* — `indexing -> failed` is legal and true — and the
-    // rebuild proceeds from there. Nothing weakens the rule.
-    //
-    // Safe to say plainly because of what has already been checked: no
-    // run is working in this checkout, and this process is not building
-    // it either, or `inFlight` would have turned the call away.
-    const row = getRepositoryIndexById(db, payload.id);
-    if (row?.status === "indexing" || row?.status === "updating") {
-      runtime.service.setStatus(target, "failed", { errorMessage: "EO was interrupted while it was working on this index, so it never finished." });
-    }
-    return runtime.service.rebuild(target);
-  });
+  // An index left mid-build by a crash or a quit is freed before the
+  // rebuild starts (`workOf`).
+  return act(db, ctx, payload, "rebuild");
 }

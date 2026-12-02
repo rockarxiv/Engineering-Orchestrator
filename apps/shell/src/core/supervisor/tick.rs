@@ -122,7 +122,7 @@ impl Supervisor {
     }
 
     /// The pack's answers for this pass (`capacityKeyOf` on its kinds, `dispatchGate`).
-    async fn scheduling_answers(&self) -> Outcome<std::rc::Rc<SchedulingAnswers>> {
+    pub(crate) async fn scheduling_answers(&self) -> Outcome<std::rc::Rc<SchedulingAnswers>> {
         let answer = self.pack("scheduling", "answers", json!({})).await?;
         let answers = std::rc::Rc::new(SchedulingAnswers::of(&answer));
         *self.last_scheduling.borrow_mut() = Some(std::rc::Rc::clone(&answers));
@@ -336,7 +336,6 @@ impl Supervisor {
             self.note_pull_request_holds(&raw, scheduling)?;
             self.note_unrunnable_steps(&raw, scheduling)?;
             self.note_touches_holds(&raw, scheduling)?;
-            self.note_route_limit_holds(&raw)?;
             // A runtime blocked here (EO-796, EO-798): settled, its items told, and left out of
             // the pick (S9's).
             let offered = self.hold_blocked_runtimes(&raw, scheduling)?;
@@ -350,6 +349,9 @@ impl Supervisor {
                 .capacity_for(&self.store, global, self.options.dispatches)?;
             Ok((offered, capacity, raw))
         })?;
+        // After the pick rather than inside it, as the pack's lines on a route limit are asked
+        // over the link (F1b); nothing the pick read changes, the hold being derived.
+        self.note_route_limit_holds(&raw).await?;
         drop(raw);
         // The device asks; the record decides (EO-324), whichever record that is (S12b).
         let offers = self.offer_work_now(&answers, offered, capacity).await?;
@@ -706,7 +708,7 @@ impl Supervisor {
 
     /// `noteRouteLimitHolds(input)` (EO-921): an item a send-back loop took past its route's
     /// limit is held, and its owner asked, once for each such move.
-    fn note_route_limit_holds(&self, raw: &Value) -> Outcome<()> {
+    async fn note_route_limit_holds(&self, raw: &Value) -> Outcome<()> {
         let holds = raw.get("routeLimitHolds");
         let held: Vec<Value> = crate::core::memory::js::marker_entries(holds, "$map")
             .iter()
@@ -768,11 +770,57 @@ impl Supervisor {
             if said {
                 continue;
             }
-            // The pack's own lines on a route limit (`routeLimitNotes`) and the owner it mentions
-            // (`ownerMention`, the record's) are not wired yet.
-            panic!(
-                "noteRouteLimitHolds reached routeLimitNotes and ownerMention for {item_id}, which are not wired in Rust yet (rust/W7D.md)"
-            );
+            let step = self.step_for_item(item)?;
+            // The installed packs' paragraphs (`routeLimitNotes`), asked of the backend over the
+            // link's `call pack.routeLimit.notes` (F1b): each is extra, so one that fails is
+            // passed over there, and a link that fails leaves the core comment to hold alone.
+            let pack_lines: Vec<String> = match self
+                .seams
+                .pack
+                .call(
+                    "routeLimit",
+                    "notes",
+                    json!({ "item": item, "overrun": overrun }),
+                    None,
+                )
+                .await
+            {
+                Ok(lines) => lines
+                    .as_array()
+                    .map(Vec::as_slice)
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .filter(|line| !line.trim().is_empty())
+                    .map(str::to_owned)
+                    .collect(),
+                Err(error) => {
+                    eprintln!("[eo] a pack's note on a route limit failed: {error}");
+                    Vec::new()
+                }
+            };
+            let (answers, store) = self.deps();
+            let owner = super::watches::owner_mention(Deps::new(store, &answers), item)?;
+            let named = match &step {
+                Some(step) => json!({
+                    "name": step.get("name").cloned().unwrap_or(Value::Null),
+                    "runs": text(step, "type") != "user"
+                        && step.get("isTerminal").and_then(Value::as_bool) != Some(true),
+                }),
+                None => json!({
+                    "name": item.get("stepId").filter(|id| !id.is_null()).cloned().unwrap_or_else(|| json!("this step")),
+                    "runs": false,
+                }),
+            };
+            self.post_comment(json!({
+                "itemId": item_id,
+                "author": { "type": "engine" },
+                "kind": "escalation",
+                "mentions": [owner],
+                "parseBodyMentions": false,
+                "body": super::route_limits::route_limit_comment(&named, &overrun, &pack_lines),
+            }))?;
+            self.announcers.announce_item(item_id);
         }
         Ok(())
     }

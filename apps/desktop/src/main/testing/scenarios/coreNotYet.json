@@ -4,13 +4,7 @@
     "`mixed` is mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core; `rust` is the core host with no Node backend.",
     "Held as knownDifferences.json's rule holds its entries: a listed scenario that now passes fails as stale, so a slice's gate is its entries taken out and nothing else regressing (testing/scenarios.test.ts)."
   ],
-  "mixed": {
-    "decide-and-delete": "under `core` items:decide and items:delete are the core's, which announce the state change to its own supervisor, and the `stateChanged` effect the TypeScript made, which the harness observes, is not made: only the flip's effects (rust/W7D.md, F1) remain, deciding whether it still leaves the core or stops being observed; otherwise passes",
-    "runtime-install-enable-remove": "under `core` the core announces a state change to its own supervisor, and the `stateChanged` effect the TypeScript made, which the harness observes, is not made: the flip's effects (rust/W7D.md, F1) decide whether it still leaves the core or stops being observed",
-    "system-agent-runs-while-paused": "under `core` items:move is the core's, which announces the state change to its own supervisor, and the `stateChanged` effect the TypeScript made, which the harness observes, is not made: only the flip's effects (rust/W7D.md, F1) remain, deciding whether it still leaves the core or stops being observed; otherwise passes",
-    "system-agent-uncapped": "under `core` items:move is the core's, which announces the state change to its own supervisor, and the `stateChanged` effect the TypeScript made, which the harness observes, is not made: only the flip's effects (rust/W7D.md, F1) remain, deciding whether it still leaves the core or stops being observed; otherwise passes",
-    "watch-job-files-finding": "under `core` the core announces a state change to its own supervisor, and the `stateChanged` effect the TypeScript made, which the harness observes, is not made: the flip's effects (rust/W7D.md, F1) decide whether it still leaves the core or stops being observed"
-  },
+  "mixed": {},
   "rust": {
     "assistant-prewarm": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "assistant-quiet-chat-review": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
@@ -28,6 +22,7 @@
     "concurrency-one-holds-second-item": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "crash-before-thread-orphans": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2); then S7's reconcile",
     "crash-restart-reconciles": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
+    "cross-launch-kill-switch": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "decide-and-delete": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "escalation-ends-run": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "interruption-ceiling": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2); then S7's reconcile",
@@ -65,8 +60,8 @@
     "scheduled-job-fires": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "sleep-wake": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "steer-run-now-and-next": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2); then S7's steerRun",
-    "system-agent-runs-while-paused": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2); then the flip's effects (F1)",
-    "system-agent-uncapped": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2); then the flip's effects (F1)",
+    "system-agent-runs-while-paused": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
+    "system-agent-uncapped": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "tool-directory-skill-read": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "trial-loop-wakes-assistant": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",
     "view-and-canvas": "nothing in Rust owns the loop yet: with no Node backend, nothing opens the window or answers the channels still Node's (rust/W7D.md, S5 to F2)",

@@ -99,7 +99,7 @@ fn call(deps: Deps<'_>, function: &str, args: &[Value]) -> Outcome<Value> {
             &item(store, a(0))?,
             &t(1),
             &t(2),
-            Some(a(3)),
+            a(3).as_array().map(Vec::as_slice).unwrap_or_default(),
         )
         .map(|()| eo_js::undefined_value()),
         "isItemTypeCard" => Ok(Value::Bool(item_type_cards::is_item_type_card(a(0)))),

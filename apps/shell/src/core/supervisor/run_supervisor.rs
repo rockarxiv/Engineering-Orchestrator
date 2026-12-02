@@ -292,6 +292,20 @@ impl Unported for Answers<'_> {
             {
                 Ok(Value::Null)
             }
+            // `itemEntryRefusal(db, item, toPipelineId, toStepId, false)`: a run handing its item
+            // to another pipeline, its data rules judged (`handOffRefusal`); the module rules are
+            // `handOffModuleRefusal`'s (F1b).
+            "itemEntryRefusal" if arg(3) == Value::Bool(false) => {
+                crate::core::channels::moves::item_entry_refusal(
+                    store,
+                    &crate::core::channels::entry::DataRulesOnly,
+                    "route",
+                    &arg(0),
+                    &text(1),
+                    &text(2),
+                )
+                .map(|refused| refused.map_or(Value::Null, Value::String))
+            }
             // `filesUnder(root, { since })` (`workspaceFiles.ts`): the folder and scratch kinds'
             // artifacts, read from the file system (S10b).
             "filesUnder" => Ok(super::folder_kind::files_under(

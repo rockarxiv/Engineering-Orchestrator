@@ -675,7 +675,11 @@ impl SupervisorBuiltins {
                     &destination,
                 )? {
                     Some(refused) => Some(refused),
-                    None => supervisor.hand_off_module_refusal(&item, &destination)?,
+                    None => {
+                        supervisor
+                            .hand_off_module_refusal(&item, &destination)
+                            .await?
+                    }
                 };
                 if let Some(refused) = refused {
                     supervisor.update_run(&run_id, json!({ "status": "awaiting_input", "error": refused, "endedAt": supervisor.now() }))?;
@@ -883,7 +887,11 @@ impl SupervisorBuiltins {
                     &failed_to,
                 )? {
                     Some(refused) => Some(refused),
-                    None => supervisor.hand_off_module_refusal(&current, &failed_to)?,
+                    None => {
+                        supervisor
+                            .hand_off_module_refusal(&current, &failed_to)
+                            .await?
+                    }
                 };
                 if let Some(refused) = refused {
                     let mut parked = failed.clone();
@@ -1013,7 +1021,7 @@ impl SupervisorBuiltins {
             supervisor.announce_run(&run_id, &item_id, "awaiting_input");
             return Ok(());
         }
-        if let Some(refused) = supervisor.hand_off_module_refusal(&current, &next)? {
+        if let Some(refused) = supervisor.hand_off_module_refusal(&current, &next).await? {
             supervisor.update_run(&run_id, json!({ "status": "awaiting_input", "error": refused, "endedAt": supervisor.now() }))?;
             supervisor.announce_run(&run_id, &item_id, "awaiting_input");
             return Ok(());

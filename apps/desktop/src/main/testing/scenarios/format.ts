@@ -49,8 +49,15 @@ export interface CodexScript {
  * at the current virtual time — and observes.
  */
 export type Step =
-  /** Starts the backend on the scenario's database: the first step, and the one after a `crash`. */
-  | { do: "start" }
+  /**
+   * Starts the backend on the scenario's database: the first step, and the one after a `crash`.
+   * `rustOff`: this launch as `EO_RUST_OFF` set to it decides it (rust/W7D.md, the flip's
+   * cross-launch scenario): the core host is told `--rust-off`, so the configuration's
+   * subsystems it names stay with Node for this launch alone (`core` taking the loop back to the
+   * TypeScript); nothing in `ts`, where the configuration owns none of them, or in `rust`, which
+   * has no backend to give anything back to.
+   */
+  | { do: "start"; rustOff?: string }
   /**
    * A window's contract call, as the renderer makes it over the link. A string
    * `"$latest:<table>"` anywhere in the payload is the id of that table's newest row when the

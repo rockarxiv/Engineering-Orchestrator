@@ -24,6 +24,7 @@ import { applyTemplateUpdates } from "./gallery/templateUpdates.js";
 import { codexHomeRootsOf, createEngine, installPacks, sweepUnusedCodexHomes } from "./engine.js";
 import { createRemoteEngine, packAnswers, supervisorStartOptions, tellCoreOfWrites } from "./shell/coreLoop.js";
 import { itemWorkDoors } from "./ipc/deleteItemCommand.js";
+import { repositoryIndexDoors } from "./ipc/repositoryIntelligenceCommands.js";
 import { listActiveRuns } from "./db/repos/runsRepo.js";
 import type { EngineHandle } from "./ipc/domainCommands.js";
 import type { ShutdownEngine } from "./shutdownCoordinator.js";
@@ -656,14 +657,12 @@ export function startMain(platform: Platform): RunningMain {
   // handler that tells the engine something changed is observed doing so, so a write ported to
   // Rust is held to telling it too. Nothing observes outside a recording. Under `core` the
   // handler's nudge is the RemoteEngine's effect to the core, observed as it is told (S7); a
-  // state change the core makes itself is not this process's to observe (F1).
+  // nudge the core makes itself is observed on the core's side and never told to this process
+  // (`Bus::state_changed`, rust/W7D.md, F1), so each is observed once, where it is made.
   const effectObservers = new Set<(effect: ShellEffect) => void>();
   const nudgeCore = (effect: ShellEffect): void => {
     for (const observe of effectObservers) observe(effect);
-    // A nudge the core told this process (its trial loop's, S10b; a channel that was this
-    // process's, S13b) is applied here to be observed as the backend's own: the core has already
-    // nudged its supervisor, and telling it back would nudge it twice, the second time late.
-    if (!relayingFromCore) tellCore(effect);
+    tellCore(effect);
   };
   const engine: EngineHandle = localEngine ?? createRemoteEngine(nudgeCore, callCore);
   if (localEngine !== null) {
@@ -1194,6 +1193,8 @@ export function startMain(platform: Platform): RunningMain {
               // the rooms and the views, as the handlers reach them.
               assistDoors: assistDoors(db, engine, attachmentStorage, () => emitPush("items:changed", {})),
               scenarioDoors: scenarioDoors(db, attachmentStorage),
+              // The core's repositoryIntelligence index channels (F1b): the indexer, around the claim the core holds.
+              repositoryIndexDoors: repositoryIndexDoors(db, { root: repositoryIntelligenceRoot(platform.userDataPath) }),
             }),
           }
         : {}),

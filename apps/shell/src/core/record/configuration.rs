@@ -508,7 +508,7 @@ pub fn apply_section_document(db: &Store, document: &Value) -> Outcome<Value> {
         // A lock a person set here keeps the organisation's copy out (EO-714): held, and told by
         // the drain.
         let taken = db.write(|connection| {
-            replica_catalogues::upsert_replica_skill_in(db, connection, &skill, None, now)
+            replica_catalogues::upsert_replica_skill_in(db.writer(), connection, &skill, None, now)
         })?;
         if let Err(problem) = taken {
             db.write(|connection| {

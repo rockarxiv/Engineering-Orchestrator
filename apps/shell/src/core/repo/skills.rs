@@ -594,7 +594,7 @@ pub fn upsert_replica_skill(
 ) -> Outcome<Value> {
     let now = store.now();
     let written = store.write(|connection| {
-        replica::upsert_replica_skill_in(store, connection, skill, project_id, now)
+        replica::upsert_replica_skill_in(store.writer(), connection, skill, project_id, now)
     })?;
     Ok(match written {
         Ok(()) => json!({ "ok": true }),

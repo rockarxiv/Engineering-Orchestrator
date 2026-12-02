@@ -252,10 +252,17 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 { "t": "harness", "op": "call", "id": 3, "method": "notify", "args": { … } }    // a Platform call
 { "t": "harness", "op": "perform", "method": "setBadgeCount", "args": { "count": 1 } } // one the core made: nothing is read back
 { "t": "harness", "op": "decided", "id": 9, "prevented": false }
+{ "t": "harness", "op": "effect", "effect": { "kind": "stateChanged", "promptly": false } } // the core's own nudge, observed
 { "t": "harness", "op": "id", "id": 4 }                                         // mint one id
 { "t": "harness", "op": "quiet", "id": 9, "busy": 0, "calls": 1, "pending": 1, "fired": 0,
   "activity": 41, "nextDue": 1793610060000 }
 ```
+
+`effect` is a nudge the core made of its own supervisor from outside its loop (a channel's
+handler, the job scheduler, the runtime manager, the trial loop: `Bus::state_changed`), which is
+told to no backend once the core owns `core`. The harness observes it as the `stateChanged` effect
+the backend's handlers made, in order with the lines around it, so it is observed the same way with
+or without a Node backend (rust/W7D.md, F1). A backend's own nudge is observed where it is made.
 
 The quiescence answer comes after every line sent before the query has been taken, and after
 whatever those lines or the fired timers woke on the actor has run as far as it can without

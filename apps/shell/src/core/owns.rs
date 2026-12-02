@@ -256,6 +256,25 @@ fn with_core_drives(owns: RustOwns, off: &Off) -> RustOwns {
     RustOwns(names)
 }
 
+/// `owns` as a launch that would own it owns it once `EO_RUST_OFF` is `rust_off`, read as
+/// [`decide`] reads it: the core host's `--rust-off`, with which the scenario harness relaunches
+/// under the kill switch (rust/W7D.md, the flip's cross-launch scenario), through the code a real
+/// launch decides with.
+pub fn with_rust_off(owns: &RustOwns, rust_off: &str) -> RustOwns {
+    let off = Off::read(
+        &|name| (name == "EO_RUST_OFF").then(|| OsString::from(rust_off)),
+        None,
+    );
+    let kept = RustOwns(
+        owns.0
+            .iter()
+            .filter(|subsystem| !off.turns_off(subsystem))
+            .cloned()
+            .collect(),
+    );
+    with_core_drives(kept, &off)
+}
+
 /// [`decide`] for this launch: [`DEFAULTS`], this process's environment, and the data
 /// directory's `rust-off` file. A file that is there but cannot be read turns everything off,
 /// since whoever wrote it meant to turn something off.
@@ -494,6 +513,25 @@ mod tests {
         );
         // And `core` is in no default yet: the loop is Node's on every OS until the flip.
         assert!(!DEFAULTS.iter().any(|default| default.subsystem == CORE));
+    }
+
+    #[test]
+    fn a_kill_switch_over_what_a_launch_would_own_is_read_as_a_launch_reads_it() {
+        let all = RustOwns::of(
+            [CORE, "view"]
+                .into_iter()
+                .chain(CORE_DRIVES.iter().copied()),
+        );
+        let without_core = with_rust_off(&all, "core");
+        assert!(!without_core.has(CORE));
+        assert_eq!(without_core.names().len(), all.names().len() - 1);
+        // One of what the loop drives takes the loop with it, as at a launch.
+        let without_jobs = with_rust_off(&all, " jobs ,");
+        assert!(!without_jobs.has(CORE) && !without_jobs.has("jobs") && without_jobs.has("mcp"));
+        assert_eq!(with_rust_off(&all, ""), all);
+        // Nothing to turn off: what owns no `core` is left as it is.
+        let mixed = RustOwns::of(["jobs", "view"]);
+        assert_eq!(with_rust_off(&mixed, "core"), mixed);
     }
 
     #[test]

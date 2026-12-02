@@ -59,6 +59,64 @@ impl Supervisor {
         self.seams.record.offer_work(input, &local).await
     }
 
+    /// `offerWork(deviceId, capacity, undefined, DEFAULT_JOB_RUNS_ON, blockedRuntimes)`, as the
+    /// record's `record:work` asks it for another device (EO-324, EO-330, EO-796): a fresh tick
+    /// input with the asking device's blocked runtimes left out of the pick, offered on the
+    /// default placement rather than this supervisor's own, so a desktop is not offered the work a
+    /// person put elsewhere. Each offer as `{ dispatch, lease }`.
+    pub(crate) async fn offer_work_for(
+        &self,
+        device_id: &str,
+        capacity: i64,
+        blocked: &[String],
+    ) -> Outcome<Vec<Value>> {
+        let answers = self.scheduling_answers().await?;
+        let offered = self.with_scheduling(&answers, |scheduling| {
+            let (unported, store) = self.deps();
+            let built = super::build_tick_input::build_tick_input(
+                crate::core::unported::Deps::new(store, &unported),
+                scheduling,
+                &self.tick_givens()?,
+            )?;
+            if blocked.is_empty() {
+                return Ok(built);
+            }
+            let held = self.held_by_blocked(&built, scheduling, blocked)?;
+            Ok(super::runtime_blocks::without_blocked_runtimes(
+                &built, blocked, &held,
+            ))
+        })?;
+        let local = |capacity: Option<i64>, tick_input: Value| {
+            self.with_scheduling(&answers, |scheduling| {
+                self.record.offer_work(
+                    &self.store,
+                    &OfferWork {
+                        device_id,
+                        capacity,
+                        tick_input,
+                        scheduling,
+                        runs_on: crate::core::record::local_record::DEFAULT_JOB_RUNS_ON,
+                        at: None,
+                    },
+                    &|item_id, at| -> Outcome<bool> {
+                        self.seams.guards.over_person_budget(item_id, at)
+                    },
+                )
+            })
+        };
+        let input = OfferInput {
+            device_id: device_id.to_owned(),
+            capacity: Some(capacity),
+            tick_input: offered,
+            blocked_runtimes: blocked.to_vec(),
+        };
+        let offers = self.seams.record.offer_work(input, &local).await?;
+        Ok(offers
+            .into_iter()
+            .map(|(dispatch, lease)| serde_json::json!({ "dispatch": dispatch, "lease": lease }))
+            .collect())
+    }
+
     /// `record.renewClaims(deviceId(), [...heldLeases.keys()])`.
     pub(crate) async fn renew_claims_now(&self) -> Outcome<Vec<Value>> {
         let device_id = self.device_id_now();

@@ -85,7 +85,7 @@ fn every_scenario_and_timeline_parses_and_belongs_together() {
             "{name} says which suites it is lifted from"
         );
         assert!(
-            matches!(scenario.steps.first(), Some(Step::Start)),
+            matches!(scenario.steps.first(), Some(Step::Start { .. })),
             "{name} starts the backend first"
         );
         assert_eq!(

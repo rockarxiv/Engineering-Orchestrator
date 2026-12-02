@@ -13,8 +13,8 @@ use crate::core::store::{Outcome, Store, Thrown, comments, runs};
 use super::answers::newest_answer_to_last_ask;
 use super::outputs::{Interpreted, interpreted};
 use super::reads::{list_agents, step_for_item};
-use super::stand_ins::{is_stand_in_reply, stand_in_agent_ids};
 use super::{SYSTEM_ROLE, agent_author, field, same, template, text};
+use crate::core::trials::on_behalf::{is_stand_in_reply, stand_in_agent_ids};
 
 /// `INTERPRET_ACTION`.
 // recorded-literal: the constant INTERPRET_ACTION from @eo/core

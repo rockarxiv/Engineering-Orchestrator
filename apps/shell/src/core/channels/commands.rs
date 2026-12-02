@@ -892,7 +892,7 @@ fn summarise_consolidation(mut view: Value) -> Value {
 /// `listConsolidationsCommand` (EO-480, EO-482, EO-589): the record holding the scope's project
 /// answers the list (a moved project's is the organisation's), and the supervisor says whether
 /// one is queued or running here.
-pub fn memory_consolidations(
+pub async fn memory_consolidations(
     store: &Store,
     supervisor: &dyn LiveSupervisor,
     doors: &dyn super::live::Doors,
@@ -908,6 +908,7 @@ pub fn memory_consolidations(
     let (consolidations, fits) = if moved {
         let answered = doors
             .record_memory_consolidations(scope)
+            .await?
             .as_array()
             .cloned()
             .unwrap_or_default()

@@ -33,14 +33,12 @@ const STILL_REACHED: Record<string, string> = {
   "ipc/assistCommands.ts:cancelRun": "assist:stop, assist:clear, assist:send, assist:remove and assist:removeMany are core.channels' under core (S13b)",
   "ipc/deleteConversationItem.ts:cancelRun": "assist:remove and assist:removeMany are core.channels' under core (S13b); retireConversationRooms has no engine",
   "ipc/scenarioCommands.ts:cancelRun": "scenario:clear and scenario:send are core.channels' under core (S13b)",
-  // Still the backend's channels, each failing loudly under `core` until its slice lands.
+  "ipc/handlers.ts:itemLock": "the claim repositoryIntelligence's index channels (initialize, sync, rebuild) take: the channels are core.channels' under core, which claim the item themselves and ask the indexer over call pack.repositoryIndex.* (F1b)",
+  "ipc/repositoryIntelligenceCommands.ts:cancelRun": "repositoryIntelligence:rebuildRepositoryIndex is core.channels' under core (F1b), which stops what holds the checkout natively",
+  "ipc/handlers.ts:offerWork": "record:work is core.channels' under core (F1b), the core's supervisor offering",
   // Calls of the core's supervisor under `core` (S7): live methods of the RemoteEngine.
   "ipc/domainCommands.ts:resumeItem": "comments:post's resume of a parked run: core.supervisor.resumeItem (S7)",
   "ipc/domainCommands.ts:steerRun": "comments:post's delivery into a live turn: core.supervisor.steerRun (S7)",
-  "ipc/handlers.ts:itemLock": "the lock repositoryIntelligence's index channels claim (initialize, sync, rebuild): a synchronous claim, which needs the indexer in the core or a lock the link can hand over",
-  "ipc/handlers.ts:offerWork": "record:work, a server's (S12)",
-  "ipc/repositoryIntelligenceCommands.ts:cancelRun": "repositoryIntelligence:rebuildRepositoryIndex stopping what holds the checkout: the indexer is the developer pack's (W5/W8)",
-  "ipc/repositoryIntelligenceCommands.ts:itemLock": "repositoryIntelligence's index channels, as handlers.ts:itemLock",
   // Calls of the core's supervisor under `core` (S11): live methods of the RemoteEngine.
   "ipc/assistCommands.ts:prewarmConversation": "assist:prewarm: core.supervisor.prewarmConversation (S11)",
   "ipc/assistCommands.ts:suggestedReplyMade": "assist:suggestionUsed: core.supervisor.suggestedReplyMade (S11)",

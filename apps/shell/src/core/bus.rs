@@ -160,7 +160,8 @@ impl Announcement {
 /// the core makes is still relayed to them.
 pub fn listeners_owner(kind: Kind) -> &'static str {
     match kind {
-        // The engine's own nudge: the core's once it owns the loop (S5).
+        // The engine's own nudge: the core's once it owns the loop (S5), and then observed on the
+        // core's side rather than told to Node (`Bus::state_changed`, F1).
         Kind::StateChanged => "core",
         // A sign-in EO completed lifts the supervisor's runtime block, which the core hears on
         // this bus once it owns the loop (S9); Node's own listeners on it (`onRuntimeSignedIn`'s,
@@ -193,6 +194,11 @@ pub trait Relay: Send + Sync {
     /// newest one ([`newest_comment`]), so the backend can tell what a push it relays announces:
     /// the backend wrote the comments, and may have written more since the core heard them.
     fn comment_heard(&self, _comment_id: &str) {}
+    /// The core nudged its own supervisor ([`Bus::state_changed`]): nothing for Node to apply,
+    /// since the loop is the core's, but the `stateChanged` effect the TypeScript's handlers and
+    /// listeners made is still something a recording observes (rust/W7D.md, F1). The core host
+    /// tells the harness (`effect`, LINK.md); a shell with no harness has nobody to tell.
+    fn state_changed(&self, _promptly: bool) {}
 }
 
 /// The newer of two comment ids, as `heard` holds them: UUIDv7s, which sort by when they were
@@ -289,6 +295,10 @@ impl Bus {
         if self.held() {
             return;
         }
+        if let Announcement::StateChanged { promptly } = announcement {
+            self.state_changed(*promptly);
+            return;
+        }
         self.note_comment(announcement);
         if self.node_listens(announcement.kind()) {
             self.deliver_to(announcement, Some(true));
@@ -318,14 +328,30 @@ impl Bus {
         }
     }
 
-    /// An effect for Node that no write of the core's announces: the backend applies it as its own
-    /// (the trial loop's nudge, which was a Node listener's and so observed as the backend's,
-    /// until the flip decides what the core's own nudges are, F1).
-    pub fn tell_node(&self, effect: Value) {
-        if self.held() {
+    /// `engine.notifyStateChange({ promptly })` made by the core from outside its loop — a
+    /// channel's handler, a subsystem (the job scheduler, the runtime manager), the trial loop —
+    /// and the one way such a nudge is made (rust/W7D.md, F1), so no channel can make it and
+    /// leave it unobserved. The loop's own nudges (a run settling, a hold lifting) are the
+    /// supervisor's and never reach here, as they never reached the handle the TypeScript's
+    /// recorder wrapped.
+    ///
+    /// While Node's engine is the loop, it is told the nudge as the `effect` line, as every
+    /// announcement Node listens for is. Once the core owns the loop, the core's supervisor hears
+    /// it, and Node is told nothing: the nudge is observed on the core's side
+    /// ([`Relay::state_changed`]), the same way whichever channel or subsystem made it, and the
+    /// same way with no Node backend at all. Not held by [`Bus::hold`] when made directly: a
+    /// handler's nudge was never muted by `withEventsHeld` ([`Bus::announce`] still drops one
+    /// announced inside a hold, as it drops every announcement).
+    pub fn state_changed(&self, promptly: bool) {
+        let announcement = Announcement::StateChanged { promptly };
+        if self.node_listens(Kind::StateChanged) {
+            self.deliver_to(&announcement, Some(true));
+            self.relay.effect(announcement.to_effect());
+            self.deliver_to(&announcement, Some(false));
             return;
         }
-        self.relay.effect(effect);
+        self.relay.state_changed(promptly);
+        self.deliver(&announcement);
     }
 
     /// Whether Node, not Rust, holds the listeners for `kind` this launch.
@@ -410,6 +436,9 @@ mod tests {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .push(effect);
+        }
+        fn state_changed(&self, promptly: bool) {
+            self.effect(json!({ "observed": { "kind": "stateChanged", "promptly": promptly } }));
         }
     }
 
@@ -608,7 +637,7 @@ mod tests {
         let answered = Rc::clone(&bus);
         let _ = bus.subscribe_ahead(Kind::TransitionApplied, move |_| {
             answered.announce(&posted("wake"));
-            answered.tell_node(json!({ "kind": "stateChanged", "promptly": false }));
+            answered.state_changed(false);
             Ok(())
         });
         let after = heard_by(&bus, Kind::TransitionApplied);
@@ -619,7 +648,7 @@ mod tests {
         let kinds: Vec<Value> = relay
             .taken()
             .iter()
-            .map(|effect| effect["kind"].clone())
+            .map(|effect| effect.get("observed").unwrap_or(effect)["kind"].clone())
             .collect();
         assert_eq!(
             kinds,
@@ -637,11 +666,44 @@ mod tests {
     }
 
     #[test]
-    fn once_the_core_is_rusts_nothing_is_forwarded() {
+    fn once_the_core_is_rusts_a_nudge_is_observed_and_not_forwarded() {
         let (bus, relay) = bus(RustOwns::of(["core"]));
         let heard = heard_by(&bus, Kind::StateChanged);
         bus.announce(&Announcement::StateChanged { promptly: false });
+        bus.state_changed(true);
+        assert_eq!(
+            relay.taken(),
+            [
+                json!({ "observed": { "kind": "stateChanged", "promptly": false } }),
+                json!({ "observed": { "kind": "stateChanged", "promptly": true } })
+            ]
+        );
+        assert_eq!(heard.borrow().len(), 2);
+        // Node's own nudge reaches the supervisor and is not observed again: Node observed it.
+        bus.heard(&Announcement::StateChanged { promptly: false });
         assert!(relay.taken().is_empty());
+        assert_eq!(heard.borrow().len(), 3);
+    }
+
+    #[test]
+    fn while_node_is_the_loop_a_nudge_is_told_to_node() {
+        let (bus, relay) = bus(RustOwns::of(["jobs"]));
+        bus.state_changed(false);
+        assert_eq!(
+            relay.taken(),
+            [json!({ "kind": "stateChanged", "promptly": false })]
+        );
+    }
+
+    #[test]
+    fn a_nudge_made_directly_is_not_held_and_one_announced_inside_a_hold_is() {
+        let (bus, relay) = bus(RustOwns::of(["core"]));
+        let heard = heard_by(&bus, Kind::StateChanged);
+        bus.hold(|| {
+            bus.announce(&Announcement::StateChanged { promptly: false });
+            bus.state_changed(false);
+        });
+        assert_eq!(relay.taken().len(), 1);
         assert_eq!(heard.borrow().len(), 1);
     }
 

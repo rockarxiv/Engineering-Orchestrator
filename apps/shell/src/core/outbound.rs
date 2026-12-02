@@ -475,7 +475,7 @@ pub fn sweep_archive(store: &Store, writer: &Writer) -> Result<(Swept, Vec<Strin
                 if (ago - 1.0).abs() < f64::EPSILON { "" } else { "s" },
             );
             let comment = writer.new_id();
-            crate::core::jobs::rows::post_engine_note(transaction, &comment, id, &body, now)?;
+            crate::core::store::comments::post_engine_note_in(transaction, &comment, id, &body, now)?;
             transaction.execute(
                 "UPDATE items SET archived_at = ?1 WHERE id = ?2",
                 rusqlite::params![now, id],

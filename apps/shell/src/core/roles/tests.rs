@@ -7,8 +7,8 @@ use super::outputs::{
     Interpreted, clarify_understanding, implement_handoff, interpreted, respond_message,
 };
 use super::prompts::prompt_hash;
-use super::stand_ins::without_on_your_behalf_note;
 use super::template;
+use crate::core::trials::on_behalf::without_on_your_behalf_note;
 
 #[test]
 fn the_implement_schema_fills_its_defaults_and_holds_what_is_present() {

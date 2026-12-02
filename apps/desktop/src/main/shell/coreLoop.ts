@@ -1,6 +1,6 @@
-import type { Agent, AgentProviderStartOptions, Item, PipelineStep, Uuid } from "@eo/core";
-import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, definedActionFor, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
-import { validateRefineGraph } from "@eo/engine";
+import type { Agent, AgentProviderStartOptions, CallFence, EntryDoor, Item, PipelineStep, Uuid } from "@eo/core";
+import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, RepositoryIndexActionSchema, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, definedActionFor, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
+import { validateRefineGraph, type ModuleEntryCheck } from "@eo/engine";
 import type { Db } from "../db/client.js";
 import { getAgent, getItem, getItemType, getProject, getRun, getStep, listActiveRuns, listItems, listPipelineSteps, postOutputComment, stepForItem, sumCostCentsForItem, sumCostCentsSince, type PostCommentInput } from "../db/repos/index.js";
 import { skillsGivenBefore } from "../db/repos/skillUsageRepo.js";
@@ -12,11 +12,16 @@ import type { EngineHandle } from "../ipc/domainCommands.js";
 import { itemWorkDoors, type HeldWorktree, type ItemWorkDoors } from "../ipc/deleteItemCommand.js";
 import type { AssistDoors } from "../ipc/assistCommands.js";
 import type { ScenarioDoors } from "../ipc/scenarioCommands.js";
+import type { RepositoryIndexDoors, RepositoryIndexVerb } from "../ipc/repositoryIntelligenceCommands.js";
+import { suggestionDoors, type SuggestionDoors } from "../ipc/suggestionCommands.js";
+import { moduleEntryRefusal } from "../modules/entryChecks.js";
 import type { DiscardTrialResult } from "../trials/discard.js";
 import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
 import { packMeaningInForce, proposedActionsProblem, registry, registryForItem } from "../registry.js";
 import { proposedTrialProblem } from "../trials/design.js";
 import { nodeContext, rustProviderHostPath } from "../providers/rustProvider.js";
+import { fencedCall } from "../providers/callFence.js";
+import type { RouteOverrun } from "../supervisor/routeLimits.js";
 import { sandboxAvailability } from "../providers/sandboxAvailability.js";
 import { effectiveRunMemoryMaxMb } from "../process/runScope.js";
 import { buildTurnContext } from "../supervisor/buildDispatchContext.js";
@@ -61,6 +66,8 @@ export interface CoreLoopDeps {
   /** The assistant's and a module's scenario chat's rooms and views, for the core's `assist:*` and `scenario:*` channels that stop a turn or remove a chat (S13b). */
   assistDoors?: AssistDoors;
   scenarioDoors?: ScenarioDoors;
+  /** The developer pack's indexer, for the core's repositoryIntelligence index channels, which claim the item themselves (F1b). */
+  repositoryIndexDoors?: RepositoryIndexDoors;
 }
 
 class PackCallCancelled extends Error {
@@ -122,6 +129,35 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     // ── What the assistant's and the scenario chat's channels ask of their rooms (S13b) ──
     ...(deps.assistDoors === undefined ? {} : assistAnswers(deps.assistDoors)),
     ...(deps.scenarioDoors === undefined ? {} : scenarioAnswers(deps.scenarioDoors)),
+    // ── What the index channels ask of the developer pack's indexer, around the claim the core holds (F1b) ──
+    ...(deps.repositoryIndexDoors === undefined ? {} : repositoryIndexAnswers(deps.repositoryIndexDoors)),
+    // ── What approving a suggestion asks: the document applied and published (F1b) ──
+    ...suggestionAnswers(suggestionDoors(db)),
+    // ── A destination's module entry rules at a door the core runs: a move, a decision, a run's hand-off (F1b) ──
+    "modules.entryRefusal": ({ door, item, fromStepId, checks }) =>
+      moduleEntryRefusal(db, {
+        door: door as EntryDoor,
+        item: item as Item,
+        creating: false,
+        fromStepId: typeof fromStepId === "string" ? fromStepId : null,
+        checks: checks as ModuleEntryCheck[],
+      }),
+    // ── A fenced turn's call checked against its fence, as rustProvider.ts answers the host's fencedCall (F1b) ──
+    "fence.call": ({ tool, input, fence, cwd }) => fencedCall(String(tool), input, fence as CallFence, typeof cwd === "string" ? cwd : undefined),
+    // ── The installed packs' paragraphs on an item a route's limit holds, as noteRouteLimitHolds asks them (F1b) ──
+    "routeLimit.notes": ({ item, overrun }) => {
+      const lines: string[] = [];
+      for (const note of installed.routeLimitNotes) {
+        try {
+          const line = note(db, item as Item, overrun as RouteOverrun);
+          if (line !== null && line.trim() !== "") lines.push(line);
+        } catch (error) {
+          // A pack's paragraph is extra: the core comment holds without it.
+          console.warn(`[eo] a pack's note on a route limit failed: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      return lines;
+    },
     // ── The pack's scheduling callbacks, for one tick ──
     "scheduling.answers": () => {
       const capacityKeys: { itemId: string; stepId: string | null; answer: unknown }[] = [];
@@ -396,6 +432,35 @@ export function itemWorkAnswers(doors: ItemWorkDoors): Record<string, (args: Rec
 }
 
 /** The core's `call pack.assist.*`: `AssistDoors`, each answered as the TypeScript answers it. */
+/**
+ * The core's `repositoryIntelligence:initializeRepositoryIndex`, `…:syncRepositoryIndex` and
+ * `…:rebuildRepositoryIndex` (F1b): the core claims the item and stops what holds the checkout,
+ * and asks the indexer's half here, before and after the claim (`RepositoryIndexDoors`).
+ */
+export function repositoryIndexAnswers(doors: RepositoryIndexDoors): Record<string, (args: Record<string, unknown>) => unknown> {
+  return {
+    "repositoryIndex.prepare": ({ id, verb }) => doors.prepare(String(id), verb as RepositoryIndexVerb),
+    // Held to the contract's answer, as `handleIpcRequest` holds the handler's.
+    "repositoryIndex.finish": async ({ id, verb, refused }) =>
+      RepositoryIndexActionSchema.parse(await doors.finish(String(id), verb as RepositoryIndexVerb, typeof refused === "string" ? refused : null)),
+  };
+}
+
+/**
+ * The core's `items:decide` approving a suggestion (EO-331, F1b): whether it can be published,
+ * asked where the TypeScript asks it, and the document applied and published after the person's
+ * words and before the move (`SuggestionDoors`). The core never stamps a device on the request.
+ */
+export function suggestionAnswers(doors: SuggestionDoors): Record<string, (args: Record<string, unknown>) => unknown> {
+  return {
+    "suggestions.refusal": ({ itemId, resultKey }) => doors.refusal(String(itemId), String(resultKey)),
+    "suggestions.settle": ({ itemId, resultKey }) => {
+      doors.settle(String(itemId), String(resultKey));
+      return null;
+    },
+  };
+}
+
 export function assistAnswers(doors: AssistDoors): Record<string, (args: Record<string, unknown>) => unknown> {
   const ids = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
   return {

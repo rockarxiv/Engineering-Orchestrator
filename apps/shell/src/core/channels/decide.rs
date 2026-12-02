@@ -5,10 +5,12 @@
 //! written; the person's words go in before the transition; and only `transitionItem` writes the
 //! step (invariant 1).
 //!
-//! Departure: approving a suggestion (EO-331, an `eo:pipeline_change` item) applies its document
-//! and publishes the pipeline (`settleSuggestion`), which the core does not do; such a call is
-//! answered as the handler's throw, naming it. Sending one back, which writes nothing but the
-//! comment addressed to its author (`suggestionMentions`), is answered here.
+//! Approving a suggestion (EO-331, an `eo:pipeline_change` item) applies its document and
+//! publishes the pipeline, which is the backend's pipeline transfer and publish: whether it can be
+//! (`suggestionRefusal`, before the route) and the publish (`settleSuggestion`, after the person's
+//! words and before the move) are asked of it over the link's `call pack.suggestions.*` (F1b), at
+//! the points the TypeScript asks them (`SuggestionDoors`). Sending one back, which writes nothing
+//! but the comment addressed to its author (`suggestionMentions`), asks neither.
 
 use serde_json::{Value, json};
 
@@ -19,6 +21,7 @@ use super::moves::{item_entry_refusal, served_door};
 use crate::core::repo::{self, StoreUnported, Unwired};
 use crate::core::store::sql::{bound, first, js};
 use crate::core::store::{Outcome, Store, Thrown, comments, transitions};
+use crate::core::supervisor::seams::Pack;
 use crate::core::trials::on_behalf::{acting_agent_for, stand_in_body};
 use crate::core::unported::Deps;
 
@@ -143,11 +146,13 @@ fn resolve_decision_route(
     .map_err(Thrown)
 }
 
-/// `decideItemChecked` / `decideItem` (EO-310, EO-585, EO-610, EO-736).
-pub fn decide_item(
+/// `decideItem` (EO-310, EO-585, EO-610, EO-736), one run of the door
+/// (`decideItemChecked` runs it until its module entry rules have their verdicts).
+pub async fn decide_item(
     store: &Store,
     supervisor: &dyn LiveSupervisor,
     doors: &dyn Doors,
+    pack: &dyn Pack,
     input: &Decide,
 ) -> Outcome<Value> {
     let item_id = input.item_id.as_str();
@@ -206,12 +211,24 @@ pub fn decide_item(
         ));
     }
 
+    // A suggestion is decided like anything else, and approving one publishes (EO-331): asked
+    // before the route and before any write, so a change EO cannot apply is a refusal on the
+    // button.
     let suggestion = is_suggestion(store, &item)?;
-    if suggestion && input.result_key == SUGGESTION_APPROVED {
-        return Err(Thrown(
-            "approving a suggestion applies and publishes its pipeline (settleSuggestion, EO-331), which the core does not answer"
-                .into(),
-        ));
+    let approving = suggestion && input.result_key == SUGGESTION_APPROVED;
+    if approving {
+        let unpublishable = pack
+            .call(
+                "suggestions",
+                "refusal",
+                json!({ "itemId": item_id, "resultKey": input.result_key }),
+                None,
+            )
+            .await
+            .map_err(Thrown)?;
+        if let Value::String(unpublishable) = unpublishable {
+            return Ok(refuse(unpublishable));
+        }
     }
 
     let outcome = resolve_decision_route(store, &item, &step, &input.result_key)?;
@@ -290,6 +307,19 @@ pub fn decide_item(
         }
         field(&comments::post_comment(store, &posted)?, "id").clone()
     };
+
+    // What approving one does, after the person's words and before the move: the document
+    // applied and published (`settleSuggestion`).
+    if approving {
+        pack.call(
+            "suggestions",
+            "settle",
+            json!({ "itemId": item_id, "resultKey": input.result_key }),
+            None,
+        )
+        .await
+        .map_err(Thrown)?;
+    }
 
     let to_step_id = text(field(&outcome, "stepId"));
     let to_step = store.read(|connection| repo::pipelines::get_step(connection, &to_step_id))?;

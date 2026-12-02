@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::core::store::{Outcome, Store, Thrown, comments};
 
 use super::outputs::{clarify_understanding, implement_handoff, respond_message};
-use super::stand_ins::{is_stand_in_reply, stand_in_agent_ids};
 use super::{agent_author, field, template, text};
+use crate::core::trials::on_behalf::{is_stand_in_reply, stand_in_agent_ids};
 
 /// `item.id`, as the posters hand it to `postComment`.
 fn item_id(item: &Value) -> Value {

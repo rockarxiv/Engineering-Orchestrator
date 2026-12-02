@@ -39,6 +39,7 @@ use super::pipeline_read::{
     PIPELINE_GRAPH_TOOL, PIPELINE_READ_SERVER, SCREEN_TOOL, pipeline_read_verdict,
 };
 use super::proposal::PROPOSAL_KIND;
+use super::scenario::post_discussion_questions;
 use super::{field, number, same, template, text};
 
 /// The room's own object in `items.spec` (`ASSIST_SETTINGS_KEY`).
@@ -198,47 +199,6 @@ fn agent_comment(
 
 fn post(store: &Store, input: Map<String, Value>) -> Outcome<Value> {
     comments::post_comment(store, &Value::Object(input))
-}
-
-/// `postDiscussionQuestions(db, conversation, agentId, runId, questions)`: each a top-level
-/// question, its `why` on its own line, its options the card's.
-fn post_discussion_questions(
-    store: &Store,
-    conversation: &Value,
-    agent_id: &str,
-    run_id: &str,
-    questions: &[Value],
-) -> Outcome<()> {
-    for question in questions {
-        let mut input = Map::new();
-        input.insert(
-            "itemId".into(),
-            field(conversation, "id").cloned().unwrap_or(Value::Null),
-        );
-        input.insert("runId".into(), json!(run_id));
-        input.insert(
-            "author".into(),
-            json!({ "type": "agent", "agentId": agent_id }),
-        );
-        input.insert("kind".into(), json!("question"));
-        input.insert("parseBodyMentions".into(), Value::Bool(false));
-        input.insert("parentId".into(), Value::Null);
-        input.insert(
-            "body".into(),
-            Value::String(format!(
-                "{}\n\n_{}_",
-                template(field(question, "question")),
-                template(field(question, "why"))
-            )),
-        );
-        let options = field(question, "options")
-            .filter(|options| options.as_array().is_some_and(|listed| !listed.is_empty()))
-            .cloned()
-            .unwrap_or(Value::Null);
-        input.insert("options".into(), options);
-        post(store, input)?;
-    }
-    Ok(())
 }
 
 /// `postAssistReply(db, conversation, agentId, runId, parsedResult)`: `{ modulesSaved,

@@ -29,8 +29,8 @@
 //!   touched.
 //! - [`prompts`]: `promptHash` from `prompts.ts`, and `conversationSteps.ts`'s steps, keys and
 //!   turn options.
-//! - [`stand_ins`]: the part of `trials/onBehalf.ts` these read: the system agent answering in a
-//!   person's place on a trial item (EO-585).
+//! - The part of `trials/onBehalf.ts` these read (the system agent answering in a person's place
+//!   on a trial item, EO-585) is the trials' one copy, `core::trials::on_behalf`.
 //! - [`reads`]: the repo reads they make that W7a had no need of: agents, an item's step as its
 //!   own version defines it, an item type's spec shape, the review verdicts by item.
 //!
@@ -132,7 +132,6 @@ pub mod review_verdict;
 pub mod scenario;
 pub mod scenario_output;
 pub mod spec_issues;
-pub mod stand_ins;
 #[cfg(test)]
 mod tests;
 

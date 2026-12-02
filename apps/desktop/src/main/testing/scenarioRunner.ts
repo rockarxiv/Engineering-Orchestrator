@@ -353,12 +353,15 @@ export interface CoreHostOptions {
   moduleHost: string;
   /** The fake npm registry's address, when the scenario serves one (`--npm-registry`). */
   npmRegistry?: string;
+  /** `EO_RUST_OFF` for this launch, over `owns` (`--rust-off`, owns.rs's `with_rust_off`). */
+  rustOff?: string;
 }
 
 export function startCoreHost(options: CoreHostOptions): CoreHost {
   const args = [
     ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost],
     ...(options.npmRegistry === undefined ? [] : ["--npm-registry", options.npmRegistry]),
+    ...(options.rustOff === undefined ? [] : ["--rust-off", options.rustOff]),
   ];
   const child = spawn(options.binary, args, {
     stdio: ["pipe", "pipe", "inherit"],
@@ -695,6 +698,9 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
       if (line.op === "decided") decided(person, line);
       if (line.op === "result") waiting.get(line.id as number)?.(line.result);
       if (line.op === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
+      // The core's own nudge (rust/W7D.md, F1): observed here, on its side, as the backend's
+      // handlers' nudges are observed on theirs, in order with the backend lines around it.
+      if (line.op === "effect") traffic.effects.push(line.effect);
     });
   }
   const hello: ShellHello = {
@@ -711,7 +717,11 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
   // Through the core host, which adds the `rustOwns` it was started with, as the shell does.
   if (host === null) send(hello);
   else host.send("hello", { hello });
+  const loopsBefore = nodeLoops().length;
   const main = modules.startMain(modules.createShellPlatform({ link, hello: await link.hello, resources: sourceTreeResources() }));
+  // Rule 1 holds a launch the core owns `core` in: one a kill switch gave the loop back to
+  // (`start`'s `rustOff`) starts the backend's own engine, as it should.
+  if (!main.rust.has("core")) nodeLoops().length = loopsBefore;
   const stopObserving = main.observeEffects((effect) => traffic.effects.push(effect));
   let nextId = 1;
   return {
@@ -802,6 +812,7 @@ function headlessCore(host: CoreHost, traffic: Traffic, ready: { opened: boolean
     if (line.op === "decided") decided(person, line);
     if (line.op === "result") waiting.get(line.id as number)?.(line.result);
     if (line.op === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
+    if (line.op === "effect") traffic.effects.push(line.effect);
   });
   const hello: ShellHello = { t: "hello", userDataPath, version: "9.9.9", isPackaged: false, resourcesPath: null, platform: "linux", keychain, window: { fullScreen: false, canvas: false, online: true } };
   host.send("hello", { hello });
@@ -1649,11 +1660,22 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     }
   }
 
-  async function start(): Promise<void> {
+  async function start(rustOff?: string): Promise<void> {
     const ready = { opened: false };
     if (owns !== null && coreHost !== undefined) {
       const resources = sourceTreeResources();
-      host = startCoreHost({ binary: coreHost, owns, start: Date.now(), prompts: resources.prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: resources.moduleHost, ...(registry === null ? {} : { npmRegistry: registry.url }) });
+      host = startCoreHost({
+        binary: coreHost,
+        owns,
+        start: Date.now(),
+        prompts: resources.prompts,
+        ids: scenarioUuidv7,
+        node: process.execPath,
+        moduleHost: resources.moduleHost,
+        ...(registry === null ? {} : { npmRegistry: registry.url }),
+        // In `rust` there is no backend to give the loop back to: every launch is the core's.
+        ...(rustOff === undefined || headless ? {} : { rustOff }),
+      });
     }
     if (headless && host !== null) {
       // The core is the backend: it opens the window itself once it owns the loop. Until it
@@ -1897,7 +1919,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   async function perform(step: Step): Promise<unknown> {
     switch (step.do) {
       case "start":
-        await start();
+        await start(step.rustOff);
         return undefined;
       case "invoke": {
         if (!backend) throw new Error("invoke before start");

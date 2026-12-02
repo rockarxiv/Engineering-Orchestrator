@@ -47,7 +47,7 @@ use crate::link::{CloseKind, FromBackend, Keychain, ToBackend, WindowState, ipc_
 use crate::ported;
 use crate::router::{Answer, Fallback, Request, Router};
 
-pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>]";
+pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>] [--rust-off <subsystem>,…]";
 
 /// How long a harness id may take before the host mints its own and says so.
 const ID_WAIT: Duration = Duration::from_secs(30);
@@ -97,6 +97,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
     let mut node = None;
     let mut module_host = None;
     let mut npm_registry = None;
+    let mut rust_off = None;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let (flag, inline) = match arg.split_once('=') {
@@ -140,8 +141,14 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
             "--node" => node = Some(PathBuf::from(value()?)),
             "--module-host" => module_host = Some(PathBuf::from(value()?)),
             "--npm-registry" => npm_registry = Some(value()?),
+            // `EO_RUST_OFF` for this launch, over what `--owns` names, read as a launch reads it
+            // (`owns::with_rust_off`): the harness relaunching under the kill switch.
+            "--rust-off" => rust_off = Some(value()?),
             other => return Err(format!("{other} is not an option")),
         }
+    }
+    if let Some(rust_off) = rust_off {
+        owns = super::owns::with_rust_off(&owns, &rust_off);
     }
     let clock = match (clock.as_deref(), start) {
         (None | Some("system"), None) => ClockChoice::System,
@@ -441,6 +448,15 @@ impl Relay for Pusher {
 
     fn comment_heard(&self, comment_id: &str) {
         super::bus::newest_comment(&mut lock(&self.0.heard), comment_id);
+    }
+
+    /// The core's own nudge, to the harness, which observes it as the backend's `stateChanged`
+    /// (LINK.md, `effect`): on the one output, so in order with the backend's lines around it.
+    fn state_changed(&self, promptly: bool) {
+        self.0.harness(
+            "effect",
+            json!({ "effect": { "kind": "stateChanged", "promptly": promptly } }),
+        );
     }
 }
 
@@ -1095,6 +1111,23 @@ mod tests {
             parse_args(["--owns=".to_owned(), "--clock=system".to_owned()]).map(|o| o.owns),
             Ok(RustOwns::none()),
             "mixed: with nothing owned"
+        );
+        assert_eq!(
+            parse_args(args(
+                "--rust-off core --owns core,jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view"
+            ))
+            .map(|o| o.owns),
+            Ok(RustOwns::of([
+                "jobs",
+                "mcp",
+                "notifier",
+                "outbound",
+                "provider-claude",
+                "provider-codex",
+                "runtimes",
+                "view"
+            ])),
+            "the kill switch takes the loop back to Node, and leaves the rest"
         );
         for (bad, said) in [
             ("--clock virtual", "--clock virtual needs --start <ms>"),
