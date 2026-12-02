@@ -53,17 +53,29 @@
 //! the supervisor asks; the rows, including the one event-log delete invariant 3 allows, and
 //! the files are the core's).
 //!
+//! S13b adds the assistant's and a module's scenario chat's channels that stop a turn or remove a
+//! chat ([`conversations`]: `assist:stop`, `assist:clear`, `assist:send`, `assist:remove`,
+//! `assist:removeMany`, `scenario:clear`, `scenario:send`), answered later: the run, the waiting
+//! requests, EO's notes, the deletion (and the trials it discards) are the core's, while the
+//! rooms and the views are asked of the backend over `call pack.assist.*` and
+//! `call pack.scenario.*`. And `core.channels.discardTrial`, which the backend's own handlers
+//! (Approve design, the publish card, a person's Discard on a stop) ask, since the runs a
+//! discard stops are the core's. Their nudges are told to the backend too
+//! ([`live::LiveSupervisor::notify_state_change_as_the_backend`]), as the handlers' were observed.
+//!
 //! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
 //! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls: `comments:post`
 //! (files by path, `resumeItem`/`steerRun` as `core.supervisor.*` calls), `work:submitItem`,
 //! `work:submitPlan`, `jobs:runNow`, `jobs:testEvent`, `pipeline:save`, `jira:import`,
 //! `gallery:openFirstItemChat`, `costs:getDaily`, `repositoryIntelligence:setConfig`; S12c's
-//! `sections:publish`; S13b's `assistCommands.ts` and `scenarioCommands.ts`. Still reaching the
-//! engine from Node: `repositoryIntelligence`'s index channels (the item lock and `cancelRun`,
-//! with the indexer the developer pack's) and the record's `record:work` (`offerWork`, S12).
+//! `sections:publish`; the rest of `assistCommands.ts` and `scenarioCommands.ts` (a trial's
+//! discard asked of the core). Still reaching the engine from Node: `repositoryIntelligence`'s
+//! index channels (the item lock and `cancelRun`, with the indexer the developer pack's) and the
+//! record's `record:work` (`offerWork`, S12).
 
 pub mod checks;
 pub mod commands;
+pub mod conversations;
 pub mod decide;
 pub mod live;
 pub mod moves;
@@ -88,7 +100,7 @@ pub const NAME: &str = "channels";
 pub const OWNER: &str = "core";
 
 /// The channels these parts answer.
-pub const CHANNELS: [&str; 17] = [
+pub const CHANNELS: [&str; 24] = [
     "runs:cancel",
     "engine:pause",
     "engine:resume",
@@ -106,6 +118,13 @@ pub const CHANNELS: [&str; 17] = [
     "items:decide",
     "items:delete",
     "projects:delete",
+    "assist:stop",
+    "assist:clear",
+    "assist:send",
+    "assist:remove",
+    "assist:removeMany",
+    "scenario:clear",
+    "scenario:send",
 ];
 
 /// The handlers, on the core's actor: the store and the running supervisor.
@@ -226,6 +245,19 @@ impl Channels {
             "projects:delete" => checks::archive(payload).map(|(project_id, confirm)| {
                 removals::delete_project(removal(), project_id, confirm)
             }),
+            "assist:stop" => checks::one_string(payload, "conversationId")
+                .map(|id| conversations::stop(removal(), id)),
+            "assist:clear" => check_void(payload).map(|()| conversations::clear(removal())),
+            "assist:send" => checks::assist_send(payload)
+                .map(|input| conversations::send(removal(), input, false)),
+            "assist:remove" => checks::one_string(payload, "conversationId")
+                .map(|id| conversations::remove(removal(), id)),
+            "assist:removeMany" => checks::conversation_ids(payload)
+                .map(|ids| conversations::remove_many(removal(), ids)),
+            "scenario:clear" => checks::one_string(payload, "moduleId")
+                .map(|id| conversations::clear_scenario(removal(), id)),
+            "scenario:send" => checks::scenario_send(payload)
+                .map(|input| conversations::send(removal(), input, true)),
             _ => {
                 return self
                     .answer(channel, payload)
@@ -242,6 +274,20 @@ impl Channels {
                 }
             }),
         })
+    }
+
+    /// `core.channels.discardTrial({ trialPipelineId })` (S13b): a trial pipeline discarded where
+    /// the backend's handlers ask it (Approve design replacing a design under test, Publish on the
+    /// publish card, a person's Discard on a stop), since the runs it stops are the core's.
+    pub fn discard_trial(&self, trial_pipeline_id: String) -> LocalFuture<Outcome<Value>> {
+        removals::discard_trial(
+            removals::Removal {
+                store: Rc::clone(&self.store),
+                supervisor: Rc::clone(&self.supervisor),
+                pack: Rc::clone(&self.pack),
+            },
+            trial_pipeline_id,
+        )
     }
 
     /// The same handlers, reaching modules and the record through `doors`.
@@ -308,6 +354,17 @@ impl Channels {
 impl Subsystem for Channels {
     /// `core.channels.answer({ channel, payload? })`: the envelope, as a window's call gets it.
     fn call(&self, _: &Rc<Core>, method: &str, args: Value) -> Option<LocalAnswer> {
+        if method == "discardTrial" {
+            let Some(trial) = args.get("trialPipelineId").and_then(Value::as_str) else {
+                return Some(Box::pin(std::future::ready(Err(
+                    "core.channels.discardTrial needs a trialPipelineId".to_owned(),
+                ))));
+            };
+            let discarding = self.discard_trial(trial.to_owned());
+            return Some(Box::pin(async move {
+                discarding.await.map_err(|Thrown(error)| error)
+            }));
+        }
         if method != "answer" {
             return None;
         }

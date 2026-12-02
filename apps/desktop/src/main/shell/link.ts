@@ -50,7 +50,8 @@ export type ShellEvent =
   | { name: "wake" }
   | ({ name: "state" } & ShellState)
   | { name: "notificationClicked"; id: number }
-  | { name: "pushed"; channel: string; payload: unknown }
+  /** `heard`: the newest comment the core had been told of when it pushed (LINK.md, S13b). */
+  | { name: "pushed"; channel: string; payload: unknown; heard?: string }
   | { name: "effect"; effect: unknown };
 
 export interface ShellLink {

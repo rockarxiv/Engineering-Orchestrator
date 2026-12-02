@@ -95,6 +95,10 @@ pub enum ToBackend {
     Pushed {
         channel: String,
         payload: Value,
+        /// The newest comment the core had been told of when it pushed (S13b,
+        /// `Relay::comment_heard`): what the push can announce of the backend's writes. `None`
+        /// before any, and for a push no core made.
+        heard: Option<String>,
     },
     /// Something a write made in Rust caused that the backend's own listeners and engine must
     /// hear (`ipc/shellEffects.ts`), as they would after one of its own writes.
@@ -174,11 +178,18 @@ impl ToBackend {
                 put("name", "notificationClicked".into());
                 put("id", (*id).into());
             }
-            Self::Pushed { channel, payload } => {
+            Self::Pushed {
+                channel,
+                payload,
+                heard,
+            } => {
                 put("t", "event".into());
                 put("name", "pushed".into());
                 put("channel", channel.as_str().into());
                 put("payload", payload.clone());
+                if let Some(heard) = heard {
+                    put("heard", heard.as_str().into());
+                }
             }
             Self::Effect { effect } => {
                 put("t", "event".into());
@@ -481,9 +492,18 @@ mod tests {
         assert_eq!(
             parsed(&ToBackend::Pushed {
                 channel: "items:changed".into(),
-                payload: json!({ "itemIds": ["a"] })
+                payload: json!({ "itemIds": ["a"] }),
+                heard: None,
             }),
             json!({ "t": "event", "name": "pushed", "channel": "items:changed", "payload": { "itemIds": ["a"] } })
+        );
+        assert_eq!(
+            parsed(&ToBackend::Pushed {
+                channel: "items:changed".into(),
+                payload: json!({ "itemId": "a" }),
+                heard: Some("c".into()),
+            }),
+            json!({ "t": "event", "name": "pushed", "channel": "items:changed", "payload": { "itemId": "a" }, "heard": "c" })
         );
         assert_eq!(
             parsed(&ToBackend::Reply {

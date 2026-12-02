@@ -903,6 +903,7 @@ impl ported::write::Pusher for BackendPusher {
         self.0.send(&ToBackend::Pushed {
             channel: channel.to_owned(),
             payload,
+            heard: self.0.heard(),
         });
     }
 
@@ -923,6 +924,10 @@ impl ported::write::Pusher for BackendPusher {
 impl eo_core::Relay for BackendPusher {
     fn effect(&self, effect: Value) {
         self.0.send(&ToBackend::Effect { effect });
+    }
+
+    fn comment_heard(&self, comment_id: &str) {
+        self.0.comment_heard(comment_id);
     }
 }
 

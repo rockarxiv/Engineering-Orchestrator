@@ -39,6 +39,13 @@ pub trait LiveSupervisor {
     /// `engine.notifyStateChange(options?)`: the scheduler asked to look again; `promptly` brings
     /// the tick forward.
     fn notify_state_change(&self, promptly: Option<bool>);
+    /// `engine.notifyStateChange(options?)` made by a handler that was the backend's (S13b): the
+    /// same nudge, and the `stateChanged` effect that handler made told to the backend, which
+    /// applies it as its own, as the trial loop's nudge is (S10b), until the flip decides what the
+    /// core's own nudges are (rust/W7D.md, F1). The replay's table hears it as the nudge.
+    fn notify_state_change_as_the_backend(&self, promptly: Option<bool>) {
+        self.notify_state_change(promptly);
+    }
     /// `engine.consolidateMemoryNow(scope)` (EO-589): the consolidator's answer, as the contract's
     /// `MemoryConsolidateNowResultSchema` reads it.
     fn consolidate_memory_now(&self, scope: &Value) -> Value;

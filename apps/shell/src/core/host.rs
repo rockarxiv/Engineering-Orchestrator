@@ -313,6 +313,8 @@ struct Wire {
     asked: Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>,
     next_id: AtomicU64,
     open: AtomicBool,
+    /// The newest comment the core has been told of, stamped on each push (S13b).
+    heard: Mutex<Option<String>>,
 }
 
 impl Wire {
@@ -323,6 +325,7 @@ impl Wire {
             asked: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
             open: AtomicBool::new(true),
+            heard: Mutex::new(None),
         }
     }
 
@@ -410,9 +413,11 @@ struct Pusher(Arc<Wire>);
 
 impl ported::write::Pusher for Pusher {
     fn push(&self, channel: &str, payload: Value) {
+        let heard = lock(&self.0.heard).clone();
         self.0.backend(&ToBackend::Pushed {
             channel: channel.to_owned(),
             payload,
+            heard,
         });
     }
 
@@ -432,6 +437,10 @@ impl ported::write::Pusher for Pusher {
 impl Relay for Pusher {
     fn effect(&self, effect: Value) {
         self.0.backend(&ToBackend::Effect { effect });
+    }
+
+    fn comment_heard(&self, comment_id: &str) {
+        super::bus::newest_comment(&mut lock(&self.0.heard), comment_id);
     }
 }
 

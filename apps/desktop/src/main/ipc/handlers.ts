@@ -195,10 +195,12 @@ import {
   reorderAssist,
   resumeAssist,
   sendToAssist,
+  assistDoors,
+  type AssistDoors,
 } from "./assistCommands.js";
 import { runLiveTurn, runSteps } from "./conversationView.js";
 import { approveTrialDesign } from "../trials/design.js";
-import { answerScenarioQuestions, applyScenarioChangeCommand, clearScenario, openScenario, sendToScenario } from "./scenarioCommands.js";
+import { answerScenarioQuestions, applyScenarioChangeCommand, clearScenario, openScenario, scenarioDoors, sendToScenario, type ScenarioDoors } from "./scenarioCommands.js";
 import {
   createJobCommand,
   deleteJobCommand,
@@ -366,6 +368,13 @@ export interface HandlerResources {
    * when absent. A recording stands in for them (`shell/ported.coreChannels.test.ts`).
    */
   itemWorkDoors?: ItemWorkDoors;
+  /**
+   * What the assistant's and a module's scenario chat's channels that stop a turn or remove a chat
+   * ask of their rooms (S13b); the real ones when absent. A recording stands in for them
+   * (`shell/ported.assistChannels.test.ts`).
+   */
+  assistDoors?: AssistDoors;
+  scenarioDoors?: ScenarioDoors;
   /**
    * EO's MCP server for external clients, when this build has one.
    *
@@ -1202,6 +1211,10 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   // Opening archives each chat that has gone idle, on show or not, and
   // pushes when it did: the lists every window draws are cached, and one
   // of them would otherwise go on showing an archived chat as open.
+  // What the channels that stop a turn or remove a chat ask of the rooms (S13b): the same calls
+  // the Rust core's channels make over `call pack.assist.*` and `call pack.scenario.*`.
+  const assist = (announce?: () => void): AssistDoors => resources.assistDoors ?? assistDoors(db, engine, attachmentStorage, announce);
+  const scenario = (): ScenarioDoors => resources.scenarioDoors ?? scenarioDoors(db, attachmentStorage);
   registerHandler("assist:open", () => openAssist(db, () => emitPush("items:changed", {})), opts);
   // An empty chat on show, and nothing put away (EO-391). Pushed for the
   // reason the three below are: it changes which chat the room shows.
@@ -1232,15 +1245,8 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   // nothing for a dialog to protect.
   // Both of these change which chat is on show, and every window that
   // holds the room is told, so none of them sends into one put away.
-  registerHandler(
-    "assist:clear",
-    () => {
-      const cleared = clearAssist(db, engine);
-      emitPush("items:changed", {});
-      return cleared;
-    },
-    opts,
-  );
+  // Clear pushes `items:changed` itself, as it answers (`clearAssist`).
+  registerHandler("assist:clear", () => clearAssist(db, engine, assist()), opts);
   // The chats a person has, and showing another: navigation, which puts
   // nothing away and stops nothing (EO-391), so it is handed no engine.
   registerHandler("assist:list", () => listAssist(db), opts);
@@ -1273,7 +1279,7 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   registerHandler(
     "assist:remove",
     async (payload) => {
-      const removed = await removeAssist(db, engine, payload, attachmentStorage);
+      const removed = await removeAssist(db, engine, payload, attachmentStorage, assist(), resources.itemWorkDoors);
       emitPush("items:changed", {});
       return removed;
     },
@@ -1284,25 +1290,25 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   registerHandler(
     "assist:removeMany",
     async (payload) => {
-      const removed = await removeManyAssist(db, engine, payload, attachmentStorage);
+      const removed = await removeManyAssist(db, engine, payload, attachmentStorage, assist(), resources.itemWorkDoors);
       emitPush("items:changed", {});
       return removed;
     },
     opts,
   );
   // A send that names no chat opens the room, so it can archive too.
-  registerHandler("assist:send", (payload) => sendToAssist(db, engine, payload, attachmentStorage, () => emitPush("items:changed", {})), opts);
-  // Stopping the turn running in a chat, and what the next ones run with.
-  // Both write to the chat itself, and every window holding it is told.
   registerHandler(
-    "assist:stop",
+    "assist:send",
     (payload) => {
-      const stopped = stopAssistTurn(db, engine, payload);
-      emitPush("items:changed", { itemId: payload.conversationId });
-      return stopped;
+      const announce = (): void => emitPush("items:changed", {});
+      return sendToAssist(db, engine, payload, attachmentStorage, announce, assist(announce));
     },
     opts,
   );
+  // Stopping the turn running in a chat, and what the next ones run with.
+  // Both write to the chat itself, and every window holding it is told.
+  // Stop pushes `items:changed` for the chat itself, as it answers (`stopAssistTurn`).
+  registerHandler("assist:stop", (payload) => stopAssistTurn(db, engine, payload, assist()), opts);
   registerHandler(
     "assist:settings",
     (payload) => {
@@ -1482,8 +1488,8 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   // outside the thread — a module save, with the module's tests re-run
   // against the new code in the same queue every other run of them uses.
   registerHandler("scenario:open", (payload) => openScenario(db, payload), opts);
-  registerHandler("scenario:clear", (payload) => clearScenario(db, engine, payload), opts);
-  registerHandler("scenario:send", (payload) => sendToScenario(db, engine, payload, attachmentStorage), opts);
+  registerHandler("scenario:clear", (payload) => clearScenario(db, engine, payload, scenario()), opts);
+  registerHandler("scenario:send", (payload) => sendToScenario(db, engine, payload, attachmentStorage, scenario()), opts);
   registerHandler("scenario:answer", (payload) => answerScenarioQuestions(db, engine, payload), opts);
   registerHandler("scenario:apply", (payload) => applyScenarioChangeCommand(db, engine, moduleTests, payload), opts);
 

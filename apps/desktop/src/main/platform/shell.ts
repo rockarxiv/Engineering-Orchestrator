@@ -3,7 +3,7 @@ import { ipcPushContract, withActingAgent, type IpcChannel, type IpcPushChannel,
 import type { Platform } from "../ipc/platform.js";
 import { canvasWindowClosed } from "../ipc/canvasWindow.js";
 import { clearPublishedView } from "../ipc/currentView.js";
-import { bridgePushChannels, emitPush } from "../ipc/push.js";
+import { bridgePushChannels, emitRelayedPush } from "../ipc/push.js";
 import { dispatchIpc } from "../ipc/registry.js";
 import type { ResourcePaths } from "../resources.js";
 import { createOsCryptStore } from "../secrets/osCrypt.js";
@@ -101,7 +101,7 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
           break;
         }
         try {
-          emitPush(event.channel as IpcPushChannel, event.payload as IpcPushPayload<IpcPushChannel>);
+          emitRelayedPush(event.channel as IpcPushChannel, event.payload as IpcPushPayload<IpcPushChannel>, typeof event.heard === "string" ? event.heard : null);
         } catch (error) {
           console.error(`[eo] the shell's push was refused: ${error instanceof Error ? error.message : String(error)}`);
         }

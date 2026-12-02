@@ -3,6 +3,7 @@ import type { AttachmentStorage } from "../attachments/storage.js";
 import type { Db } from "../db/client.js";
 import { deleteItem, listActiveRuns, listAttachmentsForItem } from "../db/repos/index.js";
 import { discardTrialsOfConversation } from "../trials/discard.js";
+import type { ItemWorkDoors } from "./deleteItemCommand.js";
 import type { EngineHandle } from "./domainCommands.js";
 
 /**
@@ -19,12 +20,19 @@ import type { EngineHandle } from "./domainCommands.js";
  * Its own module rather than Discussions' (EO-519), so the assistant's
  * commands did not reach into a room that was going away to delete their
  * own chats.
+ *
+ * Where the Rust core owns the loop, `assist:remove` and
+ * `assist:removeMany` are its own, and so is this deletion
+ * (`core/channels/removals.rs`, `delete_conversation_item`, rust/W7D.md
+ * S13b); `retireConversationRooms` still calls this, with no engine, at
+ * a start before any run.
  */
 export async function deleteConversationItem(
   db: Db,
   engine: EngineHandle | undefined,
   conversation: Item,
   attachmentStorage: AttachmentStorage,
+  doors?: ItemWorkDoors,
 ): Promise<void> {
   // `superseded`: the conversation is about to stop existing, so there is
   // no step for EO to stand off afterwards and nobody left to tell
@@ -43,7 +51,7 @@ export async function deleteConversationItem(
   // it or discard it. After the conversation's own rows rather than before
   // them, because discarding waits on worktrees being released; a trial
   // finds its conversation by id, and needs no row to be found.
-  await discardTrialsOfConversation(db, engine, attachmentStorage, conversation.id);
+  await discardTrialsOfConversation(db, engine, attachmentStorage, conversation.id, undefined, doors);
   await Promise.all(ownedAttachments.map((attachment) => attachmentStorage.removeManaged(attachment)));
   engine?.notifyStateChange();
 }

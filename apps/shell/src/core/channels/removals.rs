@@ -46,8 +46,13 @@ pub struct Removal {
 impl Removal {
     /// `call pack.items.<method>(args)`, its throw the handler's.
     async fn ask(&self, method: &str, args: Value) -> Outcome<Value> {
+        self.ask_of("items", method, args).await
+    }
+
+    /// `call pack.<kind>.<method>(args)`, its throw the handler's: the rooms' doors too (S13b).
+    pub(super) async fn ask_of(&self, kind: &str, method: &str, args: Value) -> Outcome<Value> {
         self.pack
-            .call("items", method, args, None)
+            .call(kind, method, args, None)
             .await
             .map_err(Thrown)
     }
@@ -321,6 +326,13 @@ async fn remove_items_and_their_work(
         .and_then(|gone| after_rows(store).map(|()| gone));
     store.end(written.is_ok())?;
     let deleted = written?;
+    remove_managed(files)?;
+    Ok((deleted, leftover))
+}
+
+/// `attachmentStorage.removeManaged(attachment)` for each: a managed file removed, one already
+/// gone let be, a path EO does not manage left alone.
+fn remove_managed(files: Vec<(bool, String)>) -> Outcome<()> {
     for (managed, path) in files {
         if !managed {
             continue;
@@ -331,7 +343,7 @@ async fn remove_items_and_their_work(
             Err(error) => return Err(Thrown(format!("{path}: {error}"))),
         }
     }
-    Ok((deleted, leftover))
+    Ok(())
 }
 
 /// `listRunsForItem(db, id)`'s running and queued ones, for each item in turn.
@@ -684,4 +696,201 @@ pub fn delete_project(
         store.push("items:changed", json!({}));
         Ok(answer)
     })
+}
+
+// ── A conversation deleted, and a trial discarded (S13b) ────────────
+
+/// `deleteConversationItem(db, engine, conversation, attachmentStorage)` (EO-390, EO-526): a
+/// turn running in the chat stopped as `superseded`, the item and everything filed under it gone
+/// (`deleteItem`, invariant 3's exception), then the trials it was testing drafts on discarded
+/// (EO-582), then its own files, and the scheduler told.
+pub(super) async fn delete_conversation_item(
+    removal: &Removal,
+    conversation_id: &str,
+) -> Outcome<()> {
+    let store = &removal.store;
+    let runs = crate::core::store::runs::list_active_runs(store)?;
+    for run in runs.as_array().into_iter().flatten() {
+        if field(run, "itemId") == conversation_id {
+            removal
+                .supervisor
+                .cancel_run(&text(field(run, "id")), Some("superseded"));
+        }
+    }
+    let owned = attachments_of(store, &json!(conversation_id))?;
+    // Before anything is awaited: the rows are gone by the time a caller starting the scheduler
+    // straight after looks.
+    let (replica, now) = (store.is_replica(None), store.now());
+    store.begin()?;
+    let written = store.write(|connection| {
+        delete_item_rows(connection, replica, now, conversation_id).map(|_| ())
+    });
+    store.end(written.is_ok())?;
+    written?;
+    discard_trials_of_conversation(removal, conversation_id).await?;
+    remove_managed(owned)?;
+    removal.supervisor.notify_state_change_as_the_backend(None);
+    Ok(())
+}
+
+/// `getTrialPipeline(db, id) !== undefined`: a pipeline marked as a trial, of a conversation.
+fn is_trial(connection: &Connection, pipeline_id: &str) -> rusqlite::Result<bool> {
+    Ok(first(
+        connection,
+        "SELECT trial_at, trial_conversation_id FROM pipelines WHERE pipelines.id = ?1",
+        &[bound(pipeline_id)],
+    )?
+    .is_some_and(|row| !js(&row[0]).is_null() && !js(&row[1]).is_null()))
+}
+
+/// `deleteTrialPipelineRows(db, pipelineId)`, inside the delete's transaction: refused for a
+/// pipeline that is not a trial or still has items; then its grants released
+/// (`releaseTrialModules`: each draft copy no other trial holds and no live work uses archived),
+/// its routes, the pointers to a step, its steps, its versions and the pipeline.
+fn delete_trial_pipeline_rows(store: &Store, pipeline_id: &str) -> Outcome<()> {
+    let at = store.now();
+    let refusal = store.write(|connection| {
+        if !is_trial(connection, pipeline_id)? {
+            return Ok(Some(format!(
+                "Pipeline {pipeline_id} is not a trial, and only a trial's rows are ever deleted."
+            )));
+        }
+        let remaining = all(
+            connection,
+            "SELECT id FROM items WHERE items.pipeline_id = ?1",
+            &[bound(pipeline_id)],
+        )?
+        .len();
+        if remaining > 0 {
+            return Ok(Some(format!(
+                "Trial pipeline {pipeline_id} still has {remaining} item(s); delete them first."
+            )));
+        }
+        let granted = all(
+            connection,
+            "SELECT module_id FROM module_trial_grants WHERE module_trial_grants.trial_pipeline_id = ?1",
+            &[bound(pipeline_id)],
+        )?;
+        connection.execute(
+            "DELETE FROM module_trial_grants WHERE module_trial_grants.trial_pipeline_id = ?1",
+            [pipeline_id],
+        )?;
+        let mut released: Vec<String> = Vec::new();
+        for row in granted {
+            let module_id = text(&js(&row[0]));
+            if released.contains(&module_id) {
+                continue;
+            }
+            released.push(module_id.clone());
+            let forked = first(
+                connection,
+                "SELECT forked_from_module_id FROM modules WHERE modules.id = ?1",
+                &[bound(&module_id)],
+            )?;
+            if forked.is_none_or(|row| js(&row[0]).is_null()) {
+                continue;
+            }
+            let still_granted = first(
+                connection,
+                "SELECT id FROM module_trial_grants WHERE module_trial_grants.module_id = ?1",
+                &[bound(&module_id)],
+            )?;
+            if still_granted.is_some() || repo::modules::module_in_live_use(connection, &module_id)? {
+                continue;
+            }
+            connection.execute(
+                "UPDATE modules SET archived_at = ?1, updated_at = ?1 WHERE modules.id = ?2 AND modules.archived_at IS NULL",
+                rusqlite::params![at, module_id],
+            )?;
+        }
+        connection.execute(
+            "DELETE FROM step_routes WHERE step_routes.pipeline_id = ?1",
+            [pipeline_id],
+        )?;
+        connection.execute(
+            "UPDATE pipelines SET entry_step_id = NULL, current_version_id = NULL WHERE pipelines.id = ?1",
+            [pipeline_id],
+        )?;
+        connection.execute(
+            "DELETE FROM pipeline_steps WHERE pipeline_steps.pipeline_id = ?1",
+            [pipeline_id],
+        )?;
+        connection.execute(
+            "DELETE FROM pipeline_versions WHERE pipeline_versions.pipeline_id = ?1",
+            [pipeline_id],
+        )?;
+        connection.execute("DELETE FROM pipelines WHERE pipelines.id = ?1", [pipeline_id])?;
+        Ok(None)
+    })?;
+    refusal.map_or(Ok(()), |refusal| Err(Thrown(refusal)))
+}
+
+/// `discardTrial(db, engine, attachmentStorage, { trialPipelineId })` (EO-582): every item on the
+/// trial, archived or not, and their descendants, removed the way `items:delete` removes one —
+/// runs stopped, checkouts released with their uncommitted work discarded, rows and files gone —
+/// with the trial's own rows in the same transaction; the pipeline it would have replaced is not
+/// touched. `{ ok, deletedItemIds, leftoverWorktrees }`, or `{ ok: false, problem }`.
+pub fn discard_trial(removal: Removal, trial_pipeline_id: String) -> LocalFuture<Outcome<Value>> {
+    Box::pin(async move {
+        let store = &removal.store;
+        if !store.read(|connection| is_trial(connection, &trial_pipeline_id))? {
+            return Ok(json!({
+                "ok": false,
+                "problem": "That is not a trial pipeline, so there is nothing to discard.",
+            }));
+        }
+        // Every item on it, marked or not: the pipeline cannot go while one stands on it.
+        let every = store.read(|connection| repo::items::items_where(connection, "1 = 1", &[]))?;
+        let root_ids: Vec<String> = every
+            .iter()
+            .filter(|item| field(item, "pipelineId") == trial_pipeline_id.as_str())
+            .map(|item| text(field(item, "id")))
+            .collect();
+        let mut doomed_ids: Vec<String> = Vec::new();
+        for root in &root_ids {
+            for id in store.read(|connection| item_with_descendants(connection, root))? {
+                if !doomed_ids.contains(&id) {
+                    doomed_ids.push(id);
+                }
+            }
+        }
+        let doomed: Vec<Value> = every
+            .iter()
+            .filter(|item| doomed_ids.contains(&text(field(item, "id"))))
+            .cloned()
+            .collect();
+        let active_runs = active_runs_of(store, &doomed_ids)?;
+        let held = held_worktrees(&removal, &doomed).await?;
+        let work = Work {
+            root_ids,
+            doomed,
+            active_runs,
+            held,
+            discard_uncommitted: true,
+        };
+        let trial = trial_pipeline_id.clone();
+        let (deleted, leftover) = remove_items_and_their_work(&removal, &work, &|store| {
+            delete_trial_pipeline_rows(store, &trial)
+        })
+        .await?;
+        removal.supervisor.notify_state_change_as_the_backend(None);
+        Ok(json!({ "ok": true, "deletedItemIds": deleted, "leftoverWorktrees": leftover }))
+    })
+}
+
+/// `discardTrialsOfConversation(db, engine, attachmentStorage, conversationId)`: every trial
+/// made from one conversation, oldest first, each discarded whatever the last one answered.
+async fn discard_trials_of_conversation(removal: &Removal, conversation_id: &str) -> Outcome<()> {
+    let trials = removal.store.read(|connection| {
+        all(
+            connection,
+            "SELECT id FROM pipelines WHERE pipelines.trial_at IS NOT NULL AND pipelines.trial_conversation_id = ?1 \
+             ORDER BY pipelines.trial_at, pipelines.id",
+            &[bound(conversation_id)],
+        )
+    })?;
+    for row in trials {
+        discard_trial(removal.clone(), text(&js(&row[0]))).await?;
+    }
+    Ok(())
 }

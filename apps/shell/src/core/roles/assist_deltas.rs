@@ -11,10 +11,13 @@
 //! than the last delta publishes the boundary first ([`AssistDeltas::seq_for_view`]), so every
 //! number names one state.
 //!
-//! The view itself is `conversationView`'s, which the backend's handlers still serve (S13b): under
-//! `core` the backend's own watcher keeps sending the deltas, since a view served there numbers
-//! itself against that watcher's state. This is the state and the arithmetic, held to the
-//! TypeScript by `ported.assistant.test.ts`, for the core to take over with the channels.
+//! The view itself is `conversationView`'s, which the backend still renders, for its own handlers
+//! and for the core's (S13b, `channels/conversations.rs`, over `call pack.assist.view`): under
+//! `core` the backend's own watcher keeps sending the deltas, since a delta is worked out from the
+//! view at the moment of the push it follows, and a view is numbered where it is rendered. What
+//! the core adds is `heard` on each push it relays (`bus::Relay::comment_heard`), which the
+//! watcher works a delta out as of. This is the state and the arithmetic, held to the TypeScript
+//! by `ported.assistant.test.ts`, for the core to take over with the view.
 
 use base64::Engine as _;
 use serde_json::{Value, json};

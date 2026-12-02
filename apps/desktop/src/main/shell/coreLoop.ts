@@ -10,6 +10,9 @@ import { readGuards } from "../ipc/configCommands.js";
 import { managedProviderReady } from "../ipc/runtimeCommands.js";
 import type { EngineHandle } from "../ipc/domainCommands.js";
 import { itemWorkDoors, type HeldWorktree, type ItemWorkDoors } from "../ipc/deleteItemCommand.js";
+import type { AssistDoors } from "../ipc/assistCommands.js";
+import type { ScenarioDoors } from "../ipc/scenarioCommands.js";
+import type { DiscardTrialResult } from "../trials/discard.js";
 import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
 import { packMeaningInForce, proposedActionsProblem, registry, registryForItem } from "../registry.js";
 import { proposedTrialProblem } from "../trials/design.js";
@@ -55,6 +58,9 @@ export interface CoreLoopDeps {
   record?: ModuleStepDeps["record"];
   /** What deleting items asks of the developer pack and Jira, for the core's `items:delete` and `projects:delete` (S13a). */
   itemWorkDoors?: ItemWorkDoors;
+  /** The assistant's and a module's scenario chat's rooms and views, for the core's `assist:*` and `scenario:*` channels that stop a turn or remove a chat (S13b). */
+  assistDoors?: AssistDoors;
+  scenarioDoors?: ScenarioDoors;
 }
 
 class PackCallCancelled extends Error {
@@ -113,6 +119,9 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     ...moduleStepAnswers({ db, installed, moduleLauncher: deps.moduleLauncher, artifactStore: options.artifactStore, record: deps.record }),
     // ── What deleting items asks of the pack and Jira (S13a: the core's items:delete, projects:delete) ──
     ...itemWorkAnswers(deps.itemWorkDoors ?? itemWorkDoors(db, undefined)),
+    // ── What the assistant's and the scenario chat's channels ask of their rooms (S13b) ──
+    ...(deps.assistDoors === undefined ? {} : assistAnswers(deps.assistDoors)),
+    ...(deps.scenarioDoors === undefined ? {} : scenarioAnswers(deps.scenarioDoors)),
     // ── The pack's scheduling callbacks, for one tick ──
     "scheduling.answers": () => {
       const capacityKeys: { itemId: string; stepId: string | null; answer: unknown }[] = [];
@@ -386,6 +395,41 @@ export function itemWorkAnswers(doors: ItemWorkDoors): Record<string, (args: Rec
   };
 }
 
+/** The core's `call pack.assist.*`: `AssistDoors`, each answered as the TypeScript answers it. */
+export function assistAnswers(doors: AssistDoors): Record<string, (args: Record<string, unknown>) => unknown> {
+  const ids = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+  return {
+    "assist.view": ({ conversationId, announce }) =>
+      doors.view(String(conversationId), typeof announce === "object" && announce !== null ? (announce as { itemId?: string }) : undefined),
+    "assist.clearRoom": () => doors.clearRoom(),
+    "assist.sendPrepare": ({ page, conversationId, body, attachmentIds }) =>
+      doors.sendPrepare({
+        page: page as Parameters<AssistDoors["sendPrepare"]>[0]["page"],
+        conversationId: typeof conversationId === "string" ? conversationId : null,
+        body: String(body),
+        attachmentIds: ids(attachmentIds),
+      }),
+    "assist.sendPost": ({ conversationId, commentId, body, attachmentIds, agentId, deliver }) =>
+      doors.sendPost({ conversationId: String(conversationId), commentId: String(commentId), body: String(body), attachmentIds: ids(attachmentIds), agentId: String(agentId), deliver: deliver === true }),
+    "assist.agentId": () => doors.agentId(),
+    "assist.shownId": () => doors.shownId(),
+    "assist.freshView": () => doors.freshView(),
+  };
+}
+
+/** The core's `call pack.scenario.*`: `ScenarioDoors`, each answered as the TypeScript answers it. */
+export function scenarioAnswers(doors: ScenarioDoors): Record<string, (args: Record<string, unknown>) => unknown> {
+  const ids = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+  return {
+    "scenario.view": ({ conversationId }) => doors.view(String(conversationId)),
+    "scenario.clearRoom": ({ moduleId }) => doors.clearRoom(String(moduleId)),
+    "scenario.sendPrepare": ({ moduleId, conversationId, body, attachmentIds }) =>
+      doors.sendPrepare({ moduleId: String(moduleId), conversationId: typeof conversationId === "string" ? conversationId : null, body: String(body), attachmentIds: ids(attachmentIds) }),
+    "scenario.sendPost": ({ conversationId, body, attachmentIds, agentId }) =>
+      doors.sendPost({ conversationId: String(conversationId), body: String(body), attachmentIds: ids(attachmentIds), agentId: String(agentId) }),
+  };
+}
+
 /** Whether a step is a conversation (`CONVERSATION_SETTINGS_KEY`). */
 export function isConversationStep(stepId: string | null): boolean {
   return stepId !== null && Object.hasOwn(CONVERSATION_SETTINGS_KEY, stepId);
@@ -397,7 +441,8 @@ export function isConversationStep(stepId: string | null): boolean {
  * `steerRun` (S7) are calls of the core's supervisor (`core.supervisor.resumeItem`, started there
  * and not awaited, as `comments:post` never awaited it; `core.supervisor.steerRun`, answered with
  * the delivery's outcome), as are the assistant's `prewarmConversation` and `suggestedReplyMade`
- * (S11; the second answered asynchronously, where the supervisor's own answers at once). Every
+ * (S11; the second answered asynchronously, where the supervisor's own answers at once), and
+ * a trial's discard (`core.channels.discardTrial`, S13b), whose runs the core stops. Every
  * other method refuses, naming itself, so a handler that still reaches one fails where it is
  * reached rather than doing nothing.
  */
@@ -424,6 +469,8 @@ export function createRemoteEngine(
     finishingRunCount: refuse("finishingRunCount"),
     prewarmConversation: (itemId, agentId) => callCore("core.supervisor.prewarmConversation", { itemId, agentId }).then((warming) => warming === true),
     suggestedReplyMade: (conversationId, runId) => callCore("core.supervisor.suggestedReplyMade", { conversationId, runId }).then((made) => made === true),
+    // A trial's discard stops runs, which are the core's: asked of its channels (S13b).
+    discardTrial: (input) => callCore("core.channels.discardTrial", { trialPipelineId: input.trialPipelineId }) as Promise<DiscardTrialResult>,
     itemLock,
     offerWork: refuse("offerWork"),
     consolidateMemoryNow: refuse("consolidateMemoryNow"),

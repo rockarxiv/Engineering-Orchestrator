@@ -63,8 +63,12 @@ shell through this link.
 { "t": "event", "name": "notificationClicked", "id": 4 }
 // A write the shell answered in Rust (src/ported) caused this push. The backend emits it as its
 // own (`emitPush`), so its own listeners hear it and every window gets it through the backend,
-// exactly as if the backend had made the write. `channel` has no `push:` prefix.
-{ "t": "event", "name": "pushed", "channel": "items:changed", "payload": { … } }
+// exactly as if the backend had made the write. `channel` has no `push:` prefix. `heard`, when
+// present, is the newest comment the Rust core had been told of (posted by itself, or announced
+// by the backend's `effect`) when it pushed: what the push can announce of the backend's writes,
+// which the backend may since have added to. The assistant's delta watcher works a chat's delta
+// out as of it (`ipc/assistDeltas.ts`, `asOfHeard`; rust/W7D.md S13b).
+{ "t": "event", "name": "pushed", "channel": "items:changed", "payload": { … }, "heard": "…" }
 // What a write the shell answered in Rust caused that the backend's own listeners and engine
 // must hear (`apps/desktop/src/main/ipc/shellEffects.ts`, `ShellEffectSchema`): a comment
 // posted, pinned or removed, a mention settled, the engine told that state changed. The

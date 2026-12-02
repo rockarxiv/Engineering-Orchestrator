@@ -49,7 +49,8 @@ import { readApiKey } from "./runtimes/apiKey.js";
 import { CLAUDE_SDK, resolvePackageSet } from "./runtimes/packages.js";
 import { announceAddedFieldCollisions } from "./ipc/itemTypeCommands.js";
 import { createInstallRequest, quitOrInstall } from "./ipc/updateCommands.js";
-import { assistDeltaView } from "./ipc/assistCommands.js";
+import { assistDeltaView, assistDoors } from "./ipc/assistCommands.js";
+import { scenarioDoors } from "./ipc/scenarioCommands.js";
 import { readPublishedViewFrom } from "./ipc/currentView.js";
 import { watchAssistDeltas } from "./ipc/assistDeltas.js";
 import { startJobScheduler } from "./jobs/scheduler.js";
@@ -659,7 +660,10 @@ export function startMain(platform: Platform): RunningMain {
   const effectObservers = new Set<(effect: ShellEffect) => void>();
   const nudgeCore = (effect: ShellEffect): void => {
     for (const observe of effectObservers) observe(effect);
-    tellCore(effect);
+    // A nudge the core told this process (its trial loop's, S10b; a channel that was this
+    // process's, S13b) is applied here to be observed as the backend's own: the core has already
+    // nudged its supervisor, and telling it back would nudge it twice, the second time late.
+    if (!relayingFromCore) tellCore(effect);
   };
   const engine: EngineHandle = localEngine ?? createRemoteEngine(nudgeCore, callCore);
   if (localEngine !== null) {
@@ -1175,6 +1179,10 @@ export function startMain(platform: Platform): RunningMain {
               record,
               // The core's items:delete and projects:delete (S13a): git and Jira, as the handlers reach them.
               itemWorkDoors: itemWorkDoors(db, jiraContext),
+              // The core's assist:* and scenario:* channels that stop a turn or remove a chat (S13b):
+              // the rooms and the views, as the handlers reach them.
+              assistDoors: assistDoors(db, engine, attachmentStorage, () => emitPush("items:changed", {})),
+              scenarioDoors: scenarioDoors(db, attachmentStorage),
             }),
           }
         : {}),

@@ -14,6 +14,8 @@ mod common;
 mod agents;
 #[path = "ported/agents_writes.rs"]
 mod agents_writes;
+#[path = "ported/assist_channels.rs"]
+mod assist_channels;
 #[path = "ported/assistant.rs"]
 mod assistant;
 #[path = "ported/builtins.rs"]

@@ -79,6 +79,7 @@ fn no_handler_here_writes_an_items_step() {
         include_str!("checks.rs"),
         include_str!("live.rs"),
         include_str!("decide.rs"),
+        include_str!("conversations.rs"),
     ] {
         let flat: String = source.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
