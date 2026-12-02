@@ -3,10 +3,9 @@
 //!
 //! The finished thread is forked with the review's prompt, the run's tools and a write-scoped
 //! bridge token (only `memory_note` and the skill tools, `refuseCallsExcept` holding every other
-//! call), and read to its end. What it wrote is what the write bridge took for it, which is S6's
-//! and S10b's (`reviewWrite`, the held writes of a quiet chat's review): until they land, the
-//! backend's bridge refuses a review's writes, so a review that writes ends `nothing_to_save` or
-//! `failed` on what it said. The quiet chats' reviews are S10b's whole.
+//! call), and read to its end. What it wrote is what the write bridge took for it while the review
+//! was registered (`reviewTurns`, `reviewWrite`: S6's `supervisor::agent_writes`); the held writes
+//! of a quiet chat's review, and the quiet chats' reviews whole, are S10b's.
 
 use serde_json::{Map, Value, json};
 
@@ -132,12 +131,10 @@ impl Supervisor {
             SKILL_WRITE_TOOLS.to_vec()
         };
         let bridge = self
-            .pack(
-                "writeBridge",
-                "tokenFor",
-                json!({ "itemId": text(item, "id"), "writes": served }),
-            )
-            .await?;
+            .seams
+            .write_bridge
+            .address_for_writes(text(item, "id"), &served)
+            .await;
         if bridge.is_null() {
             return Ok(
                 json!({ "kind": "fell_back", "reason": "EO has nowhere listening for the review's notes." }),
@@ -156,6 +153,16 @@ impl Supervisor {
                 Deps::new(store, &answers),
                 &state,
             )?
+        };
+        // What the review's writes over the bridge are made as (`reviewTurns`, S6), until it ends.
+        let review = self.open_review_turn(text(run, "id"), text(item, "id"), state);
+        let written = || {
+            let review = review.review.borrow();
+            (
+                json!(review.entry_ids),
+                json!(review.skills.written),
+                !review.entry_ids.is_empty() || !review.skills.written.is_empty(),
+            )
         };
         let skills: Vec<Value> = reviewable
             .iter()
@@ -244,7 +251,8 @@ impl Supervisor {
                     failure.unwrap_or_else(|| "it ended without saying why.".into())
                 )
             };
-            json!({ "kind": "failed", "entryIds": [], "skillIds": [], "reason": reason, "forkThreadId": fork_thread })
+            let (entry_ids, skill_ids, _) = written();
+            json!({ "kind": "failed", "entryIds": entry_ids, "skillIds": skill_ids, "reason": reason, "forkThreadId": fork_thread })
         };
         let (fork_thread, read, turn) = match forked {
             Err(message) => {
@@ -359,7 +367,12 @@ impl Supervisor {
             }
             return Ok(outcome);
         }
-        let mut outcome = json!({ "kind": "nothing_to_save", "forkThreadId": fork_thread });
+        let (entry_ids, skill_ids, wrote) = written();
+        let mut outcome = if wrote {
+            json!({ "kind": "written", "entryIds": entry_ids, "skillIds": skill_ids, "forkThreadId": fork_thread })
+        } else {
+            json!({ "kind": "nothing_to_save", "forkThreadId": fork_thread })
+        };
         if let Some(copy) = fork_copy {
             outcome["fork"] = copy;
         }

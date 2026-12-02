@@ -21,6 +21,8 @@ import { getModule, moduleForkedFrom } from "../db/repos/modulesRepo.js";
 import { listModuleTests } from "../db/repos/moduleTestsRepo.js";
 import { moduleInLiveUse } from "../db/repos/moduleTrialGrantsRepo.js";
 import { listModuleVersions } from "../db/repos/moduleVersionsRepo.js";
+import { changeBaseOf } from "../roles/moduleChange.js";
+import { drawReferencedModuleChange, resolveModuleChangeProposal } from "../roles/moduleChangeProposals.js";
 import { getPipeline, getStep, listPipelines, listPipelineSteps, listRoutesForPipeline, listStepsForPipeline, offBoardStepIds } from "../db/repos/pipelineStepsRepo.js";
 import {
   boundGraphForItem,
@@ -178,6 +180,7 @@ const TABLES = [
   "modules",
   "module_tests",
   "module_versions",
+  "module_change_proposals",
   "trial_rounds",
   "trial_outcomes",
   "trial_stops",
@@ -811,6 +814,61 @@ const CASES: Case[] = [
     ],
   },
   {
+    what: "a frozen module-change proposal read back for the conversation and run that may use it, and the card drawn from it (S6)",
+    arrange: (put) => {
+      base(put);
+      const manifest = { name: "Check", inputs: {}, results: [] };
+      const module = { code: "export default 1", manifest };
+      put("modules", { id: MODULE(1), slug: "check", name: "Check", description: "Checks", code: module.code, manifest, source: "user", approved_at: 5, created_at: 1, updated_at: 2 });
+      put("modules", { id: MODULE(2), slug: "gone", name: "Gone", description: "Archived", code: module.code, manifest, source: "user", created_at: 1, updated_at: 2, archived_at: 3 });
+      put("module_tests", { id: id(0x7101), module_id: MODULE(1), description: "green", source: "t1", created_at: 2, updated_at: 2 });
+      put("items", item(1, { step_id: "scenario" }));
+      put("items", item(2, { step_id: "assist" }));
+      put("runs", { id: RUN(1), item_id: ITEM(1), agent_id: AGENT, action: "scenario", step_id: "scenario", status: "succeeded", synced_seq: -1, updated_at: 1 });
+      put("runs", { id: RUN(2), item_id: ITEM(2), agent_id: AGENT, action: "assist", step_id: "assist", status: "succeeded", synced_seq: -1, updated_at: 1 });
+      const now = changeBaseOf(module as never);
+      const proposal = (n: number, fields: Record<string, unknown>) =>
+        put("module_change_proposals", {
+          id: id(0x7500 + n),
+          item_id: ITEM(1),
+          run_id: RUN(1),
+          module_id: MODULE(1),
+          room: "scenario",
+          summary: "Answer two.",
+          code: "export default 2",
+          manifest: null,
+          tests: [],
+          remove_tests: [],
+          base: now,
+          created_at: 10 + n,
+          ...fields,
+        });
+      proposal(1, {});
+      proposal(2, { base: { code: "stale", manifest: "stale" } });
+      proposal(3, { item_id: ITEM(2), run_id: RUN(2), room: "assist", tests: [{ description: "two", source: "t2" }] });
+      proposal(4, { summary: "" });
+      proposal(5, { module_id: MODULE(2) });
+      proposal(6, { room: "elsewhere" });
+    },
+    calls: [
+      { fn: "resolveModuleChangeProposal", args: [id(0x7501), { itemId: ITEM(1) }] },
+      { fn: "resolveModuleChangeProposal", args: [id(0x7501), { itemId: ITEM(1), runId: RUN(1), moduleId: MODULE(1) }] },
+      { fn: "resolveModuleChangeProposal", args: [id(0x7501), { itemId: ITEM(2) }] },
+      { fn: "resolveModuleChangeProposal", args: [id(0x7501), { itemId: ITEM(1), runId: RUN(2) }] },
+      { fn: "resolveModuleChangeProposal", args: [id(0x7501), { itemId: ITEM(1), moduleId: MODULE(2) }] },
+      { fn: "resolveModuleChangeProposal", args: [MISSING, { itemId: ITEM(1) }] },
+      { fn: "resolveModuleChangeProposal", args: [id(0x7504), { itemId: ITEM(1) }] },
+      { fn: "resolveModuleChangeProposal", args: [id(0x7506), { itemId: ITEM(1) }] },
+      { fn: "drawReferencedModuleChange", args: [id(0x7501), { itemId: ITEM(1), runId: RUN(1), room: "scenario", moduleId: MODULE(1) }] },
+      { fn: "drawReferencedModuleChange", args: [id(0x7501), { itemId: ITEM(1), runId: RUN(1), room: "assist" }] },
+      { fn: "drawReferencedModuleChange", args: [id(0x7502), { itemId: ITEM(1), runId: RUN(1), room: "scenario" }] },
+      { fn: "drawReferencedModuleChange", args: [id(0x7503), { itemId: ITEM(2), runId: RUN(2), room: "assist" }] },
+      { fn: "drawReferencedModuleChange", args: [id(0x7505), { itemId: ITEM(1), runId: RUN(1), room: "scenario" }] },
+      { fn: "drawReferencedModuleChange", args: [MISSING, { itemId: ITEM(1), runId: RUN(1), room: "scenario" }] },
+      { fn: "drawReferencedModuleChange", args: [id(0x7501), { itemId: ITEM(1), runId: RUN(2), room: "scenario" }] },
+    ],
+  },
+  {
     what: "the record's messages on a replica: written over, waiting for their project, forgotten",
     arrange: (put) => {
       base(put);
@@ -949,6 +1007,8 @@ function functions(db: Db): Record<string, (...args: never[]) => unknown> {
     moduleForkedFrom: (moduleId: string) => moduleForkedFrom(db, moduleId),
     listModuleVersions: (moduleId: string) => listModuleVersions(db, moduleId),
     moduleInLiveUse: (moduleId: string) => moduleInLiveUse(db, moduleId),
+    resolveModuleChangeProposal: (proposalId: string, expected: never) => resolveModuleChangeProposal(db, proposalId, expected),
+    drawReferencedModuleChange: (proposalId: string, expected: never) => drawReferencedModuleChange(db, proposalId, expected),
     upsertReplicaMessage: (message: never) => upsertReplicaMessage(db, message),
     listOpenMessageIds: (recipientId: string) => listOpenMessageIds(db, recipientId),
     isRecordCopy: (messageId: string) => isRecordCopy(db, messageId),

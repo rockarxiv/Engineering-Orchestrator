@@ -44,6 +44,7 @@ schedule.
 | **S10b** reviews + trials (~2k) | `reviewAfterRun`, `reviewOnFork`, `commitHeldWrites`, quiet chats; `trials/loop.ts` install, `discard`, design and publish cards | S5 | learning-review, quiet-chat and trial scenarios |
 | **S11** assistant (~2k) | `prewarmConversation`, `warmedProviders`, suggested replies and live drafts wiring; `assistDeltas`, `conversationView`, `briefedChat`, `updateConflictChat`, `prompts.ts`'s files | S5 | H2's assistant scenarios |
 | **S12a/S12b** device record (~6k, ∥ S7–S11) | a: `remoteRecord.ts` on reqwest, `drain.ts`; b: `deviceRecord.ts`, `outbound.ts` as bus listeners, assignment, versionMove, runCommand, stepAuthority, syncStatus, memoryReplica, `managed/*`, `policy/{sync,policy,forget}`, `recordRole.ts` | S5's record trait | a: replay with HTTP as tables; b: Rust device ↔ TS server scenarios, `arrival` exact (EO-618) |
+| **S12c** published sections and project agents (~1.5k, ∥ S8–S11) | `managed/configuration.ts`'s `publishSection`/`applySectionDocument` (skills, modules, agents), `upsertReplicaProjectAgent`, `attachArrivedTools`, `getAgentAttachments` on the core's device record (S12b left them throwing by name) | S12b | a pull carrying a published section or a project's agents, replayed; an org scenario publishing a section |
 | **S13a/S13b** the 65 channels (~6k, ∥ after S3) | a: `domainCommands.ts` + engine-named handlers; b: `assistCommands.ts`, `scenarioCommands.ts` | S3 | per-channel record/replay |
 | **F1/F2** the flip | below | all | below |
 

@@ -29,8 +29,9 @@ const STILL_REACHED: Record<string, string> = {
   "ipc/memoryCommands.ts:consolidateMemoryNow": "memory:consolidateNow is core.channels' under core (S13a)",
   "ipc/memoryCommands.ts:memoryConsolidationPending": "memory:consolidations is core.channels' under core (S13a part 2)",
   // Still the backend's channels, each failing loudly under `core` until its slice lands.
-  "ipc/domainCommands.ts:resumeItem": "comments:post's resume of a parked run (S7, and S13a part 2's comments:post)",
-  "ipc/domainCommands.ts:steerRun": "comments:post's delivery into a live turn (S7 steerRun, and S13a part 2's comments:post)",
+  // Calls of the core's supervisor under `core` (S7): live methods of the RemoteEngine.
+  "ipc/domainCommands.ts:resumeItem": "comments:post's resume of a parked run: core.supervisor.resumeItem (S7)",
+  "ipc/domainCommands.ts:steerRun": "comments:post's delivery into a live turn: core.supervisor.steerRun (S7)",
   "ipc/domainCommands.ts:itemLock": "items:delete's lock (S13a part 2)",
   "ipc/deleteItemCommand.ts:cancelRun": "items:delete (S13a part 2)",
   "ipc/deleteConversationItem.ts:cancelRun": "the assistant's chats (S13b)",
@@ -93,9 +94,30 @@ describe("the engine the handlers get under `core` (shell/coreLoop.ts)", () => {
     ]);
   });
 
+  it("asks the core's supervisor to resume an item and to steer a run (S7)", async () => {
+    const asked: [string, Record<string, unknown>][] = [];
+    const engine = createRemoteEngine(
+      () => {},
+      (method, args) => {
+        asked.push([method, args]);
+        return Promise.resolve(method === "core.supervisor.steerRun" ? "steered" : null);
+      },
+    );
+    await expect(engine.resumeItem("item" as never)).resolves.toBeUndefined();
+    await engine.resumeItem("item" as never, { requestedBy: "scheduler" });
+    const message = { commentId: "comment" as never, body: "Use a token bucket.", delivery: "now" as const };
+    await expect(engine.steerRun("run", message)).resolves.toBe("steered");
+    expect(asked).toEqual([
+      ["core.supervisor.resumeItem", { itemId: "item", requestedBy: null }],
+      ["core.supervisor.resumeItem", { itemId: "item", requestedBy: "scheduler" }],
+      ["core.supervisor.steerRun", { runId: "run", message }],
+    ]);
+  });
+
   it("refuses every other method, naming it", () => {
     const engine = createRemoteEngine(() => {});
     for (const method of METHODS) {
+      if (method === "resumeItem" || method === "steerRun") continue;
       if (method === "itemLock") {
         expect(() => engine.itemLock.isHeld("item")).toThrow(/itemLock\.isHeld is the Rust core's/);
         continue;

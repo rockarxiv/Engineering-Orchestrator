@@ -161,6 +161,9 @@ pub const PORTED: &[&str] = &[
     "forgetMessagesGoneFromTheRecord",
     "forgetHandledRecordMessages",
     "forgetMessage",
+    // roles/moduleChangeProposals.ts (S6): a frozen proposal read back, and its card
+    "resolveModuleChangeProposal",
+    "drawReferencedModuleChange",
 ];
 
 /// The names asked through [`Unported`] that this slice does not answer from the database, and
@@ -217,14 +220,6 @@ pub const TABLES: &[(&str, &str)] = &[
     (
         "readTrialPublish",
         "a trial's publish, read from its files (`trials/publish.ts`)",
-    ),
-    (
-        "drawReferencedModuleChange",
-        "the module-change staging area, on disk (S6)",
-    ),
-    (
-        "resolveModuleChangeProposal",
-        "the module-change staging area, on disk (S6)",
     ),
     (
         "workspaceFor",
@@ -449,7 +444,8 @@ pub fn answer(store: &Store, function: &str, args: &[Value]) -> Option<Outcome<V
             .or_else(|| watches::answer(store, function, args))
             .or_else(|| modules::answer(store, function, args))
             .or_else(|| trials::answer(store, function, args))
-            .or_else(|| record::answer(store, function, args)),
+            .or_else(|| record::answer(store, function, args))
+            .or_else(|| crate::core::roles::module_change_proposals::answer(store, function, args)),
     }
 }
 

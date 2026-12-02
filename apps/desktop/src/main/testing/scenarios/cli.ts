@@ -9,15 +9,19 @@ import type { ClaudeLine, CodexEntry } from "./format.js";
  * type stripping.
  */
 export const claude = {
-  /** The turn's `system/init`, which is where EO learns the session it resumes. */
-  init(): ClaudeLine {
+  /**
+   * The turn's `system/init`, which is where EO learns the session it resumes. `servers`: the MCP
+   * servers it reports connected (the System agent's turns are given `eo_admin` too, and EO
+   * says on the item when a server it gave never reported).
+   */
+  init(servers: string[] = ["eo"]): ClaudeLine {
     return {
       type: "system",
       subtype: "init",
       session_id: "$SESSION",
       cwd: ".",
       tools: ["Read"],
-      mcp_servers: [{ name: "eo", status: "connected" }],
+      mcp_servers: servers.map((name) => ({ name, status: "connected" })),
       model: "default",
       permissionMode: "bypassPermissions",
       slash_commands: [],
@@ -35,6 +39,30 @@ export const claude = {
       session_id: "$SESSION",
       uuid: "00000000-0000-7000-8000-0000000000c2",
     };
+  },
+  /**
+   * One streaming event of the Messages API, as the CLI passes it on when EO asked for its words as
+   * they are written (`includePartialMessages`): `message_start`, a text block's
+   * `content_block_start`, its `text_delta`s and its `content_block_stop`.
+   */
+  stream(event: Record<string, unknown>): ClaudeLine {
+    return { type: "stream_event", event, parent_tool_use_id: null, session_id: "$SESSION", uuid: "00000000-0000-7000-8000-0000000000c8" };
+  },
+  messageStart(id = "msg_1"): ClaudeLine {
+    return claude.stream({ type: "message_start", message: { id, type: "message", role: "assistant", model: "default", content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 0 } } });
+  },
+  textBlockStart(index = 0): ClaudeLine {
+    return claude.stream({ type: "content_block_start", index, content_block: { type: "text", text: "" } });
+  },
+  textDelta(text: string, index = 0): ClaudeLine {
+    return claude.stream({ type: "content_block_delta", index, delta: { type: "text_delta", text } });
+  },
+  blockStop(index = 0): ClaudeLine {
+    return claude.stream({ type: "content_block_stop", index });
+  },
+  /** The next message the CLI predicts the person will send (EO-807), after the turn's result: see `ClaudeTurn.lingers`. */
+  suggestion(text: string): ClaudeLine {
+    return { type: "prompt_suggestion", suggestion: text, session_id: "$SESSION", uuid: "00000000-0000-7000-8000-0000000000c9" };
   },
   /** The turn's result, carrying the action's structured output. */
   result(structured: unknown, costUsd = 0.01): ClaudeLine {

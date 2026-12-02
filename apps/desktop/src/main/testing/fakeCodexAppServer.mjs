@@ -22,6 +22,7 @@
  * Requests are always answered at once; only what follows them is stepped.
  */
 /* global fetch */
+import { spawn } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import process from "node:process";
@@ -164,6 +165,55 @@ async function callMcp(call) {
     return { status: "failed", result: null, error: { message: String((error && error.message) || error) } };
   }
 }
+// The `eo` server's stdio launch, as EO configured it with -c (`mcp_servers.eo.*`, EO-203).
+function eoServer() {
+  const command = launchConfig("mcp_servers.eo.command");
+  if (typeof command !== "string") return null;
+  const env = {};
+  const prefix = "mcp_servers.eo.env.";
+  for (let index = 0; index < launchArgs.length - 1; index++) {
+    if (launchArgs[index] !== "-c") continue;
+    const at = launchArgs[index + 1].indexOf("=");
+    const key = launchArgs[index + 1].slice(0, at);
+    if (at > 0 && key.startsWith(prefix)) env[key.slice(prefix.length)] = JSON.parse(launchArgs[index + 1].slice(at + 1));
+  }
+  return { command, args: launchConfig("mcp_servers.eo.args") || [], env };
+}
+// One tool call on EO's `eo` server over stdio: initialize, initialized, tools/call; then it is
+// ended (as the fake Claude CLI's `callStdioTool`).
+function callEo(call) {
+  const server = eoServer();
+  if (server === null) return Promise.resolve({ status: "failed", result: null, error: { message: "EO configured no stdio server called eo" } });
+  return new Promise((resolve) => {
+    const child = spawn(server.command, server.args, { env: Object.assign({}, process.env, server.env), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+    const send = (message) => child.stdin.write(JSON.stringify(message) + String.fromCharCode(10));
+    const done = (outcome) => {
+      child.stdin.end();
+      child.kill();
+      resolve(outcome);
+    };
+    child.on("error", (error) => resolve({ status: "failed", result: null, error: { message: String((error && error.message) || error) } }));
+    readline.createInterface({ input: child.stdout }).on("line", (line) => {
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch {
+        return;
+      }
+      if (message.id === 1) {
+        send({ jsonrpc: "2.0", method: "notifications/initialized" });
+        send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: call.tool, arguments: call.arguments } });
+      } else if (message.id === 2) {
+        done(
+          message.error
+            ? { status: "failed", result: null, error: { message: message.error.message } }
+            : { status: "completed", result: { content: message.result.content, structuredContent: message.result.structuredContent || null }, error: null },
+        );
+      }
+    });
+    send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "fake-codex", version: "0" } } });
+  });
+}
 let thread = scenario.threadId || "thr-fake";
 let turnId = scenario.turnId || "turn-1";
 let forked = false;
@@ -232,6 +282,14 @@ async function handle(message) {
       const call = next.callMcp;
       const outcome = await callMcp(call);
       const item = { type: "mcpToolCall", id: call.id || "call-1", server: call.server, tool: call.tool, status: outcome.status, arguments: call.arguments, result: outcome.result, error: outcome.error, durationMs: 1 };
+      send({ method: "item/completed", params: { item, threadId: thread, turnId, completedAtMs: 0 } });
+      continue;
+    }
+    if (next.callEo !== undefined) {
+      const call = next.callEo;
+      const outcome = await callEo(call);
+      step?.log({ eoAnswer: outcome });
+      const item = { type: "mcpToolCall", id: call.id || "call-1", server: "eo", tool: call.tool, status: outcome.status, arguments: call.arguments, result: outcome.result, error: outcome.error, durationMs: 1 };
       send({ method: "item/completed", params: { item, threadId: thread, turnId, completedAtMs: 0 } });
       continue;
     }

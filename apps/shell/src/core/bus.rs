@@ -160,14 +160,17 @@ impl Announcement {
 /// the core makes is still relayed to them.
 pub fn listeners_owner(kind: Kind) -> &'static str {
     match kind {
-        // The engine's own nudge and the supervisor's runtime blocks: the core's once it owns the
-        // loop (S5).
-        Kind::StateChanged | Kind::RuntimeSignedIn => "core",
+        // The engine's own nudge: the core's once it owns the loop (S5).
+        Kind::StateChanged => "core",
+        // A sign-in EO completed lifts the supervisor's runtime block, which the core hears on
+        // this bus once it owns the loop (S9); Node's own listeners on it (`onRuntimeSignedIn`'s,
+        // whatever observes the backend's effects) still hear it until the flip.
+        Kind::RuntimeSignedIn
         // The writes Node still has listeners for while the core owns the loop — the device
         // record's queue, the trial loop, the Jira mirror and the recorder (rust/W7D.md, "The
         // flip", step 4: "while a Node listener remains") — are relayed until the flip moves the
         // last of them (F1/F2).
-        Kind::CommentPosted
+        | Kind::CommentPosted
         | Kind::CommentPinned
         | Kind::CommentsRemoved
         | Kind::MentionSettled

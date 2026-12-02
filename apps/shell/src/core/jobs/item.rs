@@ -737,7 +737,7 @@ fn host_zone_id() -> Option<String> {
 /// no name at all, and for a name it does not have, a fixed zone at the C library's offset for
 /// it, which is UTC for every name of that form glibc cannot find either. On Windows ICU asks
 /// the system instead, which this does not: UTC there (and `jobs` is not Rust's there).
-fn local_zone() -> String {
+pub(crate) fn local_zone() -> String {
     if eo_process::Platform::current() == eo_process::Platform::Win32 {
         return "UTC".to_owned();
     }

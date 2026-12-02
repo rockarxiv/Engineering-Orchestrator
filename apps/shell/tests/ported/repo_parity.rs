@@ -111,6 +111,7 @@ const ANSWERED_BY_CASE: &[(&str, &str, usize, &str)] = &[
     ("ported-supervisor-parts.json", "whether a thread is carried on, and the sentence when it is not", ANY, "listRunsForItem"),
     ("ported-roles-assist-reply.json", "a reply's several cards: every refusal in one rejection, then the offered ones in one comment, each headed with its place and with headings in their words escaped", ANY, "getAttachment"),
     ("ported-roles-assist-reply.json", "a reply's several cards: every refusal in one rejection, then the offered ones in one comment, each headed with its place and with headings in their words escaped", ANY, "pipelineHasWebhookEntry"),
+    ("ported-roles-assist-reply.json", "a change card: found by its record and its run, what the panel draws, and Apply; a card from a frozen proposal; cards that are not change cards", 13, "resolveModuleChangeProposal"),
     ("ported-roles-assist-reply.json", "a draft for a new pipeline: offered, or refused for a name or step ids the project has, a version it cannot restore, or a step on a stranger's workspace", ANY, "activeProjectId"),
     ("ported-roles-assist-reply.json", "a draft for a new pipeline: offered, or refused for a name or step ids the project has, a version it cannot restore, or a step on a stranger's workspace", ANY, "chatPipelineProjectId"),
     ("ported-roles-assist-reply.json", "a draft for a new pipeline: offered, or refused for a name or step ids the project has, a version it cannot restore, or a step on a stranger's workspace", ANY, "getWorkspace"),

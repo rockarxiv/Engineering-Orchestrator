@@ -230,42 +230,101 @@ impl Builtins for Unwired {
     }
 }
 
-/// S12: the record elsewhere (`remoteRecord.ts`): the sync, and a lease on another machine.
+/// A future on the core's single thread that borrows what it was asked with.
+pub type RecordFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
+
+/// The local record's half of a device record's answer, which only the supervisor can give: its
+/// pick runs the scheduler over the pack's answers for this tick.
+pub type LocalOffer<'a> =
+    &'a dyn Fn(Option<i64>, Value) -> crate::core::store::Outcome<Vec<(Value, Value)>>;
+/// `local.renewClaims(deviceId, itemIds)` / `local.releaseLeasesOf(deviceId, stillHeld)`.
+pub type LocalClaims<'a> = &'a dyn Fn(&str, &[String]) -> crate::core::store::Outcome<Value>;
+/// `local.releaseLease(lease)`.
+pub type LocalRelease<'a> = &'a dyn Fn(&Value) -> crate::core::store::Outcome<()>;
+
+/// What a tick asks the record for (`OfferWorkInput`).
+pub struct OfferInput {
+    pub device_id: String,
+    /// `null` from a process that is not a device.
+    pub capacity: Option<i64>,
+    /// The tick input, blocked runtimes' items held out.
+    pub tick_input: Value,
+    /// The runtimes this device cannot run (EO-796), carried to a record elsewhere.
+    pub blocked_runtimes: Vec<String>,
+}
+
+/// S12: the device record (`record/deviceRecord.ts`): the record this desktop is talking to,
+/// whichever one that is, asked per call — this process's own (the supervisor's `LocalRecord`,
+/// handed in as the `local` halves) or the organisation's (`remoteRecord.ts`) — and the sync. The
+/// defaults are a solo desktop's: everything local, nothing to sync.
 pub trait DeviceRecord {
-    /// `record.sync?.()`: absent in solo mode.
-    fn sync(&self) -> Option<LocalFuture<()>> {
+    /// `record.sync()`: what this device did handed over and what the record has taken; absent
+    /// in solo mode.
+    fn sync(&self) -> Option<LocalFuture<crate::core::store::Outcome<()>>> {
         None
+    }
+    /// `deviceId()`: which device this machine is on its record now (a sign-in changes it); none
+    /// for the supervisor's own.
+    fn device_id(&self) -> Option<String> {
+        None
+    }
+    /// `offerWork(input)`: what the record leased this device, and what it still schedules for
+    /// itself, each with its lease.
+    fn offer_work<'a>(
+        &'a self,
+        input: OfferInput,
+        local: LocalOffer<'a>,
+    ) -> RecordFuture<'a, crate::core::store::Outcome<Vec<(Value, Value)>>> {
+        Box::pin(async move { local(input.capacity, input.tick_input) })
+    }
+    /// `renewClaims(deviceId, itemIds)`: the claims still this device's, renewed with whichever
+    /// record granted each.
+    fn renew_claims<'a>(
+        &'a self,
+        device_id: &'a str,
+        item_ids: &'a [String],
+        local: LocalClaims<'a>,
+    ) -> RecordFuture<'a, crate::core::store::Outcome<Value>> {
+        Box::pin(async move { local(device_id, item_ids) })
+    }
+    /// `releaseLease(lease)`.
+    fn release_lease<'a>(
+        &'a self,
+        lease: &'a Value,
+        local: LocalRelease<'a>,
+    ) -> RecordFuture<'a, crate::core::store::Outcome<()>> {
+        Box::pin(async move { local(lease) })
+    }
+    /// `releaseLeasesOf(deviceId, stillHeld)`: everything this device left behind, on both sides.
+    fn release_leases_of<'a>(
+        &'a self,
+        device_id: &'a str,
+        still_held: &'a [String],
+        local: LocalClaims<'a>,
+    ) -> RecordFuture<'a, crate::core::store::Outcome<Value>> {
+        Box::pin(async move { local(device_id, still_held) })
     }
 }
 
 impl DeviceRecord for Unwired {}
 
-/// S6: the agent write bridge (`mcp/writeBridge.ts`) and what it writes through.
+/// S6: the agent write bridge (`mcp/writeBridge.ts`), answered by `agent_writes::CoreWriteBridge`
+/// on `core::mcp`'s listener.
 pub trait WriteBridge {
     /// `agentWriteBridge.tokenFor(itemId)`: the address the `eo` server hands each write to, or
     /// `null` before the bridge is listening.
     fn address_for(&self, item_id: &str) -> LocalFuture<Value>;
+    /// `agentWriteBridge.tokenFor(itemId, writes)`: a credential for those writes alone (EO-717),
+    /// as a learning review's fork is handed one.
+    fn address_for_writes(&self, item_id: &str, writes: &[&str]) -> LocalFuture<Value>;
 }
 
 impl WriteBridge for Unwired {
     fn address_for(&self, _: &str) -> LocalFuture<Value> {
         unwired("agentWriteBridge.tokenFor", "S6")
     }
-}
-
-/// The write bridge that is still the backend's (S6 moves it onto `core::mcp`'s listener): its
-/// address for an item asked of it, and nothing it writes reaching the core yet.
-pub struct NodeWriteBridge(pub Rc<dyn Pack>);
-
-impl WriteBridge for NodeWriteBridge {
-    fn address_for(&self, item_id: &str) -> LocalFuture<Value> {
-        let asked = self.0.call(
-            "writeBridge",
-            "tokenFor",
-            json!({ "itemId": item_id }),
-            None,
-        );
-        Box::pin(async move { asked.await.unwrap_or(Value::Null) })
+    fn address_for_writes(&self, _: &str, _: &[&str]) -> LocalFuture<Value> {
+        unwired("agentWriteBridge.tokenFor", "S6")
     }
 }
 
@@ -302,9 +361,51 @@ pub trait Guards {
     }
     /// `watchLiveRuns()`, every watchdog interval: the silences.
     fn watch_live_runs(&self) {}
+    /// `pauseForBudget` / `parkForPersonBudget`: what a budget's refusal does before it parks the
+    /// item (`over` as [`Guards::over_budget`] answered it).
+    fn budget_refused(&self, _item: &Value, _over: &Value) {}
+    /// `overPersonBudgetForItem` with `parkForPersonBudget`, as the record asks it before it
+    /// offers an item: whether its owner's day is spent.
+    fn over_person_budget(&self, _item_id: &str, _at: i64) -> crate::core::store::Outcome<bool> {
+        Ok(false)
+    }
+    /// The preflight found the runtime signed in: a sign-in message left from before a restart,
+    /// with no block standing, is resolved.
+    fn signed_in_here(&self, _agent: &Value, _item: &Value) {}
+    /// A run's plan usage reading (`planUsage.record(quota)`, EO-896).
+    fn quota(&self, _event: &Value) {}
+    /// `waitsForRuntime(agent, item)`: the runtime is blocked here, and the item told so once.
+    fn waits_for_runtime(&self, _agent: &Value, _item: &Value) -> bool {
+        false
+    }
+    /// `limitContinuation(item, agent, action, stepId, initiationId)` (EO-798): `{ continueThread:
+    /// { from, threadId, message }, initiationId }`, or `None` for an ordinary dispatch.
+    fn limit_continuation(
+        &self,
+        _item: &Value,
+        _agent: &Value,
+        _action: &str,
+        _step_id: Option<&str>,
+        _initiation_id: Option<&str>,
+    ) -> Option<Value> {
+        None
+    }
+    /// `settleRuntimeBlocks()` and `settleLimitBlocks()`, on each tick.
+    fn settle_blocks(&self) {}
+    /// `blockedRuntimeIds()`.
+    fn blocked_runtimes(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// `noteRuntimeHolds(held)`: each `{ item, runtime }` told once per block.
+    fn note_runtime_holds(&self, _held: &[Value]) {}
+    /// `start()`: the watchdog's first pass is measured from now.
+    fn started(&self) {}
 }
 
 impl Guards for Unwired {
+    fn over_person_budget(&self, _: &str, _: i64) -> crate::core::store::Outcome<bool> {
+        unwired("overPersonBudgetForItem", "S9")
+    }
     fn refuse_dispatch(&self, _: Value) {
         unwired("refuseDispatch", "S9")
     }
@@ -347,11 +448,10 @@ impl Seams {
         }
     }
 
-    /// The live core: the pack and the write bridge's address in the backend, everything else
-    /// unwired.
+    /// The live core: the pack in the backend, everything else unwired. (The write bridge is the
+    /// core's own, `agent_writes::CoreWriteBridge`, which `install` puts in its place.)
     pub fn with_pack(pack: Rc<dyn Pack>) -> Self {
         Self {
-            write_bridge: Rc::new(NodeWriteBridge(Rc::clone(&pack))),
             pack,
             ..Self::unwired()
         }

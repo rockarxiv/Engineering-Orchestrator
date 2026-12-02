@@ -28,6 +28,7 @@ pub mod session;
 #[cfg(test)]
 mod tests;
 pub mod token;
+pub mod write_bridge;
 
 use std::cell::RefCell;
 use std::collections::HashMap;

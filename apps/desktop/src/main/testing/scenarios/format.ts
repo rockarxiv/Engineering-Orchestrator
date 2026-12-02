@@ -19,6 +19,12 @@ export type ClaudeLine = Record<string, unknown>;
 /** One turn of the fake Claude CLI: started by a user message, each line emitted when released. */
 export interface ClaudeTurn {
   lines: ClaudeLine[];
+  /**
+   * The turn goes on past EO closing the CLI's stdin, to its last line, and the process ends
+   * there, as the CLI says its suggested next message after the result that closed its input
+   * (EO-807). Otherwise a closed stdin ends the process at once.
+   */
+  lingers?: boolean;
 }
 
 /** What a stepped fake Codex app-server sends after a request, each entry when released (testing/fakeCodexAppServer.mjs). */
@@ -112,12 +118,19 @@ export interface CloseRequestedStep {
  *   bearer of its configuration): the answer is the `IpcResult`. `$latest:<table>` reads the
  *   server's database.
  * - `stop`: stopped and its socket closed, as an operator stopping it: a desktop's requests to
- *   it fail from now on.
+ *   it fail from now on. Started again, it binds the address it had, so a desktop signed in to
+ *   it reaches it there.
+ * - `unreachable`: still running, and the network between it and the desktop gone: every request
+ *   the desktop makes to it fails as a connection that cannot be made does, until `reachable`.
+ *   What a laptop on a train meets, where `stop` is the operator's server going down — whose
+ *   engine, started again, reconciles the runs it had as its own.
  */
 export type RecordServerStep =
   | { do: "recordServer"; action: "start"; seed?: { table: string; rows: Row[] }[]; sql?: string[]; settings?: Record<string, unknown> }
   | { do: "recordServer"; action: "invoke"; channel: string; payload?: unknown }
-  | { do: "recordServer"; action: "stop" };
+  | { do: "recordServer"; action: "stop" }
+  | { do: "recordServer"; action: "unreachable" }
+  | { do: "recordServer"; action: "reachable" };
 
 /**
  * One HTTP request to one of EO's MCP hosts, as an outside client or an agent's CLI sends it
@@ -214,6 +227,14 @@ export interface Scenario {
    * runtime's install, update or description fetches (rust/CORE.md W3).
    */
   registry?: { packages: RegistryPackage[] };
+  /**
+   * The fake CLIs installed as EO's managed runtimes, where the runtime manager would have
+   * downloaded them (runtimes/resolve.ts, "cache"). An agent runs the executable it is configured
+   * with, but EO's side calls belong to no agent and run on the runtime EO resolved: without one
+   * the Claude Agent SDK falls back to the CLI bundled in its own package, which is a real one.
+   * A scenario whose side calls run (memory extraction, consolidation) installs the fakes here.
+   */
+  managedRuntimes?: ("claude" | "codex")[];
   /** The backend's keychain is a usable one, as a Jira scenario's is: what the MCP host's token needs. */
   keyring?: boolean;
   /**
@@ -222,6 +243,13 @@ export interface Scenario {
    * the outbox and the Jira links are observed, and each observation carries the requests.
    */
   jira?: JiraScript;
+  /**
+   * Tables observed beside `OBSERVED_TABLES` (and a record server's), each one of
+   * `OPTIONAL_TABLES`: what the scenario is about writes there — memory, side calls, skills,
+   * suggested replies, leases, the offline queue, trials. Named per scenario rather than observed
+   * always, so a table no scenario reads does not grow every recording.
+   */
+  observe?: string[];
   steps: Step[];
 }
 
@@ -290,6 +318,28 @@ export const JIRA_TABLES: Record<string, string[]> = {
   jira_attachment_links: ["attachment_id"],
   connector_bindings: ["id"],
   item_extensions: ["item_id", "extension"],
+};
+
+/**
+ * The tables a scenario may add to what is observed (`Scenario.observe`), with their primary
+ * keys. Observed on the desktop and, once one starts, on the record server, which is where an
+ * organisation's leases are.
+ */
+export const OPTIONAL_TABLES: Record<string, string[]> = {
+  memories: ["id"],
+  side_calls: ["id"],
+  skills: ["id"],
+  skill_versions: ["id"],
+  suggested_reply_uses: ["id"],
+  dispatch_leases: ["item_id"],
+  record_commands: ["id"],
+  record_pending: ["id"],
+  pipelines: ["id"],
+  trial_rounds: ["id"],
+  trial_outcomes: ["id"],
+  trial_stops: ["id"],
+  module_trial_grants: ["id"],
+  modules: ["id"],
 };
 
 /** The tables the harness observes, with their primary keys. */

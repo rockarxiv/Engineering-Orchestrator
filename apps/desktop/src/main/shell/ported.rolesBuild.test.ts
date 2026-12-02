@@ -127,6 +127,7 @@ const TABLES = [
   "module_tests",
   "module_test_results",
   "module_versions",
+  "module_change_proposals",
   "outbox",
 ];
 
@@ -269,6 +270,13 @@ function rows(db: Db) {
     event(runN: number, seq: number, type: string, payload: unknown): void {
       db.run(sql`INSERT INTO run_events (run_id, seq, ts, type, payload) VALUES (${RUN(runN)}, ${seq}, ${60 + seq}, ${type}, ${json(payload)})`);
     },
+    /** A proposal frozen by a turn of the chat against module 1 as the rows hold it (S6: the real staging area's row, read back for real). */
+    proposal(chatN: number, runN: number): void {
+      db.run(
+        sql`INSERT INTO module_change_proposals (id, item_id, run_id, module_id, room, summary, code, manifest, tests, remove_tests, base, created_at)
+            VALUES (${PROPOSAL}, ${CHAT(chatN)}, ${RUN(runN)}, ${MODULE(1)}, 'scenario', ${CHANGE.summary}, ${CHANGE.code}, NULL, '[]', '[]', ${json(BASE_NOW())}, 55)`,
+      );
+    },
   };
 }
 
@@ -309,12 +317,6 @@ const ANSWERS: Record<string, Answer> = {
       test: { id: index === 0 ? CASE(1) : CASE(60 + index), moduleId, description: test.description, source: test.source, createdAt: 1, updatedAt: 1 },
       approvalWithdrawn: false,
     })),
-  drawReferencedModuleChange: (proposalId: string) =>
-    proposalId === PROPOSAL
-      ? { ok: true, body: "**Proposed change** from the frozen proposal", base: { code: "c0de", manifest: "m4n1" }, proposal: { id: PROPOSAL, change: CHANGE } }
-      : { ok: false, reason: "No frozen proposal has that id for this conversation." },
-  resolveModuleChangeProposal: (proposalId: string) =>
-    proposalId === PROPOSAL ? { ok: true, proposal: { id: PROPOSAL, change: CHANGE } } : { ok: false, reason: "That proposal was discarded." },
 };
 
 /** A module object as a caller hands one over, with what a case changes. */
@@ -586,6 +588,7 @@ const CASES: Case[] = [
       r.run(3, 1, { initiationId: COMMENT(1) });
       r.run(4, 3);
       r.run(5, 4);
+      r.proposal(1, 3);
     },
     answers: ANSWERS,
     calls: [
@@ -665,6 +668,7 @@ const CASES: Case[] = [
         })} WHERE id = ${CHAT(1)}`,
       );
       db().run(sql`UPDATE items SET spec = ${JSON.stringify({ scenario: { moduleId: MODULE(3), changes: { [COMMENT(10)]: BASE_NOW() } } })} WHERE id = ${CHAT(4)}`);
+      r.proposal(1, 2);
     },
     answers: ANSWERS,
     calls: [

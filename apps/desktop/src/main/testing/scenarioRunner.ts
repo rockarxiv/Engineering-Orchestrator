@@ -4,15 +4,18 @@ import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { request as httpRequest } from "node:http";
+import { connect as tcpConnect, createServer as createTcpServer, type Server as TcpServer, type Socket } from "node:net";
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sql } from "drizzle-orm";
+import { PUSH_STREAM_PATH } from "@eo/core";
 import { vi } from "vitest";
 import { openDb, type Db, type DbHandle } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
 import { settleDailyBudgetNotice } from "../guardDefaultNotice.js";
-import { runtimeRoot } from "../runtimes/install.js";
+import { installDirectory, runtimeRoot } from "../runtimes/install.js";
+import { RUNTIMES, versionFor } from "../runtimes/catalog.js";
 import { CLAUDE_SDK, packageSetDirectory } from "../runtimes/packages.js";
 import { createOsCryptStore, linuxBasicKey, linuxKeyringKey } from "../secrets/osCrypt.js";
 import type { ShellHello } from "../shell/link.js";
@@ -22,7 +25,7 @@ import { startFakeRegistry, type FakeRegistry } from "./fakeRegistry.js";
 import { sourceTreeResources } from "./platform.js";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
-import { JIRA_TABLES, OBSERVED_TABLES, type Observation, type ProcessObservation, type McpStep, type QuitChoice, type RecordServerStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
+import { JIRA_TABLES, OBSERVED_TABLES, OPTIONAL_TABLES, type Observation, type ProcessObservation, type McpStep, type QuitChoice, type RecordServerStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
 import { rustProviderHostPath } from "../providers/rustProvider.js";
 import type { RunningServer } from "../server/start.js";
 
@@ -80,6 +83,8 @@ export const FAKE_CLAUDE = join(here, "fakeClaudeCli.mjs");
 /** The Claude Agent SDK this repository pins: the version it hands the CLI as `CLAUDE_AGENT_SDK_VERSION`. */
 const TYPESCRIPT_SDK_VERSION = (JSON.parse(readFileSync(join(here, "../../../node_modules/@anthropic-ai/claude-agent-sdk/package.json"), "utf8")) as { version: string }).version;
 export const FAKE_CODEX = join(here, "fakeCodexAppServer.mjs");
+/** Each runtime's fake, by the runtime it stands in for. */
+const FAKE_CLIS: Record<"claude" | "codex", string> = { claude: FAKE_CLAUDE, codex: FAKE_CODEX };
 
 /** Taken before any test fakes the timers: real waiting, for real children. */
 const realSetTimeout = globalThis.setTimeout;
@@ -201,6 +206,7 @@ export function normaliser(paths: { scratch: string; repository: string; node: s
   const ports = new Map<string, string>();
   const tokens = new Map<string, string>();
   const requests = new Map<string, string>();
+  const temporaries = new Map<string, string>();
   const named = (map: Map<string, string>, kind: string, value: string): string => {
     let name = map.get(value);
     if (name === undefined) {
@@ -219,6 +225,9 @@ export function normaliser(paths: { scratch: string; repository: string; node: s
   const text = (value: string, key: string | null): string => {
     let out = value;
     for (const [from, to] of replacements) if (from !== "") out = out.split(from).join(to);
+    // A directory EO made with `mkdtemp` in its temporary directory (the scratch, `TMPDIR`): a
+    // side call's working directory, say. Its last six characters are random every run.
+    out = out.replace(/<data>\/([A-Za-z][A-Za-z0-9._-]*-)([A-Za-z0-9]{6})(?![A-Za-z0-9._-])/g, (_, prefix: string, suffix: string) => `<data>/${prefix}${named(temporaries, "tmp", suffix)}`);
     out = out.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, (id) => named(ids, "id", id.toLowerCase()));
     out = out.replace(/(127\.0\.0\.1|localhost|\[::1\]):(\d{2,5})/g, (_, host: string, port: string) => `${host}:${named(ports, "port", port)}`);
     out = out.replace(/\b(Bearer\s+)([A-Za-z0-9._~+/=-]{16,})/g, (_, prefix: string, token: string) => `${prefix}${named(tokens, "token", token)}`);
@@ -512,6 +521,9 @@ async function freshModules(coreOwned = false): Promise<BackendModules> {
   } else {
     vi.doUnmock("../engine.js");
   }
+  // What this machine calls itself to an organisation's record (`thisMachineName`, its hostname),
+  // which a recording would otherwise carry from whichever machine made it.
+  vi.doMock("../managed/serverClient.js", async (importOriginal) => ({ ...(await importOriginal<typeof import("../managed/serverClient.js")>()), thisMachineName: () => "scenario-desktop" }));
   const [main, platform, link, registry] = await Promise.all([import("../startMain.js"), import("../platform/shell.js"), import("../shell/link.js"), import("../ipc/registry.js")]);
   return { startMain: main.startMain, createShellPlatform: platform.createShellPlatform, createShellLink: link.createShellLink, clearHandlerRegistry: registry.clearHandlerRegistry };
 }
@@ -825,11 +837,65 @@ interface RecordServerRun {
   server: RunningServer;
   /** `http://127.0.0.1:<port>`: what `$RECORD_SERVER` stands for. */
   address: string;
+  /** The port it bound first, which it binds again when it is started again. */
+  port: number;
   /** The harness's own connection to its database, for observing and `$latest`. */
   side: DbHandle;
   /** Its module graph's handler registry, emptied when it stops. */
   clearHandlerRegistry: () => void;
   stopped: boolean;
+}
+
+/**
+ * The network between the desktops and the record server (`$RECORD_SERVER`): every connection
+ * forwarded to the server's port, unless the scenario has taken the network away (`unreachable`),
+ * when a connection is closed as it opens and every open one is cut. Below HTTP, so the backend's
+ * `fetch` and the Rust core's client (rust/W7D.md, S12b) both meet a network that is gone, as a
+ * desktop does, rather than only a `fetch` the harness intercepts.
+ */
+interface RecordGate {
+  server: TcpServer;
+  port: number;
+  open: Set<Socket>;
+}
+
+async function startRecordGate(target: () => number | null, cut: () => boolean): Promise<RecordGate> {
+  const open = new Set<Socket>();
+  const server = createTcpServer((socket) => {
+    const port = target();
+    if (cut() || port === null) {
+      socket.destroy();
+      return;
+    }
+    const upstream = tcpConnect({ host: "127.0.0.1", port });
+    open.add(socket);
+    open.add(upstream);
+    const done = (): void => {
+      socket.destroy();
+      upstream.destroy();
+      open.delete(socket);
+      open.delete(upstream);
+    };
+    socket.on("error", done).on("close", done);
+    upstream.on("error", done).on("close", done);
+    socket.pipe(upstream);
+    upstream.pipe(socket);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (address === null || typeof address === "string") throw new Error("the record gate has no port");
+  return { server, port: address.port, open };
+}
+
+/** Every connection through the gate cut, as the network going does. */
+function cutRecordGate(gate: RecordGate): void {
+  for (const socket of [...gate.open]) socket.destroy();
+  gate.open.clear();
+}
+
+async function closeRecordGate(gate: RecordGate): Promise<void> {
+  cutRecordGate(gate);
+  await new Promise<void>((resolve) => gate.server.close(() => resolve()));
 }
 
 // ─── A run ───
@@ -860,9 +926,20 @@ let fakeJiraUrl = "";
 /** The record server's address once a scenario has started one: what `$RECORD_SERVER` stands for. */
 let recordServerUrl = "";
 
-/** `$FAKE_CLAUDE`, `$FAKE_CODEX`, `$FAKE_JIRA` and `$RECORD_SERVER` in a scenario's rows, statements and payloads, which are this machine's. */
+/**
+ * Where a module run by a scenario says it is waiting on purpose (`$MODULE_WAITING`): a file named
+ * after the module host's pid. A module that overruns its step's time limit is blocked in real
+ * time while EO's limit is virtual, and a child process alive and unknown to the harness is work
+ * still going on; one that wrote its pid here is not (`fingerprint`), as a fake CLI waiting for a
+ * release is not.
+ */
+let moduleWaitingDir = "";
+/** The backend's home directory (`$SCENARIO_HOME`): a folder that exists, for a folder workspace to name. */
+let scenarioHome = "";
+
+/** `$FAKE_CLAUDE`, `$FAKE_CODEX`, `$FAKE_JIRA`, `$RECORD_SERVER`, `$MODULE_WAITING` and `$SCENARIO_HOME` in a scenario's rows, statements and payloads, which are this machine's. */
 function placeholders(text: string): string {
-  return text.split("$FAKE_CLAUDE").join(FAKE_CLAUDE).split("$FAKE_CODEX").join(FAKE_CODEX).split("$FAKE_JIRA").join(fakeJiraUrl).split("$RECORD_SERVER").join(recordServerUrl);
+  return text.split("$MODULE_WAITING").join(moduleWaitingDir).split("$SCENARIO_HOME").join(scenarioHome).split("$FAKE_CLAUDE").join(FAKE_CLAUDE).split("$FAKE_CODEX").join(FAKE_CODEX).split("$FAKE_JIRA").join(fakeJiraUrl).split("$RECORD_SERVER").join(recordServerUrl);
 }
 
 /**
@@ -1173,6 +1250,14 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
   if (resources.some((resource) => IN_FLIGHT.test(resource))) settled = false;
   const known = new Set([...fakes.values()].map((fake) => fake.pid));
   const children = childProcesses();
+  // A child that has ended, been reaped and left the process table, whose end this process has
+  // not finished hearing yet: its handle is still open (`ProcessWrap`) with no live child behind
+  // it. What the backend does on its 'close' — a module stopped at its time limit parking its run
+  // and freeing the slot — is still to come.
+  const handles = resources.filter((resource) => resource === "ProcessWrap").length;
+  const living = [...children.values()].filter((state) => state !== "Z").length;
+  parts.push(`handles:${handles}:${living}`);
+  if (handles > living) settled = false;
   if (core !== null) {
     known.add(core.host.pid);
     for (const [pid, state] of childProcesses(core.host.pid)) children.set(pid, state);
@@ -1183,7 +1268,7 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
   for (const [pid, state] of children) {
     parts.push(`${pid}:${state}`);
     if (state === "Z") settled = false;
-    else if (!known.has(pid) && !isProviderHost(pid)) settled = false;
+    else if (!known.has(pid) && !isProviderHost(pid) && !(state === "S" && existsSync(join(moduleWaitingDir, String(pid))))) settled = false;
   }
   return { text: parts.join("|"), settled };
 }
@@ -1237,7 +1322,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const home = join(scratch, "home");
   const bin = join(scratch, "bin");
   const stepDir = join(scratch, "step");
-  for (const directory of [userData, home, bin, stepDir]) mkdirSync(directory, { recursive: true });
+  moduleWaitingDir = join(stepDir, "module-waiting");
+  scenarioHome = home;
+  for (const directory of [userData, home, bin, stepDir, moduleWaitingDir]) mkdirSync(directory, { recursive: true });
   symlinkSync(process.execPath, join(bin, "node"));
   chmodSync(FAKE_CLAUDE, 0o755);
   chmodSync(FAKE_CODEX, 0o755);
@@ -1251,6 +1338,20 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   mkdirSync(sdk, { recursive: true });
   const sdkPackage = realpathSync(join(REPOSITORY, "apps/desktop/node_modules/@anthropic-ai/claude-agent-sdk"));
   symlinkSync(sdkPackage, join(sdk, "claude-agent-sdk"));
+  // The fake CLIs as EO's managed runtimes, where a scenario asks (`Scenario.managedRuntimes`):
+  // what a side call runs, since it belongs to no agent and so to no agent's configured executable.
+  for (const backend of scenario.managedRuntimes ?? []) {
+    const spec = RUNTIMES[backend];
+    const version = versionFor(spec, process.platform, process.arch);
+    if (version === null) throw new Error(`${scenario.name}: no ${backend} version is pinned for this machine, so no managed runtime can stand in`);
+    const directory = installDirectory(runtimeRoot(userData), spec, version);
+    mkdirSync(directory, { recursive: true });
+    // A file of its own, as an unpacked runtime's is (a link is not one to `resolveRuntime`),
+    // that runs the fake where it lives, so the fake still finds the files beside it.
+    const binary = join(directory, spec.binaryName(process.platform));
+    writeFileSync(binary, `#!/usr/bin/env node\nimport(${JSON.stringify(pathToFileURL(FAKE_CLIS[backend]).href)});\n`);
+    chmodSync(binary, 0o755);
+  }
   // Loaded once before anything runs: Node keeps it for the life of the worker, so the first
   // scenario does not spend a second compiling it at a moment the harness cannot see (a module
   // being evaluated holds no request open), and every scenario finds it the same way.
@@ -1327,6 +1428,17 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   };
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
+    const toRecord = recordServerUrl !== "" && url.origin === new URL(recordServerUrl).origin;
+    // The record's push stream (`PUSH_STREAM_PATH`) is never opened: a push is a frame on a socket
+    // that arrives in real time, whenever it does, and the sync it starts would land at whichever
+    // virtual moment the harness had reached by then. Without it a desktop hears the record on its
+    // ticks, which is what a push only hurries, and its push client backs off on virtual timers.
+    if (toRecord && url.pathname === PUSH_STREAM_PATH) return Promise.reject(new TypeError("fetch failed"));
+    // The record server while the network between it and the desktop is gone (`unreachable`):
+    // refused as a connection that cannot be made is, with undici's words. The operator, on the
+    // server's own network, still reaches it.
+    const operator = (init?.headers as Record<string, string> | undefined)?.authorization === `Bearer ${RECORD_OPERATOR_TOKEN}`;
+    if (recordUnreachable && !operator && toRecord) return Promise.reject(new TypeError("fetch failed"));
     if (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]") return counted(realFetch(input, init));
     // npm's registry is the fake one when the scenario serves one, as the core host is told.
     if (url.origin === "https://registry.npmjs.org" && registry !== null) return counted(realFetch(`${registry.url}${url.pathname}${url.search}`, init));
@@ -1361,6 +1473,10 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   let nextCloseRequest = 1;
   /** The organisation's record server, once a `recordServer` step has started one. */
   let record: RecordServerRun | null = null;
+  /** Whether the desktop's requests to the record fail as though the network were gone (`unreachable`). */
+  let recordUnreachable = false;
+  /** The network the desktop reaches the record server over, once one is serving (`RecordGate`). */
+  let gate: RecordGate | null = null;
   const recordBefore = new Map<string, Map<string, Row>>();
   nodeLoops().length = 0;
 
@@ -1377,7 +1493,15 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   if (scenario.cli.claude?.auth !== undefined) writeFileSync(join(stepDir, "auth-claude"), scenario.cli.claude.auth);
   if (scenario.cli.codex?.auth !== undefined) writeFileSync(join(stepDir, "auth-codex"), scenario.cli.codex.auth);
   const keychain = keychainFor(scenario);
-  const observed: Record<string, string[]> = scenario.jira === undefined ? TABLES : { ...TABLES, ...JIRA_TABLES };
+  // What the scenario names besides (`Scenario.observe`), on the desktop and on a record server.
+  const optional: Record<string, string[]> = {};
+  for (const table of scenario.observe ?? []) {
+    const columns = OPTIONAL_TABLES[table];
+    if (columns === undefined) throw new Error(`${scenario.name}: ${table} is not a table a scenario can observe (OPTIONAL_TABLES)`);
+    optional[table] = columns;
+  }
+  const observed: Record<string, string[]> = { ...TABLES, ...(scenario.jira === undefined ? {} : JIRA_TABLES), ...optional };
+  const recordObserved: Record<string, string[]> = { ...OBSERVED_TABLES, ...optional };
 
   // The database, before anything starts: migrated, born under today's defaults as a new
   // installation is, guarded, and seeded.
@@ -1464,6 +1588,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       now.text += `|providers:${providers.text}`;
       // The record server's writes, in this process: its database moving is work going on.
       if (record !== null) now.text += `|record:${String(record.side.db.get<{ data_version: number }>(sql`PRAGMA data_version`)?.data_version ?? 0)}`;
+      // A request on its way to the record server, or its answer on its way back, is work: time
+      // waits for it, as it waits for the core's, which is the core's own until it is answered.
+      if (record !== null && fetches.inFlight > 0) now.settled = false;
       if (providers.busy) now.settled = false;
       const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
@@ -1563,7 +1690,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   /** What changed in the record server's observed tables since the last observation. */
   function recordDeltas(server: RecordServerRun): Record<string, TableDelta> {
     const deltas: Record<string, TableDelta> = {};
-    for (const [table, columns] of Object.entries(OBSERVED_TABLES)) {
+    for (const [table, columns] of Object.entries(recordObserved)) {
       const rows = rowsOf(server.side.db, table);
       deltas[table] = delta(recordBefore.get(table) ?? new Map(), rows, columns);
       recordBefore.set(table, new Map(rows.map((row) => [keyOf(row, columns), row])));
@@ -1603,7 +1730,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         vi.doUnmock("../engine.js");
         const [{ startServer }, registry] = await Promise.all([import("../server/start.js"), import("../ipc/registry.js")]);
         const started = startServer(
-          { host: "127.0.0.1", port: 0, token: RECORD_OPERATOR_TOKEN, secretKey: Buffer.alloc(32, 7), userDataPath: directory, rendererDirectory: null, version: "9.9.9" },
+          // Started again, it serves where it served before, as an operator's server comes back on its
+          // address: the desktops signed in to it are still pointed there.
+          { host: "127.0.0.1", port: record?.port ?? 0, token: RECORD_OPERATOR_TOKEN, secretKey: Buffer.alloc(32, 7), userDataPath: directory, rendererDirectory: null, version: "9.9.9" },
           { resources: sourceTreeResources(), exit: () => undefined },
         );
         if (!started.ok) throw new Error(`${scenario.name}: the record server did not start: ${started.problem}`);
@@ -1617,14 +1746,19 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
           })(),
         );
         const address = `http://${bound.host}:${String(bound.port)}`;
-        recordServerUrl = address;
+        // The desktop reaches it over the gate, kept across a restart as the port is.
+        gate ??= await startRecordGate(
+          () => (record === null || record.stopped ? null : record.port),
+          () => recordUnreachable,
+        );
+        recordServerUrl = `http://127.0.0.1:${String(gate.port)}`;
         if (fresh) {
-          record = { server: started.server, address, side: openDb(join(directory, "eo.db")), clearHandlerRegistry: registry.clearHandlerRegistry, stopped: false };
-          for (const [table, columns] of Object.entries(OBSERVED_TABLES)) recordBefore.set(table, new Map(rowsOf(record.side.db, table).map((row) => [keyOf(row, columns), row])));
+          record = { server: started.server, address, port: bound.port, side: openDb(join(directory, "eo.db")), clearHandlerRegistry: registry.clearHandlerRegistry, stopped: false };
+          for (const [table, columns] of Object.entries(recordObserved)) recordBefore.set(table, new Map(rowsOf(record.side.db, table).map((row) => [keyOf(row, columns), row])));
         } else if (record !== null) {
           record = { ...record, server: started.server, address, clearHandlerRegistry: registry.clearHandlerRegistry, stopped: false };
         }
-        return { address };
+        return { address: recordServerUrl };
       }
       case "invoke": {
         if (record === null || record.stopped) throw new Error(`${scenario.name}: no record server is serving`);
@@ -1649,6 +1783,13 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       case "stop": {
         if (record === null || record.stopped) throw new Error(`${scenario.name}: no record server is serving`);
         await stopRecordServer(record);
+        return undefined;
+      }
+      case "unreachable":
+      case "reachable": {
+        if (record === null || record.stopped) throw new Error(`${scenario.name}: no record server is serving`);
+        recordUnreachable = step.action === "unreachable";
+        if (recordUnreachable && gate !== null) cutRecordGate(gate);
         return undefined;
       }
     }
@@ -1828,6 +1969,15 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         backend.detach();
         orphans.push(backend);
         backend = null;
+        // Frozen before the core goes: the provider host the core started ends with it and closes
+        // the CLIs' input, and a CLI that read that close before it was frozen would have heard
+        // the crash, which one in the backend's own process never does.
+        discoverFakes();
+        for (const fake of fakes.values()) {
+          if (fake.orphaned || !running(fake.pid)) continue;
+          process.kill(fake.pid, "SIGSTOP");
+          fake.orphaned = true;
+        }
         // The shell goes with its backend (shell.rs, `watch_exit`), and the core with the shell.
         await endHost("kill");
         discoverFakes();
@@ -1861,7 +2011,18 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
 
   try {
     for (const [index, step] of scenario.steps.entries()) {
-      const answer = await perform(step);
+      let answer: unknown;
+      try {
+        answer = await perform(step);
+      } catch (error) {
+        // A step that cannot be performed — a fake CLI never started, a call never answered —
+        // ends the run there: it fails, and the timeline up to it is kept to be read
+        // (`EO_SCENARIO_DUMP`), observed once more as it stands.
+        failures.push(`step ${index} (${step.do}) could not be performed: ${error instanceof Error ? error.message : String(error)}`);
+        await quiesce().catch(() => undefined);
+        observations.push(observe(index, undefined));
+        break;
+      }
       await quiesce();
       // A button the person meant for a question the backend never asked presses nothing later.
       person.pressing = null;
@@ -1898,8 +2059,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     await jira?.close();
     await registry?.close();
     fakeJiraUrl = "";
+    if (gate !== null) await closeRecordGate(gate);
     recordServerUrl = "";
+    moduleWaitingDir = "";
+    scenarioHome = "";
     vi.doUnmock("../engine.js");
+    vi.doUnmock("../managed/serverClient.js");
     for (const name of Object.keys(process.env)) delete process.env[name];
     Object.assign(process.env, savedEnv);
     (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = undefined;

@@ -26,12 +26,13 @@ import { createRemoteEngine, packAnswers, supervisorStartOptions, tellCoreOfWrit
 import { listActiveRuns } from "./db/repos/runsRepo.js";
 import type { EngineHandle } from "./ipc/domainCommands.js";
 import type { ShutdownEngine } from "./shutdownCoordinator.js";
+import type { Db } from "./db/client.js";
 import { installTrialLoop } from "./trials/loop.js";
 import { createDeviceDirectory } from "./identity/callers.js";
 import { createManagedDirectory } from "./managed/directory.js";
 import { deviceIdentity, markRevoked, readSecretsKey, readToken, sessionStatus } from "./managed/session.js";
 import { createPushClient, type PushClient } from "./managed/pushClient.js";
-import { createDeviceRecord } from "./record/deviceRecord.js";
+import { createDeviceRecord, createHandlersRecord, type DeviceRecordOptions } from "./record/deviceRecord.js";
 import { organisationSecretValues } from "./policy/organisationSecrets.js";
 import { configuredWatchCheck, kickWatchIntakeWith, startWatchIntake } from "./jobs/watch.js";
 import { forgetOrganisationState } from "./policy/forget.js";
@@ -58,7 +59,7 @@ import { recordScenarioApprovalWithdrawal, scenarioModuleWriteRefusal } from "./
 import { createModuleChangeStaging } from "./roles/moduleChangeProposals.js";
 import { createMcpHost } from "./mcpHost/index.js";
 import { remoteAdminHost, remoteToolAnswer } from "./mcpHost/remote.js";
-import { createInboxNotifier, notificationFor, notificationForMessage, remoteInboxNotifier } from "./notifications.js";
+import { createInboxNotifier, notificationFor, notificationForMessage, readInboxForNotifier, remoteInboxNotifier } from "./notifications.js";
 import { startOutboxDrain } from "./outbox/drainLoop.js";
 import { retireForgeQueue } from "./outbox/retireForgeQueue.js";
 import { retireConversationRooms } from "./ipc/retireConversationRooms.js";
@@ -278,7 +279,7 @@ export function startMain(platform: Platform): RunningMain {
   // While the Rust core owns the notifier (rust/CORE.md W2) it reads the inbox and shows what is
   // new itself, and this side tells it when to read: the baseline, and the same coalesced reads
   // the engine's announcements and messages ask for. `EO_RUST_OFF=notifier` brings it back.
-  const notifier = rust.has("notifier") ? notifierInRust(platform) : createInboxNotifier(db, {
+  const notifier = rust.has("notifier") ? notifierInRust(platform, db) : createInboxNotifier(db, {
     // What it says is notifications.ts's (the file about when somebody
     // is interrupted); showing it is the platform's (KAN-127). Composed
     // here, which is the one place that has both.
@@ -310,7 +311,20 @@ export function startMain(platform: Platform): RunningMain {
   // A message sent, answered, dismissed or swept changes the badge, and a
   // new one notifies; no item changed, so the engine's hook above does not
   // hear it.
-  onPush("messages:changed", () => notifier.scheduleRefresh());
+  //
+  // While the Rust core owns the loop (rust/W7D.md) the engine's announcements are the core's,
+  // read in the supervisor's window: a message asks that same window, so the inbox is read once
+  // a window whichever asked, as it is in one process.
+  const askCore = platform.callCore;
+  onPush("messages:changed", () => {
+    if (!rust.has("core") || askCore === undefined) {
+      notifier.scheduleRefresh();
+      return;
+    }
+    askCore("core.supervisor.scheduleRefresh", {}).catch((error: unknown) => {
+      console.error("[eo] the Rust core could not be asked to read the inbox:", error);
+    });
+  });
 
   // EO-903: whatever moves a runtime's sign-in — a sign-in finished or
   // abandoned, a key stored or removed, an install, a run refused for
@@ -468,7 +482,12 @@ export function startMain(platform: Platform): RunningMain {
    * scheduling locally is invariant #1 broken, and a relaunch is not
    * something a person knows they owe.
    */
-  const record = createDeviceRecord({
+  // While the Rust core owns the loop (rust/W7D.md, "The flip", step 2) the device record is the
+  // core's: it syncs, queues and answers its supervisor, and reads this machine's sign-in itself.
+  // What this process keeps is the record the IPC handlers ask (`createHandlersRecord`): the same
+  // routing per item, the replica marker, and the queue for what only it writes.
+  const recordInCore = rust.has("core") && platform.callCore !== undefined && platform.tellCore !== undefined;
+  const recordOptions: DeviceRecordOptions = {
     db,
     // A server *is* the record; a desktop has one elsewhere. Not
     // inferable from the transport, which is null in both cases for
@@ -508,7 +527,19 @@ export function startMain(platform: Platform): RunningMain {
       // a fact about the installation rather than about somebody's work.
       onProblem: (line) => console.warn(`[eo] ${line}`),
     }),
-  });
+  };
+  const deviceRecord = recordInCore ? null : createDeviceRecord(recordOptions);
+  const record = deviceRecord ?? createHandlersRecord(recordOptions);
+  /** `record.sync(reason)`, whichever process holds the device record. */
+  const syncRecord = async (reason: "published"): Promise<void> => {
+    if (deviceRecord !== null) {
+      await deviceRecord.sync(reason);
+      return;
+    }
+    await platform.callCore?.("core.supervisor.syncRecord", { reason }).catch((error: unknown) => {
+      console.warn(`[eo] the Rust core's device record could not sync: ${String(error)}`);
+    });
+  };
 
   const demoProviderDelayMs = Number.parseInt(process.env["EO_E2E_AGENT_DELAY_MS"] ?? "", 10);
   // What this installation is *about*, as a value (KAN-144). The
@@ -619,12 +650,17 @@ export function startMain(platform: Platform): RunningMain {
   const tellCore = (effect: ShellEffect): void => platform.tellCore?.(effect);
   const localEngine = coreInRust ? null : createEngine(engineOptions, packs);
   const installedPacks = coreInRust ? installPacks(engineOptions, packs) : null;
-  const engine: EngineHandle = localEngine ?? createRemoteEngine(tellCore);
   // The engine's nudges, as the Tauri shell's recorder hears them (ipc/shellEffects.ts): a
   // handler that tells the engine something changed is observed doing so, so a write ported to
-  // Rust is held to telling it too. Nothing observes outside a recording. Not under `core`,
-  // where the nudge is itself an effect, the core's.
+  // Rust is held to telling it too. Nothing observes outside a recording. Under `core` the
+  // handler's nudge is the RemoteEngine's effect to the core, observed as it is told (S7); a
+  // state change the core makes itself is not this process's to observe (F1).
   const effectObservers = new Set<(effect: ShellEffect) => void>();
+  const nudgeCore = (effect: ShellEffect): void => {
+    for (const observe of effectObservers) observe(effect);
+    tellCore(effect);
+  };
+  const engine: EngineHandle = localEngine ?? createRemoteEngine(nudgeCore, callCore);
   if (localEngine !== null) {
     const notifyEngine = localEngine.notifyStateChange;
     localEngine.notifyStateChange = (options) => {
@@ -779,7 +815,7 @@ export function startMain(platform: Platform): RunningMain {
       // Awaited before the tick below, so the dispatch that follows
       // reads the policy that has just arrived rather than the one it
       // replaced.
-      await record.sync("published");
+      await syncRecord("published");
       // And the tick, because what arrived may be work: an item the
       // record has just moved onto a step this machine staffs is a
       // dispatch that should not wait for the interval.
@@ -991,9 +1027,22 @@ export function startMain(platform: Platform): RunningMain {
   let stopping = false;
   /** The loops `startWhatReadsTheKeychain` started, for stopping. */
   const keychainLoops: (() => void)[] = [];
+  /**
+   * Under `core`, the core's supervisor started and its reconcile done (S7): `engine.start()`
+   * reconciles before the inbox baseline below is read, in one process, and the core's start
+   * answers once its reconcile has, so the baseline reads what the reconcile said. Settled at
+   * once without the core, and by a stop that comes first.
+   */
+  let coreStartSettled: () => void = () => {};
+  const coreStarted = coreInRust
+    ? new Promise<void>((resolve) => {
+        coreStartSettled = resolve;
+      })
+    : Promise.resolve();
 
   const stopBackgroundServices = (): void => {
     stopping = true;
+    coreStartSettled();
     for (const stop of keychainLoops.splice(0)) stop();
     stopArchiveSweep();
     stopMessageSweep();
@@ -1119,7 +1168,6 @@ export function startMain(platform: Platform): RunningMain {
               packs,
               installed: installedPacks.installed,
               options: engineOptions,
-              agentWriteBridge: () => agentWriteBridge,
               repositoryIntelligenceFingerprint: () => repositoryIntelligenceFingerprint(readRepositoryIntelligenceConfig(db)),
             }),
           }
@@ -1183,18 +1231,17 @@ export function startMain(platform: Platform): RunningMain {
   // The agent write bridge (EO-543), which cannot fail startup either: a
   // turn with no bridge has write tools that answer that nothing was
   // written, because nothing could write it — never that it was.
-  // Under `core` the bridge still listens (its address is what a turn's `eo` server is handed),
-  // and what an agent asks it to write is S6's to port: until then it is refused, said so.
-  const writeBridgeStarted = startAgentWriteBridge((itemId, request, writes) =>
-    localEngine !== null
-      ? localEngine.handleAgentWrite(itemId, request, writes)
-      : Promise.resolve({ ok: false as const, code: "EO_UNREACHABLE", problem: "EO's agent writes are the Rust core's now, and it does not take them yet (rust/W7D.md, S6), so nothing was written." }),
-  ).then(
-    (bridge) => {
-      agentWriteBridge = bridge;
-    },
-    (error: unknown) => console.warn(`[eo] EO's agent write bridge is not listening: ${error instanceof Error ? error.message : String(error)}`),
-  );
+  // Under `core` the bridge is the Rust core's (rust/W7D.md, S6): it listens on the core's own
+  // loopback port and answers its own addresses, so this process starts none.
+  const writeBridgeStarted =
+    localEngine === null
+      ? Promise.resolve()
+      : startAgentWriteBridge((itemId, request, writes) => localEngine.handleAgentWrite(itemId, request, writes)).then(
+          (bridge) => {
+            agentWriteBridge = bridge;
+          },
+          (error: unknown) => console.warn(`[eo] EO's agent write bridge is not listening: ${error instanceof Error ? error.message : String(error)}`),
+        );
 
   // Last of what the first read needs: a renderer invokes IPC as soon as
   // it loads, and the door above is what answers it.
@@ -1230,9 +1277,11 @@ export function startMain(platform: Platform): RunningMain {
     // afresh.
     if (localEngine !== null) localEngine.start();
     else
-      callCore("core.supervisor.start", supervisorStartOptions(engineOptions)).catch((error: unknown) => {
-        console.error(`[eo] the Rust core's supervisor could not start: ${String(error)}`);
-      });
+      callCore("core.supervisor.start", supervisorStartOptions(engineOptions))
+        .catch((error: unknown) => {
+          console.error(`[eo] the Rust core's supervisor could not start: ${String(error)}`);
+        })
+        .finally(coreStartSettled);
     console.log("[eo] engine started");
     pushes = startPushes();
     keychainLoops.push(startOutbox(), startJiraPullLoop(), startWatches(), startPlanUsage());
@@ -1271,6 +1320,11 @@ export function startMain(platform: Platform): RunningMain {
    */
   const housekeeping = new Promise<void>((resolve) => setImmediate(resolve)).then(async () => {
     if (stopping) return;
+    // After the core's reconcile, as after `engine.start()`'s in one process (S7).
+    if (coreInRust) {
+      await coreStarted;
+      if (stopping) return;
+    }
     try {
       // The inbox baseline, so a relaunch does not re-announce old
       // questions. The badge and the toasts are all it feeds; every
@@ -1314,6 +1368,7 @@ export function startMain(platform: Platform): RunningMain {
     observeEffects: (listener) => observeShellEffects(db, effectObservers, listener),
     async stop() {
       stopping = true;
+      coreStartSettled();
       // Awaited before anything is stopped, so a listener whose socket
       // was still binding cannot outlive the stop that was meant to
       // close it — the one race a fire-and-forget start can lose. The
@@ -1343,14 +1398,17 @@ function noUpdater(): { current: () => UpdateController } {
 }
 
 /**
- * The inbox notifier while the Rust core owns it: each read told to the core
- * (`core.notifier.refresh`), at the moments `createInboxNotifier` would have read
- * (`remoteInboxNotifier`).
+ * The inbox notifier while the Rust core owns it: each read taken here at the moment
+ * `createInboxNotifier` would have read, and carried to the core, which shows what is new
+ * (`core.notifier.refresh`, `remoteInboxNotifier`).
  */
-function notifierInRust(platform: Platform): { refresh: () => void; scheduleRefresh: () => void } {
-  return remoteInboxNotifier(() => {
-    platform.callCore?.("core.notifier.refresh", {}).catch((error: unknown) => {
-      console.error("[eo] the Rust core's notifier could not read the inbox:", error);
-    });
-  });
+function notifierInRust(platform: Platform, db: Db): { refresh: () => void; scheduleRefresh: () => void } {
+  return remoteInboxNotifier(
+    () => readInboxForNotifier(db),
+    (inbox) => {
+      platform.callCore?.("core.notifier.refresh", { inbox }).catch((error: unknown) => {
+        console.error("[eo] the Rust core's notifier could not read the inbox:", error);
+      });
+    },
+  );
 }

@@ -18,6 +18,8 @@ mod agents_writes;
 mod connectors;
 #[path = "ported/core_channels.rs"]
 mod core_channels;
+#[path = "ported/device_record.rs"]
+mod device_record;
 #[path = "ported/dispatch_prep.rs"]
 mod dispatch_prep;
 #[path = "ported/items.rs"]
@@ -48,6 +50,8 @@ mod projects_writes;
 mod provider_client;
 #[path = "ported/registry.rs"]
 mod registry;
+#[path = "ported/remote_record.rs"]
+mod remote_record;
 #[path = "ported/repo.rs"]
 mod repo;
 #[path = "ported/repo_parity.rs"]
@@ -84,6 +88,8 @@ mod sweeps;
 mod trials;
 #[path = "ported/workspaces.rs"]
 mod workspaces;
+#[path = "ported/write_bridge.rs"]
+mod write_bridge;
 
 use common::{Unreachable, fixture};
 use eo_shell::ported::store::Store;

@@ -29,7 +29,6 @@ use super::builtins::WorkspaceKind;
 use super::run_supervisor::{
     FORCED_RESTARTS_KEY, REVIEW_ACTION, SYSTEM_ROLE, Supervisor, opt_text, text,
 };
-use crate::core::record::local_record::OfferWork;
 use crate::core::store::{Outcome, Thrown, comments, runs};
 use crate::core::unported::Deps;
 
@@ -283,11 +282,9 @@ impl Supervisor {
                 notified.await;
             }
         }
-        let busy = self.busy();
         if let Err(error) = self.tick_pass().await {
             self.warn("the tick failed", &error);
         }
-        drop(busy);
         let rerun = {
             let mut state = self.state.borrow_mut();
             state.tick_in_flight = false;
@@ -301,21 +298,30 @@ impl Supervisor {
 
     /// One pass's body.
     async fn tick_pass(&self) -> Outcome<()> {
+        // The core is busy for the pass, but not while a forced restart's turn waits on its
+        // backend (below).
+        let mut busy = Some(self.busy());
         self.seams.reviews.cancel_carried_on_chat_reviews();
         if self.options.dispatches {
-            self.renew_claims()?;
+            self.renew_claims().await?;
         }
         if let Some(sync) = self.seams.record.sync() {
-            sync.await;
+            sync.await?;
         }
         self.announce_daily_budget_default()?;
-        let intents = self.forced_restart_intents()?;
+        // Forced-close replacements first (S7's `restartableIntents`): the tick runs nothing
+        // else while one may happen now.
+        let intents = self.restartable_intents()?;
         if self.options.dispatches && !intents.is_empty() {
+            // Awaited to their ends, as the TypeScript awaits them; a turn waiting on its backend
+            // is not the core's work (`Busy`).
+            drop(busy.take());
             self.seams
                 .mentions
                 .restart_forced_runs(Value::Array(intents))
                 .await;
-            if !self.forced_restart_intents()?.is_empty() {
+            busy = Some(self.busy());
+            if !self.restartable_intents()?.is_empty() {
                 return Ok(());
             }
         }
@@ -324,13 +330,16 @@ impl Supervisor {
             self.offer_replies_and_mentions()?;
         }
         let answers = self.scheduling_answers().await?;
-        let (offers, raw) = self.with_scheduling(&answers, |scheduling| {
+        let (offered, capacity, raw) = self.with_scheduling(&answers, |scheduling| {
             let raw = self.tick_input_now(scheduling)?;
             self.settle_review_criteria_asks(&raw, scheduling)?;
             self.note_pull_request_holds(&raw, scheduling)?;
             self.note_unrunnable_steps(&raw, scheduling)?;
             self.note_touches_holds(&raw, scheduling)?;
             self.note_route_limit_holds(&raw)?;
+            // A runtime blocked here (EO-796, EO-798): settled, its items told, and left out of
+            // the pick (S9's).
+            let offered = self.hold_blocked_runtimes(&raw, scheduling)?;
             let global = raw
                 .get("limits")
                 .and_then(|limits| limits.get("globalConcurrency"))
@@ -339,39 +348,25 @@ impl Supervisor {
             let capacity = self
                 .slots
                 .capacity_for(&self.store, global, self.options.dispatches)?;
-            let offers = self.record.offer_work(
-                &self.store,
-                &OfferWork {
-                    device_id: &self.options.device_id,
-                    capacity,
-                    tick_input: raw.clone(),
-                    scheduling,
-                    runs_on: &self.options.runs_where,
-                    at: None,
-                },
-                &|_item_id, _at| -> Outcome<bool> {
-                    panic!("overPersonBudgetForItem is not wired in Rust yet (rust/W7D.md, S9)")
-                },
-            )?;
-            Ok((offers, raw))
+            Ok((offered, capacity, raw))
         })?;
         drop(raw);
+        // The device asks; the record decides (EO-324), whichever record that is (S12b).
+        let offers = self.offer_work_now(&answers, offered, capacity).await?;
         for (dispatch, lease) in offers {
             let me = self.this();
             self.spawn(async move { me.execute_dispatch(dispatch, lease).await });
         }
         self.seams.reviews.review_quiet_chats();
         self.seams.reviews.write_unwritten_review_notes();
+        drop(busy);
         Ok(())
     }
 
-    /// `device.renewClaims()`: this device says its claims still stand (EO-322).
-    fn renew_claims(&self) -> Outcome<()> {
-        let held = self.record.renew_claims(
-            &self.store,
-            &self.options.device_id,
-            &self.slots.held_items(),
-        )?;
+    /// `device.renewClaims()`: this device says its claims still stand (EO-322), to whichever
+    /// record granted each (S12b).
+    async fn renew_claims(&self) -> Outcome<()> {
+        let held = self.renew_claims_now().await?;
         self.slots.standing(&held);
         Ok(())
     }
@@ -384,28 +379,13 @@ impl Supervisor {
         Ok(stored.as_array().cloned().unwrap_or_default())
     }
 
-    /// The scheduler's second door (R-02): a reply waiting to be read, a reply to a parked run, an
-    /// open mention of an agent — each S7's to answer, handed on only where there is one, after
-    /// the pause's hold (EO-615). Found here with S1's finders, as the tick finds them.
+    /// The scheduler's second door (R-02): a reply waiting to be read (`deferredReplyItemIds`), a
+    /// reply to a parked builtin or module for the system agent to read, an open mention of an
+    /// agent — each held while a pause holds its agent (EO-615) or its runtime is blocked here
+    /// (EO-796), and a mention past the depth cap refused (EO-212). S7's to answer.
     fn offer_replies_and_mentions(&self) -> Outcome<()> {
-        let shelved = JsSet::of(&self.ask("itemsOnArchivedProjects", Vec::new())?);
-        // `deferredReplyItemIds()`: a reply posted while paused, read once EO is resumed. Its
-        // judgement of which comment awaits the step is S7's; nothing awaits it without a
-        // person's comment after the run parked.
-        let awaiting = self.ask("listAwaitingInputItemIds", Vec::new())?;
-        for item_id in JsSet::of(&awaiting).iter() {
-            let Some(item_id) = item_id.as_str() else {
-                continue;
-            };
-            if shelved.has(&json!(item_id)) || !self.human_spoke_since_parked(item_id)? {
-                continue;
-            }
-            let agent = self.parked_agent(item_id)?;
-            if self.held_back(agent.as_ref(), Some(item_id))? {
-                continue;
-            }
+        for item_id in self.deferred_reply_item_ids()? {
             let me = self.this();
-            let item_id = item_id.to_owned();
             self.spawn(async move {
                 me.seams
                     .mentions
@@ -413,6 +393,7 @@ impl Supervisor {
                     .await;
             });
         }
+        let shelved = JsSet::of(&self.ask("itemsOnArchivedProjects", Vec::new())?);
         let live = self.ask("listItemsIncludingArchived", Vec::new())?;
         let answerable: Vec<Value> = live
             .as_array()
@@ -423,11 +404,7 @@ impl Supervisor {
             .map(|item| item["id"].clone())
             .filter(|id| !shelved.has(id))
             .collect();
-        let interpret = self
-            .read_guards()?
-            .get("interpretReplies")
-            .and_then(Value::as_bool)
-            .unwrap_or(true);
+        let interpret = self.interpret_replies()?;
         let (interpretations, responses) = {
             let (answers, store) = self.deps();
             let deps = Deps::new(store, &answers);
@@ -441,7 +418,10 @@ impl Supervisor {
                 Some(agent_id) => self.get_agent(agent_id)?,
                 None => None,
             };
-            if self.held_back(agent.as_ref(), opt_text(&pending, "itemId"))? {
+            let item_id = text(&pending, "itemId");
+            if self.held_back(agent.as_ref(), Some(item_id))?
+                || self.waits_for_runtime_of(agent.as_ref(), item_id)?
+            {
                 continue;
             }
             let me = self.this();
@@ -452,49 +432,20 @@ impl Supervisor {
                 Some(agent_id) => self.get_agent(agent_id)?,
                 None => None,
             };
-            if self.held_back(agent.as_ref(), opt_text(&pending, "itemId"))? {
+            let item_id = text(&pending, "itemId");
+            if self.held_back(agent.as_ref(), Some(item_id))?
+                || self.waits_for_runtime_of(agent.as_ref(), item_id)?
+            {
+                continue;
+            }
+            if let Some(too_deep) = self.mention_depth_blocker(&pending)? {
+                self.refuse_mention_depth(&pending, &too_deep)?;
                 continue;
             }
             let me = self.this();
             self.spawn(async move { me.seams.mentions.respond(pending).await });
         }
         Ok(())
-    }
-
-    /// Whether a person's comment came after the item's newest parked run ended.
-    fn human_spoke_since_parked(&self, item_id: &str) -> Outcome<bool> {
-        let parked = self
-            .list_runs_for_item(item_id)?
-            .into_iter()
-            .filter(|run| text(run, "status") == "awaiting_input")
-            .max_by(|left, right| {
-                let at = |run: &Value| run.get("endedAt").and_then(Value::as_f64).unwrap_or(0.0);
-                at(left)
-                    .partial_cmp(&at(right))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-        let Some(parked) = parked else {
-            return Ok(false);
-        };
-        let ended = parked.get("endedAt").and_then(Value::as_f64).unwrap_or(0.0);
-        Ok(comments::list_comments_for_item(&self.store, item_id)?
-            .iter()
-            .any(|comment| {
-                text(comment, "authorType") == "human"
-                    && comment
-                        .get("createdAt")
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0)
-                        >= ended
-            }))
-    }
-
-    fn parked_agent(&self, item_id: &str) -> Outcome<Option<Value>> {
-        let parked = self
-            .list_runs_for_item(item_id)?
-            .into_iter()
-            .rfind(|run| text(run, "status") == "awaiting_input");
-        self.agent_of(parked.as_ref())
     }
 
     /// `announceDailyBudgetDefault(db)` (EO-211): once, before the first dispatch of the upgrade,
@@ -853,11 +804,7 @@ impl Supervisor {
     /// restart left `queued` or `running` handed to S7's reconcile, when there are any; the
     /// stale sweep.
     async fn reconcile_now(&self) -> Outcome<()> {
-        self.record.release_leases_of(
-            &self.store,
-            &self.options.device_id,
-            &self.slots.held_items(),
-        )?;
+        self.release_leases_of_now().await?;
         let active = runs::list_active_runs(&self.store)?;
         let mut stale = Vec::new();
         for run in active.as_array().cloned().unwrap_or_default() {

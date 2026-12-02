@@ -66,7 +66,7 @@ pub const SYSTEM_ROLE: &str = "system";
 /// `LOCAL_DEVICE_ID`.
 pub const LOCAL_DEVICE_ID: &str = "local";
 /// `FORCED_RESTARTS_KEY`.
-pub const FORCED_RESTARTS_KEY: &str = "engine.forcedRestarts";
+pub const FORCED_RESTARTS_KEY: &str = "engine.forced-restarts";
 /// The pipeline graph's chat steps, which carry a conversation's settings
 /// (`CONVERSATION_SETTINGS_KEY`'s keys).
 pub const ASSIST_STEP: &str = "assist";
@@ -132,6 +132,9 @@ pub(crate) struct Active {
     pub controller: AbortController,
     pub stream: Option<HostTurn>,
     pub restart_intent: Value,
+    /// `activeEventBuffers`: the run's own buffer while it is driven, the one writer of its
+    /// `run_events` (invariant 3); a steered message is appended through it (S7).
+    pub buffer: Option<Rc<RefCell<crate::core::store::run_events::RunEventBuffer>>>,
 }
 
 /// `runSkills`' entry: each skill given by slug with its id, and the ids loaded.
@@ -156,6 +159,10 @@ pub(crate) struct State {
     pub run_activity: HashMap<String, Value>,
     /// `runSkills`: what a run was given and has loaded.
     pub run_skills: HashMap<String, RunSkills>,
+    /// The agent write bridge's state (S6): `liveTurns`, `reviewTurns`, the module staging.
+    pub writes: super::agent_writes::Writes,
+    /// `rerunsInFlight`: the rerun requests being dispatched, by their comment (S7, EO-135).
+    pub reruns_in_flight: Vec<String>,
     /// Timers armed by `start`: a generation `stop` bumps, so a loop of an older one ends.
     pub generation: u64,
     pub debounce: Option<u64>,
@@ -188,6 +195,9 @@ pub struct Supervisor {
     idle: Notify,
     /// Wakes a tick waiting on the `reconciling` barrier, or on one already in flight.
     pub(crate) settled: Notify,
+    /// `notifier.scheduleRefresh()`: the one window the inbox is read in, whichever asked — the
+    /// engine's announcements, or a message (`messages:changed`, which the backend hands on).
+    pub(crate) inbox_changed: Rc<dyn Fn()>,
 }
 
 /// Takes one off `inFlight` when the work ends, however it ends.
@@ -262,6 +272,10 @@ impl Unported for Answers<'_> {
                     .clone(),
             ),
             "isItemLive" => Ok(json!(self.supervisor.is_item_live(&text(0)))),
+            // `toolSurfaceVerdict(recorded, resolved)`: S4's fingerprint, for a thread carried on.
+            "toolSurfaceVerdict" => Ok(json!(
+                crate::core::providers::fingerprint::tool_surface_verdict(arg(0).as_str(), &arg(1))
+            )),
             "listAgents" => store.read(|connection| {
                 crate::core::repo::agents::list_agents(connection).map(Value::Array)
             }),
@@ -352,7 +366,7 @@ impl Supervisor {
         let on_domain_change: Rc<dyn Fn()> = Rc::new(move || refresh.call("inbox"));
         let announcers = ChangeAnnouncers::new(
             Rc::clone(&push),
-            Some(on_domain_change),
+            Some(Rc::clone(&on_domain_change)),
             CHANGE_PUSH_WINDOW_MS,
             Arc::clone(&core.timers),
         );
@@ -383,6 +397,7 @@ impl Supervisor {
             in_flight: Cell::new(0),
             idle: Notify::new(),
             settled: Notify::new(),
+            inbox_changed: on_domain_change,
         })
     }
 
@@ -686,6 +701,7 @@ impl Supervisor {
             state.generation
         };
         self.reconcile();
+        self.seams.guards.started();
         // A limit block lifts with the process that held it (EO-798): what was said of one is
         // resolved at start.
         for runtime in ["claude", "codex"] {
