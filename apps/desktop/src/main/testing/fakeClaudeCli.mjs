@@ -32,7 +32,8 @@
  *                        `{ "$exit": code, "stderr"? }` ends the process;
  *                        `{ "$eo": { tool, arguments, id? } }` calls that tool on the `eo` MCP
  *                        server EO put in `--mcp-config`, as the real CLI would, and emits the
- *                        assistant's tool use and the tool's result; `{ "$ignoreSigterm": true }`
+ *                        assistant's tool use and the tool's result (a blocking comment's once
+ *                        EO has interrupted the turn, as it does on one); `{ "$ignoreSigterm": true }`
  *                        makes only SIGKILL end it from then on. An `interrupt` control
  *                        request ends the turn at once, with an `error_during_execution`
  *                        result, as the CLI does; nothing more of it is released.
@@ -41,9 +42,11 @@
  * `auth status` answers that it is signed in, as `claude auth status --json` does.
  */
 import { spawn } from "node:child_process";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { Buffer } from "node:buffer";
+import { appendFileSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
 
 /** A probe EO ran (`--version`, `auth status`), written down for the scenario harness when it is stepping. */
 const probed = () => {
@@ -238,6 +241,7 @@ async function stepped(scriptFile, stepDirectory) {
           process.exit(resolved.$exit);
         }
         if (resolved.$ignoreSigterm) {
+          process.removeListener("SIGTERM", endedAfterItsInput);
           process.on("SIGTERM", () => step.log({ sigtermIgnored: true }));
           continue;
         }
@@ -260,6 +264,15 @@ async function stepped(scriptFile, stepDirectory) {
     const name = `mcp__eo__${call.tool}`;
     emit({ type: "assistant", message: { id: `msg_${id}`, type: "message", role: "assistant", model: "default", content: [{ type: "tool_use", id, name, input: call.arguments }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } }, parent_tool_use_id: null, session_id: session });
     const outcome = await callStdioTool(mcpServer("eo"), call.tool, call.arguments);
+    // A blocking comment EO took ends the turn as it is posted (invariant 9): EO interrupts the
+    // turn as soon as its bridge has written the comment, while the answer is still on its way
+    // back here through the `eo` server. Which reaches this process first is a race between two
+    // processes, and the timeline records the order; so the answer is held until the interrupt
+    // has come, the order a real CLI sees while its model is still answering. A turn EO never
+    // interrupts after one keeps this fake busy, and the harness says it never went quiet.
+    if (call.arguments?.blocking === true && outcome.error === undefined && outcome.isError !== true) {
+      while (!interrupted) await sleep(4);
+    }
     step.log({ eoAnswer: outcome });
     emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: outcome.content ?? [{ type: "text", text: outcome.error ?? "" }], is_error: outcome.error !== undefined || outcome.isError === true }] }, parent_tool_use_id: null, session_id: session });
   }
@@ -281,10 +294,32 @@ async function stepped(scriptFile, stepDirectory) {
       void runTurn();
     }
   });
-  lines.on("close", () => {
+  const closed = () => {
     step.log({ stdinClosed: true });
+    // On its way out, not idle: the harness waits for it to be gone, as EO does (fakeStep.mjs).
+    step.busy();
     process.exit(0);
-  });
+  };
+  lines.on("close", closed);
+  /**
+   * Ended (SIGTERM) after its input was closed but before it read that: whoever ended it closed
+   * stdin first and ended its tree a moment after, and which of the two this process notices
+   * first is the OS's to decide. Where its stdin is already at its end it ends as that close
+   * ends it, the order a CLI that is quick to read sees; otherwise the signal ends it as it
+   * would have (raised again, with nothing listening).
+   */
+  function endedAfterItsInput() {
+    let atEnd = false;
+    try {
+      atEnd = readSync(0, Buffer.alloc(1)) === 0;
+    } catch {
+      // Nothing to read yet (EAGAIN): its input is still open.
+    }
+    if (atEnd) closed();
+    process.removeListener("SIGTERM", endedAfterItsInput);
+    process.kill(process.pid, "SIGTERM");
+  }
+  process.on("SIGTERM", endedAfterItsInput);
   step.idle();
 }
 

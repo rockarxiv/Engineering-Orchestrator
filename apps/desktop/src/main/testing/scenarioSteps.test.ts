@@ -44,12 +44,10 @@ const quitting: Scenario = {
 const methods = (observation: Observation | undefined): string[] => (observation?.calls ?? []).map((call) => call.method);
 
 function heldToQuitting(run: ScenarioRun): void {
-  // The invariant-8 oracle reads the run "Stop agents and close" cancels as work dropped: nothing
-  // is said on the item, and what carries it on is the pause persisted for the next launch
-  // (shutdownCoordinator.ts), which no row the oracle reads shows. Left for H2's quit family to
-  // settle (the oracle taught the persisted pause, or the close made to say so), and pinned here
-  // so it is not lost.
-  expect(run.failures).toEqual([expect.stringMatching(/^step 4: invariant 8: run <id#\d+> ended cancelled and nothing was said on its item or in a message$/)]);
+  // "Stop agents and close" says nothing on the item: what carries the run on is the forced
+  // restart persisted beside the pause, which the invariant-8 oracle reads (oracles.ts,
+  // `promisedRestart`), so it is held to keeping every invariant.
+  expect(run.failures).toEqual([]);
   const [, , , keptOpen, closed, started] = run.timeline.observations;
   // Kept open: the close was held, the person was asked, and nothing quit.
   expect(keptOpen?.answer).toEqual({ prevented: true });
@@ -60,6 +58,7 @@ function heldToQuitting(run: ScenarioRun): void {
   expect(methods(closed)).toContain("askQuestion");
   expect(methods(closed)).toContain("quit");
   expect(closed?.tables["runs"]?.changed.map((change) => change.after["status"])).toContain("cancelled");
+  expect(closed?.tables["app_settings"]?.added.map((row) => row["key"])).toEqual(expect.arrayContaining(["engine.paused", "engine.forced-restarts"]));
   expect(closed?.processes.find((process) => process.name === "claude#1")?.alive).toBe(false);
   // Started again, on the same database.
   expect(methods(started)).toContain("openUserInterface");

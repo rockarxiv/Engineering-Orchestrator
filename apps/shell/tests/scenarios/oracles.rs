@@ -8,7 +8,8 @@
 //!   rows are numbered without gaps.
 //! - **8:** a run that ends other than in success, on an item that did not move, leaves a
 //!   comment on the item or a message made since the run started, or another run on the item
-//!   carries the work on; a run that ends awaiting input leaves an open mention on its item.
+//!   carries the work on, or EO has persisted that it will (`promised_restart`); a run that ends
+//!   awaiting input leaves an open mention on its item.
 //! - **9:** no process started for a run awaiting input is alive.
 //! - **10:** at most one run is `running` outside the system agent's.
 
@@ -201,6 +202,7 @@ fn invariant_8(observation: &Observation, tables: &Tables, said: &mut impl FnMut
     let messages = rows(tables, "messages");
     let mentions = rows(tables, "comment_mentions");
     let runs = rows(tables, "runs");
+    let settings = rows(tables, "app_settings");
     let Some(changes) = observation.tables.get("runs") else {
         return;
     };
@@ -246,13 +248,44 @@ fn invariant_8(observation: &Observation, tables: &Tables, said: &mut impl FnMut
                 && number(run, "started_at").unwrap_or(-1.0) >= since
                 && !ENDED_UNWELL.contains(&text(run, "status").unwrap_or(""))
         });
-        if !told && !carried_on {
+        if !told && !carried_on && !promised_restart(&settings, id) {
             said(
                 8,
                 format!("run {id} ended {status} and nothing was said on its item or in a message"),
             );
         }
     }
+}
+
+/// Whether a stopped run is promised a continuation EO has persisted: named in
+/// `engine.forced-restarts` (`persistForcedRestart` in supervisor/runSupervisor.ts).
+///
+/// "Stop agents and close" persists EO's pause and then cancels each run with the intent to
+/// carry it on, written before the run's row ends; a backend that did not come back from a sleep
+/// is stopped the same way. Nothing is said on the item, because nothing about the work has
+/// changed: the person chose the stop in a question that told them EO stays paused and each
+/// agent carries on where it left off, and the intent is what `restartForcedRuns` reads to carry
+/// the run on in its own thread once EO runs again. Work persisted to be carried on is not work
+/// dropped (invariant 8), as a run carried on at once is not; a cancellation that writes no
+/// intent is still refused.
+fn promised_restart(settings: &[&Row], run: &str) -> bool {
+    let Some(value) = settings
+        .iter()
+        .find(|setting| text(setting, "key") == Some("engine.forced-restarts"))
+        .and_then(|setting| text(setting, "value"))
+    else {
+        return false;
+    };
+    let Ok(serde_json::Value::Array(intents)) = serde_json::from_str::<serde_json::Value>(value)
+    else {
+        return false;
+    };
+    intents.iter().any(|intent| {
+        intent
+            .get("cancelledRunId")
+            .and_then(serde_json::Value::as_str)
+            == Some(run)
+    })
 }
 
 fn invariant_9(observation: &Observation, tables: &Tables, said: &mut impl FnMut(u8, String)) {

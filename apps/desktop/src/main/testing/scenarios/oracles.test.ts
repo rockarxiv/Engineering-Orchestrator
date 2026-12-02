@@ -31,7 +31,7 @@ function firstChange(timeline: Timeline, table: string, wanted: (change: { befor
 
 describe("the scenario oracles", () => {
   it("accept every recorded timeline they are about to be shown broken", () => {
-    for (const name of ["claude-run-to-completion", "cli-crash-mid-run", "escalation-ends-run", "concurrency-one-holds-second-item"]) {
+    for (const name of ["claude-run-to-completion", "cli-crash-mid-run", "escalation-ends-run", "concurrency-one-holds-second-item", "quit-cancel-and-close"]) {
       expect(checkTimeline(recorded(name)), name).toEqual([]);
     }
   });
@@ -67,6 +67,17 @@ describe("the scenario oracles", () => {
     const [index] = firstChange(timeline, "runs", (change) => change.after.status === "failed");
     for (const observation of timeline.observations.slice(0, index + 1)) if (observation.tables.comments) observation.tables.comments.added = [];
     for (const observation of timeline.observations.slice(index + 1)) if (observation.tables.runs) observation.tables.runs.added = [];
+    expect(complaints(timeline, 8)).not.toEqual([]);
+  });
+
+  it("refuse a run stopped to be carried on when nothing persisted that it will be (invariant 8)", () => {
+    // "Stop agents and close" ends the run with no comment: what carries the work on is the
+    // forced restart persisted beside the pause. Without it the run was dropped.
+    const timeline = recorded("quit-cancel-and-close");
+    const [index] = firstChange(timeline, "runs", (change) => change.after.status === "cancelled");
+    expect(complaints(timeline, 8)).toEqual([]);
+    const settings = timeline.observations[index]?.tables.app_settings;
+    if (settings) settings.added = settings.added.filter((row) => row.key !== "engine.forced-restarts");
     expect(complaints(timeline, 8)).not.toEqual([]);
   });
 
