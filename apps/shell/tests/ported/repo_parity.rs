@@ -24,7 +24,7 @@ use eo_shell::core::store::{Outcome, Store};
 use eo_shell::core::unported::{Table, Unported, is_undefined};
 use serde_json::{Map, Value};
 
-use super::memory::{minted, strings};
+use super::memory::{minted, strings, uuids_in};
 
 /// The answers a recorded case gave itself, by recording, case (`"*"`: every case its harness
 /// answers by default), the call's index in the case (`usize::MAX`: every call) and function. A
@@ -37,6 +37,42 @@ use super::memory::{minted, strings};
 const ANSWERED_BY_CASE: &[(&str, &str, usize, &str)] = &[
     ("ported-memory.json", "a container's scope, its end, and the item a scope names", ANY, "finishedItemIds"),
     ("ported-memory.json", "a container's scope, its end, and the item a scope names", ANY, "stepEntryTimes"),
+    ("ported-memory.json", "a write to memory, each kind", 7, "retireMemory"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "getMemory"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "retireMemory"),
+    ("ported-memory.json", "skill proposals: the scope, the evidence, and what a person discarded", ANY, "getMemory"),
+    ("ported-memory.json", "the memory a dispatch is given: none, all, a selection, and a fallback", ANY, "activeMemoriesIn"),
+    ("ported-memory.json", "the memory a dispatch is given: none, all, a selection, and a fallback", ANY, "lastDeliveredAt"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 2, "getSkillBySlug"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 3, "getSkillBySlug"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 4, "getSkillBySlug"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 8, "saveSkill"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 9, "saveSkill"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 9, "setAgentAttachment"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 10, "saveSkill"),
+    ("ported-memory.json", "a learning review creates a skill, and every refusal of one", 10, "setAgentAttachment"),
+    ("ported-memory.json", "a learning review patches a skill it read, edit by edit", 16, "saveSkill"),
+    ("ported-memory.json", "a learning review patches a skill it read, edit by edit", 17, "saveSkill"),
+    ("ported-memory.json", "a learning review patches a skill it read, edit by edit", 18, "saveSkill"),
+    ("ported-memory.json", "a body already over the limit may be made shorter", 5, "saveSkill"),
+    ("ported-memory.json", "a learning review writes and removes a skill's files", ANY, "saveSkill"),
+    ("ported-memory.json", "a quiet chat's review holds its writes, then saves what still can be", 12, "getSkill"),
+    ("ported-memory.json", "a quiet chat's review holds its writes, then saves what still can be", 12, "saveSkill"),
+    ("ported-memory.json", "a quiet chat's review holds its writes, then saves what still can be", 12, "setAgentAttachment"),
+    ("ported-memory.json", "a held review whose writes can no longer be saved", 5, "saveSkill"),
+    ("ported-memory.json", "a review that holds nothing has nothing to commit", 2, "saveSkill"),
+    ("ported-memory.json", "a review that holds nothing has nothing to commit", 2, "setAgentAttachment"),
+    ("ported-memory.json", "skill proposals: the scope, the evidence, and what a person discarded", 6, "listSkills"),
+    ("ported-memory.json", "skill proposals: the scope, the evidence, and what a person discarded", 6, "listSkillVersions"),
+    ("ported-memory.json", "skill proposals: the scope, the evidence, and what a person discarded", 6, "listDiscardedSkillProposals"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "decideSkillProposal"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "getSkill"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "getSkillBySlug"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "listSkillVersions"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "recordSkillProposal"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "saveSkill"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "setAgentAttachment"),
+    ("ported-memory.json", "skill proposals applied, held back and refused", ANY, "skillProposalDiscarded"),
     ("ported-trials.json", "how a step runs for a trial item, and whose values it reads", ANY, "readTrialPlan"),
     ("ported-trials.json", "how a step runs for a trial item, and whose values it reads", ANY, "readTrialStepSources"),
     ("ported-trials.json", "which module a trial runs, and its code's digest", ANY, "getModule"),
@@ -180,6 +216,10 @@ pub struct CaseParity<'a> {
     known: HashSet<String>,
     /// The calls of the case so far.
     calls: Cell<usize>,
+    /// The ids a port minted where the recording minted others, as `(theirs, ours)`: a recorded
+    /// answer the replay goes on with names the port's (S10d: a skill the port created, then
+    /// named by a question still answered from the table).
+    ids: RefCell<Vec<(String, String)>>,
 }
 
 impl Parity {
@@ -206,6 +246,7 @@ impl Parity {
             what: case["what"].as_str().unwrap_or_default().to_owned(),
             known,
             calls: Cell::new(0),
+            ids: RefCell::new(Vec::new()),
         }
     }
 
@@ -228,10 +269,12 @@ impl Parity {
                 .mismatches
                 .iter()
                 .enumerate()
-                .map(|(index, mismatch)| if index < 3 {
-                    mismatch.clone()
-                } else {
-                    mismatch.lines().next().unwrap_or_default().to_owned()
+                .map(|(index, mismatch)| {
+                    if index < 3 || std::env::var_os("EO_PARITY_ALL").is_some() {
+                        mismatch.clone()
+                    } else {
+                        mismatch.lines().next().unwrap_or_default().to_owned()
+                    }
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -290,7 +333,8 @@ fn written(answer: &Outcome<Value>) -> Value {
 
 impl Unported for Checked<'_> {
     fn call(&self, function: &str, args: Vec<Value>) -> Outcome<Value> {
-        let recorded = self.table.call(function, args.clone());
+        let untranslated = self.table.call(function, args.clone());
+        let recorded = translated(untranslated.clone(), &self.case.ids.borrow());
         if !repo::ports(function) {
             return recorded;
         }
@@ -307,11 +351,20 @@ impl Unported for Checked<'_> {
         let Some(ours) = repo::answer(self.store, function, &args) else {
             return recorded;
         };
-        let mine = minted(&written(&ours), &self.case.known, &mut Vec::new());
+        let mut our_names = Vec::new();
+        let mut their_names = Vec::new();
+        let mine = minted(&written(&ours), &self.case.known, &mut our_names);
         let theirs = minted(&written(&recorded), &self.case.known, &mut Vec::new());
         let mut tally = parity.tally.borrow_mut();
         if mine == theirs {
             *tally.held.entry(function.to_owned()).or_default() += 1;
+            minted(&written(&untranslated), &self.case.known, &mut their_names);
+            let mut ids = self.case.ids.borrow_mut();
+            for (theirs, ours) in their_names.into_iter().zip(our_names) {
+                if theirs != ours && !ids.iter().any(|(held, _)| *held == theirs) {
+                    ids.push((theirs, ours));
+                }
+            }
             ours
         } else if by_case.is_some() {
             *tally.by_case.entry(function.to_owned()).or_default() += 1;
@@ -330,6 +383,42 @@ impl Unported for Checked<'_> {
             recorded
         }
     }
+}
+
+/// A recorded answer with each id the recording minted where a port minted another renamed to
+/// the port's.
+fn translated(answer: Outcome<Value>, ids: &[(String, String)]) -> Outcome<Value> {
+    fn walk(value: &Value, ids: &[(String, String)]) -> Value {
+        match value {
+            Value::String(text) => {
+                let mut out = String::new();
+                let mut last = 0;
+                for (start, end) in uuids_in(text) {
+                    let id = &text[start..end];
+                    out.push_str(&text[last..start]);
+                    match ids.iter().find(|(theirs, _)| theirs == id) {
+                        Some((_, ours)) => out.push_str(ours),
+                        None => out.push_str(id),
+                    }
+                    last = end;
+                }
+                out.push_str(&text[last..]);
+                Value::String(out)
+            }
+            Value::Array(items) => Value::Array(items.iter().map(|item| walk(item, ids)).collect()),
+            Value::Object(fields) => Value::Object(
+                fields
+                    .iter()
+                    .map(|(key, item)| (key.clone(), walk(item, ids)))
+                    .collect(),
+            ),
+            other => other.clone(),
+        }
+    }
+    if ids.is_empty() {
+        return answer;
+    }
+    answer.map(|value| walk(&value, ids))
 }
 
 fn cut(value: &Value) -> String {

@@ -1,27 +1,30 @@
 import type { Agent, AgentProviderStartOptions, Item, PipelineStep, Uuid } from "@eo/core";
-import { DEFAULT_JOB_RUNS_ON, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, definedActionFor, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
+import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, definedActionFor, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
 import { validateRefineGraph } from "@eo/engine";
 import type { Db } from "../db/client.js";
-import { getAgent, getItem, getItemType, getProject, getRun, listActiveRuns, listItems, listPipelineSteps, stepForItem, sumCostCentsForItem, sumCostCentsSince } from "../db/repos/index.js";
+import { getAgent, getItem, getItemType, getProject, getRun, getStep, listActiveRuns, listItems, listPipelineSteps, postOutputComment, stepForItem, sumCostCentsForItem, sumCostCentsSince, type PostCommentInput } from "../db/repos/index.js";
 import { skillsGivenBefore } from "../db/repos/skillUsageRepo.js";
 import { forkColumns, recordSideCall, type RecordSideCallInput } from "../db/repos/sideCallsRepo.js";
 import { startOfDay } from "../dateUtils.js";
 import { readGuards } from "../ipc/configCommands.js";
 import { managedProviderReady } from "../ipc/runtimeCommands.js";
 import type { EngineHandle } from "../ipc/domainCommands.js";
+import { itemWorkDoors, type HeldWorktree, type ItemWorkDoors } from "../ipc/deleteItemCommand.js";
 import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
-import { packMeaningInForce, registry, registryForItem } from "../registry.js";
+import { packMeaningInForce, proposedActionsProblem, registry, registryForItem } from "../registry.js";
+import { proposedTrialProblem } from "../trials/design.js";
 import { nodeContext, rustProviderHostPath } from "../providers/rustProvider.js";
 import { sandboxAvailability } from "../providers/sandboxAvailability.js";
 import { effectiveRunMemoryMaxMb } from "../process/runScope.js";
 import { buildTurnContext } from "../supervisor/buildDispatchContext.js";
 import { withAgentSandbox } from "../supervisor/agentSandbox.js";
-import { safeTurnAttachments, type SteerResult } from "../supervisor/runSupervisor.js";
+import { composeOutputBody, copyArtifactFilesInto, safeTurnAttachments, type SteerResult } from "../supervisor/runSupervisor.js";
 import { resolveItemWorkspace, skillRunScope } from "../supervisor/workspaceResolution.js";
 import { conversationTurnOptions, CONVERSATION_SETTINGS_KEY, ASSIST_STEP, SCENARIO_STEP } from "../roles/conversationSteps.js";
 import { stepScopeFor } from "../trials/stepModes.js";
 import { missingPackRefusal, type CodePack } from "../packs/pack.js";
-import type { WorkspaceAttachment } from "../supervisor/workspaceKind.js";
+import { verifyRun, type Artifact, type PreparedWorkspace, type WorkspaceAttachment } from "../supervisor/workspaceKind.js";
+import { moduleStepAnswers, type ModuleStepDeps } from "./coreModuleSteps.js";
 import { checkAgentAuth, codexHomeRootsOf, codexOwnSetupNotices, configuredExecutablePath, runEnvironmentFor, runtimePathFor, runtimeSourceForAgent, withheldFor, type EngineOptions, type InstalledPacks } from "../engine.js";
 
 /**
@@ -47,6 +50,11 @@ export interface CoreLoopDeps {
   options: EngineOptions;
   /** The developer pack's switch the provider cache is keyed on, handed in by the composition root, the one place that may name the pack (invariant 13). */
   repositoryIntelligenceFingerprint: () => string;
+  /** What a module step's host is launched with, and who its creations are asked of (S8). */
+  moduleLauncher?: ModuleStepDeps["moduleLauncher"];
+  record?: ModuleStepDeps["record"];
+  /** What deleting items asks of the developer pack and Jira, for the core's `items:delete` and `projects:delete` (S13a). */
+  itemWorkDoors?: ItemWorkDoors;
 }
 
 class PackCallCancelled extends Error {
@@ -101,6 +109,10 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     return remaining === null ? null : Math.max(0, remaining);
   };
   const methods: Record<string, (args: Record<string, unknown>, signal: AbortSignal) => unknown> = {
+    // ── Builtin and module steps (S8): the pack's functions, a module's writes ──
+    ...moduleStepAnswers({ db, installed, moduleLauncher: deps.moduleLauncher, artifactStore: options.artifactStore, record: deps.record }),
+    // ── What deleting items asks of the pack and Jira (S13a: the core's items:delete, projects:delete) ──
+    ...itemWorkAnswers(deps.itemWorkDoors ?? itemWorkDoors(db, undefined)),
     // ── The pack's scheduling callbacks, for one tick ──
     "scheduling.answers": () => {
       const capacityKeys: { itemId: string; stepId: string | null; answer: unknown }[] = [];
@@ -131,7 +143,10 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       }
       return parsed;
     },
-    "registry.dispatchRefusal": ({ role, action }) => missingPackRefusal(deps.packs, { role: String(role), action: String(action) }),
+    // `role` null for a `builtin` or `module` step, which nobody owns (S8).
+    "registry.dispatchRefusal": ({ role, action }) => missingPackRefusal(deps.packs, { role: typeof role === "string" ? role : null, action: String(action) }),
+    // An assistant draft's proposed action definitions, held to the save's rules (EO-426, S11).
+    "registry.proposedActionsProblem": ({ itemId, value }) => proposedActionsProblem(registryForItem(db, requireItem(db, itemId)), value),
     "registry.reusesThreadPerItem": ({ agentId, action }) => reusesThreadPerItem(registry, requireAgent(db, agentId), String(action)),
     "registry.definedActionFor": ({ itemId, role, action }) =>
       definedActionFor(registryForItem(db, requireItem(db, itemId)), (role as string | null) ?? null, String(action)) !== undefined,
@@ -174,6 +189,41 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       for (const kind of installed.kinds.values()) await kind.release({ what: "stale", hasActiveRun });
       return null;
     },
+    // What a run on a pack's kind is held to and produced (EO-297, EO-299), as the supervisor's
+    // `checkWorkspace` and `postArtifacts` ask the kind; the core's own kinds are answered there.
+    "kinds.verify": ({ slug, itemId, runId, cwd, action, result, ended, role }) => {
+      const item = requireItem(db, itemId);
+      const kind = kindOf(slug);
+      return verifyRun(kind, item, {
+        id: String(runId) as Uuid,
+        action: String(action),
+        packAction: packMeaningInForce(db, item, (role as string | null) ?? null, String(action)),
+        workspace: { cwd: String(cwd), kind: kind.slug, workspaceId: item.workspaceId },
+        result,
+        ended: ended === "escalated" ? "escalated" : "succeeded",
+      });
+    },
+    "kinds.artifacts": ({ slug, itemId, runId, cwd, action, result, role }) => {
+      const item = requireItem(db, itemId);
+      const kind = kindOf(slug);
+      return kind.artifacts(item, {
+        id: String(runId) as Uuid,
+        action: String(action),
+        packAction: packMeaningInForce(db, item, (role as string | null) ?? null, String(action)),
+        workspace: { cwd: String(cwd), kind: kind.slug, workspaceId: item.workspaceId },
+        result,
+        ended: "succeeded",
+      });
+    },
+    // `release({ what: "settled" })` once an item reaches a terminal step, `release({ what:
+    // "collected" })` once a run's output is EO's.
+    "kinds.release": ({ slug, what, itemId, stepId, workspace }) => {
+      const item = requireItem(db, itemId);
+      if (what === "collected") return kindOf(slug).release({ what: "collected", item, workspace: workspace as PreparedWorkspace });
+      const step = getStep(db, String(stepId));
+      if (!step) throw new Error(`step ${String(stepId)} not found`);
+      return kindOf(slug).release({ what: "settled", item, step });
+    },
     "kinds.syncIndexAtHandover": async ({ attachment }, signal) => {
       const id = (attachment as { attachmentId?: string } | null)?.attachmentId;
       const attached = id === undefined ? undefined : attachments.get(id);
@@ -197,11 +247,12 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       if (options.provider) return null;
       return runtimeSourceForAgent(runsOn(requireAgent(db, agentId), requireItem(db, itemId)), runtimeRoot, db);
     },
-    "engine.withAgentSandbox": async ({ attachment, agentId, itemId, cwd }) => {
+    "engine.withAgentSandbox": async ({ attachment, agentId, itemId, cwd, checkSandbox }) => {
       const agent = requireAgent(db, agentId);
       const item = requireItem(db, itemId);
       const attached = withAgentSandbox(attachment as WorkspaceAttachment, agent, (cwd as string | null) ?? null);
-      if (attached.sandbox === undefined || options.provider) return attached;
+      // Not asked for a prewarm (`checkSandbox: false`), which never launches a sandboxed turn.
+      if (attached.sandbox === undefined || options.provider || checkSandbox === false) return attached;
       const running = runsOn(agent, item);
       let answer: Awaited<ReturnType<typeof sandboxAvailability>> | null;
       try {
@@ -270,6 +321,27 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       } as RecordSideCallInput);
       return null;
     },
+    // What a run produced, posted as the item's output (EO-298): the files copied into this
+    // process's attachment store and the output comment over them. Answers whether every file was
+    // kept, which is what lets the core release the workspace after.
+    "engine.postArtifacts": async ({ itemId, runId, author, artifacts }) => {
+      const item = requireItem(db, itemId);
+      const produced = artifacts as Artifact[];
+      const copied = await copyArtifactFilesInto(options.artifactStore, produced);
+      postOutputComment(db, {
+        itemId: item.id,
+        runId: String(runId) as Uuid,
+        author: author as PostCommentInput["author"],
+        body: composeOutputBody(produced) + copied.notice,
+        parseBodyMentions: false,
+        ...(copied.records.length > 0 ? { attachmentRecords: copied.records } : {}),
+      });
+      return { complete: copied.complete };
+    },
+    // ── What the assistant's answer is held to that the core has not ported (S11) ──
+    // A design card's trial, made by Approve design's own work and rolled back (EO-833): the
+    // trial design's, S10b's.
+    "assist.proposedTrialProblem": ({ itemId, runId, value }) => proposedTrialProblem(db, requireItem(db, itemId), String(runId) as Uuid, value),
     // ── A `repository_checkout` over the core's write bridge (EO-633, S6) ──
     // Made by the kind that lends one: the item's own where it can, else any installed kind that
     // can (`checkoutForAgent`); null where none can.
@@ -301,6 +373,19 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
   };
 }
 
+/** The core's `call pack.items.*`: `ItemWorkDoors`, each answered as the TypeScript answers it. */
+export function itemWorkAnswers(doors: ItemWorkDoors): Record<string, (args: Record<string, unknown>) => unknown> {
+  return {
+    "items.heldWorktrees": ({ doomed }) => doors.heldWorktrees(doomed as Parameters<ItemWorkDoors["heldWorktrees"]>[0]),
+    "items.removeWorktree": ({ entry, force }) => doors.removeWorktree(entry as HeldWorktree, force === true),
+    "items.releaseReferenceCheckouts": async ({ item }) => {
+      await doors.releaseReferenceCheckouts(item as Parameters<ItemWorkDoors["releaseReferenceCheckouts"]>[0]);
+      return null;
+    },
+    "items.deleteJiraIssue": ({ projectId, jiraKey }) => doors.deleteJiraIssue(String(projectId), String(jiraKey)),
+  };
+}
+
 /** Whether a step is a conversation (`CONVERSATION_SETTINGS_KEY`). */
 export function isConversationStep(stepId: string | null): boolean {
   return stepId !== null && Object.hasOwn(CONVERSATION_SETTINGS_KEY, stepId);
@@ -311,8 +396,10 @@ export function isConversationStep(stepId: string | null): boolean {
  * step 3): `notifyStateChange` is the link's `effect stateChanged`, and `resumeItem` and
  * `steerRun` (S7) are calls of the core's supervisor (`core.supervisor.resumeItem`, started there
  * and not awaited, as `comments:post` never awaited it; `core.supervisor.steerRun`, answered with
- * the delivery's outcome). Every other method refuses, naming itself, so a handler that still
- * reaches one fails where it is reached rather than doing nothing.
+ * the delivery's outcome), as are the assistant's `prewarmConversation` and `suggestedReplyMade`
+ * (S11; the second answered asynchronously, where the supervisor's own answers at once). Every
+ * other method refuses, naming itself, so a handler that still reaches one fails where it is
+ * reached rather than doing nothing.
  */
 export function createRemoteEngine(
   tellCore: (effect: ShellEffect) => void,
@@ -335,8 +422,8 @@ export function createRemoteEngine(
     dispatchBlockerFor: refuse("dispatchBlockerFor"),
     activeRunCount: refuse("activeRunCount"),
     finishingRunCount: refuse("finishingRunCount"),
-    prewarmConversation: refuse("prewarmConversation"),
-    suggestedReplyMade: refuse("suggestedReplyMade"),
+    prewarmConversation: (itemId, agentId) => callCore("core.supervisor.prewarmConversation", { itemId, agentId }).then((warming) => warming === true),
+    suggestedReplyMade: (conversationId, runId) => callCore("core.supervisor.suggestedReplyMade", { conversationId, runId }).then((made) => made === true),
     itemLock,
     offerWork: refuse("offerWork"),
     consolidateMemoryNow: refuse("consolidateMemoryNow"),
@@ -370,5 +457,8 @@ export function supervisorStartOptions(options: EngineOptions): Record<string, u
     runsWhere: options.runsWhere ?? DEFAULT_JOB_RUNS_ON,
     // The provider host this process would have started (W6), so the core starts the same one.
     providerHost: rustProviderHostPath(),
+    // Claude's small model when the person chose none (S10a's side calls): EO's default, which
+    // the core asks the provider host's `smallModelDefault` with, as Node's sources do.
+    claudeSmallModel: DEFAULT_CLAUDE_SMALL_MODEL,
   };
 }

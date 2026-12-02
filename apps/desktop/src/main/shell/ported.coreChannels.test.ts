@@ -5,6 +5,7 @@ import type { Db, DbHandle } from "../db/client.js";
 import { onCommentPinned, onCommentPosted, onCommentsRemoved, onMentionSettled } from "../db/commentEvents.js";
 import { openMigratedTestDb } from "../db/testHelpers.js";
 import { onTransitionApplied } from "../db/transitionEvents.js";
+import type { ItemWorkDoors } from "../ipc/deleteItemCommand.js";
 import type { EngineHandle } from "../ipc/domainCommands.js";
 import { bridgePushChannels } from "../ipc/push.js";
 import { clearHandlerRegistry, dispatchIpc } from "../ipc/registry.js";
@@ -62,6 +63,11 @@ const S2_NEXT = id(0x69);
 const V2 = id(0x5b);
 const V3 = id(0x5c);
 const MISSING = id(0xfff);
+const S_REVIEW = id(0x64);
+const SUGGESTION_TYPE = id(0x73);
+const AUTHOR = id(0xa1);
+const OTHER_TYPE = id(0x74);
+
 
 /** Every table the channels read or write, and every one `postComment` touches. */
 const TABLES = [
@@ -92,6 +98,11 @@ const TABLES = [
   "devices",
   "memory_consolidations",
   "memories",
+  "run_events",
+  "side_calls",
+  "item_deps",
+  "attachment_removals",
+  "jobs",
 ] as const;
 
 /** The channels this slice ports. */
@@ -110,6 +121,9 @@ const CHANNELS: IpcChannel[] = [
   "items:move",
   "items:moveToVersion",
   "memory:consolidations",
+  "items:decide",
+  "items:delete",
+  "projects:delete",
 ];
 
 /** What the stand-in supervisor answers, per method, in order; a method with no script answers its default. */
@@ -122,6 +136,8 @@ interface Call {
   /** Absent: the case's own. */
   now?: number;
   supervisor?: Script;
+  /** What the pack and Jira answer a delete (`ItemWorkDoors`, the core's `call pack.items.*`). */
+  pack?: Script;
 }
 
 interface Case {
@@ -238,6 +254,15 @@ function rows(db: Db) {
       if (third) version(V3, 3, v1);
       db.run(sql`UPDATE pipelines SET current_version_id = ${third ? V3 : V2} WHERE id = ${PIPE}`);
     },
+    versionWith(versionId: string, number: number, steps: unknown[], routes: unknown[]): void {
+      db.run(
+        sql`INSERT INTO pipeline_versions (id, pipeline_id, number, steps, routes, entry_step_id, created_at, entry_rules)
+            VALUES (${versionId}, ${PIPE}, ${number}, ${JSON.stringify(steps)}, ${JSON.stringify(routes)}, ${S_TODO}, ${number}, '[]')`,
+      );
+    },
+    current(versionId: string): void {
+      db.run(sql`UPDATE pipelines SET current_version_id = ${versionId} WHERE id = ${PIPE}`);
+    },
     spec(n: number, spec: unknown): void {
       db.run(sql`UPDATE items SET spec = ${JSON.stringify(spec)} WHERE id = ${ITEM(n)}`);
     },
@@ -325,6 +350,109 @@ function rows(db: Db) {
             VALUES (${COMMENT(n)}, ${ITEM(itemN)}, 'agent', ${AGENT}, ${null}, ${null}, ${`Comment ${n}`}, 'note', ${null}, '[]', 0, ${null}, ${30 + n})`,
       );
     },
+    /**
+     * A human step, "Review", deciding between four results: approving to Done, sending back to
+     * Build (a reason required), asking for a person's attention, and one with no route out;
+     * `handOff` adds a fifth routed into the second pipeline's way in.
+     */
+    review(handOff = false): void {
+      const results = [
+        { key: "approved", label: "Approve", tone: "success", requiresComment: false },
+        { key: "send_back", label: "Send back", tone: "danger", requiresComment: true },
+        { key: "ask", label: "Ask", tone: "info", requiresComment: false },
+        { key: "lost", label: "Lost", tone: "warning", requiresComment: false },
+        ...(handOff ? [{ key: "escalate", label: "Escalate", tone: "warning", requiresComment: false }] : []),
+      ];
+      db.run(
+        sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, is_terminal, results)
+            VALUES (${S_REVIEW}, ${PIPE}, 3, 'Review', 'user', 0, ${JSON.stringify(results)})`,
+      );
+      const route = (n: number, key: string, label: string, tone: string, target: string): void => {
+        db.run(
+          sql`INSERT INTO step_routes (id, pipeline_id, from_step_id, result_key, label, tone, target, position)
+              VALUES (${id(0x3000 + n)}, ${PIPE}, ${S_REVIEW}, ${key}, ${label}, ${tone}, ${target}, ${n})`,
+        );
+      };
+      route(1, "approved", "Approve", "success", S_DONE);
+      route(2, "send_back", "Send back", "danger", S_BUILD);
+      route(3, "ask", "Ask", "info", "user_attention");
+      if (handOff) route(4, "escalate", "Escalate", "warning", S2_IN);
+    },
+    /** The record's suggestion type (`eo:pipeline_change`), and an author who is not the local person. */
+    suggestions(): void {
+      db.run(
+        sql`INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, action_overrides, created_at)
+            VALUES (${SUGGESTION_TYPE}, ${PROJECT}, 'eo', 'pipeline_change', 'Suggestion', 'Suggestions', 0, '[]', '{}', 1)`,
+      );
+      db.run(sql`INSERT INTO people (id, name, created_at, is_admin) VALUES (${AUTHOR}, 'Ari', 2, 0)`);
+    },
+    otherType(): void {
+      db.run(
+        sql`INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, action_overrides, created_at)
+            VALUES (${OTHER_TYPE}, ${OTHER_PROJECT}, 'developer', 'story', 'Story', 'Stories', 0, '[]', '{}', 1)`,
+      );
+    },
+    createdBy(n: number, personId: string): void {
+      db.run(sql`UPDATE items SET created_by = ${personId} WHERE id = ${ITEM(n)}`);
+    },
+    trial(n: number): void {
+      db.run(sql`UPDATE items SET trial_at = 5 WHERE id = ${ITEM(n)}`);
+    },
+    /** What a run leaves behind: its events, a side call in it, and a comment it wrote on `onItemN`. */
+    trail(runN: number, itemN: number, onItemN: number): void {
+      db.run(sql`INSERT INTO run_events (run_id, seq, ts, type, payload) VALUES (${RUN(runN)}, 1, 41, 'text', '{"text":"Working."}')`);
+      db.run(sql`INSERT INTO run_events (run_id, seq, ts, type, payload) VALUES (${RUN(runN)}, 2, 42, 'text', '{"text":"Still."}')`);
+      db.run(
+        sql`INSERT INTO side_calls (id, purpose, project_id, item_id, run_id, backend, started_at, duration_ms, outcome)
+            VALUES (${id(0x6000 + runN)}, 'memory_extract', ${PROJECT}, ${null}, ${RUN(runN)}, 'claude', 43, 5, 'succeeded')`,
+      );
+      db.run(
+        sql`INSERT INTO comments (id, item_id, author_type, author_id, run_id, parent_id, body, kind, options, attachments, pinned, pinned_at, created_at)
+            VALUES (${COMMENT(0x100 + runN)}, ${ITEM(onItemN)}, 'agent', ${AGENT}, ${RUN(runN)}, ${null}, 'Left on another item.', 'note', ${null}, '[]', 0, ${null}, 44)`,
+      );
+      void itemN;
+    },
+    /** A file on a comment of the item, and one on the item itself, neither on disk. */
+    files(itemN: number, commentN: number): void {
+      db.run(
+        sql`INSERT INTO attachments (id, item_id, comment_id, storage_path, name, mime_type, size, managed, created_at)
+            VALUES (${id(0x7100 + itemN)}, ${ITEM(itemN)}, ${COMMENT(commentN)}, ${`/nonexistent/eo-ported/${itemN}-a.png`}, 'a.png', 'image/png', 3, 1, 45)`,
+      );
+      db.run(
+        sql`INSERT INTO attachments (id, item_id, comment_id, storage_path, name, mime_type, size, managed, created_at)
+            VALUES (${id(0x7200 + itemN)}, ${ITEM(itemN)}, ${null}, ${`/nonexistent/eo-ported/${itemN}-b.txt`}, 'b.txt', 'text/plain', 3, 0, 46)`,
+      );
+      db.run(sql`INSERT INTO attachment_removals (attachment_id, item_id, removed_at) VALUES (${id(0x7300 + itemN)}, ${ITEM(itemN)}, 47)`);
+    },
+    mention(commentN: number): void {
+      db.run(
+        sql`INSERT INTO comment_mentions (comment_id, target_type, target_id, status)
+            VALUES (${COMMENT(commentN)}, 'human', ${LOCAL_PERSON_ID}, 'open')`,
+      );
+    },
+    dep(itemN: number, onN: number): void {
+      db.run(sql`INSERT INTO item_deps (item_id, depends_on_id) VALUES (${ITEM(itemN)}, ${ITEM(onN)})`);
+    },
+    jira(itemN: number, key: string, sync = true): void {
+      db.run(
+        sql`INSERT INTO item_extensions (item_id, extension, data, updated_at)
+            VALUES (${ITEM(itemN)}, 'jira', ${JSON.stringify({ key, id: null, sync, pullPending: false })}, 1)`,
+      );
+    },
+    /** A job the conversation `itemN` made, and a webhook waiver on the pipeline with no webhook job left. */
+    discussionJob(itemN: number): void {
+      db.run(
+        sql`INSERT INTO jobs (id, project_id, name, "trigger", pipeline_id, owner_id, created_at, updated_at)
+            VALUES (${id(0x9100)}, ${PROJECT}, 'From the chat', ${JSON.stringify({ kind: "from-discussion", conversationId: ITEM(itemN) })}, ${PIPE}, ${LOCAL_PERSON_ID}, 1, 1)`,
+      );
+      db.run(sql`UPDATE pipelines SET webhook_unattended = 1 WHERE id = ${PIPE}`);
+    },
+    projectAgent(agentId: string, projectId: string, archivedAt: number | null = null): void {
+      db.run(
+        sql`INSERT INTO agents (id, name, role, provider, model, instructions, config, enabled, updated_at, project_id, archived_at, revision)
+            VALUES (${agentId}, 'Helper', 'implementer', 'claude', 'm', 'x', '{}', 1, 0, ${projectId}, ${archivedAt}, 2)`,
+      );
+    },
     /** The board every case starts from: one project, its pipeline, and the people and agent. */
     board(): void {
       this.local();
@@ -392,6 +520,38 @@ const engine: EngineHandle = {
   offerWork: unexpected("offerWork"),
   consolidateMemoryNow: (...args: unknown[]) => ask("consolidateMemoryNow", args) as ReturnType<NonNullable<EngineHandle["consolidateMemoryNow"]>>,
   memoryConsolidationPending: (...args: unknown[]) => ask("memoryConsolidationPending", args) as ReturnType<NonNullable<EngineHandle["memoryConsolidationPending"]>>,
+};
+
+// ---------------------------------------------------------------------------------------------
+// The stand-in pack: what a delete asks of git and Jira, kept as the table the Rust replay answers
+// its own `call pack.items.*` from, each method with the argument object the core sends.
+
+let packScript: Script = {};
+let packAsked: Asked[] = [];
+
+const PACK_DEFAULTS: Record<string, unknown> = {
+  heldWorktrees: [],
+  removeWorktree: { removed: true },
+  releaseReferenceCheckouts: null,
+  deleteJiraIssue: { outcome: "deleted" },
+};
+
+function askPack(fn: string, args: Record<string, unknown>): unknown {
+  const queue = packScript[fn];
+  const answer = queue !== undefined && queue.length > 0 ? queue.shift() : PACK_DEFAULTS[fn];
+  packAsked.push({ fn, args: [JSON.parse(JSON.stringify(args)) as unknown], returned: JSON.parse(JSON.stringify(answer ?? null)) as unknown });
+  return answer;
+}
+
+const itemWorkDoors: ItemWorkDoors = {
+  heldWorktrees: (doomed) =>
+    Promise.resolve(askPack("heldWorktrees", { doomed: doomed.map((item) => ({ key: item.key, workspaceId: item.workspaceId })) }) as never),
+  removeWorktree: (entry, force) => Promise.resolve(askPack("removeWorktree", { entry, force }) as never),
+  releaseReferenceCheckouts: (item) => {
+    askPack("releaseReferenceCheckouts", { item: { id: item.id, key: item.key } });
+    return Promise.resolve();
+  },
+  deleteJiraIssue: (projectId, jiraKey) => Promise.resolve(askPack("deleteJiraIssue", { projectId, jiraKey }) as never),
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -856,6 +1016,336 @@ const CASES: Case[] = [
     ],
   },
   {
+    what: "items:decide: refused payloads, a missing item, and each refusal before anything is written",
+    arrange: (r) => {
+      r.board();
+      r.review();
+      r.item(1, { stepId: S_REVIEW });
+      r.item(2, { stepId: S_BUILD });
+      r.item(3, { stepId: null, typeId: CONTAINER_TYPE });
+      r.item(4, { stepId: S_REVIEW });
+      r.run(1, 4, "running");
+      r.item(5, { stepId: S_REVIEW });
+    },
+    calls: [
+      { channel: "items:decide" },
+      { channel: "items:decide", payload: { itemId: ITEM(1) } },
+      { channel: "items:decide", payload: { itemId: 7, resultKey: null, comment: 3 } },
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "approved", actingAgentId: "x".repeat(101) } },
+      { channel: "items:decide", payload: { itemId: MISSING, resultKey: "approved" } },
+      { channel: "items:decide", payload: { itemId: ITEM(2), resultKey: "approved" } },
+      { channel: "items:decide", payload: { itemId: ITEM(3), resultKey: "approved" } },
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "nope" } },
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "send_back", comment: "   " } },
+      { channel: "items:decide", payload: { itemId: ITEM(4), resultKey: "approved" } },
+      { channel: "items:decide", payload: { itemId: ITEM(5), resultKey: "approved" }, supervisor: { "itemLock.isHeld": [true] } },
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "ask" } },
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "lost" } },
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "approved", actingAgentId: MISSING } },
+    ],
+  },
+  {
+    what: "items:decide: approving and sending back, each with its comment before the move",
+    arrange: (r) => {
+      r.board();
+      r.review();
+      r.item(1, { stepId: S_REVIEW });
+      r.item(2, { stepId: S_REVIEW });
+      r.item(3, { stepId: S_REVIEW });
+      r.run(1, 3, "completed");
+    },
+    calls: [
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "approved" } },
+      { channel: "items:decide", payload: { itemId: ITEM(2), resultKey: "send_back", comment: "  The Q3 number is wrong. " }, now: NOW + 7 },
+      { channel: "items:decide", payload: { itemId: ITEM(3), resultKey: "approved", comment: "Looks right.", extra: true }, now: NOW + 9 },
+    ],
+  },
+  {
+    what: "items:decide: a hand-off into another pipeline, refused by its way in and then let through",
+    arrange: (r) => {
+      r.board();
+      r.secondPipeline(true);
+      r.review(true);
+      r.item(1, { stepId: S_REVIEW });
+      r.item(2, { stepId: S_REVIEW });
+      r.spec(2, { customer: "Acme" });
+    },
+    calls: [
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "escalate" } },
+      { channel: "items:decide", payload: { itemId: ITEM(2), resultKey: "escalate", comment: "Theirs now." } },
+    ],
+  },
+  {
+    what: "items:decide: a hand-off into another pipeline whose way in asks nothing",
+    arrange: (r) => {
+      r.board();
+      r.secondPipeline(false);
+      r.review(true);
+      r.item(1, { stepId: S_REVIEW });
+    },
+    calls: [{ channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "escalate", comment: "Theirs now." } }],
+  },
+  {
+    what: "items:decide: the system agent pressing it, on a trial item and on live work",
+    arrange: (r) => {
+      r.board();
+      r.review();
+      r.another(OPS, "System", "system", { config: { adminTools: true } });
+      r.item(1, { stepId: S_REVIEW });
+      r.trial(1);
+      r.item(2, { stepId: S_REVIEW });
+      r.item(3, { stepId: S_REVIEW });
+      r.trial(3);
+    },
+    calls: [
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "approved", actingAgentId: OPS } },
+      { channel: "items:decide", payload: { itemId: ITEM(2), resultKey: "send_back", comment: "Wrong figure.", actingAgentId: OPS } },
+      { channel: "items:decide", payload: { itemId: ITEM(3), resultKey: "send_back", comment: "", actingAgentId: OPS } },
+    ],
+  },
+  {
+    what: "items:decide: sending a suggestion back reaches its author, and nobody when the author decides",
+    arrange: (r) => {
+      r.board();
+      r.review();
+      r.suggestions();
+      r.item(1, { stepId: S_REVIEW, typeId: SUGGESTION_TYPE });
+      r.createdBy(1, AUTHOR);
+      r.item(2, { stepId: S_REVIEW, typeId: SUGGESTION_TYPE });
+      r.createdBy(2, LOCAL_PERSON_ID);
+    },
+    calls: [
+      { channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "send_back", comment: "Why drop the review step?" } },
+      { channel: "items:decide", payload: { itemId: ITEM(2), resultKey: "send_back", comment: "Not yet." } },
+    ],
+  },
+  {
+    what: "items:decide: an item on an older version decides by that version's routes",
+    arrange: (r) => {
+      r.board();
+      r.review();
+      const steps = [
+        { id: S_TODO, pipelineId: PIPE, position: 0, name: "To do", type: "user", agentId: null, entryAction: null, instructionsSummary: null, isTerminal: false, planMode: false },
+        { id: S_DONE, pipelineId: PIPE, position: 1, name: "Done", type: "user", agentId: null, entryAction: null, instructionsSummary: null, isTerminal: true, planMode: false },
+        {
+          id: S_REVIEW, pipelineId: PIPE, position: 2, name: "Review (v1)", type: "user", agentId: null, entryAction: null, instructionsSummary: null, isTerminal: false, planMode: false,
+          results: [{ key: "approved", label: "Ship it", tone: "success", requiresComment: false }],
+        },
+      ];
+      const routes = [{ id: id(0x3100), pipelineId: PIPE, fromStepId: S_REVIEW, resultKey: "approved", label: "Ship it", tone: "success", target: S_TODO, position: 0 }];
+      r.versionWith(V1, 1, steps, routes);
+      r.versionWith(V2, 2, [], []);
+      r.current(V2);
+      r.item(1, { stepId: S_REVIEW, versionId: V1 });
+    },
+    calls: [{ channel: "items:decide", payload: { itemId: ITEM(1), resultKey: "approved" } }],
+  },
+  {
+    what: "items:delete: refused payloads, a missing item, and a run in flight refused",
+    arrange: (r) => {
+      r.board();
+      r.item(1, { stepId: S_BUILD });
+      r.run(1, 1, "running");
+      r.item(2, { stepId: null, typeId: CONTAINER_TYPE });
+      r.item(3, { stepId: S_BUILD, parentId: ITEM(2) });
+      r.item(4, { stepId: S_BUILD, parentId: ITEM(2) });
+      r.run(2, 3, "queued");
+      r.run(3, 4, "running");
+    },
+    calls: [
+      { channel: "items:delete" },
+      { channel: "items:delete", payload: { itemId: 3, cancelActiveRun: "yes" } },
+      { channel: "items:delete", payload: { itemId: MISSING } },
+      { channel: "items:delete", payload: { itemId: ITEM(1) } },
+      { channel: "items:delete", payload: { itemId: ITEM(2), deleteInJira: true } },
+      { channel: "items:delete", payload: { itemId: ITEM(4) } },
+    ],
+  },
+  {
+    what: "items:delete: a feature with its stories, a run stopped, and everything written about them gone",
+    arrange: (r) => {
+      r.board();
+      r.item(1, { stepId: null, typeId: CONTAINER_TYPE });
+      r.item(2, { stepId: S_BUILD, parentId: ITEM(1) });
+      r.item(3, { stepId: S_DONE, parentId: ITEM(1), archivedAt: 9 });
+      r.item(4, { stepId: S_TODO });
+      r.run(1, 2, "running");
+      r.run(2, 3, "completed");
+      r.trail(1, 2, 4);
+      r.comment(1, 2);
+      r.mention(1);
+      r.comment(2, 4);
+      r.files(2, 1);
+      r.dep(4, 2);
+      r.dep(2, 4);
+      r.discussionJob(1);
+      r.setting("ui.activeProjectId", PROJECT);
+    },
+    calls: [
+      {
+        channel: "items:delete",
+        payload: { itemId: ITEM(1), cancelActiveRun: true },
+        pack: { heldWorktrees: [[{ key: "SHOP-2", path: "/work/SHOP-2", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 0 }]] },
+      },
+    ],
+  },
+  {
+    what: "items:delete: uncommitted work refused, then discarded, one checkout left behind",
+    arrange: (r) => {
+      r.board();
+      r.item(1, { stepId: null, typeId: CONTAINER_TYPE });
+      r.item(2, { stepId: S_BUILD, parentId: ITEM(1) });
+      r.item(3, { stepId: S_BUILD, parentId: ITEM(1) });
+    },
+    calls: [
+      {
+        channel: "items:delete",
+        payload: { itemId: ITEM(1) },
+        pack: { heldWorktrees: [[{ key: "SHOP-2", path: "/work/SHOP-2", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 1 }, { key: "SHOP-3", path: "/work/SHOP-3", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 4 }]] },
+      },
+      {
+        channel: "items:delete",
+        payload: { itemId: ITEM(1), discardUncommitted: true },
+        pack: {
+          heldWorktrees: [[{ key: "SHOP-2", path: "/work/SHOP-2", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 1 }, { key: "SHOP-3", path: "/work/SHOP-3", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 0 }]],
+          removeWorktree: [{ removed: true }, { removed: false, reason: "git worktree remove failed: locked" }],
+        },
+      },
+    ],
+  },
+  {
+    what: "items:delete: the mirrored issues deleted children first, one silenced, one unconnected, one refused",
+    arrange: (r) => {
+      r.board();
+      r.item(1, { stepId: null, typeId: CONTAINER_TYPE });
+      r.item(2, { stepId: S_BUILD, parentId: ITEM(1) });
+      r.item(3, { stepId: S_BUILD, parentId: ITEM(1) });
+      r.item(4, { stepId: S_BUILD, parentId: ITEM(1) });
+      r.jira(1, "JIRA-1");
+      r.jira(2, "JIRA-2", false);
+      r.jira(3, "JIRA-3");
+      r.jira(4, "JIRA-4");
+      r.item(5, { stepId: S_TODO });
+      r.jira(5, "JIRA-5", false);
+      r.item(6, { stepId: S_TODO });
+    },
+    calls: [
+      {
+        channel: "items:delete",
+        payload: { itemId: ITEM(1), deleteInJira: true },
+        pack: {
+          deleteJiraIssue: [
+            { outcome: "unconnected", problem: "This project is not connected to Jira." },
+            { outcome: "deleted" },
+            { outcome: "failed", problem: "Jira answered 403: You do not have permission to delete issues." },
+          ],
+        },
+      },
+      { channel: "items:delete", payload: { itemId: ITEM(5), deleteInJira: true } },
+      { channel: "items:delete", payload: { itemId: ITEM(6), deleteInJira: true } },
+    ],
+  },
+  {
+    what: "projects:delete: refused payloads, a missing project, one on the record and one moving there",
+    arrange: (r) => {
+      r.board();
+      r.project(OTHER_PROJECT, "Garden", { managedAt: 5 });
+      r.project(THIRD_PROJECT, "Annex", { adoptingAt: 6 });
+    },
+    calls: [
+      { channel: "projects:delete" },
+      { channel: "projects:delete", payload: { projectId: PROJECT, confirm: 1 } },
+      { channel: "projects:delete", payload: { projectId: MISSING } },
+      { channel: "projects:delete", payload: { projectId: OTHER_PROJECT, confirm: true } },
+      { channel: "projects:delete", payload: { projectId: THIRD_PROJECT } },
+    ],
+  },
+  {
+    what: "projects:delete: a delete the database refuses (an item elsewhere is of one of the project's types), rolled back whole",
+    arrange: (r) => {
+      r.board();
+      r.project(OTHER_PROJECT, "Garden", { createdAt: 2 });
+      r.version();
+      r.item(1, { stepId: null, typeId: CONTAINER_TYPE });
+      r.item(2, { stepId: S_BUILD, parentId: ITEM(1) });
+      r.item(3, { stepId: S_DONE, parentId: ITEM(1) });
+      r.item(4, { stepId: S_TODO, archivedAt: 8 });
+      r.item(5, { stepId: S_BUILD, versionId: V1 });
+      r.item(6, { stepId: S_TODO, projectId: OTHER_PROJECT, pipelineId: null });
+      r.run(1, 2, "running");
+      r.run(2, 2, "queued");
+      r.run(3, 5, "running");
+      r.trail(1, 2, 6);
+      r.projectAgent(HELPER, PROJECT);
+      r.projectAgent(VERSIONED, PROJECT, 3);
+      r.setting("ui.activeProjectId", PROJECT);
+    },
+    calls: [
+      {
+        channel: "projects:delete",
+        payload: { projectId: PROJECT },
+        pack: { heldWorktrees: [[{ key: "SHOP-2", path: "/work/SHOP-2", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 2 }, { key: "SHOP-5", path: "/work/SHOP-5", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 0 }]] },
+      },
+      {
+        channel: "projects:delete",
+        payload: { projectId: PROJECT, confirm: true },
+        now: NOW + 11,
+        pack: {
+          heldWorktrees: [[{ key: "SHOP-2", path: "/work/SHOP-2", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 2 }]],
+          removeWorktree: [{ removed: false, reason: "The checkout is in use." }],
+        },
+      },
+    ],
+  },
+  {
+    what: "projects:delete: the preview, then the project, its items, archived ones too, and its agents put away",
+    arrange: (r) => {
+      r.board();
+      r.project(OTHER_PROJECT, "Garden", { createdAt: 2 });
+      r.otherType();
+      r.version();
+      r.item(1, { stepId: null, typeId: CONTAINER_TYPE });
+      r.item(2, { stepId: S_BUILD, parentId: ITEM(1) });
+      r.item(3, { stepId: S_DONE, parentId: ITEM(1) });
+      r.item(4, { stepId: S_TODO, archivedAt: 8 });
+      r.item(5, { stepId: S_BUILD, versionId: V1 });
+      r.item(6, { stepId: null, projectId: OTHER_PROJECT, pipelineId: null, typeId: OTHER_TYPE });
+      r.run(1, 2, "running");
+      r.run(3, 5, "running");
+      r.trail(1, 2, 6);
+      r.files(5, 9);
+      r.comment(9, 5);
+      r.projectAgent(HELPER, PROJECT);
+      r.projectAgent(VERSIONED, PROJECT, 3);
+      r.setting("ui.activeProjectId", PROJECT);
+    },
+    calls: [
+      {
+        channel: "projects:delete",
+        payload: { projectId: PROJECT },
+        pack: { heldWorktrees: [[{ key: "SHOP-2", path: "/work/SHOP-2", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 2 }]] },
+      },
+      {
+        channel: "projects:delete",
+        payload: { projectId: PROJECT, confirm: true },
+        now: NOW + 11,
+        pack: {
+          heldWorktrees: [[{ key: "SHOP-2", path: "/work/SHOP-2", config: { repoPath: "/repo", baseBranch: "main" }, uncommittedChanges: 2 }]],
+          removeWorktree: [{ removed: false, reason: "The checkout is in use." }],
+        },
+      },
+    ],
+  },
+  {
+    what: "projects:delete: the last project, empty, and the window left on none",
+    arrange: (r) => {
+      r.local();
+      r.project(PROJECT, "Shop");
+      r.setting("ui.activeProjectId", PROJECT);
+    },
+    calls: [{ channel: "projects:delete", payload: { projectId: PROJECT, confirm: true } }],
+  },
+  {
     what: "projects:restore: refused payloads, a missing project, one not archived, and a restore",
     arrange: (r) => {
       r.board();
@@ -890,7 +1380,7 @@ beforeAll(async () => {
   const platform = fakePlatform();
   scratch = platform.userDataPath;
   const { registerAllHandlers } = await import("../ipc/handlers.js");
-  registerAllHandlers(handle.db, engine, { platform });
+  registerAllHandlers(handle.db, engine, { platform, itemWorkDoors });
 });
 
 afterAll(() => {
@@ -968,6 +1458,8 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
       const now = call.now ?? NOW;
       script = structuredClone(call.supervisor ?? {});
       asked = [];
+      packScript = structuredClone(call.pack ?? {});
+      packAsked = [];
       heard.fired = [];
       heard.effects = [];
       heard.pushes = [];
@@ -984,6 +1476,7 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
         now,
         result: JSON.parse(JSON.stringify(result)) as unknown,
         supervisor: asked,
+        pack: packAsked,
         fired: JSON.parse(JSON.stringify(heard.fired)) as unknown,
         effects: JSON.parse(JSON.stringify(heard.effects)) as unknown,
         pushes: JSON.parse(JSON.stringify(heard.pushes)) as unknown,

@@ -338,6 +338,10 @@ impl Guards for SupervisorGuards {
         }
     }
 
+    fn last_wake_at(&self) -> Option<i64> {
+        self.watchdog.borrow().last_wake_at
+    }
+
     fn watch_live_runs(&self) {
         if let Some(supervisor) = self.supervisor() {
             self.watch_live_runs_now(&supervisor);

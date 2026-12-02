@@ -279,7 +279,7 @@ impl Supervisor {
     }
 
     /// `runSubject(db, run)` (`modules/runName.ts`): the run as the subject of a sentence.
-    fn run_subject(&self, run: &Value) -> Outcome<String> {
+    pub(crate) fn run_subject(&self, run: &Value) -> Outcome<String> {
         let action = text(run, "action");
         let module_run = run.get("agentId").is_none_or(Value::is_null)
             && (text(run, "provider") == "module"
@@ -734,9 +734,13 @@ impl Supervisor {
             .await?;
         options.data.insert("skillsBefore".into(), before);
         let provider = self.provider_for(agent).await?;
-        let stream = self.open_turn(&turns.attachment, || match &provider {
-            BuiltProvider::Claude(provider) => provider.resume(thread_id, message, &options),
-            BuiltProvider::Codex(provider) => provider.resume(thread_id, message, &options),
+        let stream = self.open_turn(&turns.attachment, || {
+            self.open_suggesting(item, agent, text(run, "id"), &mut options, |options| {
+                match &provider {
+                    BuiltProvider::Claude(provider) => provider.resume(thread_id, message, options),
+                    BuiltProvider::Codex(provider) => provider.resume(thread_id, message, options),
+                }
+            })
         });
         Ok((stream, turns))
     }
@@ -794,10 +798,32 @@ impl Supervisor {
         };
         if !hold.is_null() {
             if requested_by != Some("scheduler") {
-                panic!(
-                    "a reply to a watch held by {} reached resumeItem: the watch hold's note is S8's (rust/W7D.md)",
-                    text(&hold, "reason")
-                );
+                // Said once, to the person who has just written (EO-457).
+                let name = text(&parked_step, "name");
+                let body = if text(&hold, "reason") == "offline" {
+                    format!(
+                        "\"{name}\" will start checking again from your reply, but EO is offline, so it waits until the connection is back rather than spend a check that cannot reach anything."
+                    )
+                } else {
+                    let until = super::route_limits::locale_string(
+                        hold["until"].as_f64().unwrap_or(f64::NAN),
+                    );
+                    let time = until
+                        .split_once(", ")
+                        .map_or(until.as_str(), |(_, time)| time)
+                        .to_owned();
+                    format!(
+                        "\"{name}\" will start checking again from your reply, but the computer has just woken, so it waits until {time} for the network to come back first."
+                    )
+                };
+                self.post_comment(json!({
+                    "itemId": item["id"],
+                    "runId": prior["id"],
+                    "author": { "type": "engine" },
+                    "kind": "note",
+                    "body": body,
+                }))?;
+                self.announcers.announce_item(text(item, "id"));
             }
             return Ok(());
         }

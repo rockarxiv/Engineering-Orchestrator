@@ -672,6 +672,18 @@ pub fn tick_of(deps: Deps<'_>, scheduling: PackScheduling<'_>, given: &Tick) -> 
     serde_json::to_value(dispatches).map_err(|error| Thrown(error.to_string()))
 }
 
+/// `hasDispatchableItem(buildEligibilityInput(...))` (EO-577): whether any item waits for nothing
+/// but a slot, as the quiet chats' review asks before it takes one (S10b).
+pub fn has_dispatchable_item_of(
+    deps: Deps<'_>,
+    scheduling: PackScheduling<'_>,
+    given: &Eligibility,
+) -> Outcome<bool> {
+    let raw = build_eligibility_input(deps, scheduling, given)?;
+    let input = eligibility_of(&raw, scheduling)?;
+    scheduler::has_dispatchable_item(&input).map_err(Thrown)
+}
+
 /// What EO says about one item, as `dispatchBlockerFor` asks it: the project's reason first, then
 /// the scheduler's (`dispatchBlocker` over `buildEligibilityInput`), named.
 pub fn dispatch_blocker_of(

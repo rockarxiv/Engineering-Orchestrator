@@ -831,6 +831,12 @@ fn prepare_query(query: &str) -> Prepared {
     }
 }
 
+/// `prepareQuery(query).match`: the MATCH expression alone, as `similarMemoryNeighbours` asks the
+/// index with it (`core::repo::consolidations`); empty where no word is long enough.
+pub(crate) fn prepare_match(query: &str) -> String {
+    prepare_query(query).matching
+}
+
 /// `bodyMatches`: some word with at least half its trigrams in the folded body.
 fn body_matches(prepared: &Prepared, body: &str) -> bool {
     let held: HashSet<String> = trigrams_of(&fold_case(body)).into_iter().collect();

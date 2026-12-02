@@ -302,3 +302,79 @@ pub fn move_to_version(payload: Option<&Value>) -> Checked<MoveToVersion> {
     };
     done(checked, issues)
 }
+
+/// `items:decide`'s payload.
+pub struct Decide {
+    pub acting: Acting,
+    pub acting_agent_id: Option<String>,
+    pub item_id: String,
+    pub result_key: String,
+    pub comment: String,
+}
+
+/// `ACTING_AGENT`: `z.string().max(100).optional()`.
+fn acting_agent(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Option<String>> {
+    match fields.get("actingAgentId") {
+        None => Some(None),
+        Some(Value::String(agent)) if agent.encode_utf16().count() > 100 => {
+            issues.push("Too big: expected string to have <=100 characters".into());
+            None
+        }
+        Some(Value::String(agent)) => Some(Some(agent.clone())),
+        other => {
+            issues.push(expected("string", other));
+            None
+        }
+    }
+}
+
+/// `items:decide`: `{ ...ACTING_DEVICE, ...ACTING_AGENT, itemId, resultKey,
+/// comment: default "" }`.
+pub fn decide(payload: Option<&Value>) -> Checked<Decide> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let acting = acting(fields, &mut issues);
+    let acting_agent_id = acting_agent(fields, &mut issues);
+    let item_id = string(fields, "itemId", &mut issues);
+    let result_key = string(fields, "resultKey", &mut issues);
+    let comment = text_or(fields, "comment", "", &mut issues);
+    let checked = match (acting, acting_agent_id, item_id, result_key, comment) {
+        (Some(acting), Some(acting_agent_id), Some(item_id), Some(result_key), Some(comment)) => {
+            Some(Decide {
+                acting,
+                acting_agent_id,
+                item_id,
+                result_key,
+                comment,
+            })
+        }
+        _ => None,
+    };
+    done(checked, issues)
+}
+
+/// `items:delete`: `{ itemId, cancelActiveRun, deleteInJira, discardUncommitted }`, each flag
+/// `z.boolean().default(false)`.
+pub fn delete_item(payload: Option<&Value>) -> Checked<super::removals::DeleteItem> {
+    let fields = object(payload)?;
+    let mut issues = Vec::new();
+    let item_id = string(fields, "itemId", &mut issues);
+    let cancel = flag(fields, "cancelActiveRun", &mut issues);
+    let jira = flag(fields, "deleteInJira", &mut issues);
+    let discard = flag(fields, "discardUncommitted", &mut issues);
+    let checked = match (item_id, cancel, jira, discard) {
+        (
+            Some(item_id),
+            Some(cancel_active_run),
+            Some(delete_in_jira),
+            Some(discard_uncommitted),
+        ) => Some(super::removals::DeleteItem {
+            item_id,
+            cancel_active_run,
+            delete_in_jira,
+            discard_uncommitted,
+        }),
+        _ => None,
+    };
+    done(checked, issues)
+}

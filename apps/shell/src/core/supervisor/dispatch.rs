@@ -95,7 +95,10 @@ impl Supervisor {
         self.slots.adopt(lease.clone());
         let step_id = opt_text(&dispatch, "stepId").map(str::to_owned);
         if dispatch["agent"].is_null() {
-            self.seams.builtins.run_builtin(dispatch.clone()).await;
+            // `stillEligible` is the scheduler's (EO-175): S8's runner asks it as it starts.
+            let mut builtin = dispatch.clone();
+            builtin["fromScheduler"] = json!(true);
+            self.seams.builtins.run_builtin(builtin).await;
         } else {
             // A run a plan limit stopped is carried on in its thread (EO-798).
             let carried = self.seams.guards.limit_continuation(
@@ -120,6 +123,8 @@ impl Supervisor {
         // `device.release(lease)`.
         self.slots.forget_lease(text(&lease, "itemId"));
         self.slots.poke();
+        // …and the pipeline may be idle now, when a consolidation queued behind it starts (S10c).
+        self.consolidator.poke();
         if let Err(error) = self.release_lease_now(&lease).await {
             self.warn("a lease could not be released", &error);
         }
@@ -249,7 +254,7 @@ impl Supervisor {
     }
 
     /// `isAgentAvailable(agent)`: its runtime is there to run (`managedProviderReady`).
-    async fn is_agent_available(&self, agent: &Value) -> Outcome<bool> {
+    pub(crate) async fn is_agent_available(&self, agent: &Value) -> Outcome<bool> {
         let answer = self
             .pack(
                 "engine",
@@ -812,13 +817,15 @@ impl Supervisor {
                     )
                     .await?;
                 turn.data.insert("skillsBefore".into(), before);
-                self.open_turn(&attachment, || match &provider {
-                    BuiltProvider::Claude(provider) => {
-                        provider.resume(thread_id, &turn_context, &turn)
-                    }
-                    BuiltProvider::Codex(provider) => {
-                        provider.resume(thread_id, &turn_context, &turn)
-                    }
+                self.open_turn(&attachment, || {
+                    self.open_suggesting(item, agent, &run_id, &mut turn, |turn| match &provider {
+                        BuiltProvider::Claude(provider) => {
+                            provider.resume(thread_id, &turn_context, turn)
+                        }
+                        BuiltProvider::Codex(provider) => {
+                            provider.resume(thread_id, &turn_context, turn)
+                        }
+                    })
                 })
             }
             None => {
@@ -829,9 +836,11 @@ impl Supervisor {
                     turn.data
                         .insert("cliTools".into(), Value::Array(found_cli_tools));
                 }
-                self.open_turn(&attachment, || match &provider {
-                    BuiltProvider::Claude(provider) => provider.start(&turn),
-                    BuiltProvider::Codex(provider) => provider.start(&turn),
+                self.open_turn(&attachment, || {
+                    self.open_suggesting(item, agent, &run_id, &mut turn, |turn| match &provider {
+                        BuiltProvider::Claude(provider) => provider.start(turn),
+                        BuiltProvider::Codex(provider) => provider.start(turn),
+                    })
                 })
             }
         };
@@ -898,7 +907,7 @@ impl Supervisor {
 
     /// `dispatchPlace(item, stepId, action)` (EO-912): the bucket the item's step entry action is
     /// dispatched in, `[]` for no shared disk; nothing for any other action.
-    fn dispatch_place(
+    pub(crate) fn dispatch_place(
         &self,
         item: &Value,
         step_id: Option<&str>,
@@ -932,7 +941,7 @@ impl Supervisor {
     }
 
     /// `prepareWorkspace(item, action)`: the core's kinds here, a pack's over `call pack.*`.
-    async fn prepare_workspace(&self, item: &Value, action: &str) -> Outcome<Value> {
+    pub(crate) async fn prepare_workspace(&self, item: &Value, action: &str) -> Outcome<Value> {
         let slug = self.kind_slug(item)?;
         match self.core_kind(&slug) {
             Some(kind) => {
@@ -1195,17 +1204,21 @@ impl Supervisor {
         if memory["event"]["candidateCount"]
             .as_f64()
             .is_some_and(|count| count > 0.0)
-            && let Err(error) = self.record.append_run_event(
+        {
+            match self.record.append_run_event(
                 &self.store,
                 text(run, "id"),
                 "memory_delivered",
                 &memory["event"],
-            )
-        {
-            eprintln!(
-                "[eo] what run {} was given from memory could not be recorded: {error}",
-                text(run, "id")
-            );
+            ) {
+                // One more run given these scopes' memory: the scheduled consolidation counts
+                // those (EO-480, S10c).
+                Ok(_) => self.consolidator.poke(),
+                Err(error) => eprintln!(
+                    "[eo] what run {} was given from memory could not be recorded: {error}",
+                    text(run, "id")
+                ),
+            }
         }
         Ok(Some(with_writing(
             memory["section"].as_str().map(str::to_owned),
@@ -1255,7 +1268,7 @@ impl Supervisor {
     }
 
     /// `processScopeOf(runId)`: the run's process scope, with its memory ceiling (EO-738).
-    async fn process_scope(&self, run_id: &str) -> Outcome<Value> {
+    pub(crate) async fn process_scope(&self, run_id: &str) -> Outcome<Value> {
         self.pack("engine", "processScope", json!({ "runId": run_id }))
             .await
     }
@@ -1294,6 +1307,11 @@ pub struct NodeContextCache(std::cell::RefCell<Option<Value>>);
 impl NodeContextCache {
     pub fn set(&self, context: Value) {
         *self.0.borrow_mut() = Some(context);
+    }
+
+    /// What the backend last said, if it has said anything yet.
+    pub fn peek(&self) -> Option<Value> {
+        self.0.borrow().clone()
     }
 }
 

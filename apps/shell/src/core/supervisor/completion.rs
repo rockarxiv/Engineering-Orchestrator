@@ -52,9 +52,6 @@ impl Supervisor {
         {
             return Ok(Validation::Clarification(clarification));
         }
-        if action == ASSIST_ACTION || action == "scenario" {
-            panic!("validateResult's {action} checks are not wired in Rust yet (rust/W7D.md, S11)");
-        }
         let parsed = self
             .pack(
                 "registry",
@@ -62,11 +59,18 @@ impl Supervisor {
                 json!({ "itemId": text(item, "id"), "action": action, "raw": raw, "role": role, "runId": run_id }),
             )
             .await?;
-        Ok(if parsed.get("ok").and_then(Value::as_bool) == Some(true) {
-            Validation::Value(parsed["value"].clone())
-        } else {
-            Validation::Refused(text(&parsed, "error").to_owned())
-        })
+        if parsed.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Ok(Validation::Refused(text(&parsed, "error").to_owned()));
+        }
+        // A conversation's answer is held to what its schema cannot see (S11, `assistant.rs`).
+        if (action == ASSIST_ACTION || action == "scenario")
+            && let Some(problem) = self
+                .conversation_result_problem(item, action, &parsed["value"], run_id)
+                .await?
+        {
+            return Ok(Validation::Refused(problem));
+        }
+        Ok(Validation::Value(parsed["value"].clone()))
     }
 
     /// `runToCompletion(...)`: the run driven to its end, then its learning review, with its slot
@@ -114,6 +118,7 @@ impl Supervisor {
         self.slots.driven(&run_id);
         if action == ASSIST_ACTION {
             self.seams.assistant.chat_turn_ended();
+            self.seams.reviews.chat_turn_ended();
         }
         if !self.slots.holds(&item_id) {
             self.slots.poke();
@@ -321,7 +326,12 @@ impl Supervisor {
             // Leaving the read early hands the turn back (`for await`'s `return()`): its
             // processes end, its stdin closed. An escalated turn is let go where the run is
             // parked (`end_escalated_run`, invariant 9).
-            if said.is_ok() && !matches!(said, Ok(StreamOutcome::Escalated)) {
+            // A turn handed on after its `result` to be read for its suggested reply (EO-809)
+            // is not the run's to let go of.
+            if said.is_ok()
+                && !matches!(said, Ok(StreamOutcome::Escalated))
+                && !self.seams.assistant.handed_on(&turn)
+            {
                 let _ = turn.return_turn().await;
             }
             self.live_drafts.end_turn(&run_id);
@@ -390,17 +400,21 @@ impl Supervisor {
                             agent,
                             &self.turn_memory_scopes(item)?,
                         )?;
-                        let options = self
+                        let mut options = self
                             .correction_options(run, item, agent, action, turns, &controller)
                             .await?;
                         let provider = self.provider_for(agent).await?;
-                        stream = self.open_turn(&turns.attachment, || match &provider {
-                            BuiltProvider::Claude(provider) => {
-                                provider.resume(&thread, &correction, &options)
-                            }
-                            BuiltProvider::Codex(provider) => {
-                                provider.resume(&thread, &correction, &options)
-                            }
+                        stream = self.open_turn(&turns.attachment, || {
+                            self.open_suggesting(item, agent, &run_id, &mut options, |options| {
+                                match &provider {
+                                    BuiltProvider::Claude(provider) => {
+                                        provider.resume(&thread, &correction, options)
+                                    }
+                                    BuiltProvider::Codex(provider) => {
+                                        provider.resume(&thread, &correction, options)
+                                    }
+                                }
+                            })
                         });
                         if let Some(active) = self
                             .state
@@ -492,6 +506,16 @@ impl Supervisor {
                         turns.transition_on_success,
                     )
                     .await?;
+                } else if let Some(report) = self.ran_out_of_memory(&run_id).await {
+                    // A CLI the run's scope stopped for running out of memory (EO-738, S8).
+                    self.end_out_of_memory(
+                        &run_id,
+                        item,
+                        Some(agent),
+                        action,
+                        thread.as_deref(),
+                        &report,
+                    )?;
                 } else {
                     // `String(error)` on the row, the message alone in the thread (S9).
                     let message = turn_message(&thrown);
@@ -538,7 +562,23 @@ impl Supervisor {
                     .await?;
             }
             StreamOutcome::Error { message, retryable } => {
-                if message == "paused" && retryable {
+                // Out of memory first (EO-738, S8): the backend's word on retrying is about its
+                // own error.
+                let out_of_memory = if message == "paused" && retryable {
+                    None
+                } else {
+                    self.ran_out_of_memory(&run_id).await
+                };
+                if let Some(report) = out_of_memory {
+                    self.end_out_of_memory(
+                        &run_id,
+                        item,
+                        Some(agent),
+                        action,
+                        thread.as_deref(),
+                        &report,
+                    )?;
+                } else if message == "paused" && retryable {
                     self.update_run(&run_id, json!({ "status": "failed", "error": "paused before starting a provider retry", "endedAt": now, "threadId": thread }))?;
                     self.announce_run(&run_id, &item_id, "failed");
                 } else if !retryable {
@@ -616,7 +656,7 @@ impl Supervisor {
         let parsed = self.memory_use_held_to_delivery(&run_id, &item_id, thread.as_deref(), parsed);
         let persisted = json!({ "raw": raw, "parsed": parsed });
         let checks = self
-            .check_workspace(run, item, action, &parsed, "succeeded")
+            .check_workspace(run, item, action, &parsed, "succeeded", &agent["role"])
             .await?;
         let checks = checks.as_array().cloned().unwrap_or_default();
         let verification = evidence_of(&checks);
@@ -624,10 +664,73 @@ impl Supervisor {
             check.get("blocks").and_then(Value::as_bool) == Some(true)
                 && check.get("passed").and_then(Value::as_bool) != Some(true)
         }) {
-            panic!(
-                "a workspace check blocked run {run_id} ({}): the verification route is not wired in Rust yet (rust/W7D.md, S8)",
-                text(blocked, "key")
-            );
+            // G-02: a claim that fails verification does not move the item (S8).
+            let mut failed = json!({
+                "status": "failed",
+                "result": persisted,
+                "checks": kept_checks(&checks),
+                "error": blocked["describes"],
+                "endedAt": self.now(),
+                "threadId": thread,
+            });
+            if let Some(verification) = &verification {
+                failed["verification"] = verification.clone();
+            }
+            self.update_run(&run_id, failed)?;
+            let body = blocked
+                .get("comment")
+                .filter(|comment| !comment.is_null())
+                .unwrap_or(&blocked["describes"])
+                .clone();
+            self.post_comment(json!({ "itemId": item_id, "runId": run_id, "author": { "type": "engine" }, "kind": "rejection", "body": body }))?;
+            // Unless the pipeline has somewhere for a failed verification to go (EO-297): a
+            // blocking check is a verifier's, so the kind verifies this action.
+            let step = self.step_for_item(item)?;
+            let failed_to = match &step {
+                Some(step) => {
+                    let destination = self.route_on_result(item, step, "verification_failed")?;
+                    if destination.get("stepId") == step.get("id") {
+                        Value::Null
+                    } else {
+                        destination
+                    }
+                }
+                None => Value::Null,
+            };
+            if !failed_to.is_null() && turns.transition_on_success != Some(false) {
+                let refused = {
+                    let (answers, store) = self.deps();
+                    super::route_result::hand_off_refusal(
+                        Deps::new(store, &answers),
+                        item,
+                        &failed_to,
+                    )?
+                };
+                let refused = match refused {
+                    Some(refused) => Some(refused),
+                    None => self.hand_off_module_refusal(item, &failed_to)?,
+                };
+                if let Some(refused) = refused {
+                    self.update_run(&run_id, json!({ "status": "awaiting_input", "error": refused, "endedAt": self.now(), "threadId": thread }))?;
+                    self.announce_run(&run_id, &item_id, "awaiting_input");
+                    return Ok(());
+                }
+                self.record.apply_transition(
+                    &self.store,
+                    &json!({
+                        "itemId": item_id,
+                        "toStepId": failed_to["stepId"],
+                        "toPipelineId": failed_to["pipelineId"],
+                        "actor": agent["id"],
+                        "runId": run_id,
+                        "reason": "verification failed",
+                        "resultKey": failed_to.get("resultKey").cloned().unwrap_or(Value::Null),
+                    }),
+                )?;
+                self.settle_item(item, text(&failed_to, "stepId")).await?;
+            }
+            self.announce_run(&run_id, &item_id, "failed");
+            return Ok(());
         }
         let mut patch = json!({
             "status": "succeeded",
@@ -715,7 +818,7 @@ impl Supervisor {
 
     /// `handOffModuleRefusal(db, item, destination, enter)` before the move: a move on the same
     /// pipeline enters at once; one to another pipeline is held to its entry rules, S8's.
-    fn hand_off_module_refusal(
+    pub(crate) fn hand_off_module_refusal(
         &self,
         item: &Value,
         destination: &Value,
@@ -729,12 +832,29 @@ impl Supervisor {
         if same || trial {
             return Ok(None);
         }
-        panic!("handOffModuleRefusal across pipelines is not wired in Rust yet (rust/W7D.md, S8)");
+        // A pipeline with no `module` entry rule runs no check at its door (`withModuleEntryChecks`),
+        // and its data rules were judged already (`handOffRefusal`), so the item enters.
+        let pipeline = pipeline.and_then(Value::as_str).unwrap_or_default();
+        let module_rules: i64 = self.store.read(|connection| {
+            connection.query_row(
+                "SELECT count(*) FROM pipelines, json_each(pipelines.entry_rules) r WHERE pipelines.id = ?1 \
+                 AND json_valid(pipelines.entry_rules) AND json_type(pipelines.entry_rules) = 'array' \
+                 AND json_extract(r.value, '$.kind') = 'module'",
+                [pipeline],
+                |row| row.get(0),
+            )
+        })?;
+        if module_rules == 0 {
+            return Ok(None);
+        }
+        panic!(
+            "handOffModuleRefusal across pipelines with module entry rules is not wired in Rust yet (rust/W7D.md, S8: a route's door runs no module entry check in the core)"
+        );
     }
 
     /// `nextStateFor(currentStep, steps, parsedResult, action, item, role)`: the pack's reading of
     /// a result where its meaning of the action is in force, else the route of the result key.
-    async fn next_state_for(
+    pub(crate) async fn next_state_for(
         &self,
         current: &Value,
         parsed: &Value,
@@ -830,7 +950,7 @@ impl Supervisor {
 
     /// `settleItem(item, nextStateId)`: an item that reached a terminal step lets its workspace
     /// go.
-    async fn settle_item(&self, item: &Value, next_step_id: &str) -> Outcome<()> {
+    pub(crate) async fn settle_item(&self, item: &Value, next_step_id: &str) -> Outcome<()> {
         let moved = self
             .get_item(text(item, "id"))?
             .unwrap_or_else(|| item.clone());
@@ -880,13 +1000,14 @@ impl Supervisor {
 
     /// `checkWorkspace(run, item, action, result, ended, role)`: what the workspace says of the
     /// run (invariant 5).
-    async fn check_workspace(
+    pub(crate) async fn check_workspace(
         &self,
         run: &Value,
         item: &Value,
         action: &str,
         result: &Value,
         ended: &str,
+        role: &Value,
     ) -> Outcome<Value> {
         let cwd = text(run, "cwd");
         if cwd.is_empty() {
@@ -901,14 +1022,14 @@ impl Supervisor {
                 super::builtins::verify_run(kind.as_ref(), Deps::new(store, &answers), item, &verifiable)
             }
             None => self
-                .pack("kinds", "verify", json!({ "slug": slug, "itemId": text(item, "id"), "runId": run["id"], "cwd": cwd, "action": action, "result": result, "ended": ended }))
+                .pack("kinds", "verify", json!({ "slug": slug, "itemId": text(item, "id"), "runId": run["id"], "cwd": cwd, "action": action, "result": result, "ended": ended, "role": role }))
                 .await,
         }
     }
 
     /// `postArtifacts(run, item, author, action, result, ended, role)`: what the run produced,
     /// kept on the item (EO-299).
-    async fn post_artifacts(
+    pub(crate) async fn post_artifacts(
         &self,
         run: &Value,
         item: &Value,
@@ -921,23 +1042,62 @@ impl Supervisor {
             return Ok(());
         }
         let slug = self.kind_slug(item)?;
-        let artifacts = match self.core_kind(&slug) {
-            Some(kind) => {
-                let workspace = json!({ "cwd": cwd, "kind": slug, "workspaceId": item["workspaceId"] });
-                let verifiable = json!({ "id": run["id"], "action": action, "workspace": workspace, "result": result, "ended": "succeeded" });
-                let (answers, store) = self.deps();
-                kind.artifacts(Deps::new(store, &answers), item, &verifiable)?
-            }
-            None => self
-                .pack("kinds", "artifacts", json!({ "slug": slug, "itemId": text(item, "id"), "runId": run["id"], "cwd": cwd, "action": action, "result": result }))
-                .await?,
+        // Whoever produced it: the agent, or (S8) a module or EO itself, handed in as `author`.
+        let author = match agent.get("author") {
+            Some(author) if !author.is_null() => author.clone(),
+            _ => json!({ "type": "agent", "agentId": agent["id"] }),
         };
-        if artifacts.as_array().is_none_or(Vec::is_empty) {
-            return Ok(());
+        let role = agent.get("role").cloned().unwrap_or(Value::Null);
+        let workspace = json!({ "cwd": cwd, "kind": slug, "workspaceId": item["workspaceId"] });
+        // Gathered, copied, posted and the workspace let go, inside one guard: nothing here may
+        // fail a run that has already succeeded (`postArtifacts`).
+        let posted: Outcome<()> = async {
+            let artifacts = match self.core_kind(&slug) {
+                Some(kind) => {
+                    let verifiable = json!({ "id": run["id"], "action": action, "workspace": workspace, "result": result, "ended": "succeeded" });
+                    let (answers, store) = self.deps();
+                    kind.artifacts(Deps::new(store, &answers), item, &verifiable)?
+                }
+                None => self
+                    .pack("kinds", "artifacts", json!({ "slug": slug, "itemId": text(item, "id"), "runId": run["id"], "cwd": cwd, "action": action, "result": result, "role": role }))
+                    .await?,
+            };
+            if artifacts.as_array().is_none_or(Vec::is_empty) {
+                return Ok(());
+            }
+            // The files copied into EO's store and the output comment posted: the backend's,
+            // whose attachment store it is (`copyArtifactFiles`, `postOutputComment`).
+            let copied = self
+                .pack("engine", "postArtifacts", json!({ "itemId": text(item, "id"), "runId": run["id"], "author": author, "artifacts": artifacts }))
+                .await?;
+            // Only now, and only where every file was kept, may the workspace let go of them.
+            if copied.get("complete").and_then(Value::as_bool) == Some(true) {
+                let released = match self.core_kind(&slug) {
+                    Some(kind) => {
+                        let (answers, store) = self.deps();
+                        kind.release(
+                            Deps::new(store, &answers),
+                            &super::builtins::ReleaseRequest::Collected {
+                                item,
+                                workspace: &workspace,
+                            },
+                        )
+                    }
+                    None => {
+                        self.pack("kinds", "release", json!({ "slug": slug, "what": "collected", "itemId": text(item, "id"), "workspace": workspace }))
+                            .await
+                    }
+                };
+                if let Err(error) = released {
+                    eprintln!(
+                        "[eo] could not release {}'s workspace after taking its output: {error}",
+                        text(item, "key")
+                    );
+                }
+            }
+            Ok(())
         }
-        let posted = self
-            .pack("engine", "postArtifacts", json!({ "itemId": text(item, "id"), "runId": run["id"], "agentId": agent["id"], "artifacts": artifacts, "slug": slug, "cwd": cwd }))
-            .await;
+        .await;
         if let Err(error) = posted {
             self.post_comment(json!({
                 "itemId": text(item, "id"),
@@ -950,7 +1110,12 @@ impl Supervisor {
     }
 
     /// `postCheckNotes(item, checks, including)`.
-    fn post_check_notes(&self, item: &Value, checks: &[Value], all: bool) -> Outcome<()> {
+    pub(crate) fn post_check_notes(
+        &self,
+        item: &Value,
+        checks: &[Value],
+        all: bool,
+    ) -> Outcome<()> {
         for check in checks {
             if check.get("passed").and_then(Value::as_bool) == Some(true) {
                 continue;
@@ -1186,7 +1351,7 @@ impl Supervisor {
     }
 
     /// `forcedCancellationRunIds.delete(runId)`.
-    fn take_forced_cancellation(&self, run_id: &str) -> bool {
+    pub(crate) fn take_forced_cancellation(&self, run_id: &str) -> bool {
         let mut state = self.state.borrow_mut();
         let before = state.forced_cancellations.len();
         state.forced_cancellations.retain(|id| id != run_id);
@@ -1421,7 +1586,9 @@ impl Supervisor {
         }
         let review = text(&asked, "review").to_owned();
         let outcome = match self
-            .review_on_fork(&run, &current, agent, &scopes, &review, item, action, turns)
+            .review_on_fork(
+                &run, &current, agent, &scopes, &review, item, action, turns, None,
+            )
             .await
         {
             Ok(outcome) => outcome,
@@ -1470,12 +1637,13 @@ impl Supervisor {
         }
     }
 
-    /// `archiveAfterRun(item)`: agent skills nobody loads archived (EO-718), S10b's; nothing to
-    /// look at while the project has no agent-written skill.
+    /// `archiveAfterRun(item)`: agent skills nobody loads archived (EO-718; the pass is the
+    /// `Reviews` seam's, S10d); nothing to look at while no live skill is an agent's.
     fn archive_after_run(&self, item: &Value) {
         if self.state.borrow().shutting_down {
             return;
         }
+        self.settle_own_skill_usage();
         let project = self
             .get_item(text(item, "id"))
             .ok()
@@ -1530,7 +1698,8 @@ impl Supervisor {
             }
         };
         let busy = self.busy();
-        if cancellation == Cancellation::RestartOnResume {
+        // A builtin's or a module's run has no intent to carry on (S8): nothing is kept for it.
+        if cancellation == Cancellation::RestartOnResume && !intent.is_null() {
             let mut intent = intent;
             if let Some(interruption) = interruption {
                 intent["interruption"] = json!(interruption);
@@ -1671,7 +1840,7 @@ impl Supervisor {
 }
 
 /// `keptChecks(checks)`: what a run's row keeps of its checks; `null` for none.
-fn kept_checks(checks: &[Value]) -> Value {
+pub(crate) fn kept_checks(checks: &[Value]) -> Value {
     if checks.is_empty() {
         return Value::Null;
     }
@@ -1684,7 +1853,7 @@ fn kept_checks(checks: &[Value]) -> Value {
 }
 
 /// `evidenceOf(checks)`: what the checks carried as evidence, merged in order.
-fn evidence_of(checks: &[Value]) -> Option<Value> {
+pub(crate) fn evidence_of(checks: &[Value]) -> Option<Value> {
     let carried: Vec<&Value> = checks
         .iter()
         .filter(|check| check.get("evidence").is_some())

@@ -98,6 +98,21 @@ pub trait ItemReads {
     fn attachment(&self, id: &str) -> Result<Value, String>;
 }
 
+/// What a write the host asks for resolves with.
+pub type ModuleWrite = Pin<Box<dyn Future<Output = Result<Value, String>>>>;
+
+/// Who writes what a module step's run asks for (`onComment`, `onAttach`, `onCreate`): the
+/// supervisor's module steps (rust/W7D.md, S8). A run without one (an intake check, an entry
+/// check) refuses each write with the TypeScript's sentence, as it has nowhere to make it.
+pub trait ModuleWrites {
+    /// `onComment({ key, body })`: `null` when posted, else the problem.
+    fn comment(&self, key: String, body: String) -> ModuleWrite;
+    /// `onAttach({ paths, caption, directory })`: `null` when attached, else the problem.
+    fn attach(&self, paths: Value, caption: String, directory: String) -> ModuleWrite;
+    /// `onCreate(creation, { atCap })`: `ModuleCreationAnswer`.
+    fn create(&self, creation: Value, at_cap: bool) -> ModuleWrite;
+}
+
 /// `ModuleHostLauncher`: which Node runs which host, with what of its own environment, and what
 /// answers its reads.
 #[derive(Clone)]
@@ -130,6 +145,12 @@ pub struct RunRequest<'a> {
     pub context: Value,
     pub entry: Value,
     pub entering: Value,
+    /// `answer`: what `ctx.answer()` hands the module (EO-183); null where none.
+    pub answer: Value,
+    /// `signal`: cancelling the run kills the tree, as the time limit does.
+    pub cancel: Option<crate::core::supervisor::side_call_slots::AbortSignal>,
+    /// `onComment`, `onAttach` and `onCreate`, where the run has somewhere to write them.
+    pub writes: Option<Rc<dyn ModuleWrites>>,
 }
 
 /// `systemRootEnv(process.platform, process.env)`.
@@ -562,6 +583,72 @@ fn creation_problem(raw: Option<&Value>) -> Option<String> {
     None
 }
 
+/// `readCreation(raw)`'s creation, for one [`creation_problem`] passed, with what a module chose
+/// redacted (`redactSecrets`, `redactDeep`): trimmed names, `body` `""` where absent, `spec` `{}`,
+/// and each `dependsOn` entry once.
+fn redacted_creation(raw: Option<&Value>, secrets: &Map<String, Value>) -> Value {
+    let given = raw.and_then(Value::as_object).cloned().unwrap_or_default();
+    let trimmed = |name: &str| {
+        given
+            .get(name)
+            .and_then(Value::as_str)
+            .map(|text| crate::ported::js_trim(text).to_owned())
+    };
+    let mut creation = Map::new();
+    let key = trimmed("idempotencyKey").unwrap_or_default();
+    creation.insert(
+        "idempotencyKey".into(),
+        json!(redact_secrets(&key, secrets)),
+    );
+    creation.insert("type".into(), json!(trimmed("type").unwrap_or_default()));
+    let title = trimmed("title").unwrap_or_default();
+    creation.insert("title".into(), json!(redact_secrets(&title, secrets)));
+    let body = given
+        .get("body")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    creation.insert("body".into(), json!(redact_secrets(body, secrets)));
+    let spec = match given.get("spec") {
+        Some(Value::Object(spec)) => Value::Object(spec.clone()),
+        _ => json!({}),
+    };
+    creation.insert("spec".into(), redact_deep(&spec, secrets));
+    for name in ["pipeline", "parent", "repository", "existingBranch"] {
+        if let Some(value) = trimmed(name) {
+            creation.insert(name.into(), json!(value));
+        }
+    }
+    if let Some(wait) = given.get("wait") {
+        creation.insert("wait".into(), wait.clone());
+    }
+    if let Some(Value::Array(entries)) = given.get("dependsOn") {
+        let mut seen: Vec<String> = Vec::new();
+        let mut depends = Vec::new();
+        for entry in entries {
+            let entry = match entry {
+                Value::String(key) => json!(crate::ported::js_trim(key)),
+                Value::Object(gate) => {
+                    let mut gate = gate.clone();
+                    if let Some(item) = gate.get("item").and_then(Value::as_str) {
+                        let item = crate::ported::js_trim(item).to_owned();
+                        gate.insert("item".into(), json!(item));
+                    }
+                    Value::Object(gate)
+                }
+                other => other.clone(),
+            };
+            let said = entry.to_string();
+            if seen.contains(&said) {
+                continue;
+            }
+            seen.push(said);
+            depends.push(entry);
+        }
+        creation.insert("dependsOn".into(), Value::Array(depends));
+    }
+    Value::Object(creation)
+}
+
 // ── Findings (`watchFindingsProblem`, `WatchFindingSchema`) ──────────
 
 const MAX_WATCH_FINDINGS: usize = 100;
@@ -715,6 +802,8 @@ enum Heard {
     Exited,
     /// Writing the request failed: `error.message`.
     Handoff(String),
+    /// The run was cancelled (`signal`'s `abort`).
+    Cancelled,
 }
 
 /// Reads one descriptor to its end, telling `heard` each chunk as `wrap` makes it.
@@ -751,6 +840,10 @@ struct Run<'a> {
     read_pipe: Option<tokio::io::WriteHalf<eo_process::Pipe>>,
     reply_pipe: Option<tokio::io::WriteHalf<eo_process::Pipe>>,
     reply_key: String,
+    /// `commentsPosted`, attachments included.
+    comments_posted: usize,
+    /// `itemsCreated`.
+    items_created: usize,
 }
 
 impl Run<'_> {
@@ -772,8 +865,9 @@ impl Run<'_> {
         self.request.intake.is_some()
     }
 
-    /// `postComment`: every comment refused, the run having nowhere to post one.
-    fn post_comment(&mut self, raw_key: Option<&Value>, raw_body: &str) {
+    /// `postComment`: the caps held here, then written by whoever wired `onComment`; refused, the
+    /// run having nowhere to post one, where nobody did.
+    async fn post_comment(&mut self, raw_key: Option<&Value>, raw_body: &str) {
         let given = raw_key
             .and_then(Value::as_str)
             .map(crate::ported::js_trim)
@@ -788,6 +882,20 @@ impl Run<'_> {
             format!(
                 "a comment may be at most {MAX_COMMENT_CHARS} characters and this one is {length}."
             )
+        } else if self.comments_posted >= MAX_COMMENTS_PER_RUN {
+            format!(
+                "a module may post {MAX_COMMENTS_PER_RUN} comments in one run, and this run has posted them all."
+            )
+        } else if let Some(writes) = self.request.writes.clone() {
+            let body = redact_secrets(raw_body, &self.secrets);
+            match writes.comment(key.clone(), body).await {
+                Ok(Value::String(problem)) => problem,
+                Ok(_) => {
+                    self.comments_posted += 1;
+                    return;
+                }
+                Err(problem) => problem,
+            }
         } else {
             "this run has nowhere to post one.".to_owned()
         };
@@ -795,7 +903,7 @@ impl Run<'_> {
     }
 
     /// `postAttachment`: refused, after the checks the TypeScript makes first.
-    fn post_attachment(&mut self, raw_paths: Option<&Value>, raw_caption: Option<&Value>) {
+    async fn post_attachment(&mut self, raw_paths: Option<&Value>, raw_caption: Option<&Value>) {
         let problem = (|| {
             if self.intake() {
                 return "an intake check has no item to attach files to.".to_owned();
@@ -828,8 +936,33 @@ impl Run<'_> {
                     "a caption may be at most {MAX_COMMENT_CHARS} characters and this one is {length}."
                 );
             }
-            "this run has nowhere to attach them.".to_owned()
+            if self.comments_posted >= MAX_COMMENTS_PER_RUN {
+                return format!(
+                    "a module may post {MAX_COMMENTS_PER_RUN} comments in one run, attachments included, and this run has posted them all."
+                );
+            }
+            String::new()
         })();
+        let problem = if !problem.is_empty() {
+            problem
+        } else if let Some(writes) = self.request.writes.clone() {
+            let caption = match raw_caption {
+                Some(Value::String(caption)) => redact_secrets(caption, &self.secrets),
+                _ => String::new(),
+            };
+            let paths = raw_paths.cloned().unwrap_or(Value::Null);
+            let directory = self.request.cwd.to_string_lossy().into_owned();
+            match writes.attach(paths, caption, directory).await {
+                Ok(Value::String(problem)) => problem,
+                Ok(_) => {
+                    self.comments_posted += 1;
+                    return;
+                }
+                Err(problem) => problem,
+            }
+        } else {
+            "this run has nowhere to attach them.".to_owned()
+        };
         let running_on = self.running_on.clone();
         self.emit(&format!(
             "EO did not attach files to {running_on}: {problem}\n"
@@ -845,9 +978,29 @@ impl Run<'_> {
                 "\"{}\" does not declare needs.create in its manifest, so it may not create items.",
                 self.request.module.name
             )
+        } else if let Some(problem) = creation_problem(raw) {
+            problem
+        } else if let Some(writes) = self.request.writes.clone() {
+            let creation = redacted_creation(raw, &self.secrets);
+            let answer = writes
+                .create(creation, self.items_created >= MAX_CREATIONS_PER_RUN)
+                .await
+                .unwrap_or_else(|reason| json!({ "created": false, "reason": reason }));
+            if answer["created"] == true {
+                if answer["existing"] != true {
+                    self.items_created += 1;
+                }
+                let line = self.signed(id, answer);
+                if let (Some(line), Some(pipe)) = (line, self.reply_pipe.as_mut())
+                    && pipe.write_all(line.as_bytes()).await.is_err()
+                {
+                    self.reply_pipe = None;
+                }
+                return;
+            }
+            js_string(answer.get("reason"))
         } else {
-            creation_problem(raw)
-                .unwrap_or_else(|| "this run has nowhere to create one.".to_owned())
+            "this run has nowhere to create one.".to_owned()
         };
         let running_on = self.running_on.clone();
         self.emit(&format!(
@@ -992,10 +1145,13 @@ impl Run<'_> {
             Some("comment") => {
                 if let Some(body) = event.get("body").and_then(Value::as_str) {
                     let body = body.to_owned();
-                    self.post_comment(event.get("key"), &body);
+                    self.post_comment(event.get("key"), &body).await;
                 }
             }
-            Some("attach") => self.post_attachment(event.get("paths"), event.get("caption")),
+            Some("attach") => {
+                self.post_attachment(event.get("paths"), event.get("caption"))
+                    .await;
+            }
             Some("create") => {
                 self.post_creation(event.get("id"), event.get("creation"))
                     .await
@@ -1159,6 +1315,8 @@ pub async fn run_module(
         read_pipe: None,
         reply_pipe: None,
         reply_key: reply_key.clone(),
+        comments_posted: 0,
+        items_created: 0,
     };
     let mut spawned = match spawned {
         Ok(spawned) => spawned,
@@ -1192,12 +1350,35 @@ pub async fn run_module(
     run.reply_pipe = Some(fd5_write);
     run.read_pipe = Some(fd6_write);
 
-    let mut child = spawned.child;
+    // The host as the root of a process tree of the core's (EO-494), so EO's quit ends it
+    // whatever the run was doing (`end_all_process_trees`, the exit backstop), as the provider
+    // host is ended; its own exit is heard through the tree's root.
+    let root = eo_process::end_process::ChildProcess::new(spawned.child);
+    let tree = eo_process::tree::ProcessTree::new(
+        Arc::clone(&root) as Arc<dyn eo_process::end_process::EndableProcess>,
+        &eo_process::tree::ProcessTree::new_marker(),
+        eo_process::tree::ProcessTreeOptions {
+            contain: eo_process::tree::ContainWith::Off,
+            ..eo_process::tree::ProcessTreeOptions::default()
+        },
+    );
     let exited = heard.clone();
+    let mut exit_watch = eo_process::end_process::EndableProcess::exit_watch(root.as_ref());
     tokio::task::spawn_local(async move {
-        let _ = child.wait().await;
+        let _ = exit_watch.wait_for(|gone| *gone).await;
         let _ = exited.send(Heard::Exited);
     });
+    if let Some(cancel) = &request.cancel {
+        let cancelled = heard.clone();
+        let send = move || {
+            let _ = cancelled.send(Heard::Cancelled);
+        };
+        if cancel.aborted() {
+            send();
+        } else {
+            cancel.on_abort(send);
+        }
+    }
 
     let stdin_request = json!({
         "nonce": nonce,
@@ -1213,7 +1394,7 @@ pub async fn run_module(
         "replyKey": reply_key,
         "options": { "max": MAX_OPTIONS, "maxChars": MAX_OPTION_CHARS },
         "timeoutMs": crate::ported::js::number(timeout_ms),
-        "answer": Value::Null,
+        "answer": request.answer,
         "context": request.context,
         "entry": request.entry,
         "entering": request.entering,
@@ -1240,6 +1421,7 @@ pub async fn run_module(
     let mut ended = 0;
     let mut gone = false;
     let mut timed_out = false;
+    let mut cancelled = false;
     let mut handoff_failure: Option<String> = None;
     let mut timeout = timers.sleep(timeout_ms.clamp(0.0, 9.0e15) as u64);
     let mut grace: crate::core::timers::Sleep = Box::pin(std::future::pending());
@@ -1262,8 +1444,18 @@ pub async fn run_module(
                 Some(Heard::Handoff(message)) => {
                     handoff_failure.get_or_insert(message);
                 }
+                // Cancellation kills the tree, as the time limit does; only who asked differs.
+                Some(Heard::Cancelled) if !cancelled => {
+                    cancelled = true;
+                    if let Some(pid) = pid {
+                        eo_process::kill_tree::kill_tree(pid);
+                    }
+                    grace = timers.sleep(KILL_GRACE_MS);
+                    graced = true;
+                }
+                Some(Heard::Cancelled) => {}
             },
-            () = &mut timeout, if !timed_out => {
+            () = &mut timeout, if !timed_out && !cancelled => {
                 timed_out = true;
                 if let Some(pid) = pid {
                     eo_process::kill_tree::kill_tree(pid);
@@ -1278,8 +1470,10 @@ pub async fn run_module(
         }
     }
 
+    tree.dispose();
     let outcome = match run.signed_outcome(&nonce) {
         Some(payload) => run.redacted(&payload),
+        None if cancelled => ModuleOutcome::failed("This module was cancelled."),
         None if timed_out => ModuleOutcome::Failed {
             reason: format!(
                 "This module ran for longer than {} and was stopped. That is this step's time limit — ask the assistant to raise it on the step if the work genuinely takes longer.",
@@ -1475,6 +1669,9 @@ mod tests {
                 context: Value::Null,
                 entry: Value::Null,
                 entering: Value::Null,
+                answer: Value::Null,
+                cancel: None,
+                writes: None,
             };
             let mut output = String::new();
             let outcome = tokio::task::LocalSet::new()

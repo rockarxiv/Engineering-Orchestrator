@@ -253,6 +253,7 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                     pusher: Arc::clone(&context.pusher),
                     keychain: context.keychain.clone(),
                     provider_host: None,
+                    module_host: Some(context.module_host.clone()),
                 }),
                 super::supervisor::install::channels(Arc::clone(&context.writer)),
             ]),

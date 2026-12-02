@@ -1025,34 +1025,3 @@ pub fn memory_waiting_for(db: &Store, entry: &Value) -> Outcome<Value> {
     }
     Ok(Value::Null)
 }
-
-/// Whether any skill copy is held back by a lock (`listHeldSkillCopies(db).length > 0`).
-fn skill_copies_held(connection: &Connection) -> rusqlite::Result<bool> {
-    Ok(first(
-        connection,
-        "SELECT skill_id FROM held_skill_copies LIMIT 1",
-        &[],
-    )?
-    .is_some())
-}
-
-/// `releaseHeldSkillCopies(db)`, while no copy is held: nothing released. A held copy is the
-/// skills repository's to write (S10b), and is said rather than dropped.
-pub fn release_held_skill_copies(db: &Store) -> Outcome<Value> {
-    if db.read(skill_copies_held)? {
-        return Err(Thrown(
-            "releaseHeldSkillCopies: a held skill copy is the skills repository's to write, which is not ported yet (rust/W7D.md, S10b)".into(),
-        ));
-    }
-    Ok(json!([]))
-}
-
-/// `tellHeldSkillCopies(db, at)`, while no copy is held: nobody told.
-pub fn tell_held_skill_copies(db: &Store) -> Outcome<Value> {
-    if db.read(skill_copies_held)? {
-        return Err(Thrown(
-            "tellHeldSkillCopies: a held skill copy is the skills repository's to tell of, which is not ported yet (rust/W7D.md, S10b)".into(),
-        ));
-    }
-    Ok(json!(0))
-}

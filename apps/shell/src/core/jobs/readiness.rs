@@ -22,9 +22,17 @@ pub enum EnvStatus {
     Unset,
     Unreadable,
     Dangling(String),
+    /// A step a trial redirects sets the name and its trial-only scope does not (EO-584).
+    Withheld,
 }
 
-/// `ModuleReadiness`.
+/// `StepScope`: whose values a run on a step reads — the step's own (`stepId`), or, for a step a
+/// trial plan redirects on a trial item, its trial-only scope in their place (`trialScope`).
+#[derive(Debug, Clone, Default)]
+pub struct StepScope {
+    pub step_id: Option<String>,
+    pub trial_scope: Option<String>,
+}
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Readiness {
     /// Each `needs.bin` entry, and whether it was found.
@@ -53,6 +61,8 @@ enum Read {
     Absent,
     Unreadable,
     Dangling(String),
+    /// `notRedirected`.
+    Withheld,
 }
 
 /// `/^[A-Za-z_][A-Za-z0-9_]*$/`.
@@ -85,16 +95,33 @@ impl SecretFiles {
         suffix: &str,
         what: &str,
     ) -> Result<PathBuf, String> {
+        self.scoped_file(directory, None, prefix, name, suffix, what)
+    }
+
+    /// `directoryFor(options, scope)`: a scope's values in `steps/<sha256 of the scope>`.
+    fn scoped_file(
+        &self,
+        directory: &str,
+        scope: Option<&str>,
+        prefix: &str,
+        name: &str,
+        suffix: &str,
+        what: &str,
+    ) -> Result<PathBuf, String> {
         if !is_name(name) {
             return Err(format!(
                 "refusing to build a {what} path from {}",
                 Value::String(name.to_owned())
             ));
         }
-        Ok(self
-            .user_data
-            .join(directory)
-            .join(format!("{prefix}{name}{suffix}")))
+        let mut path = self.user_data.join(directory);
+        if let Some(scope) = scope {
+            use sha2::Digest;
+            let digest = sha2::Sha256::digest(scope.as_bytes());
+            let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+            path = path.join("steps").join(hex);
+        }
+        Ok(path.join(format!("{prefix}{name}{suffix}")))
     }
 
     fn decrypted(&self, path: &Path) -> Read {
@@ -120,14 +147,42 @@ impl SecretFiles {
         })
     }
 
+    /// `environmentFor`'s read of one name past the organisation: the step's own scope (or the
+    /// trial-only one in its place), else the shared one.
+    fn on_step(&self, name: &str, step: &StepScope) -> Result<Read, String> {
+        let scope = step.trial_scope.as_deref().or(step.step_id.as_deref());
+        let own = match scope {
+            None => Read::Absent,
+            Some(scope) => self.any_entry(name, Some(scope))?,
+        };
+        if matches!(own, Read::Absent)
+            && step.trial_scope.is_some()
+            && let Some(step_id) = step.step_id.as_deref()
+            && !matches!(self.any_entry(name, Some(step_id))?, Read::Absent)
+        {
+            return Ok(Read::Withheld);
+        }
+        match own {
+            Read::Absent => self.shared(name),
+            own => Ok(own),
+        }
+    }
+
     /// `resolveAnyEntry(options, name, null)`: a secret (or a reference, followed), then a
     /// variable.
     fn shared(&self, name: &str) -> Result<Read, String> {
-        let stored =
-            self.decrypted(&self.file("module-secrets", "secret-", name, ".bin", "secret")?);
+        self.any_entry(name, None)
+    }
+
+    /// `resolveAnyEntry(options, name, scope)`.
+    fn any_entry(&self, name: &str, scope: Option<&str>) -> Result<Read, String> {
+        let file = |prefix: &str, suffix: &str, what: &str| {
+            self.scoped_file("module-secrets", scope, prefix, name, suffix, what)
+        };
+        let stored = self.decrypted(&file("secret-", ".bin", "secret")?);
         let resolved = match stored {
             Read::Absent => {
-                let path = self.file("module-secrets", "reference-", name, ".json", "reference")?;
+                let path = file("reference-", ".json", "reference")?;
                 match std::fs::read(&path) {
                     Err(error) if is_missing(&error) => Read::Absent,
                     Err(_) => Read::Unreadable,
@@ -149,7 +204,7 @@ impl SecretFiles {
         if !matches!(resolved, Read::Absent) {
             return Ok(resolved);
         }
-        let path = self.file("module-secrets", "variable-", name, ".json", "variable")?;
+        let path = file("variable-", ".json", "variable")?;
         Ok(match std::fs::read(&path) {
             Err(error) if is_missing(&error) => Read::Absent,
             Err(_) => Read::Unreadable,
@@ -219,6 +274,19 @@ pub fn resolve_module_run(
     files: Option<&SecretFiles>,
     cwd: &Path,
 ) -> Result<ResolvedRun, String> {
+    resolve_module_run_on_step(manifest, files, cwd, &StepScope::default())
+}
+
+/// `resolveModuleRun(manifest, { secrets, step, organisation, cwd })` on a step (EO-584): the
+/// organisation's value wins, then the step's own scope (or the trial-only one in its place),
+/// then the shared one; a redirected step is never given the step's own value or the shared one
+/// it replaces.
+pub fn resolve_module_run_on_step(
+    manifest: &Value,
+    files: Option<&SecretFiles>,
+    cwd: &Path,
+    step: &StepScope,
+) -> Result<ResolvedRun, String> {
     let directories = eo_process::search_path::search_directories(
         &eo_process::search_path::SearchPathOptions::default(),
     );
@@ -255,7 +323,7 @@ pub fn resolve_module_run(
                 env.insert(name.clone(), Value::String(value));
                 EnvStatus::Set
             }
-            _ => match files.shared(&name)? {
+            _ => match files.on_step(&name, step)? {
                 Read::Value(value) => {
                     env.insert(name.clone(), Value::String(value));
                     EnvStatus::Set
@@ -268,6 +336,7 @@ pub fn resolve_module_run(
                 Read::Unreadable => EnvStatus::Unreadable,
                 Read::Dangling(variable) => EnvStatus::Dangling(variable),
                 Read::Absent => EnvStatus::Unset,
+                Read::Withheld => EnvStatus::Withheld,
             },
         };
         statuses.push((name, status));
@@ -359,6 +428,15 @@ pub fn readiness_problems(readiness: &Readiness) -> Vec<String> {
             if one(&variables) { "is" } else { "are" },
             if one(&variables) { "it" } else { "them" },
             if dangling.len() == 1 { "a value" } else { "values" }
+        ));
+    }
+    let withheld = of(&EnvStatus::Withheld);
+    if !withheld.is_empty() {
+        problems.push(format!(
+            "this step is redirected on this trial, and {} {} set on the step but not for its trial — a redirected step is never given the step's own values or the shared ones they replace, so set {} or run the step for real",
+            names(&withheld),
+            if one(&withheld) { "is" } else { "are" },
+            if one(&withheld) { "a trial-only value" } else { "trial-only values" }
         ));
     }
     problems

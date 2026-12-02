@@ -28,20 +28,21 @@ const STILL_REACHED: Record<string, string> = {
   "ipc/configCommands.ts:cancelRun": "agents:archive and agents:delete are core.channels' under core (S13a)",
   "ipc/memoryCommands.ts:consolidateMemoryNow": "memory:consolidateNow is core.channels' under core (S13a)",
   "ipc/memoryCommands.ts:memoryConsolidationPending": "memory:consolidations is core.channels' under core (S13a part 2)",
+  "ipc/domainCommands.ts:itemLock": "items:move and items:decide are core.channels' under core (S13a)",
+  "ipc/deleteItemCommand.ts:cancelRun": "items:delete and projects:delete are core.channels' under core (S13a)",
   // Still the backend's channels, each failing loudly under `core` until its slice lands.
   // Calls of the core's supervisor under `core` (S7): live methods of the RemoteEngine.
   "ipc/domainCommands.ts:resumeItem": "comments:post's resume of a parked run: core.supervisor.resumeItem (S7)",
   "ipc/domainCommands.ts:steerRun": "comments:post's delivery into a live turn: core.supervisor.steerRun (S7)",
-  "ipc/domainCommands.ts:itemLock": "items:delete's lock (S13a part 2)",
-  "ipc/deleteItemCommand.ts:cancelRun": "items:delete (S13a part 2)",
   "ipc/deleteConversationItem.ts:cancelRun": "the assistant's chats (S13b)",
-  "ipc/handlers.ts:itemLock": "the lock handed to the handlers that start a process in an item's worktree (S13a part 2)",
+  "ipc/handlers.ts:itemLock": "the lock repositoryIntelligence's index channels claim (initialize, sync, rebuild): a synchronous claim, which needs the indexer in the core or a lock the link can hand over",
   "ipc/handlers.ts:offerWork": "record:work, a server's (S12)",
-  "ipc/repositoryIntelligenceCommands.ts:cancelRun": "repositoryIntelligence:setConfig (S13a part 2)",
-  "ipc/repositoryIntelligenceCommands.ts:itemLock": "repositoryIntelligence's index runs (S13a part 2)",
+  "ipc/repositoryIntelligenceCommands.ts:cancelRun": "repositoryIntelligence:rebuildRepositoryIndex stopping what holds the checkout: the indexer is the developer pack's (W5/W8)",
+  "ipc/repositoryIntelligenceCommands.ts:itemLock": "repositoryIntelligence's index channels, as handlers.ts:itemLock",
   "ipc/assistCommands.ts:cancelRun": "the assistant's channels (S13b)",
-  "ipc/assistCommands.ts:prewarmConversation": "assist:prewarm (S11, S13b)",
-  "ipc/assistCommands.ts:suggestedReplyMade": "the assistant's suggestions (S11, S13b)",
+  // Calls of the core's supervisor under `core` (S11): live methods of the RemoteEngine.
+  "ipc/assistCommands.ts:prewarmConversation": "assist:prewarm: core.supervisor.prewarmConversation (S11)",
+  "ipc/assistCommands.ts:suggestedReplyMade": "assist:suggestionUsed: core.supervisor.suggestedReplyMade (S11)",
   "ipc/scenarioCommands.ts:cancelRun": "the scenario channels (S13b)",
 };
 
@@ -114,10 +115,27 @@ describe("the engine the handlers get under `core` (shell/coreLoop.ts)", () => {
     ]);
   });
 
+  it("asks the core's supervisor to warm a chat's backend and whether a suggestion was made (S11)", async () => {
+    const asked: [string, Record<string, unknown>][] = [];
+    const engine = createRemoteEngine(
+      () => {},
+      (method, args) => {
+        asked.push([method, args]);
+        return Promise.resolve(method === "core.supervisor.prewarmConversation");
+      },
+    );
+    await expect(engine.prewarmConversation!("chat" as never, "agent" as never)).resolves.toBe(true);
+    await expect(engine.suggestedReplyMade!("chat", "run")).resolves.toBe(false);
+    expect(asked).toEqual([
+      ["core.supervisor.prewarmConversation", { itemId: "chat", agentId: "agent" }],
+      ["core.supervisor.suggestedReplyMade", { conversationId: "chat", runId: "run" }],
+    ]);
+  });
+
   it("refuses every other method, naming it", () => {
     const engine = createRemoteEngine(() => {});
     for (const method of METHODS) {
-      if (method === "resumeItem" || method === "steerRun") continue;
+      if (method === "resumeItem" || method === "steerRun" || method === "prewarmConversation" || method === "suggestedReplyMade") continue;
       if (method === "itemLock") {
         expect(() => engine.itemLock.isHeld("item")).toThrow(/itemLock\.isHeld is the Rust core's/);
         continue;

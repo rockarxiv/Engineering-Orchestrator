@@ -18,6 +18,18 @@ use crate::core::providers::engine::BuiltProvider;
 use crate::core::store::{Outcome, Thrown};
 use crate::core::unported::Deps;
 
+/// Takes the review's listener off the chat's signal however the review ends
+/// (`hold?.signal.removeEventListener("abort", cancel)`).
+struct Unlisten<'a>(Option<(&'a super::side_call_slots::AbortSignal, u64)>);
+
+impl Drop for Unlisten<'_> {
+    fn drop(&mut self) {
+        if let Some((signal, id)) = self.0.take() {
+            signal.remove(id);
+        }
+    }
+}
+
 /// `LEARNING_REVIEW_TIMEOUT_MS`.
 pub const LEARNING_REVIEW_TIMEOUT_MS: u64 = 5 * 60_000;
 /// `REVIEW_STOP_GRACE_MS`.
@@ -110,6 +122,7 @@ impl Supervisor {
         run_item: &Value,
         action: &str,
         turns: &RunTurns,
+        hold: Option<&super::reviews::QuietReviewHold>,
     ) -> Outcome<Value> {
         let backend = self.runs_on_provider(agent, item);
         let Some(thread_id) = opt_text(run, "threadId").map(str::to_owned) else {
@@ -144,7 +157,7 @@ impl Supervisor {
         let controller = AbortController::new();
         let skill_scope = self.ask("skillRunScope", vec![item.clone()])?;
         let state = crate::core::memory::review_skills::review_skill_state(
-            &json!({ "runId": run["id"], "agentId": agent["id"], "scope": skill_scope, "hold": false }),
+            &json!({ "runId": run["id"], "agentId": agent["id"], "scope": skill_scope, "hold": hold.is_some() }),
         );
         let loaded = self.skills_loaded_by_run(text(run, "id"))?;
         let reviewable = {
@@ -155,7 +168,8 @@ impl Supervisor {
             )?
         };
         // What the review's writes over the bridge are made as (`reviewTurns`, S6), until it ends.
-        let review = self.open_review_turn(text(run, "id"), text(item, "id"), state);
+        let review =
+            self.open_review_turn(text(run, "id"), text(item, "id"), state, hold.is_some());
         let written = || {
             let review = review.review.borrow();
             (
@@ -233,11 +247,34 @@ impl Supervisor {
                 }
             });
         }
+        // The person carrying on the chat stops it as its time limit would (`hold`, EO-788).
+        let _cancel = Unlisten(hold.map(|hold| {
+            let controller = controller.clone();
+            (
+                &hold.signal,
+                hold.signal.on_abort(move || controller.abort()),
+            )
+        }));
+        if hold.is_some_and(|hold| hold.signal.aborted()) {
+            controller.abort();
+        }
+        // Whether a quiet chat's review is to keep nothing: the chat carried on, or EO quitting,
+        // before it committed what it held. Says so on `hold` once it is.
+        let discarding = || -> bool {
+            let Some(hold) = hold else {
+                return false;
+            };
+            if hold.signal.aborted() || self.state.borrow().shutting_down || !(hold.still_quiet)() {
+                hold.discarded.set(true);
+            }
+            hold.discarded.get()
+        };
         let forked = match &provider {
             BuiltProvider::Claude(provider) => provider.fork(&thread_id, &prompt, &options).await,
             BuiltProvider::Codex(provider) => provider.fork(&thread_id, &prompt, &options).await,
         };
         let failed = |fork_thread: Value, failure: Option<String>, timed_out: bool| -> Value {
+            discarding();
             let reason = if timed_out {
                 format!(
                     "The learning review ran past its {}-minute limit and was stopped.",
@@ -261,8 +298,8 @@ impl Supervisor {
             Ok(ForkResult::Failed {
                 reason, message, ..
             }) => {
-                if timed_out.get() {
-                    return Ok(failed(Value::Null, None, true));
+                if timed_out.get() || discarding() {
+                    return Ok(failed(Value::Null, None, timed_out.get()));
                 }
                 return Ok(
                     json!({ "kind": "fell_back", "reason": format!("{reason}: {message}") }),
@@ -332,7 +369,95 @@ impl Supervisor {
         }
         let _busy = self.busy();
         let _ = turn.return_turn().await;
+        let ended = || -> Value {
+            let mut outcome = if timed_out.get()
+                || self.state.borrow().shutting_down
+                || failure.is_some()
+            {
+                failed(json!(fork_thread), failure.clone(), timed_out.get())
+            } else {
+                let (entry_ids, skill_ids, wrote) = written();
+                if wrote {
+                    json!({ "kind": "written", "entryIds": entry_ids, "skillIds": skill_ids, "forkThreadId": fork_thread })
+                } else {
+                    json!({ "kind": "nothing_to_save", "forkThreadId": fork_thread })
+                }
+            };
+            if let Some(copy) = &fork_copy {
+                outcome["fork"] = copy.clone();
+            }
+            outcome
+        };
+        // What a quiet chat's review held is committed now that its turn is over, however it
+        // ended, with its event, only where the chat is still quiet, and its notes written after.
+        // Otherwise none of it is kept (`commitHeldWrites`, EO-788).
+        let outcome: Outcome<Value> = match hold {
+            None => Ok(ended()),
+            Some(hold) => (|| {
+                let mut settled: Option<Value> = None;
+                if !discarding() {
+                    // From the last ask to the event, nothing is awaited.
+                    let saved = {
+                        let (answers, store) = self.deps();
+                        let mut turn = review.review.borrow_mut();
+                        crate::core::memory::review_skills::commit_held_skill_writes(
+                            Deps::new(store, &answers),
+                            &mut turn.skills,
+                            &json!(self.now()),
+                        )?
+                    };
+                    for problem in saved["problems"]
+                        .as_array()
+                        .map(Vec::as_slice)
+                        .unwrap_or_default()
+                    {
+                        eprintln!(
+                            "[eo] the review of run {} could not save a skill: {}",
+                            text(run, "id"),
+                            problem.as_str().unwrap_or_default()
+                        );
+                    }
+                    let notes: Vec<Value> = review
+                        .review
+                        .borrow()
+                        .held_notes
+                        .as_ref()
+                        .map(|held| {
+                            held.notes
+                                .iter()
+                                .map(super::reviews::HeldNote::to_json)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    review
+                        .review
+                        .borrow_mut()
+                        .entry_ids
+                        .extend(notes.iter().map(|note| text(note, "id").to_owned()));
+                    let outcome = ended();
+                    hold.settled.set(true);
+                    let kept = (hold.settle)(&outcome, &notes);
+                    settled = Some(outcome);
+                    if kept {
+                        for note in &notes {
+                            hold.reviews
+                                .write_review_note(self, item, text(run, "id"), note);
+                        }
+                    }
+                }
+                Ok(settled.unwrap_or_else(|| {
+                    let mut outcome = failed(json!(fork_thread), failure.clone(), timed_out.get());
+                    if let Some(copy) = &fork_copy {
+                        outcome["fork"] = copy.clone();
+                    }
+                    outcome
+                }))
+            })(),
+        };
+        // What the fork's turn spent, as a side call's row, however the review ended.
         if reported {
+            let succeeded =
+                failure.is_none() && !timed_out.get() && !self.state.borrow().shutting_down;
             let totals = usage.totals().to_json();
             let record = self.pack(
                 "engine",
@@ -349,8 +474,8 @@ impl Supervisor {
                     "costMicrocents": usage.cost_microcents(),
                     "startedAt": started_at,
                     "durationMs": (self.now() - started_at).max(0),
-                    "outcome": if failure.is_none() && !timed_out.get() { "succeeded" } else { "failed" },
-                    "reason": if failure.is_none() && !timed_out.get() { Value::Null } else if timed_out.get() { json!("timeout") } else { json!("error") },
+                    "outcome": if succeeded { "succeeded" } else { "failed" },
+                    "reason": if succeeded { Value::Null } else if timed_out.get() { json!("timeout") } else { json!("error") },
                 }),
             );
             if let Err(error) = record.await {
@@ -360,23 +485,7 @@ impl Supervisor {
                 );
             }
         }
-        if timed_out.get() || self.state.borrow().shutting_down || failure.is_some() {
-            let mut outcome = failed(json!(fork_thread), failure, timed_out.get());
-            if let Some(copy) = fork_copy {
-                outcome["fork"] = copy;
-            }
-            return Ok(outcome);
-        }
-        let (entry_ids, skill_ids, wrote) = written();
-        let mut outcome = if wrote {
-            json!({ "kind": "written", "entryIds": entry_ids, "skillIds": skill_ids, "forkThreadId": fork_thread })
-        } else {
-            json!({ "kind": "nothing_to_save", "forkThreadId": fork_thread })
-        };
-        if let Some(copy) = fork_copy {
-            outcome["fork"] = copy;
-        }
-        Ok(outcome)
+        outcome
     }
 
     /// `usageHistoryOnThread(db, threadId, exceptRunId)`, as `ThreadRunUsage`s.

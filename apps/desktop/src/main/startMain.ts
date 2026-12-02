@@ -23,6 +23,7 @@ import { splitSharedPipelinesOrHold } from "./gallery/sharedPipelines.js";
 import { applyTemplateUpdates } from "./gallery/templateUpdates.js";
 import { codexHomeRootsOf, createEngine, installPacks, sweepUnusedCodexHomes } from "./engine.js";
 import { createRemoteEngine, packAnswers, supervisorStartOptions, tellCoreOfWrites } from "./shell/coreLoop.js";
+import { itemWorkDoors } from "./ipc/deleteItemCommand.js";
 import { listActiveRuns } from "./db/repos/runsRepo.js";
 import type { EngineHandle } from "./ipc/domainCommands.js";
 import type { ShutdownEngine } from "./shutdownCoordinator.js";
@@ -942,7 +943,8 @@ export function startMain(platform: Platform): RunningMain {
   // past its attempts or reaching a person's step wakes the assistant in
   // the conversation the trial came from, and a person's answer to a
   // guardrail stop is read. Hooked at the writes, so every path is.
-  const stopTrialLoop = installTrialLoop(db, { engine, attachmentStorage });
+  // Under `core` the core listens (S10b); this process keeps only what its handlers reach.
+  const stopTrialLoop = installTrialLoop(db, { engine, attachmentStorage }, { listen: !coreInRust });
 
   // The MCP server for external clients (Claude Code, Codex, Claude
   // Desktop). Built here rather than beside its start below, because
@@ -1169,6 +1171,10 @@ export function startMain(platform: Platform): RunningMain {
               installed: installedPacks.installed,
               options: engineOptions,
               repositoryIntelligenceFingerprint: () => repositoryIntelligenceFingerprint(readRepositoryIntelligenceConfig(db)),
+              moduleLauncher: installedPacks.moduleLauncher,
+              record,
+              // The core's items:delete and projects:delete (S13a): git and Jira, as the handlers reach them.
+              itemWorkDoors: itemWorkDoors(db, jiraContext),
             }),
           }
         : {}),

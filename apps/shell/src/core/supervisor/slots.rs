@@ -76,6 +76,15 @@ impl Slots {
             .retain(|(item, _)| item != item_id);
     }
 
+    /// `heldLeases.get(itemId)?.grantedAt`.
+    pub fn lease_granted_at(&self, item_id: &str) -> Option<f64> {
+        self.held_leases
+            .borrow()
+            .iter()
+            .find(|(item, _)| item == item_id)
+            .and_then(|(_, lease)| lease.get("grantedAt").and_then(Value::as_f64))
+    }
+
     /// `heldLeases.has(itemId)`.
     pub fn holds(&self, item_id: &str) -> bool {
         self.held_leases

@@ -22,19 +22,26 @@
 //!   or archive of a skill a consolidation made, EO-512/EO-719) or refused.
 //! - [`quiet_chats`]: which of a quiet chat's threads are owed a review.
 //! - [`consolidation`]: when a scope is consolidated, backs off and is stuck.
+//! - [`consolidation_prompts`], [`consolidation_answers`]: what a consolidation is told, how its
+//!   rewrites are checked, and the answers it is held to (W7d S10c; the consolidator itself is
+//!   `supervisor::consolidator`).
 //!
 //! What `memory/` already had ported to WebAssembly (`desktop-memory-rs`: the selection's
 //! ordering and section, the learning review's prompts, the note's argument checks, the writing
 //! section) is used from that crate. Left for W7d: `extractMemory`, `writeMemoryNote` and the
-//! consolidator, which make side calls or write through a record, with consolidation's prompts
-//! and answer schemas; and the duplicate finders (`closestEntries`, `nearDuplicateGroups`), which
+//! consolidator, which make side calls or write through a record (S10a, S10c); and the duplicate
+//! finders (`closestEntries`, `nearDuplicateGroups`), which
 //! need the full-text index's fold (`db/textFold`, `db/approximateSearch`).
 //!
 //! Dark: nothing in production calls this yet.
 
+pub mod answers;
 pub mod consolidation;
+pub mod consolidation_answers;
+pub mod consolidation_prompts;
 pub mod container_scope;
 pub mod dispatch;
+pub mod duplicates;
 pub mod extraction;
 pub mod js;
 pub mod quiet_chats;

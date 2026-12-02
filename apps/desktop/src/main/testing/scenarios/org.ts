@@ -1,4 +1,4 @@
-import type { RecordServerStep, Scenario, Step } from "./format.js";
+import type { RecordServerStep, Row, Scenario, Step } from "./format.js";
 import { IMPLEMENTER, ITEM, PROJECT, REVIEWER, START } from "./seed.js";
 
 /**
@@ -47,8 +47,11 @@ export function desktopSide(options: { delivery?: boolean } = {}): Pick<Scenario
 
 export const desktop = desktopSide();
 
-/** The record server, started with the admin, the project on Delivery and its story SC-1 on To Do; `delivery` as `desktopSide`'s. */
-export function recordStart(options: { delivery?: boolean } = {}): RecordServerStep {
+/**
+ * The record server, started with the admin, the project on Delivery and its story SC-1 on To Do;
+ * `delivery` as `desktopSide`'s; `seed` and `sql` a scenario's own rows and statements, after these.
+ */
+export function recordStart(options: { delivery?: boolean; seed?: { table: string; rows: Row[] }[]; sql?: string[] } = {}): RecordServerStep {
   return {
     do: "recordServer",
     action: "start",
@@ -62,6 +65,7 @@ export function recordStart(options: { delivery?: boolean } = {}): RecordServerS
           { id: "01900000-0000-7000-8000-0000000000d2", role: "reviewer", action: "review", learning_review: 0, updated_at: START },
         ],
       },
+      ...(options.seed ?? []),
     ],
     sql: [
       // The item types a migration made in SQL, stamped with SQLite's own clock, which no harness
@@ -73,6 +77,7 @@ export function recordStart(options: { delivery?: boolean } = {}): RecordServerS
       ...(options.delivery ? [] : [IMPLEMENTED_TO_DONE]),
       `INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('${ITEM}', 'SC-1', ` +
         `(SELECT id FROM item_types WHERE slug = 'story'), '${PROJECT}', 'Rate limiting', 'Scenario work.', '{"acceptance_criteria":["It is done."]}', 'default', 'todo', ${START}, ${START})`,
+      ...(options.sql ?? []),
     ],
   };
 }

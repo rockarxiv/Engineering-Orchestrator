@@ -221,7 +221,7 @@ import { attachmentPath, attachmentPreview, deleteAttachmentCommand, pickAttachm
 import { addItemAttachmentsCommand, removeItemAttachmentCommand, updateItemCommand } from "./itemAttachmentCommands.js";
 import { getAttachment } from "../db/repos/index.js";
 import { deleteCommentCommand } from "./deleteCommentCommand.js";
-import { deleteItemCommand } from "./deleteItemCommand.js";
+import { deleteItemCommand, type ItemWorkDoors } from "./deleteItemCommand.js";
 import { deleteProjectCommand } from "./deleteProjectCommand.js";
 import { archiveProjectCommand, restoreProjectCommand } from "./archiveProjectCommand.js";
 import { pullItem } from "../packs/developer/jira/pull.js";
@@ -361,6 +361,11 @@ function announce<T extends { ok: boolean }>(result: T): T {
 }
 
 export interface HandlerResources {
+  /**
+   * What deleting an item or a project asks of the developer pack and of Jira; the real ones
+   * when absent. A recording stands in for them (`shell/ported.coreChannels.test.ts`).
+   */
+  itemWorkDoors?: ItemWorkDoors;
   /**
    * EO's MCP server for external clients, when this build has one.
    *
@@ -1551,7 +1556,7 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   registerHandler(
     "items:delete",
     async (payload) => {
-      const result = await deleteItemCommand(db, engine, jira, payload, attachmentStorage);
+      const result = await deleteItemCommand(db, engine, jira, payload, attachmentStorage, undefined, resources.itemWorkDoors);
       if (result.deleted) {
         // The project has to lose the row — in every window, not just the
         // one that asked. This emitted only `config:changed` before,
@@ -2367,7 +2372,7 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
   registerHandler(
     "projects:delete",
     async (payload) => {
-      const result = await deleteProjectCommand(db, engine, payload, attachmentStorage);
+      const result = await deleteProjectCommand(db, engine, payload, attachmentStorage, undefined, resources.itemWorkDoors);
       if (result.deleted) {
         // The switcher, the board, the repositories screen (a workspace
         // just lost its project) and the worktrees screen all changed.

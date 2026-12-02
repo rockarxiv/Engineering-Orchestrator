@@ -198,6 +198,8 @@ pub type Listener = Box<dyn Fn(&Announcement) -> Result<(), String>>;
 struct Entry {
     kind: Kind,
     live: Cell<bool>,
+    /// Told before Node's listeners are (see [`Bus::subscribe_ahead`]).
+    ahead: bool,
     listener: Listener,
 }
 
@@ -239,11 +241,29 @@ impl Bus {
         kind: Kind,
         listener: impl Fn(&Announcement) -> Result<(), String> + 'static,
     ) -> Subscription {
+        self.add(kind, false, Box::new(listener))
+    }
+
+    /// As [`Bus::subscribe`], for a listener the core took over from Node that Node registered
+    /// before anything observing the backend's writes did (the trial loop, S10b): told of the
+    /// core's own writes before they are forwarded to Node, so what it writes in answer reaches
+    /// Node first, as the TypeScript's listener's did. Node's writes it hears after Node's own
+    /// listeners, as every subscriber does.
+    pub fn subscribe_ahead(
+        &self,
+        kind: Kind,
+        listener: impl Fn(&Announcement) -> Result<(), String> + 'static,
+    ) -> Subscription {
+        self.add(kind, true, Box::new(listener))
+    }
+
+    fn add(&self, kind: Kind, ahead: bool, listener: Listener) -> Subscription {
         self.compact();
         let entry = Rc::new(Entry {
             kind,
             live: Cell::new(true),
-            listener: Box::new(listener),
+            ahead,
+            listener,
         });
         self.entries.borrow_mut().push(Rc::clone(&entry));
         Subscription(entry)
@@ -257,7 +277,10 @@ impl Bus {
             return;
         }
         if self.node_listens(announcement.kind()) {
+            self.deliver_to(announcement, Some(true));
             self.relay.effect(announcement.to_effect());
+            self.deliver_to(announcement, Some(false));
+            return;
         }
         self.deliver(announcement);
     }
@@ -266,6 +289,16 @@ impl Bus {
     /// Rust subscribers only. Node has already told its own.
     pub fn heard(&self, announcement: &Announcement) {
         self.deliver(announcement);
+    }
+
+    /// An effect for Node that no write of the core's announces: the backend applies it as its own
+    /// (the trial loop's nudge, which was a Node listener's and so observed as the backend's,
+    /// until the flip decides what the core's own nudges are, F1).
+    pub fn tell_node(&self, effect: Value) {
+        if self.held() {
+            return;
+        }
+        self.relay.effect(effect);
     }
 
     /// Whether Node, not Rust, holds the listeners for `kind` this launch.
@@ -298,6 +331,12 @@ impl Bus {
     /// added while this runs is told too and one cancelled before its turn is not, as iterating
     /// a JavaScript `Set` behaves.
     fn deliver(&self, announcement: &Announcement) {
+        self.deliver_to(announcement, None);
+    }
+
+    /// [`Bus::deliver`] to the subscribers told ahead of Node (`Some(true)`), the others
+    /// (`Some(false)`), or all of them in order (`None`).
+    fn deliver_to(&self, announcement: &Announcement, ahead: Option<bool>) {
         let kind = announcement.kind();
         self.delivering.set(self.delivering.get().saturating_add(1));
         let mut index = 0;
@@ -307,7 +346,10 @@ impl Bus {
                 None => break,
             };
             index += 1;
-            if entry.kind != kind || !entry.live.get() {
+            if entry.kind != kind
+                || !entry.live.get()
+                || ahead.is_some_and(|ahead| ahead != entry.ahead)
+            {
                 continue;
             }
             if let Err(error) = (entry.listener)(announcement) {
@@ -499,6 +541,40 @@ mod tests {
         );
         assert_eq!(*heard.borrow(), [posted("c1")]);
         assert!(bus.node_listens(Kind::CommentPosted));
+    }
+
+    #[test]
+    fn a_listener_told_ahead_writes_before_node_hears_the_write_it_answers() {
+        let (bus, relay) = bus(RustOwns::of(["core"]));
+        let answered = Rc::clone(&bus);
+        let _ = bus.subscribe_ahead(Kind::TransitionApplied, move |_| {
+            answered.announce(&posted("wake"));
+            answered.tell_node(json!({ "kind": "stateChanged", "promptly": false }));
+            Ok(())
+        });
+        let after = heard_by(&bus, Kind::TransitionApplied);
+        let transition = Announcement::TransitionApplied {
+            transition: json!({ "id": "t" }),
+        };
+        bus.announce(&transition);
+        let kinds: Vec<Value> = relay
+            .taken()
+            .iter()
+            .map(|effect| effect["kind"].clone())
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                json!("commentPosted"),
+                json!("stateChanged"),
+                json!("transitionApplied")
+            ]
+        );
+        assert_eq!(*after.borrow(), std::slice::from_ref(&transition));
+        // Node's own write: Node's listeners heard it first; the core's are told in order.
+        bus.heard(&transition);
+        assert_eq!(after.borrow().len(), 2);
+        assert_eq!(relay.taken().len(), 2);
     }
 
     #[test]

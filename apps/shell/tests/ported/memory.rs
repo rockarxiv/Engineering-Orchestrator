@@ -178,7 +178,7 @@ fn is_uuid(text: &str) -> bool {
 }
 
 /// Every UUID inside a string, where it sits.
-fn uuids_in(text: &str) -> Vec<(usize, usize)> {
+pub(super) fn uuids_in(text: &str) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     let bytes = text.as_bytes();
     let mut at = 0;

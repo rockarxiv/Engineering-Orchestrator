@@ -461,7 +461,7 @@ fn resolve_submitted_jira_key(store: &Store, key: &str) -> Outcome<Result<String
 }
 
 /// `jiraStateOf(item)`: its key and whether its sync is on.
-fn jira_state_of(item: &Value) -> (Option<String>, bool) {
+pub(crate) fn jira_state_of(item: &Value) -> (Option<String>, bool) {
     let data = field(item, "extensions").and_then(|extensions| field(extensions, "jira"));
     let Some(state) = data.and_then(Value::as_object) else {
         return (None, true);

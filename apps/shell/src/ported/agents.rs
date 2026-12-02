@@ -353,11 +353,28 @@ fn stale_after_runs(guards: Option<Value>) -> f64 {
 
 /// One skill's usage as `skillUsageById` builds it, the two times still as SQLite answered them.
 #[derive(Clone)]
-struct Usage {
+pub(crate) struct Usage {
     runs_delivered: i64,
     runs_loaded: i64,
     last_loaded_at: Sql,
     deliveries_since_load: i64,
+}
+
+impl Usage {
+    /// `SkillUsage`, as `skillDueForArchive` reads it.
+    pub(crate) fn to_json(&self) -> Value {
+        serde_json::json!({
+            "runsDelivered": self.runs_delivered,
+            "runsLoaded": self.runs_loaded,
+            "lastLoadedAt": crate::core::store::sql::js(&self.last_loaded_at),
+            "deliveriesSinceLoad": self.deliveries_since_load,
+        })
+    }
+
+    /// `usage.deliveriesSinceLoad`.
+    pub(crate) fn deliveries_since_load(&self) -> i64 {
+        self.deliveries_since_load
+    }
 }
 
 impl Default for Usage {
@@ -412,7 +429,7 @@ const SKILL_DELIVERIES: &str = "
 
 /// `skillUsageById`. A JavaScript `Map` keyed by what SQLite answered: only a text key can be a
 /// skill's id, so no other is kept.
-fn skill_usage(connection: &Connection) -> rusqlite::Result<HashMap<String, Usage>> {
+pub(crate) fn skill_usage(connection: &Connection) -> rusqlite::Result<HashMap<String, Usage>> {
     let mut usage: HashMap<String, Usage> = HashMap::new();
     let mut loads = connection.prepare_cached(SKILL_LOADS)?;
     let rows = loads.query_map([], |row| {
