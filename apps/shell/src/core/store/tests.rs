@@ -92,15 +92,20 @@ fn only_transition_item_moves_an_item() {
 
 #[test]
 fn nothing_rewrites_a_run_event() {
-    // Invariant 3: `run_events` is append-only. Deleting an item is the one exception, and no
-    // Rust code deletes an item yet.
+    // Invariant 3: `run_events` is append-only. Deleting an item is the one exception (KAN-30),
+    // and `channels/removals.rs`' `deleteItem` is the one Rust that deletes an item.
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     assert_eq!(
         offenders(&src, "UPDATE run_events", "run_events", &[]),
         Vec::<String>::new()
     );
     assert_eq!(
-        offenders(&src, "DELETE FROM run_events", "run_events", &[]),
+        offenders(
+            &src,
+            "DELETE FROM run_events",
+            "run_events",
+            &["core/channels/removals.rs"]
+        ),
         Vec::<String>::new()
     );
     assert_eq!(

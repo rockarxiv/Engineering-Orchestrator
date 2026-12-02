@@ -304,6 +304,9 @@ async fn watch_check(
             context,
             entry: Value::Null,
             entering: Value::Null,
+            answer: Value::Null,
+            cancel: None,
+            writes: None,
         };
         let mut output = String::new();
         let outcome =

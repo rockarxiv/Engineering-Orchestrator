@@ -378,6 +378,47 @@ impl seams::DeviceRecord for CoreDeviceRecord {
         }))
     }
 
+    /// `flush()`: one drain at a time, of the queue alone (EO-456).
+    fn flush(&self) -> Option<seams::LocalFuture<Outcome<()>>> {
+        let record = self.clone();
+        Some(Box::pin(async move {
+            record.sync(POLLING, true).await.map(|_| ())
+        }))
+    }
+
+    /// `watchReports`: where a watch on a step that keeps checking now stands, queued for the
+    /// record that holds its item (`asRecordWatch`, EO-456).
+    fn watch_written(&self, watch: &Value) {
+        let item_id = watch["itemId"].as_str().unwrap_or_default().to_owned();
+        if !self.the_record_owns(&item_id) {
+            return;
+        }
+        let mut command = json!({ "kind": "watch", "id": uuid::Uuid::now_v7().to_string() });
+        for field in [
+            "itemId",
+            "stepId",
+            "initiationId",
+            "startedAt",
+            "lastCheckedAt",
+            "nextCheckAt",
+            "checks",
+            "consecutiveFailures",
+            "lastError",
+            "postedNewsIds",
+        ] {
+            command[field] = watch.get(field).cloned().unwrap_or(Value::Null);
+        }
+        command["updatedAt"] = json!(0);
+        let db = &self.0.db;
+        match super::queue::enqueue_watch_command(db, &command, &item_id, db.now()) {
+            Ok(()) => sync_changed(db),
+            Err(error) => eprintln!(
+                "[eo] a watch could not be queued for the record: {}",
+                error.0
+            ),
+        }
+    }
+
     fn device_id(&self) -> Option<String> {
         Some(CoreDeviceRecord::device_id(self))
     }

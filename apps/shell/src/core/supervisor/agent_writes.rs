@@ -83,6 +83,9 @@ pub(crate) struct ReviewTurn {
     pub item_id: String,
     pub entry_ids: Vec<String>,
     pub skills: ReviewSkillState,
+    /// A quiet chat's review's notes, held until its turn ends (EO-788, S10b); `None` where each
+    /// is written as it is made.
+    pub held_notes: Option<super::reviews::HeldNotes>,
 }
 
 /// The bridge's state on the supervisor: the turns being read, the reviews under way, and the
@@ -189,11 +192,13 @@ impl Supervisor {
         run_id: &str,
         item_id: &str,
         skills: ReviewSkillState,
+        hold: bool,
     ) -> ReviewTurnGuard {
         let review = Rc::new(RefCell::new(ReviewTurn {
             item_id: item_id.to_owned(),
             entry_ids: Vec::new(),
             skills,
+            held_notes: hold.then(super::reviews::HeldNotes::default),
         }));
         self.state
             .borrow_mut()
@@ -460,6 +465,10 @@ impl Supervisor {
                     max,
                 );
             }
+            // A quiet chat's review holds its notes until its turn ends (EO-788).
+            if review.borrow().held_notes.is_some() {
+                return self.hold_note(&item, &review, &args);
+            }
             let answer = self.note_memory(&item, &run_id, &args, true)?;
             if answer["ok"] == json!(true)
                 && let Some(entry_id) = answer["data"]["entryId"].as_str()
@@ -542,7 +551,7 @@ impl Supervisor {
     }
 
     /// `memoryOnRecord(item)`: the item's project is kept by the organisation's record (EO-482).
-    fn memory_on_record(&self, item: &Value) -> Outcome<bool> {
+    pub(crate) fn memory_on_record(&self, item: &Value) -> Outcome<bool> {
         if self.options.runs_where == "server" {
             return Ok(false);
         }
@@ -574,6 +583,19 @@ impl Supervisor {
         args: &Value,
         extracted: bool,
     ) -> Outcome<Value> {
+        self.note_memory_as(item, run_id, args, extracted, None)
+    }
+
+    /// `noteMemory(item, runId, args, extracted, id)`: under an id chosen before it is written,
+    /// as a quiet chat's review commits its notes (EO-788, S10b).
+    pub(crate) fn note_memory_as(
+        &self,
+        item: &Value,
+        run_id: &str,
+        args: &Value,
+        extracted: bool,
+        id: Option<&str>,
+    ) -> Outcome<Value> {
         let scopes = self.turn_memory_scopes(item)?;
         let on_record = self.memory_on_record(item)?;
         let say = |problem: &str| {
@@ -583,52 +605,8 @@ impl Supervisor {
                 problem.to_owned()
             }
         };
-        // `writeMemoryNote`: the rules, then the record's `writeMemory`.
-        let checked = desktop_memory_rs::port::check_memory_note_args(args.clone(), scopes.clone())
-            .map_err(Thrown)?;
-        if checked["ok"] != json!(true) {
-            return Ok(refused(
-                "MEMORY_NOTE_REFUSED",
-                say(text(&checked, "problem")),
-            ));
-        }
-        if on_record {
-            panic!(
-                "record.writeMemory on the organisation's record is not wired in Rust yet (rust/W7D.md, S12)"
-            );
-        }
-        let mut request = json!({ "op": "note", "item": item, "runId": run_id, "scope": checked["scope"], "body": checked["body"] });
-        if extracted {
-            request["extracted"] = json!(true);
-        }
-        let replaces = checked["replaces"].as_array().cloned().unwrap_or_default();
-        if !replaces.is_empty() {
-            request["replaces"] = Value::Array(replaces);
-            request["scopes"] = Value::Array(
-                scopes
-                    .as_array()
-                    .cloned()
-                    .unwrap_or_default()
-                    .iter()
-                    .map(|info| info["scope"].clone())
-                    .collect(),
-            );
-        }
-        request["now"] = json!(self.now());
-        // The local record's `writeMemory`: `applyMemoryWrite(db, request, A_PERSON)`, a throw
-        // answered as a note not written.
-        let written = {
-            let (answers, store) = self.deps();
-            crate::core::memory::writes::apply_memory_write(
-                Deps::new(store, &answers),
-                &request,
-                &json!({ "type": "person", "personId": null }),
-                None,
-            )
-        };
-        let written = written.unwrap_or_else(|error| {
-            json!({ "ok": false, "problem": format!("EO could not write that memory entry: {}", error.0) })
-        });
+        // `writeMemoryNote`: the rules, then the record's `writeMemory` (S10a's).
+        let written = self.write_memory_note(item, run_id, args, &scopes, extracted, id)?;
         if written["ok"] != json!(true) {
             return Ok(refused(
                 "MEMORY_NOTE_REFUSED",
@@ -789,45 +767,8 @@ pub fn skill_read_answer(skill: &Value) -> (String, Value) {
     )
 }
 
-/// `NEAR_DUPLICATE_SIMILARITY`.
-const NEAR_DUPLICATE_SIMILARITY: f64 = 0.45;
-
-/// A body's trigrams as the full-text index holds them: case folded, whitespace runs one space.
-fn index_trigrams(body: &str) -> std::collections::HashSet<String> {
-    let folded = crate::ported::store::fold_case(body);
-    let spaced = folded
-        .split(crate::ported::is_js_space)
-        .filter(|word| !word.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
-    let chars: Vec<char> = spaced.chars().collect();
-    chars
-        .windows(3)
-        .map(|piece| piece.iter().collect())
-        .collect()
-}
-
-/// `closestEntries(body, entries)` (EO-611): the entries above `NEAR_DUPLICATE_SIMILARITY`,
-/// closest first.
-pub fn closest_entries(body: &str, entries: &[Value]) -> Vec<Value> {
-    let mine = index_trigrams(body);
-    let mut scored: Vec<(f64, Value)> = entries
-        .iter()
-        .map(|entry| {
-            let theirs = index_trigrams(text(entry, "body"));
-            let similarity = if mine.is_empty() || theirs.is_empty() {
-                0.0
-            } else {
-                let shared = mine.iter().filter(|piece| theirs.contains(*piece)).count();
-                (2 * shared) as f64 / (mine.len() + theirs.len()) as f64
-            };
-            (similarity, entry.clone())
-        })
-        .filter(|(similarity, _)| *similarity > NEAR_DUPLICATE_SIMILARITY)
-        .collect();
-    scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    scored.into_iter().map(|(_, entry)| entry).collect()
-}
+/// `closestEntries(body, entries)` (EO-611), `memory/duplicates.ts`'s (S10a).
+pub use crate::core::memory::duplicates::closest_entries;
 
 // ── The bridge as the spine's seam ──────────────────────────────────
 

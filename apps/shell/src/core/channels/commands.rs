@@ -231,7 +231,7 @@ pub fn consolidate_now(supervisor: &dyn LiveSupervisor, scope: &Value) -> Outcom
 // ── projects:archive, projects:restore ──────────────────────────────
 
 /// `listProjects(db)`: every project, oldest first.
-fn list_projects(store: &Store) -> Outcome<Vec<Value>> {
+pub(crate) fn list_projects(store: &Store) -> Outcome<Vec<Value>> {
     store.read(|connection| {
         let mut projects = Vec::new();
         for row in all(
@@ -249,7 +249,7 @@ fn list_projects(store: &Store) -> Outcome<Vec<Value>> {
 
 /// `activeProjectId(db)`: the window's project, never an archived one; the oldest live one where
 /// the setting names none of them.
-fn active_project_id(store: &Store) -> Outcome<Value> {
+pub(crate) fn active_project_id(store: &Store) -> Outcome<Value> {
     let live: Vec<Value> = list_projects(store)?
         .into_iter()
         .filter(|project| field(project, "archivedAt").is_null())
@@ -268,7 +268,7 @@ fn active_project_id(store: &Store) -> Outcome<Value> {
 }
 
 /// `itemsOn(db, project)`: every item on the project, archived ones too.
-fn items_on(store: &Store, project_id: &Value) -> Outcome<Vec<Value>> {
+pub(crate) fn items_on(store: &Store, project_id: &Value) -> Outcome<Vec<Value>> {
     let every = store.read(|connection| repo::items::items_where(connection, "1 = 1", &[]))?;
     Ok(every
         .into_iter()
@@ -284,7 +284,7 @@ fn finished(store: &Store, rows: &[Value]) -> Outcome<Vec<Value>> {
 /// `unfinishedCount(db, all)` (`ipc/deleteProjectCommand.ts`): not archived, and not done — a
 /// step by the version the item entered on, a container by its live children
 /// (`featureProgress(db, id, live)`).
-fn unfinished_count(store: &Store, every: &[Value]) -> Outcome<usize> {
+pub(crate) fn unfinished_count(store: &Store, every: &[Value]) -> Outcome<usize> {
     let live: Vec<Value> = every
         .iter()
         .filter(|item| field(item, "archivedAt").is_null())

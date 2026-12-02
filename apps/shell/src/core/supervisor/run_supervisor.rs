@@ -189,6 +189,8 @@ pub struct Supervisor {
     pub(crate) item_lock: ItemLock,
     pub(crate) announcers: ChangeAnnouncers,
     pub(crate) live_drafts: LiveDrafts,
+    /// The memory consolidator (S10c, `createMemoryConsolidator`).
+    pub(crate) consolidator: Rc<super::consolidator::Consolidator>,
     pub(crate) state: RefCell<State>,
     /// `inFlight`: the work `waitForIdle` waits out.
     in_flight: Cell<usize>,
@@ -246,6 +248,13 @@ impl Unported for Answers<'_> {
                 let deps = Deps::new(store, self);
                 super::workspace_resolution::skill_run_scope(deps, &arg(0))
             }
+            // `workspaceFor(db, item)`: S1's port, as a folder workspace's `prepare` asks it (S11:
+            // an assistant chat on a project whose first workspace is a folder).
+            "workspaceFor" => {
+                let deps = Deps::new(store, self);
+                Ok(super::workspace_resolution::workspace_for(deps, &arg(0))?
+                    .unwrap_or(Value::Null))
+            }
             "hasActiveRun" => Ok(json!(self.supervisor.has_active_run(&text(0))?)),
             // `supervisor/watches.ts`'s, over the items the tick asks about (S2's ports).
             "watchingUntil" | "watchesHeld" => {
@@ -263,7 +272,6 @@ impl Unported for Answers<'_> {
                     super::watches::watches_held(&items, &step_for, &arg(2))
                 }
             }
-            "activeMemoriesIn" => active_memories_in(store, &arg(0)),
             // `deliverableSkills(skills)`: what a worktree is handed (S4's writer reads it so).
             "deliverableSkills" => Ok(
                 crate::core::providers::plugin_directory::deliverable_attachments(
@@ -272,6 +280,24 @@ impl Unported for Answers<'_> {
                     .clone(),
             ),
             "isItemLive" => Ok(json!(self.supervisor.is_item_live(&text(0)))),
+            // `itemEntryRefusal(db, item, toPipelineId, toStepId, judgeModules)` where it answers
+            // before any rule is read: a move within the item's pipeline, and a rehearsal (a
+            // trial's or a preview's item), are not judged (S10b: a trial item's route). Anything
+            // else is still the entry rules' (S8's seam).
+            "itemEntryRefusal"
+                if arg(1).is_null()
+                    || arg(1) == arg(0)["pipelineId"]
+                    || !arg(0)["trialAt"].is_null()
+                    || !arg(0)["previewAt"].is_null() =>
+            {
+                Ok(Value::Null)
+            }
+            // `filesUnder(root, { since })` (`workspaceFiles.ts`): the folder and scratch kinds'
+            // artifacts, read from the file system (S10b).
+            "filesUnder" => Ok(super::folder_kind::files_under(
+                &text(0),
+                arg(1).get("since").and_then(Value::as_f64),
+            )),
             // `toolSurfaceVerdict(recorded, resolved)`: S4's fingerprint, for a thread carried on.
             "toolSurfaceVerdict" => Ok(json!(
                 crate::core::providers::fingerprint::tool_surface_verdict(arg(0).as_str(), &arg(1))
@@ -279,41 +305,25 @@ impl Unported for Answers<'_> {
             "listAgents" => store.read(|connection| {
                 crate::core::repo::agents::list_agents(connection).map(Value::Array)
             }),
+            // `sectionLockFor(db, channel)` for the skill writes a learning review, a
+            // consolidation's proposals and the archiving of unused skills ask under (S10d); any
+            // other channel is still the backend's memory's.
+            "sectionLockFor"
+                if crate::core::repo::skills::section_lock_for(store, &text(0)).is_some() =>
+            {
+                crate::core::repo::skills::section_lock_for(store, &text(0))
+                    .unwrap_or(Ok(Value::Null))
+            }
+            // `getConsolidation(db, id)`: S10c's port, as a consolidation's skill proposals ask it
+            // (S10d).
+            "getConsolidation" => crate::core::repo::consolidations::answer(store, function, &args)
+                .unwrap_or_else(|| Ok(eo_js::undefined_value())),
             // Everything else is the database's, as S3 ports it; a name it does not port panics
             // with the name (`repo::Unwired`), as a later slice's seam does.
             other => crate::core::repo::StoreUnported::new(store, &crate::core::repo::Unwired)
                 .call(other, args),
         }
     }
-}
-
-/// `activeMemoriesIn(db, scopes)` where the scopes hold no active entry: `[]`. An entry there is
-/// the memories repository's to read (S10a), and is asked of it.
-fn active_memories_in(store: &Store, scopes: &Value) -> Outcome<Value> {
-    let scopes = scopes.as_array().cloned().unwrap_or_default();
-    if scopes.is_empty() {
-        return Ok(json!([]));
-    }
-    let mut any = false;
-    for scope in &scopes {
-        let kind = scope
-            .get("kind")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let id = scope.get("id").and_then(Value::as_str).unwrap_or_default();
-        let count: i64 = store.read(|connection| {
-            connection.query_row(
-                "SELECT count(*) FROM memories WHERE retired_at IS NULL AND scope_kind = ?1 AND scope_id = ?2",
-                [kind, id],
-                |row| row.get(0),
-            )
-        })?;
-        any |= count > 0;
-    }
-    if any {
-        panic!("activeMemoriesIn is not ported yet (rust/W7D.md, S10a): the scopes hold memories");
-    }
-    Ok(json!([]))
 }
 
 pub(crate) fn text<'v>(value: &'v Value, key: &str) -> &'v str {
@@ -389,6 +399,7 @@ impl Supervisor {
             item_lock: ItemLock::new(),
             announcers,
             live_drafts,
+            consolidator: super::consolidator::Consolidator::new(me.clone()),
             state: RefCell::new(State {
                 stopped: true,
                 paused,
@@ -738,15 +749,19 @@ impl Supervisor {
                 me.seams.guards.watch_live_runs();
             }
         });
+        self.consolidator.start();
         self.run_tick_once();
     }
 
     /// `stop()`: the timers go; what is running goes on.
     pub fn stop(&self) {
-        let mut state = self.state.borrow_mut();
-        state.stopped = true;
-        state.generation += 1;
-        state.debounce = None;
+        {
+            let mut state = self.state.borrow_mut();
+            state.stopped = true;
+            state.generation += 1;
+            state.debounce = None;
+        }
+        self.consolidator.stop();
     }
 
     /// `notifyStateChange({ promptly })`: a tick after the debounce, or at once.
@@ -812,6 +827,8 @@ impl Supervisor {
     pub fn pause(&self, cancel_running: bool) {
         self.state.borrow_mut().paused = true;
         self.seams.assistant.drop_warm(false);
+        // EO's own housekeeping stops too (EO-514): a consolidation gives its slot back.
+        self.consolidator.abort_running();
         if cancel_running {
             for run_id in self.active_run_ids() {
                 if !self.carries_on(&run_id).unwrap_or(false) {

@@ -45,17 +45,29 @@
 //! records `tests/fixtures/ported-core-channels.json` through the real handlers with a stand-in
 //! supervisor whose every call is kept as a table, and `tests/ported/core_channels.rs` replays it.
 //!
-//! Left for later parts: `items:move`, `items:decide` (module entry checks, the local record's
-//! `applyTransition`, suggestions), `items:delete`, `comments:post` (files on disk, steering a
-//! live turn), `items:moveToVersion` past what `ported::items_writes` answers, `work:submitItem`,
-//! `work:submitPlan`, `memory:consolidations`, `jobs:runNow`, `jobs:testEvent`, `pipeline:save`, `sections:publish`, `jira:import`,
-//! `repositoryIntelligence:setConfig`, `projects:delete`, `gallery:openFirstItemChat`,
-//! `costs:getDaily`; and S13b's `assistCommands.ts` and `scenarioCommands.ts`.
+//! Part 2 adds `items:decide` ([`decide`]: the human step's result resolved by the route, the
+//! system agent standing in on a trial item, a suggestion sent back to its author; approving a
+//! suggestion is not answered), and `items:delete` and `projects:delete` ([`removals`]: answered
+//! later, since what the developer pack and Jira must do — the checkouts, the reference
+//! checkouts, the mirrored issues — is asked of the backend over `call pack.items.*`, the pack
+//! the supervisor asks; the rows, including the one event-log delete invariant 3 allows, and
+//! the files are the core's).
+//!
+//! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
+//! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls: `comments:post`
+//! (files by path, `resumeItem`/`steerRun` as `core.supervisor.*` calls), `work:submitItem`,
+//! `work:submitPlan`, `jobs:runNow`, `jobs:testEvent`, `pipeline:save`, `jira:import`,
+//! `gallery:openFirstItemChat`, `costs:getDaily`, `repositoryIntelligence:setConfig`; S12c's
+//! `sections:publish`; S13b's `assistCommands.ts` and `scenarioCommands.ts`. Still reaching the
+//! engine from Node: `repositoryIntelligence`'s index channels (the item lock and `cancelRun`,
+//! with the indexer the developer pack's) and the record's `record:work` (`offerWork`, S12).
 
 pub mod checks;
 pub mod commands;
+pub mod decide;
 pub mod live;
 pub mod moves;
+pub mod removals;
 
 use std::rc::Rc;
 
@@ -64,6 +76,7 @@ use serde_json::{Map, Value, json};
 use super::actor::{Core, CoreHandle, Install, LocalAnswer, Subsystem, no_such_method};
 use super::owns::RustOwns;
 use super::store::{Outcome, Store, Thrown};
+use super::supervisor::seams::{LocalFuture, Pack};
 use crate::ported::{check_void, ok, refused};
 use crate::router::{Answer, Request, Router};
 use live::LiveSupervisor;
@@ -74,8 +87,8 @@ pub const NAME: &str = "channels";
 /// What must own the loop for these channels to be answered here (`owns::CORE`).
 pub const OWNER: &str = "core";
 
-/// The channels this part answers.
-pub const CHANNELS: [&str; 14] = [
+/// The channels these parts answer.
+pub const CHANNELS: [&str; 17] = [
     "runs:cancel",
     "engine:pause",
     "engine:resume",
@@ -90,13 +103,18 @@ pub const CHANNELS: [&str; 14] = [
     "items:move",
     "items:moveToVersion",
     "memory:consolidations",
+    "items:decide",
+    "items:delete",
+    "projects:delete",
 ];
 
 /// The handlers, on the core's actor: the store and the running supervisor.
 pub struct Channels {
-    store: Store,
+    store: Rc<Store>,
     supervisor: Rc<dyn LiveSupervisor>,
     doors: Rc<dyn live::Doors>,
+    /// The developer pack and Jira, for what a delete asks of them (`call pack.items.*`).
+    pack: Rc<dyn Pack>,
 }
 
 /// `handleIpcRequest`'s answer to a handler that threw, or to an answer that broke its own
@@ -175,10 +193,55 @@ fn consolidate_now_result(answer: Value) -> Outcome<Value> {
 impl Channels {
     pub fn new(store: Store, supervisor: Rc<dyn LiveSupervisor>) -> Self {
         Self {
-            store,
+            store: Rc::new(store),
             supervisor,
             doors: Rc::new(live::Unwired),
+            pack: Rc::new(super::supervisor::seams::Unwired),
         }
+    }
+
+    /// The same handlers, asking the pack through `pack`.
+    #[must_use]
+    pub fn with_pack(mut self, pack: Rc<dyn Pack>) -> Self {
+        self.pack = pack;
+        self
+    }
+
+    /// Any channel this part holds, answered when its answer comes: the ones that ask the pack
+    /// ([`removals`]) later, every other at once.
+    pub fn answer_later(
+        &self,
+        channel: &str,
+        payload: Option<&Value>,
+    ) -> Option<LocalFuture<Value>> {
+        let removal = || removals::Removal {
+            store: Rc::clone(&self.store),
+            supervisor: Rc::clone(&self.supervisor),
+            pack: Rc::clone(&self.pack),
+        };
+        let later: Result<LocalFuture<Outcome<Value>>, Vec<String>> = match channel {
+            "items:delete" => {
+                checks::delete_item(payload).map(|input| removals::delete_item(removal(), input))
+            }
+            "projects:delete" => checks::archive(payload).map(|(project_id, confirm)| {
+                removals::delete_project(removal(), project_id, confirm)
+            }),
+            _ => {
+                return self
+                    .answer(channel, payload)
+                    .map(|answer| Box::pin(std::future::ready(answer)) as LocalFuture<Value>);
+            }
+        };
+        let channel = channel.to_owned();
+        Some(match later {
+            Err(issues) => Box::pin(std::future::ready(refused(&channel, issues))),
+            Ok(answering) => Box::pin(async move {
+                match answering.await {
+                    Ok(data) => ok(data),
+                    Err(Thrown(error)) => internal_error(&channel, &error),
+                }
+            }),
+        })
     }
 
     /// The same handlers, reaching modules and the record through `doors`.
@@ -191,7 +254,7 @@ impl Channels {
     /// `channel`'s answer to `payload` (`None` is no payload at all), in the `IpcResult` envelope,
     /// as `handleIpcRequest` answers it; `None` for a channel this part does not hold.
     pub fn answer(&self, channel: &str, payload: Option<&Value>) -> Option<Value> {
-        let store = &self.store;
+        let store = self.store.as_ref();
         let supervisor = self.supervisor.as_ref();
         let doors = self.doors.as_ref();
         let answered: Result<Outcome<Value>, Vec<String>> = match channel {
@@ -230,6 +293,8 @@ impl Channels {
                 .map(|input| moves::move_item_to_version(store, supervisor, doors, &input)),
             "memory:consolidations" => checks::consolidate_now(payload)
                 .map(|scope| commands::memory_consolidations(store, supervisor, doors, &scope)),
+            "items:decide" => checks::decide(payload)
+                .map(|input| decide::decide_item(store, supervisor, doors, &input)),
             _ => return None,
         };
         Some(match answered {
@@ -247,10 +312,11 @@ impl Subsystem for Channels {
             return None;
         }
         let channel = args.get("channel").and_then(Value::as_str).unwrap_or("");
-        let answer = self
-            .answer(channel, args.get("payload"))
-            .ok_or_else(|| no_such_method(&format!("core.{NAME}.answer {channel}")));
-        Some(Box::pin(std::future::ready(answer)))
+        let Some(answering) = self.answer_later(channel, args.get("payload")) else {
+            let missing = no_such_method(&format!("core.{NAME}.answer {channel}"));
+            return Some(Box::pin(std::future::ready(Err(missing))));
+        };
+        Some(Box::pin(async move { Ok(answering.await) }))
     }
 }
 

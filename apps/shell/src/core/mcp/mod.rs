@@ -91,8 +91,11 @@ impl ChannelDispatch for Routed {
         if !router.holds(channel) {
             return None;
         }
+        // The core's own channels (S13a) read the stamps their contract declares, as the
+        // backend's handlers do, and the backend's no longer reach the loop they ask of.
         if let Some(Value::Object(fields)) = &payload
             && DOOR_STAMPS.iter().any(|stamp| fields.contains_key(*stamp))
+            && !crate::core::channels::CHANNELS.contains(&channel)
         {
             return None;
         }

@@ -261,7 +261,12 @@ impl Supervisor {
                     }
                 }
                 "quota" => (ctx.on_quota)(&event),
-                "result" => return Ok(StreamOutcome::Result(event["data"].clone())),
+                "result" => {
+                    // A turn that asked for a suggested reply (EO-809) is read on past its
+                    // `result` beside the run's ending rather than ended there.
+                    self.seams.assistant.after_result(stream);
+                    return Ok(StreamOutcome::Result(event["data"].clone()));
+                }
                 "error" => {
                     let fatal = event.get("fatal").and_then(Value::as_bool) != Some(false);
                     if event.get("budget").and_then(Value::as_bool) == Some(true) {

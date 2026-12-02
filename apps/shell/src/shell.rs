@@ -239,6 +239,13 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
                 pusher: Arc::new(BackendPusher(Arc::clone(&link))),
                 keychain: keychain.clone(),
                 provider_host: None,
+                // S8: a module step's host, the one a watch job's check runs on.
+                module_host: Some(
+                    eo_core::jobs::module_host::ModuleHostCommand::beside_backend(
+                        command.node.clone(),
+                        &command.entry,
+                    ),
+                ),
             },
         ));
         subsystems.push(eo_core::supervisor::install::channels(writer));

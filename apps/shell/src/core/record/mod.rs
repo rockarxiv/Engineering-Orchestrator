@@ -17,6 +17,7 @@
 pub mod local_record;
 
 pub mod answers;
+pub mod configuration;
 pub mod device_record;
 pub mod drain;
 pub mod gated;
@@ -26,6 +27,7 @@ pub mod queue;
 pub mod record_role;
 pub mod remote_record;
 pub mod replica;
+pub mod replica_catalogues;
 pub mod session;
 pub mod step_agents_here;
 pub mod sync_status;

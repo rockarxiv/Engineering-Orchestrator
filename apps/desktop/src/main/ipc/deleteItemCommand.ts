@@ -33,6 +33,49 @@ export interface HeldWorktree {
 }
 
 /**
+ * What deleting items asks of the developer pack and of Jira (KAN-30, EO-346, EO-632): which
+ * checkouts the doomed items hold, removing one, releasing the reference checkouts they were
+ * lent, and deleting a mirrored issue.
+ *
+ * One object rather than four imports so that both doors reach the same functions — this
+ * process's handlers, and the Rust core's channels while it owns the loop, which ask them over
+ * the link's `call pack.items.*` (rust/W7D.md, S13a; `shell/coreLoop.ts`) — and so that a
+ * recording can stand in for them.
+ */
+export interface ItemWorkDoors {
+  heldWorktrees(doomed: readonly Pick<Item, "key" | "workspaceId">[]): Promise<HeldWorktree[]>;
+  removeWorktree(entry: HeldWorktree, force: boolean): Promise<{ removed: true } | { removed: false; reason: string }>;
+  releaseReferenceCheckouts(item: Pick<Item, "id" | "key">): Promise<void>;
+  /** `unconnected`: this project has no usable Jira connection; `failed`: Jira refused the delete. */
+  deleteJiraIssue(projectId: string, jiraKey: string): Promise<{ outcome: "deleted" } | { outcome: "unconnected" | "failed"; problem: string }>;
+}
+
+/** The real doors: git through the developer pack, and Jira through the project's connection. */
+export function itemWorkDoors(db: Db, jira: JiraContext | undefined, worktreeRoot?: string): ItemWorkDoors {
+  return {
+    heldWorktrees: (doomed) => heldWorktreesFor(db, doomed, worktreeRoot),
+    removeWorktree: async (entry, force) => {
+      const released = await removeWorktree(entry.config, entry.key, { force, deleteBranch: false });
+      return released.ok ? { removed: true } : { removed: false, reason: released.reason };
+    },
+    releaseReferenceCheckouts: async (item) => {
+      await releaseReferenceCheckouts(db, item);
+    },
+    deleteJiraIssue: async (projectId, jiraKey) => {
+      if (jira === undefined) return { outcome: "unconnected", problem: "Jira is not reachable from here." };
+      const connection = jiraFor(db, jira, projectId);
+      if (!connection.ok) return { outcome: "unconnected", problem: connection.reason };
+      try {
+        await connection.client.deleteIssue(jiraKey);
+        return { outcome: "deleted" };
+      } catch (error) {
+        return { outcome: "failed", problem: error instanceof Error ? error.message : String(error) };
+      }
+    },
+  };
+}
+
+/**
  * The worktree, if any, that each doomed item is holding — keyed by item key.
  *
  * Exported for `projects:delete` (EO-346), which asks the same question
@@ -40,7 +83,7 @@ export interface HeldWorktree {
  */
 export async function heldWorktreesFor(
   db: Db,
-  doomed: Item[],
+  doomed: readonly Pick<Item, "key" | "workspaceId">[],
   worktreeRoot: string | undefined,
 ): Promise<HeldWorktree[]> {
   const wanted = new Set(doomed.map((item) => item.key));
@@ -77,11 +120,7 @@ export async function heldWorktreesFor(
  * discover here, and it must not leave the project unchanged — the user
  * asked for the item to go, and it has.
  */
-async function deleteJiraIssues(
-  db: Db,
-  context: JiraContext,
-  doomed: Item[],
-): Promise<{ attempted: number; deleted: number; problem: string | null }> {
+async function deleteJiraIssues(doors: ItemWorkDoors, doomed: Item[]): Promise<{ attempted: number; deleted: number; problem: string | null }> {
   const linked = doomed.filter((item) => jiraStateOf(item).key !== null && item.projectId !== null);
   // A sync-disabled item keeps its key, so being linked is no longer
   // the same as being reachable (EO-122). Deleting the issue behind one
@@ -117,18 +156,10 @@ async function deleteJiraIssues(
   if (skipped !== null) problems.push(skipped);
 
   for (const item of withKeys) {
-    const connection = jiraFor(db, context, item.projectId!);
-    if (!connection.ok) {
-      problems.push(`${item.key}: ${connection.reason}`);
-      continue;
-    }
-
-    try {
-      await connection.client.deleteIssue(jiraStateOf(item).key!);
-      deleted += 1;
-    } catch (error) {
-      problems.push(`${jiraStateOf(item).key}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    const outcome = await doors.deleteJiraIssue(item.projectId!, jiraStateOf(item).key!);
+    if (outcome.outcome === "deleted") deleted += 1;
+    else if (outcome.outcome === "unconnected") problems.push(`${item.key}: ${outcome.problem}`);
+    else problems.push(`${jiraStateOf(item).key}: ${outcome.problem}`);
   }
 
   return { attempted: withKeys.length, deleted, problem: problems.length > 0 ? problems.join("\n") : null };
@@ -167,6 +198,7 @@ export async function removeItemsAndTheirWork(
    * single item, where nothing else goes.
    */
   afterRows?: () => void,
+  doors: ItemWorkDoors = itemWorkDoors(db, undefined),
 ): Promise<{ deletedItemIds: Uuid[]; leftoverWorktrees: { itemKey: string; path: string; problem: string }[] }> {
   // `superseded`: the item and its runs are about to stop existing, so
   // there is no step for EO to stand off afterwards and nobody left to
@@ -185,15 +217,15 @@ export async function removeItemsAndTheirWork(
   // (issue #131), the last moment anyone can connect the two.
   const leftoverWorktrees: { itemKey: string; path: string; problem: string }[] = [];
   for (const entry of work.held) {
-    const released = await removeWorktree(entry.config, entry.key, { force: work.discardUncommitted, deleteBranch: false });
-    if (!released.ok) leftoverWorktrees.push({ itemKey: entry.key, path: entry.path, problem: released.reason });
+    const released = await doors.removeWorktree(entry, work.discardUncommitted);
+    if (!released.removed) leftoverWorktrees.push({ itemKey: entry.key, path: entry.path, problem: released.reason });
   }
 
   // Reference checkouts the doomed items were lent (EO-632), removed
   // whatever was written to them: nothing in one is anyone's work. What
   // was written is still said on the item first, as every removal says
   // it (invariant 8).
-  for (const entry of work.doomed) await releaseReferenceCheckouts(db, entry);
+  for (const entry of work.doomed) await doors.releaseReferenceCheckouts(entry);
 
   // Collected before the rows go, because the rows are how a file is
   // found; removed after, because a file removed for a delete that then
@@ -236,6 +268,7 @@ export async function deleteItemCommand(
   input: IpcPayload<"items:delete">,
   attachmentStorage: AttachmentStorage,
   worktreeRoot?: string,
+  doors: ItemWorkDoors = itemWorkDoors(db, jira, worktreeRoot),
 ): Promise<IpcResponse<"items:delete">> {
   const itemId = input.itemId as Uuid;
   const item = getItem(db, itemId);
@@ -259,7 +292,7 @@ export async function deleteItemCommand(
     );
   }
 
-  const held = await heldWorktreesFor(db, doomed, worktreeRoot);
+  const held = await doors.heldWorktrees(doomed);
   const dirty = held.filter((entry) => entry.uncommittedChanges > 0);
   if (dirty.length > 0 && !input.discardUncommitted) {
     const names = dirty.map((entry) => `${entry.key} (${entry.uncommittedChanges} uncommitted ${entry.uncommittedChanges === 1 ? "change" : "changes"})`);
@@ -275,7 +308,7 @@ export async function deleteItemCommand(
     activeRuns,
     held,
     discardUncommitted: input.discardUncommitted,
-  });
+  }, undefined, doors);
 
   // A feature's state is derived from its stories (U-12), so deleting
   // one can be what finishes it: a feature with one story done and one
@@ -291,7 +324,7 @@ export async function deleteItemCommand(
     blockedByActiveRun: false,
     blockedByUncommittedWork: false,
     problem: null,
-    jira: input.deleteInJira ? await deleteJiraIssues(db, jira, doomed) : null,
+    jira: input.deleteInJira ? await deleteJiraIssues(doors, doomed) : null,
     leftoverWorktrees,
   };
 }

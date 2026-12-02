@@ -40,6 +40,9 @@ pub struct Config {
     pub keychain: Keychain,
     /// `rust/eo-provider-host`, as the shell finds it.
     pub provider_host: Option<PathBuf>,
+    /// The module host a `module` step runs on (S8): the backend's Node and `moduleHost.mjs`, as
+    /// a watch job's check runs on; none refuses every module step, saying so.
+    pub module_host: Option<crate::core::jobs::module_host::ModuleHostCommand>,
 }
 
 thread_local! {
@@ -182,6 +185,8 @@ impl CheckAuth for EngineAuth {
 pub struct SupervisorSubsystem {
     supervisor: Rc<Supervisor>,
     config: Rc<Config>,
+    /// S10a's side calls, told the small model's default when the backend starts the supervisor.
+    side_calls: Rc<super::side_calls::SupervisorSideCalls>,
     pack: Rc<dyn Pack>,
 }
 
@@ -221,10 +226,38 @@ pub fn install(config: Config) -> (String, Install) {
             let bridge = super::agent_writes::CoreWriteBridge::new(config.user_data.clone());
             // S7: mentions, replies, reruns, resume, steering and reconcile.
             let mentions = super::mentions::SupervisorMentions::new();
+            // S11: the assistant's prewarm and suggested replies.
+            let assistant = super::assistant::SupervisorAssistant::new(Arc::clone(&core.timers));
+            // S10a: side calls, and memory's model calls through them.
+            let side_calls = super::side_calls::SupervisorSideCalls::new();
+            // S10b: the quiet chats' reviews and the notes they committed.
+            let reviews = super::reviews::SupervisorReviews::new();
+            // S8: builtins, module steps on the core's module host, mocked steps and watches.
+            let builtins = super::builtin_steps::SupervisorBuiltins::new(
+                config.module_host.clone().map(|command| {
+                    crate::core::jobs::module_host::ModuleHost::new(
+                        command,
+                        config.user_data.clone(),
+                        crate::core::jobs::module_host::KeychainSource::Known(
+                            config.keychain.clone(),
+                        ),
+                    )
+                }),
+                Some((
+                    Arc::new(crate::ported::store::Store::new(
+                        config.user_data.join("eo.db"),
+                    )),
+                    Arc::clone(&config.writer),
+                )),
+            );
             let seams = Seams {
+                builtins: Rc::clone(&builtins) as Rc<dyn super::seams::Builtins>,
+                side_calls: Rc::clone(&side_calls) as Rc<dyn super::seams::SideCalls>,
                 guards: Rc::clone(&guards) as Rc<dyn super::seams::Guards>,
                 write_bridge: Rc::clone(&bridge) as Rc<dyn super::seams::WriteBridge>,
                 mentions: Rc::clone(&mentions) as Rc<dyn super::seams::Mentions>,
+                assistant: Rc::clone(&assistant) as Rc<dyn super::seams::Assistant>,
+                reviews: Rc::clone(&reviews) as Rc<dyn super::seams::Reviews>,
                 record: Rc::new(record) as Rc<dyn super::seams::DeviceRecord>,
                 ..Seams::with_pack(Rc::clone(&pack))
             };
@@ -237,12 +270,19 @@ pub fn install(config: Config) -> (String, Install) {
             );
             guards.bind(core, &supervisor);
             mentions.bind(&supervisor);
+            builtins.bind(&supervisor);
+            side_calls.bind(core, &supervisor);
+            assistant.bind(core, &supervisor);
+            reviews.bind(&supervisor);
+            // S10b: the trial loop listens on the core's write bus.
+            super::reviews::install_trial_loop(core, &supervisor);
             bridge.serve(&supervisor);
             subscribe(core, &supervisor);
             INSTALLED.with(|installed| *installed.borrow_mut() = Some(Rc::clone(&supervisor)));
             Rc::new(SupervisorSubsystem {
                 supervisor,
                 config: Rc::new(config),
+                side_calls,
                 pack,
             }) as Rc<dyn Subsystem>
         }),
@@ -421,6 +461,8 @@ impl SupervisorSubsystem {
             search_nudge: Rc::new(crate::core::providers::seams::Unwired),
             warn: Rc::new(|line: &str| eprintln!("[eo] {line}")),
         };
+        self.side_calls
+            .set_claude_small_model(text("claudeSmallModel"));
         self.supervisor.set_providers(Providers {
             cache: ProviderCache::new(),
             context,
@@ -595,6 +637,34 @@ impl Subsystem for SupervisorSubsystem {
                     .steer_run(run_id.to_owned(), message);
                 Box::pin(async move { Ok(steering.await) })
             }
+            // `engine.prewarmConversation(itemId, agentId)`, as `assist:prewarm` asks it of the
+            // backend's RemoteEngine (S11): whether a warm backend was asked for.
+            "prewarmConversation" => {
+                let (Some(item_id), Some(agent_id)) = (
+                    args.get("itemId").and_then(Value::as_str),
+                    args.get("agentId").and_then(Value::as_str),
+                ) else {
+                    return Some(ready(Err(
+                        "prewarmConversation needs an itemId and an agentId".into(),
+                    )));
+                };
+                let warming = self
+                    .supervisor
+                    .seams
+                    .assistant
+                    .prewarm(item_id.to_owned(), agent_id.to_owned());
+                Box::pin(async move { warming.await.map(Value::Bool) })
+            }
+            // `engine.suggestedReplyMade(conversationId, runId)` (S11, EO-895).
+            "suggestedReplyMade" => {
+                let field = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
+                ready(Ok(Value::Bool(
+                    self.supervisor
+                        .seams
+                        .assistant
+                        .suggested_reply_made(field("conversationId"), field("runId")),
+                )))
+            }
             "beginClose" => {
                 self.supervisor
                     .begin_close(args.get("cancelRunning").and_then(Value::as_bool) == Some(true));
@@ -637,15 +707,19 @@ impl LiveSupervisor for Supervisor {
     fn notify_state_change(&self, promptly: Option<bool>) {
         Supervisor::notify_state_change(self, promptly == Some(true));
     }
-    fn consolidate_memory_now(&self, _: &Value) -> Value {
-        panic!(
-            "consolidateMemoryNow reached the live supervisor: the memory consolidator is S10a's (rust/W7D.md)"
-        )
+    /// `consolidateMemoryNow(scope)` (EO-589): refused while EO stops, else the consolidator's.
+    fn consolidate_memory_now(&self, scope: &Value) -> Value {
+        let stopping = {
+            let state = self.state.borrow();
+            state.stopped || state.shutting_down
+        };
+        if stopping {
+            return json!({ "outcome": "refused", "reason": "unavailable", "message": "EO is stopping, so no consolidation was queued." });
+        }
+        self.consolidator.request_now(scope)
     }
-    fn memory_consolidation_pending(&self, _: &Value) -> Value {
-        panic!(
-            "memoryConsolidationPending reached the live supervisor: the memory consolidator is S10a's (rust/W7D.md)"
-        )
+    fn memory_consolidation_pending(&self, scope: &Value) -> Value {
+        self.consolidator.pending(scope)
     }
 }
 
@@ -657,11 +731,17 @@ pub fn channels(writer: Arc<Writer>) -> (String, Install) {
             Some(record) => store_on(core, &writer).with_replicas(record.replicas()),
             None => store_on(core, &writer),
         };
-        let supervisor: Rc<dyn LiveSupervisor> = match installed() {
-            Some(supervisor) => supervisor,
-            None => Rc::new(crate::core::channels::live::Unwired),
-        };
-        crate::core::channels::Channels::new(store, supervisor)
+        // S13a's deletes ask the pack the supervisor asks (`call pack.items.*`).
+        match installed() {
+            Some(supervisor) => {
+                let pack = Rc::clone(&supervisor.seams.pack);
+                crate::core::channels::Channels::new(store, supervisor).with_pack(pack)
+            }
+            None => crate::core::channels::Channels::new(
+                store,
+                Rc::new(crate::core::channels::live::Unwired),
+            ),
+        }
     })
 }
 

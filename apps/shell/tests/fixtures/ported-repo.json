@@ -101,7 +101,21 @@
     "isRecordCopy",
     "forgetMessagesGoneFromTheRecord",
     "forgetHandledRecordMessages",
-    "forgetMessage"
+    "forgetMessage",
+    "getMemory",
+    "listMemories",
+    "activeMemoriesIn",
+    "countActiveMemories",
+    "containerScopeProjectId",
+    "memoryScopeProjectId",
+    "memoryEntryProjectId",
+    "addMemory",
+    "supersedeProblem",
+    "noteMemory",
+    "editMemory",
+    "retireMemory",
+    "restoreMemory",
+    "lastDeliveredAt"
   ],
   "tables": [
     "app_settings",
@@ -135,7 +149,8 @@
     "trial_rounds",
     "trial_outcomes",
     "trial_stops",
-    "messages"
+    "messages",
+    "memories"
   ],
   "cases": [
     {
@@ -183,7 +198,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -346,7 +362,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -679,7 +696,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -1164,7 +1182,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -1908,7 +1927,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -3701,7 +3721,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -4159,7 +4180,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -5572,7 +5594,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -5977,7 +6000,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -6698,7 +6722,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -6735,7 +6760,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -6810,7 +6836,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -7234,7 +7261,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -8166,7 +8194,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -8664,7 +8693,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -9522,7 +9552,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -10294,7 +10325,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -12019,7 +12051,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -12539,7 +12572,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -13455,7 +13489,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -13890,7 +13925,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -14538,7 +14574,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -15052,7 +15089,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -15714,7 +15752,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -16193,7 +16232,8 @@
             "answered_after_round": 1
           }
         ],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -17257,7 +17297,8 @@
             "answered_after_round": 3
           }
         ],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -17722,7 +17763,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -18338,7 +18380,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -18881,7 +18924,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       },
       "calls": [
         {
@@ -19790,7 +19834,8 @@
         "trial_rounds": [],
         "trial_outcomes": [],
         "trial_stops": [],
-        "messages": []
+        "messages": [],
+        "memories": []
       }
     },
     {
@@ -20172,7 +20217,8 @@
             "handled_by": null,
             "from_record": 1
           }
-        ]
+        ],
+        "memories": []
       },
       "calls": [
         {
@@ -20700,6 +20746,2400 @@
             "subject": null,
             "handled_by": null,
             "from_record": 1
+          }
+        ],
+        "memories": []
+      }
+    },
+    {
+      "what": "memory entries: read by scope, written, noted over, edited, retired and restored, and when each was last given",
+      "tables": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Owen",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a2",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 1,
+            "created_at": 10,
+            "updated_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000082",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/notes\"}",
+            "position": 0,
+            "created_at": 12,
+            "updated_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000083",
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "kind": "none",
+            "config": "{\"anything\":[1]}",
+            "position": 0,
+            "created_at": 13,
+            "updated_at": 13
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "epic",
+            "label": "Epic",
+            "plural": "Epics",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-00000000005b",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000009001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "go",
+            "label": "Go",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "Done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 0,
+            "traversal_limit": 2
+          }
+        ],
+        "pipeline_versions": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001009",
+            "key": "SHOP-9",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 9",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 29,
+            "updated_at": 29,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000100a",
+            "key": "SHOP-10",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Item 10",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 30,
+            "updated_at": 30,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [],
+        "comment_mentions": [],
+        "attachments": [],
+        "jira_attachment_links": [],
+        "outbox": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000004002",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 2,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "run_events": [
+          {
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "seq": 1,
+            "ts": 40,
+            "type": "memory_delivered",
+            "payload": "{\"type\":\"memory_delivered\",\"entryIds\":[\"01900000-0000-7000-8000-000000008001\",\"01900000-0000-7000-8000-000000008002\"]}",
+            "device_id": null,
+            "arrival": null
+          },
+          {
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "seq": 1,
+            "ts": 45,
+            "type": "memory_delivered",
+            "payload": "{\"type\":\"memory_delivered\",\"entryIds\":[\"01900000-0000-7000-8000-000000008001\"]}",
+            "device_id": null,
+            "arrival": null
+          }
+        ],
+        "side_calls": [],
+        "item_watches": [],
+        "jobs": [],
+        "modules": [],
+        "module_tests": [],
+        "module_versions": [],
+        "module_change_proposals": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": [],
+        "messages": [],
+        "memories": [
+          {
+            "id": "01900000-0000-7000-8000-000000008001",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Entry 1.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 31,
+            "updated_at": 31,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008002",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Entry 2.",
+            "source_kind": "person",
+            "source_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "source_run_id": null,
+            "source_item_id": null,
+            "created_at": 32,
+            "updated_at": 32,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008003",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000081",
+            "body": "Entry 3.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 33,
+            "updated_at": 33,
+            "retired_at": 50,
+            "retired_reason": "retired",
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008004",
+            "scope_kind": "container",
+            "scope_id": "01900000-0000-7000-8000-000000001009",
+            "body": "Entry 4.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 34,
+            "updated_at": 34,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 1,
+            "contradicts_repository_file": 1,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008005",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000084",
+            "body": "Entry 5.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 35,
+            "updated_at": 35,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008006",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000081",
+            "body": "Entry 6.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 36,
+            "updated_at": 36,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": "c1",
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008007",
+            "scope_kind": "container",
+            "scope_id": "01900000-0000-7000-8000-00000000100a",
+            "body": "Entry 7.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 37,
+            "updated_at": 37,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008004"
+          ],
+          "fn": "getMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "id": "01900000-0000-7000-8000-000000008004",
+            "scope": {
+              "kind": "container",
+              "id": "01900000-0000-7000-8000-000000001009"
+            },
+            "body": "Entry 4.",
+            "source": {
+              "type": "run",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "extracted": true
+            },
+            "createdAt": 34,
+            "updatedAt": 34,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "getMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "undefined": true
+        },
+        {
+          "args": [
+            {
+              "kind": "project",
+              "id": "01900000-0000-7000-8000-000000000091"
+            }
+          ],
+          "fn": "listMemories",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000008002",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Entry 2.",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "createdAt": 32,
+              "updatedAt": 32,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000008001",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Entry 1.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 31,
+              "updatedAt": 31,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "workspace",
+              "id": "01900000-0000-7000-8000-000000000081"
+            },
+            {
+              "includeRetired": true
+            }
+          ],
+          "fn": "listMemories",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000008006",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              "body": "Entry 6.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 36,
+              "updatedAt": 36,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": "c1",
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000008003",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              "body": "Entry 3.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 33,
+              "updatedAt": 33,
+              "retiredAt": 50,
+              "retiredReason": "retired",
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          ]
+        },
+        {
+          "args": [
+            []
+          ],
+          "fn": "activeMemoriesIn",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": []
+        },
+        {
+          "args": [
+            [
+              {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              {
+                "kind": "container",
+                "id": "01900000-0000-7000-8000-000000001009"
+              },
+              {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000084"
+              }
+            ]
+          ],
+          "fn": "activeMemoriesIn",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000008006",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              "body": "Entry 6.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 36,
+              "updatedAt": 36,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": "c1",
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000008005",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000084"
+              },
+              "body": "Entry 5.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 35,
+              "updatedAt": 35,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000008004",
+              "scope": {
+                "kind": "container",
+                "id": "01900000-0000-7000-8000-000000001009"
+              },
+              "body": "Entry 4.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "extracted": true
+              },
+              "createdAt": 34,
+              "updatedAt": 34,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": true
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000008002",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Entry 2.",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "createdAt": 32,
+              "updatedAt": 32,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000008001",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Entry 1.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 31,
+              "updatedAt": 31,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "workspace",
+              "id": "01900000-0000-7000-8000-000000000081"
+            }
+          ],
+          "fn": "countActiveMemories",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": 1
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000001009"
+          ],
+          "fn": "containerScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000091"
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-00000000100a"
+          ],
+          "fn": "containerScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": null
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000001001"
+          ],
+          "fn": "containerScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "undefined": true
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "containerScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "undefined": true
+        },
+        {
+          "args": [
+            {
+              "kind": "project",
+              "id": "01900000-0000-7000-8000-000000000092"
+            }
+          ],
+          "fn": "memoryScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000092"
+        },
+        {
+          "args": [
+            {
+              "kind": "workspace",
+              "id": "01900000-0000-7000-8000-000000000081"
+            }
+          ],
+          "fn": "memoryScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000091"
+        },
+        {
+          "args": [
+            {
+              "kind": "workspace",
+              "id": "01900000-0000-7000-8000-000000000084"
+            }
+          ],
+          "fn": "memoryScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000092"
+        },
+        {
+          "args": [
+            {
+              "kind": "workspace",
+              "id": "01900000-0000-7000-8000-000000000fff"
+            }
+          ],
+          "fn": "memoryScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": null
+        },
+        {
+          "args": [
+            {
+              "kind": "container",
+              "id": "01900000-0000-7000-8000-000000001009"
+            }
+          ],
+          "fn": "memoryScopeProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000091"
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008001"
+          ],
+          "fn": "memoryEntryProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000091"
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008005"
+          ],
+          "fn": "memoryEntryProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000092"
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008006"
+          ],
+          "fn": "memoryEntryProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000091"
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008007"
+          ],
+          "fn": "memoryEntryProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "01900000-0000-7000-8000-000000000092"
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "memoryEntryProjectId",
+          "now": 1780000000000,
+          "fired": [],
+          "undefined": true
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "   ",
+              "source": {
+                "type": "person",
+                "personId": null
+              }
+            }
+          ],
+          "fn": "addMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "A memory entry needs something to say."
+          }
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000fff"
+              },
+              "body": "x",
+              "source": {
+                "type": "person",
+                "personId": null
+              }
+            }
+          ],
+          "fn": "addMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "No project has the id \"01900000-0000-7000-8000-000000000fff\"."
+          }
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "x",
+              "source": {
+                "type": "person",
+                "personId": null
+              },
+              "id": "01900000-0000-7000-8000-000000008001"
+            }
+          ],
+          "fn": "addMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "A memory entry already has the id \"01900000-0000-7000-8000-000000008001\", so nothing was written."
+          }
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000fff"
+              },
+              "body": " Elsewhere. ",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "extracted": true
+              },
+              "projectId": "01900000-0000-7000-8000-000000000092",
+              "id": "01900000-0000-7000-8000-000000008014",
+              "createdAt": 1780000000099,
+              "contradictsRepositoryFile": true,
+              "consolidationId": "c2"
+            }
+          ],
+          "fn": "addMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "01900000-0000-7000-8000-000000008014",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000fff"
+              },
+              "body": "Elsewhere.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "extracted": true
+              },
+              "createdAt": 1780000000000,
+              "updatedAt": 1780000000000,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": "c2",
+              "contradictsRepositoryFile": true
+            }
+          }
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "container",
+                "id": "01900000-0000-7000-8000-000000001009"
+              },
+              "body": "Minted.",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "now": 1779999999995,
+              "createdAt": 1779999999990
+            }
+          ],
+          "fn": "addMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "0000ffff-0000-7000-8000-000000000001",
+              "scope": {
+                "kind": "container",
+                "id": "01900000-0000-7000-8000-000000001009"
+              },
+              "body": "Minted.",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "createdAt": 1779999999990,
+              "updatedAt": 1779999999995,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          }
+        },
+        {
+          "args": [
+            [
+              "01900000-0000-7000-8000-000000008001"
+            ],
+            [
+              {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              }
+            ]
+          ],
+          "fn": "supersedeProblem",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": null
+        },
+        {
+          "args": [
+            [
+              "01900000-0000-7000-8000-000000000fff"
+            ],
+            [
+              {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              }
+            ]
+          ],
+          "fn": "supersedeProblem",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "No memory entry has the id \"01900000-0000-7000-8000-000000000fff\", so the note naming it was not written."
+        },
+        {
+          "args": [
+            [
+              "01900000-0000-7000-8000-000000008003"
+            ],
+            [
+              {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              }
+            ]
+          ],
+          "fn": "supersedeProblem",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "The memory entry \"01900000-0000-7000-8000-000000008003\" is already retired, so there is nothing for the note to replace. The note was not written."
+        },
+        {
+          "args": [
+            [
+              "01900000-0000-7000-8000-000000008002"
+            ],
+            [
+              {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              }
+            ]
+          ],
+          "fn": "supersedeProblem",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "The memory entry \"01900000-0000-7000-8000-000000008002\" was written by a person, and a note never replaces a person's entry. The note was not written; leave it out of `replaces`, and say in the note's text what is true now."
+        },
+        {
+          "args": [
+            [
+              "01900000-0000-7000-8000-000000008001"
+            ],
+            [
+              {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              }
+            ]
+          ],
+          "fn": "supersedeProblem",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": "The memory entry \"01900000-0000-7000-8000-000000008001\" is not in a scope this run works in, so the note may not replace it. The note was not written."
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Corrected.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004002",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "replaces": [
+                "01900000-0000-7000-8000-000000008002"
+              ],
+              "scopes": [
+                {
+                  "kind": "project",
+                  "id": "01900000-0000-7000-8000-000000000091"
+                }
+              ],
+              "id": "01900000-0000-7000-8000-000000008015"
+            }
+          ],
+          "fn": "noteMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "The memory entry \"01900000-0000-7000-8000-000000008002\" was written by a person, and a note never replaces a person's entry. The note was not written; leave it out of `replaces`, and say in the note's text what is true now."
+          }
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Corrected.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004002",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "replaces": [
+                "01900000-0000-7000-8000-000000008001"
+              ],
+              "scopes": [
+                {
+                  "kind": "project",
+                  "id": "01900000-0000-7000-8000-000000000091"
+                }
+              ],
+              "id": "01900000-0000-7000-8000-000000008016"
+            }
+          ],
+          "fn": "noteMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "01900000-0000-7000-8000-000000008016",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Corrected.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004002",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 1780000000000,
+              "updatedAt": 1780000000000,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          }
+        },
+        {
+          "args": [
+            {
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              "body": "Plain.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004002",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "replaces": [],
+              "scopes": [],
+              "id": "01900000-0000-7000-8000-000000008017",
+              "now": 1780000000001
+            }
+          ],
+          "fn": "noteMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "01900000-0000-7000-8000-000000008017",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              "body": "Plain.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004002",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 1780000000001,
+              "updatedAt": 1780000000001,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008006",
+            "  Edited.  ",
+            {
+              "type": "person",
+              "personId": "01900000-0000-7000-8000-0000000000a1"
+            },
+            1780000000002
+          ],
+          "fn": "editMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "0000ffff-0000-7000-8000-000000000002",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              "body": "Edited.",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "createdAt": 1780000000002,
+              "updatedAt": 1780000000002,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008003",
+            "x",
+            {
+              "type": "person",
+              "personId": null
+            }
+          ],
+          "fn": "editMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "That entry is retired. Restore it before editing it."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff",
+            "x",
+            {
+              "type": "person",
+              "personId": null
+            }
+          ],
+          "fn": "editMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "No memory entry has the id \"01900000-0000-7000-8000-000000000fff\"."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008004",
+            " ",
+            {
+              "type": "person",
+              "personId": null
+            }
+          ],
+          "fn": "editMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "A memory entry needs something to say."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008004",
+            {
+              "reason": "consolidated",
+              "consolidationId": "c3",
+              "now": 1780000000003
+            }
+          ],
+          "fn": "retireMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "01900000-0000-7000-8000-000000008004",
+              "scope": {
+                "kind": "container",
+                "id": "01900000-0000-7000-8000-000000001009"
+              },
+              "body": "Entry 4.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "extracted": true
+              },
+              "createdAt": 34,
+              "updatedAt": 1780000000003,
+              "retiredAt": 1780000000003,
+              "retiredReason": "consolidated",
+              "consolidationId": "c3",
+              "contradictsRepositoryFile": true
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008005",
+            {}
+          ],
+          "fn": "retireMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "01900000-0000-7000-8000-000000008005",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000084"
+              },
+              "body": "Entry 5.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 35,
+              "updatedAt": 1780000000000,
+              "retiredAt": 1780000000000,
+              "retiredReason": "retired",
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008005"
+          ],
+          "fn": "retireMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "That entry is already retired."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "retireMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "No memory entry has the id \"01900000-0000-7000-8000-000000000fff\"."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008003",
+            1780000000004
+          ],
+          "fn": "restoreMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "entry": {
+              "id": "01900000-0000-7000-8000-000000008003",
+              "scope": {
+                "kind": "workspace",
+                "id": "01900000-0000-7000-8000-000000000081"
+              },
+              "body": "Entry 3.",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              },
+              "createdAt": 33,
+              "updatedAt": 1780000000004,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000008003"
+          ],
+          "fn": "restoreMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "That entry is not retired."
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "restoreMemory",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "problem": "No memory entry has the id \"01900000-0000-7000-8000-000000000fff\"."
+          }
+        },
+        {
+          "args": [
+            [
+              "01900000-0000-7000-8000-000000008001",
+              "01900000-0000-7000-8000-000000008002",
+              "01900000-0000-7000-8000-000000008003"
+            ],
+            "01900000-0000-7000-8000-000000004002"
+          ],
+          "fn": "lastDeliveredAt",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "$map": [
+              [
+                "01900000-0000-7000-8000-000000008001",
+                40
+              ],
+              [
+                "01900000-0000-7000-8000-000000008002",
+                40
+              ]
+            ]
+          }
+        },
+        {
+          "args": [
+            [],
+            "01900000-0000-7000-8000-000000004002"
+          ],
+          "fn": "lastDeliveredAt",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "$map": []
+          }
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Owen",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a2",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 1,
+            "created_at": 10,
+            "updated_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000082",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/notes\"}",
+            "position": 0,
+            "created_at": 12,
+            "updated_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000083",
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "kind": "none",
+            "config": "{\"anything\":[1]}",
+            "position": 0,
+            "created_at": 13,
+            "updated_at": 13
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "epic",
+            "label": "Epic",
+            "plural": "Epics",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-00000000005b",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000009001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "go",
+            "label": "Go",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "Done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 0,
+            "traversal_limit": 2
+          }
+        ],
+        "pipeline_versions": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001009",
+            "key": "SHOP-9",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 9",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 29,
+            "updated_at": 29,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000100a",
+            "key": "SHOP-10",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Item 10",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 30,
+            "updated_at": 30,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [],
+        "comment_mentions": [],
+        "attachments": [],
+        "jira_attachment_links": [],
+        "outbox": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000004002",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 2,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "run_events": [
+          {
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "seq": 1,
+            "ts": 40,
+            "type": "memory_delivered",
+            "payload": "{\"type\":\"memory_delivered\",\"entryIds\":[\"01900000-0000-7000-8000-000000008001\",\"01900000-0000-7000-8000-000000008002\"]}",
+            "device_id": null,
+            "arrival": null
+          },
+          {
+            "run_id": "01900000-0000-7000-8000-000000004002",
+            "seq": 1,
+            "ts": 45,
+            "type": "memory_delivered",
+            "payload": "{\"type\":\"memory_delivered\",\"entryIds\":[\"01900000-0000-7000-8000-000000008001\"]}",
+            "device_id": null,
+            "arrival": null
+          }
+        ],
+        "side_calls": [],
+        "item_watches": [],
+        "jobs": [],
+        "modules": [],
+        "module_tests": [],
+        "module_versions": [],
+        "module_change_proposals": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": [],
+        "messages": [],
+        "memories": [
+          {
+            "id": "01900000-0000-7000-8000-000000008001",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Entry 1.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 31,
+            "updated_at": 1780000000000,
+            "retired_at": 1780000000000,
+            "retired_reason": "superseded",
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008002",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Entry 2.",
+            "source_kind": "person",
+            "source_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "source_run_id": null,
+            "source_item_id": null,
+            "created_at": 32,
+            "updated_at": 32,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008003",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000081",
+            "body": "Entry 3.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 33,
+            "updated_at": 1780000000004,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008004",
+            "scope_kind": "container",
+            "scope_id": "01900000-0000-7000-8000-000000001009",
+            "body": "Entry 4.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 34,
+            "updated_at": 1780000000003,
+            "retired_at": 1780000000003,
+            "retired_reason": "consolidated",
+            "consolidation_id": "c3",
+            "extracted": 1,
+            "contradicts_repository_file": 1,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008005",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000084",
+            "body": "Entry 5.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 35,
+            "updated_at": 1780000000000,
+            "retired_at": 1780000000000,
+            "retired_reason": "retired",
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008006",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000081",
+            "body": "Entry 6.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 36,
+            "updated_at": 1780000000002,
+            "retired_at": 1780000000002,
+            "retired_reason": "edited",
+            "consolidation_id": "c1",
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008007",
+            "scope_kind": "container",
+            "scope_id": "01900000-0000-7000-8000-00000000100a",
+            "body": "Entry 7.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 37,
+            "updated_at": 37,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008014",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000fff",
+            "body": "Elsewhere.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 1780000000000,
+            "updated_at": 1780000000000,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": "c2",
+            "extracted": 1,
+            "contradicts_repository_file": 1,
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "scope_kind": "container",
+            "scope_id": "01900000-0000-7000-8000-000000001009",
+            "body": "Minted.",
+            "source_kind": "person",
+            "source_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "source_run_id": null,
+            "source_item_id": null,
+            "created_at": 1779999999990,
+            "updated_at": 1779999999995,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008016",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Corrected.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004002",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 1780000000000,
+            "updated_at": 1780000000000,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[\"01900000-0000-7000-8000-000000008001\"]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000008017",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000081",
+            "body": "Plain.",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004002",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 1780000000001,
+            "updated_at": 1780000000001,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "scope_kind": "workspace",
+            "scope_id": "01900000-0000-7000-8000-000000000081",
+            "body": "Edited.",
+            "source_kind": "person",
+            "source_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "source_run_id": null,
+            "source_item_id": null,
+            "created_at": 1780000000002,
+            "updated_at": 1780000000002,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": "01900000-0000-7000-8000-000000008006",
+            "superseded_ids": "[]"
           }
         ]
       }

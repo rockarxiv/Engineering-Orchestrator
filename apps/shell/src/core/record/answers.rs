@@ -31,24 +31,6 @@ pub const UNANSWERED: &[(&str, &str)] = &[
         "listConsolidations",
         "db/repos/consolidationsRepo.ts (S10a)",
     ),
-    ("skillVersionOf", "db/repos/skillsRepo.ts (S10b)"),
-    ("getSkill", "db/repos/skillsRepo.ts (S10b)"),
-    ("upsertReplicaSkill", "db/repos/skillsRepo.ts (S10b)"),
-    ("holdSkillCopy", "db/repos/skillsRepo.ts (S10b)"),
-    (
-        "upsertReplicaProjectAgent",
-        "db/repos/projectMoveRepo.ts with agentsRepo's replica writes (S12c)",
-    ),
-    (
-        "attachArrivedTools",
-        "db/repos/agentAttachmentsRepo.ts (S12c)",
-    ),
-    (
-        "getAgentAttachments",
-        "db/repos/agentAttachmentsRepo.ts (S12c)",
-    ),
-    ("publishSection", "db/repos/publishedSectionsRepo.ts (S12c)"),
-    ("applySectionDocument", "managed/configuration.ts (S12c)"),
 ];
 
 /// The record's answers over one database.
@@ -201,6 +183,23 @@ impl RecordAnswers<'_> {
             "attributeMirroredRun" => {
                 runs::attribute_mirrored_run(db, &text(args, 0), &text(args, 1)).map(Value::Bool)
             }
+            // Published sections and project agents (S12c, `configuration.rs`).
+            "publishSection" => super::configuration::publish_section(db, arg(args, 0)),
+            "applySectionDocument" => {
+                super::configuration::apply_section_document(db, arg(args, 0))
+            }
+            "upsertReplicaProjectAgent" => {
+                super::configuration::upsert_replica_project_agent(db, arg(args, 0))
+            }
+            "attachArrivedTools" => super::configuration::attach_arrived_tools(
+                db,
+                &text(args, 0),
+                arg(args, 1),
+                arg(args, 2),
+            ),
+            "getAgentAttachments" => db.read(|connection| {
+                super::configuration::get_agent_attachments(connection, &text(args, 0))
+            }),
             // The replica's writers.
             "upsertReplicaProject" => replica::upsert_replica_project(db, arg(args, 0)),
             "upsertReplicaItemType" => replica::upsert_replica_item_type(db, arg(args, 0)),
@@ -245,8 +244,6 @@ impl RecordAnswers<'_> {
             "insertAttachments" => nothing(replica::insert_attachments(db, arg(args, 0))),
             "memoryWaitingFor" => replica::memory_waiting_for(db, arg(args, 0)),
             "copyRecordMemories" => copy_record_memories(self, arg(args, 0)),
-            "releaseHeldSkillCopies" => replica::release_held_skill_copies(db),
-            "tellHeldSkillCopies" => replica::tell_held_skill_copies(db),
             _ => return None,
         })
     }

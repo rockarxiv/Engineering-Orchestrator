@@ -108,6 +108,70 @@ pub fn media_type_for(name: &str) -> &'static str {
     }
 }
 
+/// `filesUnder(root, { since })` (EO-299): every file under a directory, optionally only those
+/// touched since a moment, as `WorkspaceFile`s sorted by `localeCompare` on the relative path.
+/// A symbolic link is neither followed nor listed; a directory or file that cannot be read is
+/// skipped. Synchronous here: the core's kinds answer synchronously (S10b; it was the one name
+/// the folder and scratch kinds asked that nothing answered).
+pub fn files_under(root: &str, since: Option<f64>) -> Value {
+    fn walk(root: &str, directory: &str, since: Option<f64>, found: &mut Vec<(String, Value)>) {
+        let Ok(entries) = std::fs::read_dir(directory) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let absolute = join(directory, &name);
+            if kind.is_dir() {
+                walk(root, &absolute, since, found);
+                continue;
+            }
+            if !kind.is_file() {
+                continue;
+            }
+            let Ok(stats) = std::fs::metadata(&absolute) else {
+                continue;
+            };
+            let modified = stats
+                .modified()
+                .ok()
+                .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0.0, |at| at.as_secs_f64() * 1000.0);
+            if let Some(since) = since
+                && modified < since - FILESYSTEM_CLOCK_GRACE_MS
+            {
+                continue;
+            }
+            let base = normalize(root);
+            let relative = absolute
+                .strip_prefix(&format!("{base}{SEP}"))
+                .unwrap_or(&absolute)
+                .split(SEP)
+                .collect::<Vec<_>>()
+                .join("/");
+            found.push((
+                relative.clone(),
+                json!({
+                    "relativePath": relative,
+                    "absolutePath": absolute,
+                    // A JavaScript number: whole milliseconds are an integer there.
+                    "modifiedAt": if modified.fract() == 0.0 { json!(modified as i64) } else { json!(modified) },
+                    "sizeBytes": stats.len(),
+                }),
+            ));
+        }
+    }
+    let mut found = Vec::new();
+    walk(root, root, since, &mut found);
+    found.sort_by(|(a, _), (b, _)| crate::core::providers::paths::locale_compare(a, b));
+    Value::Array(found.into_iter().map(|(_, file)| file).collect())
+}
+
 /// `fileArtifacts(files)`: `WorkspaceFile`s as the artifacts a run produced.
 pub fn file_artifacts(files: &Value) -> Value {
     Value::Array(

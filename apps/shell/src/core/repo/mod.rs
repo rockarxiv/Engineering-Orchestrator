@@ -26,13 +26,16 @@ pub mod agent_attachments;
 pub mod agents;
 pub mod attachments;
 pub mod comments;
+pub mod consolidations;
 pub mod items;
+pub mod memories;
 pub mod modules;
 pub mod pipelines;
 pub mod projects;
 pub mod record;
 pub mod runs;
 pub mod settings;
+pub mod skills;
 pub mod transitions;
 pub mod trials;
 pub mod versions;
@@ -164,6 +167,41 @@ pub const PORTED: &[&str] = &[
     // roles/moduleChangeProposals.ts (S6): a frozen proposal read back, and its card
     "resolveModuleChangeProposal",
     "drawReferencedModuleChange",
+    // memoriesRepo.ts and memoryUseRepo.ts's `lastDeliveredAt` (S10a)
+    "getMemory",
+    "listMemories",
+    "activeMemoriesIn",
+    "countActiveMemories",
+    "containerScopeProjectId",
+    "memoryScopeProjectId",
+    "memoryEntryProjectId",
+    "addMemory",
+    "supersedeProblem",
+    "noteMemory",
+    "editMemory",
+    "retireMemory",
+    "restoreMemory",
+    "lastDeliveredAt",
+    // skillsRepo.ts, agentAttachmentsRepo.ts's write, skillProposalsRepo.ts, skills/heldSkills.ts
+    // and skills/archival.ts (S10d): see `skills::PORTED`
+    "getSkill",
+    "getSkillBySlug",
+    "listSkills",
+    "listSkillVersions",
+    "skillVersionOf",
+    "skillOwner",
+    "saveSkill",
+    "archiveSkill",
+    "upsertReplicaSkill",
+    "holdSkillCopy",
+    "releaseHeldSkillCopies",
+    "setAgentAttachment",
+    "tellHeldSkillCopies",
+    "archiveUnusedSkills",
+    "recordSkillProposal",
+    "decideSkillProposal",
+    "listDiscardedSkillProposals",
+    "skillProposalDiscarded",
 ];
 
 /// The names asked through [`Unported`] that this slice does not answer from the database, and
@@ -210,8 +248,14 @@ pub const TABLES: &[(&str, &str)] = &[
         "reviewFor",
         "the supervisor's callback to the quiet-chat review",
     ),
-    ("newEntries", "the consolidator's callback (S10a)"),
-    ("runsDeliveredSince", "the consolidator's callback (S10a)"),
+    (
+        "newEntries",
+        "the consolidator's callback (S10c: `supervisor::consolidator` answers it from the rows)",
+    ),
+    (
+        "runsDeliveredSince",
+        "the consolidator's callback (S10c: `supervisor::consolidator` answers it from the rows)",
+    ),
     // Files, processes and side calls.
     (
         "filesUnder",
@@ -277,77 +321,14 @@ pub const TABLES: &[(&str, &str)] = &[
     ("putModuleTests", "the module catalog's writes (S6)"),
     ("deleteModuleTest", "the module catalog's writes (S6)"),
     ("moduleTestsWouldChange", "the module catalog's writes (S6)"),
-    ("getSkill", "the skills repository, with `saveSkill` (S10b)"),
     (
-        "getSkillBySlug",
-        "the skills repository, with `saveSkill` (S10b)",
-    ),
-    (
-        "listSkills",
-        "the skills repository, with `saveSkill` (S10b)",
-    ),
-    (
-        "listSkillVersions",
-        "the skills repository, with `saveSkill` (S10b)",
-    ),
-    (
-        "saveSkill",
-        "the skills repository's versioned write (S10b)",
-    ),
-    (
-        "recordSkillProposal",
-        "the skill proposals' repository (S10b)",
-    ),
-    (
-        "decideSkillProposal",
-        "the skill proposals' repository (S10b)",
-    ),
-    (
-        "listDiscardedSkillProposals",
-        "the skill proposals' repository (S10b)",
-    ),
-    (
-        "skillProposalDiscarded",
-        "the skill proposals' repository (S10b)",
-    ),
-    (
-        "getMemory",
-        "the memories repository and its full-text index (S10a)",
-    ),
-    (
-        "addMemory",
-        "the memories repository and its full-text index (S10a)",
-    ),
-    (
-        "editMemory",
-        "the memories repository and its full-text index (S10a)",
-    ),
-    (
-        "retireMemory",
-        "the memories repository and its full-text index (S10a)",
-    ),
-    (
-        "restoreMemory",
-        "the memories repository and its full-text index (S10a)",
-    ),
-    (
-        "noteMemory",
-        "the memories repository and its full-text index (S10a)",
-    ),
-    (
-        "activeMemoriesIn",
-        "the memories repository and its full-text index (S10a)",
-    ),
-    ("getConsolidation", "the consolidations' repository (S10a)"),
-    (
-        "lastDeliveredAt",
-        "memory use, with the delivery it records (S10a)",
+        "getConsolidation",
+        "the consolidations' repository: `repo::consolidations` answers it (S10c), kept a table for W7c's skill-proposal recordings",
     ),
     (
         "resolveAgentAttachmentsForRun",
         "the agent attachments' resolver (S4)",
     ),
-    ("setAgentAttachment", "the agent attachments' write (S4)"),
     (
         "itemEntryRefusal",
         "the entry rules' judgement over a module's answer (S8)",
@@ -408,6 +389,21 @@ pub const WRITES: &[&str] = &[
     "forgetMessagesGoneFromTheRecord",
     "forgetHandledRecordMessages",
     "forgetMessage",
+    "addMemory",
+    "noteMemory",
+    "editMemory",
+    "retireMemory",
+    "restoreMemory",
+    "saveSkill",
+    "archiveSkill",
+    "upsertReplicaSkill",
+    "holdSkillCopy",
+    "releaseHeldSkillCopies",
+    "setAgentAttachment",
+    "tellHeldSkillCopies",
+    "archiveUnusedSkills",
+    "recordSkillProposal",
+    "decideSkillProposal",
 ];
 
 /// Whether `function` writes.
@@ -445,6 +441,8 @@ pub fn answer(store: &Store, function: &str, args: &[Value]) -> Option<Outcome<V
             .or_else(|| modules::answer(store, function, args))
             .or_else(|| trials::answer(store, function, args))
             .or_else(|| record::answer(store, function, args))
+            .or_else(|| memories::answer(store, function, args))
+            .or_else(|| skills::answer(store, function, args))
             .or_else(|| crate::core::roles::module_change_proposals::answer(store, function, args)),
     }
 }

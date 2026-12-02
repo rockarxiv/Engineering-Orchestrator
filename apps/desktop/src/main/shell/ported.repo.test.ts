@@ -17,6 +17,22 @@ import {
   listOpenMessageIds,
   upsertReplicaMessage,
 } from "../db/repos/messagesRepo.js";
+import {
+  activeMemoriesIn,
+  addMemory,
+  containerScopeProjectId,
+  countActiveMemories,
+  editMemory,
+  getMemory,
+  listMemories,
+  memoryEntryProjectId,
+  memoryScopeProjectId,
+  noteMemory,
+  restoreMemory,
+  retireMemory,
+  supersedeProblem,
+} from "../db/repos/memoriesRepo.js";
+import { lastDeliveredAt } from "../db/repos/memoryUseRepo.js";
 import { getModule, moduleForkedFrom } from "../db/repos/modulesRepo.js";
 import { listModuleTests } from "../db/repos/moduleTestsRepo.js";
 import { moduleInLiveUse } from "../db/repos/moduleTrialGrantsRepo.js";
@@ -150,6 +166,9 @@ const AGENT = id(0xe1);
 const ARCHIVED_AGENT = id(0xe2);
 const JOB = (n: number): string => id(0xb0 + n);
 const MISSING = id(0xfff);
+const MEMORY = (n: number): string => id(0x8000 + n);
+const CONTAINER_TYPE = id(0x72);
+const WS_ELSEWHERE = id(0x84);
 
 /** Every table a ported function reads or writes. */
 const TABLES = [
@@ -185,6 +204,7 @@ const TABLES = [
   "trial_outcomes",
   "trial_stops",
   "messages",
+  "memories",
 ];
 
 /** A row, written raw: an object or array column as its JSON, a boolean as 0 or 1. */
@@ -908,6 +928,78 @@ const CASES: Case[] = [
       { fn: "listOpenMessageIds", args: [PERSON] },
     ],
   },
+  {
+    what: "memory entries: read by scope, written, noted over, edited, retired and restored, and when each was last given",
+    arrange: (put) => {
+      base(put);
+      put("item_types", { id: CONTAINER_TYPE, project_id: P1, pack_slug: "developer", slug: "epic", label: "Epic", plural: "Epics", container: 1, created_at: 1 });
+      put("items", item(1));
+      put("items", item(9, { type_id: CONTAINER_TYPE }));
+      put("items", item(10, { type_id: CONTAINER_TYPE, project_id: null }));
+      put("runs", { id: RUN(1), item_id: ITEM(1), agent_id: AGENT, action: "implement", status: "succeeded", synced_seq: -1, updated_at: 1 });
+      put("runs", { id: RUN(2), item_id: ITEM(1), agent_id: AGENT, action: "implement", status: "succeeded", synced_seq: -1, updated_at: 2 });
+      const memory = (n: number, fields: Record<string, unknown>) =>
+        put("memories", { id: MEMORY(n), scope_kind: "project", scope_id: P1, body: `Entry ${n}.`, source_kind: "run", source_run_id: RUN(1), source_item_id: ITEM(1), created_at: 30 + n, updated_at: 30 + n, project_id: P1, ...fields });
+      memory(1, {});
+      memory(2, { source_kind: "person", source_person_id: PERSON, source_run_id: null, source_item_id: null });
+      memory(3, { scope_kind: "workspace", scope_id: WS_GIT, retired_at: 50, retired_reason: "retired" });
+      memory(4, { scope_kind: "container", scope_id: ITEM(9), extracted: 1, contradicts_repository_file: 1 });
+      memory(5, { scope_kind: "workspace", scope_id: WS_ELSEWHERE, project_id: P2 });
+      memory(6, { scope_kind: "workspace", scope_id: WS_GIT, created_at: 36, consolidation_id: "c1" });
+      memory(7, { scope_kind: "container", scope_id: ITEM(10), project_id: P2 });
+      put("run_events", { run_id: RUN(1), seq: 1, ts: 40, type: "memory_delivered", payload: { type: "memory_delivered", entryIds: [MEMORY(1), MEMORY(2)] } });
+      put("run_events", { run_id: RUN(2), seq: 1, ts: 45, type: "memory_delivered", payload: { type: "memory_delivered", entryIds: [MEMORY(1)] } });
+    },
+    calls: [
+      { fn: "getMemory", args: [MEMORY(4)] },
+      { fn: "getMemory", args: [MISSING] },
+      { fn: "listMemories", args: [{ kind: "project", id: P1 }] },
+      { fn: "listMemories", args: [{ kind: "workspace", id: WS_GIT }, { includeRetired: true }] },
+      { fn: "activeMemoriesIn", args: [[]] },
+      { fn: "activeMemoriesIn", args: [[{ kind: "project", id: P1 }, { kind: "workspace", id: WS_GIT }, { kind: "container", id: ITEM(9) }, { kind: "workspace", id: WS_ELSEWHERE }]] },
+      { fn: "countActiveMemories", args: [{ kind: "workspace", id: WS_GIT }] },
+      { fn: "containerScopeProjectId", args: [ITEM(9)] },
+      { fn: "containerScopeProjectId", args: [ITEM(10)] },
+      { fn: "containerScopeProjectId", args: [ITEM(1)] },
+      { fn: "containerScopeProjectId", args: [MISSING] },
+      { fn: "memoryScopeProjectId", args: [{ kind: "project", id: P2 }] },
+      { fn: "memoryScopeProjectId", args: [{ kind: "workspace", id: WS_GIT }] },
+      { fn: "memoryScopeProjectId", args: [{ kind: "workspace", id: WS_ELSEWHERE }] },
+      { fn: "memoryScopeProjectId", args: [{ kind: "workspace", id: MISSING }] },
+      { fn: "memoryScopeProjectId", args: [{ kind: "container", id: ITEM(9) }] },
+      { fn: "memoryEntryProjectId", args: [MEMORY(1)] },
+      { fn: "memoryEntryProjectId", args: [MEMORY(5)] },
+      { fn: "memoryEntryProjectId", args: [MEMORY(6)] },
+      { fn: "memoryEntryProjectId", args: [MEMORY(7)] },
+      { fn: "memoryEntryProjectId", args: [MISSING] },
+      { fn: "addMemory", args: [{ scope: { kind: "project", id: P1 }, body: "   ", source: { type: "person", personId: null } }] },
+      { fn: "addMemory", args: [{ scope: { kind: "project", id: MISSING }, body: "x", source: { type: "person", personId: null } }] },
+      { fn: "addMemory", args: [{ scope: { kind: "project", id: P1 }, body: "x", source: { type: "person", personId: null }, id: MEMORY(1) }] },
+      { fn: "addMemory", args: [{ scope: { kind: "workspace", id: MISSING }, body: " Elsewhere. ", source: { type: "run", runId: RUN(1), itemId: ITEM(1), extracted: true }, projectId: P2, id: MEMORY(20), createdAt: NOW + 99, contradictsRepositoryFile: true, consolidationId: "c2" }] },
+      { fn: "addMemory", args: [{ scope: { kind: "container", id: ITEM(9) }, body: "Minted.", source: { type: "person", personId: PERSON }, now: NOW - 5, createdAt: NOW - 10 }] },
+      { fn: "supersedeProblem", args: [[MEMORY(1)], [{ kind: "project", id: P1 }]] },
+      { fn: "supersedeProblem", args: [[MISSING], [{ kind: "project", id: P1 }]] },
+      { fn: "supersedeProblem", args: [[MEMORY(3)], [{ kind: "workspace", id: WS_GIT }]] },
+      { fn: "supersedeProblem", args: [[MEMORY(2)], [{ kind: "project", id: P1 }]] },
+      { fn: "supersedeProblem", args: [[MEMORY(1)], [{ kind: "workspace", id: WS_GIT }]] },
+      { fn: "noteMemory", args: [{ scope: { kind: "project", id: P1 }, body: "Corrected.", source: { type: "run", runId: RUN(2), itemId: ITEM(1) }, replaces: [MEMORY(2)], scopes: [{ kind: "project", id: P1 }], id: MEMORY(21) }] },
+      { fn: "noteMemory", args: [{ scope: { kind: "project", id: P1 }, body: "Corrected.", source: { type: "run", runId: RUN(2), itemId: ITEM(1) }, replaces: [MEMORY(1)], scopes: [{ kind: "project", id: P1 }], id: MEMORY(22) }] },
+      { fn: "noteMemory", args: [{ scope: { kind: "workspace", id: WS_GIT }, body: "Plain.", source: { type: "run", runId: RUN(2), itemId: ITEM(1) }, replaces: [], scopes: [], id: MEMORY(23), now: NOW + 1 }] },
+      { fn: "editMemory", args: [MEMORY(6), "  Edited.  ", { type: "person", personId: PERSON }, NOW + 2] },
+      { fn: "editMemory", args: [MEMORY(3), "x", { type: "person", personId: null }] },
+      { fn: "editMemory", args: [MISSING, "x", { type: "person", personId: null }] },
+      { fn: "editMemory", args: [MEMORY(4), " ", { type: "person", personId: null }] },
+      { fn: "retireMemory", args: [MEMORY(4), { reason: "consolidated", consolidationId: "c3", now: NOW + 3 }] },
+      { fn: "retireMemory", args: [MEMORY(5), {}] },
+      { fn: "retireMemory", args: [MEMORY(5)] },
+      { fn: "retireMemory", args: [MISSING] },
+      { fn: "restoreMemory", args: [MEMORY(3), NOW + 4] },
+      { fn: "restoreMemory", args: [MEMORY(3)] },
+      { fn: "restoreMemory", args: [MISSING] },
+      { fn: "lastDeliveredAt", args: [[MEMORY(1), MEMORY(2), MEMORY(3)], RUN(2)] },
+      { fn: "lastDeliveredAt", args: [[], RUN(2)] },
+    ],
+  },
 ];
 
 /** Each function as the replay names it, the database put in. */
@@ -1015,6 +1107,20 @@ function functions(db: Db): Record<string, (...args: never[]) => unknown> {
     forgetMessagesGoneFromTheRecord: (recipientId: string, stillOpen: string[]) => forgetMessagesGoneFromTheRecord(db, recipientId, new Set(stillOpen)),
     forgetHandledRecordMessages: (recipientId: string) => forgetHandledRecordMessages(db, recipientId),
     forgetMessage: (messageId: string) => forgetMessage(db, messageId),
+    getMemory: (entryId: string) => getMemory(db, entryId),
+    listMemories: (...args: [never, never?]) => (args.length === 1 ? listMemories(db, args[0]) : listMemories(db, args[0], args[1])),
+    activeMemoriesIn: (scopes: never) => activeMemoriesIn(db, scopes),
+    countActiveMemories: (scope: never) => countActiveMemories(db, scope),
+    containerScopeProjectId: (containerId: string) => containerScopeProjectId(db, containerId),
+    memoryScopeProjectId: (scope: never) => memoryScopeProjectId(db, scope),
+    memoryEntryProjectId: (entryId: string) => memoryEntryProjectId(db, entryId),
+    addMemory: (input: never) => addMemory(db, input),
+    supersedeProblem: (ids: string[], scopes: never) => supersedeProblem(db, ids, scopes),
+    noteMemory: (input: never) => noteMemory(db, input),
+    editMemory: (...args: [string, string, never, number?]) => (args.length === 3 ? editMemory(db, args[0], args[1], args[2]) : editMemory(db, args[0], args[1], args[2], args[3])),
+    retireMemory: (...args: [string, never?]) => (args.length === 1 ? retireMemory(db, args[0]) : retireMemory(db, args[0], args[1])),
+    restoreMemory: (...args: [string, number?]) => (args.length === 1 ? restoreMemory(db, args[0]) : restoreMemory(db, args[0], args[1])),
+    lastDeliveredAt: (entryIds: string[], runId: string) => lastDeliveredAt(db, entryIds, runId as never),
   };
 }
 

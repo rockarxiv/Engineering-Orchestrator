@@ -78,6 +78,7 @@ fn no_handler_here_writes_an_items_step() {
         include_str!("commands.rs"),
         include_str!("checks.rs"),
         include_str!("live.rs"),
+        include_str!("decide.rs"),
     ] {
         let flat: String = source.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
@@ -86,4 +87,27 @@ fn no_handler_here_writes_an_items_step() {
         );
         assert!(!flat.contains("run_events"), "a handler touches run_events");
     }
+}
+
+/// Invariant 3's one exception (KAN-30): deleting an item takes its runs' events with it, and
+/// the delete writes no step either.
+#[test]
+fn only_an_items_removal_deletes_its_run_events() {
+    let flat: String = include_str!("removals.rs")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        !flat.contains("SET step_id"),
+        "a removal writes items.step_id"
+    );
+    assert!(
+        !flat.contains("UPDATE run_events"),
+        "a removal rewrites run_events"
+    );
+    assert_eq!(
+        flat.matches("FROM run_events").count(),
+        1,
+        "deleteItem's one statement, and nothing else"
+    );
 }

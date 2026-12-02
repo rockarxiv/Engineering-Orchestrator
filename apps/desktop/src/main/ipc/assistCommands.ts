@@ -795,9 +795,33 @@ export async function prewarmAssist(db: Db, engine: EngineHandle | undefined, in
  * one was shown is not taken for a run that made none. Each action is
  * recorded once and in order (`recordSuggestedReplyUse`). Nothing here is
  * a comment, a message or a run event.
+ *
+ * Answered at once where the supervisor is this process's; asked of the
+ * Rust core's where it is the core's (rust/W7D.md, S11), and answered once
+ * it has said.
  */
-export function recordSuggestedReplyUseCommand(db: Db, engine: EngineHandle | undefined, input: IpcPayload<"assist:suggestionUsed">): IpcResponse<"assist:suggestionUsed"> {
-  if (!engine?.suggestedReplyMade?.(input.conversationId, input.runId)) return { recorded: false };
+export function recordSuggestedReplyUseCommand(
+  db: Db,
+  engine: (EngineHandle & { suggestedReplyMade?: (conversationId: string, runId: string) => boolean }) | undefined,
+  input: IpcPayload<"assist:suggestionUsed">,
+): IpcResponse<"assist:suggestionUsed">;
+export function recordSuggestedReplyUseCommand(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"assist:suggestionUsed">,
+): IpcResponse<"assist:suggestionUsed"> | Promise<IpcResponse<"assist:suggestionUsed">>;
+export function recordSuggestedReplyUseCommand(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"assist:suggestionUsed">,
+): IpcResponse<"assist:suggestionUsed"> | Promise<IpcResponse<"assist:suggestionUsed">> {
+  const made = engine?.suggestedReplyMade?.(input.conversationId, input.runId) ?? false;
+  if (made instanceof Promise) return made.then((yes) => recordSuggestedReplyUseMade(db, input, yes));
+  return recordSuggestedReplyUseMade(db, input, made);
+}
+
+function recordSuggestedReplyUseMade(db: Db, input: IpcPayload<"assist:suggestionUsed">, made: boolean): IpcResponse<"assist:suggestionUsed"> {
+  if (!made) return { recorded: false };
   const run = getRun(db, input.runId as Uuid);
   if (!run || run.itemId !== input.conversationId) return { recorded: false };
   const runId = run.id as Uuid;

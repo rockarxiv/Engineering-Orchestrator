@@ -328,6 +328,7 @@ export const JIRA_TABLES: Record<string, string[]> = {
 export const OPTIONAL_TABLES: Record<string, string[]> = {
   memories: ["id"],
   side_calls: ["id"],
+  memory_consolidations: ["id"],
   skills: ["id"],
   skill_versions: ["id"],
   suggested_reply_uses: ["id"],
@@ -340,6 +341,9 @@ export const OPTIONAL_TABLES: Record<string, string[]> = {
   trial_stops: ["id"],
   module_trial_grants: ["id"],
   modules: ["id"],
+  published_sections: ["section", "subject_id"],
+  agent_skills: ["agent_id", "skill_id"],
+  agent_mcp_servers: ["agent_id", "server_id"],
 };
 
 /** The tables the harness observes, with their primary keys. */

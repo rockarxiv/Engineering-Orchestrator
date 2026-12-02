@@ -135,6 +135,11 @@ pub trait SideCalls {
     /// `extractAfterRun(runId, item, agent)`: memory extracted by a side call, where the learning
     /// review fell back.
     fn extract_after_run(&self, run_id: &str, item: &Value, agent: &Value) -> LocalFuture<()>;
+    /// `sideCaller.sideCall(request)`: one side call of the supervisor's own, as the memory
+    /// consolidator makes them (S10c) — the answer, or the failure, as a `SideCallResult`.
+    fn side_call(&self, _request: super::side_call::SideCallRequest) -> LocalFuture<Value> {
+        unwired("sideCall", "S10a")
+    }
 }
 
 impl SideCalls for Unwired {
@@ -164,6 +169,8 @@ pub trait Reviews {
     }
     /// `archiveUnusedSkills(...)` after a run (EO-718).
     fn archive_after_run(&self, _project_id: &str) {}
+    /// `noteChatTurnEnded()`: an `assist` run ended (EO-788).
+    fn chat_turn_ended(&self) {}
 }
 
 impl Reviews for Unwired {
@@ -263,6 +270,14 @@ pub trait DeviceRecord {
     fn sync(&self) -> Option<LocalFuture<crate::core::store::Outcome<()>>> {
         None
     }
+    /// `record.flush()` (EO-456): what this device queued handed over now, nothing else; absent
+    /// in solo mode.
+    fn flush(&self) -> Option<LocalFuture<crate::core::store::Outcome<()>>> {
+        None
+    }
+    /// `onWatchWritten(watch)`: a watch on a step that keeps checking changed here (S8), queued
+    /// for a record elsewhere; nothing in solo mode.
+    fn watch_written(&self, _watch: &Value) {}
     /// `deviceId()`: which device this machine is on its record now (a sign-in changes it); none
     /// for the supervisor's own.
     fn device_id(&self) -> Option<String> {
@@ -328,12 +343,50 @@ impl WriteBridge for Unwired {
     }
 }
 
-/// S11: the assistant (prewarm, warmed providers, suggested replies, live drafts' wiring).
+/// S11: the assistant (prewarm, warmed providers, suggested replies, live drafts' wiring),
+/// answered by `assistant::SupervisorAssistant`.
 pub trait Assistant {
     /// `dropWarm(shouldDrop)`: nothing while nothing is warm.
     fn drop_warm(&self, _all: bool) {}
-    /// `noteChatTurnEnded()`.
+    /// `noteChatTurnEnded()`: S10b's quiet chats.
     fn chat_turn_ended(&self) {}
+    /// `prewarmConversation(itemId, agentId)`: whether a warm backend was asked for.
+    fn prewarm(&self, _item_id: String, _agent_id: String) -> LocalFuture<Result<bool, String>> {
+        unwired("prewarmConversation", "S11")
+    }
+    /// `suggestedReplies.wrap(provider, item.id, run.id)`'s `start`/`resume`, with
+    /// `suggestionSpendReported`: a run's turn is about to be opened. Answers the tag a turn that
+    /// asks for a suggestion is noted under once it is open ([`Assistant::opened_turn`]).
+    fn opening_turn(
+        &self,
+        _item: &Value,
+        _agent: &Value,
+        _run_id: &str,
+        _turn: &mut crate::core::providers::client::TurnOptions,
+    ) -> Option<super::suggested_replies::Asked> {
+        None
+    }
+    /// The turn [`Assistant::opening_turn`] tagged, opened.
+    fn opened_turn(
+        &self,
+        _turn: &crate::core::providers::client::HostTurn,
+        _asked: super::suggested_replies::Asked,
+    ) {
+    }
+    /// `reading.afterResult()`: the turn's `result` is in, and the rest of a turn that asked for a
+    /// suggestion is read for it.
+    fn after_result(&self, _turn: &crate::core::providers::client::HostTurn) {}
+    /// Whether the turn was handed on to be read for its suggestion, so the run does not let go
+    /// of it.
+    fn handed_on(&self, _turn: &crate::core::providers::client::HostTurn) -> bool {
+        false
+    }
+    /// `suggestedReplyMade(conversationId, runId)` (EO-895).
+    fn suggested_reply_made(&self, _conversation_id: &str, _run_id: &str) -> bool {
+        false
+    }
+    /// `dropSuggestedReply(conversationId)`.
+    fn drop_suggested_reply(&self, _conversation_id: &str) {}
 }
 
 impl Assistant for Unwired {}
@@ -400,6 +453,10 @@ pub trait Guards {
     fn note_runtime_holds(&self, _held: &[Value]) {}
     /// `start()`: the watchdog's first pass is measured from now.
     fn started(&self) {}
+    /// `lastWakeAt`: the last wake the watchdog saw (EO-457), for `currentWatchHold` (S8).
+    fn last_wake_at(&self) -> Option<i64> {
+        None
+    }
 }
 
 impl Guards for Unwired {

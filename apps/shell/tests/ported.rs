@@ -14,6 +14,10 @@ mod common;
 mod agents;
 #[path = "ported/agents_writes.rs"]
 mod agents_writes;
+#[path = "ported/assistant.rs"]
+mod assistant;
+#[path = "ported/builtins.rs"]
+mod builtins;
 #[path = "ported/connectors.rs"]
 mod connectors;
 #[path = "ported/core_channels.rs"]
@@ -36,6 +40,12 @@ mod knowledge_writes;
 mod mcp;
 #[path = "ported/memory.rs"]
 mod memory;
+#[path = "ported/memory_consolidation.rs"]
+mod memory_consolidation;
+#[path = "ported/memory_consolidations_repo.rs"]
+mod memory_consolidations_repo;
+#[path = "ported/memory_duplicates.rs"]
+mod memory_duplicates;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
 #[path = "ported/pipelines.rs"]
@@ -56,6 +66,8 @@ mod remote_record;
 mod repo;
 #[path = "ported/repo_parity.rs"]
 mod repo_parity;
+#[path = "ported/reviews.rs"]
+mod reviews;
 #[path = "ported/roles.rs"]
 mod roles;
 #[path = "ported/roles_apply.rs"]
@@ -76,6 +88,12 @@ mod runs;
 mod runtimes;
 #[path = "ported/secrets.rs"]
 mod secrets;
+#[path = "ported/section_document.rs"]
+mod section_document;
+#[path = "ported/side_calls.rs"]
+mod side_calls;
+#[path = "ported/skills_repo.rs"]
+mod skills_repo;
 #[path = "ported/store.rs"]
 mod store;
 #[path = "ported/supervisor_parts.rs"]

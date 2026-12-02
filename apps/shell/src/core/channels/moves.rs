@@ -63,10 +63,16 @@ fn acting_person_name(store: &Store, acting: &Acting) -> Outcome<Option<String>>
 /// A request a door stamped with who asked (`actingDeviceId`) reaches the record's judgement of a
 /// group-owned step (`refusedOnGroupStep`), which is the organisation server's and not ported:
 /// the core runs on a desktop, whose doors never stamp a device.
-fn served_door(channel: &str) -> Thrown {
+pub(crate) fn served_door(channel: &str) -> Thrown {
     Thrown(format!(
         "{channel} from a door that stamped who asked is the organisation server's (refusedOnGroupStep), which the core does not answer"
     ))
+}
+
+/// `actingCaller(db, undefined).person.id`: the local person's, whose row must be there.
+pub(crate) fn local_person_id(store: &Store) -> Outcome<String> {
+    acting_person_name(store, &Acting::Absent)?;
+    Ok(LOCAL_PERSON_ID.to_owned())
 }
 
 // ── items:moveToVersion ─────────────────────────────────────────────
@@ -384,10 +390,12 @@ fn pipeline_mismatch(
 
 /// `itemEntryRefusal(db, item, toPipelineId, toStepId)` (`db/repos/entryRulesRepo.ts`, EO-610):
 /// the destination's data rules judged on the item as it stands, then its module rules, whose
-/// verdict is the module's ([`Doors::module_verdict`]).
-fn item_entry_refusal(
+/// verdict is the module's ([`Doors::module_verdict`]) at `door` (`items:move`'s `move`,
+/// `items:decide`'s `route`).
+pub(crate) fn item_entry_refusal(
     store: &Store,
     doors: &dyn Doors,
+    door: &str,
     item: &Value,
     to_pipeline_id: &str,
     to_step_id: &str,
@@ -475,7 +483,7 @@ fn item_entry_refusal(
         fields.insert("stepId".into(), json!(to_step_id));
         fields.insert("pipelineVersionId".into(), Value::Null);
     }
-    Ok(doors.module_verdict("move", &entering, field(item, "stepId"), &checks))
+    Ok(doors.module_verdict(door, &entering, field(item, "stepId"), &checks))
 }
 
 /// `stepNotInVersionMessage({ stepName, number })`.
@@ -537,7 +545,9 @@ pub fn move_item(
     if let Some(to_pipeline) = &input.to_pipeline_id {
         let problem = match pipeline_mismatch(store, &input.to_step_id, to_pipeline)? {
             Some(problem) => Some(problem),
-            None => item_entry_refusal(store, doors, &item, to_pipeline, &input.to_step_id)?,
+            None => {
+                item_entry_refusal(store, doors, "move", &item, to_pipeline, &input.to_step_id)?
+            }
         };
         if let Some(problem) = problem {
             return Ok(refuse(problem));

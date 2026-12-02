@@ -19,6 +19,8 @@ use eo_shell::core::ManualClock;
 use eo_shell::core::channels::live::LiveSupervisor;
 use eo_shell::core::channels::{self, Channels};
 use eo_shell::core::store::{Announce, Fired, Recorder, Store};
+use eo_shell::core::supervisor::seams::{LocalFuture, Pack};
+use eo_shell::core::supervisor::side_call_slots::AbortSignal;
 use eo_shell::ported::write::{Pusher, Writer};
 use serde_json::{Map, Value, json};
 
@@ -109,6 +111,28 @@ impl LiveSupervisor for Table {
     }
     fn memory_consolidation_pending(&self, scope: &Value) -> Value {
         self.ask("memoryConsolidationPending", vec![scope.clone()], true)
+    }
+}
+
+/// The pack and Jira a delete asks (`call pack.items.<method>`), answered from the call's own
+/// table: every question must be the TypeScript's, in order, with the same argument object.
+#[derive(Default)]
+struct PackTable(Table);
+
+impl Pack for PackTable {
+    fn call(
+        &self,
+        kind: &str,
+        method: &str,
+        args: Value,
+        _: Option<AbortSignal>,
+    ) -> LocalFuture<Result<Value, String>> {
+        assert_eq!(
+            kind, "items",
+            "a core channel asked the pack's {kind}.{method}"
+        );
+        let answer = self.0.ask(method, vec![args], true);
+        Box::pin(std::future::ready(Ok(answer)))
     }
 }
 
@@ -227,6 +251,7 @@ fn recorded(call: &Value) -> Value {
     json!({
         "result": call["result"],
         "supervisor": call["supervisor"],
+        "pack": call["pack"],
         "fired": call["fired"],
         "effects": call["effects"],
         "pushes": call["pushes"],
@@ -276,7 +301,12 @@ fn the_core_channels_answer_write_push_and_ask_as_the_typescript_handlers_do() {
             Rc::clone(&recorder) as Rc<dyn Announce>,
         );
         let table = Rc::new(Table::default());
-        let handlers = Channels::new(store, Rc::clone(&table) as Rc<dyn LiveSupervisor>);
+        let pack = Rc::new(PackTable::default());
+        let handlers = Channels::new(store, Rc::clone(&table) as Rc<dyn LiveSupervisor>)
+            .with_pack(Rc::clone(&pack) as Rc<dyn Pack>);
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime");
         let mut known = HashSet::new();
         strings(&case["tables"], &mut known);
         let mut ours = Vec::new();
@@ -287,13 +317,17 @@ fn the_core_channels_answer_write_push_and_ask_as_the_typescript_handlers_do() {
             seen.insert(channel.to_owned());
             clock.set(call["now"].as_i64().expect("now"));
             table.load(&call["supervisor"]);
-            let result = handlers
-                .answer(channel, call.get("payload"))
-                .unwrap_or_else(|| panic!("{channel} is not answered here"));
+            pack.0.load(&call["pack"]);
+            let result = runtime.block_on(
+                handlers
+                    .answer_later(channel, call.get("payload"))
+                    .unwrap_or_else(|| panic!("{channel} is not answered here")),
+            );
             let fired = recorder.take();
             ours.push(json!({
                 "result": result,
                 "supervisor": table.asked.borrow().clone(),
+                "pack": pack.0.asked.borrow().clone(),
                 "fired": fired.iter().map(Fired::recorded).collect::<Vec<_>>(),
                 "effects": fired
                     .iter()

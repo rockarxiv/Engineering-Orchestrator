@@ -239,9 +239,10 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
         // `setAgentAttachmentCommand`.
         .with("agentAttachments:set", move |request: Request| -> Answer {
             locked(&attach, request, attachment_payload, |writer, tick| {
-                let ticked = match writer
-                    .write(|transaction| set_attachment(transaction, &tick, writer.now()))?
-                {
+                let ticked = match writer.write(|transaction| {
+                    let now = writer.now();
+                    set_attachment(transaction, &tick, now, now)
+                })? {
                     Ticked::Refused(problem) => Err(problem),
                     Ticked::Done(attachments) => Ok(attachments?),
                 };
@@ -667,11 +668,11 @@ fn flag_payload(payload: Option<&Value>, flag: &str) -> Result<(String, bool), V
 /// `AttachableKindSchema`.
 const KINDS: [&str; 2] = ["mcpServer", "skill"];
 
-struct Attachment {
-    agent_id: String,
-    server: bool,
-    id: String,
-    attached: bool,
+pub(crate) struct Attachment {
+    pub(crate) agent_id: String,
+    pub(crate) server: bool,
+    pub(crate) id: String,
+    pub(crate) attached: bool,
 }
 
 /// `z.object({ agentId: z.string(), kind: AttachableKindSchema, id: z.string(), attached: z.boolean() })`.
@@ -813,7 +814,7 @@ struct Agent {
     deleted_at: Sql,
 }
 
-fn agent_by(transaction: &Transaction<'_>, id: &str) -> rusqlite::Result<Option<Agent>> {
+fn agent_by(transaction: &rusqlite::Connection, id: &str) -> rusqlite::Result<Option<Agent>> {
     let row = transaction
         .query_row(
             "SELECT name, deleted_at, config FROM agents WHERE id = ?1",
@@ -1212,7 +1213,7 @@ struct SkillRow {
 
 /// `getSkill`.
 fn skill_by(
-    transaction: &Transaction<'_>,
+    transaction: &rusqlite::Connection,
     id: impl rusqlite::ToSql,
 ) -> rusqlite::Result<Option<SkillRow>> {
     skill_where(transaction, "id", id)
@@ -1220,7 +1221,7 @@ fn skill_by(
 
 /// `getSkillBySlug`, or `getSkill`: the first row whose `column` is `value`.
 fn skill_where(
-    transaction: &Transaction<'_>,
+    transaction: &rusqlite::Connection,
     column: &str,
     value: impl rusqlite::ToSql,
 ) -> rusqlite::Result<Option<SkillRow>> {
@@ -1394,13 +1395,13 @@ fn append_version(
 /// What a tick did: refused with a sentence before writing anything, or written, with the
 /// agent's attachments after it as `(servers, skills)` — or what `getAgentAttachments` threw
 /// once the tick was written, which the TypeScript's statements, each its own, had already kept.
-enum Ticked {
+pub(crate) enum Ticked {
     Refused(&'static str),
     Done(Result<(Vec<Sql>, Vec<Sql>), String>),
 }
 
 /// `getMcpServer`'s question: whether the row is there, once drizzle has parsed its JSON columns.
-fn server_exists(transaction: &Transaction<'_>, id: &str) -> rusqlite::Result<bool> {
+fn server_exists(transaction: &rusqlite::Connection, id: &str) -> rusqlite::Result<bool> {
     let row = transaction
         .query_row(
             "SELECT args, headers, env_names, connector FROM mcp_servers WHERE id = ?1",
@@ -1435,7 +1436,7 @@ const SERVER_JSON: [&str; 4] = [
 /// `getAgentAttachments`: the ids attached, each in its catalogue's order (`listMcpServers(db,
 /// true)` by name, `listSkills(db, true)` by slug), every row of both read as drizzle reads it.
 fn attachments(
-    transaction: &Transaction<'_>,
+    transaction: &rusqlite::Connection,
     agent_id: &str,
 ) -> rusqlite::Result<(Vec<Sql>, Vec<Sql>)> {
     let mut servers = transaction.prepare_cached(
@@ -1491,10 +1492,11 @@ fn attachments(
 
 /// `setAgentAttachment`: both halves checked, the tick made once or removed, and the agent's row
 /// stamped and its revision moved (EO-476).
-fn set_attachment(
-    transaction: &Transaction<'_>,
+pub(crate) fn set_attachment(
+    transaction: &rusqlite::Connection,
     input: &Attachment,
     now: i64,
+    stamped: i64,
 ) -> rusqlite::Result<Ticked> {
     if agent_by(transaction, &input.agent_id)?.is_none() {
         return Ok(Ticked::Refused(NO_SUCH_AGENT));
@@ -1526,7 +1528,7 @@ fn set_attachment(
     }
     transaction.execute(
         "UPDATE agents SET updated_at = ?1, revision = revision + 1 WHERE id = ?2",
-        (now, &input.agent_id),
+        (stamped, &input.agent_id),
     )?;
     Ok(Ticked::Done(
         attachments(transaction, &input.agent_id).map_err(|error| error.to_string()),
@@ -1978,7 +1980,7 @@ fn slugify_skill_name(name: &str) -> String {
 
 /// `allocateSkillSlugs([{ name }], taken)[0]`: the slug the name wants, or the first numbered one
 /// that is free.
-fn allocate_skill_slug(name: &str, taken: &[String]) -> String {
+pub(crate) fn allocate_skill_slug(name: &str, taken: &[String]) -> String {
     let wanted = slugify_skill_name(name);
     if !taken.contains(&wanted) {
         return wanted;
@@ -2401,7 +2403,7 @@ struct CarriedVersion {
 }
 
 /// A copy from the record, as `SkillCopySchema` reads it.
-struct SkillCopy {
+pub(crate) struct SkillCopy {
     id: String,
     slug: String,
     name: String,
@@ -2456,7 +2458,7 @@ fn copy_scope(value: Option<&Value>) -> Option<Scope> {
 }
 
 /// `SkillVersionReportSchema`, in the schema's order.
-fn copy_report(value: &Value) -> Option<Value> {
+pub(crate) fn copy_report(value: &Value) -> Option<Value> {
     let report = value.as_object()?;
     match report.get("kind")?.as_str()? {
         "consolidation" => {
@@ -2536,7 +2538,7 @@ fn copy_version(value: &Value) -> Option<CarriedVersion> {
 }
 
 /// `SkillCopySchema.safeParse(copy)`: the copy, or `None` where it fails.
-fn skill_copy(value: &Value) -> Option<SkillCopy> {
+pub(crate) fn skill_copy(value: &Value) -> Option<SkillCopy> {
     let copy = value.as_object()?;
     let created_by = match copy.get("createdBy") {
         None => "person",
@@ -4249,7 +4251,7 @@ fn copy_agent(
             id: interpolated(attached),
             attached: true,
         };
-        match set_attachment(transaction, &tick, now)? {
+        match set_attachment(transaction, &tick, now, now)? {
             Ticked::Refused(problem) => {
                 return Ok(Copied::Refused(format!("{problem} Nothing was copied.")));
             }

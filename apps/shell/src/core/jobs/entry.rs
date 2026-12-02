@@ -673,6 +673,9 @@ impl Jobs {
                 "fromStep": null,
             }),
             entering,
+            answer: Value::Null,
+            cancel: None,
+            writes: None,
         };
         let outcome =
             run_module::run_module(&launcher, &request, Arc::clone(&env.timers), &mut |_| {}).await;
