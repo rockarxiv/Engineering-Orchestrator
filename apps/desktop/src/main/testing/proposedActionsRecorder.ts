@@ -52,10 +52,12 @@ function registryAnswer(result: Result, base: Base): unknown {
  * that the order the room's modules load in is the recorder's own.
  */
 export async function installShippedRegistry(db: Db): Promise<void> {
-  const [{ foldPacks }, { developerPack }, { useRegistry }] = await Promise.all([
+  // The installed packs from the composition root (`defaultPacks`), which is the one place that
+  // names a pack (invariant 13).
+  const [{ foldPacks }, { defaultPacks }, { useRegistry }] = await Promise.all([
     import("../packs/pack.js"),
-    import("../packs/developer/index.js"),
+    import("../engine.js"),
     import("../registry.js"),
   ]);
-  useRegistry(foldPacks([developerPack({ db })]).registry);
+  useRegistry(foldPacks(defaultPacks({ db })).registry);
 }
