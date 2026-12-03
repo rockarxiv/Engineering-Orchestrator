@@ -293,6 +293,8 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                     rust_pack: owns.has(super::owns::PACK_DEVELOPER),
                 }),
                 super::supervisor::install::channels(Arc::clone(&context.writer)),
+                // M1a: the door's asks, answered from the device record the supervisor made.
+                super::door::install(Arc::clone(&context.writer)),
             ]),
             other => Err(format!(
                 "the core has no subsystem {other} to host: add it to core::host::subsystems"
@@ -362,6 +364,9 @@ struct Wire {
     own_calls: Mutex<HashMap<u64, OwnCall>>,
     /// With no backend: the core, for what `startMain`'s `onPush` would have done with a push.
     booted: std::sync::OnceLock<(CoreHandle, RustOwns)>,
+    /// Under `core`: the core, which answers the door's asks (`isReplica`, `isProjectReplica`,
+    /// `sectionLock`) in the backend's place (rust/W8.md M1a).
+    door: super::door::Answering,
 }
 
 impl Wire {
@@ -376,6 +381,7 @@ impl Wire {
             backend,
             own_calls: Mutex::new(HashMap::new()),
             booted: std::sync::OnceLock::new(),
+            door: super::door::Answering::default(),
         }
     }
 
@@ -442,6 +448,9 @@ impl Wire {
     }
 
     fn ask(&self, question: &str, args: Value) -> ported::write::Asked {
+        if let Some(answered) = self.door.ask(question, &args) {
+            return answered;
+        }
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (answer, answered) = oneshot::channel();
         lock(&self.asked).insert(id, answer);
@@ -870,6 +879,10 @@ impl Host {
             },
             timers,
         );
+        // Under `core` the door's asks are the core's (rust/W8.md M1a).
+        if options.owns.has(super::owns::CORE) {
+            wire.door.answer_with(core.clone());
+        }
         let supervisor_options = (!options.backend).then(|| {
             let _ = wire.booted.set((core.clone(), options.owns.clone()));
             super::boot::supervisor_start_options(
@@ -889,6 +902,7 @@ impl Host {
         let prompts = options.prompts.clone().unwrap_or_else(|| {
             ported::registry::development_prompts_dir(&crate::backend::development_entry())
         });
+        let door = Arc::new(super::door::Locks(Arc::clone(&writer)));
         let mut router = ported::router(
             Arc::clone(&platform) as Arc<dyn ported::platform::Platform>,
             store,
@@ -916,6 +930,8 @@ impl Host {
             router = super::mcp::register(router, &core);
         }
         router = super::channels::register(router, &options.owns, &core);
+        // `handleIpcRequest`'s section lock, before every lockable channel's handler (M1a).
+        router = router.with_door(door);
         let _ = routed.0.set(router.clone());
         wire.out.line(&hello_line(hello, &options.owns));
         let host = Self {
@@ -1399,10 +1415,15 @@ mod tests {
         assert_eq!(names(&RustOwns::of(["mcp"])), Ok(vec!["mcp".to_owned()]));
         // `pack-developer` (W8's `m10`): accepted, with nothing of its own installed yet.
         assert_eq!(names(&RustOwns::of(["pack-developer"])), Ok(vec![]));
-        // `core`: the supervisor, then the channels that reach it (rust/W7D.md, S5).
+        // `core`: the supervisor, then the channels that reach it (rust/W7D.md, S5), then the
+        // door's questions (rust/W8.md, M1a).
         assert_eq!(
             names(&RustOwns::of(["core"])),
-            Ok(vec!["supervisor".to_owned(), "channels".to_owned()])
+            Ok(vec![
+                "supervisor".to_owned(),
+                "channels".to_owned(),
+                "door".to_owned()
+            ])
         );
         assert_eq!(
             names(&RustOwns::of(["test", "weather"])),

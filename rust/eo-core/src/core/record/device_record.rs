@@ -243,6 +243,14 @@ impl CoreDeviceRecord {
         }
     }
 
+    /// `isProjectReplica(db, projectId)`, as `markReplica` is handed it: the desktop as a whole
+    /// for no project, a project somebody moved for one (the door's ask, W8 M1a).
+    pub fn is_project_replica(&self, project_id: Option<&str>) -> bool {
+        self.role()
+            .is_project_replica(&self.0.db, project_id)
+            .unwrap_or(false)
+    }
+
     /// `theRecordOwns(itemId)`: a project somebody moved, unconditionally; an item on none while
     /// this machine has a record; never on the record itself.
     pub fn the_record_owns(&self, item_id: &str) -> bool {

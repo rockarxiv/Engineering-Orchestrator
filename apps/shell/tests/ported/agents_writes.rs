@@ -155,12 +155,15 @@ impl Setup {
         for file in ["implementer.md", "reviewer.md", "system-agent.md"] {
             std::fs::write(prompts.join(file), "A prompt.").expect("a prompt file");
         }
+        // The router's door asks the lock before a handler runs, as the shell builds it (W8 M1a).
+        let door = Arc::new(eo_shell::core::door::Locks(Arc::clone(&writer)));
         let router = ported::agents_writes::register_prompted(
             router,
             Arc::new(Store::new(path.clone())),
             writer,
             prompts,
-        );
+        )
+        .with_door(door);
         Self {
             path,
             backend,

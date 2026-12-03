@@ -104,6 +104,26 @@ pub trait Pack: Send + Sync {
         false
     }
 
+    /// The `dispatchGate` itself (`createDispatchGate`), asked synchronously of the pack whose
+    /// [`Pack::dispatch_gate`] says it supplies one: why `step` may not run on `item` yet, or
+    /// none. `dependency` reads what the gate asks of the item an item's branch is stacked on, as
+    /// the caller reads its rows (rust/W8.md P5: the gate moved into the pack from
+    /// `ported::registry`, whose `gate_refusal` asks it here).
+    fn dispatch_gate_refusal(
+        &self,
+        _connection: &rusqlite::Connection,
+        _item: &crate::ported::registry::Subject<'_>,
+        _step: &crate::ported::registry::SubjectStep<'_>,
+        _dependency: &mut dyn FnMut(
+            &str,
+        ) -> Result<
+            Option<crate::ported::registry::GateDependency>,
+            String,
+        >,
+    ) -> Result<Option<crate::ported::registry::GateRefusal>, String> {
+        Ok(None)
+    }
+
     // ── What a pack does, asked of Node's pack until a P slice ports it ────────────────────
 
     /// `CodePack.kinds`' methods (`kinds.prepare/attach/verify/artifacts/release/releaseStale/
@@ -206,6 +226,72 @@ pub trait Pack: Send + Sync {
     fn register_channels(&self, router: crate::router::Router) -> crate::router::Router {
         router
     }
+
+    /// The contract channels this pack answers on the core's actor under `pack-developer`
+    /// (rust/W8.md P1a: `worktrees:list`, `worktrees:release`), which `channels::register` puts on
+    /// the router beside the core's own: none by default, every one Node's handler.
+    fn channels(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// One of [`Pack::channels`] answered on `store`, in the `IpcResult` envelope, as
+    /// `handleIpcRequest` answers it: `None` for a channel this pack does not hold.
+    fn answer_channel(
+        &self,
+        _store: &std::rc::Rc<crate::core::store::Store>,
+        _channel: &str,
+        _payload: Option<&Value>,
+    ) -> Option<LocalFuture<Value>> {
+        None
+    }
+
+    /// What the pack does once as the core boots itself (`core/boot`, B1), at the point of
+    /// `startMain` that `step` names: nothing by default (rust/W8.md P5's boot contributions).
+    /// Runs only where the core boots, which is where no backend is spawned; a backend's
+    /// `startMain` makes the same passes itself.
+    fn boot(&self, _store: &crate::core::store::Store, _step: BootStep) {}
+}
+
+/// Where in the core's start a pack's [`Pack::boot`] runs, in `startMain`'s order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BootStep {
+    /// First, before the role prompts are synced, where `startMain` asks `checkGitAvailable`
+    /// and goes on without waiting.
+    BeforePrompts,
+    /// Once the passes before the window are done, and before the sweeps' launch pass and the
+    /// outbox drain start, where `startMain` runs `retireForgeQueue`.
+    BeforeSweeps,
+}
+
+/// The store the supervisor installed on this thread writes through (the same rows, the same
+/// announcements, the same replica marker), for a pack's code answering what the supervisor
+/// asks it (rust/W8.md P5). None where no supervisor is installed on this thread, where a pack
+/// asks Node's pack as before.
+pub fn supervisor_store() -> Option<std::rc::Rc<crate::core::store::Store>> {
+    crate::core::supervisor::install::installed()
+        .map(|supervisor| std::rc::Rc::clone(&supervisor.store))
+}
+
+/// The pack the supervisor installed on this thread asks (its composition, then the Rust pack's
+/// contributions, then Node's), for a pack's answer that must ask Node's pack again once it has
+/// awaited something (rust/W8.md P1a: where a new branch is cut from, asked midway through
+/// `kinds.prepare`). A `kinds.*` method the Rust pack does not answer reaches Node unchanged.
+/// None where no supervisor is installed on this thread.
+pub fn supervisor_pack() -> Option<std::rc::Rc<dyn Link>> {
+    crate::core::supervisor::install::installed()
+        .map(|supervisor| std::rc::Rc::clone(&supervisor.seams.pack))
+}
+
+/// `work` given what the supervisor installed on this thread answers its own ports with: its
+/// store, and the functions it answers beside the database's (`itemEntryRefusal`,
+/// `resolveItemWorkspace`, …), as the core's own `routeResult` is asked. None where no supervisor
+/// is installed on this thread (rust/W8.md P5).
+pub fn with_supervisor_deps<T>(
+    work: impl FnOnce(crate::core::unported::Deps<'_>) -> T,
+) -> Option<T> {
+    let supervisor = crate::core::supervisor::install::installed()?;
+    let (answers, store) = supervisor.deps();
+    Some(work(crate::core::unported::Deps::new(store, &answers)))
 }
 
 /// Which pack contribution a link call is, where it is one: the call's `kind`, and for the

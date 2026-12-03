@@ -21,8 +21,8 @@
 //! each announced as `announcePipeline` announces it, and each made as `handleIpcRequest` makes it
 //! for a window: the payload as the shell's door hands it on (`withActingAgent(channel, payload,
 //! undefined)`, which takes off any `actingAgentId` a window sent, so every write here is the
-//! person's), then the section lock asked of the backend ([`Writer::section_lock`]) before the
-//! payload is read, then the contract's check:
+//! person's), after the router's door has asked the section lock before anything read the
+//! payload (`router::Door`, rust/W8.md M1a), then the contract's check:
 //!
 //! - `agentAttachments:set` — `setAgentAttachmentCommand` over `setAgentAttachment`
 //!   (`db/repos/agentAttachmentsRepo.ts`), over `agents`, `mcp_servers`, `skills`,
@@ -56,8 +56,8 @@
 //!   with no `results`, the pair's learning review setting alone (`saveLearningReviewSetting`,
 //!   which asks `actionFactsFor` of the registry in force); `learningReview` as
 //!   `actionLearningReviewed` answers it. Two of its questions are ajv's, and a request that turns
-//!   on one this cannot vouch for is handed back to the backend whole once the lock is asked
-//!   ([`Writer::forward`]): whether a draft's `fields` compile (`fieldProblems`), answered here
+//!   on one this cannot vouch for is handed back to the backend whole once the door's lock has
+//!   passed it ([`Writer::forward`]): whether a draft's `fields` compile (`fieldProblems`), answered here
 //!   only for a grammar of plain keywords ajv certainly compiles; and, for a setting alone on a
 //!   pair that only the role's own stored definition makes an action, whether that definition's
 //!   answer document compiles (`compiledSchemaFor`).
@@ -71,7 +71,8 @@
 //!   provenance (`loadRolePrompt`, `promptHash`) and `withMemoryNoteGrant` as any new agent does,
 //!   then its source's attachments (`setAgentAttachment`) and the project's current steps that
 //!   named the source, in one transaction. The lock a rewrite of each of those pipelines would
-//!   meet (`sectionLockFor(db, "pipeline:save", { pipelineId })`) is asked of the backend. Where
+//!   meet (`sectionLockFor(db, "pipeline:save", { pipelineId })`) is asked as the door asks its
+//!   own ([`Writer::section_lock`]). Where
 //!   the published policy carries MCP server definitions, whether `OrganisationPolicySchema` reads
 //!   it at all is the backend's schema's to say, and a binding that turns on it is handed back.
 //!   Announced only when a copy was made, as its handler does. The grant it writes is the one
@@ -367,10 +368,10 @@ fn as_the_person(payload: Option<&Value>) -> Option<Value> {
 /// What a write answers: the response, or `None` for a response that fails its own schema.
 type Written = Result<Option<Value>, String>;
 
-/// `handleIpcRequest` for a section-locked channel, as a window reaches it: the payload as the
-/// door hands it on, the backend's section-locked refusal if it gives one (before the payload is
-/// read, so a locked section refuses whatever was sent), the contract's check, and the handler,
-/// whose answer is held to the response schema.
+/// `handleIpcRequest` for a section-locked channel, as a window reaches it, after the router's
+/// door has asked the section lock (`router::Door`, before the payload is read, so a locked
+/// section refuses whatever was sent): the payload as the door hands it on, the contract's
+/// check, and the handler, whose answer is held to the response schema.
 ///
 /// A response that fails the schema is answered as the backend the recordings come from answers
 /// it, with `String(error)`: `Error: Handler for "<channel>" returned a response that fails its
@@ -389,7 +390,7 @@ fn locked<P: Send + 'static>(
 }
 
 /// What a write did with a request it could not answer exactly: written here, or handed back to
-/// the backend whole, after the section lock was asked as the backend would ask it again.
+/// the backend whole, whose door asks the section lock again.
 enum Handled {
     Written(Written),
     Back,
@@ -417,14 +418,6 @@ fn door<P: Send + 'static>(
         let payload = as_the_person(request.payload.as_ref());
         let channel = request.channel.clone();
         let internal = json!({ "ok": false, "error": { "message": "Internal error" } });
-        match writer.section_lock(&channel, payload.as_ref()).await {
-            Ok(Some(refusal)) => return refusal,
-            Ok(None) => {}
-            Err(error) => {
-                eprintln!("[eo-shell] {channel} could not ask the section lock: {error}");
-                return internal;
-            }
-        }
         match check(payload.as_ref()) {
             Err(issues) => super::refused(&channel, issues),
             Ok(payload) => match write(&writer, payload) {
@@ -4191,7 +4184,7 @@ fn not_copied(problem: &str, locked: Value) -> Value {
     json!({ "saved": false, "agent": null, "problem": problem, "changedSteps": [], "locked": locked })
 }
 
-/// The `agents:customise` handler: the door and its lock, `customiseAgent`'s checks, the lock a
+/// The `agents:customise` handler, after the router's door and its lock: `customiseAgent`'s checks, the lock a
 /// rewrite of each of the project's pipelines would meet (`sectionLockFor(db, "pipeline:save",
 /// { pipelineId })`, asked of the backend), then the copy in one transaction. Announced only when
 /// a copy was made.
@@ -4204,14 +4197,6 @@ fn customise(writer: Arc<Writer>, prompts: Arc<PathBuf>, request: Request) -> An
             eprintln!("[eo-shell] {channel} could not be written: {error}");
             json!({ "ok": false, "error": { "message": "Internal error" } })
         };
-        match writer.section_lock(&channel, payload.as_ref()).await {
-            Ok(Some(refusal)) => return refusal,
-            Ok(None) => {}
-            Err(error) => {
-                eprintln!("[eo-shell] {channel} could not ask the section lock: {error}");
-                return internal;
-            }
-        }
         let (agent_id, project_id) = match customise_payload(payload.as_ref()) {
             Ok(payload) => payload,
             Err(issues) => return super::refused(&channel, issues),

@@ -30,8 +30,12 @@ mod core_channels;
 mod device_record;
 #[path = "ported/dispatch_prep.rs"]
 mod dispatch_prep;
+#[path = "ported/door.rs"]
+mod door;
 #[path = "ported/fence.rs"]
 mod fence;
+#[path = "ported/git_kind.rs"]
+mod git_kind;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_writes.rs"]
@@ -58,6 +62,8 @@ mod migrations;
 mod module_answers;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
+#[path = "ported/pack_contributions.rs"]
+mod pack_contributions;
 #[path = "ported/pipelines.rs"]
 mod pipelines;
 #[path = "ported/pipelines_writes.rs"]

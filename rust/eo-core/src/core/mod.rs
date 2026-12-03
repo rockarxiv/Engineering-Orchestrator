@@ -44,6 +44,7 @@ pub mod boot;
 pub mod bus;
 pub mod channels;
 pub mod clock;
+pub mod door;
 pub mod host;
 pub mod ids;
 pub mod jobs;

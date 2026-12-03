@@ -925,7 +925,14 @@ impl Supervisor {
                 let (answers, store) = self.deps();
                 kind.capacity_key_of(Deps::new(store, &answers), &at_step)?
             }
-            None => Value::Null,
+            // A pack's kind: its `capacityKeyOf`, as the pack answered it for this pass
+            // (`scheduling.capacityKeyOf?.(atStep)`); no answer is no shared disk.
+            None => self
+                .last_scheduling
+                .borrow()
+                .as_ref()
+                .and_then(|answers| answers.capacity_key(&at_step))
+                .unwrap_or(Value::Null),
         };
         Ok(Some(if place.is_null() {
             json!([])

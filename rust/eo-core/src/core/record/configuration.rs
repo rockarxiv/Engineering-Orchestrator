@@ -146,7 +146,7 @@ fn agent_of(value: &Value) -> Value {
 /// `documentOf(raw)`: what `SectionDocumentSchema.safeParse` makes of a stored document, or
 /// `null` where it does not parse. The skills and modules are carried as stored (this module's
 /// header).
-fn document_of(raw: &Value) -> Value {
+pub(crate) fn document_of(raw: &Value) -> Value {
     let Some(fields) = raw.as_object() else {
         return Value::Null;
     };

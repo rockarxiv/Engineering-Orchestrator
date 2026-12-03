@@ -256,3 +256,31 @@ fn under_core_a_write_is_relayed_while_node_listens_and_a_hold_drops_everything(
         .expect("read");
     assert_eq!(pinned, 0);
 }
+
+/// `isReplica` reads the sign-in and the item on the writer a write holds (rust/W8.md M1a): asked
+/// inside one it would wait on itself, so it says so instead; asked before, it is answered.
+#[test]
+fn the_replica_marker_is_never_asked_inside_a_write() {
+    let (store, _, _) = on_a_bus(RustOwns::default());
+    let store = store.with_replicas(Rc::new(|item: Option<&str>| item == Some("i1")));
+    assert!(store.is_replica(Some("i1")));
+    let inside = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = store.write(|_| Ok(store.is_replica(Some("i1"))));
+    }));
+    let said = inside.expect_err("asked inside a write, it panics rather than hanging");
+    let said = said
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| said.downcast_ref::<&str>().map(|said| (*said).to_owned()))
+        .unwrap_or_default();
+    assert!(
+        said.contains("isReplica was asked inside a store write"),
+        "{said}"
+    );
+    let inside_a_read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = store.read(|_| Ok(store.is_replica(None)));
+    }));
+    assert!(inside_a_read.is_err());
+    // The count unwinds with the panic: the next question is answered.
+    assert!(!store.is_replica(Some("i2")));
+}

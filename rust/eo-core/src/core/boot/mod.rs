@@ -15,7 +15,9 @@
 //!    (`retireConversationRooms`, EO-526), the retired threads' files removed
 //!    (`removeRetiredAttachmentFiles`, EO-730), and every installed pack's item types seeded
 //!    (`syncItemTypes`, KAN-129) with a pack field that collides with one a project added said to
-//!    the person (`announceAddedFieldCollisions`, EO-735). The module staging sweep is the
+//!    the person (`announceAddedFieldCollisions`, EO-735). The installed packs' boot
+//!    contributions (`Pack::boot`, P5) are made at their two points: the developer pack's
+//!    `checkGitAvailable` first, and its `retireForgeQueue` last. The module staging sweep is the
 //!    supervisor's own install where the core owns `core` (`CoreWriteBridge::serve`). The
 //!    template passes between them are B2's.
 //! 3. **The door** ([`Window::served`]): what the shell does when the backend says `ready` — the
@@ -31,8 +33,7 @@
 //! What `startMain` does that is not here, and whose it is: the template passes
 //! (`migrateCarriedSchemas`, the template history, `backfillPipelineOrigins`,
 //! `splitSharedPipelinesOrHold`, `applyTemplateUpdates` and its message answer) are B2's;
-//! `retireForgeQueue` and `checkGitAvailable` the developer pack's boot contributions (P5); the
-//! legacy Jira tokens P4's; the organisation's push stream and policy C1's; the plan usage reads
+//! the legacy Jira tokens P4's; the organisation's push stream and policy C1's; the plan usage reads
 //! C4b's; the shutdown coordinator D1's; the assistant's delta watcher C8a's; the provider host's
 //! `node` context and the small model's default R2's; and the log-only checks
 //! (`preflightPackPrompts`, `sweepUnusedCodexHomes` at start, which dispatch also sweeps).
@@ -217,6 +218,11 @@ fn store_of(core: &Rc<Core>, writer: &Arc<Writer>) -> Rc<Store> {
 /// Step 2, in `startMain`'s order. Answers what it did, as `startMain` logs it.
 async fn before_window(core: &Rc<Core>, config: &Config) -> Outcome<Value> {
     let store = store_of(core, &config.writer);
+    // The installed packs' first boot contributions (P5): the developer pack's
+    // `checkGitAvailable`, asked and not waited for.
+    for pack in crate::pack::installed() {
+        pack.boot(&store, crate::pack::BootStep::BeforePrompts);
+    }
     // R-01: every prompt EO wrote brought up to the version this build ships.
     let prompts = crate::core::roles::prompts::sync_role_prompts(&store, &config.prompts)?;
     let named = |key: &str| -> Vec<String> {
@@ -267,6 +273,11 @@ async fn before_window(core: &Rc<Core>, config: &Config) -> Outcome<Value> {
         eprintln!("[eo] seeded item types: {}", once.join(", "));
     }
     let announced = announce_added_field_collisions(&store, &seeded.collisions, false)?;
+    // The installed packs' contributions before anything sweeps or drains (P5): the developer
+    // pack's `retireForgeQueue`.
+    for pack in crate::pack::installed() {
+        pack.boot(&store, crate::pack::BootStep::BeforeSweeps);
+    }
     Ok(json!({
         "updatedPrompts": updated,
         "customisedPrompts": customised,

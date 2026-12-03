@@ -388,9 +388,10 @@ fn js_trim(text: &str) -> &str {
     text.trim_matches(is_js_space)
 }
 
-/// `.length`, in UTF-16 code units.
-fn js_length(text: &str) -> usize {
-    text.encode_utf16().count()
+/// A string's length as zod's `.min`/`.max` count it: in code points, not `.length`'s UTF-16
+/// units.
+fn zod_length(text: &str) -> usize {
+    text.chars().count()
 }
 
 /// `z.string()`, `.trim()` where `trim`, then `.min(1)` where `nonempty`.
@@ -724,7 +725,7 @@ fn check_search(payload: Option<&Value>) -> Result<SearchRequest, Vec<String>> {
         if text.is_empty() {
             issues.push("Too small: expected string to have >=1 characters".into());
         }
-        if js_length(text) > MAX_QUERY_CHARS {
+        if zod_length(text) > MAX_QUERY_CHARS {
             issues.push(format!(
                 "Too big: expected string to have <={MAX_QUERY_CHARS} characters"
             ));

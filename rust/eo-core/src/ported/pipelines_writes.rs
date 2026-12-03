@@ -27,10 +27,10 @@
 //!   answered "Internal error" with nothing written, as a packaged backend answers it.
 //!
 //! - Five of the channels a published pipelines section locks (`SECTION_LOCKED_CHANNELS`),
-//!   each answered through `locked`: `Writer::section_lock` asked first, with the payload as it
-//!   came, exactly where `handleIpcRequest` asks `sectionLockFor` (whether this desktop is a
-//!   replica is in the backend's memory); its refusal answered as it is, and only then the
-//!   payload checked against the contract. Each pushes `config:changed` on every answer it
+//!   each answered through `locked` behind the router's door, which asks the section lock first,
+//!   with the payload as it came, exactly where `handleIpcRequest` asks `sectionLockFor`
+//!   (`router::Door`, rust/W8.md M1a); its refusal answered as it is, and only then the payload
+//!   checked against the contract. Each pushes `config:changed` on every answer it
 //!   returns (`announcePipeline`), and nothing where it throws. None calls the engine or
 //!   announces anything else.
 //!   - `pipelines:create` (`createPipelineCommand`): `pipelineHome` over the project named or
@@ -177,9 +177,9 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
         .with("modules:archive", locked(&writer, check_id, archive_module))
 }
 
-/// A channel in `SECTION_LOCKED_CHANNELS`, answered as `handleIpcRequest` answers one: the lock
-/// asked of the backend first, with the payload as it came, before anything reads it; then the
-/// payload checked, and the write made.
+/// A channel in `SECTION_LOCKED_CHANNELS`, answered as `handleIpcRequest` answers one once the
+/// router's door has asked the lock, with the payload as it came, before anything read it
+/// (`router::Door`): the payload checked, and the write made.
 fn locked<P: Send + 'static>(
     writer: &Arc<Writer>,
     check: fn(Option<&Value>) -> Result<P, Vec<String>>,
@@ -187,23 +187,7 @@ fn locked<P: Send + 'static>(
 ) -> impl Fn(Request) -> Answer + Send + Sync + 'static {
     let writer = Arc::clone(writer);
     move |request: Request| -> Answer {
-        let writer = Arc::clone(&writer);
-        Box::pin(async move {
-            match writer
-                .section_lock(&request.channel, request.payload.as_ref())
-                .await
-            {
-                Ok(Some(refusal)) => refusal,
-                Ok(None) => super::answer(&request, check, |payload| run(&writer, payload)).await,
-                Err(error) => {
-                    eprintln!(
-                        "[eo-shell] {} could not ask for the section lock: {error}",
-                        request.channel
-                    );
-                    json!({ "ok": false, "error": { "message": "Internal error" } })
-                }
-            }
-        })
+        super::answer(&request, check, |payload| run(&writer, payload))
     }
 }
 

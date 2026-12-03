@@ -334,13 +334,14 @@ enum Acting {
     Device(String),
 }
 
-/// `ACTING_DEVICE`: `z.string().max(100).nullable().optional()`, its length in UTF-16 units.
+/// `ACTING_DEVICE`: `z.string().max(100).nullable().optional()`, its length in code points, as
+/// zod counts a string's (not `.length`'s UTF-16 units).
 fn acting_field(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Acting {
     match fields.get("actingDeviceId") {
         None => Acting::Absent,
         Some(Value::Null) => Acting::Operator,
         Some(Value::String(id)) => {
-            if js::length(id) > ACTING_DEVICE_MAX {
+            if id.chars().count() > ACTING_DEVICE_MAX {
                 issues.push(format!(
                     "Too big: expected string to have <={ACTING_DEVICE_MAX} characters"
                 ));

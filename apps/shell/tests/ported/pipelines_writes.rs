@@ -247,11 +247,14 @@ async fn ask_of(
         Arc::new(Frozen(5)),
         Arc::clone(pusher) as Arc<dyn ported::write::Pusher>,
     ));
+    // The router's door asks the lock before a handler runs, as the shell builds it (W8 M1a).
+    let door = Arc::new(eo_shell::core::door::Locks(Arc::clone(&writer)));
     let answer = ported::pipelines_writes::register(
         Router::default(),
         Arc::new(Store::new(path.clone())),
         writer,
     )
+    .with_door(door)
     .dispatch(
         Request {
             window: "main".into(),

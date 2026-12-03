@@ -961,6 +961,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-sections-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-skillfrontmatter-rs"
 version = "0.1.0"
 dependencies = [
@@ -982,6 +992,16 @@ dependencies = [
 
 [[package]]
 name = "core-stepholds-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-suggestions-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -1584,8 +1604,10 @@ dependencies = [
  "core-schemas-skills-rs",
  "core-schemas-specshape-rs",
  "core-schemas-workspaces-rs",
+ "core-sections-rs",
  "core-skillfrontmatter-rs",
  "core-stepbrief-rs",
+ "core-suggestions-rs",
  "core-trialplan-rs",
  "core-watch-rs",
  "core-webhook-rs",
@@ -1656,8 +1678,14 @@ name = "eo-pack-developer"
 version = "0.0.0"
 dependencies = [
  "core-registry-developer-rs",
+ "desktop-codespan-rs",
  "eo-core",
+ "eo-js",
+ "eo-process",
+ "rusqlite",
  "serde_json",
+ "sha2 0.10.9",
+ "tokio",
 ]
 
 [[package]]

@@ -1,0 +1,148 @@
+//! The git kind's checkouts in Rust (rust/W8.md P1a): `packs/developer/workspace/`'s
+//! `gitKind.ts` (`prepare`, `attach`, `release`, `releaseStale`, `referenceCheckout`,
+//! `capacityKeyOf`), `worktrees.ts`, `git.ts`, `dispatchWorkspace.ts`, `referenceCheckouts.ts`,
+//! `branchPrefix.ts`, `workName.ts`, `excludes.ts`, `borrowed.ts` and `remoteRef.ts`; the
+//! attachment table; the `worktrees:list` and `worktrees:release` channels; and what deleting
+//! items asks of the checkouts (`items.heldWorktrees/removeWorktree/releaseReferenceCheckouts`).
+//!
+//! Held to the TypeScript by `apps/shell/tests/ported/git_kind.rs`, which replays
+//! `apps/shell/tests/fixtures/ported-git-kind.json` (recorded by
+//! `apps/desktop/src/main/shell/ported.gitKind.test.ts`) against real git in scratch
+//! repositories.
+//!
+//! What a checkout asks of the pack's other parts that are still Node's goes over the pack link as
+//! a `kinds.*` call of its own ([`Forward`]): where a new branch is cut from (`kinds.startPoint`,
+//! the stack target, P1b), the restack of a stacked branch (`kinds.restack`, P1b), what a turn is
+//! lent besides its fence (`kinds.lend`: the repository index's server, P3a, and the sandbox's
+//! writable paths, P1b), and the index's sync at handover (`kinds.syncIndex`, P3a).
+
+pub mod borrowed;
+pub mod branch_prefix;
+pub mod channels;
+pub mod dispatch_workspace;
+pub mod excludes;
+pub mod git;
+pub mod git_kind;
+pub mod item_work;
+pub mod reference_checkouts;
+pub mod remote_ref;
+pub mod state;
+pub mod work_name;
+pub mod worktrees;
+
+use eo_core::core::supervisor::side_call_slots::AbortSignal;
+use eo_core::pack::Answered;
+use serde_json::Value;
+
+/// `GIT_WORKTREE_KIND`.
+pub const GIT_WORKTREE_KIND: &str = "git-worktree";
+
+/// What the checkouts ask of the pack's parts still in Node: `kinds.<method>` over the pack link.
+pub trait Forward {
+    fn ask(&self, method: &str, args: Value, cancel: Option<AbortSignal>) -> Answered;
+}
+
+/// The core's link to Node's pack, asked `kinds.<method>`.
+pub struct OverLink<'a>(pub &'a dyn eo_core::core::supervisor::seams::Pack);
+
+impl Forward for OverLink<'_> {
+    fn ask(&self, method: &str, args: Value, cancel: Option<AbortSignal>) -> Answered {
+        self.0.call("kinds", method, args, cancel)
+    }
+}
+
+/// The pack the supervisor asks, held for an answer that asks it again after an await.
+struct OverPack(std::rc::Rc<dyn eo_core::core::supervisor::seams::Pack>);
+
+impl Forward for OverPack {
+    fn ask(&self, method: &str, args: Value, cancel: Option<AbortSignal>) -> Answered {
+        self.0.call("kinds", method, args, cancel)
+    }
+}
+
+/// The `kinds.*` methods the git kind answers in Rust; `verify` and `artifacts` are P1b's.
+const NATIVE_KIND_METHODS: [&str; 6] = [
+    "prepare",
+    "attach",
+    "syncIndexAtHandover",
+    "release",
+    "releaseStale",
+    "referenceCheckout",
+];
+
+/// `Pack::kinds_call` for the developer pack: the git kind's checkouts answered here where a
+/// supervisor is installed on this thread, everything else asked of Node's pack.
+pub fn kinds_call(
+    node: &dyn eo_core::core::supervisor::seams::Pack,
+    method: &str,
+    args: Value,
+    cancel: Option<AbortSignal>,
+) -> Answered {
+    let ours = NATIVE_KIND_METHODS.contains(&method)
+        // The sweep and a reference checkout are asked of whichever kind can, and the sync at
+        // handover names no kind: the attachment it carries is the table's, which this kind holds.
+        && (matches!(
+            method,
+            "releaseStale" | "referenceCheckout" | "syncIndexAtHandover"
+        ) || git_kind::is_git_kind(&args["slug"]));
+    let installed = (
+        eo_core::pack::supervisor_store(),
+        eo_core::pack::supervisor_pack(),
+    );
+    let (true, (Some(store), Some(pack))) = (ours, installed) else {
+        return node.call("kinds", method, args, cancel);
+    };
+    let method = method.to_owned();
+    Box::pin(async move {
+        let forward = OverPack(pack);
+        let kind = git_kind::GitKind {
+            store: &store,
+            node: &forward,
+            worktree_root: None,
+        };
+        kind.call(&method, &args, cancel)
+            .await
+            .unwrap_or_else(|| Err(format!("the git kind in Rust has no kinds.{method}")))
+    })
+}
+
+/// `Pack::item_work` for the developer pack: the checkouts' part answered here, the Jira issue's
+/// deletion (P4) asked of Node's pack.
+pub fn item_work(
+    node: &dyn eo_core::core::supervisor::seams::Pack,
+    method: &str,
+    args: Value,
+) -> Answered {
+    let ours = matches!(
+        method,
+        "heldWorktrees" | "removeWorktree" | "releaseReferenceCheckouts"
+    );
+    let (true, Some(store)) = (ours, eo_core::pack::supervisor_store()) else {
+        return node.call("items", method, args, None);
+    };
+    let method = method.to_owned();
+    Box::pin(async move {
+        item_work::call(&store, &method, &args, None)
+            .await
+            .unwrap_or_else(|| Err(format!("the git kind in Rust has no items.{method}")))
+    })
+}
+
+/// `Pack::answer_channel` for the developer pack: `worktrees:list` and `worktrees:release`.
+pub fn answer_channel(
+    store: &std::rc::Rc<eo_core::core::store::Store>,
+    channel: &str,
+    payload: Option<&Value>,
+) -> Option<eo_core::core::supervisor::seams::LocalFuture<Value>> {
+    if !channels::CHANNELS.contains(&channel) {
+        return None;
+    }
+    let store = std::rc::Rc::clone(store);
+    let channel = channel.to_owned();
+    let payload = payload.cloned();
+    Some(Box::pin(async move {
+        channels::answer(&store, &channel, payload.as_ref(), None)
+            .await
+            .unwrap_or(Value::Null)
+    }))
+}

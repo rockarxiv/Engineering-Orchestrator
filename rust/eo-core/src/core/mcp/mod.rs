@@ -43,7 +43,7 @@ use crate::link::Keychain;
 use crate::ported::store::Store;
 use crate::ported::write::Writer;
 use crate::ported::{check_void, object, ok, ready, refused};
-use crate::router::{Answer, Fallback, Request, Router};
+use crate::router::{Answer, DOOR_STAMPS, Fallback, Request, Router};
 
 use catalog::{Audience, catalog};
 use token::Tokens;
@@ -59,11 +59,6 @@ const ENABLED_KEY: &str = "mcp.enabled";
 const PORT_KEY: &str = "mcp.port";
 const DANGEROUS_KEY: &str = "mcp.dangerousOperations";
 const DEFAULT_PORT: u16 = 4319;
-
-/// The door stamps a tool's dispatch may carry (`withActingAgent`, `withPathsFrom`,
-/// `withMcpClient`). The ported handlers take them off, as the window's door does, so a stamped
-/// call is the backend's, whose handlers read them.
-const DOOR_STAMPS: [&str; 3] = ["actingAgentId", "pathsFrom", "actingMcpClient"];
 
 /// How a tool's channel reaches the router (`core.mcp.dispatch`).
 pub trait ChannelDispatch: Send + Sync {
@@ -92,14 +87,20 @@ impl ChannelDispatch for Routed {
             return None;
         }
         // The core's own channels (S13a) read the stamps their contract declares, as the
-        // backend's handlers do, and the backend's no longer reach the loop they ask of.
+        // backend's handlers do, and the backend's no longer reach the loop they ask of. The
+        // ported handlers take the door's stamps (`withActingAgent`, `withPathsFrom`,
+        // `withMcpClient`) off, as a window's door does, so a stamped call to one is the
+        // backend's, whose handler reads them: one that read it as the person's would widen
+        // what an agent may do (invariant 11).
         if let Some(Value::Object(fields)) = &payload
             && DOOR_STAMPS.iter().any(|stamp| fields.contains_key(*stamp))
             && !crate::core::channels::CHANNELS.contains(&channel)
         {
             return None;
         }
-        Some(router.dispatch(
+        // Through the router's door with the stamps the host put on (`dispatch_stamped`): the
+        // section lock asked as a window's call asks it, nothing taken off.
+        Some(router.dispatch_stamped(
             Request {
                 window: "main".into(),
                 channel: channel.to_owned(),

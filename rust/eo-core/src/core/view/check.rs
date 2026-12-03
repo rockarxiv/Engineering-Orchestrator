@@ -8,7 +8,7 @@
 //! - an object's fields are checked in the schema's order (`extend` puts the new ones last), and
 //!   every one is checked whatever the others said;
 //! - a string's checks run in the order written (`min`, `max`, `startsWith`, `regex`), each
-//!   reported, with lengths in UTF-16 code units;
+//!   reported, with lengths in code points (zod's, not `.length`'s UTF-16 units);
 //! - an array's elements first; its `max` only when no element failed for being of the wrong
 //!   kind (zod skips a check once a non-continuable issue is in);
 //! - a record's keys in JavaScript's own order (array indices ascending, then the rest as
@@ -16,7 +16,6 @@
 
 use serde_json::{Map, Value};
 
-use crate::ported::js;
 use crate::ported::received;
 
 /// One issue: its message, and whether zod would go on checking the value it is about.
@@ -63,7 +62,7 @@ fn string(issues: &mut Issues, value: Option<&Value>, min: usize, max: usize, pa
         issues.wrong_kind("string", value);
         return;
     };
-    let length = js::length(text);
+    let length = text.chars().count();
     if length < min {
         issues.check(format!(
             "Too small: expected string to have >={min} characters"
