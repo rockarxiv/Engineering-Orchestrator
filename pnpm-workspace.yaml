@@ -10,21 +10,21 @@ catalog:
   # typescript-eslint and those tests work on the 7.x API.
   typescript: "npm:@typescript/typescript6@6.0.2"
   "@typescript/native": "npm:typescript@7.0.2"
-  vitest: 5.1.1
-  "@vitest/coverage-v8": 5.1.1
-  eslint: 10.15.0
+  vitest: 5.1.2
+  "@vitest/coverage-v8": 5.1.2
+  eslint: 10.16.0
   "@eslint/js": 10.0.1
-  typescript-eslint: 8.73.0
-  "@types/node": 26.6.6
-  electron: 45.4.1
+  typescript-eslint: 8.74.0
+  "@types/node": 26.6.11
+  electron: 45.5.0
   electron-vite: 6.0.0
   electron-builder: 26.18.0
   react: 19.3.1
   react-dom: 19.3.1
-  "@types/react": 19.3.0
+  "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
-  react-router-dom: 7.18.6
-  vite: 8.3.8
+  react-router-dom: 7.18.7
+  vite: 8.4.0
   "@vitejs/plugin-react": 6.3.0
   "@playwright/test": 1.65.1
   playwright: 1.65.1
@@ -39,8 +39,8 @@ catalog:
   "@anthropic-ai/claude-agent-sdk": 0.3.329
   tailwindcss: 4.3.5
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-query": 5.108.3
-  "lucide-react": 1.77.0
+  "@tanstack/react-query": 5.108.4
+  "lucide-react": 1.84.0
   clsx: 2.1.1
   "tailwind-merge": 3.7.1
   "@dnd-kit/core": 6.3.1
