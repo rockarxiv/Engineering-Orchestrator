@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import type { Db } from "../db/client.js";
 import { openMigratedTestDb } from "../db/testHelpers.js";
-import { developerPack } from "../packs/developer/index.js";
+import { defaultPacks } from "../engine.js";
 import { foldPacks } from "../packs/pack.js";
 import { useRegistry } from "../registry.js";
 import { FIXTURES, holdTo } from "../testing/portedRecorder.js";
@@ -172,7 +172,7 @@ describe("the registry the core answers", () => {
           ? (JSON.parse(readFileSync(fixture, "utf8")) as { cases: Case[] }).cases.map(({ method, args, tables }) => ({ method, args, tables }))
           : [];
     const { db } = handle;
-    const packs = [developerPack({ db })];
+    const packs = defaultPacks({ db });
     const folded = foldPacks(packs);
     useRegistry(folded.registry);
     const answers = registryAnswers({ db, packs, installed: folded });

@@ -256,13 +256,22 @@ export interface EngineOptions {
 }
 
 /**
+ * The packs this build installs when a caller names none: the developer pack. The composition root
+ * is the one place that names a pack (invariant 13), so a test that needs the installed packs as
+ * values asks here rather than importing `packs/developer`.
+ */
+export function defaultPacks(options: Parameters<typeof developerPack>[0]): readonly CodePack[] {
+  return [developerPack(options)];
+}
+
+/**
  * What the installed packs contribute to the whole process, installed where every reader finds
  * it, without a supervisor (rust/W7D.md, S5): the folded registry, the workspace kinds, the
  * dispatch gate, the connectors and the decision briefs the IPC handlers read with no engine in
  * hand, and the module host the entry checks and the watch checks run on. `createEngine` starts
  * with it; a backend whose loop is the Rust core's (`rustOwns: core`) calls it alone.
  */
-export function installPacks(options: EngineOptions, packs: readonly CodePack[] = [developerPack(options)]): InstalledPacks {
+export function installPacks(options: EngineOptions, packs: readonly CodePack[] = defaultPacks(options)): InstalledPacks {
   const { db } = options;
   // Everything the installed packs supply, as one set of supervisor
   // options and one registry, with a collision between two of them

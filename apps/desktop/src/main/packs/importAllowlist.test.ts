@@ -163,7 +163,6 @@ const SCHEDULE: readonly Group[] = [
       "apps/desktop/src/main/supervisor/reviewWithoutCriteria.test.ts",
       "apps/desktop/src/main/supervisor/stackedPullRequestHold.test.ts",
       "apps/desktop/src/main/supervisor/streamFinalisation.test.ts",
-      "apps/desktop/src/main/testing/proposedActionsRecorder.ts",
     ],
   },
 ];
