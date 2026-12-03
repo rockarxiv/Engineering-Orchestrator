@@ -7,8 +7,8 @@
 //! by the trait's defaults, until a P slice ports one part here, one subdirectory each, and
 //! replaces one default. Since P5 its scheduling hooks, `resolveNextState` and `onRunSucceeded`,
 //! posters, route-limit paragraphs, section texts and boot contributions are answered here where
-//! what they read is ported, and handed to Node's pack where it is not; its runners and schemas
-//! are still Node's.
+//! what they read is ported, and handed to Node's pack where it is not; its runners are still
+//! Node's. Since R4 its roles' output schemas are data the core reads ([`output_schemas`]).
 
 use eo_core::core::supervisor::seams::Pack as Link;
 use eo_core::pack::{
@@ -30,6 +30,9 @@ pub mod wiring;
 
 // rust/W8.md P1a: the git kind's checkouts, its channels, and what deleting items asks of them.
 pub mod workspace;
+
+// rust/W8.md R4: its roles' output schemas, as data the core reads results by.
+pub mod output_schemas;
 
 /// The developer pack, as the composition root installs it.
 #[derive(Debug, Default, Clone, Copy)]
@@ -72,6 +75,10 @@ impl Pack for DeveloperPack {
 
     fn dispatch_gate(&self) -> bool {
         true
+    }
+
+    fn output_schemas(&self) -> &'static [eo_core::core::output_schemas::PackSchema] {
+        output_schemas::schemas()
     }
 
     // ── rust/W8.md P5: the contributions answered here ──

@@ -36,6 +36,8 @@ mod door;
 mod fence;
 #[path = "ported/git_kind.rs"]
 mod git_kind;
+#[path = "ported/git_verify.rs"]
+mod git_verify;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_writes.rs"]
@@ -62,6 +64,8 @@ mod migrations;
 mod module_answers;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
+#[path = "ported/output_schemas.rs"]
+mod output_schemas;
 #[path = "ported/pack_contributions.rs"]
 mod pack_contributions;
 #[path = "ported/pipelines.rs"]
@@ -122,6 +126,8 @@ mod supervisor_parts;
 mod supervisor_state;
 #[path = "ported/sweeps.rs"]
 mod sweeps;
+#[path = "ported/templates.rs"]
+mod templates;
 #[path = "ported/trials.rs"]
 mod trials;
 #[path = "ported/workspaces.rs"]

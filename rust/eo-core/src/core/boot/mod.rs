@@ -18,8 +18,11 @@
 //!    the person (`announceAddedFieldCollisions`, EO-735). The installed packs' boot
 //!    contributions (`Pack::boot`, P5) are made at their two points: the developer pack's
 //!    `checkGitAvailable` first, and its `retireForgeQueue` last. The module staging sweep is the
-//!    supervisor's own install where the core owns `core` (`CoreWriteBridge::serve`). The
-//!    template passes between them are B2's.
+//!    supervisor's own install where the core owns `core` (`CoreWriteBridge::serve`). Between
+//!    them, the template passes ([`templates`], B2): `migrateCarriedSchemas`, the template
+//!    history, `backfillPipelineOrigins`, `splitSharedPipelinesOrHold` and
+//!    `applyTemplateUpdates`, and the answer to a template update's choice of agent
+//!    (`core.boot.templateAgentChosen`, which the Inbox's answer sets going).
 //! 3. **The door** ([`Window::served`]): what the shell does when the backend says `ready` — the
 //!    loops of what the core owns started (`jobs`), the updater's first answer (`view`).
 //! 4. **The window** ([`Window::open_user_interface`]), once the runtimes' reconcile and the
@@ -30,15 +33,13 @@
 //! 6. **The housekeeping** (EO-566), after the supervisor's reconcile: the inbox baseline
 //!    (`core.notifier.refresh`, read by the core).
 //!
-//! What `startMain` does that is not here, and whose it is: the template passes
-//! (`migrateCarriedSchemas`, the template history, `backfillPipelineOrigins`,
-//! `splitSharedPipelinesOrHold`, `applyTemplateUpdates` and its message answer) are B2's;
-//! the legacy Jira tokens P4's; the organisation's push stream and policy C1's; the plan usage reads
+//! What `startMain` does that is not here, and whose it is: the legacy Jira tokens P4's; the organisation's push stream and policy C1's; the plan usage reads
 //! C4b's; the shutdown coordinator D1's; the assistant's delta watcher C8a's; the provider host's
 //! `node` context and the small model's default R2's; and the log-only checks
 //! (`preflightPackPrompts`, `sweepUnusedCodexHomes` at start, which dispatch also sweeps).
 
 pub mod migrate;
+pub mod templates;
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -168,6 +169,30 @@ pub struct Config {
     pub pusher: Arc<dyn Pusher>,
     /// The role prompts this build ships (`usePromptsDir`).
     pub prompts: PathBuf,
+    /// The bundled gallery (`resources.gallery`), whose `history/` the template passes read.
+    pub gallery: PathBuf,
+}
+
+/// What answering a template update's choice of agent sets going where no backend is spawned
+/// (`onMessageAnswered(TEMPLATE_AGENT_CHOICE_SOURCE)` in `startMain`): the answered message
+/// handed to the core's `core.boot.templateAgentChosen`, and waited for, so the answer is
+/// returned once the update it settled is written, as `handleMessageHere` returns after
+/// `actOnAnswer`. A fault is logged, not the answer refused (`actOnAnswer`).
+pub fn answer_hook(core: CoreHandle) -> crate::ported::write::AnswerHandler {
+    Arc::new(move |message: Value| {
+        let id = message["id"].as_str().unwrap_or_default().to_owned();
+        let call = core.call(
+            &format!("core.{NAME}.templateAgentChosen"),
+            json!({ "message": message }),
+        );
+        Box::pin(async move {
+            if let Err(error) = call.await {
+                eprintln!(
+                    "[eo] answering the message {id} did not set off what it offered: {error}"
+                );
+            }
+        })
+    })
 }
 
 /// `boot`, as [`crate::core::Config::subsystems`] takes it: installed only where no backend is
@@ -190,7 +215,7 @@ struct Boot {
 }
 
 impl Subsystem for Boot {
-    fn call(&self, _core: &Rc<Core>, method: &str, _args: Value) -> Option<LocalAnswer> {
+    fn call(&self, _core: &Rc<Core>, method: &str, args: Value) -> Option<LocalAnswer> {
         match method {
             "beforeWindow" => {
                 let config = Rc::clone(&self.config);
@@ -198,6 +223,19 @@ impl Subsystem for Boot {
                 Some(Box::pin(async move {
                     let core = core.upgrade().ok_or("EO's core has stopped")?;
                     before_window(&core, &config).await.map_err(|error| error.0)
+                }))
+            }
+            // `onMessageAnswered(TEMPLATE_AGENT_CHOICE_SOURCE)`: the answered message, as the
+            // Inbox's answer hands it on ([`answer_hook`]).
+            "templateAgentChosen" => {
+                let config = Rc::clone(&self.config);
+                let core = self.core.clone();
+                Some(Box::pin(async move {
+                    let core = core.upgrade().ok_or("EO's core has stopped")?;
+                    let store = store_of(&core, &config.writer);
+                    let chosen = templates::answered(&store, &config.gallery, &args["message"])
+                        .map_err(|error| error.0)?;
+                    Ok(Value::Bool(chosen))
                 }))
             }
             _ => None,
@@ -273,6 +311,8 @@ async fn before_window(core: &Rc<Core>, config: &Config) -> Outcome<Value> {
         eprintln!("[eo] seeded item types: {}", once.join(", "));
     }
     let announced = announce_added_field_collisions(&store, &seeded.collisions, false)?;
+    // B2: the template passes, after the fold and before anything dispatches.
+    let templates = templates::at_start(&store, &config.gallery)?;
     // The installed packs' contributions before anything sweeps or drains (P5): the developer
     // pack's `retireForgeQueue`.
     for pack in crate::pack::installed() {
@@ -285,6 +325,7 @@ async fn before_window(core: &Rc<Core>, config: &Config) -> Outcome<Value> {
         "removedFiles": removed,
         "seededItemTypes": seeded.created,
         "collisionsAnnounced": announced,
+        "templates": templates,
     }))
 }
 

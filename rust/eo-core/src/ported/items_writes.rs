@@ -36,7 +36,9 @@
 //!   to a message whose answering sets something off (`actOnAnswer`): a skipped job's
 //!   (`job_skipped`: "Run it now" fires the occurrence, `answerSkipMessage`) and a template
 //!   update's agent choice (`template_update_agent_choice`, the one handler `startMain` registers
-//!   with `onMessageAnswered`). Every other request is the local record's `handleMessageHere`
+//!   with `onMessageAnswered`), unless the core set what it sets going on the writer
+//!   (`Writer::on_message_answered`, where no backend is spawned): then it is pressed here and the
+//!   handler waited for. Every other request is the local record's `handleMessageHere`
 //!   (`messages/messages.ts`): `openMessageOf` (the message, the caller's recipients from
 //!   `messageRecipientsFor`, the refusals in their words), the answer checked against the
 //!   message's offered answers, `markMessageHandled` (`RETURNING` the row, read back by
@@ -2284,10 +2286,35 @@ fn handle_message(store: &Store, writer: &Writer, request: &Request, how: How) -
         .ok()?;
     if let Some(row) = placed {
         let copy = js::drizzle_bool(rusqlite::types::ValueRef::from(&row[0]));
-        let sets_off = how == How::Answered
-            && matches!(&row[1], Sql::Text(source) if ANSWER_SETS_OFF.contains(&source.as_str()));
-        if copy || sets_off {
+        let source = match &row[1] {
+            Sql::Text(source)
+                if how == How::Answered && ANSWER_SETS_OFF.contains(&source.as_str()) =>
+            {
+                Some(source.as_str())
+            }
+            _ => None,
+        };
+        if copy {
             return None;
+        }
+        if let Some(source) = source {
+            // Where no backend is spawned, what the answer sets going is set here
+            // (`Writer::on_message_answered`, rust/W8.md B2), after the press, as `actOnAnswer`
+            // runs after `answerMessageCommand`; otherwise the backend answers it.
+            let handler = writer.answer_handler(source)?;
+            let pressed = press_message(writer, how, &press);
+            let channel = request.channel.clone();
+            return Some(Box::pin(async move {
+                match pressed {
+                    Ok(data) => {
+                        if data["message"].is_object() {
+                            handler(data["message"].clone()).await;
+                        }
+                        super::ok(data)
+                    }
+                    Err(error) => internal_error(&channel, &error),
+                }
+            }));
         }
     }
     Some(ready(match press_message(writer, how, &press) {

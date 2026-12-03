@@ -46,7 +46,8 @@ pub type Answered = LocalFuture<Result<Value, String>>;
 /// the actions whose schemas each declares, its shipped actions and their defaults), the
 /// functions its `builtin` steps can run, the item types it ships, its own words, and the entry
 /// rule kinds it answers. Data, as the TypeScript's are; a role's schemas themselves are code
-/// (zod), asked through [`Pack::output_schema`] and [`Pack::validate_result`].
+/// (zod), declared as data in [`Pack::output_schemas`] where the core can read them (R4), and
+/// otherwise asked through [`Pack::output_schema`] and [`Pack::validate_result`].
 #[derive(Debug, Default)]
 pub struct Contribution {
     pub roles: &'static [Role],
@@ -102,6 +103,13 @@ pub trait Pack: Send + Sync {
     /// Whether the pack supplies `dispatchGate` (`PACK_HOOKS`), the one hook a pack may supply.
     fn dispatch_gate(&self) -> bool {
         false
+    }
+
+    /// The output schemas its roles declare (`RoleEntry.schemasByAction`), as data: the document
+    /// each hands a provider, and the schema itself where the core can read it (rust/W8.md R4,
+    /// `core::output_schemas`). A schema a role declares that is not here is Node's to answer.
+    fn output_schemas(&self) -> &'static [crate::core::output_schemas::PackSchema] {
+        &[]
     }
 
     /// The `dispatchGate` itself (`createDispatchGate`), asked synchronously of the pack whose

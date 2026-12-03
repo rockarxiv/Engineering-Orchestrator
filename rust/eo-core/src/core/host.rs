@@ -867,6 +867,8 @@ impl Host {
                 prompts: options.prompts.clone().unwrap_or_else(|| {
                     ported::registry::development_prompts_dir(&crate::backend::development_entry())
                 }),
+                gallery: super::boot::migrate::development_source_main()
+                    .join("../../resources/gallery"),
             }));
         }
         let core = actor::start_hosted(
@@ -879,6 +881,13 @@ impl Host {
             },
             timers,
         );
+        // With no backend, a template update's choice of agent is answered by the core (B2).
+        if !options.backend {
+            writer.on_message_answered(
+                super::boot::templates::agents::TEMPLATE_AGENT_CHOICE_SOURCE,
+                super::boot::answer_hook(core.clone()),
+            );
+        }
         // Under `core` the door's asks are the core's (rust/W8.md M1a).
         if options.owns.has(super::owns::CORE) {
             wire.door.answer_with(core.clone());

@@ -26,6 +26,12 @@ tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macr
 eo-process = { path = "../eo-process" }
 desktop-codespan-rs = { path = "../desktop-codespan-rs" }
 sha2 = "0.10"
+# rust/W8.md P1b, verifying and stacking: the gated ports of the stack decision
+# (`stackDecision.ts`, `stackAnswer.ts`), the forge's remote parsing and state words
+# (`forge/detect.ts`, `forge/mergeState.ts`) and whether an agent is sandboxed (`agentSandboxed`).
+desktop-packs-developer-workspace-rs = { path = "../desktop-packs-developer-workspace-rs" }
+desktop-packs-developer-forge-rs = { path = "../desktop-packs-developer-forge-rs" }
+core-domain-rs = { path = "../core-domain-rs" }
 
 [lints]
 workspace = true

@@ -25,9 +25,9 @@ import { holdTo } from "../testing/portedRecorder.js";
  * The repository is built by recorded commands under a pinned author, committer and date, so the
  * replay builds the same commits; every path under the scratch root is `$ROOT`. The root is
  * `/tmp/eo-ported-git-XXXXXX` on both sides, so a checkout's size (its `.git` file names the root)
- * is the same number. What the Rust kind asks Node while those parts are Node's (`kinds.startPoint`,
- * `kinds.lend`, `kinds.syncIndex`) is recorded per step as the TypeScript's own kind answers it, with
- * the arguments the Rust is to send.
+ * is the same number. What the Rust kind asks Node while those parts are Node's (`kinds.lend`,
+ * `kinds.syncIndex`) is recorded per step as the TypeScript's own kind answers it, with the arguments
+ * the Rust is to send; where a branch is cut from is the Rust's own since P1b.
  */
 
 /** The environment every git in the story runs under, on both sides (`$ROOT` is the scratch root). */
@@ -266,17 +266,12 @@ describe("the git kind's checkouts, recorded for the core (rust/W8.md P1a)", () 
       steps.push(normalised({ what, call: asked, answer: answered, forwards, left: left() }));
       return answered;
     };
-    const startPoint = async (item: Item): Promise<Forward> => ({
-      method: "startPoint",
-      args: { slug: GIT_WORKTREE_KIND, itemId: item.id, workspaceId: workspace.id },
-      answer: await kind.startPoint!(fresh(item), workspace.id, signal),
-    });
     const lend = async (item: Item, who: Agent, prepared: PreparedWorkspace): Promise<Forward> => {
       const lent = await kind.lend!(fresh(item), who, prepared);
       return {
         method: "lend",
         args: { slug: GIT_WORKTREE_KIND, itemId: item.id, agentId: who.id, workspace: prepared },
-        answer: { mcpServers: lent.mcpServers, notices: lent.notices, ...(lent.sandboxWritable ? { sandboxWritable: lent.sandboxWritable } : {}) },
+        answer: { mcpServers: lent.mcpServers, notices: lent.notices },
       };
     };
     const syncIndex = (item: Item, who: Agent, cwd: string): Forward => ({
@@ -290,9 +285,8 @@ describe("the git kind's checkouts, recorded for the core (rust/W8.md P1a)", () 
     const cut = (await step(
       "a branch cut for the first item, its prefix read from the person's git email",
       { kinds: "prepare", args: { slug, item: first, action: "implement" } },
-      [await startPoint(first)],
     )) as { ok: true; workspace: PreparedWorkspace };
-    await step("the same item prepared again, reattached", { kinds: "prepare", args: { slug, item: first, action: "implement" } }, [await startPoint(first)]);
+    await step("the same item prepared again, reattached", { kinds: "prepare", args: { slug, item: first, action: "implement" } });
     await step("a reply read in the repository as it stands", { kinds: "prepare", args: { slug, item: third, action: INTERPRET_ACTION } });
     await step("the implementer lent the checkout, fenced to its own branch", { kinds: "attach", args: { slug, item: first, agent: agent("implementer"), workspace: cut.workspace } }, [
       await lend(first, agent("implementer"), cut.workspace),
@@ -311,9 +305,8 @@ describe("the git kind's checkouts, recorded for the core (rust/W8.md P1a)", () 
     const secondCut = (await step(
       "a branch cut for the second item",
       { kinds: "prepare", args: { slug, item: second, action: "implement" } },
-      [await startPoint(second)],
     )) as { ok: true; workspace: PreparedWorkspace };
-    await step("a branch cut for the fourth item", { kinds: "prepare", args: { slug, item: fourth, action: "implement" } }, [await startPoint(fourth)]);
+    await step("a branch cut for the fourth item", { kinds: "prepare", args: { slug, item: fourth, action: "implement" } });
     await step("uncommitted work left in the second item's checkout", { write: join(secondCut.workspace.cwd, "notes.txt"), text: "unsaved\n" });
     await step("the checkouts two doomed items hold", { items: "heldWorktrees", args: { doomed: [fresh(first), fresh(second)] } });
     await step("every checkout, listed for the settings screen", { channel: "worktrees:list", payload: { repositoryId: null } });
@@ -328,7 +321,7 @@ describe("the git kind's checkouts, recorded for the core (rust/W8.md P1a)", () 
     await step("a run's output collected", { kinds: "release", args: { slug, what: "collected", item: second, workspace: secondCut.workspace } });
     await step("the second item's checkout released by hand, refused", { channel: "worktrees:release", payload: { itemKey: second.key, repositoryId: null, force: false } });
     await step("released by hand, forced", { channel: "worktrees:release", payload: { itemKey: second.key, repositoryId: null, force: true } });
-    await step("the first item prepared once more", { kinds: "prepare", args: { slug, item: first, action: "implement" } }, [await startPoint(first)]);
+    await step("the first item prepared once more", { kinds: "prepare", args: { slug, item: first, action: "implement" } });
     const held = (await step("the checkout a doomed item holds", { items: "heldWorktrees", args: { doomed: [fresh(first)] } })) as HeldWorktree[];
     await step("that checkout removed for the delete", { items: "removeWorktree", args: { entry: held[0], force: false } });
     await step("a reference checkout for the first item", { kinds: "referenceCheckout", args: { slug, item: first, repository: "shop", branch: "release" } });

@@ -1393,7 +1393,7 @@ pub(crate) fn item_types_for(
 }
 
 /// `actionOverridesOf`: `ActionOverridesSchema.safeParse(value ?? {})`, else none.
-fn action_overrides_of(value: &Value) -> Value {
+pub(crate) fn action_overrides_of(value: &Value) -> Value {
     let empty = Value::Object(Map::new());
     let fields = match value {
         Value::Null => return empty,

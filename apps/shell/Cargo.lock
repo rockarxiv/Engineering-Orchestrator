@@ -852,6 +852,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-connectors-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-environmentvariables-rs"
 version = "0.1.0"
 dependencies = [
@@ -903,6 +913,16 @@ dependencies = [
 
 [[package]]
 name = "core-schemas-outputschema-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-schemas-pipelineexport-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -1002,6 +1022,16 @@ dependencies = [
 
 [[package]]
 name = "core-suggestions-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-templatestatus-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -1277,11 +1307,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-packs-developer-forge-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "regex",
+ "serde",
+ "serde_json",
+ "url",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "desktop-packs-developer-jira-rs"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "desktop-packs-developer-workspace-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "regex",
  "serde",
  "serde_json",
  "wasm-bindgen",
@@ -1593,12 +1646,14 @@ dependencies = [
  "core-schemas-assist-rs",
  "core-schemas-clarification-rs",
  "core-schemas-clitools-rs",
+ "core-schemas-connectors-rs",
  "core-schemas-environmentvariables-rs",
  "core-schemas-intake-rs",
  "core-schemas-jobs-rs",
  "core-schemas-mcpservers-rs",
  "core-schemas-modules-rs",
  "core-schemas-outputschema-rs",
+ "core-schemas-pipelineexport-rs",
  "core-schemas-priority-rs",
  "core-schemas-refine-rs",
  "core-schemas-skills-rs",
@@ -1608,6 +1663,7 @@ dependencies = [
  "core-skillfrontmatter-rs",
  "core-stepbrief-rs",
  "core-suggestions-rs",
+ "core-templatestatus-rs",
  "core-trialplan-rs",
  "core-watch-rs",
  "core-webhook-rs",
@@ -1641,6 +1697,7 @@ dependencies = [
  "serde_json",
  "sha1",
  "sha2 0.10.9",
+ "templatemerge-rs",
  "tokio",
  "unicode-normalization",
  "uuid",
@@ -1677,8 +1734,11 @@ dependencies = [
 name = "eo-pack-developer"
 version = "0.0.0"
 dependencies = [
+ "core-domain-rs",
  "core-registry-developer-rs",
  "desktop-codespan-rs",
+ "desktop-packs-developer-forge-rs",
+ "desktop-packs-developer-workspace-rs",
  "eo-core",
  "eo-js",
  "eo-process",
@@ -5180,6 +5240,16 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "templatemerge-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

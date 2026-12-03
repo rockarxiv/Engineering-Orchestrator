@@ -138,41 +138,6 @@ async function resolveStartPoint(
 }
 
 /**
- * `resolveStartPoint` on its own, as the Rust git kind asks it while the stack target is Node's
- * (rust/W8.md P1a, `kinds.startPoint`): the start point, and where the cut was made when it
- * stacks on a dependency (EO-780). Nothing about it differs from the call `prepare` makes.
- */
-export async function startPointFor(
-  db: Db,
-  workspace: GitWorkspace,
-  item: Item,
-  signal: AbortSignal,
-  run: CliRunner = createCliRunner(),
-): Promise<{ ok: true; value: string; stackedOn: { itemId: Uuid; commit: string } | null } | { ok: false; reason: string; options?: string[] }> {
-  const cut: { stackedOn: { itemId: Uuid; commit: string } | null } = { stackedOn: null };
-  const point = await resolveStartPoint(db, workspace, item, run, { signal }, (stackedOn) => {
-    cut.stackedOn = stackedOn;
-  });
-  return point.ok ? { ok: true, value: point.value, stackedOn: cut.stackedOn } : point;
-}
-
-/**
- * `restackOnDependency` as `prepare` runs it, for the Rust git kind (rust/W8.md P1a,
- * `kinds.restack`), while the restack is Node's (P1b).
- */
-export async function restackFor(
-  db: Db,
-  workspace: GitWorkspace,
-  item: Item,
-  worktreePath: string,
-  signal: AbortSignal,
-  run: CliRunner = createCliRunner(),
-): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const restacked = await restackOnDependency(db, workspace, item, { signal, worktreePath, run });
-  return restacked.ok ? { ok: true } : { ok: false, reason: restacked.reason };
-}
-
-/**
  * The worktree config for one workspace, or undefined if the id is null —
  * an item written before any repo was attached (D-04).
  *

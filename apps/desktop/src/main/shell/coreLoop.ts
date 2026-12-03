@@ -293,31 +293,20 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       if (attached?.sync === undefined) return { notice: null };
       return attached.sync(signal);
     },
-    // What the Rust git kind asks back while parts of it are Node's still (rust/W8.md P1a): what
-    // `attach` lends besides the fence, its servers carried as `kinds.attach` carries them; the
-    // index's sync at handover, with what the Rust attachment table held, by value; and
-    // `prepare`'s start point and restack.
+    // What the Rust git kind asks back while parts of it are Node's still (rust/W8.md P1a, P1b):
+    // the repository index `attach` lends, its servers carried as `kinds.attach` carries them, and
+    // the index's sync at handover, with what the Rust attachment table held, by value.
     "kinds.lend": async ({ slug, itemId, agentId, workspace }) => {
       const kind = kindOf(slug);
       if (kind.lend === undefined) return { mcpServers: [], notices: [] };
       const lent = carried({ skills: [], ...(await kind.lend(requireItem(db, itemId), requireAgent(db, agentId), workspace as PreparedWorkspace)) });
-      return { mcpServers: lent.mcpServers, notices: lent.notices, ...(lent.sandboxWritable ? { sandboxWritable: lent.sandboxWritable } : {}) };
+      return { mcpServers: lent.mcpServers, notices: lent.notices };
     },
     "kinds.syncIndex": async ({ slug, itemId, agentId, cwd }, signal) => {
       const kind = kindOf(slug);
       if (kind.syncIndex === undefined) return { notice: null };
       const item = requireItem(db, itemId);
       return kind.syncIndex(item, requireAgent(db, agentId), { cwd: String(cwd), kind: kind.slug, workspaceId: item.workspaceId }, signal);
-    },
-    "kinds.startPoint": ({ slug, itemId, workspaceId }, signal) => {
-      const kind = kindOf(slug);
-      if (kind.startPoint === undefined) throw new Error(`the workspace kind "${kind.slug}" has no start point`);
-      return kind.startPoint(requireItem(db, itemId), String(workspaceId), signal);
-    },
-    "kinds.restack": ({ slug, itemId, workspaceId, worktreePath }, signal) => {
-      const kind = kindOf(slug);
-      if (kind.restack === undefined) throw new Error(`the workspace kind "${kind.slug}" has no restack`);
-      return kind.restack(requireItem(db, itemId), String(workspaceId), String(worktreePath), signal);
     },
     // ── The engine's composition ──
     "engine.isAgentAvailable": ({ agentId }) => {
@@ -471,9 +460,11 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
  * the core answers most of these itself (`rust/eo-core/src/core/supervisor/registry_answers.rs`)
  * and asks here only where it cannot vouch for an answer — a role's own definition ajv would
  * compile, a trial's proposed actions, a draft's proposals — and for what is the pack's code
- * (`outputSchemaFor`, `validateActionResult` and `resolveNextState`, through the Rust `Pack`
- * trait's defaults). Exported for `ported.registryFold.test.ts`, which holds the core's answers to
- * these.
+ * (`resolveNextState`, through the Rust `Pack` trait's defaults). Since R4 it answers
+ * `outputSchemaFor` and `validateActionResult` too (`rust/eo-core/src/core/output_schemas/`), and
+ * asks here for a schema it cannot read — the assistant's preprocess, a decomposition's graph, a
+ * definition outside its grammar. Exported for `ported.registryFold.test.ts` and
+ * `ported.outputSchemas.test.ts`, which hold the core's answers to these.
  */
 export function registryAnswers(deps: Pick<CoreLoopDeps, "db" | "packs" | "installed">): Record<string, (args: Record<string, unknown>) => unknown> {
   const { db, installed } = deps;

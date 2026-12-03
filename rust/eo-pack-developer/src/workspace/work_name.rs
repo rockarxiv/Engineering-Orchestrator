@@ -56,3 +56,18 @@ pub fn work_name_for(store: &Store, item: &Value) -> Outcome<WorkName> {
     };
     Ok(work_name_of(item, parent.as_ref()))
 }
+
+/// `itemBranchName(db, item)`: the branch stored on the item, or the one dispatch would cut for it
+/// now from what names its work and the configured prefix (EO-638). A stored branch always wins.
+pub async fn item_branch_name(store: &Store, item: &Value) -> Outcome<String> {
+    if let Some(branch) = git_text(&git_state_of(item), "branch") {
+        return Ok(branch);
+    }
+    let name = work_name_for(store, item)?;
+    let prefix = super::branch_prefix::branch_prefix(store).await?;
+    Ok(super::worktrees::branch_name_for(
+        item["key"].as_str().unwrap_or_default(),
+        Some(&name),
+        &prefix,
+    ))
+}

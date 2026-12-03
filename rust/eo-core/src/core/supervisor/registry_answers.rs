@@ -18,6 +18,10 @@
 //! its own words), and where an assistant draft proposes actions (`proposedActionsProblem`, zod's
 //! `ProposedActionsSchema`), the question is asked of Node's registry, as before R1. Each such
 //! hand-off is the same call with the same arguments, so the answer is the TypeScript's.
+//!
+//! **An action's output schema** (`outputSchemaFor`, `validateActionResult`) is answered by
+//! `core::output_schemas` (rust/W8.md R4), from the packs' schemas as data, with the same rule:
+//! where it cannot vouch, the call goes to the pack (`crate::pack::ask`) or Node as before.
 
 use std::rc::Rc;
 
@@ -104,6 +108,10 @@ impl CorePack {
                 };
                 action_learning_reviewed(connection, &item, args)
             }),
+            // What an action's run is asked to produce, and whether it did (rust/W8.md R4).
+            "outputSchemaFor" | "validateActionResult" => {
+                read(&|connection| crate::core::output_schemas::answer(connection, method, args))
+            }
             "proposedActionsProblem" => read(&|connection| {
                 if item(connection, &args["itemId"])?.is_none() {
                     return Ok(None);

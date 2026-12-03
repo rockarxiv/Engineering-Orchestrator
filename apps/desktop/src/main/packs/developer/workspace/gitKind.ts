@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { agentSandboxed, GIT_WORKTREE_KIND, PLAN_COMMENT_RESPONSE_ACTION, PlanCommentResponseOutputSchema, gitStateOf, type Agent, type BuiltinRole, type CallFence, type Item, type Uuid } from "@eo/core";
+import { agentSandboxed, GIT_WORKTREE_KIND, PLAN_COMMENT_RESPONSE_ACTION, PlanCommentResponseOutputSchema, gitStateOf, type Agent, type BuiltinRole, type CallFence, type Item } from "@eo/core";
 import type { Db } from "../../../db/client.js";
 import { asGitWorkspace, getGitWorkspace, getItem, stepForItem, type Workspace } from "../../../db/repos/index.js";
 import { emitPush } from "../../../ipc/push.js";
@@ -15,7 +15,7 @@ import {
 import { borrowedFromSiblings } from "./borrowed.js";
 import { commentsAwaitingPlan, planningRound } from "../forge/commentPlans.js";
 import { withoutRepositoryIndex } from "../repositoryIntelligence/indexPaths.js";
-import { createWorktreeWorkspace, forgetIndexesForReleasedWorktrees, releaseStaleWorktrees, releaseWorktreeFor, restackFor, startPointFor } from "./dispatchWorkspace.js";
+import { createWorktreeWorkspace, forgetIndexesForReleasedWorktrees, releaseStaleWorktrees, releaseWorktreeFor } from "./dispatchWorkspace.js";
 import { git, remoteUrl, statusPorcelain } from "./git.js";
 import { parseRemoteUrl } from "../forge/remote.js";
 import { referenceCheckoutFor, releaseReferenceCheckouts, releaseStaleReferenceCheckouts } from "./referenceCheckouts.js";
@@ -96,7 +96,7 @@ export function gitWorkspaceKind(options: GitWorkspaceKindOptions): WorkspaceKin
   const verifyImplementation = createImplementationVerifier(db, worktreeRoot, options.verifyOptions ?? {});
   const verifiedRange = createVerifiedRange(db, worktreeRoot);
 
-  const lend = async (item: Item, agent: Agent, workspace: PreparedWorkspace): Promise<Pick<WorkspaceAttachment, "mcpServers" | "notices" | "sandboxWritable">> => {
+  const lend = async (item: Item, agent: Agent, workspace: PreparedWorkspace): Promise<Pick<WorkspaceAttachment, "mcpServers" | "notices">> => {
     const delivery = await repositoryQueryServerFor(intelligenceFor, {
       db,
       item,
@@ -108,14 +108,7 @@ export function gitWorkspaceKind(options: GitWorkspaceKindOptions): WorkspaceKin
       // and the wall-clock guard both do.
       ...(options.mcpServerSupervisorPath ? { superviseWith: options.mcpServerSupervisorPath } : {}),
     });
-    // What a sandboxed agent may write here (EO-934), worked out only
-    // for one: an agent that is not sandboxed asks git nothing more.
-    const writable = await sandboxWritableOption(db, agent, workspace);
-    return {
-      mcpServers: delivery.server === null ? [] : [delivery.server],
-      notices: [...(delivery.notice === null ? [] : [delivery.notice]), ...(writable?.problem ? [writable.problem] : [])],
-      ...(writable ? { sandboxWritable: writable.paths } : {}),
-    };
+    return { mcpServers: delivery.server === null ? [] : [delivery.server], notices: delivery.notice === null ? [] : [delivery.notice] };
   };
   const syncIndex = (item: Item, agent: Agent, workspace: PreparedWorkspace, signal: AbortSignal) =>
     syncRepositoryIndexAtHandover(intelligenceFor, { db, item, worktreePath: workspace.cwd, agentName: agent.name, signal });
@@ -152,43 +145,31 @@ export function gitWorkspaceKind(options: GitWorkspaceKindOptions): WorkspaceKin
     async attach(item: Item, agent: Agent, workspace: PreparedWorkspace): Promise<WorkspaceAttachment> {
       await markPlanningRoundStart(db, item, workspace.cwd);
       const lent = await lend(item, agent, workspace);
+      // What a sandboxed agent may write here (EO-934), worked out only
+      // for one: an agent that is not sandboxed asks git nothing more.
+      const writable = await sandboxWritableOption(db, agent, workspace);
       return {
         mcpServers: lent.mcpServers,
         // Not this kind's to lend, and deliberately: the worktree skills
         // a Codex agent reads are written into the checkout by the
         // adapter at spawn, out of the agent's own attachments (EO-207).
         skills: [],
-        notices: lent.notices,
+        notices: [...lent.notices, ...(writable?.problem ? [writable.problem] : [])],
         sync: (signal) => syncIndex(item, agent, workspace, signal),
         ...fenceOption(db, item, agent, workspace),
-        ...(lent.sandboxWritable ? { sandboxWritable: lent.sandboxWritable } : {}),
+        ...(writable ? { sandboxWritable: writable.paths } : {}),
       };
     },
 
     /**
-     * `attach` without the planning round's start, the fence or the
-     * sync, for the Rust git kind that writes and reads those itself
-     * (rust/W8.md P1a): the query server, the sentence where there is
-     * none, and what a sandboxed agent may write.
+     * `attach`'s repository index, for the Rust git kind that writes and
+     * reads the rest itself (rust/W8.md P1a, P1b): the query server and
+     * the sentence where there is none (P3a's).
      */
     lend,
 
     /** `attach`'s `sync`, asked by value by the Rust git kind (rust/W8.md P1a). */
     syncIndex,
-
-    /** Where `prepare` cuts a new branch from, for the Rust git kind (rust/W8.md P1a). */
-    async startPoint(item: Item, workspaceId: string, signal: AbortSignal) {
-      const workspace = getGitWorkspace(db, workspaceId as Uuid);
-      if (!workspace) return { ok: false as const, reason: `The repository this ticket was to work in (${workspaceId}) is not attached any more.` };
-      return startPointFor(db, workspace, item, signal);
-    },
-
-    /** The restack `prepare` runs on a branch already cut, for the Rust git kind (rust/W8.md P1a). */
-    async restack(item: Item, workspaceId: string, worktreePath: string, signal: AbortSignal) {
-      const workspace = getGitWorkspace(db, workspaceId as Uuid);
-      if (!workspace) return { ok: false as const, reason: `The repository this ticket was to work in (${workspaceId}) is not attached any more.` };
-      return restackFor(db, workspace, item, worktreePath, signal);
-    },
 
     /**
      * What a branch can be asked for itself, against the one action a

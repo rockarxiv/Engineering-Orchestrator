@@ -486,7 +486,7 @@ fn entry_rule_kinds() -> Value {
 
 /// The registry `validatePipeline` is handed, `Map`s as JSON carries them: the packs' roles with
 /// their shipped actions, the builtins and the entry rule kinds, with the roles' own definitions.
-fn judged_registry(role_actions: &Value) -> Value {
+pub(crate) fn judged_registry(role_actions: &Value) -> Value {
     let roles: Vec<Value> = crate::ported::registry::roles()
         .iter()
         .map(|role| {

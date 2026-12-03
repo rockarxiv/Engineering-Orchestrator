@@ -5,7 +5,8 @@
 //! scenarios made, each with the rows it read.
 //!
 //! A call the core answers itself must answer as the TypeScript did. A call it hands to Node —
-//! a pack's code (`outputSchemaFor`, `validateActionResult`, `resolveNextState`), or a question
+//! a pack's code (`resolveNextState`; `outputSchemaFor` and `validateActionResult` where the core
+//! cannot read the schema, since R4), or a question
 //! whose answer turns on what ajv compiles — must reach Node unchanged, the same method with the
 //! same arguments, so the answer is the TypeScript's by construction. Each method the scenarios ask
 //! that the core answers is answered natively in at least one case.
@@ -68,7 +69,7 @@ impl Pusher for Silent {
 }
 
 /// The methods the core answers from the fold and the rows whenever it can vouch.
-const NATIVE: [&str; 7] = [
+const NATIVE: [&str; 9] = [
     "builtin",
     "dispatchRefusal",
     "reusesThreadPerItem",
@@ -76,6 +77,9 @@ const NATIVE: [&str; 7] = [
     "actionLearningReviewed",
     "packMeaningInForce",
     "proposedActionsProblem",
+    // rust/W8.md R4, replayed case by case in `output_schemas.rs`.
+    "outputSchemaFor",
+    "validateActionResult",
 ];
 
 /// What the core answers always, with nothing it could not vouch for.
