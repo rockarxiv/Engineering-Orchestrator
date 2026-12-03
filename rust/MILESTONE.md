@@ -1,6 +1,6 @@
 # Milestone: the first scenarios with no Node (commit `b017e14`)
 
-This tag is the first point where EO's Rust core runs whole scenarios with **no Node process at all**.
+This commit is the first point where EO's Rust core runs whole scenarios with **no Node process at all**.
 31 of the 65 scenarios do: an agent is dispatched, its run completes, verified or refused, items move, comments are written.
 The other 34 still need slices W8 lists (`comments:post` is C3's, quit is D1's, the MCP tools are M1b/c's), and
 `apps/desktop/src/main/testing/scenarios/coreNotYet.json` names what each still waits on.
