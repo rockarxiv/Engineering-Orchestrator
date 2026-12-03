@@ -5,12 +5,16 @@ edition = "2024"
 rust-version = "1.92"
 publish = false
 license = "Apache-2.0"
-description = "EO's developer pack in Rust, on the core's `Pack` trait: empty until rust/W8.md's P slices port it"
+description = "EO's developer pack in Rust, on the core's `Pack` trait: its registry contribution, with the rest asked of Node until rust/W8.md's P slices port it"
 # A member of the shell's workspace (apps/shell/Cargo.toml): one Cargo.lock, one target directory.
 workspace = "../../apps/shell"
 
 [dependencies]
 eo-core = { path = "../eo-core" }
+# `developerType` (`packages/core/src/registry/developer.ts`), the gated port of how the pack names
+# its item types (rust/W8.md R1: the developer half of the registry fold).
+core-registry-developer-rs = { path = "../core-registry-developer-rs" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 
 [lints]
 workspace = true

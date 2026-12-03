@@ -12,6 +12,12 @@
  *   state      `{ state, consumed }`: `idle` (nothing to say until EO writes to it), `waiting`
  *              (a scripted line is next and has not been released) or `busy`
  *
+ * A fake that is idle or waiting sleeps until something wakes it: a release (the file is watched,
+ * not polled), or a line EO wrote to its stdin, which the fake hands on with `wake()`. So the
+ * kernel has it running only while it has something to do, and the harness reads a fake that is
+ * running while it says it is idle or waiting as one with EO's line still unread (rust/W8.md, H1:
+ * the `steer-run-now-and-next` flake). A slow poll stays behind the watch, for liveness only.
+ *
  * Turns are shared by every process of a kind: the k-th turn any of them starts is the script's
  * k-th, claimed by creating `<kind>-turn-<k>`, so a resumed thread in a new process carries on the
  * script where the last process stopped.
@@ -19,10 +25,13 @@
  * Only the fakes import this. It is a plain `.mjs` with Node's builtins and nothing else, run by
  * `node`, never through a shell.
  */
-import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
-import { setTimeout as sleep } from "node:timers/promises";
+import { clearTimeout, setTimeout } from "node:timers";
+
+/** How often a waiting fake looks at its releases with nothing having woken it: liveness, not timing. */
+const FALLBACK_POLL_MS = 250;
 
 /** Takes the first free `<kind>-<n>` directory: the n-th process of this kind the harness saw start. */
 function claim(directory, kind) {
@@ -67,6 +76,32 @@ export function createStepper(directory, kind) {
       return 0;
     }
   };
+  // Made empty now, so it can be watched before the harness first appends to it.
+  writeFileSync(file("release"), "");
+  /** What each `next` is waiting on (a fake may wait in more than one at once), resolved together. */
+  const waiters = new Set();
+  const woken = () => {
+    const all = [...waiters];
+    waiters.clear();
+    for (const waiter of all) {
+      clearTimeout(waiter.fallback);
+      waiter.done();
+    }
+  };
+  const nextChange = () =>
+    new Promise((done) => {
+      const waiter = {
+        done,
+        fallback: setTimeout(() => {
+          waiters.delete(waiter);
+          done();
+        }, FALLBACK_POLL_MS),
+      };
+      waiters.add(waiter);
+    });
+  /** Watched only while a `next` waits, so a fake with nothing to say is not kept alive by it. */
+  let watcher = null;
+  let watching = 0;
   writeFileSync(file("pid"), String(process.pid));
   setState("busy");
   return {
@@ -76,17 +111,33 @@ export function createStepper(directory, kind) {
     idle: () => setState("idle"),
     busy: () => setState("busy"),
     /**
+     * Something the fake was given (a line on its stdin) may have changed what `next`'s `stop`
+     * answers: it looks again now rather than at the next release.
+     */
+    wake: () => woken(),
+    /**
      * Resolves true once the harness has released one more line than this fake has emitted, or
      * false as soon as `stop()` answers true (EO interrupted the turn), consuming nothing.
      */
     async next(stop = () => false) {
       setState("waiting");
-      while (released() <= consumed) {
-        if (stop()) {
-          setState("busy");
-          return false;
+      // Before the releases are read, so one appended after the read wakes the wait below.
+      watching += 1;
+      watcher ??= watch(file("release"), woken);
+      try {
+        while (released() <= consumed) {
+          if (stop()) {
+            setState("busy");
+            return false;
+          }
+          await nextChange();
         }
-        await sleep(4);
+      } finally {
+        watching -= 1;
+        if (watching === 0) {
+          watcher?.close();
+          watcher = null;
+        }
       }
       consumed += 1;
       setState("busy");

@@ -205,7 +205,7 @@ async function serve() {
   send({ t: "ready", backends: ["claude", "codex"] });
   idle();
   const lines = createInterface({ input: process.stdin });
-  lines.on("line", (text) => {
+  const heard = (text) => {
     if (text.trim() === "") return;
     const line = JSON.parse(text);
     log({ stdin: line });
@@ -301,6 +301,11 @@ async function serve() {
       default:
         if (line.id !== undefined) send({ t: "reply", id: line.id, error: `The scripted provider host does not know ${String(line.t)}.` });
     }
+  };
+  lines.on("line", (text) => {
+    heard(text);
+    // What it was told may have stopped a turn waiting on its next release (fakeStep.mjs).
+    step?.wake();
   });
 
   lines.on("close", () => {

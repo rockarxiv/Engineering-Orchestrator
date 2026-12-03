@@ -341,7 +341,7 @@ fn entry_rules_for_arrival(
 
 /// `registry.entryRuleKinds`, as the evaluator reads a `Map`.
 fn entry_rule_kinds() -> Value {
-    let entries: Vec<Value> = crate::ported::registry::ENTRY_RULE_KINDS
+    let entries: Vec<Value> = crate::ported::registry::entry_rule_kinds()
         .iter()
         .map(|kind| {
             json!([kind.kind, { "kind": kind.kind, "noun": kind.noun, "extension": kind.extension, "property": kind.property }])

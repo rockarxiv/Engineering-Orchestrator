@@ -23,11 +23,25 @@ pub use eo_core::{core, link, ported, router};
 use eo_core::pack::Pack;
 use shell::Shell;
 
-/// The packs this installation is composed with: the developer pack. Nothing reads them until
-/// rust/W8.md's R1 hands them to the core; until then the pack is the TypeScript's, over the
-/// pack link.
+/// The packs this installation is composed with: the developer pack.
 pub fn installed_packs() -> Vec<Box<dyn Pack>> {
     vec![Box::new(eo_pack_developer::DeveloperPack)]
+}
+
+/// Hands the core [`installed_packs`], folded (`createEngine`'s `foldPacks` and `useRegistry`;
+/// rust/W8.md R1), before anything reads the registry. Once per process: a second call (a test
+/// binary's every test composes) finds them installed and does nothing. A pack that does not fold
+/// is a programmer error in it, refused here as `foldPacks` throws.
+pub fn compose() {
+    if !eo_core::pack::installed().is_empty() {
+        return;
+    }
+    if let Err(error) = eo_core::pack::install(installed_packs()) {
+        // Two tests composing at once: the first installed the same packs.
+        if eo_core::pack::installed().is_empty() {
+            panic!("the installed packs do not compose: {error}");
+        }
+    }
 }
 
 /// Runs the shell until it exits.
@@ -39,7 +53,7 @@ pub fn installed_packs() -> Vec<Box<dyn Pack>> {
 /// (the app not building, or this thread unwinding).
 pub fn run() {
     let _backstop = eo_process::ExitBackstop::new();
-    let _packs = installed_packs();
+    compose();
     let built = tauri::Builder::default()
         // First, so a second launch is turned away before anything else starts: it shows the
         // window that is already open, as Electron's `second-instance` does.

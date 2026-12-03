@@ -51,6 +51,9 @@ use super::unported::Unported;
 pub const PORTED: &[&str] = &[
     "transaction",
     "transaction.end",
+    // registry.ts and @eo/core's registry, from the fold the core installs (rust/W8.md R1)
+    "builtinInputs",
+    "withProposedActions",
     // settingsRepo.ts
     "getSetting",
     "setSetting",
@@ -204,6 +207,11 @@ pub const PORTED: &[&str] = &[
     "skillProposalDiscarded",
 ];
 
+/// The names in [`PORTED`] that are the registry's rather than a repo file's (`registry.ts` and
+/// `@eo/core`'s `builtinInputs`), answered from the fold the core installs and the roles' own
+/// definitions (rust/W8.md R1).
+pub const REGISTRY: &[&str] = &["builtinInputs", "withProposedActions"];
+
 /// The names asked through [`Unported`] that this slice does not answer from the database, and
 /// stay recorded tables until the slice that owns them: what each is, and why it is not here.
 /// The first group are not database functions at all; the second are, and are left for the slice
@@ -211,11 +219,6 @@ pub const PORTED: &[&str] = &[
 /// other).
 pub const TABLES: &[(&str, &str)] = &[
     // In memory, not in the database.
-    (
-        "withProposedActions",
-        "the backend's in-memory, ajv-compiled registry fold with a draft's proposed actions",
-    ),
-    ("builtinInputs", "the registry's builtins, in memory"),
     (
         "sectionLockFor",
         "the record's section locks, in the device record's memory (S12)",
@@ -427,6 +430,23 @@ pub fn answer(store: &Store, function: &str, args: &[Value]) -> Option<Outcome<V
                 .end(arg(args, 0).as_str() == Some("committed"))
                 .map(|()| eo_js::undefined_value()),
         ),
+        // The registry the core folds (rust/W8.md R1): the builtins in force, and the proposals
+        // laid over the roles' own definitions where the core can vouch for what ajv compiles.
+        "builtinInputs" => Some(Ok(crate::ported::registry::builtin_inputs(
+            arg(args, 0).as_str(),
+        ))),
+        "withProposedActions" => {
+            let proposed = arg(args, 0).as_array().cloned().unwrap_or_default();
+            match store.read(|connection| {
+                Ok(crate::ported::agents_writes::with_proposed_actions(
+                    connection, &proposed,
+                ))
+            }) {
+                Err(thrown) => Some(Err(thrown)),
+                Ok(Err(message)) => Some(Err(crate::core::store::Thrown(message))),
+                Ok(Ok(answered)) => answered.map(Ok),
+            }
+        }
         _ => settings::answer(store, function, args)
             .or_else(|| agents::answer(store, function, args))
             .or_else(|| pipelines::answer(store, function, args))

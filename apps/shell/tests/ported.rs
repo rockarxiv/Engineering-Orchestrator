@@ -62,6 +62,8 @@ mod projects_writes;
 mod provider_client;
 #[path = "ported/registry.rs"]
 mod registry;
+#[path = "ported/registry_fold.rs"]
+mod registry_fold;
 #[path = "ported/remote_record.rs"]
 mod remote_record;
 #[path = "ported/repo.rs"]

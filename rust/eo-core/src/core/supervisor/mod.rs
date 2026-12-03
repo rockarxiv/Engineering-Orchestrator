@@ -38,6 +38,7 @@ pub mod plan_usage_store;
 pub mod quota_refusals;
 pub mod reconcile;
 pub mod record_device;
+pub mod registry_answers;
 pub mod resume;
 pub mod review;
 pub mod review_criteria;

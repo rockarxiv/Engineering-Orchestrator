@@ -1,5 +1,7 @@
+import { appendFileSync } from "node:fs";
+import { sql } from "drizzle-orm";
 import type { Agent, AgentProviderStartOptions, CallFence, EntryDoor, Item, PipelineStep, RepositoryMcpServer, Uuid } from "@eo/core";
-import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, RepositoryIndexActionSchema, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, definedActionFor, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
+import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, RepositoryIndexActionSchema, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, builtinResults, definedActionFor, isBuiltinAction, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
 import { validateRefineGraph, type ModuleEntryCheck } from "@eo/engine";
 import type { Db } from "../db/client.js";
 import { getAgent, getItem, getItemType, getProject, getRun, getStep, listActiveRuns, listItems, listPipelineSteps, postOutputComment, stepForItem, sumCostCentsForItem, sumCostCentsSince, type PostCommentInput } from "../db/repos/index.js";
@@ -131,7 +133,6 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     if (!kind) throw new Error(`no installed pack has the workspace kind "${String(slug)}"`);
     return kind;
   };
-  const typeOf = (item: Item) => getItemType(db, item.typeId) ?? UNKNOWN_ITEM_TYPE;
   const remainingBudgetCents = (itemId: Uuid): number | null => {
     const guards = readGuards(db);
     let remaining: number | null = null;
@@ -204,43 +205,8 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       }
       return { capacityKeys, gates, gated: gate !== undefined };
     },
-    // ── The registry the packs fold ──
-    "registry.outputSchemaFor": ({ itemId, action, role }) => {
-      const item = requireItem(db, itemId);
-      return outputSchemaFor(registryForItem(db, item), String(action), typeOf(item), (role as string | null) ?? null) ?? null;
-    },
-    "registry.validateActionResult": ({ itemId, action, raw, role }) => {
-      const item = requireItem(db, itemId);
-      const reg = registryForItem(db, item);
-      const parsed = validateActionResult(reg, String(action), raw, typeOf(item), (role as string | null) ?? null);
-      if (!parsed.ok) return parsed;
-      if (actionSchemaName(reg, String(action), typeOf(item), (role as string | null) ?? null) === REFINE_ACTION) {
-        const graph = validateRefineGraph(refineChildren(parsed.value));
-        if (!graph.ok) return { ok: false, error: `The children parsed, but their dependency graph is invalid:\n${graph.error}` };
-      }
-      return parsed;
-    },
-    // `role` null for a `builtin` or `module` step, which nobody owns (S8).
-    "registry.dispatchRefusal": ({ role, action }) => missingPackRefusal(deps.packs, { role: typeof role === "string" ? role : null, action: String(action) }),
-    // An assistant draft's proposed action definitions, held to the save's rules (EO-426, S11).
-    "registry.proposedActionsProblem": ({ itemId, value }) => proposedActionsProblem(registryForItem(db, requireItem(db, itemId)), value),
-    "registry.reusesThreadPerItem": ({ agentId, action }) => reusesThreadPerItem(registry, requireAgent(db, agentId), String(action)),
-    "registry.definedActionFor": ({ itemId, role, action }) =>
-      definedActionFor(registryForItem(db, requireItem(db, itemId)), (role as string | null) ?? null, String(action)) !== undefined,
-    "registry.actionLearningReviewed": ({ itemId, role, action }) =>
-      actionLearningReviewed(registryForItem(db, requireItem(db, itemId)), (role as string | null) ?? null, String(action)),
-    "registry.packMeaningInForce": ({ itemId, role, action }) =>
-      packMeaningInForce(db, requireItem(db, itemId), (role as string | null) ?? null, String(action)),
-    "registry.resolveNextState": ({ currentStepId, parsedResult, action, itemId, role }) => {
-      const item = requireItem(db, itemId);
-      const roleName = (role as string | null) ?? null;
-      if (!packMeaningInForce(db, item, roleName, String(action))) return { claimed: false };
-      const steps = listPipelineSteps(db);
-      const current = stepForItem(db, item) ?? steps.find((step) => step.id === currentStepId);
-      if (!current) return { claimed: false };
-      const claimed = installed.resolveNextState(current as PipelineStep, steps, parsedResult, String(action), item, roleName);
-      return claimed === undefined ? { claimed: false } : { claimed: true, next: claimed };
-    },
+    // ── The registry the packs fold: the core answers most of it itself since W8's R1 ──
+    ...capturedWhenAsked(db, registryAnswers(deps)),
     // ── The context a turn opens with, the pack's section renderers in it ──
     "context.buildTurnContext": async ({ itemId, agentId, action, resumingRunId }) => {
       const item = requireItem(db, itemId);
@@ -448,6 +414,97 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       running.delete(call);
     }
   };
+}
+
+/**
+ * The registry the packs fold, as the core asks it (`call pack.registry.<method>`). Since W8's R1
+ * the core answers most of these itself (`rust/eo-core/src/core/supervisor/registry_answers.rs`)
+ * and asks here only where it cannot vouch for an answer — a role's own definition ajv would
+ * compile, a trial's proposed actions, a draft's proposals — and for what is the pack's code
+ * (`outputSchemaFor`, `validateActionResult` and `resolveNextState`, through the Rust `Pack`
+ * trait's defaults). Exported for `ported.registryFold.test.ts`, which holds the core's answers to
+ * these.
+ */
+export function registryAnswers(deps: Pick<CoreLoopDeps, "db" | "packs" | "installed">): Record<string, (args: Record<string, unknown>) => unknown> {
+  const { db, installed } = deps;
+  const typeOf = (item: Item) => getItemType(db, item.typeId) ?? UNKNOWN_ITEM_TYPE;
+  return {
+    // `isBuiltinAction(registry, action)` and `builtinResults(registry, action)`.
+    "registry.builtin": ({ action }) => {
+      const named = typeof action === "string" ? action : null;
+      return { builtin: isBuiltinAction(registry, named), results: builtinResults(registry, named) };
+    },
+    "registry.outputSchemaFor": ({ itemId, action, role }) => {
+      const item = requireItem(db, itemId);
+      return outputSchemaFor(registryForItem(db, item), String(action), typeOf(item), (role as string | null) ?? null) ?? null;
+    },
+    "registry.validateActionResult": ({ itemId, action, raw, role }) => {
+      const item = requireItem(db, itemId);
+      const reg = registryForItem(db, item);
+      const parsed = validateActionResult(reg, String(action), raw, typeOf(item), (role as string | null) ?? null);
+      if (!parsed.ok) return parsed;
+      if (actionSchemaName(reg, String(action), typeOf(item), (role as string | null) ?? null) === REFINE_ACTION) {
+        const graph = validateRefineGraph(refineChildren(parsed.value));
+        if (!graph.ok) return { ok: false, error: `The children parsed, but their dependency graph is invalid:\n${graph.error}` };
+      }
+      return parsed;
+    },
+    // `role` null for a `builtin` or `module` step, which nobody owns (S8).
+    "registry.dispatchRefusal": ({ role, action }) => missingPackRefusal(deps.packs, { role: typeof role === "string" ? role : null, action: String(action) }),
+    // An assistant draft's proposed action definitions, held to the save's rules (EO-426, S11).
+    "registry.proposedActionsProblem": ({ itemId, value }) => proposedActionsProblem(registryForItem(db, requireItem(db, itemId)), value),
+    "registry.reusesThreadPerItem": ({ agentId, action }) => reusesThreadPerItem(registry, requireAgent(db, agentId), String(action)),
+    "registry.definedActionFor": ({ itemId, role, action }) =>
+      definedActionFor(registryForItem(db, requireItem(db, itemId)), (role as string | null) ?? null, String(action)) !== undefined,
+    "registry.actionLearningReviewed": ({ itemId, role, action }) =>
+      actionLearningReviewed(registryForItem(db, requireItem(db, itemId)), (role as string | null) ?? null, String(action)),
+    "registry.packMeaningInForce": ({ itemId, role, action }) =>
+      packMeaningInForce(db, requireItem(db, itemId), (role as string | null) ?? null, String(action)),
+    "registry.resolveNextState": ({ currentStepId, parsedResult, action, itemId, role }) => {
+      const item = requireItem(db, itemId);
+      const roleName = (role as string | null) ?? null;
+      if (!packMeaningInForce(db, item, roleName, String(action))) return { claimed: false };
+      const steps = listPipelineSteps(db);
+      const current = stepForItem(db, item) ?? steps.find((step) => step.id === currentStepId);
+      if (!current) return { claimed: false };
+      const claimed = installed.resolveNextState(current as PipelineStep, steps, parsedResult, String(action), item, roleName);
+      return claimed === undefined ? { claimed: false } : { claimed: true, next: claimed };
+    },
+  };
+}
+
+/** The tables a `registry.*` answer reads, as `ported.registryFold.test.ts` records them. */
+export const REGISTRY_TABLES = ["items", "pipelines", "agents", "item_types", "action_definitions", "action_settings"] as const;
+
+/**
+ * Each `registry.*` answer written down with the rows it read, one JSON line each, to the file
+ * `EO_REGISTRY_CAPTURE` names (rust/W8.md R1): how `ported.registryFold.test.ts`'s cases are
+ * gathered from the scenarios. The core host hands every `registry.*` call to the backend while
+ * the variable is set, so the scenarios' calls arrive here. Off, the answers are returned as they are.
+ */
+function capturedWhenAsked(db: Db, answers: Record<string, (args: Record<string, unknown>) => unknown>): Record<string, (args: Record<string, unknown>) => unknown> {
+  const file = process.env.EO_REGISTRY_CAPTURE;
+  if (file === undefined || file === "") return answers;
+  const rowsOf = (table: string, where: string, value: unknown): unknown[] => (typeof value === "string" ? db.all(sql.raw(`SELECT * FROM "${table}" WHERE ${where} = '${value.replaceAll("'", "''")}'`)) : []);
+  return Object.fromEntries(
+    Object.entries(answers).map(([name, answer]) => [
+      name,
+      (args: Record<string, unknown>) => {
+        const answered = answer(args);
+        const items = rowsOf("items", "id", args.itemId) as { pipeline_id?: unknown }[];
+        const tables = {
+          items,
+          pipelines: rowsOf("pipelines", "id", items[0]?.pipeline_id),
+          agents: rowsOf("agents", "id", args.agentId),
+          item_types: db.all(sql.raw(`SELECT * FROM "item_types" ORDER BY rowid`)),
+          action_definitions: db.all(sql.raw(`SELECT * FROM "action_definitions" ORDER BY rowid`)),
+          action_settings: db.all(sql.raw(`SELECT * FROM "action_settings" ORDER BY rowid`)),
+        };
+        appendFileSync(file, JSON.stringify({ method: name.slice("registry.".length), args, answer: answered === undefined ? null : answered, tables }) + "\n");
+        return answered;
+      },
+    ]),
+  );
 }
 
 /** The core's `call pack.items.*`: `ItemWorkDoors`, each answered as the TypeScript answers it. */

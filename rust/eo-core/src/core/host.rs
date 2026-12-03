@@ -25,6 +25,14 @@
 //!   answers from the one counter the TypeScript mints from (`scenarioUuidv7`). Two counters,
 //!   however alike, would mint the same id twice or in another order the moment both sides mint
 //!   between two observations; one counter cannot.
+//!
+//! And for the harness's `rust` configuration, where there is no backend at all:
+//!
+//! - `--no-backend`: what the core would hand a backend to announce is observed on its side
+//!   instead (rust/W8.md, H1): a ported write's or a subsystem's push goes to the windows as the
+//!   harness's `push`, as the backend's own would have, and every effect the core would relay to
+//!   Node's listeners is the harness's `effect`, as F1 made the core's `stateChanged`. What it
+//!   still asks or forwards goes out as before, for the harness to refuse by name.
 
 use std::collections::HashMap;
 use std::io::BufRead;
@@ -47,7 +55,7 @@ use crate::link::{CloseKind, FromBackend, Keychain, ToBackend, WindowState, ipc_
 use crate::ported;
 use crate::router::{Answer, Fallback, Request, Router};
 
-pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>] [--rust-off <subsystem>,…]";
+pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>] [--rust-off <subsystem>,…] [--no-backend]";
 
 /// How long a harness id may take before the host mints its own and says so.
 const ID_WAIT: Duration = Duration::from_secs(30);
@@ -85,6 +93,9 @@ pub struct Options {
     /// The npm registry the runtime manager fetches from: the real one by default, a fake one the
     /// harness serves on the loopback when it says so.
     pub npm_registry: Option<String>,
+    /// Whether a backend is at the other end of the link: true unless `--no-backend` (the
+    /// harness's `rust`), when the core's pushes and effects are observed on its side.
+    pub backend: bool,
 }
 
 /// The command line, without the program's name.
@@ -98,6 +109,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
     let mut module_host = None;
     let mut npm_registry = None;
     let mut rust_off = None;
+    let mut backend = true;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let (flag, inline) = match arg.split_once('=') {
@@ -144,6 +156,8 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
             // `EO_RUST_OFF` for this launch, over what `--owns` names, read as a launch reads it
             // (`owns::with_rust_off`): the harness relaunching under the kill switch.
             "--rust-off" => rust_off = Some(value()?),
+            // The harness's `rust`: nothing at the other end of the link (rust/W8.md, H1).
+            "--no-backend" if inline.is_none() => backend = false,
             other => return Err(format!("{other} is not an option")),
         }
     }
@@ -167,6 +181,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
         node,
         module_host,
         npm_registry,
+        backend,
     })
 }
 
@@ -252,6 +267,11 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
             // (rust/eo-provider-host): the core holds nothing of theirs, and the backend reads
             // the name in `hello.rustOwns`.
             provider if super::owns::PROVIDERS.contains(&provider) => Ok(Vec::new()),
+            // W8's switch for the developer pack in Rust (rust/W8.md, "The pack moves dark behind
+            // its own name"), the harness's `m10`: nothing of its own to install. It implies
+            // `core`, whose supervisor asks the installed Rust pack what a pack contributes
+            // (`install::Config::rust_pack`, R1).
+            super::owns::PACK_DEVELOPER => Ok(Vec::new()),
             // The loop (rust/W7D.md, S5), dark: the supervisor, then the channels that reach it.
             super::owns::CORE => Ok(vec![
                 super::supervisor::install::install(super::supervisor::install::Config {
@@ -261,6 +281,7 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                     keychain: context.keychain.clone(),
                     provider_host: None,
                     module_host: Some(context.module_host.clone()),
+                    rust_pack: owns.has(super::owns::PACK_DEVELOPER),
                 }),
                 super::supervisor::install::channels(Arc::clone(&context.writer)),
             ]),
@@ -322,10 +343,12 @@ struct Wire {
     open: AtomicBool,
     /// The newest comment the core has been told of, stamped on each push (S13b).
     heard: Mutex<Option<String>>,
+    /// Whether a backend is at the other end (`Options::backend`).
+    backend: bool,
 }
 
 impl Wire {
-    fn new(out: Arc<dyn Out>) -> Self {
+    fn new(out: Arc<dyn Out>, backend: bool) -> Self {
         Self {
             out,
             pending: Mutex::new(HashMap::new()),
@@ -333,7 +356,35 @@ impl Wire {
             next_id: AtomicU64::new(1),
             open: AtomicBool::new(true),
             heard: Mutex::new(None),
+            backend,
         }
+    }
+
+    /// A push the core made, for the backend to emit as its own; with no backend, to the windows
+    /// as the harness's `push`, as the backend's own push reaches them (`channel` with its
+    /// `push:` prefix).
+    fn pushed(&self, channel: &str, payload: Value) -> bool {
+        if !self.backend {
+            return self.harness(
+                "push",
+                json!({ "channel": format!("push:{channel}"), "payload": payload }),
+            );
+        }
+        let heard = lock(&self.heard).clone();
+        self.backend(&ToBackend::Pushed {
+            channel: channel.to_owned(),
+            payload,
+            heard,
+        })
+    }
+
+    /// An effect for Node's listeners, which the backend applies as its own writes' and the
+    /// harness observes there; with no backend, observed here, as the harness's `effect`.
+    fn effect(&self, effect: Value) -> bool {
+        if !self.backend {
+            return self.harness("effect", json!({ "effect": effect }));
+        }
+        self.backend(&ToBackend::Effect { effect })
     }
 
     fn backend(&self, message: &ToBackend) -> bool {
@@ -420,16 +471,11 @@ struct Pusher(Arc<Wire>);
 
 impl ported::write::Pusher for Pusher {
     fn push(&self, channel: &str, payload: Value) {
-        let heard = lock(&self.0.heard).clone();
-        self.0.backend(&ToBackend::Pushed {
-            channel: channel.to_owned(),
-            payload,
-            heard,
-        });
+        self.0.pushed(channel, payload);
     }
 
     fn effect(&self, effect: Value) {
-        self.0.backend(&ToBackend::Effect { effect });
+        self.0.effect(effect);
     }
 
     fn ask(&self, question: &str, args: Value) -> ported::write::Asked {
@@ -443,7 +489,7 @@ impl ported::write::Pusher for Pusher {
 
 impl Relay for Pusher {
     fn effect(&self, effect: Value) {
-        self.0.backend(&ToBackend::Effect { effect });
+        self.0.effect(effect);
     }
 
     fn comment_heard(&self, comment_id: &str) {
@@ -665,7 +711,7 @@ impl Host {
             .and_then(Value::as_str)
             .map(PathBuf::from)
             .ok_or("the harness's hello has no userDataPath")?;
-        let wire = Arc::new(Wire::new(out));
+        let wire = Arc::new(Wire::new(out, options.backend));
         let (clock, timers, time): (Arc<dyn Clock>, Arc<dyn Timers>, _) = match options.clock {
             ClockChoice::System => (Arc::new(SystemClock), Arc::new(TokioTimers), None),
             ClockChoice::Virtual { start_ms } => {
@@ -1089,6 +1135,7 @@ mod tests {
                 node: None,
                 module_host: None,
                 npm_registry: None,
+                backend: true,
             })
         );
         assert_eq!(
@@ -1105,12 +1152,18 @@ mod tests {
                 node: Some(PathBuf::from("/n")),
                 module_host: Some(PathBuf::from("/m.mjs")),
                 npm_registry: Some("http://127.0.0.1:9".into()),
+                backend: true,
             })
         );
         assert_eq!(
             parse_args(["--owns=".to_owned(), "--clock=system".to_owned()]).map(|o| o.owns),
             Ok(RustOwns::none()),
             "mixed: with nothing owned"
+        );
+        assert_eq!(
+            parse_args(args("--owns core --no-backend")).map(|o| (o.owns, o.backend)),
+            Ok((RustOwns::of(["core"]), false)),
+            "rust: no backend at the other end"
         );
         assert_eq!(
             parse_args(args(
@@ -1143,6 +1196,7 @@ mod tests {
             ),
             ("--owns", "--owns needs a value"),
             ("--verbose", "--verbose is not an option"),
+            ("--no-backend=yes", "--no-backend is not an option"),
         ] {
             assert_eq!(parse_args(args(bad)), Err(said.to_owned()), "{bad}");
         }
@@ -1156,7 +1210,10 @@ mod tests {
             writer: Arc::new(ported::write::Writer::new(
                 PathBuf::from("/nowhere/eo.db"),
                 Arc::new(SystemClock),
-                Arc::new(Pusher(Arc::new(Wire::new(Arc::new(Lines::default().0))))),
+                Arc::new(Pusher(Arc::new(Wire::new(
+                    Arc::new(Lines::default().0),
+                    true,
+                )))),
             )),
             clock: Arc::new(SystemClock),
             ids: Arc::new(Uuidv7),
@@ -1171,7 +1228,10 @@ mod tests {
                 node: "node".into(),
                 host_path: PathBuf::from("/nowhere/moduleHost.mjs"),
             },
-            pusher: Arc::new(Pusher(Arc::new(Wire::new(Arc::new(Lines::default().0))))),
+            pusher: Arc::new(Pusher(Arc::new(Wire::new(
+                Arc::new(Lines::default().0),
+                true,
+            )))),
             machine: Arc::new(crate::core::machine::NoMachine),
             npm_registry: super::super::runtimes::REGISTRY.to_owned(),
             version: "0.0.0".into(),
@@ -1192,6 +1252,8 @@ mod tests {
             Ok(vec!["runtimes".to_owned()])
         );
         assert_eq!(names(&RustOwns::of(["mcp"])), Ok(vec!["mcp".to_owned()]));
+        // `pack-developer` (W8's `m10`): accepted, with nothing of its own installed yet.
+        assert_eq!(names(&RustOwns::of(["pack-developer"])), Ok(vec![]));
         // `core`: the supervisor, then the channels that reach it (rust/W7D.md, S5).
         assert_eq!(
             names(&RustOwns::of(["core"])),
@@ -1203,6 +1265,45 @@ mod tests {
                 "the core has no subsystem weather to host: add it to core::host::subsystems"
                     .to_owned()
             )
+        );
+    }
+
+    /// With no backend (`--no-backend`, the harness's `rust`), what the core would hand one to
+    /// announce is the harness's to observe: a push as the windows' `push`, an effect as its
+    /// `effect`, whether a ported write or the bus relays it (rust/W8.md, H1).
+    #[test]
+    fn with_no_backend_the_cores_pushes_and_effects_are_observed_on_its_side() {
+        let effect = json!({ "kind": "commentsRemoved", "itemId": "i" });
+        let said = |backend: bool| {
+            let Lines(sent, output) = Lines::default();
+            let pusher = Pusher(Arc::new(Wire::new(Arc::new(sent), backend)));
+            ported::write::Pusher::push(&pusher, "items:changed", json!({ "itemId": "i" }));
+            ported::write::Pusher::effect(&pusher, effect.clone());
+            Relay::effect(&pusher, effect.clone());
+            Relay::state_changed(&pusher, true);
+            output
+                .try_iter()
+                .map(|line| serde_json::from_str::<Value>(&line).expect("a JSON line"))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            said(false),
+            [
+                json!({ "t": "harness", "op": "push", "channel": "push:items:changed", "payload": { "itemId": "i" } }),
+                json!({ "t": "harness", "op": "effect", "effect": effect }),
+                json!({ "t": "harness", "op": "effect", "effect": effect }),
+                json!({ "t": "harness", "op": "effect", "effect": { "kind": "stateChanged", "promptly": true } }),
+            ]
+        );
+        // With a backend, as before: the backend announces them, and only the nudge is observed here.
+        assert_eq!(
+            said(true),
+            [
+                json!({ "t": "event", "name": "pushed", "channel": "items:changed", "payload": { "itemId": "i" } }),
+                json!({ "t": "event", "name": "effect", "effect": effect }),
+                json!({ "t": "event", "name": "effect", "effect": effect }),
+                json!({ "t": "harness", "op": "effect", "effect": { "kind": "stateChanged", "promptly": true } }),
+            ]
         );
     }
 
@@ -1301,6 +1402,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            backend: true,
         });
         host.send(hello(&scratch));
         let said = host.next();
@@ -1449,6 +1551,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            backend: true,
         });
         host.send(hello(std::path::Path::new("/nowhere")));
         assert_eq!(
@@ -1470,6 +1573,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            backend: true,
         });
         host.send(json!({ "t": "ready" }));
         assert!(

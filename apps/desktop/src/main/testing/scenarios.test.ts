@@ -40,10 +40,15 @@ import type { Scenario } from "../testing/scenarios/format.js";
  * Each wave adds its own and keeps the earlier ones (CORE.md §3.1). The core
  * host is built from apps/shell (`buildCoreHost`), or taken from `EO_CORE_HOST`.
  *
- * And W7's two (rust/W7D.md), where the core owns the loop:
+ * And W7's two (rust/W7D.md), where the core owns the loop, with W8's between them (rust/W8.md):
  *
  *   mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core
- *                                     every subsystem and `core`: the backend starts no engine;
+ *                                     every subsystem and `core`: the backend starts no engine
+ *                                     (W8's `m9`);
+ *   mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core,pack-developer
+ *                                     and the developer pack's switch, under which the core asks
+ *                                     the Rust pack what it answers and the backend's the rest
+ *                                     (W8's `m10`, R1 on);
  *   rust                              the core host alone, with no Node backend.
  *
  * Under those the ratchet (scenarios/coreNotYet.json) lists each scenario not yet expected to
@@ -118,12 +123,15 @@ const MIXED: Configuration[] = [
 ];
 
 /**
- * W7's configurations (rust/W7D.md): `core` with every subsystem it implies, and `rust`. Keyed in
- * coreNotYet.json by `mixed` and `rust`.
+ * W7's configurations (rust/W7D.md): `core` with every subsystem it implies (W8's `m9`), and
+ * `rust`; and W8's `m10` (rust/W8.md), `m9` with the developer pack's switch. Keyed in
+ * coreNotYet.json by `mixed` (`m9` and `m10` alike: both are held to every scenario) and `rust`.
  */
 const CORE_MIXED: Configuration = "mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core";
+const PACK_MIXED: Configuration = `${CORE_MIXED},pack-developer`;
 const CORE: { configuration: Configuration; key: "mixed" | "rust" }[] = [
   { configuration: CORE_MIXED, key: "mixed" },
+  { configuration: PACK_MIXED, key: "mixed" },
   { configuration: "rust", key: "rust" },
 ];
 

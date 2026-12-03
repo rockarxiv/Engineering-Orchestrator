@@ -14,7 +14,7 @@ use rusqlite::types::Value as Sql;
 use serde_json::{Value, json};
 
 use crate::core::ids::Ids;
-use crate::ported::registry::ENTRY_RULE_KINDS;
+use crate::ported::registry;
 
 use super::rows::{
     self, Fallible, Job, LOCAL_PERSON_ID, Pipeline, all, as_text, broken, one, opt_text, text,
@@ -165,7 +165,7 @@ pub(crate) fn entry_rules_for_arrival(
 
 /// `registry.entryRuleKinds`, as the evaluator reads a `Map`.
 pub(crate) fn entry_rule_kinds() -> Value {
-    let entries: Vec<Value> = ENTRY_RULE_KINDS
+    let entries: Vec<Value> = registry::entry_rule_kinds()
         .iter()
         .map(|kind| {
             json!([kind.kind, { "kind": kind.kind, "noun": kind.noun, "extension": kind.extension, "property": kind.property }])

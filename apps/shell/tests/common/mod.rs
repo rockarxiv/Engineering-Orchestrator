@@ -20,6 +20,8 @@ impl Fallback for Unreachable {
 }
 
 pub fn fixture(name: &str) -> Value {
+    // The registry a recording was made against is the developer pack's over the core's.
+    eo_shell::compose();
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
@@ -28,6 +30,7 @@ pub fn fixture(name: &str) -> Value {
 /// A database with EO's own schema: every migration the backend runs, in its journal's order,
 /// split where drizzle splits them, with the SQL functions the backend registers.
 pub fn migrated() -> rusqlite::Connection {
+    eo_shell::compose();
     let folder = format!(
         "{}/../desktop/src/main/db/migrations",
         env!("CARGO_MANIFEST_DIR")

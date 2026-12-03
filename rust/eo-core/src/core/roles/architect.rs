@@ -19,7 +19,9 @@
 //! roles' own definitions, compiled, and whether each proposal is one the save would write) is
 //! held in the backend's memory with schemas compiled by ajv, so it is asked through
 //! [`crate::core::unported::Unported`] as `withProposedActions`, answered with `ok`, `problems` or
-//! `definitions`, and the `roleActions` the validator holds an agent step's routes to. The other
+//! `definitions`, and the `roleActions` the validator holds an agent step's routes to. Since W8's
+//! R1 the core answers it itself from the rows (`crate::core::repo`), wherever it can vouch for
+//! what ajv compiles, and asks the backend otherwise. The other
 //! questions are the ones the assistant's drafts already ask: `activeProjectId`,
 //! `pipelineHasWebhookEntry` and `getWorkspace`.
 //!
@@ -220,15 +222,8 @@ pub fn settled_step_settings(step: &Value, existing: Option<&Value>) -> Outcome<
 /// `builtinInputs(registry, action)`: what a builtin declares, `{}` for one declaring nothing, or
 /// `None` for an action no builtin is.
 fn builtin_inputs(action: Option<&Value>) -> Option<Value> {
-    let action = action?.as_str()?;
-    crate::ported::registry::builtins_view()
-        .into_iter()
-        .find(|builtin| text(builtin, "action") == Some(action))
-        .map(|builtin| {
-            field(&builtin, "inputs")
-                .cloned()
-                .unwrap_or_else(|| json!({}))
-        })
+    Some(crate::ported::registry::builtin_inputs(action?.as_str()))
+        .filter(|inputs| !inputs.is_null())
 }
 
 /// `publishedStepInputs(step, settled, catalog, proposed)` (EO-78, EO-516, EO-520): the settled
@@ -492,7 +487,7 @@ fn entry_rule_kinds() -> Value {
 /// The registry `validatePipeline` is handed, `Map`s as JSON carries them: the packs' roles with
 /// their shipped actions, the builtins and the entry rule kinds, with the roles' own definitions.
 fn judged_registry(role_actions: &Value) -> Value {
-    let roles: Vec<Value> = crate::ported::registry::ROLES
+    let roles: Vec<Value> = crate::ported::registry::roles()
         .iter()
         .map(|role| {
             let actions: Vec<Value> = role

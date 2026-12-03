@@ -219,6 +219,7 @@ rest to the backend).
 eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>]
              [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>]
              [--module-host <moduleHost.mjs>] [--npm-registry <url>]
+             [--rust-off <subsystem>,…] [--no-backend]
 ```
 
 - `--owns`: what Rust owns (empty: nothing, `mixed:`). The host refuses to start when it names a
@@ -231,6 +232,12 @@ eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start 
 - `--prompts`: the role prompts the ported agent channels read.
 - `--npm-registry`: where the runtime manager fetches runtimes from (`https://registry.npmjs.org`
   unless the harness serves a fake one on the loopback).
+- `--rust-off`: `EO_RUST_OFF` for this launch, over what `--owns` names (`owns::with_rust_off`).
+- `--no-backend`: there is no backend at the other end (the harness's `rust`, rust/W8.md H1). What
+  the core would hand a backend to announce is observed on its side instead: a push is the
+  harness's `push`, as the backend's own push would have reached the windows, and every effect
+  it would relay to Node's listeners is the harness's `effect`. What it still asks or forwards
+  goes out as a backend line as before, for the harness to refuse by name.
 
 Its stdin and stdout carry two kinds of line, one JSON object each. The backend's lines (the
 "Backend → shell" section) go in verbatim, and its lines to the backend ("Shell → backend") come
@@ -263,7 +270,9 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 
 `effect` is a nudge the core made of its own supervisor from outside its loop (a channel's
 handler, the job scheduler, the runtime manager, the trial loop: `Bus::state_changed`), which is
-told to no backend once the core owns `core`. The harness observes it as the `stateChanged` effect
+told to no backend once the core owns `core`; and, with `--no-backend`, every other effect the core
+would have relayed to the backend (`ShellEffectSchema`'s vocabulary), with `push` carrying the
+pushes the backend would have emitted. The harness observes it as the `stateChanged` effect
 the backend's handlers made, in order with the lines around it, so it is observed the same way with
 or without a Node backend (rust/W7D.md, F1). A backend's own nudge is observed where it is made.
 

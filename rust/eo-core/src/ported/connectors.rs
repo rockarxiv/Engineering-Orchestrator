@@ -1,6 +1,6 @@
 //! MCP servers and connectors, answered in Rust on the backend's secret files (the formats
 //! `src/ported/secrets.rs` ports) and the connectors fold the packs install
-//! (`super::registry::CONNECTORS`), as `src/ported/PORTING.md` describes.
+//! (`super::registry::connectors`), as `src/ported/PORTING.md` describes.
 //!
 //! Ported, each whole, from `ipc/mcpServerCommands.ts`, `ipc/connectorCommands.ts`,
 //! `connectors/list.ts`, `mcp/serverSecrets.ts` and `db/repos/mcpServersRepo.ts`:
@@ -337,7 +337,7 @@ impl Context {
             .collect();
         let mut views: Vec<(String, Option<Value>)> = Vec::new();
         let mut seen: Vec<&str> = Vec::new();
-        for connector in &registry::CONNECTORS {
+        for connector in registry::connectors() {
             seen.push(connector.server_name);
             // `reservedMcpServerName(serverName) === null`: the port answers `null` for
             // `constructor` too, and `{}` for `__proto__`.

@@ -156,6 +156,13 @@ pub const CORE_DRIVES: &[&str] = &[
     "notifier",
 ];
 
+/// The developer pack in Rust (rust/W8.md, "The pack moves dark behind its own name"): where it is
+/// owned, the core asks the Rust pack (`eo_core::pack`) what a pack contributes, and the pack
+/// answers what it has ported and asks Node's for the rest; where it is not, every contribution
+/// is asked of Node's pack. Never on by default until W8's flip. It implies [`CORE`], whose
+/// supervisor is what asks; a kill switch that returns the loop to Node returns the pack with it.
+pub const PACK_DEVELOPER: &str = "pack-developer";
+
 /// The file a kill switch can be written to, in the data directory.
 pub const RUST_OFF_FILE: &str = "rust-off";
 
@@ -257,12 +264,20 @@ pub fn decide(
 /// locally ([`CORE_DRIVES`]), so their slots are never split across processes; and a kill switch
 /// that returns one of them to Node returns the loop with it.
 fn with_core_drives(owns: RustOwns, off: &Off) -> RustOwns {
-    if !owns.has(CORE) {
-        return owns;
-    }
     let RustOwns(mut names) = owns;
+    if names.contains(PACK_DEVELOPER) {
+        if off.turns_off(CORE) {
+            names.remove(PACK_DEVELOPER);
+        } else {
+            names.insert(CORE.to_owned());
+        }
+    }
+    if !names.contains(CORE) {
+        return RustOwns(names);
+    }
     if CORE_DRIVES.iter().any(|drive| off.turns_off(drive)) {
         names.remove(CORE);
+        names.remove(PACK_DEVELOPER);
         return RustOwns(names);
     }
     names.extend(CORE_DRIVES.iter().map(|drive| (*drive).to_owned()));
@@ -693,6 +708,21 @@ mod tests {
         // Nothing to turn off: what owns no `core` is left as it is.
         let mixed = RustOwns::of(["jobs", "view"]);
         assert_eq!(with_rust_off(&mixed, "core"), mixed);
+    }
+
+    #[test]
+    fn the_developer_pack_in_rust_implies_the_loop_and_goes_with_it() {
+        let pack = with_rust_off(&RustOwns::of([PACK_DEVELOPER]), "");
+        assert!(pack.has(CORE) && pack.has("jobs") && pack.has(PACK_DEVELOPER));
+        let all = RustOwns::of(
+            [CORE, PACK_DEVELOPER]
+                .into_iter()
+                .chain(CORE_DRIVES.iter().copied()),
+        );
+        assert!(!with_rust_off(&all, "core").has(PACK_DEVELOPER));
+        assert!(!with_rust_off(&all, "jobs").has(PACK_DEVELOPER));
+        assert!(!with_rust_off(&all, PACK_DEVELOPER).has(PACK_DEVELOPER));
+        assert!(with_rust_off(&all, PACK_DEVELOPER).has(CORE));
     }
 
     #[test]
