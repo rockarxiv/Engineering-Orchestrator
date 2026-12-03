@@ -806,7 +806,7 @@ impl Supervisor {
         };
         let scope = self.process_scope(&run_id).await?;
         turn.data.insert("processScope".into(), scope);
-        let provider = self.provider_for(agent).await?;
+        let provider = self.provider_for(agent, item).await?;
         let stream = match &resuming {
             Some((prior, thread_id)) => {
                 let before = self
@@ -818,13 +818,8 @@ impl Supervisor {
                     .await?;
                 turn.data.insert("skillsBefore".into(), before);
                 self.open_turn(&attachment, || {
-                    self.open_suggesting(item, agent, &run_id, &mut turn, |turn| match &provider {
-                        BuiltProvider::Claude(provider) => {
-                            provider.resume(thread_id, &turn_context, turn)
-                        }
-                        BuiltProvider::Codex(provider) => {
-                            provider.resume(thread_id, &turn_context, turn)
-                        }
+                    self.open_suggesting(item, agent, &run_id, &mut turn, |turn| {
+                        provider.resume(thread_id, &turn_context, turn)
                     })
                 })
             }
@@ -837,9 +832,8 @@ impl Supervisor {
                         .insert("cliTools".into(), Value::Array(found_cli_tools));
                 }
                 self.open_turn(&attachment, || {
-                    self.open_suggesting(item, agent, &run_id, &mut turn, |turn| match &provider {
-                        BuiltProvider::Claude(provider) => provider.start(turn),
-                        BuiltProvider::Codex(provider) => provider.start(turn),
+                    self.open_suggesting(item, agent, &run_id, &mut turn, |turn| {
+                        provider.start(turn)
                     })
                 })
             }
@@ -1273,16 +1267,16 @@ impl Supervisor {
             .await
     }
 
-    /// `providerFor(agent, item)`: S4's provider for the agent, Node's context for its turns read
-    /// first.
-    pub(crate) async fn provider_for(&self, agent: &Value) -> Outcome<BuiltProvider> {
+    /// `providerFor(agent, item)`: S4's provider for the agent as it runs on this item (`runsOn`:
+    /// the demo for a preview, EO-313), Node's context for its turns read first.
+    pub(crate) async fn provider_for(&self, agent: &Value, item: &Value) -> Outcome<BuiltProvider> {
         let facts = self.pack("engine", "providerFacts", json!({})).await?;
         self.node_context.set(facts["node"].clone());
         *self.intelligence.borrow_mut() = facts["intelligence"].clone();
         let providers = self.providers()?;
         providers
             .cache
-            .provider_for_agent(agent, &providers.context)
+            .provider_for_agent(&self.runs_on(agent, item), &providers.context)
     }
 
     /// `openTurn(item, workspace, attachment, open)`: a sandbox that cannot start refuses the
@@ -1316,12 +1310,43 @@ impl NodeContextCache {
 }
 
 impl crate::core::providers::seams::NodeContext for NodeContextCache {
+    /// What the backend last said. It says it at `core.supervisor.start`, before the provider
+    /// client exists (F2), so this is never unsaid in a launch with a backend; without one, the
+    /// core's own process stands in, as Node's would, less what only Node knows (its `execPath`,
+    /// the search PATH and the chosen binaries), and the line says so once.
     fn node(&self) -> Value {
-        match self.0.borrow().clone() {
-            Some(context) => context,
-            None => panic!("nodeContext was asked before the backend said it (rust/W7D.md, S4)"),
+        if let Some(context) = self.0.borrow().clone() {
+            return context;
         }
+        eprintln!(
+            "[eo] the provider host was asked for Node's context before the backend said it; the core's own environment stands in"
+        );
+        let own = own_process_context();
+        self.set(own.clone());
+        own
     }
+}
+
+/// PROTOCOL.md's `node`, as far as the core's own process can say it.
+fn own_process_context() -> Value {
+    let env: serde_json::Map<String, Value> = std::env::vars()
+        .map(|(name, value)| (name, Value::String(value)))
+        .collect();
+    let cwd = std::env::current_dir()
+        .map(|cwd| cwd.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_default();
+    json!({
+        "env": env,
+        "execPath": "",
+        "cwd": cwd,
+        "home": home,
+        "spawnPath": null,
+        "eoBinary": null,
+        "supervisor": null,
+    })
 }
 
 /// The cache, shared by the supervisor (which fills it) and the provider client (which reads it).

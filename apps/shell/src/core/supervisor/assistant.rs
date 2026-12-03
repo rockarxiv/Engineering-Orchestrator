@@ -132,11 +132,7 @@ fn note_warmed(
 }
 
 fn same_provider(a: &BuiltProvider, b: &BuiltProvider) -> bool {
-    match (a, b) {
-        (BuiltProvider::Claude(a), BuiltProvider::Claude(b)) => Rc::ptr_eq(a, b),
-        (BuiltProvider::Codex(a), BuiltProvider::Codex(b)) => Rc::ptr_eq(a, b),
-        _ => false,
-    }
+    a.same(b)
 }
 
 /// A run's turn, as the suggested replies read it: its events, and its letting go.
@@ -312,7 +308,7 @@ impl Supervisor {
         if self.item_has_active_run(item_id)? {
             return Ok(None);
         }
-        let provider = self.provider_for(&agent).await?;
+        let provider = self.provider_for(&agent, &item).await?;
         // A dispatch already in its preflight holds the lock and is about to start this turn
         // itself; and the tool directory is its to write.
         if self.item_lock.is_held(item_id) {
@@ -432,10 +428,7 @@ impl Supervisor {
         turn.insert("processScope".into(), process_scope);
         turn.insert("warmKey".into(), json!(attachments));
         let warm = TurnOptions::of(Value::Object(turn));
-        match &provider {
-            BuiltProvider::Claude(claude) => claude.prewarm(&warm),
-            BuiltProvider::Codex(codex) => codex.prewarm(&warm),
-        }
+        provider.prewarm(&warm);
         Ok(Some((provider, agent)))
     }
 

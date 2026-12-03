@@ -119,6 +119,19 @@ pub const DEFAULTS: &[OnByDefault] = &[
         subsystem: "provider-codex",
         on: &["linux"],
     },
+    // W7d: the loop itself (`core`, rust/W7D.md's flip), on Linux, where every scenario passes
+    // in `mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core`
+    // (`coreNotYet.json`'s `mixed` is empty), `cross-launch-kill-switch` holds a crash under it
+    // carried on by Node and back, and no `Unwired` seam is left that an installation on its own
+    // reaches (F2). It implies everything it drives ([`CORE_DRIVES`], all on by default here
+    // already), and `EO_RUST_OFF=core` returns it to Node. An installation in organisation mode
+    // keeps the loop with Node at launch ([`this_launch`]) until the core serves the record's
+    // memory. The two-week soak the plan asks for is still to come. Not on macOS or Windows
+    // until the harness has run there.
+    OnByDefault {
+        subsystem: CORE,
+        on: &["linux"],
+    },
 ];
 
 /// The subsystems that are W6's adapters in the provider host (`rust/eo-provider-host`), one per
@@ -126,9 +139,9 @@ pub const DEFAULTS: &[OnByDefault] = &[
 pub const PROVIDERS: &[&str] = &["provider-claude", "provider-codex"];
 
 /// The loop itself (rust/W7D.md): the supervisor, the device record, side calls, the write
-/// bridge and the assistant. Dark: the core installs its supervisor (S5) and the channels that
-/// reach it when it owns `core`, and `core` is in no [`DEFAULTS`] until the flip. Where it is
-/// owned it implies [`CORE_DRIVES`] ([`decide`]).
+/// bridge and the assistant. The core installs its supervisor (S5) and the channels that reach
+/// it when it owns `core`, which [`DEFAULTS`] turns on on Linux (F2). Where it is owned it
+/// implies [`CORE_DRIVES`] ([`decide`]).
 pub const CORE: &str = "core";
 
 /// What `core` will imply (rust/W7D.md): the subsystems the loop drives locally, so `core` is
@@ -275,10 +288,74 @@ pub fn with_rust_off(owns: &RustOwns, rust_off: &str) -> RustOwns {
     with_core_drives(kept, &off)
 }
 
+/// The database a launch reads, in the data directory.
+pub const DATABASE_FILE: &str = "eo.db";
+
+/// Whether the installation is in organisation mode as its database says at the start of a launch
+/// (rust/W7D.md, F2): signed in to an organisation's record (`managed.serverAddress`), or holding a
+/// project moved to one (`projects.managed_at`). The core's loop does not yet serve one — a note
+/// written to a moved project's memory and a memory arriving from the record are still the
+/// backend's (rust/CORE.md, "Where W7d stands (F2)") — so a launch that finds one leaves the
+/// loop with Node. No database, or one from before either column, is a desktop on its own; a
+/// database that is there and cannot be read is taken for organisation mode, since that is the
+/// launch that cannot go wrong.
+pub fn in_organisation_mode(database: &Path) -> bool {
+    use rusqlite::OpenFlags;
+    if !database.exists() {
+        return false;
+    }
+    let connection = match rusqlite::Connection::open_with_flags(
+        database,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) {
+        Ok(connection) => connection,
+        Err(error) => {
+            eprintln!(
+                "[eo-shell] {} could not be opened ({error})",
+                database.display()
+            );
+            return true;
+        }
+    };
+    let any = |sql: &str| -> Option<bool> {
+        match connection.query_row(sql, [], |_| Ok(())) {
+            Ok(()) => Some(true),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Some(false),
+            // A table or a column a later migration adds: a database from before it.
+            Err(error) if error.to_string().contains("no such") => Some(false),
+            Err(error) => {
+                eprintln!(
+                    "[eo-shell] {} could not be read ({error})",
+                    database.display()
+                );
+                None
+            }
+        }
+    };
+    let signed_in = any(
+        "SELECT 1 FROM app_settings WHERE key = 'managed.serverAddress' AND value NOT IN ('', '\"\"', 'null') LIMIT 1",
+    );
+    let moved = any("SELECT 1 FROM projects WHERE managed_at IS NOT NULL LIMIT 1");
+    !matches!((signed_in, moved), (Some(false), Some(false)))
+}
+
 /// [`decide`] for this launch: [`DEFAULTS`], this process's environment, and the data
 /// directory's `rust-off` file. A file that is there but cannot be read turns everything off,
-/// since whoever wrote it meant to turn something off.
+/// since whoever wrote it meant to turn something off. And an installation in organisation mode
+/// ([`in_organisation_mode`]) keeps the loop with Node, as `EO_RUST_OFF=core` would, and says so.
 pub fn this_launch(user_data: &Path, platform: &str) -> RustOwns {
+    let owns = by_defaults(user_data, platform);
+    if owns.has(CORE) && in_organisation_mode(&user_data.join(DATABASE_FILE)) {
+        eprintln!(
+            "[eo-shell] this installation is in organisation mode, which the Rust core's loop does not serve yet: the loop stays with Node this launch, as EO_RUST_OFF=core leaves it (rust/W7D.md, F2)"
+        );
+        return with_rust_off(&owns, CORE);
+    }
+    owns
+}
+
+/// [`this_launch`] before organisation mode is asked.
+fn by_defaults(user_data: &Path, platform: &str) -> RustOwns {
     let file = match std::fs::read(user_data.join(RUST_OFF_FILE)) {
         Ok(bytes) => Some(String::from_utf8_lossy(&bytes).into_owned()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -382,6 +459,21 @@ mod tests {
     fn the_core_s_subsystems_and_claude_s_adapter_are_rust_s_on_linux_alone_today() {
         assert_eq!(
             decide(DEFAULTS, "linux", &env(&[]), None).names(),
+            [
+                "core",
+                "jobs",
+                "mcp",
+                "notifier",
+                "outbound",
+                "provider-claude",
+                "provider-codex",
+                "runtimes",
+                "view"
+            ]
+        );
+        // The loop's kill switch returns the loop alone; what it drives stays Rust's.
+        assert_eq!(
+            decide(DEFAULTS, "linux", &env(&[("EO_RUST_OFF", "core")]), None).names(),
             [
                 "jobs",
                 "mcp",
@@ -511,8 +603,77 @@ mod tests {
             decide(table, "linux", &env(&[("EO_RUST_OFF", "core")]), None).names(),
             ["view"]
         );
-        // And `core` is in no default yet: the loop is Node's on every OS until the flip.
-        assert!(!DEFAULTS.iter().any(|default| default.subsystem == CORE));
+        // And `core` is a default on Linux alone (F2): the loop is Node's on every other OS.
+        let core = DEFAULTS
+            .iter()
+            .find(|default| default.subsystem == CORE)
+            .expect("the loop is a default");
+        assert_eq!(core.on, ["linux"]);
+    }
+
+    /// A database at `name` in the temporary directory, made by `statements`, removed when
+    /// dropped.
+    struct Database(std::path::PathBuf);
+
+    impl Database {
+        fn new(name: &str, statements: &str) -> Self {
+            let directory =
+                std::env::temp_dir().join(format!("eo-owns-{}-{name}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&directory);
+            std::fs::create_dir_all(&directory).expect("a scratch directory");
+            rusqlite::Connection::open(directory.join(DATABASE_FILE))
+                .and_then(|connection| connection.execute_batch(statements))
+                .expect("the database");
+            Self(directory)
+        }
+    }
+
+    impl Drop for Database {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn an_installation_in_organisation_mode_keeps_the_loop_with_node() {
+        const SCHEMA: &str = "CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
+             CREATE TABLE projects (id TEXT PRIMARY KEY, managed_at INTEGER);
+             INSERT INTO projects VALUES ('p', NULL);";
+        // On its own: the loop is Rust's.
+        let solo = Database::new("solo", SCHEMA);
+        assert!(!in_organisation_mode(&solo.0.join(DATABASE_FILE)));
+        assert!(this_launch(&solo.0, "linux").has(CORE));
+        // No database yet, and one from before either column: a desktop on its own.
+        let none = std::env::temp_dir().join(format!("eo-owns-{}-none", std::process::id()));
+        assert!(!in_organisation_mode(&none.join(DATABASE_FILE)));
+        let old = Database::new("old", "CREATE TABLE projects (id TEXT PRIMARY KEY);");
+        assert!(!in_organisation_mode(&old.0.join(DATABASE_FILE)));
+        // Signed in to a record, or holding a project moved to one: the loop stays with Node,
+        // and everything else Rust owns stays Rust's.
+        for (name, statement) in [
+            (
+                "signed-in",
+                "INSERT INTO app_settings VALUES ('managed.serverAddress', '\"https://record.example\"', 0);",
+            ),
+            ("moved", "UPDATE projects SET managed_at = 1;"),
+        ] {
+            let database = Database::new(name, &format!("{SCHEMA}{statement}"));
+            assert!(
+                in_organisation_mode(&database.0.join(DATABASE_FILE)),
+                "{name}"
+            );
+            let owns = this_launch(&database.0, "linux");
+            assert!(!owns.has(CORE), "{name}");
+            assert!(owns.has("jobs") && owns.has("provider-claude"), "{name}");
+        }
+        // A signed-out desktop's empty address is no sign-in.
+        let out = Database::new(
+            "signed-out",
+            &format!(
+                "{SCHEMA}INSERT INTO app_settings VALUES ('managed.serverAddress', '\"\"', 0);"
+            ),
+        );
+        assert!(!in_organisation_mode(&out.0.join(DATABASE_FILE)));
     }
 
     #[test]

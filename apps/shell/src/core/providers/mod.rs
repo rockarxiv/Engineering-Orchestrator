@@ -39,6 +39,7 @@
 pub mod admin_delivery;
 pub mod cli_tools;
 pub mod client;
+pub mod demo;
 pub mod engine;
 pub mod fingerprint;
 pub mod paths;

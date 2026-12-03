@@ -863,10 +863,14 @@ impl Supervisor {
         if checked["ok"] != json!(true) {
             return Ok(json!({ "ok": false, "problem": checked["problem"] }));
         }
+        // The record's `writeMemory` is not the core's yet: a launch in organisation mode keeps
+        // the loop with Node (`owns::this_launch`, F2), so this is reached only by a desktop
+        // signed in since it launched, which is told the note was not saved, and why.
         if self.memory_on_record(item)? {
-            panic!(
-                "record.writeMemory on the organisation's record is not wired in Rust yet (rust/W7D.md, S12)"
-            );
+            return Ok(json!({
+                "ok": false,
+                "problem": "This project's memory is kept by your organisation's record, which this launch of EO cannot write to yet, so nothing was saved. Once EO is restarted it can.",
+            }));
         }
         let mut request = json!({ "op": "note", "item": item, "runId": run_id, "scope": checked["scope"], "body": checked["body"] });
         if extracted {

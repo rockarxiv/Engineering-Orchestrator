@@ -28,7 +28,9 @@ use eo_shell::core::providers::client::{
 use eo_shell::core::providers::engine::{
     self, BuiltProvider, ProviderCache, ProviderContext, SecretStores, SecretsHome,
 };
-use eo_shell::core::providers::seams::{Fence, LocalFuture, NodeContext, SearchNudge, Unwired};
+use eo_shell::core::providers::seams::{
+    Fence, LocalFuture, NodeContext, SearchNudge, Unwired, qualify,
+};
 use eo_shell::core::providers::secrets::{SecretStore, SecretsAt};
 use eo_shell::core::store::{Outcome, Thrown};
 use eo_shell::core::supervisor::side_call_slots::AbortController;
@@ -142,16 +144,18 @@ impl SearchNudge for Nudge {
         tool: &str,
         input: &Value,
         root: &str,
-        qualify: &dyn Fn(&str) -> String,
-    ) -> Result<Value, String> {
+        spelling: &str,
+    ) -> LocalFuture<Result<Value, String>> {
+        let name = server["name"].as_str().unwrap_or_default();
         let suggest: Vec<String> = server["answers"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
-            .map(qualify)
+            .map(|answer| qualify(name, spelling, answer))
             .collect();
-        Ok(json!({ "tool": tool, "input": input, "root": root, "suggest": suggest }))
+        let answer = json!({ "tool": tool, "input": input, "root": root, "suggest": suggest });
+        Box::pin(std::future::ready(Ok(answer)))
     }
 }
 
@@ -314,6 +318,7 @@ async fn replay(session: &Value, node: &Path, root: &Path) {
         codex_home_roots: Some(vec!["/data/codex-homes".into()]),
         codex_search_hook_command_path: Some("/opt/eo/codexSearchHook.mjs".into()),
         search_nudge: Rc::new(Unwired),
+        demo: None,
         warn: {
             let warned = Rc::clone(&warned);
             Rc::new(move |line: &str| warned.borrow_mut().push(line.to_owned()))
@@ -402,22 +407,16 @@ async fn replay(session: &Value, node: &Path, root: &Path) {
                         Ok(())
                     }));
                 }
-                let turn = match provider_of(&built, &step) {
-                    BuiltProvider::Claude(claude) => claude.start(&options),
-                    BuiltProvider::Codex(codex) => codex.start(&options),
-                }
-                .expect("a turn");
+                let turn = provider_of(&built, &step).start(&options).expect("a turn");
                 turns.push(turn);
                 None
             }
             "resume" => {
                 let thread = step["threadId"].as_str().unwrap_or_default();
                 let message = step["message"].as_str().unwrap_or_default();
-                let turn = match provider_of(&built, &step) {
-                    BuiltProvider::Claude(claude) => claude.resume(thread, message, &opts(&step)),
-                    BuiltProvider::Codex(codex) => codex.resume(thread, message, &opts(&step)),
-                }
-                .expect("a turn");
+                let turn = provider_of(&built, &step)
+                    .resume(thread, message, &opts(&step))
+                    .expect("a turn");
                 turns.push(turn);
                 None
             }
@@ -458,10 +457,7 @@ async fn replay(session: &Value, node: &Path, root: &Path) {
                 None
             }
             "prewarm" => {
-                match provider_of(&built, &step) {
-                    BuiltProvider::Claude(claude) => claude.prewarm(&opts(&step)),
-                    BuiltProvider::Codex(codex) => codex.prewarm(&opts(&step)),
-                }
+                provider_of(&built, &step).prewarm(&opts(&step));
                 None
             }
             "dropWarm" => {

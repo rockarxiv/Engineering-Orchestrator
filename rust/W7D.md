@@ -67,7 +67,10 @@ schedule.
    the jobs/outbound copies, the two `postDiscussionQuestions`, `onBehalf`); `capabilities.json` and
    the Rust parity proofs (§3.6); `startMain.test` "with `rustOwns: core`, no engine loop starts"; a
    cross-launch scenario (crash under `core`, restart under `ts`, and back) proving `EO_RUST_OFF=core`;
-   then `core` in `DEFAULTS` on Linux and the two-week soak.
+   then `core` in `DEFAULTS` on Linux and the two-week soak. Done in F2, but for the soak: `core` is
+   in `DEFAULTS` on Linux (`EO_RUST_OFF=core` the kill switch; an installation in organisation mode
+   keeps the loop with Node at launch until the core serves the record's memory), and the two-week
+   soak has not started (CORE.md, "Where W7d stands (F2)").
 
 ## Risks and the gates that hold them
 

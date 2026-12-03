@@ -7,7 +7,7 @@ import { createRoute, createStep } from "../db/repos/index.js";
 import { agentOfKind, createTestItem, openMigratedTestDb, REVIEWABLE_SPEC } from "../db/testHelpers.js";
 import { createRoleWiring } from "../packs/developer/wiring.js";
 import { createRunSupervisor } from "../supervisor/runSupervisor.js";
-import { createDemoProvider, DEMO_LIMIT_REACHED } from "./demo.js";
+import { createDemoProvider, DEMO_LIMIT_REACHED, demoScriptFor } from "./demo.js";
 
 /**
  * What a fresh install does (KAN-34).
@@ -169,5 +169,19 @@ describe("a run that fails", () => {
 
     const notes = listCommentsForItem(handle.db, story.id).filter((comment) => comment.authorType === "engine");
     expect(notes.every((comment) => comment.kind === "note")).toBe(true);
+  });
+});
+
+describe("the demo's routes as the Rust core asks for them (demoScriptFor, rust/W7D.md F2)", () => {
+  it("answers the route a context takes, by its place, with what the scripted provider answers", () => {
+    const intake = demoScriptFor(`You are running the "intake" action.`);
+    expect(intake.index).toBeGreaterThanOrEqual(0);
+    expect(intake.throwMessage).toBeNull();
+    expect(intake.result).toMatchObject({ outcome: expect.anything() });
+    expect(demoScriptFor(`You are running the "review" action.`).index).toBeGreaterThan(intake.index);
+  });
+
+  it("refuses an action it has no answer for, with the limit the scripted provider throws", () => {
+    expect(demoScriptFor(`You are running the "implement" action.`)).toEqual({ index: -1, result: null, throwMessage: DEMO_LIMIT_REACHED });
   });
 });

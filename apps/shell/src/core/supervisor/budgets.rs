@@ -449,26 +449,17 @@ pub fn budget_refusal(trip: &Value) -> String {
     )
 }
 
-/// `pauseForBudget(db, trip, item)`: the job paused for its budget, and its owner told — on an
-/// item the organisation's record holds, by the record (S12's device record, not wired yet).
+/// `pauseForBudget(db, trip, item)`: the job paused for its budget, and its owner told, in one
+/// transaction (`messageJobOwnerAboutItem`): here, or, on an item the organisation's record holds,
+/// by a `sendMessage` command queued for the record (F2), which the device record's next drain
+/// hands over.
 pub fn pause_for_budget(store: &Store, trip: &Value, item: &Value) -> Outcome<()> {
     if !trip["pausedAt"].is_null() {
         return Ok(());
     }
-    let item_id = text(item, "id");
-    if store.is_replica(Some(item_id)) {
-        panic!(
-            "pauseForBudget reached a replica's item, whose message is the record's (enqueueCommand) and not wired in Rust yet (rust/W7D.md, S12)"
-        );
-    }
+    let item_id = text(item, "id").to_owned();
     let now = store.now();
     let job_id = text(trip, "jobId").to_owned();
-    store.write(|connection| {
-        connection.execute(
-            "UPDATE jobs SET paused_at = ?2, paused_reason = 'budget', updated_at = ?3 WHERE id = ?1",
-            (&job_id, now, now),
-        )
-    })?;
     let body = format!(
         "\"{}\" is paused: {} has spent {}¢ of the {}¢ this job allows one occurrence, so nothing more was dispatched for it. Resume the job when you have decided what to do about the budget.",
         text(trip, "jobName"),
@@ -476,18 +467,39 @@ pub fn pause_for_budget(store: &Store, trip: &Value, item: &Value) -> Outcome<()
         trip["spentCents"],
         trip["budgetCents"]
     );
-    messages::send_message(
-        store,
-        &json!({
-            "recipientId": trip["ownerId"],
-            "projectId": trip["projectId"],
-            "jobId": job_id,
-            "source": JOB_BUDGET_SOURCE,
-            "body": body,
-        }),
-        None,
-    )?;
-    Ok(())
+    // `jobOwnerMessage(job, body, { source })`.
+    let message = json!({
+        "recipientId": trip["ownerId"],
+        "projectId": trip["projectId"],
+        "jobId": job_id,
+        "source": JOB_BUDGET_SOURCE,
+        "body": body,
+        "options": null,
+    });
+    let replica = store.is_replica(Some(&item_id));
+    store.begin()?;
+    let done = (|| {
+        store.write(|connection| {
+            connection.execute(
+                "UPDATE jobs SET paused_at = ?2, paused_reason = 'budget', updated_at = ?3 WHERE id = ?1",
+                (&job_id, now, now),
+            )
+        })?;
+        if replica {
+            let command = json!({
+                "kind": "sendMessage",
+                "id": store.new_id(),
+                "itemId": item_id,
+                "messageId": store.new_id(),
+                "message": message,
+            });
+            crate::core::record::queue::enqueue_command(store, &command, &item_id, now)
+        } else {
+            messages::send_message(store, &message, None).map(|_| ())
+        }
+    })();
+    store.end(done.is_ok())?;
+    done
 }
 
 #[cfg(test)]
@@ -567,6 +579,45 @@ mod tests {
         store
             .write(|connection| connection.execute_batch(statements))
             .expect("seeded");
+    }
+
+    #[test]
+    fn a_replica_s_budget_pause_queues_its_message_for_the_record() {
+        let file = File::new("replica-pause");
+        let store = file
+            .store(NOW)
+            .with_replicas(Rc::new(|item: Option<&str>| item == Some("held")));
+        seed(
+            &store,
+            "CREATE TABLE jobs (id TEXT PRIMARY KEY, paused_at INTEGER, paused_reason TEXT, updated_at INTEGER);
+             CREATE TABLE record_commands (id TEXT PRIMARY KEY, kind TEXT, item_id TEXT, payload TEXT,
+                 created_at INTEGER, attempts INTEGER, last_error TEXT);
+             INSERT INTO jobs VALUES ('j', NULL, NULL, 0);",
+        );
+        let trip = json!({ "jobId": "j", "jobName": "Nightly", "ownerId": "p1", "projectId": "pr",
+            "pausedAt": null, "spentCents": 7, "budgetCents": 5 });
+        pause_for_budget(&store, &trip, &json!({ "id": "held", "key": "SC-9" })).expect("paused");
+        let (paused, reason, kind, item, payload) = store
+            .read(|connection| {
+                connection.query_row(
+                    "SELECT jobs.paused_at, jobs.paused_reason, c.kind, c.item_id, c.payload FROM jobs, record_commands c",
+                    [],
+                    |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?, row.get::<_, String>(3)?, row.get::<_, String>(4)?)),
+                )
+            })
+            .expect("one pause and one command");
+        assert_eq!(
+            (paused, reason.as_str(), kind.as_str(), item.as_str()),
+            (NOW, "budget", "sendMessage", "held")
+        );
+        let payload: Value = serde_json::from_str(&payload).expect("a command");
+        assert_eq!(payload["itemId"], "held");
+        assert_eq!(
+            payload["message"],
+            json!({ "recipientId": "p1", "projectId": "pr", "jobId": "j", "source": "job_budget",
+                "body": "\"Nightly\" is paused: SC-9 has spent 7¢ of the 5¢ this job allows one occurrence, so nothing more was dispatched for it. Resume the job when you have decided what to do about the budget.",
+                "options": null })
+        );
     }
 
     #[test]

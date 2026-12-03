@@ -1,4 +1,4 @@
-import type { Agent, AgentProviderStartOptions, CallFence, EntryDoor, Item, PipelineStep, Uuid } from "@eo/core";
+import type { Agent, AgentProviderStartOptions, CallFence, EntryDoor, Item, PipelineStep, RepositoryMcpServer, Uuid } from "@eo/core";
 import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, RepositoryIndexActionSchema, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, definedActionFor, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
 import { validateRefineGraph, type ModuleEntryCheck } from "@eo/engine";
 import type { Db } from "../db/client.js";
@@ -21,6 +21,8 @@ import { packMeaningInForce, proposedActionsProblem, registry, registryForItem }
 import { proposedTrialProblem } from "../trials/design.js";
 import { nodeContext, rustProviderHostPath } from "../providers/rustProvider.js";
 import { fencedCall } from "../providers/callFence.js";
+import { qualifyForSpelling, type SearchNudge } from "../providers/searchNudge.js";
+import { demoScriptFor } from "../providers/demo.js";
 import type { RouteOverrun } from "../supervisor/routeLimits.js";
 import { sandboxAvailability } from "../providers/sandboxAvailability.js";
 import { effectiveRunMemoryMaxMb } from "../process/runScope.js";
@@ -68,6 +70,13 @@ export interface CoreLoopDeps {
   scenarioDoors?: ScenarioDoors;
   /** The developer pack's indexer, for the core's repositoryIntelligence index channels, which claim the item themselves (F1b). */
   repositoryIndexDoors?: RepositoryIndexDoors;
+  /** The judgement about a broad search (KAN-126), handed in by the composition root, which may name the pack (invariant 13), as `engine.ts` hands it to both adapters (F2). */
+  searchNudge?: SearchNudge;
+}
+
+/** What a repository server is known by on the link: `knows` is a function the link cannot carry. */
+function serverKey(server: Pick<RepositoryMcpServer, "name" | "command" | "args" | "env">): string {
+  return JSON.stringify([server.name, server.command, server.args, server.env]);
 }
 
 class PackCallCancelled extends Error {
@@ -103,6 +112,18 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
   const running = new Map<number, AbortController>();
   const attachments = new Map<string, WorkspaceAttachment>();
   let nextAttachment = 1;
+  // Each repository server's way of asking its index (EO-173), by the server it was attached
+  // with: the core is told `knows` as a flag, as `rustProvider.ts` tells the host, and asks
+  // `search.nudge` with the server back (F2). Bound to its checkout, so one server's is never
+  // asked about another's search; a later attachment of the same server replaces it.
+  const knowsOf = new Map<string, NonNullable<RepositoryMcpServer["knows"]>>();
+  const carried = (attached: WorkspaceAttachment) => ({
+    ...attached,
+    mcpServers: attached.mcpServers.map(({ knows, ...server }) => {
+      if (knows !== undefined) knowsOf.set(serverKey(server), knows);
+      return { ...server, knows: knows !== undefined };
+    }),
+  });
   const runtimeRoot = options.runtimeRoot ?? "";
   const codexHomeRoots = codexHomeRootsOf(options);
   const kindOf = (slug: unknown) => {
@@ -144,6 +165,17 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       }),
     // ── A fenced turn's call checked against its fence, as rustProvider.ts answers the host's fencedCall (F1b) ──
     "fence.call": ({ tool, input, fence, cwd }) => fencedCall(String(tool), input, fence as CallFence, typeof cwd === "string" ? cwd : undefined),
+    // ── A broad search a turn's repository server could answer, judged as rustProvider.ts answers the host's searchNudge (F2) ──
+    "search.nudge": async ({ server, tool, input, root, spelling }) => {
+      const named = server as RepositoryMcpServer;
+      const knows = knowsOf.get(serverKey(named));
+      if (deps.searchNudge === undefined || knows === undefined || !named.answers) return null;
+      // Each backend's own spelling of a tool on the repository server (EO-198).
+      const qualify = qualifyForSpelling(named.name, spelling);
+      return deps.searchNudge({ tool: String(tool), input, answers: named.answers, knows, qualify, root: String(root) });
+    },
+    // ── The demo provider's route for a turn's context and its answer, for an agent on `fake` and every preview (F2) ──
+    "demo.script": ({ context }) => demoScriptFor(String(context)),
     // ── The installed packs' paragraphs on an item a route's limit holds, as noteRouteLimitHolds asks them (F1b) ──
     "routeLimit.notes": ({ item, overrun }) => {
       const lines: string[] = [];
@@ -227,7 +259,7 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       const attached = await kindOf(slug).attach(requireItem(db, itemId), requireAgent(db, agentId), workspace as never);
       const id = `a${nextAttachment++}`;
       attachments.set(id, attached);
-      return { ...attached, attachmentId: id };
+      return { ...carried(attached), attachmentId: id };
     },
     "kinds.releaseStale": async () => {
       const hasActiveRun = (itemKey: string): boolean => listActiveRuns(db).some((run) => getItem(db, run.itemId)?.key === itemKey);
@@ -569,6 +601,10 @@ export function supervisorStartOptions(options: EngineOptions): Record<string, u
     runsWhere: options.runsWhere ?? DEFAULT_JOB_RUNS_ON,
     // The provider host this process would have started (W6), so the core starts the same one.
     providerHost: rustProviderHostPath(),
+    // Node's context for a turn as it is at the start (F2): the core reads it again before each
+    // turn it builds (`engine.providerFacts`), and has it from here on, so nothing the provider
+    // host is asked before the first turn finds it unsaid.
+    node: nodeContext(),
     // Claude's small model when the person chose none (S10a's side calls): EO's default, which
     // the core asks the provider host's `smallModelDefault` with, as Node's sources do.
     claudeSmallModel: DEFAULT_CLAUDE_SMALL_MODEL,

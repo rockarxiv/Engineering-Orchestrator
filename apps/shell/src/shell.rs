@@ -222,8 +222,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         }));
     }
     if rust_owns.has(eo_core::owns::CORE) {
-        // W7d S5: the loop — the supervisor, then the channels that reach it — dark: nothing
-        // owns `core` until the flip puts it in `DEFAULTS`.
+        // W7d: the loop — the supervisor, then the channels that reach it — owned on Linux by
+        // `DEFAULTS` since F2, unless `EO_RUST_OFF=core` or organisation mode keeps it with Node.
         let writer = Arc::new(
             ported::write::Writer::new(
                 user_data.join("eo.db"),

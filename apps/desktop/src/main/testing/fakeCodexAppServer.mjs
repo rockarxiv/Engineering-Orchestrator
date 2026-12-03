@@ -22,8 +22,9 @@
  * Requests are always answered at once; only what follows them is stepped.
  */
 /* global fetch */
+import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import process from "node:process";
 import readline from "node:readline";
@@ -304,11 +305,41 @@ async function handle(message) {
   step?.idle();
 }
 
-lines.on("close", () => {
+const closed = () => {
   step?.log({ stdinClosed: true });
   if (scenario.ignoreEof) return;
   // On its way out, not idle: the harness waits for it to be gone, as EO does (fakeStep.mjs).
   step?.busy();
   process.exit(0);
-});
+};
+lines.on("close", closed);
+/**
+ * Ended (SIGTERM) after its input was closed but before it read that, as fakeClaudeCli.mjs's
+ * `endedAfterItsInput`: whoever ended it closed stdin first and ended its tree a moment after,
+ * and which of the two this process notices first is the OS's to decide. Where its stdin is
+ * already at its end it ends as that close ends it, the order an app server that is quick to
+ * read sees; otherwise the signal ends it as it would have (raised again, with nothing
+ * listening). Only under the harness, whose log is what the order is read from; a scenario that
+ * ignores SIGTERM goes on ignoring it.
+ */
+function endedAfterItsInput() {
+  let atEnd = false;
+  // The close and the signal can reach this process a moment apart in either order: the close
+  // is waited for a moment, so which came first is EO's order and not the scheduler's.
+  const until = Date.now() + 50;
+  for (;;) {
+    try {
+      atEnd = readSync(0, Buffer.alloc(1)) === 0;
+      break;
+    } catch {
+      // Nothing to read yet (EAGAIN): its input is still open, for now.
+    }
+    if (Date.now() >= until) break;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
+  }
+  if (atEnd) closed();
+  process.removeListener("SIGTERM", endedAfterItsInput);
+  process.kill(process.pid, "SIGTERM");
+}
+if (step && !scenario.ignoreSigterm) process.on("SIGTERM", endedAfterItsInput);
 step?.idle();
