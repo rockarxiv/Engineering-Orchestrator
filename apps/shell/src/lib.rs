@@ -3,21 +3,32 @@
 //! The unchanged renderer in native windows, and EO's TypeScript backend beside them as a Node
 //! process, joined by the link (LINK.md). A window's contract call goes through the [`router`]
 //! of ported channels first and over the link otherwise.
+//!
+//! The core, the ported channels, the router and the link are `eo-core`'s (rust/eo-core, W8 K1),
+//! re-exported here under the names they had when they were modules of this crate. This crate
+//! and `eo-core-host` are the composition root: the one place that names a pack
+//! ([`installed_packs`]).
 
 pub mod backend;
 pub mod bounds;
-pub mod core;
 mod dialogs;
 pub mod keychain;
-pub mod link;
 mod monitor;
 pub mod paths;
-pub mod ported;
-pub mod router;
 mod shell;
 mod ui;
 
+pub use eo_core::{core, link, ported, router};
+
+use eo_core::pack::Pack;
 use shell::Shell;
+
+/// The packs this installation is composed with: the developer pack. Nothing reads them until
+/// rust/W8.md's R1 hands them to the core; until then the pack is the TypeScript's, over the
+/// pack link.
+pub fn installed_packs() -> Vec<Box<dyn Pack>> {
+    vec![Box::new(eo_pack_developer::DeveloperPack)]
+}
 
 /// Runs the shell until it exits.
 ///
@@ -28,6 +39,7 @@ use shell::Shell;
 /// (the app not building, or this thread unwinding).
 pub fn run() {
     let _backstop = eo_process::ExitBackstop::new();
+    let _packs = installed_packs();
     let built = tauri::Builder::default()
         // First, so a second launch is turned away before anything else starts: it shows the
         // window that is already open, as Electron's `second-instance` does.

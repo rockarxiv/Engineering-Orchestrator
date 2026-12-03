@@ -1,4 +1,4 @@
-//! The ported channels against what the TypeScript backend answers (src/ported/mod.rs).
+//! The ported channels against what the TypeScript backend answers (rust/eo-core/src/ported/mod.rs).
 //!
 //! `tests/fixtures/ported-*.json` are recorded from the real backend by
 //! `apps/desktop/src/main/shell/portedChannels.test.ts`, which fails when they are not what it

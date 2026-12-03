@@ -1,4 +1,4 @@
-//! W7c's memory (src/core/memory) against what the TypeScript's `memory/` functions do, recorded
+//! W7c's memory (rust/eo-core/src/core/memory) against what the TypeScript's `memory/` functions do, recorded
 //! function by function by `apps/desktop/src/main/shell/ported.memory.test.ts`.
 //!
 //! Each case's rows are loaded into a database built from the backend's own migrations; each call

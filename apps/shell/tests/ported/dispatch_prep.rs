@@ -1,4 +1,4 @@
-//! W7d S4, what a dispatch prepares (src/core/providers) against what the TypeScript's
+//! W7d S4, what a dispatch prepares (rust/eo-core/src/core/providers) against what the TypeScript's
 //! `agentAttachments/`, `mcp/serverSecrets.ts`, `policy/organisationSecrets.ts` and `engine.ts`
 //! do, recorded function by function by `apps/desktop/src/main/shell/ported.dispatchPrep.test.ts`.
 //!

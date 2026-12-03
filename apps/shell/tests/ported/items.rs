@@ -1,4 +1,4 @@
-//! The item reads against what the TypeScript backend answers (src/ported/items.rs).
+//! The item reads against what the TypeScript backend answers (rust/eo-core/src/ported/items.rs).
 //!
 //! `tests/fixtures/ported-items.json` is recorded from the real backend by
 //! `apps/desktop/src/main/shell/ported.items.test.ts`.

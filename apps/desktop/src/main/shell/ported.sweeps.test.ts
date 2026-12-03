@@ -13,7 +13,7 @@ import { removeScratch } from "../testing/scratch.js";
 
 /**
  * The archive sweep and the message sweep, as the TypeScript runs them, for the core's
- * `outbound` subsystem (apps/shell/src/core/outbound.rs, rust/CORE.md W2): each case's rows, the
+ * `outbound` subsystem (rust/eo-core/src/core/outbound.rs, rust/CORE.md W2): each case's rows, the
  * sweeps run at a fixed `now`, and every row after. Ids come from one counter
  * (`00000000-0000-7000-8000-<n>`), which the replay mints alike.
  */

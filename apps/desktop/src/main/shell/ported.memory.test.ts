@@ -18,7 +18,7 @@ import { askedOf, beginRecording, endRecording, inUnported, json, recordTransact
 /**
  * W7c, memory (rust/CORE.md, "W7 is developed in four dark sub-steps"): the synchronous
  * functions of `memory/` the core calls, recorded function by function for
- * apps/shell/src/core/memory, as `ported.store.test.ts` records W7a's.
+ * rust/eo-core/src/core/memory, as `ported.store.test.ts` records W7a's.
  *
  * Each case arranges rows with fixed ids and times, then calls one function after another with
  * the clock stopped, and records for each call its arguments, what it returned or threw, what it

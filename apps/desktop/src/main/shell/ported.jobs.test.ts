@@ -4,7 +4,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 
 /**
  * `jobs:list`, `jobs:get` and `jobs:pause`, as the TypeScript backend answers them, for
- * apps/shell/src/ported/jobs.rs (apps/shell/src/ported/PORTING.md). Each is recorded as a write
+ * rust/eo-core/src/ported/jobs.rs (rust/eo-core/src/ported/PORTING.md). Each is recorded as a write
  * (`write`), with the clock stopped: a job's `nextRunAt` is the schedule's next occurrence after
  * `Date.now()`, and a pause stamps it.
  *
@@ -409,7 +409,7 @@ describe("the jobs the shell answers in Rust", () => {
 /**
  * `jobs:create`, `jobs:update`, `jobs:regenerateSecret`, `jobs:resume` and `jobs:delete`, as the
  * TypeScript backend writes, answers and pushes them, for the writes in
- * apps/shell/src/ported/jobs.rs (`ported-jobs-writes.json`).
+ * rust/eo-core/src/ported/jobs.rs (`ported-jobs-writes.json`).
  *
  * What the shell hands back to the backend unchanged is not recorded: a save naming where the
  * job runs (it spawns each backend's CLI), a watch job's save or resume (the module catalogue and

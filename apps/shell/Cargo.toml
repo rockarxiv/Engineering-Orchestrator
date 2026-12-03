@@ -36,132 +36,18 @@ serde = { version = "1", features = ["derive"] }
 # preserve_order: what passes between the renderer and the backend keeps its keys in the order
 # they were written.
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
-# `net`: W4's MCP hosts listen on the loopback (src/core/mcp/http.rs).
+# The core's features (rust/eo-core/Cargo.toml), which Cargo would unify with these anyway.
 tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt", "net"] }
 base64 = "0.22"
-rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
-unicode-normalization = "0.1.26"
-uuid = { version = "1.29.3", features = ["v7"] }
-# Pure modules ported in phase 1 (rust/), used by the ported handlers as they are used in the
-# backend: the schedule's cron and IANA time zones (tzdata pinned to Electron's), job wording,
-# time limits, and CLI tool drafts.
-desktop-schedule-rs = { path = "../../rust/desktop-schedule-rs" }
-core-schemas-jobs-rs = { path = "../../rust/core-schemas-jobs-rs" }
-core-limits-rs = { path = "../../rust/core-limits-rs" }
-core-schemas-clitools-rs = { path = "../../rust/core-schemas-clitools-rs" }
-# The core's job loops (src/core/jobs, rust/CORE.md W1): entry rules, webhook payload pointers and
-# a watch's backoff, as the pure crates hold them (CORE.md rule 6: used, not rewritten).
-entryrules-rs = { path = "../../rust/entryrules-rs" }
-core-webhook-rs = { path = "../../rust/core-webhook-rs" }
-watch-rs = { path = "../../rust/watch-rs" }
-# W2's archive sweep (src/core/outbound.rs): which finished items leave the project, as the gated
-# port of `archivableItems` holds it (CORE.md rule 6).
-archive-rs = { path = "../../rust/archive-rs" }
-# W2's outbox drain and Jira pull and sender (src/core/outbound): the developer pack's Jira
-# client, which speaks HTTP/1.1 as Node's fetch does. reqwest is the version tauri already locks;
-# no default features (no HTTP/2, no system proxy, no decompression: Node's fetch uses none of
-# them for this), rustls without a provider, and rustls' `ring` provider installed by the client
-# rather than aws-lc-rs, which needs cmake and NASM to build on Windows. Server certificates are
-# checked by the operating system's verifier (reqwest's rustls-platform-verifier).
-reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-# The gated port of the pack's pure Jira functions (ADF both ways, `toField`, the description's
-# shape), used natively (CORE.md rule 6).
-desktop-packs-developer-jira-rs = { path = "../../rust/desktop-packs-developer-jira-rs" }
-# W3's runtime manager (src/core/runtimes): a tarball entry's path checked as the gated port of
-# `isSafeEntryPath` checks it (CORE.md rule 6).
-desktop-runtimes-rs = { path = "../../rust/desktop-runtimes-rs" }
 # Process trees (rust/eo-process): the one crate that starts and ends children, the module host
 # among them.
 eo-process = { path = "../../rust/eo-process" }
-# W7c's roles (src/core/roles): the gated ports of what the roles call from @eo/core and
-# @eo/engine, used rather than written again (CORE.md rule 6): a reply unwrapped before it is
-# matched, a review's coverage and census, the admin grant, acceptance criteria, and a
-# conversation's turn options.
-replies-rs = { path = "../../rust/replies-rs" }
-reviewcoverage-rs = { path = "../../rust/reviewcoverage-rs" }
-core-agent-capabilities-rs = { path = "../../rust/core-agent-capabilities-rs" }
-core-domain-rs = { path = "../../rust/core-domain-rs" }
-desktop-roles-conversationsteps-rs = { path = "../../rust/desktop-roles-conversationsteps-rs" }
-core-schemas-intake-rs = { path = "../../rust/core-schemas-intake-rs" }
-core-schemas-specshape-rs = { path = "../../rust/core-schemas-specshape-rs" }
-core-schemas-outputschema-rs = { path = "../../rust/core-schemas-outputschema-rs" }
-# W7d S5: a result asking for a clarification (KAN-29), and a fenced answer, read as the TypeScript reads them.
-core-schemas-clarification-rs = { path = "../../rust/core-schemas-clarification-rs" }
-core-schemas-refine-rs = { path = "../../rust/core-schemas-refine-rs" }
-dag-rs = { path = "../../rust/dag-rs" }
-desktop-roles-pipelineread-rs = { path = "../../rust/desktop-roles-pipelineread-rs" }
-# JavaScript value semantics (`String(number)`), as every port uses them (rust/RULES.md).
-eo-js = { path = "../../rust/eo-js" }
-# W7c's memory and trials (src/core/memory, src/core/trials): the gated ports of what they call
-# from @eo/core and of what `memory/` already had ported, used rather than written again (CORE.md
-# rule 6): a container scope's name, a proposal's fingerprint, a skill body's limit and draft, a
-# SKILL.md and its diff, a run's parsed result, the selection's ordering and section, `lastRunOf`
-# and the attempt-limit stop, a trial stop's answer. `regex` is the version the lock already holds,
-# for the prose words of a run (`\p{L}`, as the TypeScript's `u` flag reads them).
-core-memory-rs = { path = "../../rust/core-memory-rs" }
-core-schemas-skills-rs = { path = "../../rust/core-schemas-skills-rs" }
-core-skillfrontmatter-rs = { path = "../../rust/core-skillfrontmatter-rs" }
-core-execution-rs = { path = "../../rust/core-execution-rs" }
-core-trialplan-rs = { path = "../../rust/core-trialplan-rs" }
-desktop-skills-rs = { path = "../../rust/desktop-skills-rs" }
-desktop-memory-rs = { path = "../../rust/desktop-memory-rs" }
-desktop-supervisor-rs = { path = "../../rust/desktop-supervisor-rs" }
-# W7c's discussion cards, item-type cards and job cards (src/core/roles): the gated ports of what
-# they call from @eo/core (CORE.md rule 6): the discussion proposals as `AssistOutputSchema`
-# composes them, a priority's name, and a type's authoring rules.
-core-schemas-assist-rs = { path = "../../rust/core-schemas-assist-rs" }
-core-schemas-priority-rs = { path = "../../rust/core-schemas-priority-rs" }
-core-itemtypeauthoring-rs = { path = "../../rust/core-itemtypeauthoring-rs" }
-# W7c's assistant replies and cards (src/core/roles/assist_*.rs): beside `AssistOutputSchema`'s
-# crate above, the gated ports of a proposed action's draft and of a reserved variable name
-# (CORE.md rule 6).
-core-schemas-actiondefinition-rs = { path = "../../rust/core-schemas-actiondefinition-rs" }
-core-schemas-environmentvariables-rs = { path = "../../rust/core-schemas-environmentvariables-rs" }
-# W7d's supervisor helpers, part 1 (src/core/supervisor, rust/W7D.md S1), and W7c's architect:
-# W7b's engine, natively (the tick's input and the overlap hold; `validatePipeline`). Then the
-# gated ports of what the helpers call from @eo/core and @eo/engine (CORE.md rule 6): a route
-# resolved, a mention matched, a path quoted as code; a step's workspace pick is below.
-eo-engine = { path = "../../rust/eo-engine" }
-routing-rs = { path = "../../rust/routing-rs" }
-core-mentions-rs = { path = "../../rust/core-mentions-rs" }
-desktop-codespan-rs = { path = "../../rust/desktop-codespan-rs" }
-# W7c's architect (src/core/roles/architect.rs, pipeline_judgements.rs): beside the native
-# engine's `validatePipeline` and a step's workspace pick above, the gated ports of what a draft's
-# card and validator call from @eo/core and the desktop (CORE.md rule 6): keep checking's words
-# and settled values, a brief's words, an entry rule's words, the inputs a module declares, and an
-# agent named by its name.
-core-watch-rs = { path = "../../rust/core-watch-rs" }
-core-stepbrief-rs = { path = "../../rust/core-stepbrief-rs" }
-core-entryrules-rs = { path = "../../rust/core-entryrules-rs" }
-core-schemas-modules-rs = { path = "../../rust/core-schemas-modules-rs" }
-desktop-stepagents-rs = { path = "../../rust/desktop-stepagents-rs" }
-# W7d's supervisor helpers, part 2 (src/core/supervisor, rust/W7D.md S2): the gated ports of what
-# the state and timer helpers call from @eo/core (CORE.md rule 6): a quota window's reset and name,
-# a plan window as the rail shows it, `waitUntilMoment`, and a step's declared outputs.
-core-quota-rs = { path = "../../rust/core-quota-rs" }
-core-planusage-rs = { path = "../../rust/core-planusage-rs" }
-core-registry-core-rs = { path = "../../rust/core-registry-core-rs" }
-core-schemas-workspaces-rs = { path = "../../rust/core-schemas-workspaces-rs" }
-# W7d S4's provider client and dispatch preparation (src/core/providers, rust/W7D.md S4): the
-# gated ports of the prompt sections a turn opens with and of which catalogue rows a dispatch may
-# deliver (CORE.md rule 6).
-desktop-agentattachments-rs = { path = "../../rust/desktop-agentattachments-rs" }
-core-schemas-mcpservers-rs = { path = "../../rust/core-schemas-mcpservers-rs" }
-regex = "1"
-# The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
-# (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
-# RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.
-aes = "0.8"
-cbc = { version = "0.1", features = ["alloc"] }
-aes-gcm = "0.10"
-sha2 = "0.10"
-hmac = "0.12"
-
-# os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
-[target.'cfg(not(windows))'.dependencies]
-pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
-sha1 = "0.10"
+# The core (rust/eo-core, rust/W8.md K1): the engine's state, the ported channels and the router,
+# with no window and no pack. Its dependencies are its own (rust/eo-core/Cargo.toml).
+eo-core = { path = "../../rust/eo-core" }
+# The developer pack (rust/eo-pack-developer): this crate is a composition root, the one place
+# besides `eo-core-host` that names a pack (rust/W8.md, "What shapes it").
+eo-pack-developer = { path = "../../rust/eo-pack-developer" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 secret-service = { version = "5", features = ["rt-tokio-crypto-rust"] }
@@ -183,6 +69,12 @@ rand = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }
 aes = "0.8"
 cbc = { version = "0.1", features = ["alloc"] }
+# tests/ported.rs, tests/scenarios.rs and tests/link.rs replay the core through this crate's
+# re-exports (`eo_shell::core`, `::ported`, `::router`), with what the core's records are read with.
+rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
+regex = "1"
+eo-js = { path = "../../rust/eo-js" }
+desktop-memory-rs = { path = "../../rust/desktop-memory-rs" }
 
 [features]
 default = ["custom-protocol"]
@@ -192,11 +84,23 @@ custom-protocol = ["tauri/custom-protocol"]
 [profile.release]
 lto = true
 
-[lints.clippy]
+[lints]
+workspace = true
+
+# The shell is the workspace root, so `rust/eo-core` and `rust/eo-pack-developer` share its
+# Cargo.lock and its target directory (`target/debug/eo-core-host` is where the scenario harness
+# finds the core host). Every member is a default member: `cargo test`, `cargo clippy` and
+# `cargo build` here cover the core and the pack as they did when the core was a module of this
+# crate; `cargo build -p eo-core` builds the core alone, without any pack (invariant 13).
+[workspace]
+members = [".", "../../rust/eo-core", "../../rust/eo-pack-developer"]
+default-members = [".", "../../rust/eo-core", "../../rust/eo-pack-developer"]
+
+[workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 unwrap_used = "warn"
 
-[lints.rust]
+[workspace.lints.rust]
 unsafe_code = "deny"
 unused_lifetimes = "warn"
 

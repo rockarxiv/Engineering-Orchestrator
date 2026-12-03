@@ -1,4 +1,4 @@
-//! The secrets the shell keeps (src/ported/secrets.rs) against what the TypeScript backend
+//! The secrets the shell keeps (rust/eo-core/src/ported/secrets.rs) against what the TypeScript backend
 //! answers and leaves on disk (`ported-secrets.json`, recorded by
 //! apps/desktop/src/main/shell/ported.secrets.test.ts).
 //!

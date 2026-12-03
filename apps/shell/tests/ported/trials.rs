@@ -1,4 +1,4 @@
-//! W7c's trials (src/core/trials) against what the TypeScript's `trials/` functions do, recorded
+//! W7c's trials (rust/eo-core/src/core/trials) against what the TypeScript's `trials/` functions do, recorded
 //! function by function by `apps/desktop/src/main/shell/ported.trials.test.ts`.
 //!
 //! As `tests/ported/memory.rs`: each call is made through the Rust on the case's rows with the

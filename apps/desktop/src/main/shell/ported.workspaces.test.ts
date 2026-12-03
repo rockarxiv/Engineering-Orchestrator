@@ -9,7 +9,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 
 /**
  * Workspaces and repositories as the TypeScript backend lists, attaches and changes them, for
- * apps/shell/src/ported/workspaces.rs (apps/shell/src/ported/PORTING.md): the answer, the
+ * rust/eo-core/src/ported/workspaces.rs (rust/eo-core/src/ported/PORTING.md): the answer, the
  * pushes, and the rows each call leaves.
  *
  * These channels ask the disk. Every case runs against one arranged tree under a temporary

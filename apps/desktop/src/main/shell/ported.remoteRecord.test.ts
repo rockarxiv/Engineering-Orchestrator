@@ -18,7 +18,7 @@ import { askedOf, beginRecording, endRecording, inUnported, json, recordTransact
  * W7d S12a (rust/W7D.md): the record when it lives on somebody else's machine
  * (`record/remoteRecord.ts`), the HTTP client it reaches it through (`managed/serverClient.ts`)
  * and the drain (`record/drain.ts`), recorded function by function for
- * apps/shell/src/core/record (`remote_record.rs`, `drain.rs`) into `ported-remote-record.json`
+ * rust/eo-core/src/core/record (`remote_record.rs`, `drain.rs`) into `ported-remote-record.json`
  * and replayed by `apps/shell/tests/ported/remote_record.rs`.
  *
  * HTTP is a table. Each case answers the record's channels with canned replies through the

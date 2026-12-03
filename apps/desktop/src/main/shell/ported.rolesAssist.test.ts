@@ -50,7 +50,7 @@ import { steadied } from "../testing/unportedRecorder.js";
 /**
  * W7c, roles — the assistant's room (rust/CORE.md, "W7 is developed in four dark sub-steps"):
  * the synchronous functions of `roles/assist.ts` and `roles/conversationThread.ts`, recorded
- * function by function for apps/shell/src/core/roles (`assist.rs`, `conversation_thread.rs`), as
+ * function by function for rust/eo-core/src/core/roles (`assist.rs`, `conversation_thread.rs`), as
  * `ported.roles.test.ts` records the rest of `roles/`. A recording of its own so that it and that
  * one can grow apart.
  *

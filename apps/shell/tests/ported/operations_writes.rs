@@ -1,4 +1,4 @@
-//! The operations writes (src/ported/operations_writes.rs) against what the TypeScript backend
+//! The operations writes (rust/eo-core/src/ported/operations_writes.rs) against what the TypeScript backend
 //! answers, writes and pushes, recorded by
 //! `apps/desktop/src/main/shell/ported.operationsWrites.test.ts`.
 

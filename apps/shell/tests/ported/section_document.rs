@@ -1,4 +1,4 @@
-//! W7d S12c's published sections and project agents (src/core/record: `configuration`,
+//! W7d S12c's published sections and project agents (rust/eo-core/src/core/record: `configuration`,
 //! `replica_catalogues`, and the names `answers::RecordAnswers` answers for them) against the
 //! TypeScript functions they port, recorded pull by pull by
 //! `apps/desktop/src/main/shell/ported.sectionDocument.test.ts`: a publication written and its

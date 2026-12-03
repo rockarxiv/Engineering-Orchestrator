@@ -106,7 +106,7 @@ import { json, steadied } from "../testing/unportedRecorder.js";
 
 /**
  * W7d S3 (rust/W7D.md): the repo functions W7c's and W7d's ports ask through `Unported`, ported
- * natively in apps/shell/src/core/repo, recorded function by function.
+ * natively in rust/eo-core/src/core/repo, recorded function by function.
  *
  * Every port is also held by replaying the W7c and W7d recordings with their questions answered
  * from the database (`tests/ported/repo_parity.rs`); this recording holds each one directly,

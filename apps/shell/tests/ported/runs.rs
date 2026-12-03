@@ -1,4 +1,4 @@
-//! The runs reads (src/ported/runs.rs) against what the TypeScript backend answers, recorded by
+//! The runs reads (rust/eo-core/src/ported/runs.rs) against what the TypeScript backend answers, recorded by
 //! `apps/desktop/src/main/shell/ported.runs.test.ts`.
 
 use super::common;

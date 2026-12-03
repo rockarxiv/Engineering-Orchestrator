@@ -7,7 +7,7 @@ import { holdTo, startPortedBackend, type PortedBackend } from "../testing/porte
 
 /**
  * The registry the backend installs at start from its packs, as `toRegistryView` writes it, for
- * apps/shell/src/ported/registry.rs (apps/shell/src/ported/PORTING.md), which builds the same
+ * rust/eo-core/src/ported/registry.rs (rust/eo-core/src/ported/PORTING.md), which builds the same
  * registry from the same contributions. Recorded from a running backend, so what is held is the
  * fold `createEngine` made — the core's functions and the developer pack's — and not a copy of
  * either constant.

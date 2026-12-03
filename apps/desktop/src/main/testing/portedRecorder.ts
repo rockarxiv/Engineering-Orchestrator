@@ -17,7 +17,7 @@ import { removeScratch } from "./scratch.js";
 
 /**
  * Recording what the TypeScript backend answers, for the channels the Tauri shell answers in
- * Rust (apps/shell/src/ported/PORTING.md).
+ * Rust (rust/eo-core/src/ported/PORTING.md).
  *
  * A real `startMain` on the shell's Platform, driven through the link exactly as the shell
  * drives it, and a second connection to its database for the recorder to arrange the rows a

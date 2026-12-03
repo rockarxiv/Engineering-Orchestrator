@@ -1,5 +1,5 @@
 //! The project, item type, repository and workspace writes against what the TypeScript backend
-//! makes (src/ported/projects_writes.rs). `tests/fixtures/ported-projects-writes.json` is
+//! makes (rust/eo-core/src/ported/projects_writes.rs). `tests/fixtures/ported-projects-writes.json` is
 //! recorded by `apps/desktop/src/main/shell/ported.projectsWrites.test.ts`.
 
 use super::common;

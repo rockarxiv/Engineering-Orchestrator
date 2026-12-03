@@ -5,7 +5,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 /**
  * `debug:setMode`, `firstRun:setMode` and `firstRun:tourSeen`, as the TypeScript backend makes
  * them: the answer, the rows they leave and the pushes they send, for
- * apps/shell/src/ported/settings.rs's writes (apps/shell/src/ported/PORTING.md).
+ * rust/eo-core/src/ported/settings.rs's writes (rust/eo-core/src/ported/PORTING.md).
  */
 vi.mock("electron", () => {
   throw new Error("The shell's backend loaded Electron.");

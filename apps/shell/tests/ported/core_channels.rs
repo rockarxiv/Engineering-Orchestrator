@@ -1,4 +1,4 @@
-//! The core's channel handlers (src/core/channels, rust/W7D.md S13a) against what the TypeScript
+//! The core's channel handlers (rust/eo-core/src/core/channels, rust/W7D.md S13a) against what the TypeScript
 //! handlers do, recorded channel by channel by
 //! `apps/desktop/src/main/shell/ported.coreChannels.test.ts`.
 //!

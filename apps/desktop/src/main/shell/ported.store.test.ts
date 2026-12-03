@@ -43,7 +43,7 @@ import { holdTo } from "../testing/portedRecorder.js";
 
 /**
  * W7a, `eo-store` (rust/CORE.md, "W7 is developed in four dark sub-steps"): the repo functions
- * the core calls, recorded function by function, for apps/shell/src/core/store.
+ * the core calls, recorded function by function, for rust/eo-core/src/core/store.
  *
  * They are synchronous, so a recording is per function rather than per channel or per
  * scenario: each case arranges rows in an in-memory database, with fixed ids and times, then

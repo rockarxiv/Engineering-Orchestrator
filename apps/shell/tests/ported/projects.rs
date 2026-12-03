@@ -1,5 +1,5 @@
 //! `projects:list` and `itemTypes:list` against what the TypeScript backend answers
-//! (src/ported/projects.rs). `tests/fixtures/ported-projects.json` is recorded by
+//! (rust/eo-core/src/ported/projects.rs). `tests/fixtures/ported-projects.json` is recorded by
 //! `apps/desktop/src/main/shell/ported.projects.test.ts`.
 
 use super::common;

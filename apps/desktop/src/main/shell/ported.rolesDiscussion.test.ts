@@ -56,7 +56,7 @@ import { askedOf, beginRecording, endRecording, steadied, type Asked } from "../
  * the command judgements they ask (`ipc/itemTypeCommands.ts`'s `createItemTypeProblem`,
  * `updateItemTypeProblem`, `deleteItemTypeProblem`, `fieldsAsWritten`); and its job cards
  * (`roles/jobCards.ts`) with where a job runs (`jobs/placement.ts`'s `runsOnOf`) — recorded
- * function by function for apps/shell/src/core/roles (`discussion_proposals.rs`,
+ * function by function for rust/eo-core/src/core/roles (`discussion_proposals.rs`,
  * `discussion_cards.rs`, `item_type_commands.rs`, `item_type_cards.rs`, `job_cards.rs`), a
  * recording of its own as `ported.rolesBuild.test.ts` is.
  *

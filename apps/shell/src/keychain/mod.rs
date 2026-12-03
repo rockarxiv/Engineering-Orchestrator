@@ -19,7 +19,7 @@
 //! writes is written under the key the other will find.
 
 #[cfg(not(windows))]
-pub mod kdf;
+pub use eo_core::keychain::kdf;
 
 #[cfg(target_os = "linux")]
 pub mod linux;

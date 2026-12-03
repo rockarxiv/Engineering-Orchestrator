@@ -9,7 +9,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 
 /**
  * The MCP server catalogue and the connectors around it, as the TypeScript backend answers them,
- * for apps/shell/src/ported/connectors.rs (apps/shell/src/ported/PORTING.md): `mcpServers:list`,
+ * for rust/eo-core/src/ported/connectors.rs (rust/eo-core/src/ported/PORTING.md): `mcpServers:list`,
  * `connectors:list`, `mcpServers:save`, `mcpServers:setEnabled`, `mcpServers:archive`,
  * `connectors:connectToken` and `connectors:disconnect` — the answer, the pushes, the rows, and
  * every file under userData they read or leave.

@@ -1,4 +1,4 @@
-//! The knowledge reads (src/ported/knowledge.rs) against what the TypeScript backend answers,
+//! The knowledge reads (rust/eo-core/src/ported/knowledge.rs) against what the TypeScript backend answers,
 //! recorded by `apps/desktop/src/main/shell/ported.knowledge.test.ts`.
 //!
 //! `common::replay`, but with each answer read back through its own JSON text before it is

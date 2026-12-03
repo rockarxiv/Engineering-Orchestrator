@@ -1,4 +1,4 @@
-//! The registry the shell builds (src/ported/registry.rs) against the one the TypeScript backend
+//! The registry the shell builds (rust/eo-core/src/ported/registry.rs) against the one the TypeScript backend
 //! installed at start, recorded by `apps/desktop/src/main/shell/ported.registry.test.ts`.
 
 use super::common;
@@ -25,7 +25,7 @@ fn the_registry_is_the_one_the_typescript_backend_installed() {
     }
 }
 
-/// The workspace kinds the shell folds (src/ported/registry.rs, `verification_of_kind`) against
+/// The workspace kinds the shell folds (rust/eo-core/src/ported/registry.rs, `verification_of_kind`) against
 /// the ones the TypeScript backend installed beside its registry, recorded by
 /// `apps/desktop/src/main/shell/ported.registry.test.ts`.
 #[test]
@@ -46,7 +46,7 @@ fn the_workspace_kinds_are_the_ones_the_typescript_backend_installed() {
     assert!(registry::verification_of_kind("git-worktree", Some("toString")).is_err());
 }
 
-/// The connectors the shell folds (src/ported/registry.rs, `CONNECTORS`) against the ones the
+/// The connectors the shell folds (rust/eo-core/src/ported/registry.rs, `CONNECTORS`) against the ones the
 /// TypeScript backend's packs installed (`packConnectors()`), recorded by
 /// `apps/desktop/src/main/shell/ported.registry.test.ts`.
 #[test]

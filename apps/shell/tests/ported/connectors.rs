@@ -1,4 +1,4 @@
-//! The MCP servers and connectors the shell answers (src/ported/connectors.rs) against what the
+//! The MCP servers and connectors the shell answers (rust/eo-core/src/ported/connectors.rs) against what the
 //! TypeScript backend answers, pushes, writes and leaves on disk (`ported-connectors.json`,
 //! recorded by apps/desktop/src/main/shell/ported.connectors.test.ts).
 //!

@@ -1,4 +1,4 @@
-//! The item writes (src/ported/items_writes.rs) against what the TypeScript backend answers,
+//! The item writes (rust/eo-core/src/ported/items_writes.rs) against what the TypeScript backend answers,
 //! writes, pushes and announces, recorded by
 //! `apps/desktop/src/main/shell/ported.itemsWrites.test.ts`. The recording also holds every
 //! candidate of these groups, sorted into ported, left and reads, so a write added to one of them
@@ -16,7 +16,7 @@ use eo_shell::router::{Answer, Fallback, Request, Router};
 use serde_json::{Value, json};
 
 /// The module's own source, whose doc comment gives each candidate's reason.
-const MODULE: &str = include_str!("../../src/ported/items_writes.rs");
+const MODULE: &str = include_str!("../../../../rust/eo-core/src/ported/items_writes.rs");
 
 const FIXTURE: &str = "ported-items-writes.json";
 
@@ -79,7 +79,7 @@ fn every_item_write_is_ported_or_says_why_it_is_not() {
     for channel in left.iter().chain(&reads).chain(&ours) {
         assert!(
             doc.contains(&format!("`{channel}`")),
-            "src/ported/items_writes.rs does not say what becomes of {channel}"
+            "rust/eo-core/src/ported/items_writes.rs does not say what becomes of {channel}"
         );
     }
 }

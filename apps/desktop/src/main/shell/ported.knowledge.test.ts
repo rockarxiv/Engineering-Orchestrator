@@ -6,7 +6,7 @@ import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBac
 
 /**
  * `guards:get`, `memory:list` and `memory:search`, as the TypeScript backend answers them, for
- * apps/shell/src/ported/knowledge.rs (apps/shell/src/ported/PORTING.md). The group's other
+ * rust/eo-core/src/ported/knowledge.rs (rust/eo-core/src/ported/PORTING.md). The group's other
  * candidates stay with the backend; knowledge.rs says why.
  */
 vi.mock("electron", () => {
@@ -413,7 +413,7 @@ describe("the knowledge reads the shell answers in Rust", () => {
 
 /**
  * `registry:get`, which waited for the registry the backend builds at start
- * (apps/shell/src/ported/registry.rs): the packs' registry, with the active project's item types,
+ * (rust/eo-core/src/ported/registry.rs): the packs' registry, with the active project's item types,
  * the roles' own definitions, the settings people saved, and the steps that use each action.
  */
 const REGISTRY_TABLES = ["app_settings", "projects", "item_types", "action_definitions", "action_settings", "agents", "pipelines", "pipeline_steps", "pipeline_versions", "items"];

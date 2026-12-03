@@ -1,5 +1,5 @@
 //! The rest of a conversation's proposals, and the assistant's item-type and job cards
-//! (src/core/roles/discussion_proposals.rs, discussion_cards.rs, item_type_commands.rs,
+//! (rust/eo-core/src/core/roles/discussion_proposals.rs, discussion_cards.rs, item_type_commands.rs,
 //! item_type_cards.rs, job_cards.rs; rust/CORE.md W7c) against what `roles/discussion.ts`,
 //! `roles/itemTypeCards.ts` (with `ipc/itemTypeCommands.ts`'s judgements) and `roles/jobCards.ts`
 //! (with `jobs/placement.ts`'s `runsOnOf`) do, recorded function by function by

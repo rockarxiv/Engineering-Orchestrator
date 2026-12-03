@@ -475,11 +475,21 @@ jobs:
           pnpm build --filter=@eo/desktop
           pnpm --filter @eo/desktop build:shell
 
+      # apps/shell is the workspace root of the shell, the core (rust/eo-core) and the developer
+      # pack (rust/eo-pack-developer), all three default members: what runs here, and the
+      # shell's tests below, covers them all (rust/W8.md K1).
       - name: Lint the shell
         working-directory: apps/shell
         run: |
           cargo fmt --check
           cargo clippy --all-targets --locked -- -D warnings
+
+      # Invariant 13 in Rust (rust/W8.md K1): the core builds alone, without the shell and
+      # without any pack. rust/eo-core/tests/pack_boundary.rs, run with the shell's tests below,
+      # holds what the core still takes from the pack's crates to a checked-in allowlist.
+      - name: The core builds without a pack
+        working-directory: apps/shell
+        run: cargo build --locked -p eo-core
 
       # W6's provider host (rust/CORE.md): the Rust Claude adapter the backend runs its turns in
       # under the shell, and the scenarios below in their `provider-claude` configuration. Built
@@ -507,7 +517,7 @@ jobs:
         run: cargo test --locked
 
       # The recordings the Rust replays above are held to, re-recorded from the TypeScript
-      # backend and compared with the checked-in files (apps/shell/src/ported/PORTING.md): a
+      # backend and compared with the checked-in files (rust/eo-core/src/ported/PORTING.md): a
       # change to either side's answers fails one of the two.
       - name: The ported channels' recorders
         env:

@@ -213,10 +213,10 @@ async function main() {
     check("a real projects:list comes back ok", projects?.ok === true && Array.isArray(projects.data?.projects), JSON.stringify(projects).slice(0, 200));
     const refused = await invoke("projects:list", "not an object");
     check("a payload the contract refuses comes back in the envelope", refused?.ok === false, JSON.stringify(refused).slice(0, 200));
-    // Read in Rust from the backend's own file (src/ported/settings.rs), beside its writes.
+    // Read in Rust from the backend's own file (rust/eo-core/src/ported/settings.rs), beside its writes.
     const before = await invoke("debug:getMode");
     check("debug:getMode is read in Rust from the backend's database", same(before, { ok: true, data: { enabled: false } }), JSON.stringify(before));
-    // debug:setMode is written in Rust (src/ported/settings.rs); debug:window is still the
+    // debug:setMode is written in Rust (rust/eo-core/src/ported/settings.rs); debug:window is still the
     // backend's, and reads the same setting itself before it opens anything.
     // One script, since WebDriver runs one command at a time: listen, write, and wait for the push.
     const { set, pushed } = await runAsync(
@@ -323,7 +323,7 @@ async function main() {
   );
   check("setTitleBarColours recolours the controls and answers true", coloured?.data?.value === true && paint === "#abcdef", JSON.stringify(coloured));
 
-  // ─── Channels answered in Rust (src/ported), which this backend does not answer at all ───
+  // ─── Channels answered in Rust (rust/eo-core/src/ported), which this backend does not answer at all ───
 
   const version = await invoke("app:getVersion");
   check("app:getVersion is answered in Rust", version?.ok === true && typeof version.data?.version === "string" && version.data.version.length > 0, JSON.stringify(version));

@@ -40,7 +40,7 @@ export default defineConfig({
           hookTimeout: process.platform === "win32" ? 30_000 : 10_000,
           include: ["src/main/**/*.test.ts"],
           // The recordings the Tauri shell's Rust ports are held to (src/main/shell/ported.*,
-          // apps/shell/src/ported/PORTING.md) are Linux's, and are replayed on Linux
+          // rust/eo-core/src/ported/PORTING.md) are Linux's, and are replayed on Linux
           // (CI's shell-linux). The TypeScript's own answers differ at the edges between
           // platforms — SQLite's bm25 scores in the last digit, file modes, paths — so a
           // recording made on one is not the answer on another, and running them elsewhere

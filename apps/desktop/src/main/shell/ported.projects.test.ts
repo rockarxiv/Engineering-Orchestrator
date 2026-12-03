@@ -5,7 +5,7 @@ import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBac
 
 /**
  * `projects:list` and `itemTypes:list`, as the TypeScript backend answers them, for
- * apps/shell/src/ported/projects.rs (apps/shell/src/ported/PORTING.md).
+ * rust/eo-core/src/ported/projects.rs (rust/eo-core/src/ported/PORTING.md).
  *
  * The rest of the group's candidates stay with the backend; projects.rs says why.
  */

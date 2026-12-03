@@ -73,7 +73,7 @@ import { askedOf, beginRecording, endRecording, json, type Answer, type Asked } 
  * (`pluginDirectory.ts`, `serverEnvironment.ts`, `cliTools.ts`, `skillsPrompt.ts`,
  * `cliToolsPrompt.ts`, `adminDelivery.ts`, `fingerprint.ts`), `mcp/serverSecrets.ts`,
  * `policy/organisationSecrets.ts` and `engine.ts`'s exported provider functions, recorded
- * function by function for apps/shell/src/core/providers, as `ported.trials.test.ts` records the
+ * function by function for rust/eo-core/src/core/providers, as `ported.trials.test.ts` records the
  * trials'. Each case lays files out under a scratch directory of its own (`setup`), then calls
  * one function after another and records for each call its arguments, what it returned or threw,
  * every question it asked of a function not ported yet (the resolver, the admin host's lookup and

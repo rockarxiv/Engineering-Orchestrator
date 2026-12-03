@@ -1,5 +1,5 @@
 //! W7d S12a (rust/W7D.md): the remote record, its HTTP client and the drain
-//! (src/core/record/{remote_record,drain}.rs) against what the TypeScript's
+//! (rust/eo-core/src/core/record/{remote_record,drain}.rs) against what the TypeScript's
 //! `record/remoteRecord.ts`, `managed/serverClient.ts` and `record/drain.ts` do, recorded function
 //! by function by `apps/desktop/src/main/shell/ported.remoteRecord.test.ts`.
 //!

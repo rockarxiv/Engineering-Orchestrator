@@ -7,8 +7,6 @@
 //! told to stop, and it is killed if it has not exited ten seconds later.
 
 use std::collections::HashMap;
-use std::ffi::OsString;
-use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -19,36 +17,14 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::{mpsc, oneshot};
 
+pub use eo_core::backend::{BackendCommand, backend_command, development_entry};
+
 use crate::core::CoreHandle;
 use crate::link::{FromBackend, ToBackend, ipc_error};
 use crate::router::{Answer, Fallback, Request};
 
 /// How long the backend has to exit once its stdin is closed.
 pub const EXIT_GRACE: Duration = Duration::from_secs(10);
-
-/// Which `node` runs which script.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BackendCommand {
-    pub node: OsString,
-    pub entry: PathBuf,
-}
-
-/// The backend this shell runs: `EO_SHELL_NODE` or `node` from `PATH`, and `EO_SHELL_BACKEND`
-/// or the development build at `apps/desktop/out/shell/index.js`.
-pub fn backend_command(env: &dyn Fn(&str) -> Option<OsString>) -> BackendCommand {
-    let non_empty = |name: &str| env(name).filter(|value| !value.is_empty());
-    BackendCommand {
-        node: non_empty("EO_SHELL_NODE").unwrap_or_else(|| "node".into()),
-        entry: non_empty("EO_SHELL_BACKEND")
-            .map(PathBuf::from)
-            .unwrap_or_else(development_entry),
-    }
-}
-
-/// `apps/desktop/out/shell/index.js`, found from this crate's own directory.
-pub fn development_entry() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../desktop/out/shell/index.js")
-}
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
@@ -200,7 +176,9 @@ impl Link {
     }
 }
 
-impl Fallback for Arc<Link> {
+// On `Link` rather than `Arc<Link>`: `Fallback` is the core's (`eo_core::router`) and `Arc` is
+// std's, so the orphan rule allows only this crate's own type. Callers pass `&*link`.
+impl Fallback for Link {
     fn forward(&self, request: Request) -> Answer {
         self.invoke(request)
     }
@@ -294,32 +272,4 @@ pub fn spawn(command: &BackendCommand, hello: &ToBackend) -> std::io::Result<Spa
     });
 
     Ok(Spawned { link, lines, exit })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_backend_is_node_on_the_development_build_unless_told_otherwise() {
-        let command = backend_command(&|_| None);
-        assert_eq!(command.node, OsString::from("node"));
-        assert!(command.entry.ends_with("desktop/out/shell/index.js"));
-
-        let command = backend_command(&|name| match name {
-            "EO_SHELL_NODE" => Some("/opt/node/bin/node".into()),
-            "EO_SHELL_BACKEND" => Some("/tmp/backend.mjs".into()),
-            _ => None,
-        });
-        assert_eq!(
-            command,
-            BackendCommand {
-                node: "/opt/node/bin/node".into(),
-                entry: "/tmp/backend.mjs".into()
-            }
-        );
-
-        let command = backend_command(&|_| Some(OsString::new()));
-        assert_eq!(command.node, OsString::from("node"));
-    }
 }

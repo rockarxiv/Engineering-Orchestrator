@@ -14,7 +14,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
  * `skills:setLocked` (locking and unlocking, which releases the copies the lock held out),
  * `skills:save`, `roleActions:save`, `roleActions:delete` and `agents:customise`, as the
  * TypeScript backend makes them: the answer, the rows they leave and the pushes they send, for
- * apps/shell/src/ported/agents_writes.rs (apps/shell/src/ported/PORTING.md, "Writes").
+ * rust/eo-core/src/ported/agents_writes.rs (rust/eo-core/src/ported/PORTING.md, "Writes").
  * `agents:customise` reads the role prompts from a directory of the recording's own (`prompts`).
  *
  * Recorded on a solo desktop, where no published section locks anything: the shell asks the

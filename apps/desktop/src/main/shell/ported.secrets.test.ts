@@ -9,7 +9,7 @@ import { clearTables, FIXTURES, holdTo, snapshot, startPortedBackend, write, typ
 /**
  * The module secrets, environment variables and MCP-server secrets, as the TypeScript backend
  * keeps them: the answer, the rows, and every file under userData they leave, for
- * apps/shell/src/ported/secrets.rs (apps/shell/src/ported/PORTING.md).
+ * rust/eo-core/src/ported/secrets.rs (rust/eo-core/src/ported/PORTING.md).
  *
  * The keychain is the case's. The recorder's hello is linux's `basic_text`, which Electron
  * reports unavailable; a case may stand in another keychain the shell could have found — a
