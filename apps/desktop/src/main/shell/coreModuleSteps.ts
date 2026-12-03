@@ -1,12 +1,9 @@
 import type { CustomModule, Item, ModuleCreation, StepInputs, Uuid } from "@eo/core";
 import type { Db } from "../db/client.js";
 import { createRun, getItem, getModule, updateRun, type CreateRunInput } from "../db/repos/index.js";
-import { postModuleAttachment, postModuleComment } from "../modules/moduleComments.js";
-import { trialGrantRefusal } from "../modules/registry.js";
 import type { ModuleHostLauncher } from "../modules/runModule.js";
 import { recordFor } from "../record/localRecord.js";
 import type { ItemRecord } from "../record/record.js";
-import type { RunFileStore } from "../supervisor/runAttachments.js";
 import type { BuiltinOutcome } from "../supervisor/builtins.js";
 import { resolveItemWorkspace } from "../supervisor/workspaceResolution.js";
 import type { InstalledPacks } from "../engine.js";
@@ -18,16 +15,15 @@ import type { InstalledPacks } from "../engine.js";
  * The steps themselves are the core's: the run row, the transcript, the result's route, a watch's
  * checks, and a module's host on the core's own launcher. What stays here is what only this
  * process can do until W5 and W8 move it: a pack's own functions (`open_pull_request` and the
- * rest) run against the pack's workspace kinds, a module's trial grant, its `ctx.workspace` snapshot (which asks git for a forge
- * where the repository names none), and the three writes a module asks for — a comment, a file
- * and an item — through the record that owns the item.
+ * rest) run against the pack's workspace kinds, a module's `ctx.run` where the move into its step
+ * was a pack-claimed action's run (whose result key is the pack's), and the item a module creates,
+ * through the record that owns it. A module's trial grant, the rest of its run context, and the
+ * comment and files it posts are the core's since rust/W8.md R3 (`supervisor/module_answers.rs`).
  */
 export interface ModuleStepDeps {
   db: Db;
   installed: InstalledPacks["installed"];
   moduleLauncher?: ModuleHostLauncher | undefined;
-  /** Where a file a module attaches is kept (EO-414). */
-  artifactStore?: RunFileStore | undefined;
   /** Who a module's creation is asked of (EO-433); this database where absent. */
   record?: Pick<ItemRecord, "createItemFromModule"> | undefined;
 }
@@ -96,25 +92,14 @@ export function moduleStepAnswers(deps: ModuleStepDeps): Record<string, (args: R
       }).catch((error: unknown) => ({ ok: false as const, reason: error instanceof Error ? error.message : String(error) }));
       return { outcome, lines, cwd, ensured };
     },
-    // `trialGrantRefusal(db, module, item)` (EO-583).
-    "modules.trialGrantRefusal": ({ moduleId, itemId }) => trialGrantRefusal(db, requireModule(db, moduleId), requireItem(db, itemId)),
-    // `launcher.items.context({ item, runId, workspace })` (EO-711), or null with no launcher.
+    // `launcher.items.context({ item, runId, workspace })` (EO-711), or null with no launcher: asked
+    // only where the run that moved the item into the step ran an action a pack claims, whose
+    // result key is the pack's (`createRunResultKey`); every other context is the core's (R3).
     "modules.runContext": async ({ itemId, runId, workspace }) => {
       const reader = deps.moduleLauncher?.items;
       if (reader === undefined) return null;
       return reader.context({ item: requireItem(db, itemId), runId: String(runId), workspace: workspace as { cwd: string; kind: string; workspaceId: string | null } });
     },
-    // `onComment`: `postModuleComment`, null when posted.
-    "modules.comment": ({ moduleId, itemId, runId, key, body }) =>
-      postModuleComment(db, { module: requireModule(db, moduleId), item: requireItem(db, itemId), runId: String(runId) as Uuid }, { key: String(key), body: String(body) }),
-    // `onAttach`: `postModuleAttachment`, null when attached.
-    "modules.attach": ({ moduleId, itemId, runId, paths, caption, directory }) =>
-      postModuleAttachment(
-        db,
-        deps.artifactStore,
-        { module: requireModule(db, moduleId), item: requireItem(db, itemId), runId: String(runId) as Uuid },
-        { paths: paths as string[], caption: String(caption), directory: String(directory) },
-      ),
     // `onCreate`: asked of the record that owns the item.
     "modules.create": ({ moduleId, itemId, runId, creation, atCap }) =>
       (deps.record ?? recordFor(db)).createItemFromModule({

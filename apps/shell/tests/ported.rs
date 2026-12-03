@@ -20,6 +20,8 @@ mod assist_channels;
 mod assistant;
 #[path = "ported/builtins.rs"]
 mod builtins;
+#[path = "ported/composition.rs"]
+mod composition;
 #[path = "ported/connectors.rs"]
 mod connectors;
 #[path = "ported/core_channels.rs"]
@@ -28,6 +30,8 @@ mod core_channels;
 mod device_record;
 #[path = "ported/dispatch_prep.rs"]
 mod dispatch_prep;
+#[path = "ported/fence.rs"]
+mod fence;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_writes.rs"]
@@ -48,6 +52,10 @@ mod memory_consolidation;
 mod memory_consolidations_repo;
 #[path = "ported/memory_duplicates.rs"]
 mod memory_duplicates;
+#[path = "ported/migrations.rs"]
+mod migrations;
+#[path = "ported/module_answers.rs"]
+mod module_answers;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
 #[path = "ported/pipelines.rs"]
@@ -86,6 +94,8 @@ mod roles_assist_reply;
 mod roles_build;
 #[path = "ported/roles_discussion.rs"]
 mod roles_discussion;
+#[path = "ported/route_limit_notes.rs"]
+mod route_limit_notes;
 #[path = "ported/runs.rs"]
 mod runs;
 #[path = "ported/runtimes.rs"]

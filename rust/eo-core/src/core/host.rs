@@ -15,16 +15,17 @@
 //! - the harness's own lines, `{ "t": "harness", "op": … }` both ways: the windows (an `invoke`
 //!   in, its `result` and every `push` out), the person and the machine (`event`), the Platform
 //!   calls the shell would perform (out as `call`, answered by `reply`), virtual time (`time`,
-//!   `sleep`), ids (`id`), and the quiescence query (`quiet`).
+//!   `sleep`), and the quiescence query (`quiet`). Ids are not on this line ([`HarnessIds`]).
 //!
 //! Time and ids are the harness's, so a scenario reads the same in `ts` and `mixed`:
 //!
 //! - `--clock virtual --start <ms>`: [`VirtualTime`]. The harness moves Node's fake timers and
 //!   this clock to the same instant before either side's timers fire, then fires both.
-//! - `--ids harness`: every id the core or a ported write mints is asked of the harness, which
-//!   answers from the one counter the TypeScript mints from (`scenarioUuidv7`). Two counters,
-//!   however alike, would mint the same id twice or in another order the moment both sides mint
-//!   between two observations; one counter cannot.
+//! - `--ids harness:<address>`: every id the core or a ported write mints is asked of the harness,
+//!   on a connection of its own ([`HarnessIds`]), which answers from the one counter the
+//!   TypeScript mints from (`scenarioUuidv7`). Two counters, however alike, would mint the same id
+//!   twice or in another order the moment both sides mint between two observations; one counter
+//!   cannot.
 //!
 //! And for the harness's `rust` configuration, where there is no backend at all:
 //!
@@ -55,9 +56,10 @@ use crate::link::{CloseKind, FromBackend, Keychain, ToBackend, WindowState, ipc_
 use crate::ported;
 use crate::router::{Answer, Fallback, Request, Router};
 
-pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>] [--rust-off <subsystem>,…] [--no-backend]";
+pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness:<address>] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>] [--rust-off <subsystem>,…] [--no-backend]";
 
-/// How long a harness id may take before the host mints its own and says so.
+/// How long a harness id may take before the host mints its own and says so: never, unless the
+/// harness has stopped answering.
 const ID_WAIT: Duration = Duration::from_secs(30);
 
 /// Where the core's `Date.now()` and timers come from.
@@ -74,8 +76,8 @@ pub enum ClockChoice {
 pub enum IdsChoice {
     /// The process's UUIDv7s, as the shell mints.
     Uuidv7,
-    /// Asked of the harness, one `id` line each.
-    Harness,
+    /// Asked of the harness at this address, one line each ([`HarnessIds`]).
+    Harness(std::net::SocketAddr),
 }
 
 /// What `eo-core-host` is started with.
@@ -143,10 +145,17 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
                     })?);
             }
             "--ids" => {
-                ids = match value()?.as_str() {
-                    "uuidv7" => IdsChoice::Uuidv7,
-                    "harness" => IdsChoice::Harness,
-                    other => return Err(format!("--ids is uuidv7 or harness, not {other}")),
+                let text = value()?;
+                ids = match text.split_once(':') {
+                    None if text == "uuidv7" => IdsChoice::Uuidv7,
+                    Some(("harness", address)) => {
+                        IdsChoice::Harness(address.parse().map_err(|_| {
+                            format!("--ids harness: takes an address, not {address}")
+                        })?)
+                    }
+                    _ => {
+                        return Err(format!("--ids is uuidv7 or harness:<address>, not {text}"));
+                    }
                 }
             }
             "--prompts" => prompts = Some(PathBuf::from(value()?)),
@@ -333,6 +342,9 @@ fn harness_line(op: &str, fields: Value) -> String {
     Value::Object(line).to_string()
 }
 
+/// A Platform call the core made itself, by its method, and who waits for the reply.
+type OwnCall = (String, oneshot::Sender<Result<Value, String>>);
+
 /// The host's half of the link to the backend, and its line to the harness: `backend.rs`'s
 /// `Link`, on [`Out`] rather than a child's stdin.
 struct Wire {
@@ -345,6 +357,11 @@ struct Wire {
     heard: Mutex<Option<String>>,
     /// Whether a backend is at the other end (`Options::backend`).
     backend: bool,
+    /// With no backend: the Platform calls the core made itself (`openUserInterface`), by id,
+    /// until the harness replies (rust/W8.md, B1).
+    own_calls: Mutex<HashMap<u64, OwnCall>>,
+    /// With no backend: the core, for what `startMain`'s `onPush` would have done with a push.
+    booted: std::sync::OnceLock<(CoreHandle, RustOwns)>,
 }
 
 impl Wire {
@@ -357,6 +374,8 @@ impl Wire {
             open: AtomicBool::new(true),
             heard: Mutex::new(None),
             backend,
+            own_calls: Mutex::new(HashMap::new()),
+            booted: std::sync::OnceLock::new(),
         }
     }
 
@@ -365,10 +384,14 @@ impl Wire {
     /// `push:` prefix).
     fn pushed(&self, channel: &str, payload: Value) -> bool {
         if !self.backend {
-            return self.harness(
+            let sent = self.harness(
                 "push",
                 json!({ "channel": format!("push:{channel}"), "payload": payload }),
             );
+            if let Some((core, owns)) = self.booted.get() {
+                super::boot::heard_push(core, owns, channel);
+            }
+            return sent;
         }
         let heard = lock(&self.heard).clone();
         self.backend(&ToBackend::Pushed {
@@ -456,6 +479,7 @@ impl Wire {
         self.open.store(false, Ordering::SeqCst);
         lock(&self.pending).clear();
         lock(&self.asked).clear();
+        lock(&self.own_calls).clear();
     }
 }
 
@@ -517,80 +541,91 @@ impl Machine for Performer {
     }
 }
 
-/// Ids asked of the harness: `{"op":"id","id":n}` out, `{"op":"id","id":n,"value":"…"}` back.
-/// The answer is taken off the input by the reader thread itself, so a mint on the thread that
-/// handles the other lines does not wait on that thread.
+/// Ids asked of the harness, on a connection of their own (`--ids harness:<address>`): a line
+/// `{"id":n,"now":ms}` out, `{"id":n,"value":"…"}` back, one at a time.
+///
+/// Not on the link, and not answered by the thread that runs the backend. A mint can happen inside
+/// a write, with SQLite's write lock held until the id comes back; the backend's writes are
+/// synchronous, so a backend write begun meanwhile holds its thread on that lock (for its
+/// `busy_timeout`) and could not answer, and the backend's write failed with `database is locked`
+/// (W8's `module-step-time-limit` in `m10`). The harness answers on a thread that never touches the
+/// database, from the counter the backend mints from (`testing/scenarioIds.mjs`), so the order of
+/// the ids is still the order they were minted in, whichever side minted them. `now` is the core's
+/// clock, which the harness keeps at the backend's.
 pub struct HarnessIds {
-    out: Arc<dyn Out>,
-    waiting: Mutex<HashMap<u64, std::sync::mpsc::Sender<String>>>,
-    next: AtomicU64,
-    closed: AtomicBool,
+    clock: Arc<dyn Clock>,
+    /// `None` once the connection failed: the host mints its own from then on, and says so.
+    link: Mutex<Option<IdLink>>,
+}
+
+struct IdLink {
+    reader: std::io::BufReader<std::net::TcpStream>,
+    writer: std::net::TcpStream,
+    next: u64,
+}
+
+impl IdLink {
+    fn ask(&mut self, now: i64) -> Result<String, String> {
+        use std::io::Write;
+        self.next += 1;
+        let id = self.next;
+        let mut line = json!({ "id": id, "now": now }).to_string();
+        line.push('\n');
+        self.writer
+            .write_all(line.as_bytes())
+            .and_then(|()| self.writer.flush())
+            .map_err(|error| format!("it could not be asked: {error}"))?;
+        let mut answer = String::new();
+        match self.reader.read_line(&mut answer) {
+            Ok(0) => return Err("it has gone".into()),
+            Ok(_) => {}
+            Err(error) => return Err(format!("it did not answer: {error}")),
+        }
+        let answer: Value = serde_json::from_str(&answer)
+            .map_err(|_| format!("its answer is not JSON: {}", answer.trim()))?;
+        match (
+            answer.get("id").and_then(Value::as_u64),
+            answer.get("value").and_then(Value::as_str),
+        ) {
+            (Some(answered), Some(value)) if answered == id => Ok(value.to_owned()),
+            _ => Err(format!("its answer is not one to request {id}: {answer}")),
+        }
+    }
 }
 
 impl HarnessIds {
-    pub fn new(out: Arc<dyn Out>) -> Self {
-        Self {
-            out,
-            waiting: Mutex::new(HashMap::new()),
-            next: AtomicU64::new(1),
-            closed: AtomicBool::new(false),
-        }
-    }
-
-    /// The harness's answer to request `id`.
-    pub fn answer(&self, id: u64, value: String) {
-        if let Some(waiting) = lock(&self.waiting).remove(&id) {
-            let _ = waiting.send(value);
-        }
-    }
-
-    /// The harness has gone: nothing more will be answered.
-    pub fn close(&self) {
-        self.closed.store(true, Ordering::SeqCst);
-        lock(&self.waiting).clear();
-    }
-
-    fn own(&self, why: &str) -> String {
-        eprintln!("[eo-core-host] the harness gave no id ({why}); minting one here");
-        uuidv7()
+    /// Connected to the harness's ids at `address`, minting at `clock`'s time.
+    pub fn connect(address: std::net::SocketAddr, clock: Arc<dyn Clock>) -> Result<Self, String> {
+        let refused = |error: std::io::Error| format!("the harness's ids at {address}: {error}");
+        let writer = std::net::TcpStream::connect_timeout(&address, ID_WAIT).map_err(refused)?;
+        writer.set_nodelay(true).map_err(refused)?;
+        writer.set_read_timeout(Some(ID_WAIT)).map_err(refused)?;
+        let reader = std::io::BufReader::new(writer.try_clone().map_err(refused)?);
+        Ok(Self {
+            clock,
+            link: Mutex::new(Some(IdLink {
+                reader,
+                writer,
+                next: 0,
+            })),
+        })
     }
 }
 
 impl Ids for HarnessIds {
     fn new_id(&self) -> String {
-        if self.closed.load(Ordering::SeqCst) {
-            return self.own("it has gone");
-        }
-        let id = self.next.fetch_add(1, Ordering::Relaxed);
-        let (answer, answered) = std::sync::mpsc::channel();
-        lock(&self.waiting).insert(id, answer);
-        if !self.out.line(&harness_line("id", json!({ "id": id }))) {
-            lock(&self.waiting).remove(&id);
-            return self.own("nobody is reading");
-        }
-        match answered.recv_timeout(ID_WAIT) {
-            Ok(value) => value,
-            Err(_) => {
-                lock(&self.waiting).remove(&id);
-                self.own("it did not answer")
-            }
-        }
+        let mut link = lock(&self.link);
+        let why = match link.as_mut() {
+            Some(open) => match open.ask(self.clock.now_ms()) {
+                Ok(value) => return value,
+                Err(why) => why,
+            },
+            None => "it has gone".to_owned(),
+        };
+        *link = None;
+        eprintln!("[eo-core-host] the harness gave no id ({why}); minting one here");
+        uuidv7()
     }
-}
-
-/// An `id` answer, read off a line without handing it on.
-fn id_answer(line: &str) -> Option<(u64, String)> {
-    if !line.contains("\"harness\"") || !line.contains("\"id\"") {
-        return None;
-    }
-    let value: Value = serde_json::from_str(line).ok()?;
-    if value.get("t")?.as_str()? != "harness" || value.get("op")?.as_str()? != "id" {
-        return None;
-    }
-    Some((
-        value.get("id")?.as_u64()?,
-        value.get("value")?.as_str()?.to_owned(),
-    ))
 }
 
 /// The windows, as the ported platform channels see them: what the harness has said.
@@ -682,6 +717,56 @@ fn shell_event(event: &Value) -> Option<ToBackend> {
     })
 }
 
+/// The windows the core boots into with no backend (rust/W8.md, B1): the harness plays them.
+struct HostWindow {
+    wire: Arc<Wire>,
+    core: CoreHandle,
+    owns: RustOwns,
+    updates: super::view::Updates,
+    pending: Arc<AtomicUsize>,
+}
+
+impl super::boot::Window for HostWindow {
+    /// What the host does when a backend says `ready` (`heard_from_backend`).
+    fn served(&self) {
+        self.core.run(|_| {
+            super::jobs::start_installed();
+        });
+        if self.owns.has(super::view::NAME) {
+            self.updates.started(&Pusher(Arc::clone(&self.wire)));
+        }
+    }
+
+    /// `openUserInterface`, out as the harness's `call` and answered by its `reply`.
+    fn open_user_interface(&self) -> super::boot::Boxed<Result<Value, String>> {
+        let method = "openUserInterface";
+        let id = self.wire.next_id.fetch_add(1, Ordering::Relaxed);
+        let (answer, answered) = oneshot::channel();
+        lock(&self.wire.own_calls).insert(id, (method.to_owned(), answer));
+        if !self
+            .wire
+            .harness("call", json!({ "id": id, "method": method, "args": {} }))
+        {
+            lock(&self.wire.own_calls).remove(&id);
+            return Box::pin(std::future::ready(Err("the windows are gone".to_owned())));
+        }
+        Box::pin(async move {
+            answered
+                .await
+                .unwrap_or_else(|_| Err("the windows went away before they answered".to_owned()))
+        })
+    }
+
+    fn background(&self, work: super::boot::Boxed<()>) {
+        let pending = Arc::clone(&self.pending);
+        pending.fetch_add(1, Ordering::SeqCst);
+        tokio::spawn(async move {
+            work.await;
+            pending.fetch_sub(1, Ordering::SeqCst);
+        });
+    }
+}
+
 struct Host {
     wire: Arc<Wire>,
     core: CoreHandle,
@@ -705,6 +790,7 @@ impl Host {
         hello: &Value,
         out: Arc<dyn Out>,
         ids: Arc<dyn Ids>,
+        (clock, timers, time): Clocked,
     ) -> Result<Self, String> {
         let user_data = hello
             .get("userDataPath")
@@ -712,17 +798,6 @@ impl Host {
             .map(PathBuf::from)
             .ok_or("the harness's hello has no userDataPath")?;
         let wire = Arc::new(Wire::new(out, options.backend));
-        let (clock, timers, time): (Arc<dyn Clock>, Arc<dyn Timers>, _) = match options.clock {
-            ClockChoice::System => (Arc::new(SystemClock), Arc::new(TokioTimers), None),
-            ClockChoice::Virtual { start_ms } => {
-                let time = Arc::new(VirtualTime::new(start_ms));
-                (
-                    Arc::clone(&time) as Arc<dyn Clock>,
-                    Arc::clone(&time) as Arc<dyn Timers>,
-                    Some(time),
-                )
-            }
-        };
         let database = user_data.join("eo.db");
         let store = Arc::new(ported::store::Store::new(database.clone()));
         let writer = Arc::new(
@@ -766,16 +841,43 @@ impl Host {
                 .to_owned(),
             routed: Arc::clone(&routed),
         };
+        // With no backend, the core boots itself (rust/W8.md, B1): the migrations first, or the
+        // refusal, before anything reads a table; then its own passes, installed with the rest.
+        let mut installs = subsystems(&options.owns, &context)?;
+        if !options.backend {
+            super::boot::migrate_or_refuse(
+                &user_data.join(super::owns::DATABASE_FILE),
+                &super::boot::migrate::development_migrations_dir(),
+                clock.now_ms(),
+                &Performer(Arc::clone(&wire)),
+            )?;
+            installs.push(super::boot::install(super::boot::Config {
+                user_data: user_data.clone(),
+                writer: Arc::clone(&writer),
+                pusher: Arc::new(Pusher(Arc::clone(&wire))),
+                prompts: options.prompts.clone().unwrap_or_else(|| {
+                    ported::registry::development_prompts_dir(&crate::backend::development_entry())
+                }),
+            }));
+        }
         let core = actor::start_hosted(
             Config {
                 owns: options.owns.clone(),
                 clock,
                 ids,
                 relay: Arc::new(Pusher(Arc::clone(&wire))),
-                subsystems: subsystems(&options.owns, &context)?,
+                subsystems: installs,
             },
             timers,
         );
+        let supervisor_options = (!options.backend).then(|| {
+            let _ = wire.booted.set((core.clone(), options.owns.clone()));
+            super::boot::supervisor_start_options(
+                &user_data,
+                std::env::var_os("HOME").map(PathBuf::from).as_deref(),
+                super::boot::demo_provider_delay_ms(),
+            )
+        });
         let platform = Arc::new(Platform {
             version: hello
                 .get("version")
@@ -816,7 +918,7 @@ impl Host {
         router = super::channels::register(router, &options.owns, &core);
         let _ = routed.0.set(router.clone());
         wire.out.line(&hello_line(hello, &options.owns));
-        Ok(Self {
+        let host = Self {
             wire,
             core,
             owns: options.owns.clone(),
@@ -827,7 +929,30 @@ impl Host {
             calls: Mutex::new(HashMap::new()),
             pending: Arc::new(AtomicUsize::new(0)),
             activity: AtomicU64::new(0),
-        })
+        };
+        if let Some(supervisor) = supervisor_options {
+            host.boot(supervisor);
+        }
+        Ok(host)
+    }
+
+    /// With no backend: the rest of `startMain`, from the passes before the window to the
+    /// housekeeping (`boot::start`), counted as pending until it is done, so the harness's
+    /// first quiescence is the started core's.
+    fn boot(&self, supervisor: Value) {
+        let window = Arc::new(HostWindow {
+            wire: Arc::clone(&self.wire),
+            core: self.core.clone(),
+            owns: self.owns.clone(),
+            updates: self.updates,
+            pending: Arc::clone(&self.pending),
+        });
+        self.answer_later(super::boot::start(
+            self.core.clone(),
+            window,
+            self.owns.clone(),
+            supervisor,
+        ));
     }
 
     /// Answers `answer` off this line's turn, counting it as pending until it has.
@@ -947,7 +1072,11 @@ impl Host {
                 let Some(id) = line.get("id").and_then(Value::as_u64) else {
                     return;
                 };
-                let method = lock(&self.calls).remove(&id);
+                let own = lock(&self.wire.own_calls).remove(&id);
+                let method = match &own {
+                    Some((method, _)) => Some(method.clone()),
+                    None => lock(&self.calls).remove(&id),
+                };
                 let outcome = match line.get("error") {
                     Some(error) => Err(error
                         .as_str()
@@ -956,6 +1085,10 @@ impl Host {
                 };
                 if method.as_deref() == Some("openUserInterface") && outcome.is_ok() {
                     lock(&self.platform.windows).main = true;
+                }
+                if let Some((_, waiting)) = own {
+                    let _ = waiting.send(outcome);
+                    return;
                 }
                 self.wire.backend(&ToBackend::Reply { id, outcome });
             }
@@ -1036,36 +1169,38 @@ impl Host {
                     );
                 });
             }
-            // Taken off the input by the reader (`id_answer`); one here came after the harness
-            // stopped waiting for it.
-            "id" => {}
             other => eprintln!("[eo-core-host] not a harness line the host knows: {other}"),
         }
     }
 }
 
-/// Reads the input on a thread of its own, handing every line on except the harness's `id`
-/// answers, which go straight to whoever is waiting for them.
-fn read_input(
-    input: Box<dyn BufRead + Send>,
-    ids: Option<Arc<HarnessIds>>,
-    lines: mpsc::UnboundedSender<String>,
-) {
+/// Reads the input on a thread of its own, handing every line on.
+fn read_input(input: Box<dyn BufRead + Send>, lines: mpsc::UnboundedSender<String>) {
     for line in input.lines() {
         let Ok(line) = line else { break };
         if line.trim().is_empty() {
-            continue;
-        }
-        if let (Some(ids), Some((id, value))) = (&ids, id_answer(&line)) {
-            ids.answer(id, value);
             continue;
         }
         if lines.send(line).is_err() {
             break;
         }
     }
-    if let Some(ids) = ids {
-        ids.close();
+}
+
+/// The core's clock and timers, and the virtual time behind both when the harness moves it.
+type Clocked = (Arc<dyn Clock>, Arc<dyn Timers>, Option<Arc<VirtualTime>>);
+
+fn clocked(choice: ClockChoice) -> Clocked {
+    match choice {
+        ClockChoice::System => (Arc::new(SystemClock), Arc::new(TokioTimers), None),
+        ClockChoice::Virtual { start_ms } => {
+            let time = Arc::new(VirtualTime::new(start_ms));
+            (
+                Arc::clone(&time) as Arc<dyn Clock>,
+                Arc::clone(&time) as Arc<dyn Timers>,
+                Some(time),
+            )
+        }
     }
 }
 
@@ -1076,18 +1211,17 @@ pub fn run(
     input: Box<dyn BufRead + Send>,
     out: Arc<dyn Out>,
 ) -> Result<(), String> {
-    let harness_ids = match options.ids {
-        IdsChoice::Harness => Some(Arc::new(HarnessIds::new(Arc::clone(&out)))),
-        IdsChoice::Uuidv7 => None,
-    };
-    let ids: Arc<dyn Ids> = match &harness_ids {
-        Some(ids) => Arc::clone(ids) as Arc<dyn Ids>,
-        None => Arc::new(Uuidv7),
+    let clocked = clocked(options.clock);
+    let ids: Arc<dyn Ids> = match options.ids {
+        IdsChoice::Harness(address) => {
+            Arc::new(HarnessIds::connect(address, Arc::clone(&clocked.0))?)
+        }
+        IdsChoice::Uuidv7 => Arc::new(Uuidv7),
     };
     let (send, mut lines) = mpsc::unbounded_channel();
     std::thread::Builder::new()
         .name("eo-core-host-input".into())
-        .spawn(move || read_input(input, harness_ids, send))
+        .spawn(move || read_input(input, send))
         .map_err(|error| format!("the input could not be read: {error}"))?;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -1105,7 +1239,7 @@ pub fn run(
             })
             .and_then(|mut line| line.get_mut("hello").map(Value::take))
             .ok_or_else(|| format!("the first line must be the harness's hello, not {first}"))?;
-        let host = Host::start(&options, &hello, out, ids)?;
+        let host = Host::start(&options, &hello, out, ids, clocked)?;
         while let Some(line) = lines.recv().await {
             host.take(&line);
         }
@@ -1140,14 +1274,14 @@ mod tests {
         );
         assert_eq!(
             parse_args(args(
-                "--owns jobs,test --clock virtual --start 1700000000000 --ids harness --prompts /p --node /n --module-host /m.mjs --npm-registry http://127.0.0.1:9"
+                "--owns jobs,test --clock virtual --start 1700000000000 --ids harness:127.0.0.1:4242 --prompts /p --node /n --module-host /m.mjs --npm-registry http://127.0.0.1:9"
             )),
             Ok(Options {
                 owns: RustOwns::of(["test", "jobs"]),
                 clock: ClockChoice::Virtual {
                     start_ms: 1_700_000_000_000
                 },
-                ids: IdsChoice::Harness,
+                ids: IdsChoice::Harness(([127, 0, 0, 1], 4242).into()),
                 prompts: Some(PathBuf::from("/p")),
                 node: Some(PathBuf::from("/n")),
                 module_host: Some(PathBuf::from("/m.mjs")),
@@ -1189,7 +1323,18 @@ mod tests {
                 "--clock sundial",
                 "--clock is system or virtual, not sundial",
             ),
-            ("--ids random", "--ids is uuidv7 or harness, not random"),
+            (
+                "--ids random",
+                "--ids is uuidv7 or harness:<address>, not random",
+            ),
+            (
+                "--ids harness",
+                "--ids is uuidv7 or harness:<address>, not harness",
+            ),
+            (
+                "--ids harness:soon",
+                "--ids harness: takes an address, not soon",
+            ),
             (
                 "--start soon --clock virtual",
                 "--start is milliseconds since the epoch, not soon",
@@ -1390,14 +1535,42 @@ mod tests {
         } })
     }
 
+    /// The harness's ids, as `testing/scenarioIds.mjs` serves them: each request heard, and
+    /// answered with the next of `values`, on a thread that nothing else holds up.
+    fn serve_ids(
+        values: &'static [&'static str],
+    ) -> (std::net::SocketAddr, std::sync::mpsc::Receiver<Value>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        let address = listener.local_addr().expect("its address");
+        let (heard, asked) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("the host connects");
+            let mut answers = stream.try_clone().expect("a stream");
+            let mut values = values.iter();
+            for line in std::io::BufReader::new(stream).lines() {
+                let request: Value = serde_json::from_str(&line.expect("a line")).expect("JSON");
+                let value = values.next().expect("no more ids were expected");
+                writeln!(
+                    answers,
+                    "{}",
+                    json!({ "id": request["id"], "value": value })
+                )
+                .expect("the host reads");
+                let _ = heard.send(request);
+            }
+        });
+        (address, asked)
+    }
+
     #[test]
     fn hosted_the_core_answers_the_backend_on_the_harnesss_time_and_ids() {
         let scratch = std::env::temp_dir().join(format!("eo-core-host-{}", std::process::id()));
         let start = 1_700_000_000_000_i64;
+        let (address, asked) = serve_ids(&["the-harnesss-id", "later"]);
         let mut host = Running::start(Options {
             owns: RustOwns::of(["test"]),
             clock: ClockChoice::Virtual { start_ms: start },
-            ids: IdsChoice::Harness,
+            ids: IdsChoice::Harness(address),
             prompts: None,
             node: None,
             module_host: None,
@@ -1421,19 +1594,16 @@ mod tests {
             json!({ "t": "reply", "id": 1, "value": start })
         );
 
-        // An id is the harness's.
+        // An id is the harness's, asked on its own connection at the core's time: nothing about
+        // it is on the link.
         host.send(json!({ "t": "call", "id": 2, "method": "core.test.id", "args": {} }));
-        let asked = host.next();
-        assert_eq!(
-            (asked["t"].clone(), asked["op"].clone()),
-            (json!("harness"), json!("id"))
-        );
-        host.send(
-            json!({ "t": "harness", "op": "id", "id": asked["id"], "value": "the-harnesss-id" }),
-        );
         assert_eq!(
             host.next(),
             json!({ "t": "reply", "id": 2, "value": "the-harnesss-id" })
+        );
+        assert_eq!(
+            asked.recv_timeout(Duration::from_secs(10)).ok(),
+            Some(json!({ "id": 1, "now": start }))
         );
 
         // A call waiting on a timer leaves the core quiet, with its timer due; time moves only
@@ -1456,12 +1626,13 @@ mod tests {
         );
         host.send(json!({ "t": "harness", "op": "time", "now": start + 3_605_000 }));
         host.send(json!({ "t": "harness", "op": "quiet", "id": 3 }));
-        // The wait ends and mints its id, which the harness answers, before the core can say
-        // whether it is quiet: the reply and the answer to the query then come in either order.
-        let asked = host.next();
-        assert_eq!(asked["op"], "id", "{asked}");
-        host.send(json!({ "t": "harness", "op": "id", "id": asked["id"], "value": "later" }));
+        // The wait ends and mints its id, at the time it woke, before the core can say whether it
+        // is quiet: the reply and the answer to the query then come in either order.
         let (mut reply, mut fired) = (host.next(), host.next());
+        assert_eq!(
+            asked.recv_timeout(Duration::from_secs(10)).ok(),
+            Some(json!({ "id": 2, "now": start + 3_605_000 }))
+        );
         if reply["op"] == "quiet" {
             std::mem::swap(&mut reply, &mut fired);
         }
@@ -1538,6 +1709,67 @@ mod tests {
         );
 
         assert_eq!(host.stop(), Ok(()));
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+
+    /// With no backend the core boots itself (rust/W8.md, B1), so a migration that fails is its
+    /// refusal: `startMain`'s error box and `exit(1)` performed for the harness, the host stopped.
+    #[test]
+    fn with_no_backend_a_failed_migration_is_refused_with_the_error_box() {
+        let scratch =
+            std::env::temp_dir().join(format!("eo-core-host-refusal-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&scratch);
+        std::fs::create_dir_all(&scratch).expect("a scratch directory");
+        {
+            // drizzle's table with nothing in it, and a table the first migration makes.
+            let connection =
+                rusqlite::Connection::open(scratch.join(super::super::owns::DATABASE_FILE))
+                    .expect("a database");
+            connection
+                .execute_batch(
+                    "CREATE TABLE \"__drizzle_migrations\" (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric);
+                     CREATE TABLE `agents` (`id` text);",
+                )
+                .expect("its tables");
+        }
+        let mut host = Running::start(Options {
+            owns: RustOwns::none(),
+            clock: ClockChoice::System,
+            ids: IdsChoice::Uuidv7,
+            prompts: None,
+            node: None,
+            module_host: None,
+            npm_registry: None,
+            backend: false,
+        });
+        host.send(hello(&scratch));
+        let shown = host.next();
+        assert_eq!(
+            (&shown["op"], &shown["method"], &shown["args"]["title"]),
+            (
+                &json!("perform"),
+                &json!("showErrorBox"),
+                &json!("EO failed to start")
+            ),
+            "{shown}"
+        );
+        assert!(
+            shown["args"]["message"].as_str().is_some_and(|message| message.starts_with(
+                "A database migration failed. EO will not start with a partially migrated database.\n\nDrizzleError: Failed to run the query 'CREATE TABLE `agents`"
+            )),
+            "{shown}"
+        );
+        assert_eq!(
+            host.next(),
+            json!({ "t": "harness", "op": "perform", "method": "exit", "args": { "code": 1 } })
+        );
+        let stopped = host.stop();
+        assert!(
+            stopped
+                .as_ref()
+                .is_err_and(|error| error.starts_with("a database migration failed: DrizzleError")),
+            "{stopped:?}"
+        );
         let _ = std::fs::remove_dir_all(&scratch);
     }
 

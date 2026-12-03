@@ -21,7 +21,7 @@ import { loadTemplateHistory } from "./gallery/history.js";
 import { backfillPipelineOrigins } from "./gallery/origins.js";
 import { splitSharedPipelinesOrHold } from "./gallery/sharedPipelines.js";
 import { applyTemplateUpdates } from "./gallery/templateUpdates.js";
-import { codexHomeRootsOf, createEngine, installPacks, sweepUnusedCodexHomes } from "./engine.js";
+import { codexHomeRootsOf, createEngine, installPacks, packSearchNudge, sweepUnusedCodexHomes } from "./engine.js";
 import { createRemoteEngine, packAnswers, supervisorStartOptions, tellCoreOfWrites } from "./shell/coreLoop.js";
 import { itemWorkDoors } from "./ipc/deleteItemCommand.js";
 import { repositoryIndexDoors } from "./ipc/repositoryIntelligenceCommands.js";
@@ -71,7 +71,7 @@ import { hasToken, rekeyJiraTokens } from "./packs/developer/jira/credentials.js
 import { forgetLegacyJiraTokenOwners, legacyJiraTokenOwners } from "./packs/developer/jira/legacyTokenOwners.js";
 import { kickJiraPullWith, startJiraPull } from "./packs/developer/jira/pullSchedule.js";
 import { createJiraSender } from "./packs/developer/jira/sender.js";
-import { readRepositoryIntelligenceConfig, repositoryIntelligenceFingerprint, repositoryIntelligenceRoot, repositorySearchNudge } from "./packs/developer/repositoryIntelligence/index.js";
+import { readRepositoryIntelligenceConfig, repositoryIntelligenceFingerprint, repositoryIntelligenceRoot } from "./packs/developer/repositoryIntelligence/index.js";
 import { checkGitAvailable } from "./packs/developer/workspace/index.js";
 import { pullRequestTargetBranch } from "./packs/developer/forge/openForItem.js";
 import { itemTypeContributions } from "./packs/pack.js";
@@ -1185,7 +1185,7 @@ export function startMain(platform: Platform): RunningMain {
               // The core's repositoryIntelligence index channels (F1b): the indexer, around the claim the core holds.
               repositoryIndexDoors: repositoryIndexDoors(db, { root: repositoryIntelligenceRoot(platform.userDataPath) }),
               // The judgement about a broad search a turn's repository server answers (F2), as engine.ts hands it to both adapters.
-              searchNudge: repositorySearchNudge,
+              searchNudge: packSearchNudge,
             }),
           }
         : {}),

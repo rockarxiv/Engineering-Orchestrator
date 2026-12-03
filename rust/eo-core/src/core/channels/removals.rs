@@ -704,7 +704,7 @@ pub fn delete_project(
 /// turn running in the chat stopped as `superseded`, the item and everything filed under it gone
 /// (`deleteItem`, invariant 3's exception), then the trials it was testing drafts on discarded
 /// (EO-582), then its own files, and the scheduler told.
-pub(super) async fn delete_conversation_item(
+pub(crate) async fn delete_conversation_item(
     removal: &Removal,
     conversation_id: &str,
 ) -> Outcome<()> {

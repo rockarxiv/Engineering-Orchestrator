@@ -771,9 +771,9 @@ impl Supervisor {
                 continue;
             }
             let step = self.step_for_item(item)?;
-            // The installed packs' paragraphs (`routeLimitNotes`), asked of the backend over the
-            // link's `call pack.routeLimit.notes` (F1b): each is extra, so one that fails is
-            // passed over there, and a link that fails leaves the core comment to hold alone.
+            // The installed packs' paragraphs (`routeLimitNotes`), each pack's asked of the pack
+            // (`call pack.routeLimit.notes`, F1b); which say something, and the warning for one
+            // that failed, the core's (R3). A link that fails leaves the core comment alone.
             let pack_lines: Vec<String> = match self
                 .seams
                 .pack
@@ -785,15 +785,13 @@ impl Supervisor {
                 )
                 .await
             {
-                Ok(lines) => lines
-                    .as_array()
-                    .map(Vec::as_slice)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .filter(|line| !line.trim().is_empty())
-                    .map(str::to_owned)
-                    .collect(),
+                Ok(answers) => {
+                    let (lines, warnings) = super::route_limits::route_limit_note_lines(&answers);
+                    for warning in warnings {
+                        eprintln!("{warning}");
+                    }
+                    lines
+                }
                 Err(error) => {
                     eprintln!("[eo] a pack's note on a route limit failed: {error}");
                     Vec::new()

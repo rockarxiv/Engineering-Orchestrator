@@ -192,6 +192,8 @@ pub struct SupervisorSubsystem {
     /// S10a's side calls, told the small model's default when the backend starts the supervisor.
     side_calls: Rc<super::side_calls::SupervisorSideCalls>,
     pack: Rc<dyn Pack>,
+    /// The engine's composition the core answers (W8 R2), for the Node context it says itself.
+    composition: Rc<super::composition::Composition>,
 }
 
 /// `supervisor`, as [`crate::core::Config::subsystems`] takes it.
@@ -219,6 +221,17 @@ pub fn install(config: Config) -> (String, Install) {
                 Rc::clone(&store),
                 config.rust_pack,
             ));
+            // The engine's composition and a turn's context, answered by the core over what the
+            // pack and Node still answer (W8 R2).
+            let composition = Rc::new(super::composition::Composition::new(
+                pack,
+                config.user_data.clone(),
+                config
+                    .module_host
+                    .as_ref()
+                    .map(|command| command.node.clone()),
+            ));
+            let pack: Rc<dyn Pack> = Rc::clone(&composition) as Rc<dyn Pack>;
             let options = Options {
                 initial_paused: pause_preferred(&store),
                 tool_directory_root: Some(
@@ -278,6 +291,7 @@ pub fn install(config: Config) -> (String, Install) {
                 seams,
                 Rc::new(NodeContextCache::default()),
             );
+            composition.bind(&supervisor);
             guards.bind(core, &supervisor);
             mentions.bind(&supervisor);
             builtins.bind(&supervisor);
@@ -294,6 +308,7 @@ pub fn install(config: Config) -> (String, Install) {
                 config: Rc::new(config),
                 side_calls,
                 pack,
+                composition,
             }) as Rc<dyn Subsystem>
         }),
     )
@@ -361,34 +376,6 @@ fn subscribe(core: &Rc<Core>, supervisor: &Rc<Supervisor>) {
         });
 }
 
-/// `callFence.ts`'s `fencedCall` (EO-926), asked of the backend over the link's
-/// `call pack.fence.call` (`shell/coreLoop.ts`), as `rustProvider.ts` answers the host's
-/// `fencedCall` under `ts` (F1b): the fence reads the checkout through git, which is the
-/// developer pack's until W8. `null` is no refusal; a throw is the host's `push_unverified`.
-struct PackFence(Rc<dyn Pack>);
-
-impl crate::core::providers::seams::Fence for PackFence {
-    fn fenced_call(
-        &self,
-        tool: &str,
-        input: &Value,
-        fence: &Value,
-        cwd: Option<&str>,
-    ) -> LocalFuture<Result<Option<Value>, String>> {
-        let asked = self.0.call(
-            "fence",
-            "call",
-            json!({ "tool": tool, "input": input, "fence": fence, "cwd": cwd }),
-            None,
-        );
-        Box::pin(async move {
-            asked
-                .await
-                .map(|refusal| (!refusal.is_null()).then_some(refusal))
-        })
-    }
-}
-
 /// `repositorySearchNudge` (KAN-126), asked of the backend over the link's
 /// `call pack.search.nudge` (`shell/coreLoop.ts`), as `rustProvider.ts` answers the host's
 /// `searchNudge` under `ts` (F2): the judgement is the developer pack's, and the index it asks is
@@ -448,9 +435,32 @@ impl SupervisorSubsystem {
                 "the supervisor could not find rust/eo-provider-host (EO_PROVIDER_HOST)".into(),
             );
         };
-        // Node's context as the backend says it at the start (F2), so the host's first line
-        // finds it said; every turn reads it again (`engine.providerFacts`).
-        if let Some(node) = args.get("node").filter(|node| node.is_object()) {
+        // Node's context as the core says it (W8 R2), so the host's first line finds it said;
+        // every turn reads it again (`engine.providerFacts`). What the backend still sends is
+        // held to it, and a difference said once; under `EO_COMPOSITION_NODE=1`, the backend's is
+        // the one used (F2).
+        let said = args.get("node").filter(|node| node.is_object());
+        if self.composition.answers_here() {
+            tokio::task::spawn_local(async {
+                eo_process::search_path::resolve_search_path(
+                    &eo_process::search_path::ReadShellPathOptions::default(),
+                )
+                .await;
+            });
+            let own = self
+                .composition
+                .node_context_for(text("eoMcpServerPath").as_deref());
+            if let Some(node) = said {
+                let differ = super::node_context::differences(node, &own);
+                if !differ.is_empty() {
+                    eprintln!(
+                        "[eo] the core's own Node context differs from the one the backend said: {}",
+                        differ.join("; ")
+                    );
+                }
+            }
+            self.supervisor.node_context.set(own);
+        } else if let Some(node) = said {
             self.supervisor.node_context.set(node.clone());
         }
         let node: Rc<dyn crate::core::providers::seams::NodeContext> =
@@ -460,7 +470,9 @@ impl SupervisorSubsystem {
             Launch::binary(host),
             crate::core::providers::client::Seams {
                 node,
-                fence: Rc::new(PackFence(Rc::clone(&self.supervisor.seams.pack))),
+                // `callFence.ts`, the core's own since W8 R3: the fence value is the pack's
+                // (`workFence.ts`, with the workspace), judging a call against it is the core's.
+                fence: Rc::new(crate::core::providers::call_fence::CoreFence),
                 ids: Arc::clone(&core.ids),
                 clock: Arc::clone(&core.clock),
                 date_parse: Rc::new(date_parse),

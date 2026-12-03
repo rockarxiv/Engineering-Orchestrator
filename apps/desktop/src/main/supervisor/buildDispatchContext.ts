@@ -252,8 +252,7 @@ function excerptForTask(text: string): string {
  */
 async function taskAppendixFor(db: Db, item: Item, action: string, role: string | null): Promise<string | null> {
   const framing =
-    (await reviewAppendix(db, item, action, role)) ??
-    implementAppendix(db, item, action, role) ??
+    (await packTaskFraming(db, item, action, role)) ??
     (action === SCENARIO_ACTION ? scenarioTaskAppendix(db, item) : null) ??
     interpretAppendix(db, item, action) ??
     mentionAppendix(action);
@@ -281,6 +280,25 @@ async function taskAppendixFor(db: Db, item: Item, action: string, role: string 
   // say — a preview reaching the reviewer, say.
   if (item.previewAt === null) return forAction;
   return forAction === null ? PREVIEW_TASK_NOTE : `${PREVIEW_TASK_NOTE}\n\n${forAction}`;
+}
+
+/**
+ * The framing the developer pack adds to the task line of an action it
+ * means something by: the review's pull-request request, the
+ * implementer's commit naming. The pack's half of `taskAppendixFor`,
+ * which the Rust core asks as `context.taskAppendix` (rust/W8.md R2).
+ */
+export async function packTaskFraming(db: Db, item: Item, action: string, role: string | null): Promise<string | null> {
+  return (await reviewAppendix(db, item, action, role)) ?? implementAppendix(db, item, action, role);
+}
+
+/**
+ * Where the dependency this item's branch is built on stands (EO-780),
+ * by its key: the pack's word, which the Rust core asks as
+ * `context.dependencyNotes` (rust/W8.md R2).
+ */
+export function packDependencyNotes(db: Db, item: Item): ReturnType<typeof stackedDependencyNotes> {
+  return stackedDependencyNotes(db, item);
 }
 
 /**

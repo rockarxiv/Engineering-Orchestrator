@@ -196,6 +196,31 @@ pub fn locale_string(ms: f64) -> String {
     format!("{month}/{day}/{year}, {twelve}:{minute:02}:{second:02} {half}")
 }
 
+/// The core's half of `routeLimit.notes` (rust/W8.md R3, `routeLimitNoteLines`): of each installed
+/// pack's paragraph as it said it — a string, nothing, or `{ failed }` with what it threw — the
+/// lines that say something go into the hold's comment, and each failure is a warning. A pack's
+/// paragraph is extra, so the core's comment holds without it. The paragraphs themselves are the
+/// packs' (`Pack::route_limit_notes`, `routeLimitNotes.ts`).
+pub fn route_limit_note_lines(answers: &Value) -> (Vec<String>, Vec<String>) {
+    let mut lines = Vec::new();
+    let mut warnings = Vec::new();
+    for answer in answers.as_array().map(Vec::as_slice).unwrap_or_default() {
+        match answer {
+            Value::String(line) => {
+                if !crate::ported::js_trim(line).is_empty() {
+                    lines.push(line.clone());
+                }
+            }
+            Value::Object(fields) if fields.contains_key("failed") => warnings.push(format!(
+                "[eo] a pack's note on a route limit failed: {}",
+                eo_js::Js::of(&fields["failed"]).to_js_string()
+            )),
+            _ => {}
+        }
+    }
+    (lines, warnings)
+}
+
 /// `routeLimitComment(step, overrun, packLines)`: the comment that holds the item — which route,
 /// how many times and since when, the limit, and that a reply lets it carry on.
 pub fn route_limit_comment(step: &Value, overrun: &Value, pack_lines: &[String]) -> String {

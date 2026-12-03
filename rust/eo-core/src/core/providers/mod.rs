@@ -37,6 +37,7 @@
 //! Nothing in production calls any of it yet.
 
 pub mod admin_delivery;
+pub mod call_fence;
 pub mod cli_tools;
 pub mod client;
 pub mod demo;

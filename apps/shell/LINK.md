@@ -217,7 +217,7 @@ rest to the backend).
 
 ```
 eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>]
-             [--ids uuidv7 | --ids harness] [--prompts <dir>] [--node <path>]
+             [--ids uuidv7 | --ids harness:<address>] [--prompts <dir>] [--node <path>]
              [--module-host <moduleHost.mjs>] [--npm-registry <url>]
              [--rust-off <subsystem>,…] [--no-backend]
 ```
@@ -227,8 +227,12 @@ eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start 
   `hello.rustOwns`, as the shell does.
 - `--clock virtual --start <ms>`: `Date.now()` and the core's timers (`core::timers`) are the
   harness's virtual time, moved only by `time` and `sleep` below.
-- `--ids harness`: every id the core or a ported write mints is asked of the harness (`id`), which
-  answers from the counter the TypeScript backend mints from, so both sides share one sequence.
+- `--ids harness:<address>`: every id the core or a ported write mints is asked of the harness, which
+  answers from the counter the TypeScript backend mints from, so both sides share one sequence. The
+  asks go on a connection of their own to `address` on the loopback, one JSON line each way
+  (`{"id":1,"now":<ms>}` out, `{"id":1,"value":"<uuid>"}` back), not on stdin and stdout: the core
+  can mint inside a write, holding SQLite's write lock until the answer comes, so the answer must
+  come from a thread no backend write can hold up (`testing/scenarioIds.mjs`).
 - `--prompts`: the role prompts the ported agent channels read.
 - `--npm-registry`: where the runtime manager fetches runtimes from (`https://registry.npmjs.org`
   unless the harness serves a fake one on the loopback).
@@ -254,7 +258,6 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 { "t": "harness", "op": "time", "now": 1793610001000 }     // virtual wall time moves to `now`; nothing fires yet
 { "t": "harness", "op": "sleep", "ms": 7200000 }           // the machine slept: wall time jumps, timers do not
 { "t": "harness", "op": "quiet", "id": 9 }                 // fires timers due now, then asks the core
-{ "t": "harness", "op": "id", "id": 4, "value": "<uuid>" } // the answer to an `id` request
 
 // host → harness
 { "t": "harness", "op": "result", "id": 1, "result": { "ok": true, "data": … } }
@@ -263,7 +266,6 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 { "t": "harness", "op": "perform", "method": "setBadgeCount", "args": { "count": 1 } } // one the core made: nothing is read back
 { "t": "harness", "op": "decided", "id": 9, "prevented": false }
 { "t": "harness", "op": "effect", "effect": { "kind": "stateChanged", "promptly": false } } // the core's own nudge, observed
-{ "t": "harness", "op": "id", "id": 4 }                                         // mint one id
 { "t": "harness", "op": "quiet", "id": 9, "busy": 0, "calls": 1, "pending": 1, "fired": 0,
   "activity": 41, "nextDue": 1793610060000 }
 ```

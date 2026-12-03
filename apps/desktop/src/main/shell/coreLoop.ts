@@ -1,8 +1,8 @@
 import { appendFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
-import type { Agent, AgentProviderStartOptions, CallFence, EntryDoor, Item, PipelineStep, RepositoryMcpServer, Uuid } from "@eo/core";
+import type { Agent, AgentProviderStartOptions, EntryDoor, Item, PipelineStep, RepositoryMcpServer, Uuid } from "@eo/core";
 import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, RepositoryIndexActionSchema, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, builtinResults, definedActionFor, isBuiltinAction, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
-import { validateRefineGraph, type ModuleEntryCheck } from "@eo/engine";
+import { validateRefineGraph, type ModuleEntryCheck, type SectionRenderInput } from "@eo/engine";
 import type { Db } from "../db/client.js";
 import { getAgent, getItem, getItemType, getProject, getRun, getStep, listActiveRuns, listItems, listPipelineSteps, postOutputComment, stepForItem, sumCostCentsForItem, sumCostCentsSince, type PostCommentInput } from "../db/repos/index.js";
 import { skillsGivenBefore } from "../db/repos/skillUsageRepo.js";
@@ -22,13 +22,12 @@ import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
 import { packMeaningInForce, proposedActionsProblem, registry, registryForItem } from "../registry.js";
 import { proposedTrialProblem } from "../trials/design.js";
 import { nodeContext, rustProviderHostPath } from "../providers/rustProvider.js";
-import { fencedCall } from "../providers/callFence.js";
 import { qualifyForSpelling, type SearchNudge } from "../providers/searchNudge.js";
 import { demoScriptFor } from "../providers/demo.js";
 import type { RouteOverrun } from "../supervisor/routeLimits.js";
 import { sandboxAvailability } from "../providers/sandboxAvailability.js";
 import { effectiveRunMemoryMaxMb } from "../process/runScope.js";
-import { buildTurnContext } from "../supervisor/buildDispatchContext.js";
+import { buildTurnContext, packDependencyNotes, packTaskFraming } from "../supervisor/buildDispatchContext.js";
 import { withAgentSandbox } from "../supervisor/agentSandbox.js";
 import { composeOutputBody, copyArtifactFilesInto, safeTurnAttachments, type SteerResult } from "../supervisor/runSupervisor.js";
 import { resolveItemWorkspace, skillRunScope } from "../supervisor/workspaceResolution.js";
@@ -37,6 +36,7 @@ import { stepScopeFor } from "../trials/stepModes.js";
 import { missingPackRefusal, type CodePack } from "../packs/pack.js";
 import { verifyRun, type Artifact, type PreparedWorkspace, type WorkspaceAttachment } from "../supervisor/workspaceKind.js";
 import { moduleStepAnswers, type ModuleStepDeps } from "./coreModuleSteps.js";
+import { routeLimitNoteAnswers } from "./coreRouteLimitNotes.js";
 import { checkAgentAuth, codexHomeRootsOf, codexOwnSetupNotices, configuredExecutablePath, runEnvironmentFor, runtimePathFor, runtimeSourceForAgent, withheldFor, type EngineOptions, type InstalledPacks } from "../engine.js";
 
 /**
@@ -145,7 +145,7 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
   };
   const methods: Record<string, (args: Record<string, unknown>, signal: AbortSignal) => unknown> = {
     // ── Builtin and module steps (S8): the pack's functions, a module's writes ──
-    ...moduleStepAnswers({ db, installed, moduleLauncher: deps.moduleLauncher, artifactStore: options.artifactStore, record: deps.record }),
+    ...moduleStepAnswers({ db, installed, moduleLauncher: deps.moduleLauncher, record: deps.record }),
     // ── What deleting items asks of the pack and Jira (S13a: the core's items:delete, projects:delete) ──
     ...itemWorkAnswers(deps.itemWorkDoors ?? itemWorkDoors(db, undefined)),
     // ── What the assistant's and the scenario chat's channels ask of their rooms (S13b) ──
@@ -164,8 +164,6 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
         fromStepId: typeof fromStepId === "string" ? fromStepId : null,
         checks: checks as ModuleEntryCheck[],
       }),
-    // ── A fenced turn's call checked against its fence, as rustProvider.ts answers the host's fencedCall (F1b) ──
-    "fence.call": ({ tool, input, fence, cwd }) => fencedCall(String(tool), input, fence as CallFence, typeof cwd === "string" ? cwd : undefined),
     // ── A broad search a turn's repository server could answer, judged as rustProvider.ts answers the host's searchNudge (F2) ──
     "search.nudge": async ({ server, tool, input, root, spelling }) => {
       const named = server as RepositoryMcpServer;
@@ -178,19 +176,8 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     // ── The demo provider's route for a turn's context and its answer, for an agent on `fake` and every preview (F2) ──
     "demo.script": ({ context }) => demoScriptFor(String(context)),
     // ── The installed packs' paragraphs on an item a route's limit holds, as noteRouteLimitHolds asks them (F1b) ──
-    "routeLimit.notes": ({ item, overrun }) => {
-      const lines: string[] = [];
-      for (const note of installed.routeLimitNotes) {
-        try {
-          const line = note(db, item as Item, overrun as RouteOverrun);
-          if (line !== null && line.trim() !== "") lines.push(line);
-        } catch (error) {
-          // A pack's paragraph is extra: the core comment holds without it.
-          console.warn(`[eo] a pack's note on a route limit failed: ${error instanceof Error ? error.message : String(error)}`);
-        }
-      }
-      return lines;
-    },
+    // Each installed pack's paragraph as it said it; which go into the hold's comment is the core's (R3).
+    "routeLimit.notes": ({ item, overrun }) => routeLimitNoteAnswers(installed.routeLimitNotes, db, item as Item, overrun as RouteOverrun),
     // ── The pack's scheduling callbacks, for one tick ──
     "scheduling.answers": () => {
       const capacityKeys: { itemId: string; stepId: string | null; answer: unknown }[] = [];
@@ -214,6 +201,16 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       const resuming = typeof resumingRunId === "string" ? (getRun(db, resumingRunId as Uuid) ?? null) : null;
       return buildTurnContext(db, item, agent, String(action), resuming, installed.sectionRenderers);
     },
+    // The pack's parts of it, where the core builds the rest (rust/W8.md R2): each renderer's
+    // text for the core's one render input, the item's resolved overrides arriving as a map's
+    // entries; the pack's framing of the task line; where a stacked dependency stands.
+    "context.sections": ({ input }) => {
+      const given = input as Omit<SectionRenderInput, "item"> & { item: Omit<SectionRenderInput["item"], "actionOverrides"> & { actionOverrides: [string, never][] } };
+      const rendered: SectionRenderInput = { ...given, item: { ...given.item, actionOverrides: new Map(given.item.actionOverrides) } };
+      return installed.sectionRenderers.map((renderer) => ({ id: renderer.id, after: renderer.after, volatile: renderer.volatile === true, text: renderer.render(rendered) }));
+    },
+    "context.taskAppendix": ({ itemId, action, role }) => packTaskFraming(db, requireItem(db, itemId), String(action), typeof role === "string" ? role : null),
+    "context.dependencyNotes": ({ itemId }) => packDependencyNotes(db, requireItem(db, itemId)),
     // ── What the pack leaves in the thread ──
     "pack.onRunSucceeded": ({ itemId, agentId, action, parsedResult, runId }) => {
       installed.onRunSucceeded(requireItem(db, itemId), requireAgent(db, agentId), String(action), parsedResult, String(runId) as Uuid);
@@ -351,6 +348,8 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     // Node's context for a turn (PROTOCOL.md, `node`) and the developer pack's switch the provider
     // cache is keyed on, read when a turn is built, as `providerForAgent` reads them.
     "engine.providerFacts": () => ({ node: nodeContext(), intelligence: deps.repositoryIntelligenceFingerprint() }),
+    // The same switch alone, for the core's own `providerFacts` (rust/W8.md R2).
+    "pack.intelligenceFingerprint": () => deps.repositoryIntelligenceFingerprint(),
     // What a learning review's fork spent (EO-718), in the side calls' table (S10a's).
     "engine.recordSideCall": ({ totals, fork, ...rest }) => {
       const spent = totals as { tokensIn: number; tokensOut: number; cacheReadTokens?: number | null; cacheWriteTokens?: number | null };

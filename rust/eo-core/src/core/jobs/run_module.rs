@@ -151,6 +151,10 @@ pub struct RunRequest<'a> {
     pub cancel: Option<crate::core::supervisor::side_call_slots::AbortSignal>,
     /// `onComment`, `onAttach` and `onCreate`, where the run has somewhere to write them.
     pub writes: Option<Rc<dyn ModuleWrites>>,
+    /// The run's own systemd scope with its memory ceiling, where it has one (EO-738): a module
+    /// step's run, whose host is started in it as an agent's tree is, so running out of memory
+    /// stops the run and is said (`module_ran_out_of_memory`). None for a check and a test.
+    pub scope: Option<eo_process::run_scope::RunProcessScope>,
 }
 
 /// `systemRootEnv(process.platform, process.env)`.
@@ -1290,13 +1294,40 @@ pub async fn run_module(
             ));
         }
     };
-    let host_env: Vec<(OsString, OsString)> = host_environment(&launcher.host_env)
+    let mut host_env: Vec<(OsString, OsString)> = host_environment(&launcher.host_env)
         .into_iter()
         .map(|(name, value)| (OsString::from(name), OsString::from(value)))
         .collect();
-    let args = [launcher.host_path.clone().into_os_string()];
+    // What `systemd-run` reaches the user manager through, on a run with a scope (EO-738). The
+    // module never sees them: the host empties its environment before importing it.
+    if request.scope.is_some() {
+        let ours: eo_process::Env = std::env::vars_os().collect();
+        for (name, value) in eo_process::run_scope::bus_env(&ours) {
+            host_env.retain(|(held, _)| held.as_os_str() != std::ffi::OsStr::new(&name));
+            host_env.push((OsString::from(name), OsString::from(value)));
+        }
+    }
+    let host_args = vec![launcher.host_path.clone().into_os_string()];
+    // In the run's own systemd scope where the machine has one (EO-738), through the interface
+    // every agent run's tree is started through; as it always was where not.
+    let mut scoped = request.scope.as_ref().and_then(|scope| {
+        let env: eo_process::Env = host_env.iter().cloned().collect();
+        let name = format!("eo-tree-{}", random_uuid().unwrap_or_default());
+        eo_process::run_scope::launch_in_run_scope(
+            scope,
+            &name,
+            &launcher.node,
+            &host_args,
+            Some(&env),
+            Some(request.cwd.as_path()),
+        )
+    });
+    let (program, args) = match &scoped {
+        Some(scoped) => (scoped.command.clone(), scoped.args.clone()),
+        None => (launcher.node.clone(), host_args.clone()),
+    };
     let spawned = eo_process::spawn_with_pipes(&eo_process::PipedCommand {
-        program: &launcher.node,
+        program: &program,
         args: &args,
         env: &host_env,
         cwd: &request.cwd,
@@ -1329,6 +1360,9 @@ pub async fn run_module(
         }
     };
     let pid = spawned.child.id();
+    if let Some(scoped) = scoped.as_mut() {
+        let _ = scoped.adopt(pid);
+    }
 
     let (heard, mut hearing) = mpsc::unbounded_channel();
     let mut extra = std::mem::take(&mut spawned.extra).into_iter();
@@ -1672,6 +1706,7 @@ mod tests {
                 answer: Value::Null,
                 cancel: None,
                 writes: None,
+                scope: None,
             };
             let mut output = String::new();
             let outcome = tokio::task::LocalSet::new()

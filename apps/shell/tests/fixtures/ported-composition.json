@@ -1,0 +1,4095 @@
+{
+  "now": 1767225600000,
+  "surroundings": {
+    "home": "/home/eo-person",
+    "variables": {
+      "XDG_CONFIG_HOME": "/home/eo-person/.cfg",
+      "SSH_AUTH_SOCK": "/run/agent.sock",
+      "XDG_RUNTIME_DIR": "/run/user/1000"
+    }
+  },
+  "tables": {
+    "action_definitions": [
+      {
+        "id": "01900000-0000-7000-8000-000000000023",
+        "role": "triager",
+        "action": "sort",
+        "description": "Decide which queue the case belongs in.",
+        "results": "[{\"key\":\"urgent\",\"label\":\"Needs someone now\",\"meaning\":\"A customer is blocked and nobody has answered.\"},{\"key\":\"routine\",\"label\":\"Can wait\",\"meaning\":\"Anything that is not blocking somebody today.\"}]",
+        "fields": "{\"type\":\"object\",\"properties\":{\"queue\":{\"type\":\"string\",\"enum\":[\"billing\",\"support\"]},\"reason\":{\"type\":\"string\"}},\"required\":[\"queue\"]}",
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000
+      }
+    ],
+    "agents": [
+      {
+        "id": "0190eeee-0000-7000-8000-000000000001",
+        "name": "System",
+        "role": "system",
+        "provider": "fake",
+        "model": null,
+        "instructions": "TODO: placeholder instructions for the product_owner role.",
+        "config": "{\"allowedTools\":[\"Read\",\"Grep\",\"Glob\",\"mcp__eo__ticket_detail\",\"mcp__eo__attachment_read\",\"mcp__eo__comment_read\",\"mcp__eo__thread_read\",\"mcp__eo__comment_search\",\"mcp__eo__pipeline_list\",\"mcp__eo__pipeline_read\",\"mcp__eo__agents_list\",\"mcp__eo__agent_read\",\"mcp__eo__runtimes_list\",\"mcp__eo_admin\",\"mcp__eo__attachment_add\",\"mcp__eo__memory_note\",\"mcp__eo__repository_checkout\",\"mcp__eo__module_change_prepare\",\"mcp__eo__module_change_edit\",\"mcp__eo__module_change_freeze\"]}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 0,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "0190eeee-0000-7000-8000-000000000002",
+        "name": "Implementer",
+        "role": "implementer",
+        "provider": "fake",
+        "model": null,
+        "instructions": "TODO: placeholder instructions for the implementer role.",
+        "config": "{\"reuseThreadPerItem\":true,\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 0,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "0190eeee-0000-7000-8000-000000000003",
+        "name": "Reviewer",
+        "role": "reviewer",
+        "provider": "fake",
+        "model": null,
+        "instructions": "TODO: placeholder instructions for the reviewer role.",
+        "config": "{\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 0,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "0190eeee-0000-7000-8000-000000000004",
+        "name": "Architect",
+        "role": "pipeline_architect",
+        "provider": "fake",
+        "model": null,
+        "instructions": "TODO: placeholder instructions for the pipeline_architect role.",
+        "config": "{\"allowedTools\":[\"Read\",\"Grep\",\"Glob\",\"mcp__eo__pipeline_list\",\"mcp__eo__pipeline_read\",\"mcp__eo__agents_list\",\"mcp__eo__agent_read\",\"mcp__eo__runtimes_list\",\"mcp__eo__ticket_detail\",\"mcp__eo__thread_read\",\"mcp__eo__comment_search\",\"mcp__eo__memory_note\"]}",
+        "enabled": 0,
+        "prompt_hash": null,
+        "archived_at": 1767139200000,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 0,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000006",
+        "name": "Codex hand",
+        "role": "implementer",
+        "provider": "codex",
+        "model": null,
+        "instructions": "Build it.",
+        "config": "{}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 1767225600000,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000007",
+        "name": "Stand-in",
+        "role": "implementer",
+        "provider": "fake",
+        "model": null,
+        "instructions": "Pretend.",
+        "config": "{}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 1767225600000,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000008",
+        "name": "Boxed",
+        "role": "implementer",
+        "provider": "fake",
+        "model": null,
+        "instructions": "Stay inside.",
+        "config": "{\"sandboxed\":true}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 1767225600000,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000009",
+        "name": "Own copy",
+        "role": "implementer",
+        "provider": "claude",
+        "model": null,
+        "instructions": "Mine.",
+        "config": "{\"executablePath\":\"/opt/nowhere/claude\"}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 1767225600000,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-00000000000a",
+        "name": "Shop hand",
+        "role": "implementer",
+        "provider": "claude",
+        "model": null,
+        "instructions": "Local.",
+        "config": "{}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "updated_at": 1767225600000,
+        "revision": 0,
+        "record_stamp": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000022",
+        "name": "Triager",
+        "role": "triager",
+        "provider": "claude",
+        "model": null,
+        "instructions": "Sort them.",
+        "config": "{}",
+        "enabled": 1,
+        "prompt_hash": null,
+        "archived_at": null,
+        "deleted_at": null,
+        "project_id": null,
+        "updated_at": 1767225600000,
+        "revision": 0,
+        "record_stamp": null
+      }
+    ],
+    "app_settings": [
+      {
+        "key": "engine.guards.dailyBudgetDefaultAnnounced",
+        "value": "true",
+        "updated_at": 1767225600000
+      },
+      {
+        "key": "engine.guards",
+        "value": "{\"globalConcurrency\":1,\"perAgentConcurrency\":1,\"perRepositoryConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":500,\"dailyBudgetCents\":2000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":3072}",
+        "updated_at": 1767225600000
+      }
+    ],
+    "comment_mentions": [
+      {
+        "comment_id": "01900000-0000-7000-8000-00000000001f",
+        "target_type": "agent",
+        "target_id": "0190eeee-0000-7000-8000-000000000002",
+        "status": "open",
+        "addressed_by": null,
+        "settled_at": null
+      }
+    ],
+    "comments": [
+      {
+        "id": "01900000-0000-7000-8000-000000000015",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "human",
+        "author_id": null,
+        "run_id": null,
+        "body": "Use a token bucket please.",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000016",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000002",
+        "run_id": null,
+        "body": "Understood, token bucket it is.",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000017",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000003",
+        "run_id": null,
+        "body": "review note 0",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000018",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000003",
+        "run_id": null,
+        "body": "review note 1",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000019",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000003",
+        "run_id": null,
+        "body": "review note 2",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-00000000001a",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000003",
+        "run_id": null,
+        "body": "review note 3",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-00000000001b",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000003",
+        "run_id": null,
+        "body": "review note 4",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-00000000001c",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000003",
+        "run_id": null,
+        "body": "review note 5",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-00000000001d",
+        "item_id": "01900000-0000-7000-8000-00000000000f",
+        "author_type": "agent",
+        "author_id": "0190eeee-0000-7000-8000-000000000002",
+        "run_id": null,
+        "body": "Here is the diff.",
+        "kind": "output",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225600000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-00000000001f",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "author_type": "human",
+        "author_id": null,
+        "run_id": null,
+        "body": "Carry on, @Implementer.",
+        "kind": "note",
+        "options": null,
+        "pinned": 0,
+        "created_at": 1767225601000,
+        "parent_id": null,
+        "attachments": "[]",
+        "pinned_at": null
+      }
+    ],
+    "item_deps": [
+      {
+        "item_id": "01900000-0000-7000-8000-000000000011",
+        "depends_on_id": "01900000-0000-7000-8000-00000000000c",
+        "wait": "finished",
+        "wait_step_id": null
+      }
+    ],
+    "item_types": [
+      {
+        "id": "0190eeee-0000-7000-8000-000000000005",
+        "project_id": null,
+        "pack_slug": "developer",
+        "slug": "feature",
+        "label": "Feature",
+        "plural": "Features",
+        "container": 1,
+        "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+        "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+        "created_at": 1767139200000,
+        "updated_at": null
+      },
+      {
+        "id": "0190eeee-0000-7000-8000-000000000006",
+        "project_id": null,
+        "pack_slug": "developer",
+        "slug": "story",
+        "label": "Story",
+        "plural": "Stories",
+        "container": 0,
+        "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+        "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+        "created_at": 1767139200000,
+        "updated_at": null
+      },
+      {
+        "id": "0190eeee-0000-7000-8000-000000000007",
+        "project_id": null,
+        "pack_slug": "developer",
+        "slug": "bug",
+        "label": "Bug",
+        "plural": "Bugs",
+        "container": 0,
+        "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+        "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+        "created_at": 1767139200000,
+        "updated_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000003",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "pack_slug": "developer",
+        "slug": "bug",
+        "label": "Bug",
+        "plural": "Bugs",
+        "container": 0,
+        "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"x-eo-criteria-offer\":true,\"minLength\":1},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true,\"default\":[]}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+        "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+        "created_at": 1767225600000,
+        "updated_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000004",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "pack_slug": "developer",
+        "slug": "feature",
+        "label": "Feature",
+        "plural": "Features",
+        "container": 1,
+        "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+        "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+        "created_at": 1767225600000,
+        "updated_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000005",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "pack_slug": "developer",
+        "slug": "story",
+        "label": "Story",
+        "plural": "Stories",
+        "container": 0,
+        "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true,\"minItems\":1}},\"required\":[\"acceptance_criteria\"]}",
+        "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+        "created_at": 1767225600000,
+        "updated_at": null
+      }
+    ],
+    "items": [
+      {
+        "id": "01900000-0000-7000-8000-00000000000c",
+        "key": "CMP-1",
+        "type_id": "01900000-0000-7000-8000-000000000005",
+        "parent_id": null,
+        "workspace_id": "01900000-0000-7000-8000-000000000001",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "title": "Add rate limiting",
+        "body": "Throttle the public API.\n\nKeep `Retry-After` honest.",
+        "spec": "{\"acceptance_criteria\":[\"429 after 100 req/min\",\"Retry-After header set\"]}",
+        "pipeline_id": "default",
+        "step_id": "todo",
+        "priority": 0,
+        "archived_at": null,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "held_at": null,
+        "created_by": "0190eeee-0000-7000-8000-000000000008",
+        "assignee_id": null,
+        "preview_at": null,
+        "pipeline_version_id": "01900000-0000-7000-8000-00000000000d",
+        "trial_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-00000000000f",
+        "key": "CMP-2",
+        "type_id": "01900000-0000-7000-8000-000000000005",
+        "parent_id": null,
+        "workspace_id": "01900000-0000-7000-8000-000000000001",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "title": "Review the limiter",
+        "body": "Look at it.",
+        "spec": null,
+        "pipeline_id": "default",
+        "step_id": "review",
+        "priority": 0,
+        "archived_at": null,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "held_at": null,
+        "created_by": "0190eeee-0000-7000-8000-000000000008",
+        "assignee_id": null,
+        "preview_at": null,
+        "pipeline_version_id": "01900000-0000-7000-8000-00000000000d",
+        "trial_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000011",
+        "key": "CMP-3",
+        "type_id": "01900000-0000-7000-8000-000000000005",
+        "parent_id": null,
+        "workspace_id": "01900000-0000-7000-8000-000000000001",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "title": "Use the limiter",
+        "body": "Builds on the limiter.",
+        "spec": null,
+        "pipeline_id": "default",
+        "step_id": "todo",
+        "priority": 0,
+        "archived_at": null,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "held_at": null,
+        "created_by": "0190eeee-0000-7000-8000-000000000008",
+        "assignee_id": null,
+        "preview_at": null,
+        "pipeline_version_id": "01900000-0000-7000-8000-00000000000d",
+        "trial_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000013",
+        "key": "EO-1",
+        "type_id": "0190eeee-0000-7000-8000-000000000006",
+        "parent_id": null,
+        "workspace_id": null,
+        "project_id": null,
+        "title": "No project",
+        "body": null,
+        "spec": null,
+        "pipeline_id": "default",
+        "step_id": "todo",
+        "priority": 0,
+        "archived_at": null,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "held_at": null,
+        "created_by": "0190eeee-0000-7000-8000-000000000008",
+        "assignee_id": null,
+        "preview_at": null,
+        "pipeline_version_id": "01900000-0000-7000-8000-00000000000d",
+        "trial_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000014",
+        "key": "EO-2",
+        "type_id": "0190eeee-0000-7000-8000-000000000006",
+        "parent_id": null,
+        "workspace_id": null,
+        "project_id": null,
+        "title": "A preview",
+        "body": "Show me.",
+        "spec": null,
+        "pipeline_id": "default",
+        "step_id": "todo",
+        "priority": 0,
+        "archived_at": null,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "held_at": null,
+        "created_by": "0190eeee-0000-7000-8000-000000000008",
+        "assignee_id": null,
+        "preview_at": 1767225599000,
+        "pipeline_version_id": "01900000-0000-7000-8000-00000000000d",
+        "trial_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000025",
+        "key": "CMP-4",
+        "type_id": "01900000-0000-7000-8000-000000000005",
+        "parent_id": null,
+        "workspace_id": null,
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "title": "Sort this case",
+        "body": "A customer wrote in.",
+        "spec": null,
+        "pipeline_id": "default",
+        "step_id": "sort-step",
+        "priority": 0,
+        "archived_at": null,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "held_at": null,
+        "created_by": "0190eeee-0000-7000-8000-000000000008",
+        "assignee_id": null,
+        "preview_at": null,
+        "pipeline_version_id": "01900000-0000-7000-8000-00000000000d",
+        "trial_at": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000026",
+        "key": "EO-3",
+        "type_id": "0190eeee-0000-7000-8000-000000000006",
+        "parent_id": null,
+        "workspace_id": null,
+        "project_id": null,
+        "title": "Sort a preview",
+        "body": "Pretend.",
+        "spec": null,
+        "pipeline_id": "default",
+        "step_id": "sort-step",
+        "priority": 0,
+        "archived_at": null,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "held_at": null,
+        "created_by": "0190eeee-0000-7000-8000-000000000008",
+        "assignee_id": null,
+        "preview_at": 1767225599000,
+        "pipeline_version_id": "01900000-0000-7000-8000-00000000000d",
+        "trial_at": null
+      }
+    ],
+    "key_counters": [
+      {
+        "prefix": "ARCH",
+        "next_value": 1
+      },
+      {
+        "prefix": "ASK",
+        "next_value": 1
+      },
+      {
+        "prefix": "SCN",
+        "next_value": 1
+      },
+      {
+        "prefix": "CMP",
+        "next_value": 4
+      },
+      {
+        "prefix": "EO",
+        "next_value": 3
+      }
+    ],
+    "people": [
+      {
+        "id": "0190eeee-0000-7000-8000-000000000008",
+        "name": "you",
+        "email": null,
+        "created_at": 1767139200000,
+        "is_admin": 0,
+        "invited_at": null,
+        "accepted_at": null,
+        "credential_kind": null,
+        "password_hash": null,
+        "invite_code_hash": null,
+        "invite_expires_at": null
+      }
+    ],
+    "pipeline_steps": [
+      {
+        "id": "todo",
+        "pipeline_id": "default",
+        "position": 2,
+        "name": "To Do",
+        "type": "agent",
+        "entry_action": "implement",
+        "instructions_summary": null,
+        "is_terminal": 0,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": "0190eeee-0000-7000-8000-000000000002"
+      },
+      {
+        "id": "review",
+        "pipeline_id": "default",
+        "position": 3,
+        "name": "Review",
+        "type": "agent",
+        "entry_action": "review",
+        "instructions_summary": null,
+        "is_terminal": 0,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": "0190eeee-0000-7000-8000-000000000003"
+      },
+      {
+        "id": "ready_to_merge",
+        "pipeline_id": "default",
+        "position": 6,
+        "name": "Done",
+        "type": "user",
+        "entry_action": null,
+        "instructions_summary": null,
+        "is_terminal": 1,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[{\"key\":\"approved\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"send_back\",\"label\":\"Send back\",\"tone\":\"warning\",\"requiresComment\":true}]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "discussion",
+        "pipeline_id": "discussions",
+        "position": -1,
+        "name": "Discussion",
+        "type": "user",
+        "entry_action": null,
+        "instructions_summary": null,
+        "is_terminal": 0,
+        "off_board": 1,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "worktree",
+        "pipeline_id": "default",
+        "position": 0,
+        "name": "Worktree",
+        "type": "builtin",
+        "entry_action": "create_worktree",
+        "instructions_summary": "Prepares the branch and worktree for the work",
+        "is_terminal": 0,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "merge_request",
+        "pipeline_id": "default",
+        "position": 4,
+        "name": "Merge Request",
+        "type": "builtin",
+        "entry_action": "open_pull_request",
+        "instructions_summary": "Opens the pull request for review",
+        "is_terminal": 0,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "architecture",
+        "pipeline_id": "discussions",
+        "position": -2,
+        "name": "Architecture",
+        "type": "user",
+        "entry_action": null,
+        "instructions_summary": null,
+        "is_terminal": 0,
+        "off_board": 1,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "repository_index",
+        "pipeline_id": "default",
+        "position": 1,
+        "name": "Index",
+        "type": "builtin",
+        "entry_action": "index_repository",
+        "instructions_summary": "Describes the checkout so agents can query it instead of searching it",
+        "is_terminal": 0,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "assist",
+        "pipeline_id": "discussions",
+        "position": -3,
+        "name": "Assist",
+        "type": "user",
+        "entry_action": null,
+        "instructions_summary": null,
+        "is_terminal": 0,
+        "off_board": 1,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "scenario",
+        "pipeline_id": "discussions",
+        "position": -5,
+        "name": "Scenario",
+        "type": "user",
+        "entry_action": null,
+        "instructions_summary": null,
+        "is_terminal": 0,
+        "off_board": 1,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "pull_request_watch",
+        "pipeline_id": "default",
+        "position": 5,
+        "name": "Watching pull request",
+        "type": "builtin",
+        "entry_action": "watch_pull_request",
+        "instructions_summary": "Checks the pull request until it is merged, closed or needs work",
+        "is_terminal": 0,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": 5,
+        "watch_give_up_hours": 168,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": null
+      },
+      {
+        "id": "sort-step",
+        "pipeline_id": "default",
+        "position": 99,
+        "name": "Sort",
+        "type": "agent",
+        "entry_action": "sort",
+        "instructions_summary": null,
+        "is_terminal": 0,
+        "off_board": 0,
+        "plan_mode": 0,
+        "inputs": "{}",
+        "timeout_ms": null,
+        "workspace_mode": "isolated",
+        "workspace_id": null,
+        "owner_person_id": null,
+        "owner_group_id": null,
+        "results": "[]",
+        "retired_version": null,
+        "watch_every_minutes": null,
+        "watch_give_up_hours": null,
+        "watch_never_gives_up": 0,
+        "module_version": null,
+        "brief": null,
+        "agent_id": "0190eeee-0000-7000-8000-000000000002"
+      }
+    ],
+    "pipeline_versions": [
+      {
+        "id": "01900000-0000-7000-8000-00000000000d",
+        "pipeline_id": "default",
+        "number": 1,
+        "steps": "[{\"id\":\"worktree\",\"pipelineId\":\"default\",\"position\":0,\"name\":\"Worktree\",\"type\":\"builtin\",\"agentId\":null,\"entryAction\":\"create_worktree\",\"instructionsSummary\":\"Prepares the branch and worktree for the work\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"repository_index\",\"pipelineId\":\"default\",\"position\":1,\"name\":\"Index\",\"type\":\"builtin\",\"agentId\":null,\"entryAction\":\"index_repository\",\"instructionsSummary\":\"Describes the checkout so agents can query it instead of searching it\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"todo\",\"pipelineId\":\"default\",\"position\":2,\"name\":\"To Do\",\"type\":\"agent\",\"agentId\":\"0190eeee-0000-7000-8000-000000000002\",\"entryAction\":\"implement\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"review\",\"pipelineId\":\"default\",\"position\":3,\"name\":\"Review\",\"type\":\"agent\",\"agentId\":\"0190eeee-0000-7000-8000-000000000003\",\"entryAction\":\"review\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"merge_request\",\"pipelineId\":\"default\",\"position\":4,\"name\":\"Merge Request\",\"type\":\"builtin\",\"agentId\":null,\"entryAction\":\"open_pull_request\",\"instructionsSummary\":\"Opens the pull request for review\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"pull_request_watch\",\"pipelineId\":\"default\",\"position\":5,\"name\":\"Watching pull request\",\"type\":\"builtin\",\"agentId\":null,\"entryAction\":\"watch_pull_request\",\"instructionsSummary\":\"Checks the pull request until it is merged, closed or needs work\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":{\"everyMinutes\":5,\"giveUpAfterHours\":168},\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"ready_to_merge\",\"pipelineId\":\"default\",\"position\":6,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approved\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"send_back\",\"label\":\"Send back\",\"tone\":\"warning\",\"requiresComment\":true}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+        "routes": "[{\"id\":\"r_todo_done\",\"pipelineId\":\"default\",\"fromStepId\":\"todo\",\"resultKey\":\"done\",\"label\":\"Implemented\",\"tone\":\"success\",\"target\":\"review\",\"position\":0,\"traversalLimit\":null},{\"id\":\"r_review_approved\",\"pipelineId\":\"default\",\"fromStepId\":\"review\",\"resultKey\":\"approved\",\"label\":\"Approved\",\"tone\":\"success\",\"target\":\"merge_request\",\"position\":0,\"traversalLimit\":null},{\"id\":\"r_worktree_ready\",\"pipelineId\":\"default\",\"fromStepId\":\"worktree\",\"resultKey\":\"ready\",\"label\":\"Ready\",\"tone\":\"success\",\"target\":\"repository_index\",\"position\":0,\"traversalLimit\":null},{\"id\":\"r_merge_opened\",\"pipelineId\":\"default\",\"fromStepId\":\"merge_request\",\"resultKey\":\"opened\",\"label\":\"Pull request open\",\"tone\":\"success\",\"target\":\"pull_request_watch\",\"position\":0,\"traversalLimit\":null},{\"id\":\"r_index_indexed\",\"pipelineId\":\"default\",\"fromStepId\":\"repository_index\",\"resultKey\":\"indexed\",\"label\":\"Indexed\",\"tone\":\"success\",\"target\":\"todo\",\"position\":0,\"traversalLimit\":null},{\"id\":\"r_done_approved\",\"pipelineId\":\"default\",\"fromStepId\":\"ready_to_merge\",\"resultKey\":\"approved\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"terminal\",\"position\":0,\"traversalLimit\":null},{\"id\":\"r_watch_merged\",\"pipelineId\":\"default\",\"fromStepId\":\"pull_request_watch\",\"resultKey\":\"merged\",\"label\":\"Merged\",\"tone\":\"success\",\"target\":\"ready_to_merge\",\"position\":0,\"traversalLimit\":null},{\"id\":\"r_review_changes\",\"pipelineId\":\"default\",\"fromStepId\":\"review\",\"resultKey\":\"changes_requested\",\"label\":\"Changes requested\",\"tone\":\"warning\",\"target\":\"todo\",\"position\":1,\"traversalLimit\":null},{\"id\":\"r_merge_skipped\",\"pipelineId\":\"default\",\"fromStepId\":\"merge_request\",\"resultKey\":\"skipped\",\"label\":\"No pull request\",\"tone\":\"info\",\"target\":\"ready_to_merge\",\"position\":1,\"traversalLimit\":null},{\"id\":\"r_worktree_failed\",\"pipelineId\":\"default\",\"fromStepId\":\"worktree\",\"resultKey\":\"failed\",\"label\":\"Could not prepare the worktree\",\"tone\":\"danger\",\"target\":\"user_attention\",\"position\":1,\"traversalLimit\":null},{\"id\":\"r_index_skipped\",\"pipelineId\":\"default\",\"fromStepId\":\"repository_index\",\"resultKey\":\"skipped\",\"label\":\"Not indexed\",\"tone\":\"info\",\"target\":\"todo\",\"position\":1,\"traversalLimit\":null},{\"id\":\"r_done_send_back\",\"pipelineId\":\"default\",\"fromStepId\":\"ready_to_merge\",\"resultKey\":\"send_back\",\"label\":\"Send back\",\"tone\":\"warning\",\"target\":\"todo\",\"position\":1,\"traversalLimit\":null},{\"id\":\"r_watch_checks_failed\",\"pipelineId\":\"default\",\"fromStepId\":\"pull_request_watch\",\"resultKey\":\"checks_failed\",\"label\":\"Checks failed\",\"tone\":\"warning\",\"target\":\"todo\",\"position\":1,\"traversalLimit\":null},{\"id\":\"r_review_asks\",\"pipelineId\":\"default\",\"fromStepId\":\"review\",\"resultKey\":\"needs_user_input\",\"label\":\"Needs user input\",\"tone\":\"info\",\"target\":\"user_attention\",\"position\":2,\"traversalLimit\":null},{\"id\":\"r_merge_failed\",\"pipelineId\":\"default\",\"fromStepId\":\"merge_request\",\"resultKey\":\"failed\",\"label\":\"Could not open the pull request\",\"tone\":\"danger\",\"target\":\"user_attention\",\"position\":2,\"traversalLimit\":null},{\"id\":\"r_index_failed\",\"pipelineId\":\"default\",\"fromStepId\":\"repository_index\",\"resultKey\":\"failed\",\"label\":\"Indexing failed\",\"tone\":\"danger\",\"target\":\"todo\",\"position\":2,\"traversalLimit\":null},{\"id\":\"r_watch_changes_requested\",\"pipelineId\":\"default\",\"fromStepId\":\"pull_request_watch\",\"resultKey\":\"changes_requested\",\"label\":\"Changes requested\",\"tone\":\"warning\",\"target\":\"todo\",\"position\":2,\"traversalLimit\":null},{\"id\":\"r_merge_uncommitted\",\"pipelineId\":\"default\",\"fromStepId\":\"merge_request\",\"resultKey\":\"uncommitted_changes\",\"label\":\"Uncommitted changes\",\"tone\":\"warning\",\"target\":\"todo\",\"position\":3,\"traversalLimit\":null},{\"id\":\"r_watch_conflict\",\"pipelineId\":\"default\",\"fromStepId\":\"pull_request_watch\",\"resultKey\":\"conflict\",\"label\":\"Conflicts with the base branch\",\"tone\":\"warning\",\"target\":\"todo\",\"position\":3,\"traversalLimit\":null},{\"id\":\"r_merge_diverged\",\"pipelineId\":\"default\",\"fromStepId\":\"merge_request\",\"resultKey\":\"remote_diverged\",\"label\":\"Remote branch diverged\",\"tone\":\"warning\",\"target\":\"todo\",\"position\":4,\"traversalLimit\":null},{\"id\":\"r_watch_closed\",\"pipelineId\":\"default\",\"fromStepId\":\"pull_request_watch\",\"resultKey\":\"closed\",\"label\":\"Closed without merging\",\"tone\":\"warning\",\"target\":\"user_attention\",\"position\":4,\"traversalLimit\":null},{\"id\":\"r_watch_ready\",\"pipelineId\":\"default\",\"fromStepId\":\"pull_request_watch\",\"resultKey\":\"ready\",\"label\":\"Ready to merge\",\"tone\":\"info\",\"target\":\"user_attention\",\"position\":5,\"traversalLimit\":null},{\"id\":\"r_watch_failed\",\"pipelineId\":\"default\",\"fromStepId\":\"pull_request_watch\",\"resultKey\":\"failed\",\"label\":\"Could not watch the pull request\",\"tone\":\"danger\",\"target\":\"user_attention\",\"position\":6,\"traversalLimit\":null}]",
+        "entry_step_id": "worktree",
+        "created_at": 1767225600000,
+        "created_by": null,
+        "entry_rules": "[]",
+        "release_notes": null
+      }
+    ],
+    "pipelines": [
+      {
+        "id": "default",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "name": "Delivery",
+        "icon": "workflow",
+        "position": 0,
+        "archived_at": null,
+        "created_at": 0,
+        "updated_at": 1767225600000,
+        "entry_step_id": "worktree",
+        "preview_item": null,
+        "current_version_id": "01900000-0000-7000-8000-00000000000d",
+        "diverged_from_version_id": null,
+        "diverged_at": null,
+        "webhook_unattended": 0,
+        "template_slug": null,
+        "template_version": null,
+        "template_base_id": null,
+        "template_step_ids": null,
+        "template_base_moved_at": null,
+        "template_applied": null,
+        "trial_at": null,
+        "trial_conversation_id": null,
+        "trial_target_pipeline_id": null,
+        "trial_plan": null,
+        "trial_step_sources": null,
+        "trial_design": null,
+        "entry_rules": "[]",
+        "trial_actions": null
+      },
+      {
+        "id": "discussions",
+        "project_id": null,
+        "name": "Discussions",
+        "icon": "message-circle",
+        "position": 1,
+        "archived_at": null,
+        "created_at": 0,
+        "updated_at": 0,
+        "entry_step_id": null,
+        "preview_item": null,
+        "current_version_id": null,
+        "diverged_from_version_id": null,
+        "diverged_at": null,
+        "webhook_unattended": 0,
+        "template_slug": null,
+        "template_version": null,
+        "template_base_id": null,
+        "template_step_ids": null,
+        "template_base_moved_at": null,
+        "template_applied": null,
+        "trial_at": null,
+        "trial_conversation_id": null,
+        "trial_target_pipeline_id": null,
+        "trial_plan": null,
+        "trial_step_sources": null,
+        "trial_design": null,
+        "entry_rules": "[]",
+        "trial_actions": null
+      }
+    ],
+    "projects": [
+      {
+        "id": "01900000-0000-7000-8000-000000000002",
+        "name": "shop",
+        "key_prefix": "CMP",
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "managed_at": null,
+        "kept_local_at": null,
+        "owner_id": null,
+        "adopting_at": null,
+        "archived_at": null
+      }
+    ],
+    "run_events": [
+      {
+        "run_id": "01900000-0000-7000-8000-000000000020",
+        "seq": 0,
+        "ts": 1767225600000,
+        "type": "skills_delivered",
+        "payload": "{\"type\":\"skills_delivered\",\"slugs\":[\"rate-limits\",\"gone\"],\"skillIds\":[\"0190ffff-0000-7000-8000-000000000001\",\"0190ffff-0000-7000-8000-00000000dead\"],\"contentHashes\":[\"h1\",\"h2\"]}",
+        "device_id": null,
+        "arrival": null
+      },
+      {
+        "run_id": "01900000-0000-7000-8000-000000000021",
+        "seq": 0,
+        "ts": 1767225600000,
+        "type": "skills_delivered",
+        "payload": "{\"type\":\"skills_delivered\",\"slugs\":\"rate-limits\"}",
+        "device_id": null,
+        "arrival": null
+      }
+    ],
+    "runs": [
+      {
+        "id": "01900000-0000-7000-8000-00000000001e",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "agent_id": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "status": "succeeded",
+        "thread_id": null,
+        "provider": null,
+        "cwd": null,
+        "pid": null,
+        "initiation_id": null,
+        "attempt": 1,
+        "result": null,
+        "verification": null,
+        "error": null,
+        "tokens_in": null,
+        "tokens_out": null,
+        "cost_cents": null,
+        "started_at": 1767225540000,
+        "ended_at": 1767225570000,
+        "runtime_source": null,
+        "dry_run": 0,
+        "instructions_hash": null,
+        "thread_lost": 0,
+        "cache_read_tokens": null,
+        "cache_write_tokens": null,
+        "turns": null,
+        "turns_scope": null,
+        "step_id": "todo",
+        "agent_attachments_hash": null,
+        "checks": null,
+        "synced_seq": -1,
+        "synced_status": null,
+        "updated_at": 1767225600000,
+        "interruption": null,
+        "session_tokens_in": null,
+        "session_tokens_out": null,
+        "session_cache_read_tokens": null,
+        "session_cache_write_tokens": null,
+        "session_cost_cents": null,
+        "item_files_hash": null,
+        "dispatched_in": null,
+        "dispatch_basis": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000020",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "agent_id": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "status": "queued",
+        "thread_id": null,
+        "provider": null,
+        "cwd": null,
+        "pid": null,
+        "initiation_id": null,
+        "attempt": 1,
+        "result": null,
+        "verification": null,
+        "error": null,
+        "tokens_in": null,
+        "tokens_out": null,
+        "cost_cents": null,
+        "started_at": null,
+        "ended_at": null,
+        "runtime_source": null,
+        "dry_run": 0,
+        "instructions_hash": null,
+        "thread_lost": 0,
+        "cache_read_tokens": null,
+        "cache_write_tokens": null,
+        "turns": null,
+        "turns_scope": null,
+        "step_id": "todo",
+        "agent_attachments_hash": null,
+        "checks": null,
+        "synced_seq": -1,
+        "synced_status": null,
+        "updated_at": 1767225600000,
+        "interruption": null,
+        "session_tokens_in": null,
+        "session_tokens_out": null,
+        "session_cache_read_tokens": null,
+        "session_cache_write_tokens": null,
+        "session_cost_cents": null,
+        "item_files_hash": null,
+        "dispatched_in": null,
+        "dispatch_basis": null
+      },
+      {
+        "id": "01900000-0000-7000-8000-000000000021",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "agent_id": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "status": "queued",
+        "thread_id": null,
+        "provider": null,
+        "cwd": null,
+        "pid": null,
+        "initiation_id": null,
+        "attempt": 1,
+        "result": null,
+        "verification": null,
+        "error": null,
+        "tokens_in": null,
+        "tokens_out": null,
+        "cost_cents": null,
+        "started_at": null,
+        "ended_at": null,
+        "runtime_source": null,
+        "dry_run": 0,
+        "instructions_hash": null,
+        "thread_lost": 0,
+        "cache_read_tokens": null,
+        "cache_write_tokens": null,
+        "turns": null,
+        "turns_scope": null,
+        "step_id": "todo",
+        "agent_attachments_hash": null,
+        "checks": null,
+        "synced_seq": -1,
+        "synced_status": null,
+        "updated_at": 1767225600000,
+        "interruption": null,
+        "session_tokens_in": null,
+        "session_tokens_out": null,
+        "session_cache_read_tokens": null,
+        "session_cache_write_tokens": null,
+        "session_cost_cents": null,
+        "item_files_hash": null,
+        "dispatched_in": null,
+        "dispatch_basis": null
+      }
+    ],
+    "skills": [
+      {
+        "id": "0190ffff-0000-7000-8000-000000000001",
+        "slug": "rate-limits",
+        "name": "Rate limits",
+        "description": "How the shop limits.",
+        "body": "# Limits",
+        "files": "[]",
+        "disable_model_invocation": 0,
+        "enabled": 1,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000,
+        "archived_at": null,
+        "scope": "global",
+        "scope_id": null,
+        "project_id": null,
+        "local_changed_at": 0,
+        "created_by": "person",
+        "locked": 0
+      }
+    ],
+    "step_routes": [
+      {
+        "id": "r_todo_done",
+        "pipeline_id": "default",
+        "from_step_id": "todo",
+        "result_key": "done",
+        "label": "Implemented",
+        "tone": "success",
+        "target": "review",
+        "position": 0,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_review_approved",
+        "pipeline_id": "default",
+        "from_step_id": "review",
+        "result_key": "approved",
+        "label": "Approved",
+        "tone": "success",
+        "target": "merge_request",
+        "position": 0,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_review_changes",
+        "pipeline_id": "default",
+        "from_step_id": "review",
+        "result_key": "changes_requested",
+        "label": "Changes requested",
+        "tone": "warning",
+        "target": "todo",
+        "position": 1,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_review_asks",
+        "pipeline_id": "default",
+        "from_step_id": "review",
+        "result_key": "needs_user_input",
+        "label": "Needs user input",
+        "tone": "info",
+        "target": "user_attention",
+        "position": 2,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_worktree_ready",
+        "pipeline_id": "default",
+        "from_step_id": "worktree",
+        "result_key": "ready",
+        "label": "Ready",
+        "tone": "success",
+        "target": "repository_index",
+        "position": 0,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_merge_opened",
+        "pipeline_id": "default",
+        "from_step_id": "merge_request",
+        "result_key": "opened",
+        "label": "Pull request open",
+        "tone": "success",
+        "target": "pull_request_watch",
+        "position": 0,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_merge_skipped",
+        "pipeline_id": "default",
+        "from_step_id": "merge_request",
+        "result_key": "skipped",
+        "label": "No pull request",
+        "tone": "info",
+        "target": "ready_to_merge",
+        "position": 1,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_worktree_failed",
+        "pipeline_id": "default",
+        "from_step_id": "worktree",
+        "result_key": "failed",
+        "label": "Could not prepare the worktree",
+        "tone": "danger",
+        "target": "user_attention",
+        "position": 1,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_merge_failed",
+        "pipeline_id": "default",
+        "from_step_id": "merge_request",
+        "result_key": "failed",
+        "label": "Could not open the pull request",
+        "tone": "danger",
+        "target": "user_attention",
+        "position": 2,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_index_indexed",
+        "pipeline_id": "default",
+        "from_step_id": "repository_index",
+        "result_key": "indexed",
+        "label": "Indexed",
+        "tone": "success",
+        "target": "todo",
+        "position": 0,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_index_skipped",
+        "pipeline_id": "default",
+        "from_step_id": "repository_index",
+        "result_key": "skipped",
+        "label": "Not indexed",
+        "tone": "info",
+        "target": "todo",
+        "position": 1,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_index_failed",
+        "pipeline_id": "default",
+        "from_step_id": "repository_index",
+        "result_key": "failed",
+        "label": "Indexing failed",
+        "tone": "danger",
+        "target": "todo",
+        "position": 2,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_done_approved",
+        "pipeline_id": "default",
+        "from_step_id": "ready_to_merge",
+        "result_key": "approved",
+        "label": "Approve",
+        "tone": "success",
+        "target": "terminal",
+        "position": 0,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_done_send_back",
+        "pipeline_id": "default",
+        "from_step_id": "ready_to_merge",
+        "result_key": "send_back",
+        "label": "Send back",
+        "tone": "warning",
+        "target": "todo",
+        "position": 1,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_merge_uncommitted",
+        "pipeline_id": "default",
+        "from_step_id": "merge_request",
+        "result_key": "uncommitted_changes",
+        "label": "Uncommitted changes",
+        "tone": "warning",
+        "target": "todo",
+        "position": 3,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_merge_diverged",
+        "pipeline_id": "default",
+        "from_step_id": "merge_request",
+        "result_key": "remote_diverged",
+        "label": "Remote branch diverged",
+        "tone": "warning",
+        "target": "todo",
+        "position": 4,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_watch_merged",
+        "pipeline_id": "default",
+        "from_step_id": "pull_request_watch",
+        "result_key": "merged",
+        "label": "Merged",
+        "tone": "success",
+        "target": "ready_to_merge",
+        "position": 0,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_watch_checks_failed",
+        "pipeline_id": "default",
+        "from_step_id": "pull_request_watch",
+        "result_key": "checks_failed",
+        "label": "Checks failed",
+        "tone": "warning",
+        "target": "todo",
+        "position": 1,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_watch_changes_requested",
+        "pipeline_id": "default",
+        "from_step_id": "pull_request_watch",
+        "result_key": "changes_requested",
+        "label": "Changes requested",
+        "tone": "warning",
+        "target": "todo",
+        "position": 2,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_watch_conflict",
+        "pipeline_id": "default",
+        "from_step_id": "pull_request_watch",
+        "result_key": "conflict",
+        "label": "Conflicts with the base branch",
+        "tone": "warning",
+        "target": "todo",
+        "position": 3,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_watch_closed",
+        "pipeline_id": "default",
+        "from_step_id": "pull_request_watch",
+        "result_key": "closed",
+        "label": "Closed without merging",
+        "tone": "warning",
+        "target": "user_attention",
+        "position": 4,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_watch_ready",
+        "pipeline_id": "default",
+        "from_step_id": "pull_request_watch",
+        "result_key": "ready",
+        "label": "Ready to merge",
+        "tone": "info",
+        "target": "user_attention",
+        "position": 5,
+        "traversal_limit": null
+      },
+      {
+        "id": "r_watch_failed",
+        "pipeline_id": "default",
+        "from_step_id": "pull_request_watch",
+        "result_key": "failed",
+        "label": "Could not watch the pull request",
+        "tone": "danger",
+        "target": "user_attention",
+        "position": 6,
+        "traversal_limit": null
+      }
+    ],
+    "workspaces": [
+      {
+        "id": "01900000-0000-7000-8000-000000000001",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "kind": "git-worktree",
+        "config": "{\"name\":\"shop\",\"description\":null,\"repoPath\":\"/repos/shop\",\"baseBranch\":\"main\",\"testCommand\":null,\"lintCommand\":null,\"buildCommand\":null,\"checkTimeoutMinutes\":10,\"forgeOpenPr\":false,\"forgeKind\":null,\"forgeRemote\":\"origin\",\"forgeDraft\":false,\"forgeTemplatePath\":null,\"forgeReviewers\":[],\"extraWritablePaths\":[]}",
+        "position": 0,
+        "created_at": 1767225600000,
+        "updated_at": 1767225600000
+      }
+    ]
+  },
+  "secretFiles": {
+    "steps/602fae580f5863abfb31bf356decfdc73bf1224a62aacf6b4829ffa2dbe58390/variable-ONLY_LIVE.json": "{\"value\":\"live\"}",
+    "steps/602fae580f5863abfb31bf356decfdc73bf1224a62aacf6b4829ffa2dbe58390/variable-REGION.json": "{\"value\":\"us-east\"}",
+    "steps/98218b50a66b3d85eb7fe1a43e15ed0f1cfbfd2cf3ed4466755e95b499dcd124/variable-REGION.json": "{\"value\":\"trial-region\"}",
+    "variable-REGION.json": "{\"value\":\"eu-west\"}",
+    "variable-SHARED.json": "{\"value\":\"everyone\"}"
+  },
+  "engine": [
+    {
+      "what": "available: Implementer",
+      "method": "isAgentAvailable",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002"
+      },
+      "answer": true
+    },
+    {
+      "what": "available: Codex hand",
+      "method": "isAgentAvailable",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000006"
+      },
+      "answer": false
+    },
+    {
+      "what": "available: Stand-in",
+      "method": "isAgentAvailable",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000007"
+      },
+      "answer": true
+    },
+    {
+      "what": "available: Own copy",
+      "method": "isAgentAvailable",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000009"
+      },
+      "answer": false
+    },
+    {
+      "what": "available: nobody",
+      "method": "isAgentAvailable",
+      "args": {
+        "agentId": "0190ffff-0000-7000-8000-00000000beef"
+      },
+      "thrown": "agent 0190ffff-0000-7000-8000-00000000beef not found"
+    },
+    {
+      "what": "auth: Stand-in",
+      "method": "checkAuth",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000007",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "what": "auth: Codex hand",
+      "method": "checkAuth",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000006",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "what": "auth: Implementer",
+      "method": "checkAuth",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "what": "notices: Implementer",
+      "method": "dispatchNotices",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002"
+      },
+      "answer": []
+    },
+    {
+      "what": "notices: Codex hand",
+      "method": "dispatchNotices",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000006"
+      },
+      "answer": []
+    },
+    {
+      "what": "source: Implementer on Add rate limiting",
+      "method": "runtimeSource",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": null
+    },
+    {
+      "what": "source: Own copy on Add rate limiting",
+      "method": "runtimeSource",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000009",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": "configured"
+    },
+    {
+      "what": "source: Own copy on A preview",
+      "method": "runtimeSource",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000009",
+        "itemId": "01900000-0000-7000-8000-000000000014"
+      },
+      "answer": null
+    },
+    {
+      "what": "source: Stand-in on Add rate limiting",
+      "method": "runtimeSource",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000007",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": null
+    },
+    {
+      "what": "source: Codex hand on Add rate limiting",
+      "method": "runtimeSource",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000006",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": null
+    },
+    {
+      "what": "sandbox: unsandboxed",
+      "method": "withAgentSandbox",
+      "args": {
+        "attachment": {
+          "cwd": "/repos/shop",
+          "mcpServers": [],
+          "environment": {
+            "A": "1"
+          }
+        },
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "cwd": "/repos/shop",
+        "checkSandbox": true
+      },
+      "answer": {
+        "cwd": "/repos/shop",
+        "mcpServers": [],
+        "environment": {
+          "A": "1"
+        }
+      }
+    },
+    {
+      "what": "sandbox: a prewarm is not checked",
+      "method": "withAgentSandbox",
+      "args": {
+        "attachment": {
+          "cwd": "/repos/shop",
+          "mcpServers": [],
+          "environment": {
+            "A": "1"
+          }
+        },
+        "agentId": "01900000-0000-7000-8000-000000000008",
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "cwd": "/repos/shop",
+        "checkSandbox": false
+      },
+      "answer": {
+        "cwd": "/repos/shop",
+        "mcpServers": [],
+        "environment": {
+          "A": "1"
+        },
+        "sandbox": {
+          "writable": [
+            "/repos/shop"
+          ],
+          "hidden": [
+            "/home/eo-person/.cfg/gh/hosts.yml",
+            "/home/eo-person/.cfg/glab-cli/config.yml",
+            "/home/eo-person/.git-credentials",
+            "/home/eo-person/.cfg/git/credentials",
+            "/home/eo-person/.ssh",
+            "/run/agent.sock",
+            "/run/user/1000/bus"
+          ],
+          "withheld": [
+            "GH_TOKEN",
+            "GITHUB_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+            "GITLAB_TOKEN",
+            "GL_TOKEN",
+            "SSH_AUTH_SOCK",
+            "DBUS_SESSION_BUS_ADDRESS"
+          ]
+        }
+      }
+    },
+    {
+      "what": "sandbox: its own writable paths",
+      "method": "withAgentSandbox",
+      "args": {
+        "attachment": {
+          "cwd": "/repos/shop",
+          "mcpServers": [],
+          "environment": {
+            "A": "1"
+          },
+          "sandboxWritable": [
+            "/repos/shop",
+            "/tmp/out"
+          ]
+        },
+        "agentId": "01900000-0000-7000-8000-000000000008",
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "cwd": null,
+        "checkSandbox": false
+      },
+      "answer": {
+        "cwd": "/repos/shop",
+        "mcpServers": [],
+        "environment": {
+          "A": "1"
+        },
+        "sandboxWritable": [
+          "/repos/shop",
+          "/tmp/out"
+        ],
+        "sandbox": {
+          "writable": [
+            "/repos/shop",
+            "/tmp/out"
+          ],
+          "hidden": [
+            "/home/eo-person/.cfg/gh/hosts.yml",
+            "/home/eo-person/.cfg/glab-cli/config.yml",
+            "/home/eo-person/.git-credentials",
+            "/home/eo-person/.cfg/git/credentials",
+            "/home/eo-person/.ssh",
+            "/run/agent.sock",
+            "/run/user/1000/bus"
+          ],
+          "withheld": [
+            "GH_TOKEN",
+            "GITHUB_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+            "GITLAB_TOKEN",
+            "GL_TOKEN",
+            "SSH_AUTH_SOCK",
+            "DBUS_SESSION_BUS_ADDRESS"
+          ]
+        }
+      }
+    },
+    {
+      "what": "sandbox: no cwd",
+      "method": "withAgentSandbox",
+      "args": {
+        "attachment": {
+          "cwd": "/repos/shop",
+          "mcpServers": [],
+          "environment": {
+            "A": "1"
+          }
+        },
+        "agentId": "01900000-0000-7000-8000-000000000008",
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "cwd": null,
+        "checkSandbox": false
+      },
+      "answer": {
+        "cwd": "/repos/shop",
+        "mcpServers": [],
+        "environment": {
+          "A": "1"
+        },
+        "sandbox": {
+          "writable": [],
+          "hidden": [
+            "/home/eo-person/.cfg/gh/hosts.yml",
+            "/home/eo-person/.cfg/glab-cli/config.yml",
+            "/home/eo-person/.git-credentials",
+            "/home/eo-person/.cfg/git/credentials",
+            "/home/eo-person/.ssh",
+            "/run/agent.sock",
+            "/run/user/1000/bus"
+          ],
+          "withheld": [
+            "GH_TOKEN",
+            "GITHUB_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+            "GITLAB_TOKEN",
+            "GL_TOKEN",
+            "SSH_AUTH_SOCK",
+            "DBUS_SESSION_BUS_ADDRESS"
+          ]
+        }
+      }
+    },
+    {
+      "what": "sandbox: fake needs no check",
+      "method": "withAgentSandbox",
+      "args": {
+        "attachment": {
+          "cwd": "/repos/shop",
+          "mcpServers": [],
+          "environment": {
+            "A": "1"
+          }
+        },
+        "agentId": "01900000-0000-7000-8000-000000000008",
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "cwd": "/repos/shop",
+        "checkSandbox": true
+      },
+      "answer": {
+        "cwd": "/repos/shop",
+        "mcpServers": [],
+        "environment": {
+          "A": "1"
+        },
+        "sandbox": {
+          "writable": [
+            "/repos/shop"
+          ],
+          "hidden": [
+            "/home/eo-person/.cfg/gh/hosts.yml",
+            "/home/eo-person/.cfg/glab-cli/config.yml",
+            "/home/eo-person/.git-credentials",
+            "/home/eo-person/.cfg/git/credentials",
+            "/home/eo-person/.ssh",
+            "/run/agent.sock",
+            "/run/user/1000/bus"
+          ],
+          "withheld": [
+            "GH_TOKEN",
+            "GITHUB_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+            "GITLAB_TOKEN",
+            "GL_TOKEN",
+            "SSH_AUTH_SOCK",
+            "DBUS_SESSION_BUS_ADDRESS"
+          ]
+        }
+      }
+    },
+    {
+      "what": "attachments",
+      "method": "safeTurnAttachments",
+      "args": {
+        "attachments": [
+          {
+            "id": "a1",
+            "kind": "file",
+            "name": "brief.txt",
+            "mimeType": "text/plain",
+            "size": 42,
+            "storagePath": "/private/brief.txt",
+            "origin": "jira",
+            "synchronizationState": "synced"
+          },
+          {
+            "id": "a2",
+            "kind": "file",
+            "name": "plan.md",
+            "mimeType": null,
+            "size": 0
+          },
+          {
+            "id": "",
+            "name": "no id"
+          },
+          {
+            "name": "missing id"
+          }
+        ]
+      },
+      "answer": [
+        {
+          "id": "a1",
+          "kind": "file",
+          "name": "brief.txt",
+          "mimeType": "text/plain",
+          "size": 42,
+          "origin": "jira",
+          "synchronizationState": "synced"
+        },
+        {
+          "id": "a2",
+          "kind": "file",
+          "name": "plan.md",
+          "mimeType": null,
+          "size": 0,
+          "origin": "eo",
+          "synchronizationState": "local"
+        }
+      ]
+    },
+    {
+      "what": "attachments: none",
+      "method": "safeTurnAttachments",
+      "args": {
+        "attachments": []
+      },
+      "answer": []
+    },
+    {
+      "what": "skills: given",
+      "method": "skillsGivenBefore",
+      "args": {
+        "runId": "01900000-0000-7000-8000-000000000020"
+      },
+      "answer": [
+        {
+          "slug": "rate-limits",
+          "name": "Rate limits",
+          "description": "How the shop limits.",
+          "contentHash": "h1"
+        },
+        {
+          "slug": "gone",
+          "name": "gone",
+          "description": "",
+          "contentHash": "h2"
+        }
+      ]
+    },
+    {
+      "what": "skills: ill-formed",
+      "method": "skillsGivenBefore",
+      "args": {
+        "runId": "01900000-0000-7000-8000-000000000021"
+      },
+      "answer": []
+    },
+    {
+      "what": "skills: none",
+      "method": "skillsGivenBefore",
+      "args": {
+        "runId": "01900000-0000-7000-8000-00000000001e"
+      },
+      "answer": []
+    },
+    {
+      "what": "words: Implementer on Add rate limiting",
+      "method": "outOfProjectWords",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": {
+        "agentName": "Implementer",
+        "agentProject": "another",
+        "itemProject": "shop"
+      }
+    },
+    {
+      "what": "words: Shop hand on Add rate limiting",
+      "method": "outOfProjectWords",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-00000000000a",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": {
+        "agentName": "Shop hand",
+        "agentProject": "shop",
+        "itemProject": "shop"
+      }
+    },
+    {
+      "what": "words: Shop hand on No project",
+      "method": "outOfProjectWords",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-00000000000a",
+        "itemId": "01900000-0000-7000-8000-000000000013"
+      },
+      "answer": {
+        "agentName": "Shop hand",
+        "agentProject": "shop",
+        "itemProject": null
+      }
+    },
+    {
+      "what": "words: Implementer on No project",
+      "method": "outOfProjectWords",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-000000000013"
+      },
+      "answer": {
+        "agentName": "Implementer",
+        "agentProject": "another",
+        "itemProject": null
+      }
+    },
+    {
+      "what": "options: Implementer on Add rate limiting",
+      "method": "discussionTurnOptions",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": {
+        "streamDeltas": true,
+        "budgetCents": 500,
+        "skillScope": {
+          "projectId": "01900000-0000-7000-8000-000000000002",
+          "workspaceId": "01900000-0000-7000-8000-000000000001"
+        },
+        "environmentVariables": {
+          "REGION": "us-east",
+          "SHARED": "everyone",
+          "ONLY_LIVE": "live"
+        },
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      }
+    },
+    {
+      "what": "options: System on Add rate limiting",
+      "method": "discussionTurnOptions",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000001",
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      },
+      "answer": {
+        "streamDeltas": true,
+        "skillScope": {
+          "projectId": "01900000-0000-7000-8000-000000000002",
+          "workspaceId": "01900000-0000-7000-8000-000000000001"
+        },
+        "environmentVariables": {
+          "REGION": "us-east",
+          "SHARED": "everyone",
+          "ONLY_LIVE": "live"
+        },
+        "itemId": "01900000-0000-7000-8000-00000000000c"
+      }
+    },
+    {
+      "what": "options: Implementer on A preview",
+      "method": "discussionTurnOptions",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-000000000014"
+      },
+      "answer": {
+        "streamDeltas": true,
+        "skillScope": {
+          "projectId": null,
+          "workspaceId": null
+        },
+        "environmentVariables": {
+          "REGION": "us-east",
+          "SHARED": "everyone",
+          "ONLY_LIVE": "live"
+        },
+        "itemId": "01900000-0000-7000-8000-000000000014"
+      }
+    },
+    {
+      "what": "options: Implementer on No project",
+      "method": "discussionTurnOptions",
+      "args": {
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-000000000013"
+      },
+      "answer": {
+        "streamDeltas": true,
+        "budgetCents": 500,
+        "skillScope": {
+          "projectId": null,
+          "workspaceId": null
+        },
+        "environmentVariables": {
+          "REGION": "us-east",
+          "SHARED": "everyone",
+          "ONLY_LIVE": "live"
+        },
+        "itemId": "01900000-0000-7000-8000-000000000013"
+      }
+    },
+    {
+      "what": "options: Codex hand on Review the limiter",
+      "method": "discussionTurnOptions",
+      "args": {
+        "agentId": "01900000-0000-7000-8000-000000000006",
+        "itemId": "01900000-0000-7000-8000-00000000000f"
+      },
+      "answer": {
+        "streamDeltas": true,
+        "budgetCents": 500,
+        "skillScope": {
+          "projectId": "01900000-0000-7000-8000-000000000002",
+          "workspaceId": "01900000-0000-7000-8000-000000000001"
+        },
+        "environmentVariables": {
+          "REGION": "eu-west",
+          "SHARED": "everyone"
+        },
+        "itemId": "01900000-0000-7000-8000-00000000000f"
+      }
+    },
+    {
+      "what": "options: no such item",
+      "method": "discussionTurnOptions",
+      "args": {
+        "itemId": "0190ffff-0000-7000-8000-00000000f00d",
+        "agentId": "0190eeee-0000-7000-8000-000000000002"
+      },
+      "thrown": "item 0190ffff-0000-7000-8000-00000000f00d not found"
+    },
+    {
+      "what": "process scope",
+      "method": "processScope",
+      "args": {
+        "runId": "01900000-0000-7000-8000-00000000001e"
+      },
+      "answer": {
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "memoryMaxMb": 3072
+      }
+    },
+    {
+      "what": "side call",
+      "method": "recordSideCall",
+      "args": {
+        "id": "0190ffff-0000-7000-8000-00000000ca11",
+        "purpose": "learning_review",
+        "projectId": "01900000-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "backend": "claude",
+        "model": null,
+        "totals": {
+          "tokensIn": 1200,
+          "tokensOut": 300,
+          "cacheReadTokens": 900
+        },
+        "costMicrocents": 4500,
+        "startedAt": 1767225595000,
+        "durationMs": 4000,
+        "outcome": "ok",
+        "reason": null,
+        "fork": {
+          "mode": "fork",
+          "fallbackReason": null
+        }
+      },
+      "answer": null
+    },
+    {
+      "what": "side call: no fork, no ids",
+      "method": "recordSideCall",
+      "args": {
+        "id": "0190ffff-0000-7000-8000-00000000ca12",
+        "purpose": "memory_extraction",
+        "backend": "codex",
+        "model": "a-model",
+        "totals": {
+          "tokensIn": 10,
+          "tokensOut": 2
+        },
+        "costMicrocents": 0,
+        "startedAt": 1767225599000,
+        "durationMs": 900,
+        "outcome": "failed",
+        "reason": "it timed out",
+        "fork": null
+      },
+      "answer": null
+    },
+    {
+      "what": "artifacts: one text",
+      "method": "postArtifacts",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "author": {
+          "type": "agent",
+          "agentId": "0190eeee-0000-7000-8000-000000000002"
+        },
+        "artifacts": [
+          {
+            "name": "diff",
+            "kind": "diff",
+            "mediaType": "text/x-diff",
+            "body": "+limit\n"
+          }
+        ]
+      },
+      "answer": {
+        "complete": true
+      }
+    },
+    {
+      "what": "artifacts: files and texts",
+      "method": "postArtifacts",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "author": {
+          "type": "agent",
+          "agentId": "0190eeee-0000-7000-8000-000000000002"
+        },
+        "artifacts": [
+          {
+            "name": "report.csv",
+            "kind": "file",
+            "mediaType": "text/csv",
+            "path": "<files>/report.csv"
+          },
+          {
+            "name": "lost.txt",
+            "kind": "file",
+            "mediaType": "text/plain",
+            "path": "<files>/lost.txt"
+          },
+          {
+            "name": "notes",
+            "kind": "text",
+            "mediaType": "text/markdown",
+            "body": "All ```fine```."
+          }
+        ]
+      },
+      "answer": {
+        "complete": false
+      }
+    },
+    {
+      "what": "artifacts: nothing kept",
+      "method": "postArtifacts",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "author": {
+          "type": "agent",
+          "agentId": "0190eeee-0000-7000-8000-000000000002"
+        },
+        "artifacts": [
+          {
+            "name": "gone.bin",
+            "kind": "file",
+            "mediaType": "application/octet-stream",
+            "path": "<files>/gone.bin"
+          }
+        ]
+      },
+      "answer": {
+        "complete": false
+      }
+    },
+    {
+      "what": "artifacts: no such item",
+      "method": "postArtifacts",
+      "args": {
+        "itemId": "0190ffff-0000-7000-8000-00000000f00d",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "author": {
+          "type": "agent",
+          "agentId": "0190eeee-0000-7000-8000-000000000002"
+        },
+        "artifacts": []
+      },
+      "thrown": "item 0190ffff-0000-7000-8000-00000000f00d not found"
+    }
+  ],
+  "turns": [
+    {
+      "what": "seeded: the implementer",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "implement",
+              "item": {
+                "key": "CMP-1",
+                "title": "Add rate limiting",
+                "body": "Throttle the public API.\n\nKeep `Retry-After` honest.",
+                "acceptanceCriteria": [
+                  "429 after 100 req/min",
+                  "Retry-After header set"
+                ],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": "## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set"
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "implement",
+            "role": "implementer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "implement",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"implement\" action on this ticket.\n\n# CMP-1: Add rate limiting\n\nThrottle the public API.\n\nKeep `Retry-After` honest.\n\n## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set\n\n## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always.\n\n## Repository\n\nYou are working in **shop**.\n\nTo read another branch of it, check that branch out with `mcp__eo__repository_checkout`: give it the repository's name as written here and the branch. It answers with the path of a checkout of that branch made for this ticket, the commit and where that commit came from. Read it there; do not write to it.\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nEverything a person has said since you last worked on this ticket. Read it before anything else — it is the only part of this prompt nobody can re-derive from the code.\n\n**you** — note\nUse a token bucket please.\n\n**you** — note\nCarry on, @Implementer.\n\n## What each step said\n\nThe most recent word from every step this ticket has passed through, oldest first. Anything earlier is in the thread, not here.\n\n### At To Do\n\n**Reviewer (reviewer)** — note\nreview note 5\n\n## What is not here\n\n6 other comments on this ticket: 5 notes from Reviewer, 1 note from Implementer.\n\nSearch them with `mcp__eo__comment_search`, and open an exchange with `mcp__eo__comment_read`. Each call costs you a turn and your whole conversation is re-sent on every turn, so fetch what you have a reason to read rather than everything."
+    },
+    {
+      "what": "whole: the system agent",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "agentId": "0190eeee-0000-7000-8000-000000000001",
+        "action": "implement",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "implement",
+              "item": {
+                "key": "CMP-1",
+                "title": "Add rate limiting",
+                "body": "Throttle the public API.\n\nKeep `Retry-After` honest.",
+                "acceptanceCriteria": [
+                  "429 after 100 req/min",
+                  "Retry-After header set"
+                ],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": "## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set"
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "implement",
+            "role": "system"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "implement",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"implement\" action on this ticket.\n\n# CMP-1: Add rate limiting\n\nThrottle the public API.\n\nKeep `Retry-After` honest.\n\n## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set\n\n## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always.\n\n## Comments\n\n**you** — note\nUse a token bucket please.\n\n**Implementer (implementer)** — note\nUnderstood, token bucket it is.\n\n**Reviewer (reviewer)** — note\nreview note 0\n\n**Reviewer (reviewer)** — note\nreview note 1\n\n**Reviewer (reviewer)** — note\nreview note 2\n\n**Reviewer (reviewer)** — note\nreview note 3\n\n**Reviewer (reviewer)** — note\nreview note 4\n\n**Reviewer (reviewer)** — note\nreview note 5\n\n**you** — note\nCarry on, @Implementer.\n\n## Dependencies\n\nNone."
+    },
+    {
+      "what": "follow-up: carried on",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "resumingRunId": "01900000-0000-7000-8000-00000000001e"
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "implement",
+              "item": {
+                "key": "CMP-1",
+                "title": "Add rate limiting",
+                "body": "Throttle the public API.\n\nKeep `Retry-After` honest.",
+                "acceptanceCriteria": [
+                  "429 after 100 req/min",
+                  "Retry-After header set"
+                ],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": "## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set"
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "implement",
+            "role": "implementer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "implement",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"implement\" action on this ticket.\n\n## New comments since your last run\n\n**you** — note\nUse a token bucket please.\n\n**Reviewer (reviewer)** — note\nreview note 0\n\n**Reviewer (reviewer)** — note\nreview note 1\n\n**Reviewer (reviewer)** — note\nreview note 2\n\n**Reviewer (reviewer)** — note\nreview note 3\n\n**Reviewer (reviewer)** — note\nreview note 4\n\n**Reviewer (reviewer)** — note\nreview note 5\n\n**you** — note\nCarry on, @Implementer."
+    },
+    {
+      "what": "follow-up: a mention",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "action": "respond",
+        "resumingRunId": "01900000-0000-7000-8000-00000000001e"
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "respond",
+              "item": {
+                "key": "CMP-1",
+                "title": "Add rate limiting",
+                "body": "Throttle the public API.\n\nKeep `Retry-After` honest.",
+                "acceptanceCriteria": [
+                  "429 after 100 req/min",
+                  "Retry-After header set"
+                ],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": "## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set"
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "respond",
+            "role": "implementer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "respond",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"respond\" action on this ticket.\n\nSomebody `@`-mentioned you in the comment thread below. Answer the most recent thing addressed to you. Do whatever it actually asks for — this is a real request, not a status check — and then say what you did. Your `message` is posted to the thread as your own comment, and it is the only part of this run anyone sees. The ticket does not move; answering a question is not progress through the pipeline.\n\n## New comments since your last run\n\n**you** — note\nUse a token bucket please.\n\n**Reviewer (reviewer)** — note\nreview note 0\n\n**Reviewer (reviewer)** — note\nreview note 1\n\n**Reviewer (reviewer)** — note\nreview note 2\n\n**Reviewer (reviewer)** — note\nreview note 3\n\n**Reviewer (reviewer)** — note\nreview note 4\n\n**Reviewer (reviewer)** — note\nreview note 5\n\n**you** — note\nCarry on, @Implementer."
+    },
+    {
+      "what": "seeded: a mention",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "action": "respond",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "respond",
+              "item": {
+                "key": "CMP-1",
+                "title": "Add rate limiting",
+                "body": "Throttle the public API.\n\nKeep `Retry-After` honest.",
+                "acceptanceCriteria": [
+                  "429 after 100 req/min",
+                  "Retry-After header set"
+                ],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": "## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set"
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "respond",
+            "role": "implementer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c",
+            "action": "respond",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000c"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"respond\" action on this ticket.\n\nSomebody `@`-mentioned you in the comment thread below. Answer the most recent thing addressed to you. Do whatever it actually asks for — this is a real request, not a status check — and then say what you did. Your `message` is posted to the thread as your own comment, and it is the only part of this run anyone sees. The ticket does not move; answering a question is not progress through the pipeline.\n\n# CMP-1: Add rate limiting\n\nThrottle the public API.\n\nKeep `Retry-After` honest.\n\n## Acceptance Criteria\n- 429 after 100 req/min\n- Retry-After header set\n\n## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always.\n\n## Repository\n\nYou are working in **shop**.\n\nTo read another branch of it, check that branch out with `mcp__eo__repository_checkout`: give it the repository's name as written here and the branch. It answers with the path of a checkout of that branch made for this ticket, the commit and where that commit came from. Read it there; do not write to it.\n\n## Dependencies\n\nNone.\n\n## What woke you\n\n**you** — note\nCarry on, @Implementer.\n\n## What the person said\n\nEverything a person has said since you last worked on this ticket. Read it before anything else — it is the only part of this prompt nobody can re-derive from the code.\n\n**you** — note\nUse a token bucket please.\n\n**you** — note\nCarry on, @Implementer.\n\n## What each step said\n\nThe most recent word from every step this ticket has passed through, oldest first. Anything earlier is in the thread, not here.\n\n### At To Do\n\n**Reviewer (reviewer)** — note\nreview note 5\n\n## What is not here\n\n6 other comments on this ticket: 5 notes from Reviewer, 1 note from Implementer.\n\nSearch them with `mcp__eo__comment_search`, and open an exchange with `mcp__eo__comment_read`. Each call costs you a turn and your whole conversation is re-sent on every turn, so fetch what you have a reason to read rather than everything."
+    },
+    {
+      "what": "seeded: the reviewer",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000f",
+        "agentId": "0190eeee-0000-7000-8000-000000000003",
+        "action": "review",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "review",
+              "item": {
+                "key": "CMP-2",
+                "title": "Review the limiter",
+                "body": "Look at it.",
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": {
+                "id": "01900000-0000-7000-8000-00000000001d",
+                "authorType": "agent",
+                "authorName": "Implementer",
+                "authorRole": "implementer",
+                "parentId": null,
+                "body": "Here is the diff.",
+                "kind": "output",
+                "attachments": [],
+                "pinned": false,
+                "createdAt": 1767225600000
+              }
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": "## The current output\n\nWhat this ticket has produced so far. Work from this rather than from anything further up the thread.\n\nHere is the diff."
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000f",
+            "action": "review",
+            "role": "reviewer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000f",
+            "action": "review",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-00000000000f"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"review\" action on this ticket.\n\n# CMP-2: Review the limiter\n\nLook at it.\n\n## The current output\n\nWhat this ticket has produced so far. Work from this rather than from anything further up the thread.\n\nHere is the diff.\n\n## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always.\n\n## Repository\n\nYou are working in **shop**.\n\nTo read another branch of it, check that branch out with `mcp__eo__repository_checkout`: give it the repository's name as written here and the branch. It answers with the path of a checkout of that branch made for this ticket, the commit and where that commit came from. Read it there; do not write to it.\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nNothing since you last worked on this ticket. Anything a person said before that is counted below, and you have seen it in an earlier run.\n\n## What each step said\n\nNothing yet — this ticket has no history.\n\n## What is not here\n\nNothing — the whole thread is above."
+    },
+    {
+      "what": "seeded: stacked on another",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-000000000011",
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "implement",
+              "item": {
+                "key": "CMP-3",
+                "title": "Use the limiter",
+                "body": "Builds on the limiter.",
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000011",
+            "action": "implement",
+            "role": "implementer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000011",
+            "action": "implement",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000011"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"implement\" action on this ticket.\n\n# CMP-3: Use the limiter\n\nBuilds on the limiter.\n\n## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always.\n\n## Repository\n\nYou are working in **shop**.\n\nTo read another branch of it, check that branch out with `mcp__eo__repository_checkout`: give it the repository's name as written here and the branch. It answers with the path of a checkout of that branch made for this ticket, the commit and where that commit came from. Read it there; do not write to it.\n\n## Dependencies\n\nWork that shipped before yours. Read one with `mcp__eo__item_detail` — it answers with the ticket and what that ticket produced.\n\n- CMP-1\n\n## What the person said\n\nNothing since you last worked on this ticket. Anything a person said before that is counted below, and you have seen it in an earlier run.\n\n## What each step said\n\nNothing yet — this ticket has no history.\n\n## What is not here\n\nNothing — the whole thread is above."
+    },
+    {
+      "what": "seeded: no project, no workspace",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-000000000013",
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "implement",
+              "item": {
+                "key": "EO-1",
+                "title": "No project",
+                "body": null,
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "none",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000013",
+            "action": "implement",
+            "role": "implementer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000013",
+            "action": "implement",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000013"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"implement\" action on this ticket.\n\n# EO-1: No project\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nNothing since you last worked on this ticket. Anything a person said before that is counted below, and you have seen it in an earlier run.\n\n## What each step said\n\nNothing yet — this ticket has no history.\n\n## What is not here\n\nNothing — the whole thread is above."
+    },
+    {
+      "what": "seeded: a preview",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-000000000014",
+        "agentId": "0190eeee-0000-7000-8000-000000000002",
+        "action": "implement",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "implement",
+              "item": {
+                "key": "EO-2",
+                "title": "A preview",
+                "body": "Show me.",
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "none",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000014",
+            "action": "implement",
+            "role": "implementer"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000014",
+            "action": "implement",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000014"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"implement\" action on this ticket.\n\n**This item is a preview.** Nothing here reaches anybody: no message is sent, no file is written outside this run's own empty directory, and nothing is charged. Answer as you would for real work — the point is to show what the pipeline does — but treat every side effect as something you describe rather than perform.\n\n# EO-2: A preview\n\nShow me.\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nNothing since you last worked on this ticket. Anything a person said before that is counted below, and you have seen it in an earlier run.\n\n## What each step said\n\nNothing yet — this ticket has no history.\n\n## What is not here\n\nNothing — the whole thread is above."
+    },
+    {
+      "what": "whole: a preview",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-000000000014",
+        "agentId": "0190eeee-0000-7000-8000-000000000001",
+        "action": "implement",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "implement",
+              "item": {
+                "key": "EO-2",
+                "title": "A preview",
+                "body": "Show me.",
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "none",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000014",
+            "action": "implement",
+            "role": "system"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000014",
+            "action": "implement",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000014"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"implement\" action on this ticket.\n\n**This item is a preview.** Nothing here reaches anybody: no message is sent, no file is written outside this run's own empty directory, and nothing is charged. Answer as you would for real work — the point is to show what the pipeline does — but treat every side effect as something you describe rather than perform.\n\n# EO-2: A preview\n\nShow me.\n\n## Comments\n\nNone yet.\n\n## Dependencies\n\nNone."
+    },
+    {
+      "what": "seeded: a role's own action",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-000000000025",
+        "agentId": "01900000-0000-7000-8000-000000000022",
+        "action": "sort",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "sort",
+              "item": {
+                "key": "CMP-4",
+                "title": "Sort this case",
+                "body": "A customer wrote in.",
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": false,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000025",
+            "action": "sort",
+            "role": "triager"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000025",
+            "action": "sort",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000025"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"sort\" action on this ticket.\n\nDecide which queue the case belongs in.\n\nAnswer the \"sort\" action with `result` set to exactly one of these keys, and `summary` saying what you did and what you found — it is posted to the thread as your comment:\n- `urgent` — A customer is blocked and nobody has answered.\n- `routine` — Anything that is not blocking somebody today.\n\n# CMP-4: Sort this case\n\nA customer wrote in.\n\n## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always.\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nNothing since you last worked on this ticket. Anything a person said before that is counted below, and you have seen it in an earlier run.\n\n## What each step said\n\nNothing yet — this ticket has no history.\n\n## What is not here\n\nNothing — the whole thread is above."
+    },
+    {
+      "what": "whole: a role's own action, for another role",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-000000000025",
+        "agentId": "0190eeee-0000-7000-8000-000000000001",
+        "action": "sort",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "sort",
+              "item": {
+                "key": "CMP-4",
+                "title": "Sort this case",
+                "body": "A customer wrote in.",
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "git-worktree",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": "## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always."
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000025",
+            "action": "sort",
+            "role": "system"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000025",
+            "action": "sort",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000025"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"sort\" action on this ticket.\n\n# CMP-4: Sort this case\n\nA customer wrote in.\n\n## Files for the ticket, not the branch\n\nA file you make only to put on this ticket — a screenshot, a captured log, a test report — goes in `.eo-attachments/` at the top of your checkout, and is attached with `mcp__eo__attachment_add`. Git does not see that directory: nothing in it is staged by `git add -A`, committed, or counted as uncommitted work. A file that belongs to the change itself goes where it belongs in the repository, as always.\n\n## Comments\n\nNone yet.\n\n## Dependencies\n\nNone."
+    },
+    {
+      "what": "seeded: a role's own action on a preview",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-000000000026",
+        "agentId": "01900000-0000-7000-8000-000000000022",
+        "action": "sort",
+        "resumingRunId": null
+      },
+      "asked": [
+        {
+          "method": "sections",
+          "args": {
+            "input": {
+              "action": "sort",
+              "item": {
+                "key": "EO-3",
+                "title": "Sort a preview",
+                "body": "Pretend.",
+                "acceptanceCriteria": [],
+                "actionOverrides": [
+                  [
+                    "refine",
+                    {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  ]
+                ],
+                "workspaceKind": "none",
+                "files": []
+              },
+              "planMode": false,
+              "packAction": true,
+              "sandboxed": false,
+              "currentOutput": null
+            }
+          },
+          "answer": [
+            {
+              "id": "clarify",
+              "after": "task",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "planModeCheck",
+              "after": "planMode",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "currentOutput",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "acceptanceCriteria",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "ticketFiles",
+              "after": "item",
+              "volatile": false,
+              "text": null
+            },
+            {
+              "id": "sandbox",
+              "after": "item",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "planCommentResponse",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "reviewPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "approvedPlan",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            },
+            {
+              "id": "notChecked",
+              "after": "task",
+              "volatile": true,
+              "text": null
+            }
+          ]
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000026",
+            "action": "sort",
+            "role": "triager"
+          },
+          "answer": null
+        },
+        {
+          "method": "taskAppendix",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000026",
+            "action": "sort",
+            "role": null
+          },
+          "answer": null
+        },
+        {
+          "method": "dependencyNotes",
+          "args": {
+            "itemId": "01900000-0000-7000-8000-000000000026"
+          },
+          "answer": {}
+        }
+      ],
+      "answer": "# Task\nYou are being asked to perform the \"sort\" action on this ticket.\n\n**This item is a preview.** Nothing here reaches anybody: no message is sent, no file is written outside this run's own empty directory, and nothing is charged. Answer as you would for real work — the point is to show what the pipeline does — but treat every side effect as something you describe rather than perform.\n\n# EO-3: Sort a preview\n\nPretend.\n\n## Dependencies\n\nNone.\n\n## What the person said\n\nNothing since you last worked on this ticket. Anything a person said before that is counted below, and you have seen it in an earlier run.\n\n## What each step said\n\nNothing yet — this ticket has no history.\n\n## What is not here\n\nNothing — the whole thread is above."
+    },
+    {
+      "what": "no such agent",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "agentId": "0190ffff-0000-7000-8000-00000000beef",
+        "action": "implement",
+        "resumingRunId": null
+      },
+      "asked": [],
+      "thrown": "agent 0190ffff-0000-7000-8000-00000000beef not found"
+    }
+  ],
+  "written": {
+    "sideCallQuery": "SELECT purpose, project_id, item_id, run_id, backend, model, tokens_in, tokens_out, cost_microcents, started_at, duration_ms, outcome, reason, cache_read_tokens, cache_write_tokens, fork_mode, fork_fallback_reason FROM side_calls ORDER BY rowid",
+    "sideCalls": [
+      {
+        "purpose": "learning_review",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "run_id": "01900000-0000-7000-8000-00000000001e",
+        "backend": "claude",
+        "model": null,
+        "tokens_in": 1200,
+        "tokens_out": 300,
+        "cost_microcents": 4500,
+        "started_at": 1767225595000,
+        "duration_ms": 4000,
+        "outcome": "ok",
+        "reason": null,
+        "cache_read_tokens": 900,
+        "cache_write_tokens": null,
+        "fork_mode": "fork",
+        "fork_fallback_reason": null
+      },
+      {
+        "purpose": "memory_extraction",
+        "project_id": null,
+        "item_id": null,
+        "run_id": null,
+        "backend": "codex",
+        "model": "a-model",
+        "tokens_in": 10,
+        "tokens_out": 2,
+        "cost_microcents": 0,
+        "started_at": 1767225599000,
+        "duration_ms": 900,
+        "outcome": "failed",
+        "reason": "it timed out",
+        "cache_read_tokens": null,
+        "cache_write_tokens": null,
+        "fork_mode": null,
+        "fork_fallback_reason": null
+      }
+    ],
+    "commentQuery": "SELECT item_id AS itemId, author_type AS authorType, author_id AS authorId, body, run_id AS runId, kind FROM comments WHERE kind = 'output' ORDER BY rowid",
+    "outputs": [
+      {
+        "itemId": "01900000-0000-7000-8000-00000000000f",
+        "authorType": "agent",
+        "authorId": "0190eeee-0000-7000-8000-000000000002",
+        "body": "Here is the diff.",
+        "runId": null,
+        "kind": "output"
+      },
+      {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "authorType": "agent",
+        "authorId": "0190eeee-0000-7000-8000-000000000002",
+        "body": "```diff\n+limit\n```",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "kind": "output"
+      },
+      {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "authorType": "agent",
+        "authorId": "0190eeee-0000-7000-8000-000000000002",
+        "body": "The files this run produced:\n\n- report.csv\n- lost.txt\n\n### notes\n\nAll ```fine```.\n\nEO could not attach one of these, so it is still where the run left it:\n\n- lost.txt — ENOENT: no such file or directory, open '<files>/lost.txt'",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "kind": "output"
+      },
+      {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "authorType": "agent",
+        "authorId": "0190eeee-0000-7000-8000-000000000002",
+        "body": "The file this run produced:\n\n- gone.bin\n\nEO could not attach one of these, so it is still where the run left it:\n\n- gone.bin — ENOENT: no such file or directory, open '<files>/gone.bin'",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "kind": "output"
+      }
+    ],
+    "attachmentQuery": "SELECT item_id AS itemId, name, mime_type AS mimeType, size, managed, comment_id IS NOT NULL AS onComment FROM attachments WHERE managed = 1 ORDER BY rowid",
+    "attachments": [
+      {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "name": "report.csv",
+        "mimeType": "text/csv",
+        "size": 8,
+        "managed": 1,
+        "onComment": 1
+      }
+    ]
+  }
+}

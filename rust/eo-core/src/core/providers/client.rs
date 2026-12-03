@@ -834,7 +834,20 @@ impl Inner {
 
     fn send(&self, line: Line) {
         let writer = self.started();
-        let _ = writer.send(format!("{}\n", Value::Object(line)));
+        let line = format!("{}\n", Value::Object(line));
+        // Every line the host is sent, appended to the file `EO_PROVIDER_LINES` names: how a
+        // run's turn lines are held to another configuration's (rust/W8.md R2).
+        if let Some(file) = std::env::var_os("EO_PROVIDER_LINES").filter(|file| !file.is_empty()) {
+            use std::io::Write as _;
+            if let Ok(mut log) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(file)
+            {
+                let _ = log.write_all(line.as_bytes());
+            }
+        }
+        let _ = writer.send(line);
     }
 
     fn request(

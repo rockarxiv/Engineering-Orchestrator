@@ -211,7 +211,10 @@ fn item(connection: &rusqlite::Connection, id: &Value) -> Result<Option<Subject>
 
 /// `readTrialActions(db, pipelineId).length > 0`, short of the schema: anything but a trial with
 /// no list, or an empty one, is laid over the installation's, which Node answers.
-fn trial_proposes(connection: &rusqlite::Connection, pipeline: &str) -> Result<bool, String> {
+pub(crate) fn trial_proposes(
+    connection: &rusqlite::Connection,
+    pipeline: &str,
+) -> Result<bool, String> {
     let row = connection
         .query_row(
             "SELECT trial_at, trial_actions FROM pipelines WHERE id = ?1",

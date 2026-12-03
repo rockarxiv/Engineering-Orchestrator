@@ -152,14 +152,11 @@ pub trait Pack: Send + Sync {
         node.call("builtins", "run", args, cancel)
     }
 
-    /// `CodePack.routeLimitNotes` (`routeLimit.notes`). P5.
+    /// `CodePack.routeLimitNotes` (`routeLimit.notes`): each of the pack's paragraphs as it said
+    /// it, a string, `null` or `{ failed }`; which go into the hold's comment is the core's
+    /// (`route_limit_note_lines`, R3). P5.
     fn route_limit_notes(&self, node: &dyn Link, args: Value) -> Answered {
         node.call("routeLimit", "notes", args, None)
-    }
-
-    /// The work fence's pack half (`fence.call`, `workFence.ts`). P1b.
-    fn fence(&self, node: &dyn Link, args: Value) -> Answered {
-        node.call("fence", "call", args, None)
     }
 
     /// The broad-search nudge of a turn's repository server (`search.nudge`). P3b.
@@ -179,6 +176,31 @@ pub trait Pack: Send + Sync {
         node.call("repositoryIndex", method, args, None)
     }
 
+    /// The pack's section renderers (`CodePack.sectionRenderers`, KAN-161), each asked for its
+    /// text for one turn's render input (`context.sections`: `[{ id, after, volatile, text }]`,
+    /// `text` null where a renderer has nothing to say). R2.
+    fn section_texts(&self, node: &dyn Link, args: Value) -> Answered {
+        node.call("context", "sections", args, None)
+    }
+
+    /// The framing the pack adds to the task line of an action it means something by
+    /// (`context.taskAppendix`: `reviewAppendix ?? implementAppendix`), or null. R2.
+    fn task_appendix(&self, node: &dyn Link, args: Value) -> Answered {
+        node.call("context", "taskAppendix", args, None)
+    }
+
+    /// Where the dependency an item's work is built on stands, by its key
+    /// (`context.dependencyNotes`: `stackedDependencyNotes`, EO-780). R2.
+    fn dependency_notes(&self, node: &dyn Link, args: Value) -> Answered {
+        node.call("context", "dependencyNotes", args, None)
+    }
+
+    /// The switch the provider cache is keyed on (`pack.intelligenceFingerprint`: the repository
+    /// index's `repositoryIntelligenceFingerprint`). R2.
+    fn intelligence_fingerprint(&self, node: &dyn Link, args: Value) -> Answered {
+        node.call("pack", "intelligenceFingerprint", args, None)
+    }
+
     /// The channels this pack answers (`CodePack.registerIpc`, the Rust `registerIpc`): none in
     /// Rust yet. The pack's 21 contract channels are still Node's handlers (rust/W8.md, P).
     fn register_channels(&self, router: crate::router::Router) -> crate::router::Router {
@@ -192,7 +214,7 @@ pub trait Pack: Send + Sync {
 /// …), or the registry the core folds and answers itself.
 pub fn contribution_of(kind: &str, method: &str) -> bool {
     match kind {
-        "kinds" | "scheduling" | "pack" | "builtins" | "routeLimit" | "fence" | "search"
+        "kinds" | "scheduling" | "pack" | "builtins" | "routeLimit" | "search"
         | "repositoryIndex" => true,
         "items" => matches!(
             method,
@@ -202,6 +224,7 @@ pub fn contribution_of(kind: &str, method: &str) -> bool {
             method,
             "resolveNextState" | "outputSchemaFor" | "validateActionResult"
         ),
+        "context" => matches!(method, "sections" | "taskAppendix" | "dependencyNotes"),
         _ => false,
     }
 }
@@ -228,10 +251,13 @@ pub fn ask(
         ("registry", "validateActionResult") => pack.validate_result(node, args),
         ("builtins", _) => pack.run_builtin(node, args, cancel),
         ("routeLimit", _) => pack.route_limit_notes(node, args),
-        ("fence", _) => pack.fence(node, args),
         ("search", _) => pack.search_nudge(node, args),
         ("items", _) => pack.item_work(node, method, args),
         ("repositoryIndex", _) => pack.repository_index(node, method, args),
+        ("context", "sections") => pack.section_texts(node, args),
+        ("context", "taskAppendix") => pack.task_appendix(node, args),
+        ("context", "dependencyNotes") => pack.dependency_notes(node, args),
+        ("pack", "intelligenceFingerprint") => pack.intelligence_fingerprint(node, args),
         // `pack.<other>`: no contribution of that name; Node says so as it always has.
         _ => node.call(kind, method, args, cancel),
     }
@@ -662,5 +688,7 @@ mod tests {
         assert!(!contribution_of("registry", "definedActionFor"));
         assert!(!contribution_of("engine", "checkAuth"));
         assert!(!contribution_of("items", "somethingElse"));
+        assert!(contribution_of("context", "sections"));
+        assert!(!contribution_of("context", "buildTurnContext"));
     }
 }

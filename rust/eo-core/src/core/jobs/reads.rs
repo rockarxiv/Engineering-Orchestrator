@@ -64,10 +64,10 @@ impl StoreReads {
 }
 
 /// The item a key names: its id, pipeline and version (`getItemByKey`).
-struct Keyed {
-    id: String,
-    pipeline_id: Option<String>,
-    version_id: Option<String>,
+pub(crate) struct Keyed {
+    pub(crate) id: String,
+    pub(crate) pipeline_id: Option<String>,
+    pub(crate) version_id: Option<String>,
 }
 
 fn by_key(connection: &Connection, key: &str) -> Fallible<Option<Keyed>> {
@@ -93,7 +93,9 @@ fn agent_names(connection: &Connection) -> Fallible<HashMap<String, String>> {
 
 /// `moduleStepNamer(db, item)`: a step id named as the item's own version names it, else as
 /// the live row does, else null.
-fn step_namer(
+/// `moduleStepNamer(db, item)`: a step id named as the item's own version names it (EO-327), and
+/// as the live row where that version has no such step.
+pub(crate) fn step_namer(
     connection: &Connection,
     item: &Keyed,
 ) -> Fallible<impl Fn(&Connection, &str) -> Fallible<Value>> {

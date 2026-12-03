@@ -203,6 +203,11 @@ impl ModuleHost {
 
     /// `ModuleHostLauncher`: `ELECTRON_RUN_AS_NODE=1` as the backend's own launcher sets it, and
     /// the store's reads on fd 6 (`moduleItemReader`).
+    /// The user-data directory the host runs under (`<userData>`).
+    pub fn user_data(&self) -> &Path {
+        &self.0.user_data
+    }
+
     pub fn launcher(&self, store: &Arc<Store>, backend: &Arc<Writer>) -> Launcher {
         Launcher {
             node: self.0.command.node.clone(),
@@ -307,6 +312,7 @@ async fn watch_check(
             answer: Value::Null,
             cancel: None,
             writes: None,
+            scope: None,
         };
         let mut output = String::new();
         let outcome =
