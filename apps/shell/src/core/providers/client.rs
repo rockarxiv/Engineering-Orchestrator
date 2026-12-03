@@ -1043,7 +1043,7 @@ impl Inner {
             "uuid" => self.answer(id, ready(Ok(json!(self.seams.ids.new_id())))),
             "searchNudge" => {
                 let answer = self.nudge(&args);
-                self.answer(id, ready(answer));
+                self.answer(id, answer);
             }
             "fencedCall" => {
                 let tool = text("tool");
@@ -1136,12 +1136,15 @@ impl Inner {
 
     /// The `searchNudge` ask: the provider's nudge with the turn's repository server, in the
     /// spelling the host names (EO-198).
-    fn nudge(&self, args: &Value) -> Result<Value, String> {
+    fn nudge(&self, args: &Value) -> LocalFuture<Result<Value, String>> {
+        let none = || -> LocalFuture<Result<Value, String>> {
+            Box::pin(std::future::ready(Ok(Value::Null)))
+        };
         let Some(turn) = self.turn(args["turn"].as_str().unwrap_or_default()) else {
-            return Ok(Value::Null);
+            return none();
         };
         let Some(server) = turn.repository.clone() else {
-            return Ok(Value::Null);
+            return none();
         };
         let nudge = match (&turn.provider.codex, &turn.provider.claude) {
             (Some(codex), _) => codex.search_nudge.clone(),
@@ -1149,26 +1152,22 @@ impl Inner {
             (None, None) => None,
         };
         let Some(nudge) = nudge else {
-            return Ok(Value::Null);
+            return none();
         };
         if server["answers"].is_null() || server["answers"] == false || server["knows"] != true {
-            return Ok(Value::Null);
+            return none();
         }
-        let name = server["name"].as_str().unwrap_or_default().to_owned();
-        let codex = args["spelling"] == "codex";
-        let qualify = move |tool: &str| {
-            if codex {
-                format!("{name}/{tool}")
-            } else {
-                format!("mcp__{name}__{tool}")
-            }
+        let spelling = if args["spelling"] == "codex" {
+            "codex"
+        } else {
+            "claude"
         };
         nudge.nudge(
             &server,
             args["tool"].as_str().unwrap_or_default(),
             &args["input"],
             args["root"].as_str().unwrap_or_default(),
-            &qualify,
+            spelling,
         )
     }
 
@@ -1290,6 +1289,9 @@ struct TurnState {
     received: Cell<u64>,
     returned: Cell<bool>,
     wake: Notify,
+    /// A turn this process runs itself rather than the host (the demo provider's, F2): what
+    /// runs it, taken when it is opened. Nothing about it is said to the host.
+    local: Option<RefCell<Option<LocalRun>>>,
 }
 
 impl TurnState {
@@ -1314,7 +1316,42 @@ impl TurnState {
     }
 
     fn say(&self, t: &str) {
+        if self.local.is_some() {
+            return;
+        }
         self.client.send(line(json!({ "t": t, "turn": self.id })));
+    }
+}
+
+/// What runs a turn in this process (the demo provider's, F2), told where its events go.
+pub type LocalRun = Box<dyn FnOnce(LocalSink) -> LocalFuture<()>>;
+
+/// Where a turn run in this process says what it says: its events in order, then how it ended
+/// (`None` for a turn that ran out, or the error it threw, in the host's `end` shape). Nothing is
+/// said once the reader has let the turn go.
+#[derive(Clone)]
+pub struct LocalSink(Weak<TurnState>);
+
+impl LocalSink {
+    /// Whether the turn is over: ended, or let go of.
+    pub fn ended(&self) -> bool {
+        self.0.upgrade().is_none_or(|state| state.has_ended())
+    }
+
+    pub fn event(&self, event: Value) {
+        if let Some(state) = self.0.upgrade()
+            && !state.has_ended()
+        {
+            state.event(event);
+        }
+    }
+
+    pub fn end(&self, error: Option<Value>) {
+        if let Some(state) = self.0.upgrade()
+            && !state.has_ended()
+        {
+            state.end(error);
+        }
     }
 }
 
@@ -1355,7 +1392,41 @@ impl HostTurn {
             received: Cell::new(0),
             returned: Cell::new(false),
             wake: Notify::new(),
+            local: None,
         }))
+    }
+
+    /// A turn this process runs itself (the demo provider's, F2): `run` is started when the turn
+    /// is first read, and nothing about it reaches the host. Interrupting it or letting it go
+    /// ends it; it never takes a steer.
+    pub fn local(client: &ProviderHostClient, signal: Option<AbortSignal>, run: LocalRun) -> Self {
+        let id = client.id("t");
+        Self(Rc::new(TurnState {
+            id,
+            client: client.clone(),
+            provider: Rc::new(ProviderEntry::default()),
+            repository: None,
+            reports: None,
+            pulled: false,
+            build: RefCell::new(None),
+            signal,
+            queue: RefCell::new(VecDeque::new()),
+            ended: RefCell::new(None),
+            over: Cell::new(false),
+            opened: Cell::new(false),
+            reading: Cell::new(false),
+            finished: Cell::new(false),
+            pulling: Cell::new(false),
+            received: Cell::new(0),
+            returned: Cell::new(false),
+            wake: Notify::new(),
+            local: Some(RefCell::new(Some(run))),
+        }))
+    }
+
+    /// Whether this process, not the host, runs the turn.
+    pub fn is_local(&self) -> bool {
+        self.0.local.is_some()
     }
 
     /// The turn's id on the link.
@@ -1367,6 +1438,12 @@ impl HostTurn {
     pub fn open(&self) {
         let state = &self.0;
         if state.opened.replace(true) {
+            return;
+        }
+        if let Some(local) = &state.local {
+            if let Some(run) = local.borrow_mut().take() {
+                tokio::task::spawn_local(run(LocalSink(Rc::downgrade(state))));
+            }
             return;
         }
         state
@@ -1430,6 +1507,9 @@ impl HostTurn {
         if !state.returned.replace(true) && !state.has_ended() {
             state.say("return");
         }
+        if state.local.is_some() && !state.has_ended() {
+            state.end(None);
+        }
         while !state.has_ended() {
             state.wake.notified().await;
         }
@@ -1447,6 +1527,10 @@ impl HostTurn {
         if state.has_ended() {
             return;
         }
+        if state.local.is_some() {
+            state.end(None);
+            return;
+        }
         let asked = state.client.0.request(line(json!({
             "t": "interrupt",
             "turn": state.id,
@@ -1459,7 +1543,7 @@ impl HostTurn {
     pub async fn steer(&self, message: &str, attachments: Option<Value>) -> bool {
         self.open();
         let state = &self.0;
-        if state.has_ended() {
+        if state.has_ended() || state.local.is_some() {
             return false;
         }
         let mut said = line(json!({ "t": "steer", "turn": state.id, "message": message }));

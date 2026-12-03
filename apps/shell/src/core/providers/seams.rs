@@ -28,8 +28,9 @@ pub fn ask(unported: &dyn Unported, function: &str, args: Vec<Value>) -> Outcome
 
 /// `repositorySearchNudge` (KAN-126): the pack's judgement about a broad search, which an
 /// adapter only delivers. Asked with the turn's repository server (`repositoryMcp`, its `knows`
-/// a flag here) and the backend's own spelling of one of its tools (EO-198): the interception,
-/// `null` for none, or what it threw.
+/// a flag here), the tool call, the checkout, and the backend that spells the repository's tools
+/// (`claude` or `codex`, EO-198; [`qualify`] spells them): the interception, `null` for none, or
+/// what it threw. Asynchronous, as the TypeScript's is: the last thing it does is ask the index.
 pub trait SearchNudge {
     fn nudge(
         &self,
@@ -37,8 +38,18 @@ pub trait SearchNudge {
         tool: &str,
         input: &Value,
         root: &str,
-        qualify: &dyn Fn(&str) -> String,
-    ) -> Result<Value, String>;
+        spelling: &str,
+    ) -> LocalFuture<Result<Value, String>>;
+}
+
+/// A tool on the repository server `server` in the backend's own spelling (EO-198): Codex's
+/// `repo/x`, Claude's `mcp__repo__x`.
+pub fn qualify(server: &str, spelling: &str, tool: &str) -> String {
+    if spelling == "codex" {
+        format!("{server}/{tool}")
+    } else {
+        format!("mcp__{server}__{tool}")
+    }
 }
 
 /// `callFence.ts`'s `fencedCall` (EO-926): the fence's refusal of a call, or `None`; `Err` when
@@ -69,8 +80,8 @@ impl SearchNudge for Unwired {
         _: &str,
         _: &Value,
         _: &str,
-        _: &dyn Fn(&str) -> String,
-    ) -> Result<Value, String> {
+        _: &str,
+    ) -> LocalFuture<Result<Value, String>> {
         panic!("repositorySearchNudge is not wired in Rust yet (rust/W7D.md S4)")
     }
 }

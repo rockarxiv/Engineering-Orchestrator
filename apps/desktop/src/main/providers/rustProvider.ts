@@ -34,6 +34,7 @@ import { openedFork } from "./threadFork.js";
 import { alsoDropWarmCodexThread } from "./codexClient.js";
 import { keyringNotice, type CodexHomeChoice } from "./codexHome.js";
 import { codexDeclaredValues, type CodexProviderOptions } from "./codex.js";
+import { qualifyForSpelling } from "./searchNudge.js";
 
 /**
  * EO's agent backends in Rust (rust/CORE.md, W6): `rust/eo-provider-host`, one long-lived child
@@ -547,7 +548,7 @@ export class ProviderHost {
           if (!server || !nudge || !server.answers || !server.knows) return null;
           // Each backend's own spelling of a tool on the repository server (EO-198): Claude's
           // `mcp__repo__x`, Codex's `repo/x` — as `codexSearchHook.ts` qualified it.
-          const qualify = args["spelling"] === "codex" ? (tool: string) => `${server.name}/${tool}` : (tool: string) => `mcp__${server.name}__${tool}`;
+          const qualify = qualifyForSpelling(server.name, args["spelling"]);
           return nudge({ tool: args["tool"] as string, input: args["input"], answers: server.answers, knows: server.knows, qualify, root: args["root"] as string });
         });
         return;

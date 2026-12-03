@@ -50,3 +50,14 @@ export interface SearchNudgeInterception {
 
 /** The whole decision, as one call: what to say about this tool call, or nothing. */
 export type SearchNudge = (request: SearchNudgeRequest) => Promise<SearchNudgeInterception | null>;
+
+/**
+ * A tool on the repository server as a backend's model sees it (EO-198),
+ * for the spelling the provider host names in its `searchNudge` ask:
+ * Codex's `repo/x`, Claude's `mcp__repo__x`, as `codexSearchHook.ts` and
+ * `claude.ts` qualify it. Here, beside the adapters, so the Rust core's
+ * answer to the same ask (`shell/coreLoop.ts`, F2) spells it the same.
+ */
+export function qualifyForSpelling(serverName: string, spelling: unknown): (tool: string) => string {
+  return spelling === "codex" ? (tool) => `${serverName}/${tool}` : (tool) => `mcp__${serverName}__${tool}`;
+}

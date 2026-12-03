@@ -379,6 +379,50 @@ impl crate::core::providers::seams::Fence for PackFence {
     }
 }
 
+/// `repositorySearchNudge` (KAN-126), asked of the backend over the link's
+/// `call pack.search.nudge` (`shell/coreLoop.ts`), as `rustProvider.ts` answers the host's
+/// `searchNudge` under `ts` (F2): the judgement is the developer pack's, and the index it asks is
+/// the one the turn's repository server was handed for (`knows`, which the backend keeps by the
+/// server it was attached with). `null` is no interception; a throw is what it threw.
+struct PackSearchNudge(Rc<dyn Pack>);
+
+impl crate::core::providers::seams::SearchNudge for PackSearchNudge {
+    fn nudge(
+        &self,
+        server: &Value,
+        tool: &str,
+        input: &Value,
+        root: &str,
+        spelling: &str,
+    ) -> LocalFuture<Result<Value, String>> {
+        self.0.call(
+            "search",
+            "nudge",
+            json!({ "server": server, "tool": tool, "input": input, "root": root, "spelling": spelling }),
+            None,
+        )
+    }
+}
+
+/// `createDemoProvider`'s routes (`demoScriptFor`), asked of the backend over the link's
+/// `call pack.demo.script` (`shell/coreLoop.ts`, F2): what each answers names the developer
+/// pack's item types. Its pause is the core's timers.
+struct PackDemo {
+    pack: Rc<dyn Pack>,
+    timers: Arc<dyn crate::core::timers::Timers>,
+}
+
+impl crate::core::providers::demo::DemoScripts for PackDemo {
+    fn script(&self, context: &str) -> LocalFuture<Result<Value, String>> {
+        self.pack
+            .call("demo", "script", json!({ "context": context }), None)
+    }
+
+    fn sleep(&self, ms: u64) -> LocalFuture<()> {
+        self.timers.sleep(ms)
+    }
+}
+
 impl SupervisorSubsystem {
     /// `start` with the backend's paths: the providers built, then the supervisor started.
     fn start(&self, core: &Rc<Core>, args: &Value) -> Result<Value, String> {
@@ -394,6 +438,11 @@ impl SupervisorSubsystem {
                 "the supervisor could not find rust/eo-provider-host (EO_PROVIDER_HOST)".into(),
             );
         };
+        // Node's context as the backend says it at the start (F2), so the host's first line
+        // finds it said; every turn reads it again (`engine.providerFacts`).
+        if let Some(node) = args.get("node").filter(|node| node.is_object()) {
+            self.supervisor.node_context.set(node.clone());
+        }
         let node: Rc<dyn crate::core::providers::seams::NodeContext> =
             Rc::clone(&self.supervisor.node_context)
                 as Rc<dyn crate::core::providers::seams::NodeContext>;
@@ -486,7 +535,11 @@ impl SupervisorSubsystem {
                         .collect()
                 }),
             codex_search_hook_command_path: text("codexSearchHookCommandPath"),
-            search_nudge: Rc::new(crate::core::providers::seams::Unwired),
+            search_nudge: Rc::new(PackSearchNudge(Rc::clone(&self.supervisor.seams.pack))),
+            demo: Some(Rc::new(PackDemo {
+                pack: Rc::clone(&self.supervisor.seams.pack),
+                timers: Arc::clone(&self.supervisor.timers),
+            })),
             warn: Rc::new(|line: &str| eprintln!("[eo] {line}")),
         };
         self.side_calls

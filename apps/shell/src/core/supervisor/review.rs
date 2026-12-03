@@ -14,7 +14,6 @@ use super::run_supervisor::{Supervisor, opt_text, text};
 use super::side_call_slots::AbortController;
 use super::usage_tally::{UsageTally, session_total_before};
 use crate::core::providers::client::{ForkResult, TurnOptions};
-use crate::core::providers::engine::BuiltProvider;
 use crate::core::store::{Outcome, Thrown};
 use crate::core::unported::Deps;
 
@@ -135,7 +134,7 @@ impl Supervisor {
                 json!({ "kind": "fell_back", "reason": format!("The run's thread is on {provider}, and {} now runs on {backend}.", text(agent, "name")) }),
             );
         }
-        let provider = self.provider_for(agent).await?;
+        let provider = self.provider_for(agent, item).await?;
         let served: Vec<&str> = if kind == "full" {
             std::iter::once(MEMORY_NOTE_TOOL_NAME)
                 .chain(SKILL_WRITE_TOOLS)
@@ -269,10 +268,7 @@ impl Supervisor {
             }
             hold.discarded.get()
         };
-        let forked = match &provider {
-            BuiltProvider::Claude(provider) => provider.fork(&thread_id, &prompt, &options).await,
-            BuiltProvider::Codex(provider) => provider.fork(&thread_id, &prompt, &options).await,
-        };
+        let forked = provider.fork(&thread_id, &prompt, &options).await;
         let failed = |fork_thread: Value, failure: Option<String>, timed_out: bool| -> Value {
             discarding();
             let reason = if timed_out {

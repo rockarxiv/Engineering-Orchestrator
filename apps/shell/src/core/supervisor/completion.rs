@@ -24,7 +24,6 @@ use super::side_call_slots::AbortController;
 use super::stream::{StreamContext, StreamOutcome, StreamThrow};
 use super::usage_tally::{ThreadRunUsage, UsageTally, session_total_before};
 use crate::core::providers::client::{HostTurn, TurnError, TurnOptions};
-use crate::core::providers::engine::BuiltProvider;
 use crate::core::store::run_events::RunEventBuffer;
 use crate::core::store::{Outcome, Thrown};
 use crate::core::unported::Deps;
@@ -403,17 +402,10 @@ impl Supervisor {
                         let mut options = self
                             .correction_options(run, item, agent, action, turns, &controller)
                             .await?;
-                        let provider = self.provider_for(agent).await?;
+                        let provider = self.provider_for(agent, item).await?;
                         stream = self.open_turn(&turns.attachment, || {
                             self.open_suggesting(item, agent, &run_id, &mut options, |options| {
-                                match &provider {
-                                    BuiltProvider::Claude(provider) => {
-                                        provider.resume(&thread, &correction, options)
-                                    }
-                                    BuiltProvider::Codex(provider) => {
-                                        provider.resume(&thread, &correction, options)
-                                    }
-                                }
+                                provider.resume(&thread, &correction, options)
                             })
                         });
                         if let Some(active) = self

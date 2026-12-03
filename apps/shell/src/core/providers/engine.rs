@@ -20,9 +20,10 @@ use serde_json::{Map, Value, json};
 use super::admin_delivery::{AdminHost, admin_dispatch_for};
 use super::client::ApiKeyFn;
 use super::client::{
-    ClaudeOptions, ClaudeProvider, CodexOptions, CodexProvider, ProviderHostClient,
-    ServerSecretRead,
+    ClaudeOptions, ClaudeProvider, CodexOptions, CodexProvider, ForkResult, HostTurn,
+    ProviderHostClient, ServerSecretRead, TurnOptions,
 };
+use super::demo::{DemoProvider, DemoScripts};
 use super::fingerprint::agent_surface_key;
 use super::seams::{SearchNudge, ask};
 use super::secrets::{
@@ -271,14 +272,73 @@ pub fn server_secret_json(read: &ServerSecretRead) -> Value {
 pub enum BuiltProvider {
     Claude(Rc<ClaudeProvider>),
     Codex(Rc<CodexProvider>),
+    /// `createDemoProvider`: an agent on `fake`, and every agent on a preview (F2).
+    Demo(Rc<DemoProvider>),
 }
 
 impl BuiltProvider {
-    /// `dropWarm()`.
+    /// `dropWarm()`: the demo keeps nothing warm.
     pub fn drop_warm(&self) {
         match self {
             Self::Claude(provider) => provider.drop_warm(),
             Self::Codex(provider) => provider.drop_warm(),
+            Self::Demo(_) => {}
+        }
+    }
+
+    /// `start(opts)`.
+    pub fn start(&self, opts: &TurnOptions) -> Result<HostTurn, String> {
+        match self {
+            Self::Claude(provider) => provider.start(opts),
+            Self::Codex(provider) => provider.start(opts),
+            Self::Demo(provider) => provider.start(opts),
+        }
+    }
+
+    /// `resume(threadId, message, opts)`.
+    pub fn resume(
+        &self,
+        thread_id: &str,
+        message: &str,
+        opts: &TurnOptions,
+    ) -> Result<HostTurn, String> {
+        match self {
+            Self::Claude(provider) => provider.resume(thread_id, message, opts),
+            Self::Codex(provider) => provider.resume(thread_id, message, opts),
+            Self::Demo(provider) => provider.resume(thread_id, message, opts),
+        }
+    }
+
+    /// `fork(threadId, message, opts)`.
+    pub async fn fork(
+        &self,
+        thread_id: &str,
+        message: &str,
+        opts: &TurnOptions,
+    ) -> Result<ForkResult, String> {
+        match self {
+            Self::Claude(provider) => provider.fork(thread_id, message, opts).await,
+            Self::Codex(provider) => provider.fork(thread_id, message, opts).await,
+            Self::Demo(provider) => provider.fork(thread_id, message, opts).await,
+        }
+    }
+
+    /// `prewarm(turn)`: nothing to warm on the demo, which the fake provider has no `prewarm` for.
+    pub fn prewarm(&self, warm: &TurnOptions) {
+        match self {
+            Self::Claude(provider) => provider.prewarm(warm),
+            Self::Codex(provider) => provider.prewarm(warm),
+            Self::Demo(_) => {}
+        }
+    }
+
+    /// Whether `self` and `other` are the one provider.
+    pub fn same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Claude(a), Self::Claude(b)) => Rc::ptr_eq(a, b),
+            (Self::Codex(a), Self::Codex(b)) => Rc::ptr_eq(a, b),
+            (Self::Demo(a), Self::Demo(b)) => Rc::ptr_eq(a, b),
+            _ => false,
         }
     }
 }
@@ -321,6 +381,9 @@ pub struct ProviderContext {
     pub codex_search_hook_command_path: Option<String>,
     /// `repositorySearchNudge` (KAN-126), the pack's.
     pub search_nudge: Rc<dyn SearchNudge>,
+    /// `createDemoProvider`'s routes, the backend's (F2); without them an agent on `fake` is
+    /// refused rather than run.
+    pub demo: Option<Rc<dyn DemoScripts>>,
     /// `console.warn`: where `readAttachmentEnv`'s and the unmapped events' lines go.
     pub warn: Rc<dyn Fn(&str)>,
 }
@@ -542,7 +605,19 @@ pub fn build_provider(
                 context.client.register_claude(options),
             )))
         }
-        _ => panic!("createDemoProvider is not wired in Rust yet (rust/W7D.md S4)"),
+        // Unknown or "fake": the demo provider, which takes a feature in as far as a
+        // placeholder honestly can (KAN-34), and walks a preview through (EO-313).
+        _ => match &context.demo {
+            Some(scripts) => Ok(BuiltProvider::Demo(Rc::new(DemoProvider::new(
+                context.client.clone(),
+                Rc::clone(scripts),
+                context.demo_provider_delay_ms,
+            )))),
+            None => Err(Thrown(format!(
+                "No backend runs {agent_name}: its provider is \"{}\", and the demo provider is not available here.",
+                text(agent, "provider")
+            ))),
+        },
     }
 }
 

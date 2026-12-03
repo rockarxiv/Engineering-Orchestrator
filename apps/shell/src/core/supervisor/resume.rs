@@ -14,7 +14,6 @@ use super::dispatch::{DispatchOptions, RunTurns};
 use super::run_supervisor::{Active, Supervisor, is_guard_placeholder, opt_text, text};
 use super::side_call_slots::AbortController;
 use crate::core::providers::client::HostTurn;
-use crate::core::providers::engine::BuiltProvider;
 use crate::core::store::{Outcome, runs};
 use crate::core::unported::Deps;
 
@@ -733,13 +732,10 @@ impl Supervisor {
             )
             .await?;
         options.data.insert("skillsBefore".into(), before);
-        let provider = self.provider_for(agent).await?;
+        let provider = self.provider_for(agent, item).await?;
         let stream = self.open_turn(&turns.attachment, || {
             self.open_suggesting(item, agent, text(run, "id"), &mut options, |options| {
-                match &provider {
-                    BuiltProvider::Claude(provider) => provider.resume(thread_id, message, options),
-                    BuiltProvider::Codex(provider) => provider.resume(thread_id, message, options),
-                }
+                provider.resume(thread_id, message, options)
             })
         });
         Ok((stream, turns))
