@@ -152,6 +152,27 @@ impl Pack for CorePack {
     }
 }
 
+/// `packMeaningInForce(db, requireItem(db, itemId), role, action)`, as the core answers
+/// `registry.packMeaningInForce`, for a pack's own code answering in Rust (rust/W8.md P5):
+/// `Ok(None)` where the core cannot vouch (the item is not there, a trial proposes actions, a
+/// role's definition is outside what the core can read), and the pack hands the question to
+/// Node's pack as before.
+pub fn pack_meaning_in_force(
+    connection: &rusqlite::Connection,
+    item_id: &str,
+    role: Option<&str>,
+    action: &str,
+) -> Result<Option<bool>, String> {
+    let Some(item) = item(connection, &json!(item_id))? else {
+        return Ok(None);
+    };
+    let role = if item.preview { None } else { role };
+    Ok(
+        defined_action_for(connection, &item, role, &json!({ "action": action }))?
+            .map(|defined| !defined),
+    )
+}
+
 /// `String(value)` for what the core sends: a string as itself.
 fn js_string(value: &Value) -> String {
     match value {

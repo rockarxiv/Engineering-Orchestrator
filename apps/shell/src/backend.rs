@@ -43,6 +43,9 @@ pub struct Link {
     /// The newest comment the core has been told of, stamped on each push (`ToBackend::Pushed`'s
     /// `heard`, S13b).
     heard: Mutex<Option<String>>,
+    /// Under `core`: the core, which answers the door's asks (`isReplica`, `isProjectReplica`,
+    /// `sectionLock`) in the backend's place (rust/W8.md M1a).
+    pub door: crate::core::door::Answering,
 }
 
 impl Link {
@@ -220,6 +223,7 @@ pub fn spawn(command: &BackendCommand, hello: &ToBackend) -> std::io::Result<Spa
         kill: Mutex::new(Some(kill)),
         exited: AtomicBool::new(false),
         heard: Mutex::new(None),
+        door: crate::core::door::Answering::default(),
     });
     link.send(hello);
 

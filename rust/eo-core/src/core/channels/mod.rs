@@ -327,7 +327,14 @@ impl Channels {
             _ => {
                 return self
                     .answer(channel, payload)
-                    .map(|answer| Box::pin(std::future::ready(answer)) as LocalFuture<Value>);
+                    .map(|answer| Box::pin(std::future::ready(answer)) as LocalFuture<Value>)
+                    // A pack's own channel (rust/W8.md P1a), which `register` routes here only
+                    // under `pack-developer`.
+                    .or_else(|| {
+                        crate::pack::installed()
+                            .iter()
+                            .find_map(|pack| pack.answer_channel(&self.store, channel, payload))
+                    });
             }
         };
         let channel = channel.to_owned();
@@ -467,7 +474,17 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         return router;
     }
     let mut router = router;
-    for channel in CHANNELS {
+    // The installed packs' own channels, answered on the actor under `pack-developer` (rust/W8.md
+    // P1a), the same way as the core's.
+    let packs: Vec<&'static str> = if owns.has(super::owns::PACK_DEVELOPER) {
+        crate::pack::installed()
+            .iter()
+            .flat_map(|pack| pack.channels().iter().copied())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    for channel in CHANNELS.into_iter().chain(packs) {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {
             let mut args = Map::new();

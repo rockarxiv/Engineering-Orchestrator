@@ -2,15 +2,34 @@
 //! which does not depend on it (invariant 13, `rust/eo-core/tests/pack_boundary.rs`).
 //!
 //! What the pack contributes as data is here ([`registry`]), folded by the core through the
-//! [`Pack`] trait. What it contributes as code — its kinds' methods, its runners, its posters,
-//! its scheduling hooks, its `resolveNextState`, its schemas — is still
+//! [`Pack`] trait. What it contributes as code is
 //! `apps/desktop/src/main/packs/developer`'s TypeScript, reached over the pack link (`NodePack`)
-//! by the trait's defaults; each P slice ports one part here, one subdirectory each, and replaces
-//! one default.
+//! by the trait's defaults, until a P slice ports one part here, one subdirectory each, and
+//! replaces one default. Since P5 its scheduling hooks, `resolveNextState` and `onRunSucceeded`,
+//! posters, route-limit paragraphs, section texts and boot contributions are answered here where
+//! what they read is ported, and handed to Node's pack where it is not; its runners and schemas
+//! are still Node's.
 
-use eo_core::pack::{Contribution, Pack, PackConnector, WorkspaceKindVerifiers};
+use eo_core::core::supervisor::seams::Pack as Link;
+use eo_core::pack::{
+    Answered, BootStep, Contribution, Pack, PackConnector, WorkspaceKindVerifiers,
+};
+use serde_json::Value;
 
 pub mod registry;
+
+// rust/W8.md P5: the pack's contributions, each answered here where what it needs is ported and
+// asked of Node's pack where it is not (`answering`).
+pub mod answering;
+pub mod boot;
+pub mod posters;
+pub mod route_limits;
+pub mod scheduling;
+pub mod sections;
+pub mod wiring;
+
+// rust/W8.md P1a: the git kind's checkouts, its channels, and what deleting items asks of them.
+pub mod workspace;
 
 /// The developer pack, as the composition root installs it.
 #[derive(Debug, Default, Clone, Copy)]
@@ -53,6 +72,116 @@ impl Pack for DeveloperPack {
 
     fn dispatch_gate(&self) -> bool {
         true
+    }
+
+    // ── rust/W8.md P5: the contributions answered here ──
+
+    fn dispatch_gate_refusal(
+        &self,
+        connection: &rusqlite::Connection,
+        item: &eo_core::ported::registry::Subject<'_>,
+        step: &eo_core::ported::registry::SubjectStep<'_>,
+        dependency: &mut dyn FnMut(
+            &str,
+        ) -> Result<
+            Option<eo_core::ported::registry::GateDependency>,
+            String,
+        >,
+    ) -> Result<Option<eo_core::ported::registry::GateRefusal>, String> {
+        scheduling::refusal(connection, item, step, dependency)
+    }
+
+    fn scheduling(&self, node: &dyn Link, method: &str, args: Value) -> Answered {
+        let answers = method == "answers";
+        answering::native_or_node(node, "scheduling", method, args, |deps, _| {
+            answers.then(|| scheduling::answers(deps))
+        })
+    }
+
+    fn on_run_succeeded(&self, node: &dyn Link, args: Value) -> Answered {
+        answering::native_or_node(
+            node,
+            "pack",
+            "onRunSucceeded",
+            args,
+            wiring::on_run_succeeded,
+        )
+    }
+
+    fn resolve_next_state(&self, node: &dyn Link, args: Value) -> Answered {
+        answering::native_or_node(
+            node,
+            "registry",
+            "resolveNextState",
+            args,
+            wiring::resolve_next_state,
+        )
+    }
+
+    fn route_limit_notes(&self, node: &dyn Link, args: Value) -> Answered {
+        answering::native_or_node(node, "routeLimit", "notes", args, |deps, args| {
+            Some(Ok(route_limits::notes(deps.store, args)))
+        })
+    }
+
+    fn section_texts(&self, node: &dyn Link, args: Value) -> Answered {
+        answering::native_or_node(node, "context", "sections", args, sections::section_texts)
+    }
+
+    fn task_appendix(&self, node: &dyn Link, args: Value) -> Answered {
+        answering::native_or_node(
+            node,
+            "context",
+            "taskAppendix",
+            args,
+            sections::task_appendix,
+        )
+    }
+
+    fn dependency_notes(&self, node: &dyn Link, args: Value) -> Answered {
+        answering::native_or_node(
+            node,
+            "context",
+            "dependencyNotes",
+            args,
+            sections::dependency_notes,
+        )
+    }
+
+    // ── rust/W8.md P1a: the git kind's checkouts ──
+
+    fn kinds_call(
+        &self,
+        node: &dyn Link,
+        method: &str,
+        args: Value,
+        cancel: Option<eo_core::core::supervisor::side_call_slots::AbortSignal>,
+    ) -> Answered {
+        workspace::kinds_call(node, method, args, cancel)
+    }
+
+    fn item_work(&self, node: &dyn Link, method: &str, args: Value) -> Answered {
+        workspace::item_work(node, method, args)
+    }
+
+    fn channels(&self) -> &'static [&'static str] {
+        &workspace::channels::CHANNELS
+    }
+
+    fn answer_channel(
+        &self,
+        store: &std::rc::Rc<eo_core::core::store::Store>,
+        channel: &str,
+        payload: Option<&Value>,
+    ) -> Option<eo_core::core::supervisor::seams::LocalFuture<Value>> {
+        workspace::answer_channel(store, channel, payload)
+    }
+
+    fn boot(&self, store: &eo_core::core::store::Store, step: BootStep) {
+        match step {
+            BootStep::BeforePrompts => boot::check_git_available(),
+            BootStep::BeforeSweeps => boot::retire_forge_queue_logged(store),
+        }
     }
 }
 

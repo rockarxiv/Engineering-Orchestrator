@@ -5,7 +5,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::ported::{expected, js, object};
+use crate::ported::{expected, object};
 
 /// A request schema: the payload zod hands the handler, or its issues.
 pub(crate) type Check = fn(Option<&Value>) -> Result<Value, Vec<String>>;
@@ -34,7 +34,7 @@ impl<'a> Fields<'a> {
         match self.given.get(name) {
             Some(Value::String(text)) => {
                 if let Some(min) = min
-                    && js::length(text) < min
+                    && text.chars().count() < min
                 {
                     self.issues.push(format!(
                         "Too small: expected string to have >={min} characters"

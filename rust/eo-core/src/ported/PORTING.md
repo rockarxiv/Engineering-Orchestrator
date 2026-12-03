@@ -24,12 +24,13 @@ Two things widen what a write may do:
   `apps/desktop/src/main/ipc/shellEffects.ts`. The recorder captures the TypeScript's effects,
   and the replay requires the same ones, in order. An effect the schema lacks is a change to
   that file, made by the lead, not by a group.
-- **Asking.** What lives only in the backend's memory, Rust asks:
+- **Asking.** What lives in the device record's memory, Rust asks:
   - `Writer::section_lock(channel, payload)` is `handleIpcRequest`'s first check for a lockable
-    channel. It returns the refusal, or `None`.
+    channel. It returns the refusal, or `None`. A handler does not ask it: the router's door
+    asks it of every lockable channel before the handler runs (`router.rs`, "The door"; W8 M1a).
   - `Writer::ask("isReplica", json!({ "itemId": … }))` and `ask("isProjectReplica", …)` are
-    `isReplica(db, itemId)` and `isProjectReplica(db, projectId)`, answered by the backend
-    (`ipc/shellAnswers.ts`).
+    `isReplica(db, itemId)` and `isProjectReplica(db, projectId)`, answered by the core's door
+    under `core` (`core/door.rs`) and by the backend otherwise (`ipc/shellAnswers.ts`).
 
   Recordings are made on a solo desktop, so the replay answers "not a replica" and "no lock".
   A branch that runs only on a replica (asking the organisation's record over the network)

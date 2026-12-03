@@ -257,7 +257,20 @@ export interface Scenario {
    * always, so a table no scenario reads does not grow every recording.
    */
   observe?: string[];
+  /**
+   * Git repositories made at `$SCENARIO_HOME/<name>` before the backend starts, for a scenario
+   * whose items work in one (rust/W8.md P1a): `main` with a README, and each named branch one
+   * commit on from it adding its files. Committed under a pinned author and date, so their commits
+   * are the same on every run.
+   */
+  repositories?: ScenarioRepository[];
   steps: Step[];
+}
+
+/** One of `Scenario.repositories`: its name, and each branch's files by path. */
+export interface ScenarioRepository {
+  name: string;
+  branches: Record<string, Record<string, string>>;
 }
 
 /** A table's change since the previous observation, keyed by its primary key. */

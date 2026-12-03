@@ -128,6 +128,11 @@ core-schemas-workspaces-rs = { path = "../core-schemas-workspaces-rs" }
 desktop-agentattachments-rs = { path = "../desktop-agentattachments-rs" }
 core-schemas-mcpservers-rs = { path = "../core-schemas-mcpservers-rs" }
 regex = "1"
+# W8 M1a's door (src/router.rs, src/core/door.rs): which channels a published section locks, the
+# refusal's sentence, and the one channel a diverged pipeline is still written through, as the
+# gated ports hold them (CORE.md rule 6).
+core-sections-rs = { path = "../core-sections-rs" }
+core-suggestions-rs = { path = "../core-suggestions-rs" }
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
 # RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.

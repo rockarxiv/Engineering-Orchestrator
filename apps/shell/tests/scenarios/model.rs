@@ -77,7 +77,18 @@ pub struct Scenario {
     /// skills, suggested replies, leases, the offline queue, trials.
     #[serde(default)]
     pub observe: Option<Vec<String>>,
+    /// Git repositories made under the scenario's home before the backend starts (rust/W8.md P1a).
+    #[serde(default)]
+    pub repositories: Option<Vec<Repository>>,
     pub steps: Vec<Step>,
+}
+
+/// A repository a scenario's items work in: `main`, and each branch's files one commit on.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Repository {
+    pub name: String,
+    pub branches: Map<String, Value>,
 }
 
 /// The packages the fake npm registry publishes.

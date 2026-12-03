@@ -93,6 +93,34 @@ pub struct Store {
     open: Cell<usize>,
 }
 
+thread_local! {
+    /// How many [`Store::write`] and [`Store::read`] closures this thread is running, over any
+    /// store: the writer's connection is held while one is, and every store on a core's thread
+    /// (the supervisor's, the device record's) shares one writer.
+    static HOLDING: Cell<usize> = const { Cell::new(0) };
+}
+
+/// One [`Store::write`] or [`Store::read`] closure running on this thread, until dropped.
+struct Holding;
+
+impl Holding {
+    fn new() -> Self {
+        HOLDING.with(|holding| holding.set(holding.get() + 1));
+        Self
+    }
+
+    /// Whether this thread is inside a store's write or read.
+    fn held() -> bool {
+        HOLDING.with(|holding| holding.get() > 0)
+    }
+}
+
+impl Drop for Holding {
+    fn drop(&mut self) {
+        HOLDING.with(|holding| holding.set(holding.get().saturating_sub(1)));
+    }
+}
+
 impl Store {
     /// A store on `writer`'s connection, announcing to `announce`, on a desktop that is nobody's
     /// replica.
@@ -146,7 +174,19 @@ impl Store {
     }
 
     /// `isReplica(db, itemId)`.
+    ///
+    /// Never inside a [`Store::write`] or a [`Store::read`] (rust/W8.md M1a): the device record
+    /// answers it by reading the sign-in and the item on the same writer, whose connection the
+    /// closure holds, and the connection's lock is not reentrant, so the question would wait on
+    /// itself for ever. Asked there, it panics naming itself rather than hanging the core; ask it
+    /// before the write begins and carry the answer in (`transitionItem`'s and `postComment`'s
+    /// `ours`).
     pub fn is_replica(&self, item_id: Option<&str>) -> bool {
+        assert!(
+            !Holding::held(),
+            "isReplica was asked inside a store write or read, which holds the connection it \
+             would read: ask it before the write begins (rust/W8.md M1a)"
+        );
         (self.replicas)(item_id)
     }
 
@@ -161,11 +201,15 @@ impl Store {
         if self.open.get() == 0 {
             return self
                 .writer
-                .write(|transaction| write(transaction))
+                .write(|transaction| {
+                    let _holding = Holding::new();
+                    write(transaction)
+                })
                 .map_err(Thrown);
         }
         self.writer
             .read(|connection| {
+                let _holding = Holding::new();
                 connection.execute_batch("SAVEPOINT eo_store_write")?;
                 match write(connection) {
                     Ok(done) => {
@@ -226,7 +270,12 @@ impl Store {
         &self,
         read: impl FnOnce(&rusqlite::Connection) -> rusqlite::Result<T>,
     ) -> Outcome<T> {
-        self.writer.read(read).map_err(Thrown)
+        self.writer
+            .read(|connection| {
+                let _holding = Holding::new();
+                read(connection)
+            })
+            .map_err(Thrown)
     }
 
     /// The announcements of a write that has committed, unless held.

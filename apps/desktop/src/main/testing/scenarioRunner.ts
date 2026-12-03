@@ -271,9 +271,11 @@ export type Configuration = "ts" | "rust" | `mixed:${string}`;
 
 /**
  * What the core owns in `rust`: the loop (`core`, rust/W7D.md) and every subsystem it drives
- * locally, which `core` implies, with the view beside them.
+ * locally, which `core` implies, with the view beside them; and the developer pack's switch
+ * (`pack-developer`, rust/W8.md P5), without which every pack contribution is asked of a backend
+ * that is not there.
  */
-export const RUST_OWNS: readonly string[] = ["core", "jobs", "mcp", "notifier", "outbound", "provider-claude", "provider-codex", "runtimes", "view"];
+export const RUST_OWNS: readonly string[] = ["core", "jobs", "mcp", "notifier", "outbound", "provider-claude", "provider-codex", "runtimes", "view", "pack-developer"];
 
 /** The subsystems a configuration's core host owns, or null when there is no core host (`ts`). */
 export function ownsOf(configuration: Configuration): string[] | null {
@@ -987,6 +989,45 @@ let recordServerUrl = "";
  * release is not.
  */
 let moduleWaitingDir = "";
+/**
+ * A scenario's repository at `path` (`Scenario.repositories`): `main` with a README, and each of
+ * `branches` one commit on from it adding its files, `main` checked out at the end. Git runs on
+ * the harness's fixed PATH with no configuration of this machine's, under a pinned author and date.
+ */
+function makeScenarioRepository(path: string, branches: Record<string, Record<string, string>>): void {
+  const when = "2026-11-01T09:00:00Z";
+  const env = {
+    PATH: "/usr/bin:/bin",
+    HOME: path,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_AUTHOR_NAME: "Scenario",
+    GIT_AUTHOR_EMAIL: "scenario@example.com",
+    GIT_AUTHOR_DATE: when,
+    GIT_COMMITTER_NAME: "Scenario",
+    GIT_COMMITTER_EMAIL: "scenario@example.com",
+    GIT_COMMITTER_DATE: when,
+  };
+  const git = (...args: string[]): void => {
+    execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: path, env, stdio: "pipe", windowsHide: true });
+  };
+  mkdirSync(path, { recursive: true });
+  git("init", "-q", "-b", "main");
+  writeFileSync(join(path, "README.md"), "# scenario\n");
+  git("add", "-A");
+  git("commit", "-q", "-m", "initial");
+  for (const [branch, files] of Object.entries(branches)) {
+    git("checkout", "-q", "-b", branch, "main");
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(path, file)), { recursive: true });
+      writeFileSync(join(path, file), text);
+    }
+    git("add", "-A");
+    git("commit", "-q", "-m", `work on ${branch}`);
+  }
+  git("checkout", "-q", "main");
+}
+
 /** The backend's home directory (`$SCENARIO_HOME`): a folder that exists, for a folder workspace to name. */
 let scenarioHome = "";
 
@@ -1433,6 +1474,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     writeFileSync(binary, `#!/usr/bin/env node\nimport(${JSON.stringify(pathToFileURL(FAKE_CLIS[backend]).href)});\n`);
     chmodSync(binary, 0o755);
   }
+  // The scenario's git repositories (`Scenario.repositories`, rust/W8.md P1a), committed under a
+  // pinned author and date so their commits are the recording's.
+  for (const repository of scenario.repositories ?? []) makeScenarioRepository(join(home, repository.name), repository.branches);
   // Loaded once before anything runs: Node keeps it for the life of the worker, so the first
   // scenario does not spend a second compiling it at a moment the harness cannot see (a module
   // being evaluated holds no request open), and every scenario finds it the same way.

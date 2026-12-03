@@ -249,7 +249,9 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
                 rust_pack: rust_owns.has(eo_core::owns::PACK_DEVELOPER),
             },
         ));
-        subsystems.push(eo_core::supervisor::install::channels(writer));
+        subsystems.push(eo_core::supervisor::install::channels(Arc::clone(&writer)));
+        // M1a: the door's asks, answered from the device record the supervisor made.
+        subsystems.push(eo_core::door::install(writer));
     }
     let owns = rust_owns.clone();
     let core = eo_core::start(eo_core::Config {
@@ -259,6 +261,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         relay: Arc::new(BackendPusher(Arc::clone(&link))),
         subsystems,
     });
+    // Under `core` the door's asks are the core's (rust/W8.md M1a).
+    if owns.has(eo_core::owns::CORE) {
+        link.door.answer_with(core.clone());
+    }
 
     let shell = Arc::new(Shell {
         app: app.clone(),
@@ -278,14 +284,16 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         }),
     });
     let _ = machine.0.set(Arc::downgrade(&shell));
+    let writer = Arc::new(ported::write::Writer::new(
+        shell.user_data.join("eo.db"),
+        clock,
+        Arc::new(BackendPusher(Arc::clone(&shell.link))),
+    ));
+    let door = Arc::new(eo_core::door::Locks(Arc::clone(&writer)));
     let mut router = ported::router(
         Arc::new(ShellPlatform(Arc::downgrade(&shell))),
         Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
-        Arc::new(ported::write::Writer::new(
-            shell.user_data.join("eo.db"),
-            clock,
-            Arc::new(BackendPusher(Arc::clone(&shell.link))),
-        )),
+        writer,
         secrets,
         // The role prompts the backend reads (`usePromptsDir`), where its entry finds them.
         ported::registry::development_prompts_dir(&command.entry),
@@ -300,6 +308,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         router = eo_core::mcp::register(router, &shell.core);
     }
     router = eo_core::channels::register(router, &shell.owns, &shell.core);
+    // `handleIpcRequest`'s section lock, before every lockable channel's handler (M1a).
+    router = router.with_door(door);
     let _ = routed.0.set(router.clone());
     let _ = shell.router.set(router);
     app.manage(Arc::clone(&shell));
@@ -913,6 +923,9 @@ impl ported::write::Pusher for BackendPusher {
     }
 
     fn ask(&self, question: &str, args: Value) -> ported::write::Asked {
+        if let Some(answered) = self.0.door.ask(question, &args) {
+            return answered;
+        }
         self.0.ask(question, args)
     }
 

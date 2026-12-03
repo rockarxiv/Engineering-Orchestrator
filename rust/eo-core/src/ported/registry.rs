@@ -23,8 +23,9 @@
 //! **Code a pack contributes and the scheduler calls per item** is ported faithfully, each
 //! reading the database as the TypeScript closure does over its own:
 //!
-//! - the dispatch gate (`createDispatchGate`, `packs/developer/scheduling.ts`), as
-//!   `installedGateRefusal` answers a screen: [`gate_refusal`];
+//! - the dispatch gate, as `installedGateRefusal` answers a screen: [`gate_refusal`], which asks
+//!   the installed pack that supplies one (the developer pack's `createDispatchGate` is
+//!   `eo-pack-developer`'s since rust/W8.md P5);
 //! - the capacity bucket (`scheduling.capacityKeyOf` in `createRunSupervisor`: the item's
 //!   workspace kind's `capacityKeyOf`), as `installedCapacityKeyOf` hands it to a screen:
 //!   [`capacity_key_of`]. A screen asks it only for the overlap hold of items declaring
@@ -155,11 +156,6 @@ pub struct Vocabulary {
 
 /// `FAILED_RESULT`.
 const FAILED: &str = "failed";
-
-/// `REVIEW_ACTION` (`packages/core/src/schemas/review.ts`), what the gate's first rule is keyed on.
-const REVIEW_ACTION: &str = "review";
-/// `OPEN_PULL_REQUEST_ACTION` (`packs/developer/scheduling.ts`), the gate's second rule.
-const OPEN_PULL_REQUEST_ACTION: &str = "open_pull_request";
 
 /// The core's own functions (`CORE_BUILTIN_ENTRIES`, `packages/core/src/registry/core.ts`):
 /// `wait_until`, claimed by the core before any pack's (EO-459), installed whatever is. Held to
@@ -577,8 +573,8 @@ fn json_column(value: &Sql) -> Read<Option<Value>> {
     }
 }
 
-/// An item's stored `git` extension, where it has one.
-fn git_extension(connection: &Connection, item_id: &str) -> Read<Option<Value>> {
+/// The item's `git` extension row's data (`item_extensions`), parsed; none where it has none.
+pub fn git_extension(connection: &Connection, item_id: &str) -> Read<Option<Value>> {
     let row = sql(connection
         .query_row(
             "SELECT data FROM item_extensions WHERE item_id = ?1 AND extension = ?2",
@@ -596,16 +592,20 @@ fn git_extension(connection: &Connection, item_id: &str) -> Read<Option<Value>> 
     }
 }
 
-/// `readGitState` narrowed to the two fields the gate reads: `GitItemStateSchema` is checked
-/// whole, so one field out of shape answers `NO_GIT_STATE` (no stack, no pull request).
+/// `readGitState` narrowed to the fields the gate and the pack's boot read: `GitItemStateSchema`
+/// is checked whole, so one field out of shape answers `NO_GIT_STATE` (no stack, no pull request,
+/// no branch).
 pub struct GitState {
     pub pull_request: Option<String>,
     pub stacked_on: Option<String>,
+    /// `branch`, which the developer pack's boot names (`retireForgeQueue`, rust/W8.md P5).
+    pub branch: Option<String>,
 }
 
 const NO_GIT_STATE: GitState = GitState {
     pull_request: None,
     stacked_on: None,
+    branch: None,
 };
 
 /// `GitItemStateSchema.safeParse(data)`, the fields the gate reads.
@@ -643,8 +643,12 @@ pub fn read_git_state(data: Option<&Value>) -> GitState {
     let strings = ["branch", "baseBranch", "attachedAt", "reference"]
         .iter()
         .all(|key| nullable_string(key).is_some());
-    match (nullable_string("pullRequest"), stacked_on) {
-        (Some(pull_request), Some(stacked_on))
+    match (
+        nullable_string("pullRequest"),
+        stacked_on,
+        nullable_string("branch"),
+    ) {
+        (Some(pull_request), Some(stacked_on), Some(branch))
             if strings
                 && reviewers
                 && pushed_head
@@ -654,6 +658,7 @@ pub fn read_git_state(data: Option<&Value>) -> GitState {
             GitState {
                 pull_request,
                 stacked_on,
+                branch,
             }
         }
         _ => NO_GIT_STATE,
@@ -690,7 +695,7 @@ fn criteria_field(shape: &Value) -> Option<String> {
 
 /// `specShapeOf(row.specShape)` for the gate: the stored shape where `SpecShapeSchema` accepts
 /// it, else the empty shape (whose criteria field is the conventional one).
-fn stored_shape(connection: &Connection, type_id: &str) -> Read<Option<Value>> {
+pub fn stored_shape(connection: &Connection, type_id: &str) -> Read<Option<Value>> {
     let row = sql(connection
         .query_row(
             "SELECT spec_shape FROM item_types WHERE id = ?1",
@@ -709,13 +714,11 @@ fn stored_shape(connection: &Connection, type_id: &str) -> Read<Option<Value>> {
     Ok(Some(super::items::spec_shape_of(&shape)))
 }
 
-/// `installedGateRefusal(db, item, step)`: the developer pack's gate (`createDispatchGate`), and
-/// none where no installed pack supplies a gate (`useDispatchGate(db, undefined)`). The gate's
-/// code is still here until P5 moves it into the pack, behind the fold's word that one is installed.
-///
-/// A `review` step needs criteria to judge against; an `open_pull_request` step waits for the
-/// pull request of the dependency its branch is stacked on, while that dependency is unfinished
-/// (`pullRequestHold`). `finished` is `finishedItemIds(db, [dependency])`, asked of the caller.
+/// `installedGateRefusal(db, item, step)`: the installed pack's gate (`dispatchGate`), asked of
+/// the pack that supplies one ([`crate::pack::Pack::dispatch_gate_refusal`]; rust/W8.md P5 moved
+/// the developer pack's into the pack), and none where no installed pack supplies a gate
+/// (`useDispatchGate(db, undefined)`). `finished` is `finishedItemIds(db, [dependency])`, asked of
+/// the caller.
 pub fn gate_refusal(
     connection: &Connection,
     item: &Subject<'_>,
@@ -725,28 +728,18 @@ pub fn gate_refusal(
     if !crate::pack::registry().dispatch_gate {
         return Ok(None);
     }
-    if step.entry_action == Some(OPEN_PULL_REQUEST_ACTION) {
-        let git = read_git_state(git_extension(connection, item.id)?.as_ref());
-        let Some(stacked_on) = git.stacked_on else {
-            return Ok(None);
-        };
-        let Some(found) = dependency(&stacked_on)? else {
-            return Ok(None);
-        };
-        if found.pull_request || found.finished {
-            return Ok(None);
-        }
-        return Ok(Some(GateRefusal::DependencyPullRequestPending {
-            dependency_key: found.key,
-        }));
-    }
-    if step.entry_action != Some(REVIEW_ACTION) {
+    let Some(pack) = crate::pack::installed()
+        .iter()
+        .find(|pack| pack.dispatch_gate())
+    else {
         return Ok(None);
-    }
-    let shape = stored_shape(connection, item.type_id)?;
-    Ok(acceptance_criteria(item.spec, shape.as_ref())
-        .is_empty()
-        .then_some(GateRefusal::NoAcceptanceCriteria))
+    };
+    let mut once = Some(dependency);
+    let mut asked = |id: &str| match once.take() {
+        Some(dependency) => dependency(id),
+        None => Ok(None),
+    };
+    pack.dispatch_gate_refusal(connection, item, step, &mut asked)
 }
 
 /// What the gate asks of the dependency an item's branch is stacked on.

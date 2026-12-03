@@ -319,15 +319,16 @@ impl Unported for Answers<'_> {
             "listAgents" => store.read(|connection| {
                 crate::core::repo::agents::list_agents(connection).map(Value::Array)
             }),
-            // `sectionLockFor(db, channel)` for the skill writes a learning review, a
-            // consolidation's proposals and the archiving of unused skills ask under (S10d); any
-            // other channel is still the backend's memory's.
-            "sectionLockFor"
-                if crate::core::repo::skills::section_lock_for(store, &text(0)).is_some() =>
-            {
-                crate::core::repo::skills::section_lock_for(store, &text(0))
-                    .unwrap_or(Ok(Value::Null))
-            }
+            // `sectionLockFor(db, channel, payload?)` for whatever a learning review, a
+            // consolidation's proposals or the archiving of unused skills writes under (S10d), and
+            // any other channel: the door's own answer (rust/W8.md M1a), over this store's
+            // replica marker, which is the device record's.
+            "sectionLockFor" => crate::core::door::section_lock_for(
+                store,
+                &text(0),
+                args.get(1)
+                    .filter(|payload| !crate::core::unported::is_undefined(payload)),
+            ),
             // `getConsolidation(db, id)`: S10c's port, as a consolidation's skill proposals ask it
             // (S10d).
             "getConsolidation" => crate::core::repo::consolidations::answer(store, function, &args)

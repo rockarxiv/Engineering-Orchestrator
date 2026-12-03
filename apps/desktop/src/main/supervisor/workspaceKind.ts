@@ -240,6 +240,39 @@ export interface WorkspaceKind {
    * Optional, and absent is "this kind is not on a forge".
    */
   forgePath?(workspace: Workspace): Promise<string | null>;
+
+  /**
+   * What `attach` lends that a kind ported to Rust does not work out itself (rust/W8.md P1a):
+   * for the git kind, the repository index's query server and the sentence where there is none
+   * (P3a), and what a sandboxed agent may write (P1b) — `attach` without the planning round's
+   * start or the fence, which the Rust kind writes and reads. The Rust core asks it as
+   * `kinds.lend`. Optional, and absent where a kind lends nothing more.
+   */
+  lend?(item: Item, agent: Agent, workspace: PreparedWorkspace): Promise<Pick<WorkspaceAttachment, "mcpServers" | "notices" | "sandboxWritable">>;
+
+  /**
+   * `attach`'s `sync`, asked by value (rust/W8.md P1a): the Rust kind holds the attachment table
+   * and hands back what it held — the item, the agent and the checkout — at handover, as
+   * `kinds.syncIndex`.
+   */
+  syncIndex?(item: Item, agent: Agent, workspace: PreparedWorkspace, signal: AbortSignal): Promise<{ notice: string | null }>;
+
+  /**
+   * Where a new branch for this item is cut from, in the workspace `prepare` resolved (rust/W8.md
+   * P1a, asked as `kinds.startPoint` while the stack target is Node's, P1b): the ref or commit,
+   * and where it was cut when it stacks on a dependency (EO-780), or why there is none.
+   */
+  startPoint?(
+    item: Item,
+    workspaceId: string,
+    signal: AbortSignal,
+  ): Promise<{ ok: true; value: string; stackedOn: { itemId: string; commit: string } | null } | { ok: false; reason: string; options?: string[] }>;
+
+  /**
+   * A branch already cut, carried onto its dependency's new tip before the agent works in it
+   * (EO-780), asked as `kinds.restack` while the restack is Node's (rust/W8.md P1a, P1b).
+   */
+  restack?(item: Item, workspaceId: string, worktreePath: string, signal: AbortSignal): Promise<{ ok: true } | { ok: false; reason: string }>;
 }
 
 /** Which repository and which branch an item is asking to read (EO-632). */

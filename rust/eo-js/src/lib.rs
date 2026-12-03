@@ -674,7 +674,12 @@ mod tests {
     #[test]
     fn a_nan_comparison_counts_as_equal() {
         // A descending run [3, 2] then NaN: V8 reads NaN as 0, which ends the run there.
-        let vals = [json!({"p": 3}), json!({"p": 2}), json!({"p": "x"}), json!({"p": 1})];
+        let vals = [
+            json!({"p": 3}),
+            json!({"p": 2}),
+            json!({"p": "x"}),
+            json!({"p": 1}),
+        ];
         let mut refs: Vec<&Value> = vals.iter().collect();
         sort_by_number_field(&mut refs, "p").unwrap();
         let order: Vec<_> = refs.iter().map(|v| v["p"].clone()).collect();

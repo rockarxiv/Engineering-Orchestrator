@@ -1197,6 +1197,8 @@ export function startMain(platform: Platform): RunningMain {
               repositoryIndexDoors: repositoryIndexDoors(db, { root: repositoryIntelligenceRoot(platform.userDataPath) }),
               // The judgement about a broad search a turn's repository server answers (F2), as engine.ts hands it to both adapters.
               searchNudge: packSearchNudge,
+              // What the Rust developer pack answers whole while the core owns it (rust/W8.md P5).
+              rustPack: rust.has("pack-developer"),
             }),
           }
         : {}),

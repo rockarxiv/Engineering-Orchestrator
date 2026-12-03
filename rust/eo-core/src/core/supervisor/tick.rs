@@ -78,6 +78,12 @@ impl SchedulingAnswers {
         }
     }
 
+    /// The pack's capacity key for `item` at its step, where the pack was asked it this pass
+    /// (`scheduling.capacityKeyOf`, as `dispatchPlace` asks it).
+    pub(crate) fn capacity_key(&self, item: &Value) -> Option<Value> {
+        Self::find(&self.keys, item, "capacityKeyOf").ok()
+    }
+
     fn find(rows: &[(String, String, Value)], item: &Value, what: &str) -> Outcome<Value> {
         let (item_id, step_id) = (text(item, "id"), text(item, "stepId"));
         rows.iter()

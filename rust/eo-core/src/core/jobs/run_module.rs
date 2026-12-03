@@ -675,7 +675,8 @@ fn finding_issue(entry: &Value) -> Option<(String, String)> {
                 None if !required => None,
                 None => Some("Invalid input: expected string, received undefined".to_owned()),
                 Some(Value::String(text)) => {
-                    let length = length16(crate::ported::js_trim(text));
+                    // zod counts code points.
+                    let length = crate::ported::js_trim(text).chars().count();
                     if length < min {
                         return Some(format!(
                             "Too small: expected string to have >={min} characters"

@@ -186,8 +186,8 @@ fn acting(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Actin
     match fields.get("actingDeviceId") {
         None => Some(Acting::Absent),
         Some(Value::Null) => Some(Acting::Operator),
-        // `.max(100)` counts UTF-16 code units, as `.length` does.
-        Some(Value::String(device)) if device.encode_utf16().count() > 100 => {
+        // zod's `.max(100)` counts code points, not `.length`'s UTF-16 units (rust/W8.md M1a).
+        Some(Value::String(device)) if device.chars().count() > 100 => {
             issues.push("Too big: expected string to have <=100 characters".into());
             None
         }
@@ -316,7 +316,8 @@ pub struct Decide {
 fn acting_agent(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Option<String>> {
     match fields.get("actingAgentId") {
         None => Some(None),
-        Some(Value::String(agent)) if agent.encode_utf16().count() > 100 => {
+        // In code points, as zod counts them.
+        Some(Value::String(agent)) if agent.chars().count() > 100 => {
             issues.push("Too big: expected string to have <=100 characters".into());
             None
         }

@@ -6,6 +6,28 @@
 //! `crate::ported::router` and stop reaching Node, with nothing in the renderer or the link
 //! knowing. The seam itself is held by the tests below with a stub channel that exists only
 //! there.
+//!
+//! ## The door (`ipc/handleRequest.ts`, rust/W8.md M1a)
+//!
+//! Every channel answered here goes through one door before its handler runs, as every TypeScript
+//! handler goes through `handleIpcRequest`, whichever door the call came in by:
+//!
+//! - **What only a door may say is the door's.** A window's call ([`Router::dispatch`]) has the
+//!   three stamps a door puts on a payload taken off (`withActingAgent(channel, payload,
+//!   undefined)`: [`DOOR_STAMPS`]), so a renderer is never an agent, an outside MCP client, or a
+//!   grant to read files by path on its own say-so. A tool's call, stamped by EO's own MCP host
+//!   (`dispatchAs`), keeps them ([`Router::dispatch_stamped`]); which handlers may read them is
+//!   the MCP host's to decide (`core::mcp::Routed`), so no stamp reaches a handler that would
+//!   read the call as the person's (invariant 11).
+//! - **The section lock, before the payload is read** ([`Door`]): a channel a published section
+//!   locks (`SECTION_LOCKED_CHANNELS`) is refused in the section's words whatever was sent, by
+//!   both doors, before the handler sees it. Asked only of a lockable channel, so a channel no
+//!   section locks costs nothing.
+//! - The payload's own check, and the envelope, stay each handler's (`ported::answer`), since
+//!   each holds its channel's schema.
+//!
+//! A channel no Rust handler holds is forwarded unchanged: the backend's own door does all of
+//! this for it.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -46,6 +68,40 @@ where
     }
 }
 
+/// The three keys only a door may put on a payload (`ACTING_AGENT_KEY`, `PATHS_FROM_KEY`,
+/// `ACTING_MCP_CLIENT_KEY`), which a window's door takes off whatever was sent.
+pub const DOOR_STAMPS: [&str; 3] = ["actingAgentId", "pathsFrom", "actingMcpClient"];
+
+/// `withActingAgent(channel, payload, undefined)`: an object's payload without the keys only a
+/// door may stamp; any other payload (an array, a string, `null`, nothing) as it came.
+pub fn as_the_person(payload: Option<Value>) -> Option<Value> {
+    match payload {
+        Some(Value::Object(mut fields)) => {
+            for stamp in DOOR_STAMPS {
+                fields.shift_remove(stamp);
+            }
+            Some(Value::Object(fields))
+        }
+        other => other,
+    }
+}
+
+/// Whether a published section can lock `channel` (`lockedSectionsFor(channel)` is not empty).
+pub fn lockable(channel: &str) -> bool {
+    core_sections_rs::port::locked_sections_for(channel.to_owned())
+        .is_ok_and(|sections| !sections.is_empty())
+}
+
+/// What the door's lock answers: the section-locked refusal, `None` when nothing locks this write,
+/// or why it could not be asked.
+pub type Locked = Pin<Box<dyn Future<Output = Result<Option<Value>, String>> + Send + 'static>>;
+
+/// `HandleIpcRequestOptions.sectionLock`: whether a published section locks this write, asked
+/// with the payload as it came (before anything has read it), and only of a [`lockable`] channel.
+pub trait Door: Send + Sync {
+    fn section_lock(&self, channel: &str, payload: Option<&Value>) -> Locked;
+}
+
 /// What answers a channel no Rust handler holds: the TypeScript backend, over the link.
 pub trait Fallback: Send + Sync {
     fn forward(&self, request: Request) -> Answer;
@@ -74,10 +130,12 @@ enum Entry {
     Partial(Arc<dyn PartialHandler>),
 }
 
-/// The ported channels.
+/// The ported channels, and the door in front of them.
 #[derive(Default, Clone)]
 pub struct Router {
     handlers: HashMap<String, Entry>,
+    /// The section lock; none answers every write as unlocked (a test's router).
+    door: Option<Arc<dyn Door>>,
 }
 
 impl Router {
@@ -99,6 +157,14 @@ impl Router {
         self
     }
 
+    /// The same router with `door` asked for the section lock before a lockable channel's
+    /// handler runs.
+    #[must_use]
+    pub fn with_door(mut self, door: Arc<dyn Door>) -> Self {
+        self.door = Some(door);
+        self
+    }
+
     /// Whether `channel` is answered in Rust.
     pub fn holds(&self, channel: &str) -> bool {
         self.handlers.contains_key(channel)
@@ -112,15 +178,88 @@ impl Router {
         self.handlers.is_empty()
     }
 
-    /// Answers `request`: in Rust when the channel is ported, from `fallback` otherwise.
+    /// A window's call: in Rust when the channel is ported, through the door with the door's
+    /// stamps taken off; from `fallback`, unchanged, otherwise (the backend's door takes them off
+    /// there), and so is what a partial handler hands back.
     pub fn dispatch(&self, request: Request, fallback: &dyn Fallback) -> Answer {
-        match self.handlers.get(&request.channel) {
-            Some(Entry::Whole(handler)) => handler.handle(request),
+        if !self.holds(&request.channel) {
+            return fallback.forward(request);
+        }
+        let unchanged = matches!(self.handlers.get(&request.channel), Some(Entry::Partial(_)))
+            .then(|| request.clone());
+        let request = Request {
+            payload: as_the_person(request.payload),
+            ..request
+        };
+        self.through_door(request, unchanged, fallback)
+    }
+
+    /// A call EO's own MCP host stamped (`dispatchAs`): in Rust when the channel is ported,
+    /// through the door with the stamps as the host put them; from `fallback` otherwise.
+    pub fn dispatch_stamped(&self, request: Request, fallback: &dyn Fallback) -> Answer {
+        if !self.holds(&request.channel) {
+            return fallback.forward(request);
+        }
+        self.through_door(request, None, fallback)
+    }
+
+    /// `handleIpcRequest` up to the handler: the section lock first, then the handler, which
+    /// checks the payload against its contract itself. What a partial handler declines goes to
+    /// `fallback` as `unchanged`, where given.
+    fn through_door(
+        &self,
+        request: Request,
+        unchanged: Option<Request>,
+        fallback: &dyn Fallback,
+    ) -> Answer {
+        let lock = match &self.door {
+            Some(door) if lockable(&request.channel) => {
+                Some(door.section_lock(&request.channel, request.payload.as_ref()))
+            }
+            _ => None,
+        };
+        let answer = match self.handlers.get(&request.channel) {
+            Some(Entry::Whole(handler)) => {
+                let Some(lock) = lock else {
+                    return handler.handle(request);
+                };
+                let handler = Arc::clone(handler);
+                return Box::pin(async move {
+                    match refused(&request.channel, lock).await {
+                        Some(refusal) => refusal,
+                        None => handler.handle(request).await,
+                    }
+                });
+            }
+            // A partial handler decides from the request alone; what it hands back, the
+            // backend answers behind its own door.
             Some(Entry::Partial(handler)) => match handler.handle(&request) {
                 Some(answer) => answer,
-                None => fallback.forward(request),
+                None => return fallback.forward(unchanged.unwrap_or(request)),
             },
-            None => fallback.forward(request),
+            None => return fallback.forward(request),
+        };
+        let Some(lock) = lock else {
+            return answer;
+        };
+        let channel = request.channel;
+        Box::pin(async move {
+            match refused(&channel, lock).await {
+                Some(refusal) => refusal,
+                None => answer.await,
+            }
+        })
+    }
+}
+
+/// The lock's refusal, or `None` to go on. A lock that could not be asked is answered as
+/// `handleIpcRequest` answers a throw in the packaged build, and nothing is written.
+async fn refused(channel: &str, lock: Locked) -> Option<Value> {
+    match lock.await {
+        Ok(refusal) => refusal,
+        Err(error) => {
+            eprintln!("[eo-core] {channel} could not ask the section lock: {error}");
+            Some(serde_json::json!({ "ok": false, "error": { "message": "Internal error" } }))
         }
     }
 }
@@ -245,6 +384,187 @@ mod tests {
         assert_eq!(
             seen.lock().expect("lock").as_slice(),
             &[None, Some(Value::Null)]
+        );
+    }
+
+    // ── The door (rust/W8.md M1a) ──
+
+    /// Every channel a door was asked of, with the payload it was asked with.
+    type Asked = Arc<Mutex<Vec<(String, Option<Value>)>>>;
+
+    /// A door that locks what it is told to, and records every channel it was asked of.
+    struct Locking {
+        refuse: Option<Result<Value, String>>,
+        asked: Asked,
+    }
+
+    impl Door for Locking {
+        fn section_lock(&self, channel: &str, payload: Option<&Value>) -> Locked {
+            if let Ok(mut asked) = self.asked.lock() {
+                asked.push((channel.to_owned(), payload.cloned()));
+            }
+            let answer = match &self.refuse {
+                None => Ok(None),
+                Some(Ok(refusal)) => Ok(Some(refusal.clone())),
+                Some(Err(error)) => Err(error.clone()),
+            };
+            Box::pin(async move { answer })
+        }
+    }
+
+    fn locking(refuse: Option<Result<Value, String>>) -> (Arc<dyn Door>, Asked) {
+        let asked = Asked::default();
+        let door = Locking {
+            refuse,
+            asked: Arc::clone(&asked),
+        };
+        (Arc::new(door), asked)
+    }
+
+    fn refusal() -> Value {
+        json!({ "ok": false, "error": { "code": "section-locked", "message": "managed", "lock": { "locked": true } } })
+    }
+
+    /// A ported handler that records each payload it is run with.
+    fn recording(router: Router, channel: &str) -> (Router, Arc<Mutex<Vec<Option<Value>>>>) {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let record = Arc::clone(&seen);
+        let router = router.with(channel, move |request: Request| -> Answer {
+            if let Ok(mut seen) = record.lock() {
+                seen.push(request.payload.clone());
+            }
+            Box::pin(async move { json!({ "ok": true, "data": request.payload }) })
+        });
+        (router, seen)
+    }
+
+    fn stamped() -> Value {
+        json!({ "pipelineId": "p", "actingAgentId": "a", "pathsFrom": "a", "actingMcpClient": "c" })
+    }
+
+    #[test]
+    fn a_window_call_has_the_doors_stamps_taken_off_before_its_handler_sees_it() {
+        let (router, seen) = recording(Router::default(), "shell:ping");
+        let fallback = Recorded::default();
+        block_on(router.dispatch(request("shell:ping", Some(stamped())), &fallback));
+        block_on(router.dispatch(request("shell:ping", Some(json!("text"))), &fallback));
+        assert_eq!(
+            seen.lock().expect("lock").as_slice(),
+            &[Some(json!({ "pipelineId": "p" })), Some(json!("text"))]
+        );
+    }
+
+    #[test]
+    fn a_call_the_mcp_host_stamped_keeps_its_stamps() {
+        let (router, seen) = recording(Router::default(), "shell:ping");
+        let fallback = Recorded::default();
+        block_on(router.dispatch_stamped(request("shell:ping", Some(stamped())), &fallback));
+        assert_eq!(seen.lock().expect("lock").as_slice(), &[Some(stamped())]);
+    }
+
+    #[test]
+    fn a_window_call_no_handler_holds_reaches_the_backend_with_its_stamps_for_its_door() {
+        let fallback = Recorded::default();
+        block_on(Router::default().dispatch(request("items:list", Some(stamped())), &fallback));
+        assert_eq!(
+            fallback.0.lock().expect("lock").as_slice(),
+            &[request("items:list", Some(stamped()))]
+        );
+    }
+
+    #[test]
+    fn a_locked_channel_is_refused_before_its_handler_runs_by_either_door() {
+        let (door, asked) = locking(Some(Ok(refusal())));
+        let (router, seen) = recording(Router::default(), "pipeline:save");
+        let router = router.with_door(door);
+        let fallback = Recorded::default();
+        let window =
+            block_on(router.dispatch(request("pipeline:save", Some(stamped())), &fallback));
+        let tool =
+            block_on(router.dispatch_stamped(request("pipeline:save", Some(json!(7))), &fallback));
+        assert_eq!(window, refusal());
+        assert_eq!(tool, refusal());
+        assert!(seen.lock().expect("lock").is_empty());
+        assert!(fallback.0.lock().expect("lock").is_empty());
+        // The lock reads the payload as the handler would have: a window's without the stamps.
+        assert_eq!(
+            asked.lock().expect("lock").as_slice(),
+            &[
+                (
+                    "pipeline:save".to_owned(),
+                    Some(json!({ "pipelineId": "p" }))
+                ),
+                ("pipeline:save".to_owned(), Some(json!(7))),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_unlocked_channel_reaches_its_handler() {
+        let (door, asked) = locking(None);
+        let (router, seen) = recording(Router::default(), "pipeline:save");
+        let router = router.with_door(door);
+        let answer =
+            block_on(router.dispatch(request("pipeline:save", None), &Recorded::default()));
+        assert_eq!(answer, json!({ "ok": true, "data": null }));
+        assert_eq!(seen.lock().expect("lock").as_slice(), &[None]);
+        assert_eq!(asked.lock().expect("lock").len(), 1);
+    }
+
+    #[test]
+    fn a_channel_no_section_locks_never_asks_the_door() {
+        let (door, asked) = locking(Some(Ok(refusal())));
+        let (router, _) = recording(Router::default(), "shell:ping");
+        let router = router.with_door(door);
+        let answer = block_on(router.dispatch(request("shell:ping", None), &Recorded::default()));
+        assert_eq!(answer, json!({ "ok": true, "data": null }));
+        assert!(asked.lock().expect("lock").is_empty());
+        assert!(!lockable("shell:ping"));
+        assert!(lockable("skills:restoreVersion"));
+    }
+
+    #[test]
+    fn a_lock_that_could_not_be_asked_writes_nothing() {
+        let (door, _) = locking(Some(Err("the backend is gone".to_owned())));
+        let (router, seen) = recording(Router::default(), "agents:save");
+        let router = router.with_door(door);
+        let answer = block_on(router.dispatch(request("agents:save", None), &Recorded::default()));
+        assert_eq!(
+            answer,
+            json!({ "ok": false, "error": { "message": "Internal error" } })
+        );
+        assert!(seen.lock().expect("lock").is_empty());
+    }
+
+    #[test]
+    fn a_channel_no_handler_holds_is_the_backends_door_to_lock() {
+        let (door, asked) = locking(Some(Ok(refusal())));
+        let router = Router::default().with_door(door);
+        let fallback = Recorded::default();
+        let answer = block_on(router.dispatch(request("gallery:use", None), &fallback));
+        assert_eq!(answer["data"]["answeredBy"], "node");
+        assert!(asked.lock().expect("lock").is_empty());
+    }
+
+    #[test]
+    fn what_a_partial_handler_declines_reaches_the_backend_as_the_window_sent_it() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let record = Arc::clone(&seen);
+        let router = Router::default().with_partial("shell:maybe", move |request: &Request| {
+            if let Ok(mut seen) = record.lock() {
+                seen.push(request.payload.clone());
+            }
+            None
+        });
+        let fallback = Recorded::default();
+        block_on(router.dispatch(request("shell:maybe", Some(stamped())), &fallback));
+        assert_eq!(
+            seen.lock().expect("lock").as_slice(),
+            &[Some(json!({ "pipelineId": "p" }))]
+        );
+        assert_eq!(
+            fallback.0.lock().expect("lock").as_slice(),
+            &[request("shell:maybe", Some(stamped()))]
         );
     }
 }

@@ -398,3 +398,133 @@ async fn the_external_host_stays_off_without_a_keychain_worth_the_name() {
     let _ = local.run_until(served).await;
     let _ = std::fs::remove_dir_all(&hosted.data);
 }
+
+// ── Where a tool's channel goes (`dispatchAs`, rust/W8.md M1a) ──
+
+/// A door that refuses whatever a section locks, and counts the channels it was asked of.
+struct Locked(std::sync::Mutex<Vec<String>>);
+
+impl crate::router::Door for Locked {
+    fn section_lock(&self, channel: &str, _: Option<&Value>) -> crate::router::Locked {
+        if let Ok(mut asked) = self.0.lock() {
+            asked.push(channel.to_owned());
+        }
+        Box::pin(async {
+            Ok(Some(
+                json!({ "ok": false, "error": { "code": "section-locked" } }),
+            ))
+        })
+    }
+}
+
+/// A router holding a ported channel, a core channel and a locked one, each answering with the
+/// payload it was handed (`undefined` as an absent `data`).
+fn routed(door: Arc<Locked>) -> Routed {
+    let echo = |request: Request| -> Answer {
+        Box::pin(async move {
+            match request.payload {
+                Some(payload) => json!({ "ok": true, "data": payload }),
+                None => json!({ "ok": true }),
+            }
+        })
+    };
+    let router = crate::router::Router::default()
+        .with("items:list", echo)
+        .with("items:decide", echo)
+        .with("pipeline:save", echo)
+        .with_door(door);
+    let routed = Routed::default();
+    let _ = routed.0.set(router);
+    routed
+}
+
+fn answered(answer: Option<Answer>) -> Option<Value> {
+    answer.map(|answer| {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime")
+            .block_on(answer)
+    })
+}
+
+#[test]
+fn a_tools_channel_no_rust_handler_holds_is_the_backends() {
+    let routed = routed(Arc::new(Locked(Default::default())));
+    assert!(super::ChannelDispatch::dispatch(&routed, "projects:list", None).is_none());
+    assert!(super::ChannelDispatch::dispatch(&Routed::default(), "items:list", None).is_none());
+}
+
+#[test]
+fn a_tool_sends_undefined_not_an_empty_object_to_a_channel_that_takes_nothing() {
+    let routed = routed(Arc::new(Locked(Default::default())));
+    assert_eq!(
+        answered(super::ChannelDispatch::dispatch(
+            &routed,
+            "items:list",
+            None
+        )),
+        Some(json!({ "ok": true }))
+    );
+    assert_eq!(
+        answered(super::ChannelDispatch::dispatch(
+            &routed,
+            "items:list",
+            Some(json!({}))
+        )),
+        Some(json!({ "ok": true, "data": {} }))
+    );
+}
+
+/// Invariant 11: a stamp is read only by a handler that reads it as the backend's handler would.
+#[test]
+fn a_stamped_call_reaches_only_a_handler_that_reads_the_stamp() {
+    let routed = routed(Arc::new(Locked(Default::default())));
+    let stamped = json!({ "itemId": "i", "resultKey": "done", "actingAgentId": "agent" });
+    // A core channel reads `actingAgentId` as its contract declares, so it keeps it.
+    assert_eq!(
+        answered(super::ChannelDispatch::dispatch(
+            &routed,
+            "items:decide",
+            Some(stamped.clone())
+        )),
+        Some(json!({ "ok": true, "data": stamped }))
+    );
+    // A ported handler would read the call as the person's, so the backend answers it.
+    for stamp in ["actingAgentId", "pathsFrom", "actingMcpClient"] {
+        assert!(
+            super::ChannelDispatch::dispatch(
+                &routed,
+                "items:list",
+                Some(json!({ "projectId": "p", (stamp): true }))
+            )
+            .is_none(),
+            "{stamp}"
+        );
+    }
+}
+
+#[test]
+fn a_tools_write_to_a_locked_section_is_refused_by_the_routers_door() {
+    let door = Arc::new(Locked(Default::default()));
+    let routed = routed(Arc::clone(&door));
+    assert_eq!(
+        answered(super::ChannelDispatch::dispatch(
+            &routed,
+            "pipeline:save",
+            Some(json!({ "pipelineId": "p" }))
+        )),
+        Some(json!({ "ok": false, "error": { "code": "section-locked" } }))
+    );
+    assert_eq!(
+        answered(super::ChannelDispatch::dispatch(
+            &routed,
+            "items:list",
+            None
+        )),
+        Some(json!({ "ok": true }))
+    );
+    assert_eq!(
+        door.0.lock().expect("asked").as_slice(),
+        &["pipeline:save".to_owned()]
+    );
+}

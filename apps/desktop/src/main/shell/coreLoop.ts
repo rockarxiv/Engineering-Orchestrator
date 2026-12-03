@@ -74,7 +74,29 @@ export interface CoreLoopDeps {
   repositoryIndexDoors?: RepositoryIndexDoors;
   /** The judgement about a broad search (KAN-126), handed in by the composition root, which may name the pack (invariant 13), as `engine.ts` hands it to both adapters (F2). */
   searchNudge?: SearchNudge;
+  /**
+   * Whether the Rust core owns `pack-developer` (rust/W8.md P5). The answers its pack gives whole
+   * — `scheduling.answers` and `routeLimit.notes` — are then refused here, naming the method, so
+   * one asked of this process is a gap someone sees rather than two packs answering. The ones it
+   * gives in part are still answered here, for the calls it hands on.
+   */
+  rustPack?: boolean;
 }
+
+/** What the Rust pack answers whole under `pack-developer` (rust/W8.md P5; the git kind's checkouts, P1a). */
+const RUST_PACK_ANSWERS: ReadonlySet<string> = new Set([
+  "scheduling.answers",
+  "routeLimit.notes",
+  "kinds.prepare",
+  "kinds.attach",
+  "kinds.syncIndexAtHandover",
+  "kinds.release",
+  "kinds.releaseStale",
+  "kinds.referenceCheckout",
+  "items.heldWorktrees",
+  "items.removeWorktree",
+  "items.releaseReferenceCheckouts",
+]);
 
 /** What a repository server is known by on the link: `knows` is a function the link cannot carry. */
 function serverKey(server: Pick<RepositoryMcpServer, "name" | "command" | "args" | "env">): string {
@@ -271,6 +293,32 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       if (attached?.sync === undefined) return { notice: null };
       return attached.sync(signal);
     },
+    // What the Rust git kind asks back while parts of it are Node's still (rust/W8.md P1a): what
+    // `attach` lends besides the fence, its servers carried as `kinds.attach` carries them; the
+    // index's sync at handover, with what the Rust attachment table held, by value; and
+    // `prepare`'s start point and restack.
+    "kinds.lend": async ({ slug, itemId, agentId, workspace }) => {
+      const kind = kindOf(slug);
+      if (kind.lend === undefined) return { mcpServers: [], notices: [] };
+      const lent = carried({ skills: [], ...(await kind.lend(requireItem(db, itemId), requireAgent(db, agentId), workspace as PreparedWorkspace)) });
+      return { mcpServers: lent.mcpServers, notices: lent.notices, ...(lent.sandboxWritable ? { sandboxWritable: lent.sandboxWritable } : {}) };
+    },
+    "kinds.syncIndex": async ({ slug, itemId, agentId, cwd }, signal) => {
+      const kind = kindOf(slug);
+      if (kind.syncIndex === undefined) return { notice: null };
+      const item = requireItem(db, itemId);
+      return kind.syncIndex(item, requireAgent(db, agentId), { cwd: String(cwd), kind: kind.slug, workspaceId: item.workspaceId }, signal);
+    },
+    "kinds.startPoint": ({ slug, itemId, workspaceId }, signal) => {
+      const kind = kindOf(slug);
+      if (kind.startPoint === undefined) throw new Error(`the workspace kind "${kind.slug}" has no start point`);
+      return kind.startPoint(requireItem(db, itemId), String(workspaceId), signal);
+    },
+    "kinds.restack": ({ slug, itemId, workspaceId, worktreePath }, signal) => {
+      const kind = kindOf(slug);
+      if (kind.restack === undefined) throw new Error(`the workspace kind "${kind.slug}" has no restack`);
+      return kind.restack(requireItem(db, itemId), String(workspaceId), String(worktreePath), signal);
+    },
     // ── The engine's composition ──
     "engine.isAgentAvailable": ({ agentId }) => {
       const agent = requireAgent(db, agentId);
@@ -402,6 +450,9 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       return null;
     }
     const name = `${String(asked.kind)}.${String(asked.method)}`;
+    if (deps.rustPack === true && RUST_PACK_ANSWERS.has(name)) {
+      throw new Error(`pack.${name} is the Rust developer pack's under pack-developer (rust/W8.md P5); the backend does not answer it`);
+    }
     const method = methods[name];
     if (method === undefined) throw new Error(`the backend has no pack answer "${name}"`);
     const controller = new AbortController();
