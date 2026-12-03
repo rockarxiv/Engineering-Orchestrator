@@ -34,6 +34,8 @@ mod dispatch_prep;
 mod door;
 #[path = "ported/fence.rs"]
 mod fence;
+#[path = "ported/forge.rs"]
+mod forge;
 #[path = "ported/git_kind.rs"]
 mod git_kind;
 #[path = "ported/git_verify.rs"]
@@ -42,6 +44,8 @@ mod git_verify;
 mod items;
 #[path = "ported/items_writes.rs"]
 mod items_writes;
+#[path = "ported/jira.rs"]
+mod jira;
 #[path = "ported/jobs.rs"]
 mod jobs;
 #[path = "ported/knowledge.rs"]
@@ -88,6 +92,8 @@ mod remote_record;
 mod repo;
 #[path = "ported/repo_parity.rs"]
 mod repo_parity;
+#[path = "ported/repository_index.rs"]
+mod repository_index;
 #[path = "ported/reviews.rs"]
 mod reviews;
 #[path = "ported/roles.rs"]

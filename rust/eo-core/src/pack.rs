@@ -258,6 +258,79 @@ pub trait Pack: Send + Sync {
     /// Runs only where the core boots, which is where no backend is spawned; a backend's
     /// `startMain` makes the same passes itself.
     fn boot(&self, _store: &crate::core::store::Store, _step: BootStep) {}
+
+    /// The names of the loops [`Pack::outbound`] runs, each kicked by `core.<name>.kick`, known
+    /// before they start (rust/W8.md P4: the developer pack's Jira pull, `jira`). None by default.
+    fn outbound_loops(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// What the pack runs on the core's outbound loops while the core owns `outbound` (rust/W8.md
+    /// P4, the loop contribution `CodePack` has no field for): the outbox channels it sends, each
+    /// drained by the core's drain, and its own loops, each ticked now and every interval after.
+    /// Made once, on the core's actor, when the backend starts the drain
+    /// (`core.outbound.start`); an `Err` is logged and the pack runs nothing there. Nothing by
+    /// default.
+    fn outbound(&self, _context: OutboundContext) -> Result<PackOutbound, String> {
+        Ok(PackOutbound::default())
+    }
+}
+
+// ── What a pack runs on the core's outbound loops (rust/W8.md P4) ───────────────────────────
+
+/// What a pack's [`Pack::outbound`] is made with, on the core's actor.
+pub struct OutboundContext {
+    pub store: std::sync::Arc<crate::ported::store::Store>,
+    pub writer: std::sync::Arc<crate::ported::write::Writer>,
+    /// The data directory: a pack's files and its credentials under it.
+    pub user_data: std::path::PathBuf,
+    /// The keychain a pack's credentials are decrypted with (the one `hello` hands the backend).
+    pub keychain: crate::link::Keychain,
+    /// What a write owes once it has committed: its effects told on the core's bus, and
+    /// `items:changed` for the item it names.
+    pub owe: std::rc::Rc<dyn Fn(crate::core::outbound::drain::Owed)>,
+}
+
+/// One of a pack's loops.
+pub struct PackLoop {
+    /// One of [`Pack::outbound_loops`]: what `core.<name>.kick` ticks now.
+    pub name: &'static str,
+    pub every: std::time::Duration,
+    pub tick: crate::core::jobs::interval::Tick,
+}
+
+/// What a pack runs on the outbound loops.
+#[derive(Default)]
+pub struct PackOutbound {
+    /// The outbox channels it sends (`startOutboxDrain`'s `senders`), in the order drained.
+    pub senders: Vec<(
+        &'static str,
+        std::rc::Rc<dyn crate::core::outbound::drain::ChannelSender>,
+    )>,
+    pub loops: Vec<PackLoop>,
+}
+
+/// Where a pack's files and credentials are on this machine (rust/W8.md P4): the data directory
+/// and the keychain the core's supervisor was installed with on this thread.
+#[derive(Clone)]
+pub struct Home {
+    pub user_data: std::path::PathBuf,
+    pub keychain: crate::link::Keychain,
+}
+
+thread_local! {
+    static HOME: std::cell::RefCell<Option<Home>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The [`Home`] the supervisor installed on this thread was made with, for a pack's channel or
+/// boot pass that reads its credentials; none where no supervisor is installed.
+pub fn home() -> Option<Home> {
+    HOME.with(|home| home.borrow().clone())
+}
+
+/// Says where this thread's [`home`] is: the supervisor's install, and a replay's.
+pub fn set_home(home: Home) {
+    HOME.with(|held| *held.borrow_mut() = Some(home));
 }
 
 /// Where in the core's start a pack's [`Pack::boot`] runs, in `startMain`'s order.

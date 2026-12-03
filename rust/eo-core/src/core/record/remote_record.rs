@@ -201,8 +201,8 @@ pub struct ServerClientOptions {
 /// `content-type: application/json`, `authorization: Bearer <token>` where there is one, the body
 /// `JSON.stringify({ payload })`, and the headers undici adds of its own (`accept: */*`,
 /// `accept-language: *`, `sec-fetch-mode: cors`, `user-agent: node`), except `accept-encoding`,
-/// since this client decodes no compressed answer (as `core::outbound::client` does). HTTP/1.1, no
-/// proxy, redirects followed (twenty, as undici's), no retry. The whole exchange, the answer's
+/// since this client decodes no compressed answer (as the developer pack's Jira client does).
+/// HTTP/1.1, no proxy, redirects followed (twenty, as undici's), no retry. The whole exchange, the answer's
 /// body included, is held to the timeout, as the TypeScript's `AbortController` holds it.
 pub struct ServerClient {
     address: String,
@@ -235,7 +235,7 @@ fn problem_from(status: u16, body: &[u8]) -> String {
 
 impl ServerClient {
     pub fn new(options: ServerClientOptions) -> Result<Self, String> {
-        // rustls' `ring` provider, as `core::outbound::client::Http` installs it.
+        // rustls' `ring` provider, as the developer pack's Jira client installs it.
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
             .no_proxy()

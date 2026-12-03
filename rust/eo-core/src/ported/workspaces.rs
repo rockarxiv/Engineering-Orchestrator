@@ -1564,7 +1564,7 @@ fn jira_binding(c: &Connection, project_id: &str) -> Out<Option<Map<String, Valu
 }
 
 /// `JiraBindingConfigSchema.safeParse`: the parsed binding, or `None` where it fails.
-pub(crate) fn parse_jira_binding(raw: &Value) -> Option<Map<String, Value>> {
+pub fn parse_jira_binding(raw: &Value) -> Option<Map<String, Value>> {
     let fields = raw.as_object()?;
     let mut out = Map::new();
     for key in [

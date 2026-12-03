@@ -24,7 +24,7 @@ use serde_json::{Map, Value, json};
 
 use super::folder_kind::{media_type_for, resolve_within};
 use crate::core::mcp::write_bridge::refused;
-use crate::core::outbound::pull::{
+use crate::core::outbound::storage::{
     MAX_ATTACHMENT_BYTES, mime_type_for, safe_display_name, stored_extension,
 };
 use crate::core::store::{Outcome, Store, comments};

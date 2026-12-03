@@ -6,8 +6,9 @@
 //! call whose action the core could say the pack's meaning of (`kinds_call` hands any other to
 //! Node whole). What a sandboxed agent may write is worked out here (`sandbox_writable`); what a
 //! checkout lends besides — the repository index's query server and the sentence when there is
-//! none (P3a) — is Node's still, asked as `kinds.lend`; and the sync at handover is Node's index,
-//! asked as `kinds.syncIndex` with what the attachment table held, by value.
+//! none — and the sync at handover are P3a's `repository_intelligence` where no binary is cached;
+//! where one is, they are Node's still (P3b), asked as `kinds.lend` and as `kinds.syncIndex` with
+//! what the attachment table held, by value.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -160,14 +161,22 @@ impl GitKind<'_> {
         mark_planning_round_start(self.store, &item_id, &cwd)
             .await
             .map_err(thrown)?;
-        let lent = self
-            .node
-            .ask(
-                "lend",
-                json!({ "slug": args["slug"], "itemId": item_id, "agentId": agent_id, "workspace": workspace }),
-                None,
-            )
-            .await?;
+        // The repository index's server or its sentence (P3a): answered in Rust where no binary
+        // is cached, else Node's delivery (P3b).
+        let lent = match crate::repository_intelligence::lend(self.store, &item, &agent, &cwd)
+            .map_err(thrown)?
+        {
+            Some(lent) => lent,
+            None => {
+                self.node
+                    .ask(
+                        "lend",
+                        json!({ "slug": args["slug"], "itemId": item_id, "agentId": agent_id, "workspace": workspace }),
+                        None,
+                    )
+                    .await?
+            }
+        };
         let mut attached = Map::new();
         attached.insert(
             "mcpServers".into(),
@@ -251,6 +260,22 @@ impl GitKind<'_> {
         let Some(attached) = ATTACHMENTS.with(|table| table.take(id)) else {
             return Ok(json!({ "notice": null }));
         };
+        // The sync itself (P3a) where no binary is cached, with the item and agent as they now
+        // stand, as `kinds.syncIndex` reads them.
+        let item = self.require_item(&attached.item_id)?;
+        let agent = self
+            .store
+            .read(|connection| {
+                eo_core::core::repo::agents::get_agent(connection, &attached.agent_id)
+            })
+            .map_err(thrown)?
+            .ok_or_else(|| format!("agent {} not found", attached.agent_id))?;
+        if let Some(synced) =
+            crate::repository_intelligence::sync_index(self.store, &item, &agent, &attached.cwd)
+                .map_err(thrown)?
+        {
+            return Ok(synced);
+        }
         self.node
             .ask(
                 "syncIndex",

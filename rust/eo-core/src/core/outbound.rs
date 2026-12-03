@@ -12,20 +12,19 @@
 //! - **The message sweep** (`messages/messages.ts`, EO-725): at launch and daily, a handled
 //!   message is deleted 7 days after it was handled, and nobody keeps more than 100 handled
 //!   ones; `messages:changed` when any went.
-//! - **The outbox drain** (`outbox/`) and its Jira sender (`packs/developer/jira/sender.ts`):
-//!   [`drain`], every twenty seconds, over the HTTP client in [`client`].
-//! - **The Jira pull** (`pullSchedule.ts`, `pull.ts`, `attachments.ts`): [`pull`], at its start
-//!   and every minute, and at once when Node asks (`core.jira.kick`, where an attach would have
-//!   kicked the backend's schedule). Comments come in as a person's (`commentPosted`), fields as
-//!   an edit with the engine's note, files through the attachment store with
-//!   `itemAttachmentsChanged`; whether this desktop is a replica is asked of the backend.
+//! - **The outbox drain** (`outbox/`): [`drain`], every twenty seconds, over the senders the
+//!   installed packs contribute (`startOutboxDrain`'s `senders`).
+//! - **The packs' own loops** (rust/W8.md P4, [`crate::pack::Pack::outbound`]): each ticked at its
+//!   start and every interval after, and at once when Node asks (`core.<name>.kick`, where an
+//!   attach would have kicked the backend's schedule). The developer pack's Jira pull is one, and
+//!   its Jira sender the drain's one channel; the core names neither (invariant 13).
 //!
 //! While Rust owns `outbound` the backend starts none of these; `EO_RUST_OFF=outbound` returns
 //! them all.
 //!
 //! Each loop starts when the backend's own would have, because the backend says when: the sweeps
-//! where `startMain` would have started them (`core.outbound.sweep`), the drain and the pull where
-//! `startMain` starts what reads the keychain, once the window has loaded
+//! where `startMain` would have started them (`core.outbound.sweep`), the drain and the packs'
+//! loops where `startMain` starts what reads the keychain, once the window has loaded
 //! (`core.outbound.start`). The sweeps' launch pass therefore runs at the same line of the
 //! backend's start, and writes what the backend's would have; but its announcements cross the
 //! link afterwards. The backend's ran inside `startMain`'s synchronous start, before its effect
@@ -36,12 +35,10 @@
 //! stays. No window is open at that moment, and nothing a person sees differs, so it does not
 //! hold `outbound` back (`owns.rs`).
 
-mod client;
-mod drain;
-pub(crate) mod pull;
+pub mod drain;
+pub mod storage;
 #[cfg(test)]
 mod tests;
-
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -86,9 +83,9 @@ pub struct Config {
     pub writer: Arc<Writer>,
     /// Both sweeps' interval: a day, unless a test says otherwise.
     pub interval: Duration,
-    /// The data directory: the Jira tokens under `credentials/`, the files under `attachments/`.
+    /// The data directory the packs' loops read their files and credentials under.
     pub user_data: PathBuf,
-    /// The keychain the tokens are decrypted with (the one `hello` hands the backend).
+    /// The keychain those credentials are decrypted with (the one `hello` hands the backend).
     pub keychain: Keychain,
 }
 
@@ -101,56 +98,53 @@ pub struct Outbound {
     loops: RefCell<Vec<Rc<IntervalLoop>>>,
     swept: Cell<bool>,
     started: Cell<bool>,
-    http: RefCell<Option<Rc<client::Http>>>,
-    /// The Jira pull's loop, which `core.jira.kick` ticks now.
-    pull: RefCell<Option<Rc<IntervalLoop>>>,
-    /// When the pull last swept every project (`lastPullAt`).
-    last_pull_at: Cell<i64>,
+    /// The packs' own loops by name, which `core.<name>.kick` ticks now.
+    pack_loops: RefCell<Vec<(&'static str, Rc<IntervalLoop>)>>,
 }
 
-/// `JIRA`: the name `core.jira.kick` reaches this subsystem by (rust/CORE.md W2).
-pub const JIRA: &str = "jira";
-
-/// The Jira pull's tick (`startJiraPull`'s `intervalMs`).
-pub const PULL_EVERY: Duration = Duration::from_secs(60);
-
-/// The same subsystem under its second name, for `core.jira.*`.
-struct Jira(Weak<Outbound>);
+/// The same subsystem under a pack loop's name, for `core.<name>.kick`.
+struct Kick {
+    name: &'static str,
+    outbound: Weak<Outbound>,
+}
 
 thread_local! {
-    /// The `outbound` installed last on this thread, which `jira`, installed after it, answers for.
+    /// The `outbound` installed last on this thread, which each pack loop's name, installed after
+    /// it, answers for.
     static INSTALLED: RefCell<Weak<Outbound>> = const { RefCell::new(Weak::new()) };
 }
 
-/// `outbound` and `jira`, as [`crate::core::Config::subsystems`] takes them, in that order.
+/// `outbound`, then each installed pack's loop names ([`crate::pack::Pack::outbound_loops`]), as
+/// [`crate::core::Config::subsystems`] takes them, in that order.
 pub fn install(config: Config) -> Vec<(String, Install)> {
-    vec![
-        (
-            NAME.to_owned(),
-            Box::new(move |core: &Rc<Core>| {
-                let outbound = Rc::new_cyclic(|me| Outbound {
-                    deps: config,
-                    core: Rc::downgrade(core),
-                    me: me.clone(),
-                    loops: RefCell::new(Vec::new()),
-                    swept: Cell::new(false),
-                    started: Cell::new(false),
-                    http: RefCell::new(None),
-                    pull: RefCell::new(None),
-                    last_pull_at: Cell::new(0),
-                });
-                INSTALLED.with(|installed| *installed.borrow_mut() = Rc::downgrade(&outbound));
-                outbound as Rc<dyn Subsystem>
-            }),
-        ),
-        (
-            JIRA.to_owned(),
-            Box::new(|_: &Rc<Core>| {
-                Rc::new(Jira(INSTALLED.with(|installed| installed.borrow().clone())))
-                    as Rc<dyn Subsystem>
-            }),
-        ),
-    ]
+    let mut installs: Vec<(String, Install)> = vec![(
+        NAME.to_owned(),
+        Box::new(move |core: &Rc<Core>| {
+            let outbound = Rc::new_cyclic(|me| Outbound {
+                deps: config,
+                core: Rc::downgrade(core),
+                me: me.clone(),
+                loops: RefCell::new(Vec::new()),
+                swept: Cell::new(false),
+                started: Cell::new(false),
+                pack_loops: RefCell::new(Vec::new()),
+            });
+            INSTALLED.with(|installed| *installed.borrow_mut() = Rc::downgrade(&outbound));
+            outbound as Rc<dyn Subsystem>
+        }),
+    )];
+    for pack in crate::pack::installed() {
+        for &name in pack.outbound_loops() {
+            installs.push((
+                name.to_owned(),
+                Box::new(move |_: &Rc<Core>| {
+                    let outbound = INSTALLED.with(|installed| installed.borrow().clone());
+                    Rc::new(Kick { name, outbound }) as Rc<dyn Subsystem>
+                }),
+            ));
+        }
+    }
+    installs
 }
 
 /// `parseInt(process.env.EO_OUTBOX_INTERVAL_MS, 10)`, when it is a positive number.
@@ -232,7 +226,9 @@ impl Outbound {
         self.loops.borrow_mut().extend(loops);
     }
 
-    /// `startOutboxDrain`: the drain every interval from now, with no drain at the start. Once.
+    /// `startOutboxDrain`: the drain every interval from now, with no drain at the start, over
+    /// the senders the installed packs contribute; and each pack's own loops, each now and every
+    /// interval after. Once.
     pub fn start_sending(self: &Rc<Self>) {
         if self.started.replace(true) {
             return;
@@ -240,22 +236,41 @@ impl Outbound {
         let Some(core) = self.core.upgrade() else {
             return;
         };
-        match client::Http::new() {
-            Ok(http) => *self.http.borrow_mut() = Some(Rc::new(http)),
-            Err(error) => {
-                eprintln!("[eo] {error}");
-                return;
+        let owed = Rc::downgrade(self);
+        let owe: Rc<dyn Fn(drain::Owed)> = Rc::new(move |owed_now| {
+            if let Some(outbound) = owed.upgrade() {
+                outbound.owe(owed_now);
+            }
+        });
+        let mut senders = Vec::new();
+        let mut pack_loops = Vec::new();
+        for pack in crate::pack::installed() {
+            let context = crate::pack::OutboundContext {
+                store: Arc::clone(&self.deps.store),
+                writer: Arc::clone(&self.deps.writer),
+                user_data: self.deps.user_data.clone(),
+                keychain: self.deps.keychain.clone(),
+                owe: Rc::clone(&owe),
+            };
+            match pack.outbound(context) {
+                Ok(contributed) => {
+                    senders.extend(contributed.senders);
+                    pack_loops.extend(contributed.loops);
+                }
+                Err(error) => eprintln!("[eo] {error}"),
             }
         }
         let held = Rc::downgrade(&core);
         let doing: Doing = Rc::new(move || held.upgrade().map(|core| core.busy()));
         let drained = Rc::downgrade(self);
+        let senders = Rc::new(senders);
         let drain = IntervalLoop::every(
             Rc::new(move || {
                 let outbound = drained.upgrade();
+                let senders = Rc::clone(&senders);
                 Box::pin(async move {
                     if let Some(outbound) = outbound {
-                        outbound.drain().await;
+                        outbound.drain(&senders).await;
                     }
                 })
             }),
@@ -263,78 +278,36 @@ impl Outbound {
             Arc::clone(&core.timers),
             Rc::clone(&doing),
         );
-        let pulled = Rc::downgrade(self);
-        let pull = IntervalLoop::start(
-            Rc::new(move || {
-                let outbound = pulled.upgrade();
-                Box::pin(async move {
-                    if let Some(outbound) = outbound {
-                        outbound.pull().await;
-                    }
-                })
-            }),
-            PULL_EVERY,
-            Arc::clone(&core.timers),
-            doing,
-        );
-        *self.pull.borrow_mut() = Some(Rc::clone(&pull));
-        self.loops.borrow_mut().extend([drain, pull]);
-    }
-
-    /// `requestJiraPullDrain`: the pull ticks now, unless a tick is in flight or it has not
-    /// started; the marker it is about waits for the next tick either way.
-    pub fn kick_pull(&self) {
-        let pull = self.pull.borrow().clone();
-        if let Some(pull) = pull {
-            pull.kick();
+        self.loops.borrow_mut().push(drain);
+        for contributed in pack_loops {
+            let running = IntervalLoop::start(
+                contributed.tick,
+                contributed.every,
+                Arc::clone(&core.timers),
+                Rc::clone(&doing),
+            );
+            self.pack_loops
+                .borrow_mut()
+                .push((contributed.name, Rc::clone(&running)));
+            self.loops.borrow_mut().push(running);
         }
     }
 
-    /// One tick of the Jira pull (`startJiraPull`'s `tick`), logged as the backend logs it.
-    async fn pull(self: Rc<Self>) {
-        let Some(http) = self.http.borrow().clone() else {
-            return;
-        };
-        let credentials = self.credentials();
-        let cwd = std::env::current_dir().unwrap_or_default();
-        let attachments = self.deps.user_data.join("attachments");
-        let owe = |owed: drain::Owed| self.owe(owed);
-        let puller = pull::Puller {
-            store: &self.deps.store,
-            writer: &self.deps.writer,
-            http: &http,
-            credentials: &credentials,
-            attachments: &attachments,
-            cwd: &cwd,
-            owe: &owe,
-        };
-        match puller.tick(&self.last_pull_at).await {
-            Ok(None) => {}
-            Ok(Some(result)) => {
-                if result.comments > 0 || result.edits > 0 || result.attachments > 0 {
-                    eprintln!(
-                        "[eo] pulled {} comment(s), {} edit(s), and {} attachment change(s) from Jira",
-                        result.comments, result.edits, result.attachments
-                    );
-                    // `onPulled`.
-                    self.deps.writer.push("items:changed", json!({}));
-                }
-                if let Some(problem) = result.problem {
-                    eprintln!("[eo] Jira sync: {problem}");
-                }
-            }
-            Err(error) => eprintln!("[eo] Jira sync failed: {error}"),
+    /// A pack loop's kick (the developer pack's `requestJiraPullDrain`): it ticks now, unless a
+    /// tick is in flight or it has not started.
+    pub fn kick(&self, name: &str) {
+        let found = self
+            .pack_loops
+            .borrow()
+            .iter()
+            .find(|(held, _)| *held == name)
+            .map(|(_, running)| Rc::clone(running));
+        if let Some(running) = found {
+            running.kick();
         }
     }
 
-    fn credentials(&self) -> drain::Credentials {
-        drain::Credentials {
-            directory: self.deps.user_data.join("credentials"),
-            crypt: crate::ported::secrets::OsCrypt::from_keychain(&self.deps.keychain),
-        }
-    }
-
-    /// What a write of the drain or the pull owes, told once it has committed.
+    /// What a write of the drain or a pack's loop owes, told once it has committed.
     fn owe(&self, owed: drain::Owed) {
         if let Some(core) = self.core.upgrade() {
             for effect in owed.effects {
@@ -351,24 +324,23 @@ impl Outbound {
         }
     }
 
-    /// One drain of the `jira` channel; a failure is the channel's own, logged.
-    async fn drain(self: Rc<Self>) {
-        let Some(http) = self.http.borrow().clone() else {
-            return;
-        };
-        let credentials = self.credentials();
-        let cwd = std::env::current_dir().unwrap_or_default();
-        let sender = drain::Sender {
-            store: &self.deps.store,
-            writer: &self.deps.writer,
-            http: &http,
-            credentials: &credentials,
-            cwd: &cwd,
-        };
-        let now = self.deps.writer.now();
-        let owe = |owed: drain::Owed| self.owe(owed);
-        if let Err(error) = drain::drain_channel(&sender, now, &owe).await {
-            eprintln!("[eo] jira drain failed: {error}");
+    /// One drain of every channel, in order; each channel's failure is its own, logged.
+    async fn drain(self: Rc<Self>, senders: &[(&'static str, Rc<dyn drain::ChannelSender>)]) {
+        for (channel, sender) in senders {
+            let now = self.deps.writer.now();
+            let owe = |owed: drain::Owed| self.owe(owed);
+            if let Err(error) = drain::drain_channel(
+                &self.deps.store,
+                &self.deps.writer,
+                channel,
+                Rc::clone(sender),
+                now,
+                &owe,
+            )
+            .await
+            {
+                eprintln!("[eo] {channel} drain failed: {error}");
+            }
         }
     }
 
@@ -548,11 +520,11 @@ impl Subsystem for Outbound {
     }
 }
 
-impl Subsystem for Jira {
+impl Subsystem for Kick {
     fn call(&self, _core: &Rc<Core>, method: &str, _args: Value) -> Option<LocalAnswer> {
-        let outbound = self.0.upgrade()?;
+        let outbound = self.outbound.upgrade()?;
         match method {
-            "kick" => outbound.kick_pull(),
+            "kick" => outbound.kick(self.name),
             _ => return None,
         }
         Some(Box::pin(std::future::ready(Ok(Value::Null))))

@@ -104,8 +104,12 @@ pub fn provider_host_binary() -> Option<PathBuf> {
     {
         return Some(beside);
     }
+    // `rust/eo-provider-host` beside this crate, spelled without `..`: the path the process is
+    // started with is the one its `argv[0]` names, which the scenario harness reads to know the
+    // host for what it is (rust/W8.md P3a, the first `rust` run to reach a provider).
     let built = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../rust/eo-provider-host/target/release")
+        .parent()?
+        .join("eo-provider-host/target/release")
         .join(binary);
     built.exists().then_some(built)
 }
@@ -303,6 +307,11 @@ pub fn install(config: Config) -> (String, Install) {
             bridge.serve(&supervisor);
             subscribe(core, &supervisor);
             INSTALLED.with(|installed| *installed.borrow_mut() = Some(Rc::clone(&supervisor)));
+            // Where a pack's channels read its credentials (rust/W8.md P4).
+            crate::pack::set_home(crate::pack::Home {
+                user_data: config.user_data.clone(),
+                keychain: config.keychain.clone(),
+            });
             Rc::new(SupervisorSubsystem {
                 supervisor,
                 config: Rc::new(config),

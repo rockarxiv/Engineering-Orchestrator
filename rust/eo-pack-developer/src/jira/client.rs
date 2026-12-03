@@ -1,10 +1,9 @@
 //! The Jira REST surface the outbox and the pull use (`packs/developer/jira/client.ts`,
 //! `cloud.ts`, `dataCenter.ts`), over HTTP/1.1 with reqwest.
 //!
-//! These are the developer pack's, as `core::jobs::forge` is: the core reaches them while it owns
-//! `outbound`, and they move behind the pack's own seam when the pack's run-time surface does
-//! (rust/CORE.md §2, W5). Only the calls the drain and the pull make are here; `jira:*`'s own
-//! (`myself`, `createIssue`, `createMeta`, …) stay with the backend's handlers.
+//! The developer pack's (rust/W8.md P4): the calls the outbox's Jira channel, the pull, the
+//! `jira:*` channels and an item's deletion make. `createIssue` and `deleteComment`, which nothing
+//! in Rust calls, are not here.
 //!
 //! A request is what Node's `fetch` sends for the TypeScript's: the same method, URL, body and
 //! headers — `Authorization`, `Accept`, `Content-Type` beside a body that is not a form,
@@ -66,8 +65,42 @@ pub struct Issue {
     pub key: Value,
     pub summary: String,
     pub description: String,
+    pub issue_type: String,
     pub status: String,
+    pub parent_key: Option<String>,
     pub updated: String,
+}
+
+impl Issue {
+    /// The issue as `JiraIssueSchema` parses it out of a channel's answer: its keys in the
+    /// schema's order, `updated` left out.
+    pub fn view(&self) -> Value {
+        json!({
+            "id": self.id,
+            "key": self.key,
+            "summary": self.summary,
+            "description": self.description,
+            "issueType": self.issue_type,
+            "status": self.status,
+            "parentKey": self.parent_key,
+        })
+    }
+
+    /// `issue.key`, as text.
+    pub fn key_text(&self) -> String {
+        match &self.key {
+            Value::Null => String::new(),
+            other => js_string(other),
+        }
+    }
+
+    /// `issue.id`, as text.
+    pub fn id_text(&self) -> String {
+        match &self.id {
+            Value::Null => String::new(),
+            other => js_string(other),
+        }
+    }
 }
 
 /// `JiraComment`: as much of a comment as EO uses, its body flattened to text.
@@ -271,7 +304,7 @@ pub fn js_string(value: &Value) -> String {
         Value::Null => "null".into(),
         Value::Bool(flag) => flag.to_string(),
         Value::Number(_) => {
-            crate::ported::js::number(crate::ported::js::to_number(value)).to_string()
+            eo_core::ported::js::number(eo_core::ported::js::to_number(value)).to_string()
         }
         Value::String(text) => text.clone(),
         Value::Array(entries) => entries
@@ -630,14 +663,19 @@ pub fn to_issue(flavour: Flavour, raw: Option<&Value>) -> Issue {
             .unwrap_or(Value::Null),
         summary: text(field("summary")),
         description: js_trim(&description),
+        issue_type: text(field("issuetype").and_then(|kind| kind.get("name"))),
         status: text(field("status").and_then(|status| status.get("name"))),
+        parent_key: match field("parent").and_then(|parent| parent.get("key")) {
+            None | Some(Value::Null) => None,
+            Some(key) => Some(js_string(key)),
+        },
         updated: text(field("updated")),
     }
 }
 
 /// `String.prototype.trim`.
 pub fn js_trim(text: &str) -> String {
-    crate::ported::js_trim(text).to_owned()
+    eo_core::ported::js_trim(text).to_owned()
 }
 
 /// `addComment(key, body)`: the id Jira gave it, or "".
@@ -715,7 +753,7 @@ pub async fn upload_attachment(
         .and_then(Value::as_array)
         .and_then(|created| created.first())
     {
-        Some(first) if first.get("id").is_some_and(crate::ported::js::truthy) => {
+        Some(first) if first.get("id").is_some_and(eo_core::ported::js::truthy) => {
             Ok(to_attachment(first))
         }
         _ => Err("Jira accepted the upload but returned no attachment id.".to_owned()),
@@ -889,7 +927,7 @@ pub async fn comments(
         let done = batch.is_empty()
             || match total {
                 None | Some(Value::Null) => true,
-                Some(total) => start_at as f64 >= crate::ported::js::to_number(total),
+                Some(total) => start_at as f64 >= eo_core::ported::js::to_number(total),
             };
         if done {
             break;
@@ -942,4 +980,240 @@ pub async fn download_attachment(
         .headers
         .push(("Accept", "application/octet-stream".into()));
     http.bytes(connection, &request, max_bytes).await
+}
+
+// ─── What the `jira:*` channels and an item's deletion call (rust/W8.md P4) ───
+
+/// `myself()`: who the credentials belong to, as `String(me.displayName || me.accountId)` reads
+/// it. Data Center's has no `accountId`, so its `key` or `name` stands in.
+pub async fn myself(http: &Http, connection: &Connection) -> Result<String, JiraError> {
+    let path = format!("{}/myself", connection.flavour.api());
+    let answer = http.json(connection, &Request::get(path)).await?;
+    let Some(raw) = answer else {
+        return Err(type_error("displayName"));
+    };
+    let field = |name: &str| raw.get(name).cloned().unwrap_or(Value::Null);
+    let (display, account) = match connection.flavour {
+        Flavour::Cloud => (field("displayName"), field("accountId")),
+        Flavour::DataCenter => {
+            let or = |first: Value, second: Value| if first.is_null() { second } else { first };
+            let account = or(
+                field("key"),
+                or(field("name"), Value::String(String::new())),
+            );
+            let display = or(
+                field("displayName"),
+                or(field("name"), Value::String(String::new())),
+            );
+            (display, account)
+        }
+    };
+    let chosen = if eo_core::ported::js::truthy(&display) {
+        display
+    } else {
+        account
+    };
+    Ok(match chosen {
+        Value::Null => "undefined".to_owned(),
+        other => js_string(&other),
+    })
+}
+
+/// What V8 says reading a field of an answer that was not there (`undefined.<name>`).
+fn type_error(name: &str) -> JiraError {
+    JiraError {
+        message: format!("Cannot read properties of undefined (reading '{name}')"),
+        status: 0,
+        url: String::new(),
+    }
+}
+
+/// `repository(key)`: the Jira project, as `${key} — ${name}` reads it.
+pub async fn project(http: &Http, connection: &Connection, key: &str) -> Result<String, JiraError> {
+    let path = format!(
+        "{}/project/{}",
+        connection.flavour.api(),
+        encode_component(key)
+    );
+    let answer = http.json(connection, &Request::get(path)).await?;
+    let Some(raw) = answer else {
+        return Err(type_error("key"));
+    };
+    let text = |name: &str| match raw.get(name) {
+        None | Some(Value::Null) => "undefined".to_owned(),
+        Some(other) => js_string(other),
+    };
+    Ok(format!("{} — {}", text("key"), text("name")))
+}
+
+/// `children(key)`: an epic's or a parent's issues, oldest first.
+pub async fn children(
+    http: &Http,
+    connection: &Connection,
+    key: &str,
+) -> Result<Vec<Issue>, JiraError> {
+    let jql = match connection.flavour {
+        Flavour::Cloud => format!("parent = \"{key}\" ORDER BY created ASC"),
+        Flavour::DataCenter => {
+            format!("(\"Epic Link\" = \"{key}\" OR parent = \"{key}\") ORDER BY created ASC")
+        }
+    };
+    search(http, connection, &jql, 100).await
+}
+
+/// `toField` of one raw field, keyed by `id` where it names none of its own.
+fn field_of(id: Option<&str>, raw: &Value) -> Value {
+    let mut raw = raw.as_object().cloned().unwrap_or_default();
+    if let Some(id) = id
+        && raw.get("fieldId").is_none_or(Value::is_null)
+    {
+        raw.insert("fieldId".into(), Value::String(id.to_owned()));
+    }
+    desktop_packs_developer_jira_rs::port::to_field(Value::Object(raw)).unwrap_or(Value::Null)
+}
+
+/// `name.toLowerCase() === issueType.toLowerCase()`.
+fn same_name(name: Option<&Value>, issue_type: &str) -> bool {
+    name.and_then(Value::as_str)
+        .is_some_and(|name| name.to_lowercase() == issue_type.to_lowercase())
+}
+
+/// `createMeta(projectKey, issueType)`: what Jira requires to create this issue type here.
+pub async fn create_meta(
+    http: &Http,
+    connection: &Connection,
+    project_key: &str,
+    issue_type: &str,
+) -> Result<Vec<Value>, JiraError> {
+    match connection.flavour {
+        Flavour::Cloud => {
+            let path = format!(
+                "/rest/api/3/issue/createmeta/{}/issuetypes",
+                encode_component(project_key)
+            );
+            let types = http.json(connection, &Request::get(path)).await?;
+            let Some(types) = types else {
+                return Err(type_error("issueTypes"));
+            };
+            let found = types
+                .get("issueTypes")
+                .and_then(Value::as_array)
+                .and_then(|types| {
+                    types
+                        .iter()
+                        .find(|entry| same_name(entry.get("name"), issue_type))
+                });
+            let Some(found) = found else {
+                return Ok(Vec::new());
+            };
+            let id = match found.get("id") {
+                None | Some(Value::Null) => "undefined".to_owned(),
+                Some(id) => js_string(id),
+            };
+            let path = format!(
+                "/rest/api/3/issue/createmeta/{}/issuetypes/{}",
+                encode_component(project_key),
+                encode_component(&id)
+            );
+            let answer = http.json(connection, &Request::get(path)).await?;
+            let Some(answer) = answer else {
+                return Err(type_error("fields"));
+            };
+            Ok(answer
+                .get("fields")
+                .and_then(Value::as_array)
+                .map(|fields| fields.iter().map(|raw| field_of(None, raw)).collect())
+                .unwrap_or_default())
+        }
+        Flavour::DataCenter => {
+            let path = format!(
+                "/rest/api/2/issue/createmeta?projectKeys={}&issuetypeNames={}&expand={}",
+                form_encode(project_key),
+                form_encode(issue_type),
+                form_encode("projects.issuetypes.fields")
+            );
+            let answer = http.json(connection, &Request::get(path)).await?;
+            let Some(answer) = answer else {
+                return Err(type_error("projects"));
+            };
+            let found = answer
+                .get("projects")
+                .and_then(Value::as_array)
+                .and_then(|projects| projects.first())
+                .and_then(|project| project.get("issuetypes"))
+                .and_then(Value::as_array)
+                .and_then(|types| {
+                    types.iter().find(|entry| {
+                        let name = entry.get("name").cloned().unwrap_or(Value::from(""));
+                        same_name(Some(&name), issue_type)
+                    })
+                });
+            Ok(found
+                .and_then(|found| found.get("fields"))
+                .and_then(Value::as_object)
+                .map(|fields| {
+                    fields
+                        .iter()
+                        .map(|(id, raw)| field_of(Some(id), raw))
+                        .collect()
+                })
+                .unwrap_or_default())
+        }
+    }
+}
+
+/// `statuses(projectKey)`: every status name the project's workflows have, once each, sorted as
+/// JavaScript's `sort` sorts (by UTF-16 units).
+pub async fn statuses(
+    http: &Http,
+    connection: &Connection,
+    project_key: &str,
+) -> Result<Vec<String>, JiraError> {
+    let path = format!(
+        "{}/project/{}/statuses",
+        connection.flavour.api(),
+        encode_component(project_key)
+    );
+    let answer = http.json(connection, &Request::get(path)).await?;
+    let Some(Value::Array(types)) = answer else {
+        return Err(JiraError {
+            message: "raw.flatMap is not a function".to_owned(),
+            status: 0,
+            url: String::new(),
+        });
+    };
+    let mut names: Vec<String> = Vec::new();
+    for kind in &types {
+        for status in kind
+            .get("statuses")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let name = match status.get("name") {
+                None | Some(Value::Null) => String::new(),
+                Some(name) => js_string(name),
+            };
+            if !name.is_empty() && !names.contains(&name) {
+                names.push(name);
+            }
+        }
+    }
+    names.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
+    Ok(names)
+}
+
+/// `deleteIssue(key)`: the issue and its sub-tasks (`deleteSubtasks`, true unless asked).
+pub async fn delete_issue(
+    http: &Http,
+    connection: &Connection,
+    key: &str,
+) -> Result<(), JiraError> {
+    let path = format!(
+        "{}/issue/{}?deleteSubtasks=true",
+        connection.flavour.api(),
+        encode_component(key)
+    );
+    http.json(connection, &Request::delete(path)).await?;
+    Ok(())
 }

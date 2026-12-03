@@ -34,9 +34,31 @@ pub mod workspace;
 // rust/W8.md R4: its roles' output schemas, as data the core reads results by.
 pub mod output_schemas;
 
+// rust/W8.md P3a: the repository index — its switch, rows and cache, the index step, what a turn
+// is lent of it, and the indexer's half of a person's press — where no binary has to run.
+pub mod repository_intelligence;
+
+// rust/W8.md P4: Jira — the outbox's channel and the pull on the core's outbound loops, the
+// `jira:*` channels, and what deleting an item asks of Jira.
+pub mod jira;
+
+// rust/W8.md P2a: the forge's pull requests — the `gh`/`glab` runner, opening one for an item and
+// replying on one, the two builtins answered here.
+pub mod forge;
+
 /// The developer pack, as the composition root installs it.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DeveloperPack;
+
+/// Every contract channel the pack answers under `pack-developer`, one list per part.
+static CHANNELS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
+    [
+        &workspace::channels::CHANNELS[..],
+        &repository_intelligence::channels::CHANNELS[..],
+        &jira::channels::CHANNELS[..],
+    ]
+    .concat()
+});
 
 impl Pack for DeveloperPack {
     fn id(&self) -> &str {
@@ -168,11 +190,14 @@ impl Pack for DeveloperPack {
     }
 
     fn item_work(&self, node: &dyn Link, method: &str, args: Value) -> Answered {
+        if method == "deleteJiraIssue" {
+            return jira::delete_jira_issue(node, args);
+        }
         workspace::item_work(node, method, args)
     }
 
     fn channels(&self) -> &'static [&'static str] {
-        &workspace::channels::CHANNELS
+        &CHANNELS
     }
 
     fn answer_channel(
@@ -182,6 +207,52 @@ impl Pack for DeveloperPack {
         payload: Option<&Value>,
     ) -> Option<eo_core::core::supervisor::seams::LocalFuture<Value>> {
         workspace::answer_channel(store, channel, payload)
+            .or_else(|| repository_intelligence::answer_channel(store, channel, payload))
+            .or_else(|| jira::channels::answer_channel(store, channel, payload))
+    }
+
+    // ── rust/W8.md P3a: the repository index ──
+
+    fn intelligence_fingerprint(&self, node: &dyn Link, args: Value) -> Answered {
+        answering::native_or_node(node, "pack", "intelligenceFingerprint", args, |deps, _| {
+            Some(repository_intelligence::fingerprint(deps.store).map_err(answering::thrown))
+        })
+    }
+
+    fn repository_index(&self, node: &dyn Link, method: &str, args: Value) -> Answered {
+        repository_intelligence::repository_index(node, method, args)
+    }
+
+    fn run_builtin(
+        &self,
+        node: &dyn Link,
+        args: Value,
+        cancel: Option<eo_core::core::supervisor::side_call_slots::AbortSignal>,
+    ) -> Answered {
+        if args["action"] == repository_intelligence::INDEX_REPOSITORY_ACTION {
+            return repository_intelligence::run_index_step(node, args, cancel);
+        }
+        if forge::builtins::answers(&args)
+            && let Some(store) = eo_core::pack::supervisor_store()
+        {
+            return Box::pin(async move {
+                forge::builtins::run(&store, &args, cancel.as_ref(), None).await
+            });
+        }
+        node.call("builtins", "run", args, cancel)
+    }
+
+    // ── rust/W8.md P4: Jira ──
+
+    fn outbound_loops(&self) -> &'static [&'static str] {
+        &[jira::PULL_LOOP]
+    }
+
+    fn outbound(
+        &self,
+        context: eo_core::pack::OutboundContext,
+    ) -> Result<eo_core::pack::PackOutbound, String> {
+        jira::outbound(context)
     }
 
     fn boot(&self, store: &eo_core::core::store::Store, step: BootStep) {

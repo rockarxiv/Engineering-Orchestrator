@@ -308,9 +308,15 @@ pub fn development_migrations_dir() -> PathBuf {
     development_source_main().join("db").join("migrations")
 }
 
-/// `apps/desktop/src/main`, found from this crate's own directory.
+/// `apps/desktop/src/main`, found from this crate's own directory, spelled without `..`: what it
+/// names reaches an agent's command line (the EO MCP server's path), which is held to the
+/// TypeScript's (rust/W8.md P3a, the first `rust` run to reach a CLI).
 pub fn development_source_main() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src/main")
+    let crate_directory = Path::new(env!("CARGO_MANIFEST_DIR"));
+    match crate_directory.parent().and_then(Path::parent) {
+        Some(repository) => repository.join("apps/desktop/src/main"),
+        None => crate_directory.join("../../apps/desktop/src/main"),
+    }
 }
 
 /// A database's contents as text, to hold two of them equal (the gate's `.dump`): every schema
