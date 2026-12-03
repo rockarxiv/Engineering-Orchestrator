@@ -30,12 +30,17 @@ fn the_repo_does_what_the_typescript_repo_functions_do() {
         .filter_map(Value::as_str)
         .collect();
     // Every name the recording calls is ported, and every ported name but the transaction's
-    // boundaries (held by `core::repo`'s own tests) and the skills repository's (recorded on its
-    // own, `skills_repo.rs`) is recorded.
+    // boundaries (held by `core::repo`'s own tests), the skills repository's (recorded on its
+    // own, `skills_repo.rs`) and the registry's (no repo function: held by the roles' recordings
+    // that ask them, `roles_architect.rs` and `roles_assist_reply.rs`) is recorded.
     let ported: BTreeSet<&str> = repo::PORTED
         .iter()
         .copied()
-        .filter(|name| !name.starts_with("transaction") && !repo::skills::PORTED.contains(name))
+        .filter(|name| {
+            !name.starts_with("transaction")
+                && !repo::skills::PORTED.contains(name)
+                && !repo::REGISTRY.contains(name)
+        })
         .collect();
     assert_eq!(
         names, ported,

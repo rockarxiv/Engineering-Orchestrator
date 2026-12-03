@@ -145,6 +145,11 @@ const ANSWERED_BY_CASE: &[(&str, &str, usize, &str)] = &[
     ("ported-supervisor-parts.json", "mentions and parked replies become dispatches, reruns refused or honoured (refusals)", ANY, "listRunsForItem"),
     ("ported-supervisor-parts.json", "mentions and parked replies become dispatches, reruns refused or honoured (refusals)", ANY, "stepForItem"),
     ("ported-supervisor-parts.json", "whether a thread is carried on, and the sentence when it is not", ANY, "listRunsForItem"),
+    // The registry the core folds (rust/W8.md R1): a case's own builtins and refused definitions.
+    ("ported-roles-architect.json", "a draft judged as Publish judges it: the board as it stands, one with errors, refused definitions, modules waiting, a hand-off kept and a webhook reaching a step that sends", 11, "withProposedActions"),
+    ("ported-roles-assist-reply.json", "a draft over a board this turn read: offered with an alternative refused in its place, or refused for a rename to a name taken, a branch needing a reason out of an agent step, inputs nothing declares, a version not kept", 7, "builtinInputs"),
+    ("ported-roles-assist-reply.json", "a draft over a board this turn read: offered with an alternative refused in its place, or refused for a rename to a name taken, a branch needing a reason out of an agent step, inputs nothing declares, a version not kept", 8, "builtinInputs"),
+    ("ported-roles-assist-reply.json", "which card is which draft; read for Publish and published as the graph pipeline:save takes, waiting on unapproved and deleted modules", 15, "withProposedActions"),
     ("ported-roles-assist-reply.json", "a reply's several cards: every refusal in one rejection, then the offered ones in one comment, each headed with its place and with headings in their words escaped", ANY, "getAttachment"),
     ("ported-roles-assist-reply.json", "a reply's several cards: every refusal in one rejection, then the offered ones in one comment, each headed with its place and with headings in their words escaped", ANY, "pipelineHasWebhookEntry"),
     ("ported-roles-assist-reply.json", "a change card: found by its record and its run, what the panel draws, and Apply; a card from a frozen proposal; cards that are not change cards", 13, "resolveModuleChangeProposal"),

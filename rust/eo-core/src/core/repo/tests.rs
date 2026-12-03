@@ -192,7 +192,8 @@ fn every_ported_name_is_answered_and_every_other_one_handed_on() {
             "{name} is not answered"
         );
     }
-    assert!(answer(&store, "withProposedActions", &[]).is_none());
+    // What the core does not hold is handed on: the record's section locks.
+    assert!(answer(&store, "sectionLockFor", &[]).is_none());
     // A window on a thread is the thread view's, and handed on.
     assert!(
         answer(

@@ -74,7 +74,7 @@
 //! over `item_types` (the project's own or the installation's; a type a pack ships is a row there),
 //! the repository rules (`jobRepositoryProblem`, with `stepPickedWorkspace` and `worksOnABranch`
 //! for the entry step) and the pipeline's data entry rules (`arrivalRefusal`: `entryRefusal` with
-//! the core kinds and the developer pack's `jira_key`, [`registry::ENTRY_RULE_KINDS`]). A
+//! the core kinds and the developer pack's `jira_key`, [`registry::entry_rule_kinds`]). A
 //! `module` rule is not judged there, only named in the notice (`moduleRulesApply`).
 //!
 //! Handed back to the backend unchanged (`Writer::forward`), decided from the payload and the

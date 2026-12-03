@@ -1,5 +1,4 @@
 import type { CustomModule, Item, ModuleCreation, StepInputs, Uuid } from "@eo/core";
-import { builtinResults, isBuiltinAction } from "@eo/core";
 import type { Db } from "../db/client.js";
 import { createRun, getItem, getModule, updateRun, type CreateRunInput } from "../db/repos/index.js";
 import { postModuleAttachment, postModuleComment } from "../modules/moduleComments.js";
@@ -7,7 +6,6 @@ import { trialGrantRefusal } from "../modules/registry.js";
 import type { ModuleHostLauncher } from "../modules/runModule.js";
 import { recordFor } from "../record/localRecord.js";
 import type { ItemRecord } from "../record/record.js";
-import { registry } from "../registry.js";
 import type { RunFileStore } from "../supervisor/runAttachments.js";
 import type { BuiltinOutcome } from "../supervisor/builtins.js";
 import { resolveItemWorkspace } from "../supervisor/workspaceResolution.js";
@@ -20,8 +18,7 @@ import type { InstalledPacks } from "../engine.js";
  * The steps themselves are the core's: the run row, the transcript, the result's route, a watch's
  * checks, and a module's host on the core's own launcher. What stays here is what only this
  * process can do until W5 and W8 move it: a pack's own functions (`open_pull_request` and the
- * rest) run against the pack's workspace kinds, the registry's word on which actions are
- * functions, a module's trial grant, its `ctx.workspace` snapshot (which asks git for a forge
+ * rest) run against the pack's workspace kinds, a module's trial grant, its `ctx.workspace` snapshot (which asks git for a forge
  * where the repository names none), and the three writes a module asks for — a comment, a file
  * and an item — through the record that owns the item.
  */
@@ -50,11 +47,6 @@ function requireModule(db: Db, moduleId: unknown): CustomModule {
 export function moduleStepAnswers(deps: ModuleStepDeps): Record<string, (args: Record<string, unknown>, signal: AbortSignal) => unknown> {
   const { db, installed } = deps;
   return {
-    // `isBuiltinAction(registry, action)` and `builtinResults(registry, action)`.
-    "registry.builtin": ({ action }) => {
-      const named = typeof action === "string" ? action : null;
-      return { builtin: isBuiltinAction(registry, named), results: builtinResults(registry, named) };
-    },
     // A pack's own function, run here with its context: the transcript is handed back with the
     // outcome, a check's row is made here when the function names it first (`ensureRun`, with the
     // row the core would have made), and the directory it prepared is said so the run keeps it.

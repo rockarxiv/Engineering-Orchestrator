@@ -72,7 +72,11 @@ import type { RunningServer } from "../server/start.js";
  *   (rust/W7D.md), the loop is the core's, so the backend must not start its engine: the harness
  *   holds it to that (rule 1), as `startMain.test` will once startMain skips it.
  * - `rust`: the core host alone, owning everything (`RUST_OWNS`), with no Node backend at all —
- *   W7's end state. A line it writes for a backend is a failure, answered so nothing waits on it.
+ *   W7's end state. It is told so (`--no-backend`), and what it would hand a backend to announce
+ *   is observed on its side, as its `push` and `effect` lines (rust/W8.md, H1). A line it still
+ *   writes for a backend is a failure naming what it asked for, answered so nothing waits on it;
+ *   and a start that opens no window is one too, after which the scenario runs on, so each run
+ *   says what fails first behind the window.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -355,6 +359,8 @@ export interface CoreHostOptions {
   npmRegistry?: string;
   /** `EO_RUST_OFF` for this launch, over `owns` (`--rust-off`, owns.rs's `with_rust_off`). */
   rustOff?: string;
+  /** False in `rust`: no backend at the other end (`--no-backend`). */
+  backend?: boolean;
 }
 
 export function startCoreHost(options: CoreHostOptions): CoreHost {
@@ -362,6 +368,7 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
     ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost],
     ...(options.npmRegistry === undefined ? [] : ["--npm-registry", options.npmRegistry]),
     ...(options.rustOff === undefined ? [] : ["--rust-off", options.rustOff]),
+    ...(options.backend === false ? ["--no-backend"] : []),
   ];
   const child = spawn(options.binary, args, {
     stdio: ["pipe", "pipe", "inherit"],
@@ -549,6 +556,32 @@ interface Traffic {
   lines: number;
   /** Platform calls made and answered but not recorded yet: work in flight, for quiescence. */
   deferred: number;
+  /** What the core asked of a Node backend (`askedOfNode`), once each, in the order first asked. */
+  node: string[];
+}
+
+/**
+ * A line the core host wrote for a backend, named as what it asks of Node: the channel it
+ * forwards (`forwarded items:list`), or the question it asks and, for the pack or an MCP tool,
+ * the method or the tool (`asked pack scheduling.answers`, `asked mcpTool tickets_list`); null
+ * for anything else (a reply, an effect, an event). `packCalls` keeps each pack call's method by
+ * its call number, so a cancel names the method it cancels. In `rust` each is a failure
+ * (`headlessCore`); in `mixed` each is kept with the run (`ScenarioRun.askedOfNode`), which is what
+ * `rust` meets once the core boots (rust/W8.md, H1).
+ */
+function askedOfNode(line: Record<string, unknown>, packCalls: Map<number, string>): string | null {
+  if (line.t === "invoke") return `forwarded ${String(line.channel)}`;
+  if (line.t !== "ask") return null;
+  const question = String(line.question);
+  const args = typeof line.args === "object" && line.args !== null ? (line.args as Record<string, unknown>) : {};
+  if (question === "pack") {
+    if (typeof args.cancel === "number") return `asked pack to cancel ${packCalls.get(args.cancel) ?? `call ${String(args.cancel)}`}`;
+    const method = `${String(args.kind)}.${String(args.method)}`;
+    if (typeof args.call === "number") packCalls.set(args.call, method);
+    return `asked pack ${method}`;
+  }
+  if (question === "mcpTool") return `asked mcpTool ${String(args.name)}`;
+  return `asked ${question}`;
 }
 
 /**
@@ -680,12 +713,16 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
       if (line.t === "call" && String(line.method).startsWith("core.notifier.")) reads.add(line.id);
       host.fromBackend(text);
     });
+    const packCalls = new Map<number, string>();
     host.onBackendLine((text) => {
       if (!attached) return;
       traffic.lines += 1;
       toBackend.write(text + "\n");
       // The core's answer to a read comes after whatever the read showed.
       const line = JSON.parse(text) as Record<string, unknown>;
+      // What Node answers for the core, which `rust` will have to answer itself.
+      const asked = askedOfNode(line, packCalls);
+      if (asked !== null && !traffic.node.includes(asked)) traffic.node.push(asked);
       if (line.t === "reply" && reads.delete(line.id)) recordWaiting();
     });
     host.onHarnessLine((line) => {
@@ -770,30 +807,43 @@ function answerHostCall(host: CoreHost, traffic: Traffic, person: Person, line: 
 
 /**
  * `rust`: the core host is the shell and the backend both, so nothing relays a backend's lines.
- * What it still writes for one is something the core does not yet do itself: each is a failure,
+ * What it still writes for one is something the core does not yet do itself: each is a failure
+ * that names it — the channel forwarded, the question asked and, for the pack or an MCP tool, the
+ * method or the tool (rust/W8.md: a seam nothing answers fails loudly, naming the method) —
  * answered at once (an error result, an error answer, a close let through) so nothing waits on a
- * backend that is not there.
+ * backend that is not there. Each is said once, however often it is asked (the tick asks the pack
+ * for its scheduling answers every time it runs).
  */
 function headlessCore(host: CoreHost, traffic: Traffic, ready: { opened: boolean }, person: Person, keychain: ShellHello["keychain"], userDataPath: string, failures: string[]): Backend {
   const waiting = new Map<number, (result: unknown) => void>();
   let attached = true;
   const absent = (what: string): string => `\`rust\`: the core host ${what}, and there is no Node backend to do it`;
+  const fail = (what: string): string => {
+    const failure = absent(what);
+    if (!failures.includes(failure)) failures.push(failure);
+    return failure;
+  };
+  const packCalls = new Map<number, string>();
   host.onBackendLine((text) => {
     if (!attached) return;
     traffic.lines += 1;
     const line = JSON.parse(text) as Record<string, unknown>;
+    const asked = askedOfNode(line, packCalls);
+    if (asked !== null && !traffic.node.includes(asked)) traffic.node.push(asked);
     switch (line.t) {
-      case "invoke":
-        failures.push(absent(`forwarded ${String(line.channel)}`));
-        host.fromBackend(JSON.stringify({ t: "result", id: line.id, result: { ok: false, error: { message: absent(`forwarded ${String(line.channel)}`) } } }));
+      case "invoke": {
+        const failure = fail(asked ?? "forwarded a channel");
+        host.fromBackend(JSON.stringify({ t: "result", id: line.id, result: { ok: false, error: { message: failure } } }));
         return;
-      case "ask":
-        failures.push(absent(`asked ${String(line.question)}`));
-        host.fromBackend(JSON.stringify({ t: "answered", id: line.id, error: absent(`asked ${String(line.question)}`) }));
+      }
+      case "ask": {
+        const failure = fail(asked ?? "asked a question");
+        host.fromBackend(JSON.stringify({ t: "answered", id: line.id, error: failure }));
         return;
+      }
       case "event":
         if (line.name === "closeRequested") {
-          failures.push(absent("asked whether to close"));
+          fail("asked whether to close");
           host.fromBackend(JSON.stringify({ t: "decided", id: line.id, prevented: false }));
         }
         return;
@@ -915,6 +965,11 @@ export interface ScenarioRun {
   timeline: Timeline;
   /** Every oracle's complaint, and anything else that makes the run wrong. */
   failures: string[];
+  /**
+   * What the core asked of a Node backend, once each, in the order first asked (`askedOfNode`):
+   * in `mixed`, what Node still answers for it; in `rust`, each one is also a failure.
+   */
+  askedOfNode: string[];
 }
 
 interface FakeProcess {
@@ -1245,11 +1300,20 @@ function fingerprint(side: Db, traffic: Traffic, stepDir: string, fakes: Map<str
     const fake = fakes.get(name);
     const alive = fake === undefined ? true : running(fake.pid);
     if (alive && !fake?.orphaned && ((state !== "idle" && state !== "waiting") || (state === "waiting" && released > consumed))) settled = false;
-    // An idle fake is blocked reading its stdin, so the kernel's running it means something
-    // arrived there and it has not read it yet: a line EO wrote (its handshake after a spawn,
-    // a steer, an interrupt) is in the pipe, which nothing else shows, and under load the fake
-    // can wait tens of milliseconds for a CPU to read it. Not quiet until it has.
-    if (alive && fake !== undefined && !fake.orphaned && state === "idle" && /^[RD]$/.test(processState(fake.pid))) settled = false;
+    // An idle or waiting fake sleeps until something wakes it (fakeStep.mjs: a release, which
+    // the line above counts, or its stdin), so the kernel's running it means something arrived
+    // and it has not read it yet: a line EO wrote (its handshake after a spawn, a steer, an
+    // interrupt) is in the pipe, which nothing else shows, and under load the fake can wait tens
+    // of milliseconds for a CPU to read it. Not quiet until it has. A steer reaches a turn that
+    // is waiting for its next release, so `waiting` counts as `idle` does (rust/W8.md, H1).
+    if (alive && fake !== undefined && !fake.orphaned && (state === "idle" || state === "waiting") && /^[RD]$/.test(processState(fake.pid))) settled = false;
+    // A fake that has ended and is not yet reaped: whatever started it has not heard it end, and
+    // what it does on hearing (the turn's failure, a CLI exiting on its own) is still to come. A
+    // fake EO started is a child of this process, whose children are counted below, but one a
+    // provider host started (W6) is that host's, which nothing below looks inside; and a fake
+    // woken at once by its release (fakeStep.mjs) can end within the few milliseconds three
+    // quiet rounds take (rust/W8.md, H1: `attempt-limit-guard` under `core`).
+    if (fake !== undefined && !fake.orphaned && processState(fake.pid) === "Z") settled = false;
   }
   // A module the backend is still loading (`moduleLoads`): what it does next waits on it.
   parts.push(`modules:${moduleLoads.inFlight}`);
@@ -1321,6 +1385,25 @@ export interface RunOptions {
   coreHost?: string;
 }
 
+/**
+ * The machine's temporary directory and environment, as this module found them. A scenario's
+ * scratch directory is made in the machine's, never under the `TMPDIR` an earlier run left set:
+ * a run vitest gave up on (its timeout) goes on in the background, and whenever it ends it
+ * removes its own scratch directory, which must hold no other run's (rust/W8.md, H1: a timed-out
+ * `decide-and-delete` took the runs after it with it). Each run's directory is `mkdtemp`'s own, so
+ * no run removes another's, in this worker or beside another process's.
+ */
+const MACHINE_TMP = tmpdir();
+const MACHINE_ENV: NodeJS.ProcessEnv = { ...process.env };
+/**
+ * The run that holds this worker's process-wide state — its environment, fake timers, console
+ * spies and the module's own globals — and restores it when it ends. A run that started while
+ * another still held it (one that timed out) takes the machine's environment as what it restores,
+ * and the run it took over from, ending later, leaves all of that alone and removes only what is
+ * its own.
+ */
+let heldBy: symbol | null = null;
+
 export async function runScenario(scenario: Scenario, options: RunOptions = {}): Promise<ScenarioRun> {
   const owns = ownsOf(options.configuration ?? "ts");
   const coreHost = options.coreHost;
@@ -1328,7 +1411,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const headless = options.configuration === "rust";
   const coreOwned = !headless && owns?.includes("core") === true;
   if (owns !== null && coreHost === undefined) throw new Error(`${scenario.name}: ${String(options.configuration)} needs eo-core-host (buildCoreHost)`);
-  const scratch = mkdtempSync(join(tmpdir(), "eo-scenario-"));
+  const scratch = mkdtempSync(join(MACHINE_TMP, "eo-scenario-"));
   const userData = join(scratch, "EO");
   const home = join(scratch, "home");
   const bin = join(scratch, "bin");
@@ -1382,7 +1465,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   // A machine of its own: nothing of this one's environment reaches the backend or its children.
   // No SHELL, so EO asks no login shell for a PATH (process/searchPath.ts) and the agents' PATH
   // is this one plus EO's fixed folders, the same on every Linux machine.
-  const savedEnv = { ...process.env };
+  const savedEnv = heldBy === null ? { ...process.env } : { ...MACHINE_ENV };
+  const run = Symbol(scenario.name);
+  heldBy = run;
   const base: Record<string, string> = {
     PATH: `${bin}:/usr/bin:/bin`,
     HOME: home,
@@ -1397,6 +1482,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     FAKE_CLAUDE_STEP: stepDir,
     FAKE_CODEX_SCRIPT: codexScript,
     FAKE_CODEX_STEP: stepDir,
+    // rust/W8.md R1: `ported.registryFold.test.ts`'s cases gathered from a run, by the backend's
+    // `packAnswers` with the core host handing it every `registry.*` call (`shell/coreLoop.ts`).
+    ...(MACHINE_ENV.EO_REGISTRY_CAPTURE ? { EO_REGISTRY_CAPTURE: MACHINE_ENV.EO_REGISTRY_CAPTURE } : {}),
   };
   for (const name of Object.keys(process.env)) if (!name.startsWith("VITEST") && name !== "NODE_ENV") delete process.env[name];
   Object.assign(process.env, base);
@@ -1463,7 +1551,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate"], now: scenario.start });
 
   const normalise = normaliser({ scratch, repository: REPOSITORY, node: process.execPath });
-  const traffic: Traffic = { pushes: [], effects: [], calls: [], lines: 0, deferred: 0 };
+  const traffic: Traffic = { pushes: [], effects: [], calls: [], lines: 0, deferred: 0, node: [] };
   const fakes = new Map<string, FakeProcess>();
   const before = new Map<string, Map<string, Row>>();
   const observations: Observation[] = [];
@@ -1604,6 +1692,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       if (record !== null && fetches.inFlight > 0) now.settled = false;
       if (providers.busy) now.settled = false;
       const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
+      if (DEBUG) process.stderr.write(`quiesce ${String(now.settled)} ${now.text}\n`);
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
         stable += 1;
         if (stable >= 3) return;
@@ -1675,6 +1764,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         ...(registry === null ? {} : { npmRegistry: registry.url }),
         // In `rust` there is no backend to give the loop back to: every launch is the core's.
         ...(rustOff === undefined || headless ? {} : { rustOff }),
+        ...(headless ? { backend: false } : {}),
       });
     }
     if (headless && host !== null) {
@@ -1682,7 +1772,10 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       // does, the start is over once it has gone quiet without opening one.
       backend = headlessCore(host, traffic, ready, person, keychain, userData, failures);
       await quiesce();
-      if (!ready.opened) throw new Error(`${scenario.name}: in \`rust\` the core host went quiet without opening the window: nothing in Rust owns the loop yet (rust/W7D.md)`);
+      // A failure, not the end of the run: what fails behind it is what each scenario is
+      // waiting on (coreNotYet.json's `rust` reasons).
+      const unopened = `\`rust\`: the core host went quiet without opening the window: nothing in Rust boots the core yet (rust/W8.md, B1)`;
+      if (!ready.opened && !failures.includes(unopened)) failures.push(unopened);
       return;
     }
     backend = await startBackend(userData, traffic, ready, host, keychain, person, coreOwned);
@@ -2073,25 +2166,29 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       }
       server.side.close();
     }
-    vi.clearAllTimers();
-    vi.useRealTimers();
-    stopCountingModuleLoads();
-    for (const spy of spies) spy.mockRestore();
     side.close();
     await jira?.close();
     await registry?.close();
-    fakeJiraUrl = "";
     if (gate !== null) await closeRecordGate(gate);
-    recordServerUrl = "";
-    moduleWaitingDir = "";
-    scenarioHome = "";
-    vi.doUnmock("../engine.js");
-    vi.doUnmock("../managed/serverClient.js");
-    for (const name of Object.keys(process.env)) delete process.env[name];
-    Object.assign(process.env, savedEnv);
-    (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = undefined;
-    providerHostBinary = null;
-    (globalThis as { __EO_PROVIDER_HOSTS__?: unknown }).__EO_PROVIDER_HOSTS__ = undefined;
+    // What the whole worker shares, only while this run still holds it (`heldBy`).
+    if (heldBy === run) {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+      stopCountingModuleLoads();
+      for (const spy of spies) spy.mockRestore();
+      fakeJiraUrl = "";
+      recordServerUrl = "";
+      moduleWaitingDir = "";
+      scenarioHome = "";
+      vi.doUnmock("../engine.js");
+      vi.doUnmock("../managed/serverClient.js");
+      for (const name of Object.keys(process.env)) delete process.env[name];
+      Object.assign(process.env, savedEnv);
+      (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = undefined;
+      providerHostBinary = null;
+      (globalThis as { __EO_PROVIDER_HOSTS__?: unknown }).__EO_PROVIDER_HOSTS__ = undefined;
+      heldBy = null;
+    }
     removeScratch(scratch);
   }
 
@@ -2104,7 +2201,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   }
   nodeLoops().length = 0;
   for (const line of consoleErrors) if (line.includes(APPEND_ONLY)) failures.push(`invariant 3: ${line.split("\n")[0]}`);
-  return { timeline, failures };
+  return { timeline, failures, askedOfNode: traffic.node };
 }
 
 // ─── Files ───

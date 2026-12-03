@@ -43,6 +43,10 @@ pub struct Config {
     /// The module host a `module` step runs on (S8): the backend's Node and `moduleHost.mjs`, as
     /// a watch job's check runs on; none refuses every module step, saying so.
     pub module_host: Option<crate::core::jobs::module_host::ModuleHostCommand>,
+    /// Whether this launch owns `pack-developer` (`core::owns::PACK_DEVELOPER`): what a pack
+    /// contributes is then asked of the installed Rust pack, which answers what it has ported and
+    /// asks Node's pack for the rest; otherwise of Node's pack, as before (rust/W8.md R1).
+    pub rust_pack: bool,
 }
 
 thread_local! {
@@ -208,7 +212,13 @@ pub fn install(config: Config) -> (String, Install) {
                 pack: NodePack::of(Arc::clone(&config.pusher)),
                 core: Rc::downgrade(core),
             };
-            let pack: Rc<dyn Pack> = Rc::new(heard);
+            // The registry the core folds, answered here; a pack's contributions asked of the
+            // Rust pack or of Node's; the rest of the core's composition still Node's (W8 R1).
+            let pack: Rc<dyn Pack> = Rc::new(super::registry_answers::CorePack::new(
+                Rc::new(heard),
+                Rc::clone(&store),
+                config.rust_pack,
+            ));
             let options = Options {
                 initial_paused: pause_preferred(&store),
                 tool_directory_root: Some(

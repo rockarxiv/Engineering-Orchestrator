@@ -1298,7 +1298,7 @@ fn registry_get(connection: &rusqlite::Connection) -> Result<Option<Value>, Stri
         }
         action
     };
-    let roles: Vec<Value> = registry::ROLES
+    let roles: Vec<Value> = registry::roles()
         .iter()
         .map(|role| {
             json!({

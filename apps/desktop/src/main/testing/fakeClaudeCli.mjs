@@ -306,6 +306,8 @@ async function stepped(scriptFile, stepDirectory) {
     } else if (message.type === "user" && !turning) {
       void runTurn();
     }
+    // An interrupt stops a turn waiting on its next release now, not at the release (fakeStep.mjs).
+    step.wake();
   });
   const closed = () => {
     step.log({ stdinClosed: true });
@@ -333,10 +335,16 @@ async function stepped(scriptFile, stepDirectory) {
     // this process a moment apart in either order: the close is waited for a moment, so which
     // came first is EO's order and not the scheduler's.
     const until = Date.now() + 50;
+    // Read to the end: a line EO wrote before it closed the input, which this process had not
+    // read yet, comes before the end and does not make the input open (rust/W8.md, H1).
+    const unread = Buffer.alloc(65536);
     for (;;) {
       try {
-        atEnd = readSync(0, Buffer.alloc(1)) === 0;
-        break;
+        if (readSync(0, unread) === 0) {
+          atEnd = true;
+          break;
+        }
+        continue;
       } catch {
         // Nothing to read yet (EAGAIN): its input is still open, for now.
       }

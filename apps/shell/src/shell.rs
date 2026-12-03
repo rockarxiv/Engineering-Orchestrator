@@ -246,6 +246,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
                         &command.entry,
                     ),
                 ),
+                rust_pack: rust_owns.has(eo_core::owns::PACK_DEVELOPER),
             },
         ));
         subsystems.push(eo_core::supervisor::install::channels(writer));

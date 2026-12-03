@@ -4322,3 +4322,146 @@ fn customise(writer: Arc<Writer>, prompts: Arc<PathBuf>, request: Request) -> An
         }
     })
 }
+
+// ── withProposedActions (registry.ts) ───────────────────────────────
+
+/// `z.string().default("")` of one key, `None` where zod would refuse it.
+fn draft_string(object: &Map<String, Value>, key: &str) -> Option<String> {
+    match object.get(key) {
+        None => Some(String::new()),
+        Some(value) => value.as_str().map(str::to_owned),
+    }
+}
+
+/// A draft's result: `(key, label, meaning)`.
+type DraftResult = (String, String, String);
+
+/// One draft as `ActionDefinitionDraftSchema` takes it, where it takes it without a word to say;
+/// `None` where zod would refuse it, which the backend says in zod's words.
+fn proposed_draft(draft: &Value) -> Option<(RoleActionSave, Vec<DraftResult>)> {
+    let draft = draft.as_object()?;
+    let role = draft.get("role")?.as_str()?.to_owned();
+    let action = draft.get("action")?.as_str()?.to_owned();
+    let description = draft_string(draft, "description")?;
+    let mut results = Vec::new();
+    for result in draft.get("results")?.as_array()? {
+        let result = result.as_object()?;
+        results.push((
+            result.get("key")?.as_str()?.to_owned(),
+            draft_string(result, "label")?,
+            draft_string(result, "meaning")?,
+        ));
+    }
+    let fields = match draft.get("fields") {
+        None => Map::new(),
+        Some(Value::Object(fields)) => fields.clone(),
+        Some(_) => return None,
+    };
+    let learning_review = match draft.get("learningReview") {
+        None => None,
+        Some(Value::Bool(flag)) => Some(*flag),
+        Some(_) => return None,
+    };
+    Some((
+        RoleActionSave {
+            role,
+            action,
+            description,
+            results: Some(results.clone()),
+            fields,
+            learning_review,
+        },
+        results,
+    ))
+}
+
+/// A role's actions by name, in the order a `Map` keeps them.
+type ByRole = Vec<(String, Vec<(String, Value)>)>;
+
+/// `withProposedActions(registryForProject(db, null), proposed)` as `roles/architect.ts` reads it
+/// (`testing/proposedActionsRecorder.ts`' `registryAnswer`): `ok`, the `problems` or the
+/// `definitions`, and the `roleActions` `validatePipeline` holds an agent step's routes to — the
+/// proposals laid over the installation's where every one may be written, the installation's
+/// alone where not. `None` where the answer turns on what ajv would compile and this cannot vouch
+/// for it (an installation's definition or a proposal outside the grammar
+/// [`answer_compiles_surely`] holds to), or on a draft zod would refuse: the backend answers those.
+pub(crate) fn with_proposed_actions(
+    connection: &rusqlite::Connection,
+    proposed: &[Value],
+) -> Result<Option<Value>, String> {
+    let Some(installed) = super::knowledge::defined_actions(connection)? else {
+        return Ok(None);
+    };
+    // `roleActionFactsOf`: a definition's facts are its view short of the action's name.
+    let facts = |mut view: Value| {
+        let name = view["action"].as_str().unwrap_or_default().to_owned();
+        if let Value::Object(fields) = &mut view {
+            fields.shift_remove("action");
+        }
+        (name, view)
+    };
+    let mut by_role: ByRole = installed
+        .into_iter()
+        .map(|(role, actions)| (role, actions.into_iter().map(facts).collect()))
+        .collect();
+    let base = by_role.clone();
+    let mut problems: Vec<String> = Vec::new();
+    let mut definitions: Vec<Value> = Vec::new();
+    for draft in proposed {
+        let Some((save, results)) = proposed_draft(draft) else {
+            return Ok(None);
+        };
+        let read = match read_definition_draft(&save, &results) {
+            Ok(read) => read,
+            Err(refused) => {
+                problems.extend(
+                    refused
+                        .into_iter()
+                        .map(|problem| format!("{}'s \"{}\": {problem}", save.role, save.action)),
+                );
+                continue;
+            }
+        };
+        if !answer_compiles_surely(&read.results, &read.fields) {
+            return Ok(None);
+        }
+        let view = json!({
+            "description": read.description,
+            "results": read.results,
+            "packShipped": false,
+            "fields": read.fields,
+        });
+        match by_role.iter_mut().find(|(held, _)| *held == read.role) {
+            Some((_, actions)) => match actions.iter_mut().find(|(name, _)| *name == read.action) {
+                Some(held) => held.1 = view,
+                None => actions.push((read.action.clone(), view)),
+            },
+            None => by_role.push((read.role.clone(), vec![(read.action.clone(), view)])),
+        }
+        definitions.push(json!({
+            "role": read.role,
+            "action": read.action,
+            "description": read.description,
+            "results": read.results,
+            "fields": read.fields,
+        }));
+    }
+    let as_map = |by_role: ByRole| {
+        let roles: Vec<Value> = by_role
+            .into_iter()
+            .map(|(role, actions)| {
+                let actions: Vec<Value> = actions
+                    .into_iter()
+                    .map(|(action, facts)| json!([action, facts]))
+                    .collect();
+                json!([role, { "$map": actions }])
+            })
+            .collect();
+        json!({ "$map": roles })
+    };
+    Ok(Some(if problems.is_empty() {
+        json!({ "ok": true, "definitions": definitions, "roleActions": as_map(by_role) })
+    } else {
+        json!({ "ok": false, "problems": problems, "roleActions": as_map(base) })
+    }))
+}
