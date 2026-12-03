@@ -1,4 +1,4 @@
-# Milestone: the first scenarios with no Node (tag `w8-milestone-1`)
+# Milestone: the first scenarios with no Node (commit `b017e14`)
 
 This tag is the first point where EO's Rust core runs whole scenarios with **no Node process at all**.
 31 of the 65 scenarios do: an agent is dispatched, its run completes, verified or refused, items move, comments are written.
@@ -25,10 +25,11 @@ What this build is and is not:
 
 ## Build
 
-From a fresh clone of branch `claude/sharp-shannon-t6f59c` at the tag:
+From a fresh clone of branch `claude/sharp-shannon-t6f59c` at the milestone commit (later commits on the branch build
+the same way):
 
 ```bash
-git fetch origin tag w8-milestone-1 && git checkout w8-milestone-1
+git fetch origin claude/sharp-shannon-t6f59c && git checkout b017e14
 pnpm install
 pnpm rust:build              # the pure ports, compiled to WebAssembly for the TypeScript
 pnpm rust:provider-host      # the Rust provider host the core starts agents' turns through
@@ -69,7 +70,7 @@ EO_SCENARIOS=1 npx vitest run src/main/testing/scenarios.test.ts -t "TypeScript 
 
 Set `EO_SCENARIO_DUMP=<dir>` to keep each run's observations and timings. Each configuration takes a few minutes.
 
-## Known gaps at this tag
+## Known gaps at this commit
 
 - Linux is the only platform the scenarios have run on; macOS and Windows build but are untried.
 - The shell's Rust core owns the loop only on Linux by default (`owns.rs`), and hands it back to Node in organisation mode.
