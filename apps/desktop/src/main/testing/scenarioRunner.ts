@@ -1787,6 +1787,17 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
 
   async function start(rustOff?: string): Promise<void> {
     const ready = { opened: false };
+    // `rust`: a launch while the last one's core host still runs, which a quit nothing performed
+    // leaves (the shutdown coordinator is Node's, D1). A failure that names it, and that host
+    // ended here, so it is not left running beside this one, or beside the next scenario's, where
+    // a child nobody knows keeps the harness from ever going quiet (rust/W8.md P3a).
+    if (headless && host !== null) {
+      const lingering = `\`rust\`: EO was launched again while the core host it launched before was still running: nothing ended it on quit`;
+      if (!failures.includes(lingering)) failures.push(lingering);
+      backend?.detach();
+      backend = null;
+      await endHost("kill");
+    }
     if (owns !== null && coreHost !== undefined) {
       const resources = sourceTreeResources();
       host = startCoreHost({
@@ -1989,11 +2000,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       // Where Claude's adapter runs in the Rust provider host, its CLI is started by the Rust SDK,
       // which names its own version where the TypeScript SDK named 0.3.329, as the Rust bridge in
       // production already does (claudeRustSdk.test.ts, KNOWN_DIFFERENCES): a difference in the
-      // SDK's mark, not in what EO gives the CLI, so it is read as the TypeScript SDK's.
+      // SDK's mark, not in what EO gives the CLI, so it is read as the TypeScript SDK's. In `rust`
+      // the core host's own provider host starts it, the same Rust SDK (rust/W8.md P3a).
       const added = Object.fromEntries(
         Object.entries(env)
           .filter(([name, value]) => baseEnv[name] !== value && !(signIn && name === "CLAUDE_AGENT_SDK_VERSION"))
-          .map(([name, value]): [string, string] => (rustClaude && name === "CLAUDE_AGENT_SDK_VERSION" ? [name, TYPESCRIPT_SDK_VERSION] : [name, value]))
+          .map(([name, value]): [string, string] => ((rustClaude || headless) && name === "CLAUDE_AGENT_SDK_VERSION" ? [name, TYPESCRIPT_SDK_VERSION] : [name, value]))
           .sort(([a], [b]) => a.localeCompare(b)),
       );
       let state = "gone";

@@ -1,5 +1,5 @@
-//! The Jira pull (`packs/developer/jira/pullSchedule.ts`, `pull.ts`, `attachments.ts`), in the
-//! core: what was written in Jira — comments, the issue's summary and description, its files —
+//! The Jira pull (`packs/developer/jira/pullSchedule.ts`, `pull.ts`, `attachments.ts`), the
+//! developer pack's loop on the core's outbound loops (rust/W8.md P4): what was written in Jira — comments, the issue's summary and description, its files —
 //! brought onto the items that mirror it.
 //!
 //! At its start and every minute a tick asks two questions, as `startJiraPull` does: are items
@@ -23,13 +23,15 @@ use rusqlite::OptionalExtension;
 use rusqlite::types::Value as Sql;
 use serde_json::{Map, Value, json};
 
-use super::client::{self, Http, Issue};
-use super::drain::{self, Bound, Credentials, Owed};
-use crate::ported::store::Store;
-use crate::ported::write::Writer;
+use eo_core::core::outbound::drain::Owed;
+pub use eo_core::core::outbound::storage::{
+    MAX_ATTACHMENT_BYTES, mime_type_for, safe_display_name, stored_extension,
+};
+use eo_core::ported::write::Writer;
 
-/// `MAX_ATTACHMENT_BYTES`.
-pub const MAX_ATTACHMENT_BYTES: usize = 20 * 1024 * 1024;
+use super::client::{self, Http, Issue};
+use super::connection::{self, Bound};
+use super::credentials::Credentials;
 
 /// `JIRA_PULL_MINUTES_KEY`.
 const PULL_MINUTES_KEY: &str = "jira.pullMinutes";
@@ -243,7 +245,7 @@ fn list_bindings(connection: &rusqlite::Connection) -> Result<Vec<ProjectBinding
     })()
     .map_err(|error| error.to_string())?;
     rows.into_iter()
-        .map(|(project, config)| Ok((project, drain::parse_binding(&config)?)))
+        .map(|(project, config)| Ok((project, connection::parse_binding(&config)?)))
         .collect()
 }
 
@@ -259,7 +261,7 @@ fn is_connected(connection: &rusqlite::Connection, project_id: &str) -> Result<b
         .map_err(|error| error.to_string())?;
     match config {
         None => Ok(false),
-        Some(config) => Ok(drain::is_bound(&drain::parse_binding(&config)?)),
+        Some(config) => Ok(connection::is_bound(&connection::parse_binding(&config)?)),
     }
 }
 
@@ -290,7 +292,7 @@ fn askable_project_id(
     Ok(list_bindings(connection)?
         .into_iter()
         .find(|(_, binding)| {
-            drain::is_bound(binding)
+            connection::is_bound(binding)
                 && binding.get("projectKey").and_then(Value::as_str) == Some(wanted.as_str())
         })
         .map(|(project, _)| project))
@@ -303,7 +305,7 @@ fn acceptance_criteria_of(spec: &Value) -> Vec<String> {
         .map(|raw| {
             raw.iter()
                 .filter_map(Value::as_str)
-                .filter(|entry| !crate::ported::js_trim(entry).is_empty())
+                .filter(|entry| !eo_core::ported::js_trim(entry).is_empty())
                 .map(str::to_owned)
                 .collect()
         })
@@ -374,74 +376,6 @@ fn attachment_rows(
     rows.collect()
 }
 
-/// `basename(name.replace(/\\/g, "/"))`, then printable characters only, trimmed, or
-/// `attachment` (`safeDisplayName`).
-pub fn safe_display_name(name: &str) -> String {
-    let slashed = name.replace('\\', "/");
-    let trimmed = slashed.trim_end_matches('/');
-    let leaf = trimmed.rsplit('/').next().unwrap_or_default();
-    let kept: String = leaf
-        .chars()
-        .filter(|character| {
-            let code = u32::from(*character);
-            code >= 32 && code != 127
-        })
-        .collect();
-    let kept = crate::ported::js_trim(&kept);
-    if kept.is_empty() {
-        "attachment".to_owned()
-    } else {
-        kept.to_owned()
-    }
-}
-
-/// `extname(name)`, POSIX: from the last dot of the last segment, unless that dot starts it.
-fn extname(name: &str) -> &str {
-    let leaf = name.trim_end_matches('/');
-    let leaf = leaf.rsplit('/').next().unwrap_or_default();
-    match leaf.rfind('.') {
-        Some(0) | None => "",
-        Some(at) => &leaf[at..],
-    }
-}
-
-/// `finalPath(id, name)`'s extension: the first twenty units of `extname`, letters, digits and
-/// dots only.
-pub fn stored_extension(name: &str) -> String {
-    client::js_slice(extname(name), 20)
-        .chars()
-        .filter(|character| character.is_ascii_alphanumeric() || *character == '.')
-        .collect()
-}
-
-/// `mimeTypeFor(name, data)`: what the bytes say, else the extension, else octet-stream.
-pub fn mime_type_for(name: &str, data: &[u8]) -> String {
-    let starts = |prefix: &[u8]| data.len() >= prefix.len() && &data[..prefix.len()] == prefix;
-    if starts(&[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) {
-        return "image/png".into();
-    }
-    if starts(&[0xff, 0xd8, 0xff]) {
-        return "image/jpeg".into();
-    }
-    if starts(b"GIF87a") || starts(b"GIF89a") {
-        return "image/gif".into();
-    }
-    if data.len() >= 12 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP" {
-        return "image/webp".into();
-    }
-    if starts(b"%PDF-") {
-        return "application/pdf".into();
-    }
-    match extname(name).to_lowercase().as_str() {
-        ".txt" | ".log" => "text/plain",
-        ".md" => "text/markdown",
-        ".json" => "application/json",
-        ".csv" => "text/csv",
-        _ => "application/octet-stream",
-    }
-    .into()
-}
-
 /// What `storeImported` stored.
 struct Stored {
     id: String,
@@ -454,7 +388,7 @@ struct Stored {
 
 /// What a pull runs with.
 pub struct Puller<'a> {
-    pub store: &'a Store,
+    pub store: super::Rows<'a>,
     pub writer: &'a Writer,
     pub http: &'a Http,
     pub credentials: &'a Credentials,
@@ -488,8 +422,13 @@ impl Puller<'_> {
     }
 
     fn jira_for(&self, project_id: &str) -> Result<Result<Bound, String>, String> {
-        self.store
-            .read(|connection| Ok(drain::jira_for(connection, self.credentials, project_id)))?
+        self.store.read(|connection| {
+            Ok(connection::jira_for(
+                connection,
+                self.credentials,
+                project_id,
+            ))
+        })?
     }
 
     /// The tick (`startJiraPull`'s `tick`): pending items first, then the sweep when it is due.
@@ -535,7 +474,7 @@ impl Puller<'_> {
             Some(Value::Object(setting)) => Ok(match setting.get("minutes") {
                 Some(Value::Null) => None,
                 None => Some(f64::NAN),
-                Some(other) => Some(crate::ported::js::to_number(other)),
+                Some(other) => Some(eo_core::ported::js::to_number(other)),
             }),
             Some(_) => Ok(Some(f64::NAN)),
         }
@@ -591,7 +530,7 @@ impl Puller<'_> {
     async fn pull_everything(&self, since_minutes: f64) -> Result<Pulled, String> {
         let mut results = Vec::new();
         for (project, binding) in self.read(|connection| Ok(list_bindings(connection)))?? {
-            if drain::is_bound(&binding) {
+            if connection::is_bound(&binding) {
                 results.push(self.pull_project(&project, since_minutes).await?);
             }
         }
@@ -645,7 +584,7 @@ impl Puller<'_> {
                 .get("projectKey")
                 .map(client::js_string)
                 .unwrap_or_default(),
-            crate::ported::js::number(window)
+            eo_core::ported::js::number(window)
         );
         let changed = match client::search(self.http, &bound.connection, &jql, 100).await {
             Ok(changed) => changed,
@@ -667,7 +606,7 @@ impl Puller<'_> {
     }
 
     /// `pullItem`: one item, and its mirrored children, each asked of its own project's Jira.
-    async fn pull_item(&self, item_id: &str) -> Result<Pulled, String> {
+    pub async fn pull_item(&self, item_id: &str) -> Result<Pulled, String> {
         let Some(item) = self.read(|connection| get_item(connection, item_id))? else {
             return Ok(Pulled::problem("That ticket no longer exists.".into()));
         };
@@ -817,7 +756,7 @@ impl Puller<'_> {
             let now = self.writer.now();
             let id = self.writer.new_id();
             let (_, effects) = self.writer.write(|transaction| {
-                crate::ported::items_writes::post_core_comment(
+                eo_core::ported::items_writes::post_core_comment(
                     transaction,
                     now,
                     id,
@@ -911,7 +850,7 @@ impl Puller<'_> {
                 "UPDATE items SET updated_at = ?1, title = coalesce(?2, title), body = coalesce(?3, body), spec = coalesce(?4, spec) WHERE id = ?5",
                 rusqlite::params![now, title, body, spec.map(|spec| spec.to_string()), item.id],
             )?;
-            crate::ported::items_writes::post_core_comment(transaction, now, id, &item.id, &note, None)
+            eo_core::ported::items_writes::post_core_comment(transaction, now, id, &item.id, &note, None)
         })?;
         (self.owe)(Owed {
             effects,
@@ -1149,7 +1088,7 @@ impl Puller<'_> {
             ));
         }
         let id = self.writer.new_id();
-        let trimmed = crate::ported::js_trim(mime_type);
+        let trimmed = eo_core::ported::js_trim(mime_type);
         let mime_type = if trimmed.is_empty() {
             mime_type_for(&name_shown, data)
         } else {

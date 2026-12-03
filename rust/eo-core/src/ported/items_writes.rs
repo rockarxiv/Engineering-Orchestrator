@@ -1066,7 +1066,7 @@ fn resolve_mentions(
 /// `postComment` reads them. Neither is ever mirrored to Jira, so whether this installation owns
 /// the item is not asked. Its id and the effects to announce once the transaction commits:
 /// `commentPosted`, then each mention it settled.
-pub(crate) fn post_core_comment(
+pub fn post_core_comment(
     connection: &Connection,
     now: i64,
     id: String,

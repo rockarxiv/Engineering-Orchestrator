@@ -1330,6 +1330,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-packs-developer-repositoryintelligence-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "regex",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "desktop-packs-developer-workspace-rs"
 version = "0.1.0"
 dependencies = [
@@ -1671,7 +1682,6 @@ dependencies = [
  "desktop-agentattachments-rs",
  "desktop-codespan-rs",
  "desktop-memory-rs",
- "desktop-packs-developer-jira-rs",
  "desktop-roles-conversationsteps-rs",
  "desktop-roles-pipelineread-rs",
  "desktop-runtimes-rs",
@@ -1738,11 +1748,15 @@ dependencies = [
  "core-registry-developer-rs",
  "desktop-codespan-rs",
  "desktop-packs-developer-forge-rs",
+ "desktop-packs-developer-jira-rs",
+ "desktop-packs-developer-repositoryintelligence-rs",
  "desktop-packs-developer-workspace-rs",
  "eo-core",
  "eo-js",
  "eo-process",
+ "reqwest",
  "rusqlite",
+ "rustls",
  "serde_json",
  "sha2 0.10.9",
  "tokio",

@@ -264,6 +264,401 @@ pub async fn fetch_branch(
     }
 }
 
+/// `showFile(repoPath, ref, path)`: one file's contents at a ref (F-06).
+pub async fn show_file(repo_path: &str, reference: &str, path: &str) -> GitOutcome {
+    run(&["show", &format!("{reference}:{path}")], repo_path).await
+}
+
+/// `listTree(repoPath, ref, path)`: what is under a directory at a ref.
+pub async fn list_tree(repo_path: &str, reference: &str, path: &str) -> GitOutcome {
+    run(
+        &["ls-tree", "-r", "--name-only", reference, "--", path],
+        repo_path,
+    )
+    .await
+}
+
+/// `commitsAhead(repoPath, base, branch)`: how many commits `branch` has that `base` does not,
+/// or why git could not say.
+pub async fn commits_ahead(repo_path: &str, base: &str, branch: &str) -> Result<f64, String> {
+    let counted = run(
+        &["rev-list", "--count", &format!("{base}..{branch}")],
+        repo_path,
+    )
+    .await?;
+    let count = super::verify::parse_int(&counted);
+    if count.is_nan() {
+        return Err(format!(
+            "`git rev-list --count {base}..{branch}` printed \"{counted}\", which is not a number."
+        ));
+    }
+    Ok(count)
+}
+
+/// `PushDestination`: the fingerprint of where a push goes, and how many URLs it goes to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PushDestination {
+    pub fingerprint: String,
+    pub urls: usize,
+}
+
+/// `PushOutcome`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PushOutcome {
+    Pushed {
+        updated: Option<String>,
+        destination: Option<PushDestination>,
+    },
+    Refused {
+        error: String,
+        diverged: bool,
+        lease_refused: bool,
+    },
+}
+
+/// `PushLease`: the commit EO recorded pushing, and the fingerprint of where.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PushLease {
+    pub commit: String,
+    pub destination: String,
+}
+
+/// What one git told a caller that reads it whole: its exit, both streams untrimmed, and whether
+/// it was stopped (`error.killed`).
+struct RawGit {
+    ok: bool,
+    stdout: String,
+    stderr: String,
+    killed: bool,
+}
+
+/// `execFileAsync("git", composeGitArgs(args), { cwd, env: { ...process.env, ...env }, timeout,
+/// signal })`, read whole.
+async fn git_raw(
+    args: &[&str],
+    cwd: &str,
+    env: &[(&str, &str)],
+    timeout_ms: u64,
+    signal: Option<&AbortSignal>,
+) -> RawGit {
+    let argv = compose_git_args(args);
+    let mut command = tokio::process::Command::new("git");
+    command
+        .args(&argv)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    ENVIRONMENT.with(|held| {
+        for (name, value) in held.borrow().iter() {
+            command.env(name, value);
+        }
+    });
+    for (name, value) in env {
+        command.env(name, value);
+    }
+    eo_process::sys::hide_window(&mut command);
+    let stopped = RawGit {
+        ok: false,
+        stdout: String::new(),
+        stderr: String::new(),
+        killed: true,
+    };
+    if signal.is_some_and(AbortSignal::aborted) {
+        return stopped;
+    }
+    let child = match command.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            return RawGit {
+                ok: false,
+                stdout: String::new(),
+                stderr: String::new(),
+                killed: false,
+            }
+            .with_message(error.to_string());
+        }
+    };
+    let aborted = async {
+        match signal {
+            Some(signal) => signal.aborted_future().await,
+            None => std::future::pending().await,
+        }
+    };
+    let output = tokio::select! {
+        output = child.wait_with_output() => output,
+        () = aborted => return stopped,
+        () = tokio::time::sleep(Duration::from_millis(timeout_ms)) => return stopped,
+    };
+    match output {
+        Ok(output) => RawGit {
+            ok: output.status.success(),
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            killed: false,
+        },
+        Err(error) => RawGit {
+            ok: false,
+            stdout: String::new(),
+            stderr: String::new(),
+            killed: false,
+        }
+        .with_message(error.to_string()),
+    }
+}
+
+impl RawGit {
+    /// A spawn that failed says so on stderr, where a caller reading `stderr` finds it.
+    fn with_message(mut self, message: String) -> Self {
+        self.stderr = message;
+        self
+    }
+}
+
+/// `pushBranch(repoPath, remote, branch, options)`: one plain `git push --porcelain` of the
+/// commit the branch is at, by the remote's name, never forced; with `lease`, over EO's own last
+/// push only, and only in the ordinary case (EO-910).
+pub async fn push_branch(
+    repo_path: &str,
+    remote: &str,
+    branch: &str,
+    lease: Option<&PushLease>,
+    signal: Option<&AbortSignal>,
+) -> PushOutcome {
+    let head = run(
+        &[
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("refs/heads/{branch}^{{commit}}"),
+        ],
+        repo_path,
+    )
+    .await;
+    let commit = match head {
+        Ok(head) if is_object_name(&head) => head,
+        _ => {
+            return PushOutcome::Refused {
+                error: format!("There is no branch \"{branch}\" to push."),
+                diverged: false,
+                lease_refused: false,
+            };
+        }
+    };
+    let read = read_push_destination(repo_path, remote).await;
+    let destination = read.as_ref().map(|(fingerprint, urls)| PushDestination {
+        fingerprint: fingerprint.clone(),
+        urls: urls.len(),
+    });
+    if let Some(lease) = lease {
+        let refused = |error: String| PushOutcome::Refused {
+            error,
+            diverged: false,
+            lease_refused: true,
+        };
+        let ordinary = read.as_ref().is_some_and(|(fingerprint, urls)| {
+            urls.len() == 1 && *fingerprint == lease.destination
+        });
+        if !ordinary {
+            return refused(format!(
+                "\"{branch}\" was not pushed over EO's own last push: the remote is no longer the one EO pushed it to."
+            ));
+        }
+        let submodules = list_tree(repo_path, &commit, ".gitmodules").await;
+        if !submodules.is_ok_and(|listed| listed.is_empty()) {
+            return refused(format!(
+                "\"{branch}\" was not pushed over EO's own last push: it has submodules."
+            ));
+        }
+    }
+    let leased = lease.map(|lease| format!("--force-with-lease={branch}:{}", lease.commit));
+    let refspec = format!("{commit}:refs/heads/{branch}");
+    let mut args = vec!["push", "--porcelain"];
+    if let Some(leased) = &leased {
+        args.push(leased);
+    }
+    args.extend([remote, refspec.as_str()]);
+    let pushed = git_raw(
+        &args,
+        repo_path,
+        &NON_INTERACTIVE_GIT_ENV,
+        NETWORK_TIMEOUT_MS,
+        signal,
+    )
+    .await;
+    if pushed.ok {
+        let _ = run(
+            &["config", &format!("branch.{branch}.remote"), remote],
+            repo_path,
+        )
+        .await;
+        let _ = run(
+            &[
+                "config",
+                &format!("branch.{branch}.merge"),
+                &format!("refs/heads/{branch}"),
+            ],
+            repo_path,
+        )
+        .await;
+        let urls = read.as_ref().map_or(0, |(_, urls)| urls.len());
+        let to = lines_of(&pushed.stdout)
+            .filter(|line| line.starts_with("To "))
+            .count();
+        let flags: Vec<char> = pushed_ref_lines(&pushed.stdout, &refspec)
+            .into_iter()
+            .map(|(flag, _)| flag)
+            .collect();
+        let readable = urls > 0 && to == urls && flags.len() == urls;
+        let moved = readable
+            && flags.iter().all(|flag| " +*=".contains(*flag))
+            && flags.iter().any(|flag| *flag != '=');
+        return PushOutcome::Pushed {
+            updated: moved.then_some(commit),
+            destination,
+        };
+    }
+    let refs = pushed_ref_lines(&pushed.stdout, &refspec);
+    let lines: Vec<&str> = lines_of(&pushed.stdout).collect();
+    let plain = lines.iter().filter(|line| line.starts_with("To ")).count() == 1
+        && lines
+            .iter()
+            .filter(|line| line.encode_utf16().count() > 2 && line.chars().nth(1) == Some('\t'))
+            .count()
+            == 1;
+    let only = (plain && refs.len() == 1 && refs[0].0 == '!').then(|| refs[0].1.clone());
+    let stderr = eo_core::ported::js_trim(&pushed.stderr).to_owned();
+    let silent = if pushed.killed {
+        format!(
+            "`git push` to {remote} was stopped before it finished: it timed out, or the step was cancelled."
+        )
+    } else {
+        format!("`git push` to {remote} failed without saying why.")
+    };
+    let mut said = vec![if stderr.is_empty() { silent } else { stderr }];
+    said.extend(
+        refs.iter()
+            .map(|(flag, summary)| format!("{flag} {summary}")),
+    );
+    PushOutcome::Refused {
+        error: said.join("\n"),
+        diverged: only.as_deref().is_some_and(|only| {
+            only == "[rejected] (non-fast-forward)" || only == "[rejected] (fetch first)"
+        }),
+        lease_refused: only.as_deref() == Some("[rejected] (stale info)"),
+    }
+}
+
+/// `/^[0-9a-f]{40,64}$/`.
+fn is_object_name(text: &str) -> bool {
+    (40..=64).contains(&text.len())
+        && text
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// `stdout.split("\n").map((line) => line.replace(/\r$/, ""))`.
+fn lines_of(stdout: &str) -> impl Iterator<Item = &str> {
+    stdout
+        .split('\n')
+        .map(|line| line.strip_suffix('\r').unwrap_or(line))
+}
+
+/// `pushedRefLines(stdout, refspec)`: each push URL's flag and summary for the pushed ref.
+fn pushed_ref_lines(stdout: &str, refspec: &str) -> Vec<(char, String)> {
+    lines_of(stdout)
+        .filter_map(|line| {
+            if line.encode_utf16().count() <= 2 {
+                return None;
+            }
+            let mut chars = line.chars();
+            let flag = chars.next()?;
+            if chars.next()? != '\t' {
+                return None;
+            }
+            let rest = chars.as_str();
+            if rest.split('\t').next()? != refspec {
+                return None;
+            }
+            Some((flag, utf16_tail(rest, refspec.len() + 1)))
+        })
+        .collect()
+}
+
+/// `text.slice(from)`, in UTF-16 code units past an ASCII prefix.
+fn utf16_tail(text: &str, from: usize) -> String {
+    let units: Vec<u16> = text.encode_utf16().skip(from).collect();
+    String::from_utf16_lossy(&units)
+}
+
+/// `pushUrls(repoPath, remote)`: the push URLs exactly as git wrote them, or none where any is
+/// unreadable.
+async fn push_urls(repo_path: &str, remote: &str) -> Option<Vec<String>> {
+    let listed = git(
+        &["remote", "get-url", "--push", "--all", remote],
+        repo_path,
+        &GitOptions {
+            untrimmed: true,
+            ..GitOptions::default()
+        },
+    )
+    .await
+    .ok()?;
+    let urls = listed.strip_suffix('\n')?;
+    if urls
+        .chars()
+        .any(|c| matches!(c, '\u{0}'..='\u{9}' | '\u{b}'..='\u{1f}' | '\u{7f}'))
+        || urls.split('\n').any(str::is_empty)
+    {
+        return None;
+    }
+    Some(urls.split('\n').map(str::to_owned).collect())
+}
+
+/// `readPushDestination(repoPath, remote)`: the fingerprint and the push URLs, or none.
+async fn read_push_destination(repo_path: &str, remote: &str) -> Option<(String, Vec<String>)> {
+    let urls = push_urls(repo_path, remote).await;
+    let checkout = git(
+        &["rev-parse", "--show-toplevel"],
+        repo_path,
+        &GitOptions {
+            untrimmed: true,
+            ..GitOptions::default()
+        },
+    )
+    .await;
+    let urls = urls?;
+    let checkout = checkout.ok()?;
+    let root = checkout.strip_suffix('\n')?;
+    if root.is_empty()
+        || root
+            .chars()
+            .any(|c| matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}'))
+    {
+        return None;
+    }
+    Some((push_fingerprint(root, &urls), urls))
+}
+
+/// `pushFingerprint(checkout, urls)`.
+pub fn push_fingerprint(checkout: &str, urls: &[String]) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(format!("{checkout}\0{}", urls.join("\n")).as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!("sha256:{hex}")
+}
+
+/// `pushDestination(repoPath, remote)`.
+pub async fn push_destination(repo_path: &str, remote: &str) -> Option<PushDestination> {
+    read_push_destination(repo_path, remote)
+        .await
+        .map(|(fingerprint, urls)| PushDestination {
+            fingerprint,
+            urls: urls.len(),
+        })
+}
+
 /// `WorktreeEntry`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorktreeEntry {
@@ -418,7 +813,7 @@ pub async fn rebase_onto_base(
 }
 
 /// `mkdtemp(join(tmpdir(), prefix))`.
-fn make_temp_directory(prefix: &str) -> Result<String, String> {
+pub fn make_temp_directory(prefix: &str) -> Result<String, String> {
     let base = std::env::temp_dir();
     let seed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

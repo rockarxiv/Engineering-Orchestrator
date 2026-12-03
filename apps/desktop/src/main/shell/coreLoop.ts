@@ -96,6 +96,12 @@ const RUST_PACK_ANSWERS: ReadonlySet<string> = new Set([
   "items.heldWorktrees",
   "items.removeWorktree",
   "items.releaseReferenceCheckouts",
+  // rust/W8.md P4: Jira's door, through the pack's own client.
+  "items.deleteJiraIssue",
+  // rust/W8.md P3a: the index's switch. `kinds.lend`, `kinds.syncIndex`, the index step and
+  // `repositoryIndex.*` are answered there in part, and handed here whole where a binary is
+  // needed (P3b), so they stay answered here.
+  "pack.intelligenceFingerprint",
 ]);
 
 /** What a repository server is known by on the link: `knows` is a function the link cannot carry. */

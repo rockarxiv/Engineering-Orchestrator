@@ -35,18 +35,16 @@ watch-rs = { path = "../watch-rs" }
 # W2's archive sweep (src/core/outbound.rs): which finished items leave the project, as the gated
 # port of `archivableItems` holds it (CORE.md rule 6).
 archive-rs = { path = "../archive-rs" }
-# W2's outbox drain and Jira pull and sender (src/core/outbound): the developer pack's Jira
-# client, which speaks HTTP/1.1 as Node's fetch does. reqwest is the version tauri already locks;
-# no default features (no HTTP/2, no system proxy, no decompression: Node's fetch uses none of
-# them for this), rustls without a provider, and rustls' `ring` provider installed by the client
-# rather than aws-lc-rs, which needs cmake and NASM to build on Windows. Server certificates are
-# checked by the operating system's verifier (reqwest's rustls-platform-verifier).
+# The HTTP clients the core speaks over (the runtime manager's downloads, the organisation's
+# record, its policy), on HTTP/1.1 as Node's fetch does. reqwest is the version tauri already
+# locks; no default features (no HTTP/2, no system proxy, no decompression: Node's fetch uses none
+# of them for this), rustls without a provider, and rustls' `ring` provider installed by each
+# client rather than aws-lc-rs, which needs cmake and NASM to build on Windows. Server
+# certificates are checked by the operating system's verifier (reqwest's
+# rustls-platform-verifier). W2's Jira client went into rust/eo-pack-developer with the pull and
+# sender (rust/W8.md P4), and with it the core's last dependency on a pack crate.
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-# The gated port of the pack's pure Jira functions (ADF both ways, `toField`, the description's
-# shape), used natively (CORE.md rule 6). A pack crate: `tests/pack_boundary.rs` allows it until
-# P4 moves the Jira pull and sender into rust/eo-pack-developer (rust/W8.md).
-desktop-packs-developer-jira-rs = { path = "../desktop-packs-developer-jira-rs" }
 # W3's runtime manager (src/core/runtimes): a tarball entry's path checked as the gated port of
 # `isSafeEntryPath` checks it (CORE.md rule 6).
 desktop-runtimes-rs = { path = "../desktop-runtimes-rs" }

@@ -31,6 +31,7 @@ import {
   readRepositoryIntelligenceConfig,
   repositoryIntelligenceFingerprint,
   repositorySearchNudge,
+  writeRepositoryIntelligenceConfig,
 } from "./packs/developer/repositoryIntelligence/index.js";
 import { emitPush } from "./ipc/push.js";
 import { liveDrafts } from "./supervisor/liveDrafts.js";
@@ -269,6 +270,16 @@ export const packSearchNudge = repositorySearchNudge;
  * into the pack.
  */
 export const packReachedGateWarning = reachedGateWarning;
+
+/**
+ * The developer pack's repository-index switch (EO-148): read, written and fingerprinted, named
+ * here for the Rust pack's recorder (rust/W8.md P3a) so a test need not reach into the pack.
+ */
+export const packRepositoryIntelligenceConfig = {
+  read: readRepositoryIntelligenceConfig,
+  write: writeRepositoryIntelligenceConfig,
+  fingerprint: repositoryIntelligenceFingerprint,
+};
 
 /**
  * The packs this build installs when a caller names none: the developer pack. The composition root

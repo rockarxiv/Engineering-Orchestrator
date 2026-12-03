@@ -1299,7 +1299,9 @@ export function startMain(platform: Platform): RunningMain {
    */
   const startWhatReadsTheKeychain = (): void => {
     if (stopping) return;
-    settleLegacyJiraTokens();
+    // While the Rust core owns `outbound`, the developer pack's outbound contribution moves them
+    // as the loops start (rust/W8.md P4), which is after the window too.
+    if (!outboundInRust) settleLegacyJiraTokens();
     // The engine itself. start() reconciles anything a previous process
     // left mid-run before it dispatches anything new (E-04). Nothing it
     // is asked before now is lost: `notifyStateChange` on an engine that

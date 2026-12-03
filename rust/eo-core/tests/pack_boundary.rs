@@ -26,13 +26,10 @@ struct Allowed {
     why: &'static str,
 }
 
-const ALLOWED: &[Allowed] = &[Allowed {
-    krate: "desktop-packs-developer-jira-rs",
-    leaves: "P4",
-    why: "W2's Jira pull and sender (`core/outbound/client.rs`, `core/outbound/pull.rs`) use the \
-          gated port of the pack's pure Jira functions; P4 moves them into `eo-pack-developer` as \
-          a loop contribution",
-}];
+/// Empty since rust/W8.md P4 moved W2's Jira pull and sender, the last entry's reason, into
+/// `eo-pack-developer`: `cargo build -p eo-core` is now the whole of the rule, and this list is what
+/// says so if a pack crate comes back.
+const ALLOWED: &[Allowed] = &[];
 
 /// Whether a crate is a pack's: a pack crate in Rust (`eo-pack-*`), a port of a pack's
 /// TypeScript (`desktop-packs-*`, from `apps/desktop/src/main/packs/<pack>/`), or a port of a
