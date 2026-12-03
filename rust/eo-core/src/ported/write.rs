@@ -39,6 +39,13 @@ pub trait Pusher: Send + Sync {
 /// The backend's answer to an `ask`, when it comes.
 pub type Asked = std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + Send>>;
 
+/// What answering a source's messages sets going here rather than in the backend
+/// (`onMessageAnswered`, `messages/messages.ts`): given the answered message, done when its
+/// future is (rust/W8.md, B2). Set only where no backend is spawned.
+pub type AnswerHandler = Arc<
+    dyn Fn(Value) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> + Send + Sync,
+>;
+
 // `Date.now()` and `uuidv7()` are the core's (`crate::core`), so a ported write and the core
 // read one clock and mint alike; a recording freezes the clock through the same trait.
 pub use crate::core::clock::{Clock, SystemClock};
@@ -51,6 +58,8 @@ pub struct Writer {
     clock: Arc<dyn Clock>,
     ids: Arc<dyn Ids>,
     pusher: Arc<dyn Pusher>,
+    /// `answerHandlers`, by the message's source.
+    answered: Mutex<Vec<(String, AnswerHandler)>>,
 }
 
 impl Writer {
@@ -61,6 +70,7 @@ impl Writer {
             clock,
             ids: Arc::new(crate::core::ids::Uuidv7),
             pusher,
+            answered: Mutex::default(),
         }
     }
 
@@ -77,6 +87,7 @@ impl Writer {
             clock,
             ids: Arc::new(crate::core::ids::Uuidv7),
             pusher,
+            answered: Mutex::default(),
         })
     }
 
@@ -86,6 +97,28 @@ impl Writer {
     pub fn with_ids(mut self, ids: Arc<dyn Ids>) -> Self {
         self.ids = ids;
         self
+    }
+
+    /// `onMessageAnswered(source, handler)`: one handler per source, a later one replacing it.
+    pub fn on_message_answered(&self, source: &str, handler: AnswerHandler) {
+        let mut answered = self
+            .answered
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        answered.retain(|(held, _)| held != source);
+        answered.push((source.to_owned(), handler));
+    }
+
+    /// The handler [`Writer::on_message_answered`] set for `source`, if any.
+    pub fn answer_handler(&self, source: &str) -> Option<AnswerHandler> {
+        let answered = self
+            .answered
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        answered
+            .iter()
+            .find(|(held, _)| held == source)
+            .map(|(_, handler)| Arc::clone(handler))
     }
 
     /// `Date.now()`.

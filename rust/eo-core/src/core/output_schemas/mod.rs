@@ -1,0 +1,612 @@
+//! An action's output schema, answered by the core (rust/W8.md R4): what a run is asked to
+//! produce (`registry.outputSchemaFor`, `outputSchemaFor` in `packages/core/src/schemas/index.ts`)
+//! and whether what it produced is that (`registry.validateActionResult`, `validateActionResult`
+//! with `coreLoop.ts`' refine-graph check), on the registry `registryForItem` reads.
+//!
+//! Which schema an item's action is held to is the core's question, answered as
+//! `resultSchemaFor` answers it: the dispatched role's own definition first (an answer document
+//! ajv compiles), then the name the item's type (or a role's default) gives the action, composed
+//! from the project's types for `intake` and `refine`, and otherwise a role's schema by action.
+//! The roles' schemas are the packs': each declares them as data ([`PackSchema`],
+//! `Pack::output_schemas`), the document a provider is handed and, where the core can read it, the
+//! zod schema itself ([`zod::Node`]). A result is read with zod's issues and words ([`zod`]) or
+//! ajv's ([`ajv`]), and refused in the TypeScript's words, which go into the item's thread
+//! (invariant 5: the engine checks the agent's claim).
+//!
+//! **Where the core cannot vouch, Node answers**, with the same call: an item that is not there,
+//! a trial's proposed actions, a role's definition outside the grammar the core can tell ajv
+//! compiles (`knowledge::defined_actions`), a composed document with a keyword not read here, a
+//! pack's schema with a part zod reads that is not read here (a refinement, a transform, a regex:
+//! the assistant's and a scenario chat's), and a decomposition's result, whose children's graph
+//! is checked by `validateRefineGraph`, which the core has not ported.
+
+pub mod ajv;
+mod compose;
+pub mod zod;
+
+use rusqlite::OptionalExtension;
+use rusqlite::types::Value as Sql;
+use serde_json::{Map, Value, json};
+
+use crate::ported::{items, knowledge, registry};
+
+/// The action whose answer classifies an item (`INTAKE_ACTION`).
+const INTAKE_ACTION: &str = "intake";
+/// The action whose answer decomposes an item (`REFINE_ACTION`).
+const REFINE_ACTION: &str = "refine";
+const JSON_SCHEMA_DIALECT: &str = "https://json-schema.org/draft/2020-12/schema";
+
+/// One thing wrong with a result (`SchemaIssue`): where, from the root down, and what.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Issue {
+    pub path: Vec<Value>,
+    pub message: String,
+}
+
+/// One output schema a pack's role declares (`RoleEntry.schemasByAction`), as data: what
+/// `toJsonSchema()` and `mayBeAbsent` say of it, and the schema itself where the core can read it.
+#[derive(Debug, Clone)]
+pub struct PackSchema {
+    pub action: String,
+    pub document: Value,
+    pub may_be_absent: bool,
+    /// `None`: the schema has a part the core does not read, and Node reads its results.
+    pub zod: Option<zod::Node>,
+}
+
+/// The schemas a pack writes as `{ schemas: { <action>: { document, mayBeAbsent, zod } } }`.
+pub fn pack_schemas(text: &str) -> Result<Vec<PackSchema>, String> {
+    let file: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let schemas = file["schemas"]
+        .as_object()
+        .ok_or("a schemas file with no schemas")?;
+    schemas
+        .iter()
+        .map(|(action, schema)| {
+            Ok(PackSchema {
+                action: action.clone(),
+                document: schema
+                    .get("document")
+                    .cloned()
+                    .ok_or_else(|| format!("{action} has no document"))?,
+                may_be_absent: schema["mayBeAbsent"] == Value::Bool(true),
+                zod: match &schema["zod"] {
+                    Value::Null => None,
+                    node => Some(
+                        zod::Node::from_value(node)
+                            .map_err(|error| format!("{action}: {error}"))?,
+                    ),
+                },
+            })
+        })
+        .collect()
+}
+
+/// `registry.outputSchemaFor` or `registry.validateActionResult` answered on `connection`, or
+/// `Ok(None)` where the answer is Node's.
+pub fn answer(
+    connection: &rusqlite::Connection,
+    method: &str,
+    args: &Value,
+) -> Result<Option<Value>, String> {
+    let Some(resolved) = resolve(connection, args)? else {
+        return Ok(None);
+    };
+    match method {
+        "outputSchemaFor" => Ok(output_schema_for(&resolved)),
+        "validateActionResult" => match args.get("raw") {
+            Some(raw) => validate_action_result(&resolved, &action_of(args), raw),
+            None => Ok(None),
+        },
+        _ => Ok(None),
+    }
+}
+
+/// `String(action)`.
+fn action_of(args: &Value) -> String {
+    match args.get("action") {
+        None => "undefined".into(),
+        Some(Value::String(text)) => text.clone(),
+        Some(value @ Value::Number(_)) => js_number(value),
+        Some(other) => other.to_string(),
+    }
+}
+
+/// Which schema an item's action is held to (`resultSchemaFor`), and the name it goes by
+/// (`actionSchemaName`).
+enum Schema {
+    /// No role declares one: the result passes through.
+    None,
+    /// A document ajv compiles: a role's own definition's, or a composed one.
+    Document(Value),
+    /// A pack's role's.
+    Pack(&'static PackSchema),
+}
+
+struct Resolved {
+    schema: Schema,
+    named: String,
+}
+
+/// `resultSchemaFor(registryForItem(db, item), action, typeOf(item), role)`, or `None` where the
+/// core cannot vouch for it.
+fn resolve(connection: &rusqlite::Connection, args: &Value) -> Result<Option<Resolved>, String> {
+    let Some(item_id) = args["itemId"].as_str() else {
+        return Ok(None);
+    };
+    let row = connection
+        .query_row(
+            "SELECT type_id, project_id, pipeline_id, trial_at FROM items WHERE id = ?1",
+            [item_id],
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?,
+                    row.get::<_, Option<String>>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                    row.get::<_, Sql>(3)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(|error| error.to_string())?;
+    let Some((type_id, project, pipeline, trial_at)) = row else {
+        return Ok(None);
+    };
+    if let Some(pipeline) = pipeline
+        && !matches!(trial_at, Sql::Null)
+        && crate::core::supervisor::registry_answers::trial_proposes(connection, &pipeline)?
+    {
+        return Ok(None);
+    }
+    let action = action_of(args);
+    // `(role as string | null) ?? null`: anything but a name finds no definition.
+    if let Some(role) = args["role"].as_str() {
+        let Some(defined) = knowledge::defined_actions(connection)? else {
+            return Ok(None);
+        };
+        let definition = defined
+            .iter()
+            .filter(|(held, _)| held == role)
+            .flat_map(|(_, actions)| actions)
+            .find(|view| view["action"].as_str() == Some(action.as_str()));
+        if let Some(definition) = definition {
+            let document =
+                core_schemas_actiondefinition_rs::port::action_answer_document(definition.clone())?;
+            return Ok(Some(Resolved {
+                schema: Schema::Document(document),
+                named: action,
+            }));
+        }
+    }
+    let named = schema_name(connection, type_id.as_deref(), &action)?;
+    let declared = registry::roles()
+        .iter()
+        .any(|role| role.schemas.contains(&named.as_str()));
+    let schema = if !declared {
+        Schema::None
+    } else if named == INTAKE_ACTION || named == REFINE_ACTION {
+        let types = knowledge::item_types_for(connection, project.as_deref())?;
+        let document = if named == INTAKE_ACTION {
+            compose::intake_document(&types)?
+        } else {
+            compose::refine_document(&types)?
+        };
+        // A composed document ajv would refuse to compile throws in the TypeScript.
+        if !ajv::vouches(&document) {
+            return Ok(None);
+        }
+        Schema::Document(document)
+    } else {
+        match crate::pack::installed()
+            .iter()
+            .flat_map(|pack| pack.output_schemas())
+            .find(|schema| schema.action == named)
+        {
+            Some(schema) => Schema::Pack(schema),
+            // A role declares it, and no pack says what it is in Rust.
+            None => return Ok(None),
+        }
+    };
+    Ok(Some(Resolved { schema, named }))
+}
+
+/// `actionOverrideFor(registry, action, typeOf(item))?.schema ?? action`: the type's own
+/// override, else the first role's default for its kind of type.
+fn schema_name(
+    connection: &rusqlite::Connection,
+    type_id: Option<&str>,
+    action: &str,
+) -> Result<String, String> {
+    // `getItemType(db, item.typeId) ?? UNKNOWN_ITEM_TYPE`.
+    let row = match type_id {
+        None => None,
+        Some(id) => connection
+            .query_row(
+                "SELECT container, action_overrides FROM item_types WHERE id = ?1",
+                [id],
+                |row| Ok((row.get::<_, Sql>(0)?, row.get::<_, Sql>(1)?)),
+            )
+            .optional()
+            .map_err(|error| error.to_string())?,
+    };
+    let (container, overrides) = match row {
+        None => (false, Value::Object(Map::new())),
+        Some((container, overrides)) => (
+            items::js_bool(&container),
+            knowledge::action_overrides_of(&items::json_column(
+                &overrides,
+                "item_types.action_overrides",
+            )?),
+        ),
+    };
+    if let Some(schema) = overrides
+        .get(action)
+        .and_then(|override_| override_["schema"].as_str())
+    {
+        return Ok(schema.to_owned());
+    }
+    let defaults = registry::roles()
+        .iter()
+        .flat_map(|role| role.action_defaults)
+        .find(|defaults| defaults.action == action);
+    Ok(match defaults {
+        Some(defaults) if container => defaults.container.schema.to_owned(),
+        Some(defaults) => defaults.leaf.schema.to_owned(),
+        None => action.to_owned(),
+    })
+}
+
+fn output_schema_for(resolved: &Resolved) -> Option<Value> {
+    Some(match &resolved.schema {
+        Schema::None => Value::Null,
+        Schema::Document(document) => provider_schema(document.clone(), false),
+        Schema::Pack(schema) => provider_schema(schema.document.clone(), schema.may_be_absent),
+    })
+}
+
+/// `validateActionResult` and, for a decomposition, its graph: `{ ok: true, value }` or
+/// `{ ok: false, error }`, or `None` where Node reads the result.
+fn validate_action_result(
+    resolved: &Resolved,
+    action: &str,
+    raw: &Value,
+) -> Result<Option<Value>, String> {
+    let outcome = |raw: &Value| core_schemas_clarification_rs::port::unwrap_outcome(raw.clone());
+    let fenced = || -> Result<Value, String> {
+        outcome(&core_schemas_clarification_rs::port::parse_if_fenced(
+            raw.clone(),
+        )?)
+    };
+    let parsed = match &resolved.schema {
+        Schema::None => {
+            return Ok(Some(
+                json!({ "ok": true, "value": strip_bleed(js_ordered(outcome(raw)?)) }),
+            ));
+        }
+        // The children's graph (`validateRefineGraph`) is not the core's yet.
+        _ if resolved.named == REFINE_ACTION => return Ok(None),
+        Schema::Document(document) => {
+            if !ajv::vouches(document) {
+                return Ok(None);
+            }
+            let raw = js_ordered(fenced()?);
+            let issues = ajv::validate(document, &raw);
+            if issues.is_empty() {
+                Ok(raw)
+            } else {
+                Err(issues)
+            }
+        }
+        Schema::Pack(schema) => {
+            let Some(node) = &schema.zod else {
+                return Ok(None);
+            };
+            match zod::parse(node, &fenced()?) {
+                Ok(parsed) => parsed,
+                Err(zod::Unread) => return Ok(None),
+            }
+        }
+    };
+    Ok(Some(match parsed {
+        Ok(value) => json!({ "ok": true, "value": strip_bleed(value) }),
+        Err(issues) => {
+            let issues = Value::Array(
+                issues
+                    .into_iter()
+                    .map(|issue| json!({ "path": issue.path, "message": issue.message }))
+                    .collect(),
+            );
+            json!({
+                "ok": false,
+                "error": format!(
+                    "The result did not match the required schema for \"{action}\":\n{}",
+                    core_schemas_outputschema_rs::port::format_issues(issues)?
+                ),
+            })
+        }
+    }))
+}
+
+// ── providerSchemaFor ─────────────────────────────────────────────────────────────────────────
+
+const EMBEDDED_BRANCH_PREFIX: &str = "outcome_";
+const EMBEDDED_BRANCH_ID: &str = "urn:eo:output-schema:";
+const REFERENCE_KEYWORDS: [&str; 9] = [
+    "$ref",
+    "$id",
+    "$anchor",
+    "$defs",
+    "$dynamicRef",
+    "$dynamicAnchor",
+    "$recursiveRef",
+    "$recursiveAnchor",
+    "definitions",
+];
+
+/// `CLARIFICATION_REQUIRED.toJsonSchema()`, zod's document for `ClarificationRequiredSchema`
+/// (`io: "input"`), as `core-schemas-index-rs` holds it.
+fn clarification_document() -> Value {
+    let text = json!({ "type": "string", "minLength": 1 });
+    let options = json!({ "default": [], "type": "array", "items": { "type": "string" } });
+    let question = json!({
+        "type": "object",
+        "properties": {
+            "id": text, "question": text, "why": text, "options": options,
+            "allow_free_text": { "default": true, "type": "boolean" },
+        },
+        "required": ["id", "question", "why"],
+    });
+    json!({
+        "$schema": JSON_SCHEMA_DIALECT,
+        "type": "object",
+        "properties": {
+            "status": { "type": "string", "const": "clarification_required" },
+            "questions": { "minItems": 1, "type": "array", "items": question },
+        },
+        "required": ["status", "questions"],
+    })
+}
+
+/// `carriesReferences`.
+fn carries_references(value: &Value) -> bool {
+    match value {
+        Value::Array(values) => values.iter().any(carries_references),
+        Value::Object(fields) => fields.iter().any(|(key, child)| {
+            REFERENCE_KEYWORDS.contains(&key.as_str()) || carries_references(child)
+        }),
+        _ => false,
+    }
+}
+
+/// `placeBranch`: inline, or embedded under `$defs` where it refers to itself.
+fn place_branch(document: Value, index: usize, defs: &mut Map<String, Value>) -> Value {
+    let mut copy = match document {
+        Value::Bool(true) => return json!({}),
+        Value::Bool(false) => return json!({ "not": {} }),
+        Value::Object(fields) => fields,
+        other => return other,
+    };
+    copy.shift_remove("$schema");
+    if !carries_references(&Value::Object(copy.clone())) {
+        return Value::Object(copy);
+    }
+    if !copy.get("$id").is_some_and(Value::is_string) {
+        copy.insert("$id".into(), json!(format!("{EMBEDDED_BRANCH_ID}{index}")));
+    }
+    defs.insert(
+        format!("{EMBEDDED_BRANCH_PREFIX}{index}"),
+        Value::Object(copy),
+    );
+    json!({ "$ref": format!("#/$defs/{EMBEDDED_BRANCH_PREFIX}{index}") })
+}
+
+/// `providerSchemaFor(schema)`: the action's own answer or a request to be told something first,
+/// under `outcome`, in the dialect of the document it carries.
+fn provider_schema(document: Value, may_be_absent: bool) -> Value {
+    let dialect = core_schemas_outputschema_rs::port::dialect_of(document.clone())
+        .unwrap_or_else(|_| json!(JSON_SCHEMA_DIALECT));
+    let mut defs = Map::new();
+    let branches: Vec<Value> = [clarification_document(), document]
+        .into_iter()
+        .enumerate()
+        .map(|(index, branch)| place_branch(branch, index, &mut defs))
+        .collect();
+    let mut wrapper = Map::new();
+    wrapper.insert("$schema".into(), dialect);
+    wrapper.insert("type".into(), json!("object"));
+    wrapper.insert(
+        "properties".into(),
+        json!({ "outcome": { "anyOf": branches } }),
+    );
+    if !may_be_absent {
+        wrapper.insert("required".into(), json!(["outcome"]));
+    }
+    if !defs.is_empty() {
+        wrapper.insert("$defs".into(), Value::Object(defs));
+    }
+    Value::Object(wrapper)
+}
+
+// ── stripBleed ────────────────────────────────────────────────────────────────────────────────
+
+/// `stripFieldTagBleed(key, value)`: a closing tag named after the field's own key, and a
+/// `</invoke>` after it, at the very end (`\s*</KEY>\s*(?:</invoke>\s*)?$`, `\s` JavaScript's
+/// whitespace); as `core-schemas-index-rs` ports it.
+fn strip_field_tag_bleed(key: &str, value: &str) -> String {
+    let tag = format!("</{key}>");
+    let skip_ws = |s: &str| s.trim_start_matches(eo_js::is_js_whitespace).len();
+    let matches_from = |rest: &str| {
+        let rest = &rest[rest.len() - skip_ws(rest)..];
+        let Some(rest) = rest.strip_prefix(tag.as_str()) else {
+            return false;
+        };
+        let rest = rest.trim_start_matches(eo_js::is_js_whitespace);
+        rest.is_empty()
+            || rest
+                .strip_prefix("</invoke>")
+                .is_some_and(|rest| skip_ws(rest) == 0)
+    };
+    let mut after_ws = false;
+    for (at, c) in value.char_indices() {
+        if !after_ws && matches_from(&value[at..]) {
+            return value[..at].to_owned();
+        }
+        after_ws = eo_js::is_js_whitespace(c);
+    }
+    value.to_owned()
+}
+
+/// `stripBleed`: a result's own top-level string fields, each stripped of its key's tag.
+fn strip_bleed(value: Value) -> Value {
+    let Value::Object(fields) = value else {
+        return value;
+    };
+    let mut out = Map::new();
+    for key in js_keys(&fields) {
+        let field = match &fields[key] {
+            Value::String(text) => Value::String(strip_field_tag_bleed(key, text)),
+            other => other.clone(),
+        };
+        js_object_insert(&mut out, key.to_owned(), field);
+    }
+    Value::Object(out)
+}
+
+// ── JavaScript's values ───────────────────────────────────────────────────────────────────────
+
+/// An array index as a property key (`CanonicalNumericIndexString` below 2³² − 1).
+fn array_index(key: &str) -> Option<u32> {
+    let n = key.parse::<u32>().ok()?;
+    (n != u32::MAX && n.to_string() == key).then_some(n)
+}
+
+/// An object's keys in JavaScript's order: array indices first, ascending, then the rest as
+/// they were inserted.
+pub(crate) fn js_keys(object: &Map<String, Value>) -> Vec<&str> {
+    let mut indices: Vec<(u32, &str)> = object
+        .keys()
+        .filter_map(|key| array_index(key).map(|n| (n, key.as_str())))
+        .collect();
+    indices.sort_unstable_by_key(|(n, _)| *n);
+    indices
+        .into_iter()
+        .map(|(_, key)| key)
+        .chain(
+            object
+                .keys()
+                .map(String::as_str)
+                .filter(|key| array_index(key).is_none()),
+        )
+        .collect()
+}
+
+/// `object[key] = value`: in place where the key is there, else where JavaScript puts it.
+pub(crate) fn js_object_insert(object: &mut Map<String, Value>, key: String, value: Value) {
+    if let Some(slot) = object.get_mut(&key) {
+        *slot = value;
+        return;
+    }
+    let at = array_index(&key).map_or(object.len(), |n| {
+        object
+            .keys()
+            .take_while(|held| array_index(held).is_some_and(|m| m < n))
+            .count()
+    });
+    object.shift_insert(at, key, value);
+}
+
+/// The value as `JSON.parse` of its text would hold it: every object's keys in JavaScript's order.
+fn js_ordered(value: Value) -> Value {
+    match value {
+        Value::Array(values) => Value::Array(values.into_iter().map(js_ordered).collect()),
+        Value::Object(mut fields) => {
+            let keys: Vec<String> = js_keys(&fields).into_iter().map(str::to_owned).collect();
+            let mut out = Map::new();
+            for key in keys {
+                if let Some(field) = fields.shift_remove(&key) {
+                    out.insert(key, js_ordered(field));
+                }
+            }
+            Value::Object(out)
+        }
+        other => other,
+    }
+}
+
+/// `String(n)` for a JSON number.
+pub(crate) fn js_number(value: &Value) -> String {
+    eo_js::number_to_string(value.as_f64().unwrap_or(f64::NAN))
+}
+
+/// Equal as `===` holds two primitives and `fast-deep-equal` two values: numbers by value.
+pub(crate) fn js_equal(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| js_equal(x, y))
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len()
+                && x.iter()
+                    .all(|(key, x)| y.get(key).is_some_and(|y| js_equal(x, y)))
+        }
+        _ => a == b,
+    }
+}
+
+/// `util.parsedType`, for a JSON value or `undefined`.
+pub(crate) fn parsed_type(value: Option<&Value>) -> &'static str {
+    match value {
+        None => "undefined",
+        Some(Value::Null) => "null",
+        Some(Value::Bool(_)) => "boolean",
+        Some(Value::Number(_)) => "number",
+        Some(Value::String(_)) => "string",
+        Some(Value::Array(_)) => "array",
+        Some(Value::Object(_)) => "object",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_go_in_javascripts_order() {
+        let mut object = Map::new();
+        js_object_insert(&mut object, "b".into(), json!(1));
+        js_object_insert(&mut object, "2".into(), json!(2));
+        js_object_insert(&mut object, "1".into(), json!(3));
+        js_object_insert(&mut object, "b".into(), json!(4));
+        assert_eq!(Value::Object(object).to_string(), r#"{"1":3,"2":2,"b":4}"#);
+        assert_eq!(
+            js_ordered(json!({ "x": { "b": 1, "0": 2 } })).to_string(),
+            r#"{"x":{"0":2,"b":1}}"#
+        );
+    }
+
+    #[test]
+    fn a_fields_own_tag_is_stripped_from_its_end() {
+        assert_eq!(
+            strip_bleed(json!({ "note": "Filed it. \n</note> </invoke>\n", "n": 1 })),
+            json!({ "note": "Filed it.", "n": 1 })
+        );
+        assert_eq!(strip_field_tag_bleed("note", "a</note> x"), "a</note> x");
+    }
+
+    #[test]
+    fn the_provider_is_handed_the_answer_beside_a_clarification() {
+        let wrapped = provider_schema(json!({ "type": "object" }), false);
+        assert_eq!(wrapped["required"], json!(["outcome"]));
+        assert_eq!(
+            wrapped["properties"]["outcome"]["anyOf"][1],
+            json!({ "type": "object" })
+        );
+        let embedded = provider_schema(json!({ "$defs": {} }), true);
+        assert!(embedded.get("required").is_none());
+        assert_eq!(
+            embedded["$defs"]["outcome_1"]["$id"],
+            json!("urn:eo:output-schema:1")
+        );
+    }
+}

@@ -133,6 +133,13 @@ regex = "1"
 # gated ports hold them (CORE.md rule 6).
 core-sections-rs = { path = "../core-sections-rs" }
 core-suggestions-rs = { path = "../core-suggestions-rs" }
+# W8 B2's template passes at start (src/core/boot/templates): the gated ports of what they call
+# from @eo/core (CORE.md rule 6): the three-way merge, a pipeline export's boards and steps and
+# the admin grant it may not ask for, a connector's setup problems, and an update's author.
+templatemerge-rs = { path = "../templatemerge-rs" }
+core-schemas-pipelineexport-rs = { path = "../core-schemas-pipelineexport-rs" }
+core-schemas-connectors-rs = { path = "../core-schemas-connectors-rs" }
+core-templatestatus-rs = { path = "../core-templatestatus-rs" }
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
 # RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.

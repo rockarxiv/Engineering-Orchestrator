@@ -10,11 +10,17 @@
 //! `apps/desktop/src/main/shell/ported.gitKind.test.ts`) against real git in scratch
 //! repositories.
 //!
+//! P1b's verifying and stacking: `verify.ts`, `implementationVerifier.ts` and the kind's
+//! verifiers and artifacts (`verifiers`), `stackTarget.ts`, `stackDecision.ts`, `stackAnswer.ts`,
+//! `restack.ts` and the merge state they ask (`merge_state`), `stackGateWarning.ts` and
+//! `sandboxWritable.ts`. Held by `apps/shell/tests/ported/git_verify.rs`, which replays
+//! `ported-git-verify.json` (`ported.gitVerify.test.ts`) against scratch repositories and a
+//! scratch remote.
+//!
 //! What a checkout asks of the pack's other parts that are still Node's goes over the pack link as
-//! a `kinds.*` call of its own ([`Forward`]): where a new branch is cut from (`kinds.startPoint`,
-//! the stack target, P1b), the restack of a stacked branch (`kinds.restack`, P1b), what a turn is
-//! lent besides its fence (`kinds.lend`: the repository index's server, P3a, and the sandbox's
-//! writable paths, P1b), and the index's sync at handover (`kinds.syncIndex`, P3a).
+//! a `kinds.*` call of its own ([`Forward`]): what a turn is lent besides its fence and its
+//! sandbox (`kinds.lend`: the repository index's server, P3a), and the index's sync at handover
+//! (`kinds.syncIndex`, P3a).
 
 pub mod borrowed;
 pub mod branch_prefix;
@@ -23,10 +29,19 @@ pub mod dispatch_workspace;
 pub mod excludes;
 pub mod git;
 pub mod git_kind;
+pub mod implementation_verifier;
 pub mod item_work;
+pub mod merge_state;
 pub mod reference_checkouts;
 pub mod remote_ref;
+pub mod restack;
+pub mod sandbox_writable;
+pub mod stack_decision;
+pub mod stack_gate_warning;
+pub mod stack_target;
 pub mod state;
+pub mod verifiers;
+pub mod verify;
 pub mod work_name;
 pub mod worktrees;
 
@@ -60,10 +75,12 @@ impl Forward for OverPack {
     }
 }
 
-/// The `kinds.*` methods the git kind answers in Rust; `verify` and `artifacts` are P1b's.
-const NATIVE_KIND_METHODS: [&str; 6] = [
+/// The `kinds.*` methods the git kind answers in Rust.
+const NATIVE_KIND_METHODS: [&str; 8] = [
     "prepare",
     "attach",
+    "verify",
+    "artifacts",
     "syncIndexAtHandover",
     "release",
     "releaseStale",
@@ -92,6 +109,25 @@ pub fn kinds_call(
     let (true, (Some(store), Some(pack))) = (ours, installed) else {
         return node.call("kinds", method, args, cancel);
     };
+    let mut args = args;
+    if matches!(method, "verify" | "artifacts") {
+        // `packMeaningInForce(db, item, role, action)`: where the core cannot vouch for it (a
+        // role's own definition), the whole call is Node's, as the registry's answers are.
+        let meaning = store.read(|connection| {
+            Ok(
+                eo_core::core::supervisor::registry_answers::pack_meaning_in_force(
+                    connection,
+                    args["itemId"].as_str().unwrap_or_default(),
+                    args["role"].as_str(),
+                    &eo_js::Js::of(&args["action"]).to_js_string(),
+                ),
+            )
+        });
+        match meaning {
+            Ok(Ok(Some(meaning))) => args["packAction"] = Value::Bool(meaning),
+            _ => return node.call("kinds", method, args, cancel),
+        }
+    }
     let method = method.to_owned();
     Box::pin(async move {
         let forward = OverPack(pack);

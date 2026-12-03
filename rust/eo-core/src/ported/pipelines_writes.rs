@@ -1298,7 +1298,7 @@ fn catch_up_current_version(
 }
 
 /// `sameGraph`: one entry step, and one graph as a diff reads it (`diffableGraph`).
-fn same_graph(a: &Snapshot, b: &Snapshot) -> bool {
+pub(crate) fn same_graph(a: &Snapshot, b: &Snapshot) -> bool {
     // Compared as `JSON.stringify` writes them, key order included.
     let (left, right) = (diffable(a).to_string(), diffable(b).to_string());
     a.entry_step_id == b.entry_step_id && left == right

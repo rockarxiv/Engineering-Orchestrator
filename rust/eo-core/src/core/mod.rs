@@ -53,6 +53,7 @@ pub mod mcp;
 pub mod memory;
 pub mod notifier;
 pub mod outbound;
+pub mod output_schemas;
 pub mod owns;
 pub mod providers;
 pub mod record;

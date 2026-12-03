@@ -1110,21 +1110,7 @@
           "workspaceId": "0198b000-0000-7000-8000-000000000013"
         }
       },
-      "forwards": [
-        {
-          "method": "startPoint",
-          "args": {
-            "slug": "git-worktree",
-            "itemId": "0198b000-0000-7000-8000-000000000012",
-            "workspaceId": "0198b000-0000-7000-8000-000000000013"
-          },
-          "answer": {
-            "ok": true,
-            "value": "main",
-            "stackedOn": null
-          }
-        }
-      ],
+      "forwards": [],
       "left": {
         "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
         "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
@@ -1188,21 +1174,7 @@
           "workspaceId": "0198b000-0000-7000-8000-000000000013"
         }
       },
-      "forwards": [
-        {
-          "method": "startPoint",
-          "args": {
-            "slug": "git-worktree",
-            "itemId": "0198b000-0000-7000-8000-000000000012",
-            "workspaceId": "0198b000-0000-7000-8000-000000000013"
-          },
-          "answer": {
-            "ok": true,
-            "value": "main",
-            "stackedOn": null
-          }
-        }
-      ],
+      "forwards": [],
       "left": {
         "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
         "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
@@ -1784,21 +1756,7 @@
           "workspaceId": "0198b000-0000-7000-8000-000000000013"
         }
       },
-      "forwards": [
-        {
-          "method": "startPoint",
-          "args": {
-            "slug": "git-worktree",
-            "itemId": "0198b000-0000-7000-8000-000000000016",
-            "workspaceId": "0198b000-0000-7000-8000-000000000013"
-          },
-          "answer": {
-            "ok": true,
-            "value": "main",
-            "stackedOn": null
-          }
-        }
-      ],
+      "forwards": [],
       "left": {
         "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\nworktree $ROOT/worktrees/SHOP-2\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-2\n\n",
         "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
@@ -1868,21 +1826,7 @@
           "workspaceId": "0198b000-0000-7000-8000-000000000013"
         }
       },
-      "forwards": [
-        {
-          "method": "startPoint",
-          "args": {
-            "slug": "git-worktree",
-            "itemId": "0198b000-0000-7000-8000-000000000018",
-            "workspaceId": "0198b000-0000-7000-8000-000000000013"
-          },
-          "answer": {
-            "ok": true,
-            "value": "main",
-            "stackedOn": null
-          }
-        }
-      ],
+      "forwards": [],
       "left": {
         "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\nworktree $ROOT/worktrees/SHOP-2\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-2\n\nworktree $ROOT/worktrees/SHOP-4\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-4\n\n",
         "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
@@ -3100,21 +3044,7 @@
           "workspaceId": "0198b000-0000-7000-8000-000000000013"
         }
       },
-      "forwards": [
-        {
-          "method": "startPoint",
-          "args": {
-            "slug": "git-worktree",
-            "itemId": "0198b000-0000-7000-8000-000000000012",
-            "workspaceId": "0198b000-0000-7000-8000-000000000013"
-          },
-          "answer": {
-            "ok": true,
-            "value": "main",
-            "stackedOn": null
-          }
-        }
-      ],
+      "forwards": [],
       "left": {
         "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
         "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",

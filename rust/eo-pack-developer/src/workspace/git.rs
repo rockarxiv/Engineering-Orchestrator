@@ -3,12 +3,11 @@
 //! the environment and the working directory the TypeScript's `git()` runs it with, and its
 //! failure read as `extractGitError` reads Node's.
 //!
-//! Only what the checkouts (rust/W8.md P1a) call is here; the push, the rebase and the fetch of a
-//! dependency's tip are P1b's.
+//! What the checkouts (rust/W8.md P1a) call, and since P1b the ancestry check and the rebase that
+//! verifying and restacking run (`isAncestor`, `rebaseOntoBase`); the push is P2's.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
-use std::sync::Mutex;
 use std::time::Duration;
 
 use eo_core::core::supervisor::side_call_slots::AbortSignal;
@@ -63,15 +62,17 @@ pub const NON_INTERACTIVE_GIT_ENV: [(&str, &str); 4] = [
     ("SSH_ASKPASS_REQUIRE", "never"),
 ];
 
-/// The variables every git this module runs is given beside the process's own, as a test's
-/// `process.env` gives them to the TypeScript's: a seam for the replay, empty in the app.
-static ENVIRONMENT: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+thread_local! {
+    /// The variables every git this module runs is given beside the process's own, as a test's
+    /// `process.env` gives them to the TypeScript's: a seam for the replay, empty in the app. Per
+    /// thread, so two replays telling different stories at once each keep their own.
+    static ENVIRONMENT: std::cell::RefCell<Vec<(String, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
 
-/// Sets the variables every later git is run with (the replay's scratch configuration).
+/// Sets the variables every later git on this thread is run with (the replay's scratch
+/// configuration).
 pub fn set_environment(variables: Vec<(String, String)>) {
-    if let Ok(mut held) = ENVIRONMENT.lock() {
-        *held = variables;
-    }
+    ENVIRONMENT.with(|held| *held.borrow_mut() = variables);
 }
 
 /// `composeGitArgs(args, platform)`: `core.longpaths` on Windows (issue #131).
@@ -97,11 +98,11 @@ pub async fn git(args: &[&str], cwd: &str, options: &GitOptions) -> GitOutcome {
     if !cwd.is_empty() {
         command.current_dir(cwd);
     }
-    if let Ok(held) = ENVIRONMENT.lock() {
-        for (name, value) in held.iter() {
+    ENVIRONMENT.with(|held| {
+        for (name, value) in held.borrow().iter() {
             command.env(name, value);
         }
-    }
+    });
     for (name, value) in &options.env {
         command.env(name, value);
     }
@@ -306,6 +307,236 @@ pub async fn list_worktrees(repo_path: &str) -> Result<Vec<WorktreeEntry>, Strin
         worktrees.push(done);
     }
     Ok(worktrees)
+}
+
+/// `isAncestor(repoPath, ancestor, descendant)`: a non-zero exit is "not an ancestor", whatever
+/// the reason.
+pub async fn is_ancestor(repo_path: &str, ancestor: &str, descendant: &str) -> bool {
+    run(
+        &["merge-base", "--is-ancestor", ancestor, descendant],
+        repo_path,
+    )
+    .await
+    .is_ok()
+}
+
+/// `RebaseOutcome`'s failure: why, and the files it stopped on where it stopped on a conflict.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RebaseRefused {
+    pub error: String,
+    pub conflicts: Vec<String>,
+}
+
+impl RebaseRefused {
+    fn plain(error: String) -> Self {
+        Self {
+            error,
+            conflicts: Vec::new(),
+        }
+    }
+}
+
+/// `RebaseOptions`: EO's own worktree for the item, and the commit to replay after.
+#[derive(Default, Clone, Copy)]
+pub struct RebaseOptions<'a> {
+    pub worktree_path: Option<&'a str>,
+    pub from: Option<&'a str>,
+    pub signal: Option<&'a AbortSignal>,
+}
+
+/// `rebaseOntoBase(repoPath, branch, baseBranch, options)`: `branch` rebased onto `baseBranch`
+/// without ever checking it out in `repoPath` itself (EO-10, EO-156): in EO's own worktree for
+/// the item where that is what holds it, in a throwaway worktree where nothing does, and nowhere
+/// else.
+pub async fn rebase_onto_base(
+    repo_path: &str,
+    branch: &str,
+    base_branch: &str,
+    options: RebaseOptions<'_>,
+) -> Result<String, RebaseRefused> {
+    let running = GitOptions::cancelled_by(options.signal);
+    let entries = list_worktrees(repo_path).await.unwrap_or_default();
+    let ours = options
+        .worktree_path
+        .and_then(|own| entries.iter().find(|entry| same_path(&entry.path, own)));
+    let holder = entries
+        .iter()
+        .find(|entry| entry.branch.as_deref() == Some(branch));
+
+    if let Some(holder) = holder
+        && same_path(&holder.path, repo_path)
+    {
+        return Err(RebaseRefused::plain(format!(
+            "`{branch}` is checked out in {} itself, and EO will not rebase there — that is the shared checkout another ticket's send may still be using. Check something else out there, then reply to retry.",
+            code_span(repo_path)
+        )));
+    }
+    if let Some(holder) = holder
+        && !ours.is_some_and(|ours| same_path(&holder.path, &ours.path))
+    {
+        let own = options
+            .worktree_path
+            .map_or(String::new(), |own| format!(" ({})", code_span(own)));
+        return Err(RebaseRefused::plain(format!(
+            "`{branch}` is checked out at {}, which is not EO's worktree for this ticket{own}. EO will not rebase in a checkout it did not create — that would move somebody else's HEAD and rewrite their working tree. Remove that worktree, or move it back where EO expects it, then reply to retry.",
+            code_span(&holder.path)
+        )));
+    }
+    if let Some(holder) = holder {
+        if is_git_repo(&holder.path).await {
+            return rebase_in(&holder.path, branch, base_branch, options.from, &running).await;
+        }
+    } else if let Some(ours) = ours
+        && rebase_in_progress(&ours.path).await
+    {
+        return Err(RebaseRefused::plain(mid_rebase_refusal(
+            &ours.path,
+            branch,
+            base_branch,
+        )));
+    }
+
+    let directory = match make_temp_directory("eo-rebase-") {
+        Ok(directory) => directory,
+        Err(error) => return Err(RebaseRefused::plain(error)),
+    };
+    let outcome = async {
+        if let Err(error) = git(&["worktree", "add", &directory, branch], repo_path, &running).await
+        {
+            return Err(RebaseRefused::plain(format!(
+                "Could not create a temporary worktree to rebase `{branch}` onto `{base_branch}`: {}",
+                code_span(&error)
+            )));
+        }
+        let rebased = rebase_in(&directory, branch, base_branch, options.from, &running).await;
+        let _ = run(&["worktree", "remove", "--force", &directory], repo_path).await;
+        rebased
+    }
+    .await;
+    let _ = std::fs::remove_dir_all(&directory);
+    outcome
+}
+
+/// `mkdtemp(join(tmpdir(), prefix))`.
+fn make_temp_directory(prefix: &str) -> Result<String, String> {
+    let base = std::env::temp_dir();
+    let seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos());
+    const LETTERS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    for attempt in 0..100u128 {
+        let mut state = seed
+            ^ (u128::from(std::process::id()) << 64)
+            ^ attempt.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut suffix = String::new();
+        for _ in 0..6 {
+            let index = usize::try_from(state % LETTERS.len() as u128).unwrap_or_default();
+            suffix.push(char::from(LETTERS.get(index).copied().unwrap_or(b'x')));
+            state /= LETTERS.len() as u128;
+            state = state.wrapping_add(attempt.wrapping_mul(31));
+        }
+        let path = base.join(format!("{prefix}{suffix}"));
+        match std::fs::create_dir(&path) {
+            Ok(()) => return Ok(path.to_string_lossy().into_owned()),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => {
+                return Err(node_fs_message(
+                    &error,
+                    "mkdtemp",
+                    &format!("{}{prefix}XXXXXX", base.to_string_lossy()),
+                ));
+            }
+        }
+    }
+    Err(format!(
+        "EEXIST: file already exists, mkdtemp '{}{prefix}XXXXXX'",
+        base.to_string_lossy()
+    ))
+}
+
+/// `midRebaseRefusal(directory, branch, baseBranch)`.
+fn mid_rebase_refusal(directory: &str, branch: &str, base_branch: &str) -> String {
+    format!(
+        "The worktree at {} has a rebase stopped part-way through — or a `git am`, which parks its work in the same place — so EO did not rebase `{branch}` onto `{base_branch}` over the top of it. That state is somebody's half-finished work, conflicts resolved and commits picked, and EO will not discard it to make room for its own. Finish it (`--continue`) or drop it (`--abort`), then reply to retry.",
+        code_span(directory)
+    )
+}
+
+/// `rebaseIn(directory, branch, baseBranch, from, running)`: the rebase, in a worktree that has
+/// `branch` checked out, taken back where it stopped part-way.
+async fn rebase_in(
+    directory: &str,
+    branch: &str,
+    base_branch: &str,
+    from: Option<&str>,
+    running: &GitOptions,
+) -> Result<String, RebaseRefused> {
+    if rebase_in_progress(directory).await {
+        return Err(RebaseRefused::plain(mid_rebase_refusal(
+            directory,
+            branch,
+            base_branch,
+        )));
+    }
+    let args: Vec<&str> = match from {
+        None => vec!["rebase", base_branch],
+        Some(from) => vec!["rebase", "--onto", base_branch, from],
+    };
+    let error = match git(&args, directory, running).await {
+        Ok(stdout) => return Ok(stdout),
+        Err(error) => error,
+    };
+    if !rebase_in_progress(directory).await {
+        return Err(RebaseRefused::plain(format!(
+            "Rebasing `{branch}` onto `{base_branch}` failed: {}",
+            code_span(&error)
+        )));
+    }
+    let conflicts = run(&["diff", "--name-only", "--diff-filter=U"], directory)
+        .await
+        .map(|unmerged| {
+            unmerged
+                .split('\n')
+                .filter(|line| !line.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    let error = match run(&["rebase", "--abort"], directory).await {
+        Ok(_) => format!(
+            "Rebasing `{branch}` onto `{base_branch}` failed and was aborted: {}",
+            code_span(&error)
+        ),
+        Err(aborted) => format!(
+            "Rebasing `{branch}` onto `{base_branch}` failed, and aborting it afterwards failed too — {} is still mid-rebase: {} ({})",
+            code_span(directory),
+            code_span(&error),
+            code_span(&aborted)
+        ),
+    };
+    Err(RebaseRefused { error, conflicts })
+}
+
+/// `rebaseInProgress(directory)`: a rebase, or an `am`, stopped part-way in this worktree.
+async fn rebase_in_progress(directory: &str) -> bool {
+    for state in ["rebase-merge", "rebase-apply"] {
+        if let Ok(path) = run(&["rev-parse", "--git-path", state], directory).await
+            && !path.is_empty()
+            && std::path::Path::new(&resolve_from(directory, &path)).exists()
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// `path.resolve(base, path)`.
+pub fn resolve_from(base: &str, path: &str) -> String {
+    if path.starts_with('/') {
+        resolve(path)
+    } else {
+        resolve(&format!("{base}/{path}"))
+    }
 }
 
 // ── Paths, as `node:path` spells them (posix) ───────────────────────────────────────────

@@ -2,16 +2,19 @@
 //! EO-296), and the releases — one item's checkout when it settles (G-03), the stale ones at
 //! start and on resume (E-04, EO-177), and the index records of checkouts that are gone (EO-174).
 //!
-//! Where a new branch is cut from (the stack target, P1b's `stackTarget.ts`) and the restack of a
-//! branch already cut (P1b's `restack.ts`) are still Node's, asked through [`Forward`]; the restack
-//! only where the item's own record says there is anything to restack.
+//! Where a new branch is cut from (the stack target, `stack_target`) and the restack of a branch
+//! already cut (`restack`) are P1b's, called here; the restack only where the item's own record
+//! says there is anything to restack.
 
 use eo_core::core::store::{Outcome, Store};
 use eo_core::core::supervisor::side_call_slots::AbortSignal;
 use serde_json::{Value, json};
 
+use super::GIT_WORKTREE_KIND;
 use super::branch_prefix::branch_prefix;
 use super::git;
+use super::restack::restack_on_dependency;
+use super::stack_target::resolve_start_point;
 use super::state::{
     config_text, enqueue_jira, get_git_workspace, get_item, get_item_by_key, git_state_of,
     git_text, jira_state_of, list_git_workspaces, resolved_mode, step_for_item,
@@ -23,7 +26,6 @@ use super::worktrees::{
     StartPointResolver, WorktreeConfig, exclude_eo_directories, list_stale_worktrees,
     worktree_path_for,
 };
-use super::{Forward, GIT_WORKTREE_KIND};
 
 /// `INTERPRET_ACTION`.
 const INTERPRET_ACTION: &str = "interpret";
@@ -76,7 +78,6 @@ fn refusal(reason: String) -> Value {
 /// or `{ ok: false, reason, options? }`.
 pub async fn prepare(
     store: &Store,
-    node: &dyn Forward,
     worktree_root: Option<&str>,
     item: &Value,
     action: &str,
@@ -154,37 +155,20 @@ pub async fn prepare(
         },
     };
 
-    // Where a new branch is cut from: P1b's stack target, asked of Node, which says where the cut
-    // was made when it stacks on a dependency (EO-780).
+    // Where a new branch is cut from: the stack target, which says where the cut was made when it
+    // stacks on a dependency (EO-780).
     let stacked_on = std::cell::RefCell::new(Value::Null);
     let item_id = item["id"].as_str().unwrap_or_default().to_owned();
     let start_point: StartPointResolver<'_> = Box::new(|| {
         let stacked_on = &stacked_on;
-        let asked = node.ask(
-            "startPoint",
-            json!({ "slug": super::GIT_WORKTREE_KIND, "itemId": item_id, "workspaceId": workspace_id }),
-            signal.cloned(),
-        );
+        let workspace = &workspace;
         Box::pin(async move {
-            let answer = match asked.await {
-                Ok(answer) => answer,
-                Err(error) => return Err(worktrees::Refusal::new(error)),
-            };
-            if answer["ok"] == true {
-                *stacked_on.borrow_mut() = answer["stackedOn"].clone();
-                Ok(answer["value"].as_str().unwrap_or_default().to_owned())
-            } else {
-                Err(worktrees::Refusal {
-                    reason: answer["reason"].as_str().unwrap_or_default().to_owned(),
-                    options: answer["options"].as_array().map(|options| {
-                        options
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .map(str::to_owned)
-                            .collect()
-                    }),
-                })
+            let (value, cut) =
+                resolve_start_point(store, workspace, item, signal, options.progress).await?;
+            if let Some(cut) = cut {
+                *stacked_on.borrow_mut() = cut;
             }
+            Ok(value)
         })
     });
     let worktree =
@@ -209,19 +193,18 @@ pub async fn prepare(
         let now = git_state_of(&current);
         let restacks =
             !now["stackedOn"].is_null() && !now["branch"].is_null() && now["namedBranch"] != true;
-        if restacks {
-            let restacked = node
-                .ask(
-                    "restack",
-                    json!({ "slug": super::GIT_WORKTREE_KIND, "itemId": item_id, "workspaceId": workspace_id, "worktreePath": worktree.path }),
-                    signal.cloned(),
-                )
-                .await?;
-            if restacked["ok"] != true {
-                return Ok(refusal(
-                    restacked["reason"].as_str().unwrap_or_default().to_owned(),
-                ));
-            }
+        if restacks
+            && let Err(reason) = restack_on_dependency(
+                store,
+                &workspace,
+                item,
+                &worktree.path,
+                signal,
+                options.progress,
+            )
+            .await
+        {
+            return Ok(refusal(reason));
         }
     }
 

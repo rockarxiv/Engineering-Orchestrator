@@ -49,6 +49,7 @@ import { developerPack } from "./packs/developer/index.js";
 import { pullRequestTargetBranch } from "./packs/developer/forge/openForItem.js";
 import { guessForgeFromRemote } from "./packs/developer/forge/mergeState.js";
 import { createRunResultKey } from "./packs/developer/wiring.js";
+import { reachedGateWarning } from "./packs/developer/workspace/stackGateWarning.js";
 import { useRegistry } from "./registry.js";
 import { useDispatchGate } from "./installedGate.js";
 import { useWorkspaceKinds } from "./workspaceKinds.js";
@@ -261,6 +262,13 @@ export interface EngineOptions {
  * the backend's start need not reach into the pack for a lifted name (`liftedFromPack.test.ts`).
  */
 export const packSearchNudge = repositorySearchNudge;
+
+/**
+ * The developer pack's warning for an edge written into a step a dependency has already reached
+ * (EO-780), named here for the Rust git kind's recorder (rust/W8.md P1b) so a test need not reach
+ * into the pack.
+ */
+export const packReachedGateWarning = reachedGateWarning;
 
 /**
  * The packs this build installs when a caller names none: the developer pack. The composition root

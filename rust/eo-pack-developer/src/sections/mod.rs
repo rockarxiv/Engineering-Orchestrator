@@ -407,7 +407,7 @@ pub fn section_texts(deps: Deps<'_>, args: &Value) -> Native {
 /// `commitNamingFor(db, item)` (EO-768), given the item's parent as read: the Reference that
 /// names the work, and every key no commit may name, in the TypeScript's order; none where no
 /// Reference names it.
-fn commit_naming(item: &Value, parent: Option<&Value>) -> Option<(String, Vec<String>)> {
+pub(crate) fn commit_naming(item: &Value, parent: Option<&Value>) -> Option<(String, Vec<String>)> {
     let name = work_name_of(item, parent);
     if name.kind != WorkNameKind::Reference {
         return None;

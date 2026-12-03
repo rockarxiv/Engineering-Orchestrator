@@ -2,10 +2,12 @@
 //! attachment table its `syncIndexAtHandover` reads, `release`, the stale sweep, the reference
 //! checkout and `capacityKeyOf`, answered here for the core's `kinds.*` calls.
 //!
-//! What a checkout lends an agent besides its fence — the repository index's query server and
-//! the sentence when there is none (P3a), and what a sandboxed agent may write (P1b's
-//! `sandboxWritable.ts`) — is Node's still, asked as `kinds.lend`; and the sync at handover is
-//! Node's index, asked as `kinds.syncIndex` with what the attachment table held, by value.
+//! What a run claims is checked here too (P1b): `verify` and `artifacts` (`verifiers.rs`), for a
+//! call whose action the core could say the pack's meaning of (`kinds_call` hands any other to
+//! Node whole). What a sandboxed agent may write is worked out here (`sandbox_writable`); what a
+//! checkout lends besides — the repository index's query server and the sentence when there is
+//! none (P3a) — is Node's still, asked as `kinds.lend`; and the sync at handover is Node's index,
+//! asked as `kinds.syncIndex` with what the attachment table held, by value.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -19,7 +21,9 @@ use super::dispatch_workspace::{
 };
 use super::git;
 use super::reference_checkouts::{reference_checkout_for, release_stale_reference_checkouts};
-use super::state::{active_runs, get_item, git_state_of, workspace_for};
+use super::sandbox_writable::sandbox_writable_option;
+use super::state::{active_runs, get_git_workspace, get_item, git_state_of, workspace_for};
+use super::verifiers::{VerifiableRun, Verifiers, artifacts};
 use super::{Forward, GIT_WORKTREE_KIND};
 
 /// `WATCH_PULL_REQUEST_ACTION`.
@@ -27,7 +31,7 @@ const WATCH_PULL_REQUEST_ACTION: &str = "watch_pull_request";
 /// `PLANNING_ANSWERS`.
 const PLANNING_ANSWERS: [&str; 2] = ["others_commented", "changes_requested"];
 /// `PLAN_ROUND_REFS`.
-const PLAN_ROUND_REFS: &str = "refs/worktree/eo/plan-round/";
+pub(crate) const PLAN_ROUND_REFS: &str = "refs/worktree/eo/plan-round/";
 
 /// What an attachment lent, kept until its turn hands over (`coreLoop.ts`'s `attachments`): by
 /// value, so the sync can be asked of whoever holds the index.
@@ -109,7 +113,6 @@ impl GitKind<'_> {
                 };
                 prepare(
                     self.store,
-                    self.node,
                     self.worktree_root,
                     &item,
                     &text(args, "action"),
@@ -118,6 +121,7 @@ impl GitKind<'_> {
                 .await
             }
             "attach" => self.attach(args).await,
+            "verify" | "artifacts" => self.check(method, args).await,
             "syncIndexAtHandover" => self.sync_index_at_handover(args, cancel).await,
             "release" => self.release(args).await,
             "releaseStale" => self.release_stale().await,
@@ -170,15 +174,27 @@ impl GitKind<'_> {
             lent.get("mcpServers").cloned().unwrap_or_else(|| json!([])),
         );
         attached.insert("skills".into(), json!([]));
-        attached.insert(
-            "notices".into(),
-            lent.get("notices").cloned().unwrap_or_else(|| json!([])),
-        );
+        // What a sandboxed agent may write here (EO-934), worked out only for one: an agent that
+        // is not sandboxed asks git nothing more.
+        let repository = match workspace["workspaceId"].as_str() {
+            Some(id) => get_git_workspace(self.store, id).map_err(thrown)?,
+            None => None,
+        };
+        let writable = sandbox_writable_option(&agent, &cwd, repository.as_ref()).await?;
+        let mut notices = lent
+            .get("notices")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        if let Some((_, Some(problem))) = &writable {
+            notices.push(json!(problem));
+        }
+        attached.insert("notices".into(), Value::Array(notices));
         if let Some(fence) = fence_of(self.store, &item, &agent, &cwd).map_err(thrown)? {
             attached.insert("fence".into(), fence);
         }
-        if let Some(writable) = lent.get("sandboxWritable") {
-            attached.insert("sandboxWritable".into(), writable.clone());
+        if let Some((paths, _)) = writable {
+            attached.insert("sandboxWritable".into(), json!(paths));
         }
         let id = ATTACHMENTS.with(|table| {
             table.hold(Attached {
@@ -190,6 +206,36 @@ impl GitKind<'_> {
         });
         attached.insert("attachmentId".into(), json!(id));
         Ok(Value::Object(attached))
+    }
+
+    /// `kinds.verify` and `kinds.artifacts` (`coreLoop.ts`): the run as its `VerifiableRun` is
+    /// built, the pack's meaning of its action carried in as `packAction` by `kinds_call`.
+    async fn check(&self, method: &str, args: &Value) -> Result<Value, String> {
+        let item = self.require_item(&text(args, "itemId"))?;
+        let id = text(args, "runId");
+        let action = text(args, "action");
+        let cwd = text(args, "cwd");
+        let run = VerifiableRun {
+            id: &id,
+            action: &action,
+            pack_action: args["packAction"] == true,
+            cwd: &cwd,
+            workspace_id: item["workspaceId"].as_str(),
+            result: &args["result"],
+            escalated: method == "verify" && args["ended"] == "escalated",
+        };
+        let answered = if method == "verify" {
+            Verifiers {
+                store: self.store,
+                worktree_root: self.worktree_root,
+                options: super::verify::VerifyOptions::default(),
+            }
+            .verify(&item, &run)
+            .await?
+        } else {
+            artifacts(self.store, self.worktree_root, &item, &run).await?
+        };
+        Ok(Value::Array(answered))
     }
 
     /// `syncIndexAtHandover({ attachment })`: the attachment taken from the table, and its sync
@@ -330,7 +376,7 @@ fn fence_of(store: &Store, item: &Value, agent: &Value, cwd: &str) -> Outcome<Op
 }
 
 /// `answerOf(run)`: the answer a run reported, where it is a string.
-fn answer_of(run: &Value) -> Option<&str> {
+pub(crate) fn answer_of(run: &Value) -> Option<&str> {
     let result = &run["result"];
     let parsed = match result {
         Value::Object(fields) if fields.contains_key("parsed") => &fields["parsed"],
