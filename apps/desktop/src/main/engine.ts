@@ -256,6 +256,13 @@ export interface EngineOptions {
 }
 
 /**
+ * The developer pack's broad-search nudge, as this composition root hands it to the Claude and
+ * Codex adapters (EO-379), for the Rust core's loop to ask over the link too (F2). Named here so
+ * the backend's start need not reach into the pack for a lifted name (`liftedFromPack.test.ts`).
+ */
+export const packSearchNudge = repositorySearchNudge;
+
+/**
  * The packs this build installs when a caller names none: the developer pack. The composition root
  * is the one place that names a pack (invariant 13), so a test that needs the installed packs as
  * values asks here rather than importing `packs/developer`.

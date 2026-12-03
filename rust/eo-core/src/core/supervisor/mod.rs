@@ -5,6 +5,7 @@
 //! subsystem the core installs when it owns `core` ([`install`]).
 
 pub mod agent_comments;
+pub mod agent_sandbox;
 pub mod agent_writes;
 pub mod asked;
 pub mod assistant;
@@ -17,6 +18,7 @@ pub mod builtins;
 pub mod change_announcers;
 pub mod coalesce;
 pub mod completion;
+pub mod composition;
 pub mod consolidator;
 pub mod core_builtins;
 pub mod dependency_gates;
@@ -31,10 +33,13 @@ pub mod item_lock;
 pub mod live_drafts;
 pub mod manual_dispatch;
 pub mod mentions;
+pub mod module_answers;
 pub mod module_steps;
+pub mod node_context;
 pub mod none_kind;
 pub mod out_of_memory;
 pub mod plan_usage_store;
+pub mod post_artifacts;
 pub mod quota_refusals;
 pub mod reconcile;
 pub mod record_device;
@@ -63,6 +68,7 @@ pub mod suggested_replies;
 pub mod test_workspace_kinds;
 pub mod thread_reuse;
 pub mod tick;
+pub mod turn_context;
 pub mod usage_tally;
 pub mod watches;
 pub mod workspace_resolution;

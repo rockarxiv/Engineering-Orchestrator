@@ -1494,6 +1494,98 @@ mod crypto {
     }
 }
 
+// ── What an agent run on a step is given (EO-487, EO-584) ───────────────────────────────────
+
+/// `directoryFor(options, scope)` over `<userData>/module-secrets`: a step's scope is the SHA-256
+/// of its id.
+fn scoped_directory(root: &Path, scope: Option<&str>) -> PathBuf {
+    match scope {
+        None => root.to_path_buf(),
+        Some(scope) => root
+            .join("steps")
+            .join(crypto::hex(&crypto::sha256(scope.as_bytes()))),
+    }
+}
+
+/// `variableNames(options, scope)`: the names with a variable file in one scope, sorted.
+fn variable_names(root: &Path, scope: Option<&str>) -> Vec<String> {
+    let mut names: Vec<String> = read_dir_sorted(&scoped_directory(root, scope))
+        .into_iter()
+        .filter_map(|entry| {
+            entry
+                .strip_prefix(VARIABLE_PREFIX)
+                .and_then(|rest| rest.strip_suffix(VARIABLE_SUFFIX))
+                .map(str::to_owned)
+        })
+        .filter(|name| is_name(name))
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+/// `readVariableEntry(options, name, scope)`'s value, where it has one.
+fn variable_value(root: &Path, name: &str, scope: Option<&str>) -> Option<String> {
+    let path =
+        scoped_directory(root, scope).join(format!("{VARIABLE_PREFIX}{name}{VARIABLE_SUFFIX}"));
+    match json_field(&std::fs::read(path).ok()?, "value") {
+        Some(Value::String(value)) if !value.is_empty() => Some(value),
+        _ => None,
+    }
+}
+
+/// `listVariables(options, scope)`: the readable ones, with their values.
+fn listed_variables(root: &Path, scope: Option<&str>) -> Vec<(String, String)> {
+    variable_names(root, scope)
+        .into_iter()
+        .filter_map(|name| variable_value(root, &name, scope).map(|value| (name, value)))
+        .collect()
+}
+
+/// `agentRunVariables(options, stepId, trialScope?)`: every shared variable, with the step's own
+/// over them name by name; on a redirected trial step, the step's own names withheld and its
+/// trial-only ones laid over what is left. `root` is `<userData>/module-secrets`.
+pub fn agent_run_variables(
+    root: &Path,
+    step_id: Option<&str>,
+    trial_scope: Option<&str>,
+) -> Map<String, Value> {
+    let mut variables = Map::new();
+    for (name, value) in listed_variables(root, None) {
+        variables.insert(name, Value::String(value));
+    }
+    if let (Some(_), Some(step)) = (trial_scope, step_id) {
+        for name in variable_names(root, Some(step)) {
+            variables.shift_remove(&name);
+        }
+    }
+    if let Some(scope) = trial_scope.or(step_id) {
+        for name in variable_names(root, Some(scope)) {
+            match variable_value(root, &name, Some(scope)) {
+                Some(value) => {
+                    variables.insert(name, Value::String(value));
+                }
+                None => {
+                    variables.shift_remove(&name);
+                }
+            }
+        }
+    }
+    variables
+}
+
+/// `redirectWithheldVariables(options, stepId, trialScope)`: the names the step's own scope sets
+/// that its trial-only scope gives no value for.
+pub fn redirect_withheld_variables(root: &Path, step_id: &str, trial_scope: &str) -> Vec<String> {
+    let redirected: Vec<String> = listed_variables(root, Some(trial_scope))
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    variable_names(root, Some(step_id))
+        .into_iter()
+        .filter(|name| !redirected.contains(name))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

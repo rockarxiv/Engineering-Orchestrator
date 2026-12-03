@@ -40,6 +40,7 @@
 #![deny(clippy::await_holding_refcell_ref, clippy::await_holding_lock)]
 
 pub mod actor;
+pub mod boot;
 pub mod bus;
 pub mod channels;
 pub mod clock;

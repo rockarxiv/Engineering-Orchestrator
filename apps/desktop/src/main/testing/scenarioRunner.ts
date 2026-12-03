@@ -1,6 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { request as httpRequest } from "node:http";
@@ -23,6 +22,7 @@ import { running } from "./escapingDescendants.js";
 import { startFakeJira, type FakeJira } from "./fakeJira.js";
 import { startFakeRegistry, type FakeRegistry } from "./fakeRegistry.js";
 import { sourceTreeResources } from "./platform.js";
+import { mintScenarioId, resetSharedIds, serveIds, sharedIds } from "./scenarioIds.mjs";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
 import { JIRA_TABLES, OBSERVED_TABLES, OPTIONAL_TABLES, type Observation, type ProcessObservation, type McpStep, type QuitChoice, type RecordServerStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
@@ -99,18 +99,15 @@ const realDelay = (ms: number): Promise<void> => new Promise((done) => realSetTi
 
 // ─── Ids ───
 
-interface IdState {
-  counter: number;
-  last: number;
-  /** Eight hex digits of this run's own, after the counter: see `scenarioUuidv7`. */
-  salt: string;
-}
-
-/** Kept on globalThis: the mock factory that calls `scenarioUuidv7` is re-run after every `vi.resetModules`. */
-const ID_STATE = Symbol.for("eo.scenarioIds");
-function idState(): IdState {
-  const holder = globalThis as unknown as Record<symbol, IdState | undefined>;
-  holder[ID_STATE] ??= { counter: 0, last: 0, salt: "00000000" };
+/**
+ * The counter, its last time and the run's salt, in memory the thread that answers the core
+ * host's ids shares (`scenarioIds.mjs`). Kept on globalThis: the mock factory that calls
+ * `scenarioUuidv7` is re-run after every `vi.resetModules`.
+ */
+const ID_STATE = Symbol.for("eo.scenarioIds.shared");
+function idState(): SharedArrayBuffer {
+  const holder = globalThis as unknown as Record<symbol, SharedArrayBuffer | undefined>;
+  holder[ID_STATE] ??= sharedIds();
   return holder[ID_STATE];
 }
 
@@ -126,20 +123,12 @@ function idState(): IdState {
  * so one run would end another's agents, or a person's EO the harness's.
  */
 export function scenarioUuidv7(): string {
-  const state = idState();
-  state.last = Math.max(state.last, Date.now());
-  state.counter += 1;
-  const time = state.last.toString(16).padStart(12, "0");
-  const count = state.counter.toString(16).padStart(10, "0");
-  return `${time.slice(0, 8)}-${time.slice(8)}-7${count.slice(0, 3)}-8${count.slice(3, 6)}-${count.slice(6)}${state.salt}`;
+  return mintScenarioId(idState(), Date.now());
 }
 
 /** A fresh counter, and a fresh salt: what a scenario's ids start from. */
 export function resetScenarioIds(): void {
-  const state = idState();
-  state.counter = 0;
-  state.last = 0;
-  state.salt = randomBytes(4).toString("hex");
+  resetSharedIds(idState());
 }
 
 // ─── Virtual time ───
@@ -350,8 +339,6 @@ export interface CoreHostOptions {
   /** Virtual wall time now. */
   start: number;
   prompts: string;
-  /** Where its ids come from: the harness's one counter. */
-  ids: () => string;
   /** The Node a module host runs on, and `moduleHost.mjs`: what the backend's own launcher runs. */
   node: string;
   moduleHost: string;
@@ -364,8 +351,13 @@ export interface CoreHostOptions {
 }
 
 export function startCoreHost(options: CoreHostOptions): CoreHost {
+  const problems: string[] = [];
+  // Its ids, from the counter the backend mints from, answered on a thread of their own: never
+  // by this one, which a backend write can hold on SQLite's lock while the core holds it waiting
+  // for an id (scenarioIds.mjs).
+  const ids = serveIds(idState(), (error) => problems.push(`the scenario's ids stopped being served: ${error.message}`));
   const args = [
-    ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", "harness", "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost],
+    ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", `harness:127.0.0.1:${String(ids.port)}`, "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost],
     ...(options.npmRegistry === undefined ? [] : ["--npm-registry", options.npmRegistry]),
     ...(options.rustOff === undefined ? [] : ["--rust-off", options.rustOff]),
     ...(options.backend === false ? ["--no-backend"] : []),
@@ -374,17 +366,18 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
     stdio: ["pipe", "pipe", "inherit"],
     windowsHide: true,
   });
-  const problems: string[] = [];
   let gone = false;
   let ending = false;
   const exited = new Promise<void>((done) => {
     child.once("exit", (code, signal) => {
       gone = true;
+      void ids.close();
       if (!ending) problems.push(`the core host stopped by itself (${signal ?? `code ${String(code)}`})`);
       done();
     });
     child.once("error", (error) => {
       gone = true;
+      void ids.close();
       problems.push(`the core host could not start: ${error.message}`);
       done();
     });
@@ -420,12 +413,6 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
       return;
     }
     lines += 1;
-    if (line.op === "id") {
-      // Answered at once, from the counter the backend mints from: what was minted, by whom,
-      // in what order, is what the TypeScript alone would have minted.
-      write({ t: "harness", op: "id", id: line.id, value: options.ids() });
-      return;
-    }
     for (const listener of harnessListeners) listener(line);
   });
   const stopped = async (wait: number): Promise<void> => {
@@ -1485,6 +1472,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     // rust/W8.md R1: `ported.registryFold.test.ts`'s cases gathered from a run, by the backend's
     // `packAnswers` with the core host handing it every `registry.*` call (`shell/coreLoop.ts`).
     ...(MACHINE_ENV.EO_REGISTRY_CAPTURE ? { EO_REGISTRY_CAPTURE: MACHINE_ENV.EO_REGISTRY_CAPTURE } : {}),
+    // rust/W8.md R2: the provider host's turn lines written down (`EO_PROVIDER_LINES`), and the
+    // engine's composition left to the backend as before R2 (`EO_COMPOSITION_NODE=1`), so one
+    // run's lines can be held to the other's.
+    ...(MACHINE_ENV.EO_PROVIDER_LINES ? { EO_PROVIDER_LINES: MACHINE_ENV.EO_PROVIDER_LINES } : {}),
+    ...(MACHINE_ENV.EO_COMPOSITION_NODE ? { EO_COMPOSITION_NODE: MACHINE_ENV.EO_COMPOSITION_NODE } : {}),
   };
   for (const name of Object.keys(process.env)) if (!name.startsWith("VITEST") && name !== "NODE_ENV") delete process.env[name];
   Object.assign(process.env, base);
@@ -1758,7 +1750,6 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         owns,
         start: Date.now(),
         prompts: resources.prompts,
-        ids: scenarioUuidv7,
         node: process.execPath,
         moduleHost: resources.moduleHost,
         ...(registry === null ? {} : { npmRegistry: registry.url }),
@@ -1768,13 +1759,13 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       });
     }
     if (headless && host !== null) {
-      // The core is the backend: it opens the window itself once it owns the loop. Until it
-      // does, the start is over once it has gone quiet without opening one.
+      // The core is the backend: it boots itself and opens the window (rust/W8.md, B1). If it
+      // does not, the start is over once it has gone quiet without opening one.
       backend = headlessCore(host, traffic, ready, person, keychain, userData, failures);
       await quiesce();
       // A failure, not the end of the run: what fails behind it is what each scenario is
       // waiting on (coreNotYet.json's `rust` reasons).
-      const unopened = `\`rust\`: the core host went quiet without opening the window: nothing in Rust boots the core yet (rust/W8.md, B1)`;
+      const unopened = `\`rust\`: the core host went quiet without opening the window: its boot stopped short of \`openUserInterface\` (rust/W8.md, B1)`;
       if (!ready.opened && !failures.includes(unopened)) failures.push(unopened);
       return;
     }

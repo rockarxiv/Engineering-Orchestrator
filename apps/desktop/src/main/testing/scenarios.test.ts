@@ -211,7 +211,7 @@ describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1
     const scratch = mkdtempSync(join(tmpdir(), "eo-core-host-"));
     let host: CoreHost | null = null;
     try {
-      host = startCoreHost({ binary: coreHost, owns: ["test"], start, prompts: sourceTreeResources().prompts, ids: scenarioUuidv7, node: process.execPath, moduleHost: sourceTreeResources().moduleHost });
+      host = startCoreHost({ binary: coreHost, owns: ["test"], start, prompts: sourceTreeResources().prompts, node: process.execPath, moduleHost: sourceTreeResources().moduleHost });
       const running = host;
       // A backend, as far as the host can tell: what it writes for the backend, by line.
       const said: Record<string, unknown>[] = [];

@@ -6,10 +6,11 @@
 //! `ctx.answer()` (EO-183) and `ctx.run`/`ctx.workspace`/`ctx.project` (EO-711).
 //!
 //! The host is `jobs::run_module`, the launcher a watch job's check runs on, as a process tree of
-//! the core's, so quitting EO ends it; cancelling the run kills it as the time limit does. What a
-//! module asks to write — a comment, a file, an item — is written by the backend, which holds the
-//! item's record and the attachment store (`call pack.modules.*`), as is the trial grant's refusal
-//! and the run context's forge guess.
+//! the core's, so quitting EO ends it; cancelling the run kills it as the time limit does. The
+//! trial grant's refusal, the run context and the comment and files a module posts are the core's
+//! own since rust/W8.md R3 (`module_answers`); an item it creates is still written by the
+//! backend, which holds the item's record (`call pack.modules.create`), as is a run context whose
+//! arrival a pack's result key names.
 
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
@@ -194,14 +195,13 @@ impl SupervisorBuiltins {
                     "reason": format!("{which} has not been approved, so this step does not run it. Approve it under Settings → Modules, or publish the pipeline pinning a version that was approved."),
                 }));
             }
-            let refusal = supervisor
-                .pack(
-                    "modules",
-                    "trialGrantRefusal",
-                    json!({ "moduleId": module_id, "itemId": item_id }),
-                )
-                .await?;
-            if let Some(refusal) = refusal.as_str() {
+            // `trialGrantRefusal(db, module, item)`, the catalogued module on the item as it is.
+            let current = supervisor
+                .get_item(&item_id)?
+                .unwrap_or_else(|| item.clone());
+            if let Some(refusal) =
+                super::module_answers::trial_grant_refusal(&supervisor.store, catalogued, &current)?
+            {
                 return Ok(json!({ "ok": false, "reason": refusal }));
             }
         }
@@ -282,13 +282,24 @@ impl SupervisorBuiltins {
             .unwrap_or_else(|| json!({}));
         let timeout_ms = step.as_ref().and_then(|step| step["timeoutMs"].as_f64());
         // `ctx.run`, `ctx.workspace` and `ctx.project` (EO-711), read once the workspace is ready.
-        let snapshot = supervisor
-            .pack(
-                "modules",
-                "runContext",
-                json!({ "itemId": item_id, "runId": context.run_id, "workspace": workspace }),
-            )
-            .await?;
+        // The backend's where the move into the step was a pack-claimed action's run.
+        let snapshot = match super::module_answers::module_run_context(
+            supervisor,
+            &item_id,
+            &context.run_id,
+            &workspace,
+        )
+        .await?
+        {
+            Some(snapshot) => snapshot,
+            None => supervisor
+                .pack(
+                    "modules",
+                    "runContext",
+                    json!({ "itemId": item_id, "runId": context.run_id, "workspace": workspace }),
+                )
+                .await?,
+        };
         // What `ctx.answer()` hands the module (EO-183).
         let answer = crate::core::roles::answers::answer_to_last_ask(&supervisor.store, &item_id)?
             .unwrap_or(Value::Null);
@@ -310,11 +321,27 @@ impl SupervisorBuiltins {
         let launcher = host.launcher(store, writer);
         let writes: Rc<dyn ModuleWrites> = Rc::new(StepWrites {
             supervisor: Rc::downgrade(supervisor),
+            module_name: text(catalogued, "name").to_owned(),
+            files: Rc::new(super::module_answers::attachments_at(host.user_data())),
             module_id,
             item_id: item_id.clone(),
             run_id: context.run_id.clone(),
             ensure_run: context.ensure_run.clone(),
         });
+        // The run's own scope with its memory ceiling (EO-738), as every run's is had: a module
+        // that runs out of memory is stopped there and said so (`module_ran_out_of_memory`). One
+        // that cannot be had leaves the host started as it always was.
+        let scope = supervisor
+            .process_scope(&context.run_id)
+            .await
+            .ok()
+            .and_then(|scope| {
+                Some(eo_process::run_scope::RunProcessScope {
+                    run_id: scope["runId"].as_str()?.to_owned(),
+                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    memory_max_mb: scope["memoryMaxMb"].as_f64()? as u64,
+                })
+            });
         let request = RunRequest {
             module: &ran,
             item_key: Some(text(item, "key").to_owned()),
@@ -331,6 +358,7 @@ impl SupervisorBuiltins {
             answer,
             cancel: Some(context.signal.clone()),
             writes: Some(writes),
+            scope,
         };
         let report = std::rc::Rc::clone(&context.report);
         let outcome = run_module(
@@ -348,6 +376,10 @@ impl SupervisorBuiltins {
 /// check's row is made first (EO-456), then written by the backend.
 struct StepWrites {
     supervisor: Weak<Supervisor>,
+    /// The catalogued module's name, which signs what it says.
+    module_name: String,
+    /// Where a file it attaches is kept (EO-414).
+    files: Rc<super::run_attachments::RunFileStore>,
     module_id: String,
     item_id: String,
     run_id: String,
@@ -377,16 +409,64 @@ impl StepWrites {
     }
 }
 
+impl StepWrites {
+    /// The run's row made first, then `write` with the item the run is on, read again (R3: the
+    /// core's own, where `call pack.modules.comment/attach` asked the backend until then).
+    fn written(
+        &self,
+        write: impl FnOnce(&Supervisor, &super::module_answers::ModuleVoice<'_>) -> Outcome<Value>,
+    ) -> ModuleWrite {
+        let answered = (|| -> Result<Value, String> {
+            if let Some(ensure) = &self.ensure_run {
+                ensure().map_err(|Thrown(error)| error)?;
+            }
+            let supervisor = self
+                .supervisor
+                .upgrade()
+                .ok_or_else(|| "EO is closing.".to_owned())?;
+            let item = supervisor
+                .get_item(&self.item_id)
+                .map_err(|Thrown(error)| error)?
+                .ok_or_else(|| format!("item {} not found", self.item_id))?;
+            let voice = super::module_answers::ModuleVoice {
+                module_name: &self.module_name,
+                item: &item,
+                run_id: &self.run_id,
+            };
+            write(&supervisor, &voice).map_err(|Thrown(error)| error)
+        })();
+        Box::pin(std::future::ready(answered))
+    }
+}
+
 impl ModuleWrites for StepWrites {
     fn comment(&self, key: String, body: String) -> ModuleWrite {
-        self.ask("comment", json!({ "key": key, "body": body }))
+        self.written(|supervisor, voice| {
+            super::module_answers::post_module_comment(&supervisor.store, voice, &key, &body)
+        })
     }
 
     fn attach(&self, paths: Value, caption: String, directory: String) -> ModuleWrite {
-        self.ask(
-            "attach",
-            json!({ "paths": paths, "caption": caption, "directory": directory }),
-        )
+        let files = Rc::clone(&self.files);
+        self.written(move |supervisor, voice| {
+            let paths: Vec<String> = paths
+                .as_array()
+                .map(|paths| {
+                    paths
+                        .iter()
+                        .map(|path| eo_js::Js::of(path).to_js_string())
+                        .collect()
+                })
+                .unwrap_or_default();
+            Ok(super::module_answers::post_module_attachment(
+                &supervisor.store,
+                Some(&files),
+                voice,
+                &paths,
+                &caption,
+                &directory,
+            ))
+        })
     }
 
     fn create(&self, creation: Value, at_cap: bool) -> ModuleWrite {
