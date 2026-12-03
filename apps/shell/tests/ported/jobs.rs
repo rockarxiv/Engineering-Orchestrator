@@ -1,4 +1,4 @@
-//! The jobs group (src/ported/jobs.rs) against what the TypeScript backend answers and writes
+//! The jobs group (rust/eo-core/src/ported/jobs.rs) against what the TypeScript backend answers and writes
 //! (`ported-jobs.json` and `ported-jobs-writes.json`, recorded by
 //! apps/desktop/src/main/shell/ported.jobs.test.ts): every call made with the clock stopped where
 //! the recording stopped it, since a job's next run is counted from `Date.now()` and a write

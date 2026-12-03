@@ -167,7 +167,7 @@ async fn the_fake_backend_speaks_the_link() {
                 channel: "items:list".into(),
                 payload: None,
             },
-            &spawned.link,
+            &*spawned.link,
         );
         let answer = tokio::spawn(answer);
         let line = next(&mut spawned).await;

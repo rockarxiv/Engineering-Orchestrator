@@ -4,7 +4,7 @@ import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBac
 
 /**
  * `runs:list`, `runs:listEvents` and `debug:runs`, as the TypeScript backend answers them, for
- * apps/shell/src/ported/runs.rs (apps/shell/src/ported/PORTING.md). The rest of the group stays
+ * rust/eo-core/src/ported/runs.rs (rust/eo-core/src/ported/PORTING.md). The rest of the group stays
  * with the backend; runs.rs says why.
  *
  * Every state is one a handler answers without throwing: a handler that throws is answered with

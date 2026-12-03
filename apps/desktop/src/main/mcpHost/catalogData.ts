@@ -6,11 +6,11 @@ import { MCP_SERVER_NAME, SERVER_INSTRUCTIONS } from "./server.js";
 /**
  * What a client of EO's MCP hosts reads before a tool runs, as data (rust/CORE.md W4).
  *
- * The Rust core's MCP host (apps/shell/src/core/mcp) serves `initialize`, `tools/list`,
+ * The Rust core's MCP host (rust/eo-core/src/core/mcp) serves `initialize`, `tools/list`,
  * `prompts/list` and `prompts/get` itself, and what it serves has to be exactly what this
  * directory serves: a client sees every byte of a tool's description and its JSON schema, and a
  * model reads them. So it does not rebuild them. It reads this, written out as
- * `apps/shell/src/core/mcp/catalog.json` and held to it by `catalogData.test.ts`: every entry
+ * `rust/eo-core/src/core/mcp/catalog.json` and held to it by `catalogData.test.ts`: every entry
  * `tools/list` can answer with, in `TOOLS`' order, with the three facts the gate and the two
  * audiences decide on (`kind`, `adminOnly`, `personOnly`, `externalOnly`); every guide; the
  * instructions; and the two names the hosts call themselves.

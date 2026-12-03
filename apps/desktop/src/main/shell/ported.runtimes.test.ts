@@ -8,7 +8,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 
 /**
  * The `runtime:*` channels as the TypeScript backend answers them, for the Rust core's runtime
- * manager (apps/shell/src/core/runtimes, rust/CORE.md W3): each case's rows and files — EO's
+ * manager (rust/eo-core/src/core/runtimes, rust/CORE.md W3): each case's rows and files — EO's
  * managed copies under `runtimes/`, an agent's own executable, the person's Codex
  * `config.toml` — then each call with the clock frozen, its answer, its pushes and effects, and
  * the rows after. apps/shell's `tests/ported/runtimes.rs` replays them through the core.

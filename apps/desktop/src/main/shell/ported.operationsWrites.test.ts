@@ -4,8 +4,8 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 
 /**
  * `sideCalls:setSmallModel`, as the TypeScript backend makes it: the answer, the rows it leaves
- * and the pushes it sends (none), for apps/shell/src/ported/operations_writes.rs
- * (apps/shell/src/ported/PORTING.md). Every other write of the group stays with the backend, and
+ * and the pushes it sends (none), for rust/eo-core/src/ported/operations_writes.rs
+ * (rust/eo-core/src/ported/PORTING.md). Every other write of the group stays with the backend, and
  * that file's doc comment says why.
  */
 vi.mock("electron", () => {

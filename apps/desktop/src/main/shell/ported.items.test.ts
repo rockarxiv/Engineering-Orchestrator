@@ -5,7 +5,7 @@ import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBac
 
 /**
  * `inbox:list` and `costs:getForItem`, as the TypeScript backend answers them, for
- * apps/shell/src/ported/items.rs (apps/shell/src/ported/PORTING.md).
+ * rust/eo-core/src/ported/items.rs (rust/eo-core/src/ported/PORTING.md).
  *
  * The rest of the group's candidates stay with the backend; items.rs says why.
  */
@@ -871,7 +871,7 @@ describe("the item reads the shell answers in Rust", () => {
 
 /**
  * `items:list` and `items:listArchived`, which waited for the registry
- * (apps/shell/src/ported/registry.rs): every card's dispatch hold is the developer pack's gate.
+ * (rust/eo-core/src/ported/registry.rs): every card's dispatch hold is the developer pack's gate.
  * A board the Rust hands back to the backend — a card a job filed, a card watching its step, an
  * item declaring `touches` — is not recorded here; items.rs says why, and apps/shell's tests hold
  * the hand-back.

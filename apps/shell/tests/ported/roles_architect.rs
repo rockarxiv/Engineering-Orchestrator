@@ -1,4 +1,4 @@
-//! The architect's drafts (src/core/roles/architect.rs, pipeline_judgements.rs; rust/CORE.md W7c)
+//! The architect's drafts (rust/eo-core/src/core/roles/architect.rs, pipeline_judgements.rs; rust/CORE.md W7c)
 //! against what `roles/architect.ts`, `ipc/configCommands.ts`' judgements and
 //! `connectors/sideEffects.ts` do, recorded function by function by
 //! `apps/desktop/src/main/shell/ported.rolesArchitect.test.ts`.

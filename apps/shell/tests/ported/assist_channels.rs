@@ -1,5 +1,5 @@
 //! The assistant's and a module's scenario chat's channels that stop a turn or remove a chat
-//! (src/core/channels/conversations.rs, rust/W7D.md S13b), and the trial discard the backend's
+//! (rust/eo-core/src/core/channels/conversations.rs, rust/W7D.md S13b), and the trial discard the backend's
 //! own handlers ask of the core, against what the TypeScript does, recorded by
 //! `apps/desktop/src/main/shell/ported.assistChannels.test.ts`.
 //!

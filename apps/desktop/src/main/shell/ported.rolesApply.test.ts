@@ -31,7 +31,7 @@ import { holdTo } from "../testing/portedRecorder.js";
  * `roles/` — what an item waits for changed (`itemDependencies.ts`), an approved plan's stories
  * created (`refine.ts`'s `applyApprovedProposal`), and a conversation's new work placed and filed
  * (`discussion.ts`'s `resolvePlacement`, `proposedPipelineProblem`, `applyNewItem`,
- * `applyNewFeature`) — recorded function by function for apps/shell/src/core/roles, as
+ * `applyNewFeature`) — recorded function by function for rust/eo-core/src/core/roles, as
  * `ported.roles.test.ts` records the reading half.
  *
  * Each case arranges rows in an in-memory database with fixed ids and times, calls one function

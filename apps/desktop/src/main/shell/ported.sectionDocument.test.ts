@@ -18,7 +18,7 @@ import { json, steadied } from "../testing/unportedRecorder.js";
  * own agents writes into a replica — `managed/configuration.ts`'s `applySectionDocument` (the
  * agents, the packs section's skills and the pipelines section's modules), `publishSection`,
  * `upsertReplicaProjectAgent`, `attachArrivedTools` and `getAgentAttachments` — ported in
- * apps/shell/src/core/record (`configuration.rs`, `replica_catalogues.rs`) and answered there by
+ * rust/eo-core/src/core/record (`configuration.rs`, `replica_catalogues.rs`) and answered there by
  * `answers::RecordAnswers` when the drain asks them by name.
  *
  * Each case is a pull as the drain applies it (record/drain.ts): the rows a replica holds, then

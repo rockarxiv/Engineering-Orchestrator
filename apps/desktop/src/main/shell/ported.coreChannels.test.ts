@@ -46,7 +46,7 @@ vi.mock("../modules/entryChecks.js", async (importOriginal) => {
 
 /**
  * W7d S13a (rust/W7D.md): the core's channel handlers, part 1, recorded channel by channel for
- * `apps/shell/src/core/channels`.
+ * `rust/eo-core/src/core/channels`.
  *
  * The channels whose handlers name the engine: they answer from the database and from the
  * running supervisor (`EngineHandle`). The supervisor here is a stand-in answering from each

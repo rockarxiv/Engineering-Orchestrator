@@ -94,7 +94,7 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
         break;
       }
       case "pushed": {
-        // A write the shell answered in Rust (apps/shell/src/ported): emitted here as if this
+        // A write the shell answered in Rust (rust/eo-core/src/ported): emitted here as if this
         // backend had made it, so its own listeners (`onPush`) hear it and every window gets it.
         if (!Object.hasOwn(ipcPushContract, event.channel)) {
           console.error(`[eo] the shell pushed a channel the contract does not have: ${event.channel}`);

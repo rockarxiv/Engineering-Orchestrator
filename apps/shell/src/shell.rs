@@ -358,7 +358,7 @@ impl Shell {
                 channel,
                 payload,
             },
-            &self.link,
+            &*self.link,
         )
     }
 

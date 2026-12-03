@@ -1,0 +1,16 @@
+[package]
+name = "eo-pack-developer"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+license = "Apache-2.0"
+description = "EO's developer pack in Rust, on the core's `Pack` trait: empty until rust/W8.md's P slices port it"
+# A member of the shell's workspace (apps/shell/Cargo.toml): one Cargo.lock, one target directory.
+workspace = "../../apps/shell"
+
+[dependencies]
+eo-core = { path = "../eo-core" }
+
+[lints]
+workspace = true

@@ -30,7 +30,7 @@ import { holdTo } from "../testing/portedRecorder.js";
 /**
  * W7c, roles (rust/CORE.md, "W7 is developed in four dark sub-steps"): the synchronous functions
  * of `roles/` the supervisor and the core call, recorded function by function, for
- * apps/shell/src/core/roles.
+ * rust/eo-core/src/core/roles.
  *
  * Recorded as W7a's store is (`ported.store.test.ts`): each case arranges rows in an in-memory
  * database with fixed ids and times, calls one function after another with the clock stopped,

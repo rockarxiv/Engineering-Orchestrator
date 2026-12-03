@@ -52,7 +52,7 @@ function state(): State {
 }
 
 /**
- * What W7a's `eo-store` ports (apps/shell/src/core/store): the Rust calls the store for these,
+ * What W7a's `eo-store` ports (rust/eo-core/src/core/store): the Rust calls the store for these,
  * so they are neither written down nor answered by a case.
  */
 export const PORTED: ReadonlySet<string> = new Set([

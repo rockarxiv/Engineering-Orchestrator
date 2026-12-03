@@ -1,5 +1,5 @@
 //! The pipeline and module reads against what the TypeScript backend answers
-//! (src/ported/pipelines.rs), recorded by
+//! (rust/eo-core/src/ported/pipelines.rs), recorded by
 //! `apps/desktop/src/main/shell/ported.pipelines.test.ts`.
 
 use std::sync::Arc;

@@ -1,4 +1,4 @@
-//! Workspaces and repositories (src/ported/workspaces.rs) against what the TypeScript backend
+//! Workspaces and repositories (rust/eo-core/src/ported/workspaces.rs) against what the TypeScript backend
 //! answers and writes (`ported-workspaces.json`, recorded by
 //! apps/desktop/src/main/shell/ported.workspaces.test.ts).
 //!

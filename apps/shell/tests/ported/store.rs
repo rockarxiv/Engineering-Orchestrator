@@ -1,4 +1,4 @@
-//! `eo-store` (src/core/store, rust/CORE.md W7a) against what the TypeScript's repo functions do,
+//! `eo-store` (rust/eo-core/src/core/store, rust/CORE.md W7a) against what the TypeScript's repo functions do,
 //! recorded function by function by `apps/desktop/src/main/shell/ported.store.test.ts`.
 //!
 //! Each case's rows are loaded into a database built from the backend's own migrations; each

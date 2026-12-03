@@ -1,4 +1,4 @@
-//! The core's MCP hosts (src/core/mcp, rust/CORE.md W4) against what the TypeScript's served
+//! The core's MCP hosts (rust/eo-core/src/core/mcp, rust/CORE.md W4) against what the TypeScript's served
 //! (`ported-mcp.json`, recorded by apps/desktop/src/main/shell/ported.mcp.test.ts): the `mcp:*`
 //! channels through the router, and every HTTP exchange a client had with either listener, sent
 //! over a real socket to a core that owns `mcp`, its status, the headers a client reads and its

@@ -1,4 +1,4 @@
-//! The agent write bridge (src/core/mcp/write_bridge.rs, rust/W7D.md S6) against what the
+//! The agent write bridge (rust/eo-core/src/core/mcp/write_bridge.rs, rust/W7D.md S6) against what the
 //! TypeScript's minted and answered (`ported-write-bridge.json`, recorded by
 //! apps/desktop/src/main/shell/ported.writeBridge.test.ts from `writeBridge.test.ts`'s token cases).
 //!

@@ -1,4 +1,4 @@
-//! A module's scenario chat and its change card (src/core/roles/scenario.rs, module_change.rs,
+//! A module's scenario chat and its change card (rust/eo-core/src/core/roles/scenario.rs, module_change.rs,
 //! architect.rs; rust/CORE.md W7c) against what `roles/scenario.ts`, `roles/moduleChange.ts` and
 //! `roles/architect.ts` do, recorded function by function by
 //! `apps/desktop/src/main/shell/ported.rolesBuild.test.ts`.

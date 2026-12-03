@@ -1,4 +1,4 @@
-//! The roles (src/core/roles, rust/CORE.md W7c) against what the TypeScript's `roles/` functions
+//! The roles (rust/eo-core/src/core/roles, rust/CORE.md W7c) against what the TypeScript's `roles/` functions
 //! do, recorded function by function by `apps/desktop/src/main/shell/ported.roles.test.ts`.
 //!
 //! As W7a's store is replayed (`store.rs`): each case's rows are loaded into a database built from

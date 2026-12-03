@@ -1,4 +1,4 @@
-//! The agents writes (src/ported/agents_writes.rs) against what the TypeScript backend writes,
+//! The agents writes (rust/eo-core/src/ported/agents_writes.rs) against what the TypeScript backend writes,
 //! answers and pushes, recorded by `apps/desktop/src/main/shell/ported.agentsWrites.test.ts`.
 //!
 //! What a solo desktop's recording cannot show is held here: a published section's lock refuses

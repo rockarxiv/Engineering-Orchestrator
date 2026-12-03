@@ -1,4 +1,4 @@
-//! W7d S12b's device record writers and readers (src/core/record: `queue`, `replica`,
+//! W7d S12b's device record writers and readers (rust/eo-core/src/core/record: `queue`, `replica`,
 //! `step_agents_here`, `sync_status` and the names `answers::RecordAnswers` answers) against the
 //! TypeScript functions they port, recorded function by function, edge cases included, by
 //! `apps/desktop/src/main/shell/ported.deviceRecord.test.ts`.

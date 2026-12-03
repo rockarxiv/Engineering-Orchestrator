@@ -1,4 +1,4 @@
-//! The core's runtime manager (src/core/runtimes, rust/CORE.md W3) against what the TypeScript's
+//! The core's runtime manager (rust/eo-core/src/core/runtimes, rust/CORE.md W3) against what the TypeScript's
 //! `runtime:*` handlers answered (`ported-runtimes.json`, recorded by
 //! apps/desktop/src/main/shell/ported.runtimes.test.ts): each case's rows loaded and its files
 //! written under a data directory of this test's own, each call sent through the router to a core

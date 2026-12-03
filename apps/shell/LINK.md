@@ -61,7 +61,7 @@ shell through this link.
 { "t": "event", "name": "wake" }              // the machine woke (powerMonitor "resume")
 { "t": "event", "name": "state", "fullScreen": true, "canvas": false, "online": true, "mainWindow": true }
 { "t": "event", "name": "notificationClicked", "id": 4 }
-// A write the shell answered in Rust (src/ported) caused this push. The backend emits it as its
+// A write the shell answered in Rust (rust/eo-core/src/ported) caused this push. The backend emits it as its
 // own (`emitPush`), so its own listeners hear it and every window gets it through the backend,
 // exactly as if the backend had made the write. `channel` has no `push:` prefix. `heard`, when
 // present, is the newest comment the Rust core had been told of (posted by itself, or announced
@@ -137,12 +137,15 @@ changes.
 ## The core
 
 The state the backend keeps in memory moves into Rust one subsystem at a time
-(`rust/CORE.md`), into `src/core`: one actor on one thread. Which subsystems it owns is decided
+(`rust/CORE.md`), into `rust/eo-core/src/core`: one actor on one thread. The core, the ported
+channels, the router and this link's messages are the `eo-core` crate (`rust/eo-core`, a member of
+this crate's workspace, rust/W8.md K1), which this crate re-exports as `eo_shell::{core, ported,
+router, link}`. Which subsystems it owns is decided
 by the shell, once, before the backend starts, and sent as `hello.rustOwns`. The backend reads it
 as `platform.rustOwns` (`startMain`'s `rust.has(name)`) and does not start what Rust owns; the
 shell starts only what is in it. Ownership never changes while the app runs.
 
-A subsystem is in `rustOwns` when the shell's default table (`src/core/owns.rs`, `DEFAULTS`)
+A subsystem is in `rustOwns` when the shell's default table (`rust/eo-core/src/core/owns.rs`, `DEFAULTS`)
 turns it on for this OS and no kill switch turns it off: on Linux today, `jobs` (W1), `notifier`,
 `outbound` and `view` (W2), `runtimes` (W3), `mcp` (W4), and `provider-claude` and
 `provider-codex` (W6). The kill
@@ -204,7 +207,7 @@ reaches the core as the backend's `effect` line.
 
 ## The core host
 
-`eo-core-host` (`src/bin/eo-core-host.rs`, `src/core/host.rs`) is the shell without windows, for
+`eo-core-host` (`src/bin/eo-core-host.rs`, `rust/eo-core/src/core/host.rs`) is the shell without windows, for
 the scenario harness's `mixed:<owns>` configuration (rust/CORE.md §3.1). It is never shipped. It
 starts the core with the subsystems it is told to own, opens the scenario's database through the
 same ported `Store` and `Writer`, and does what `shell.rs` does with the backend's lines: it

@@ -8,8 +8,8 @@ import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBac
 
 /**
  * `pipelines:list`, `moduleVersions:list`, `moduleVersions:get` and `moduleTests:list`, as the
- * TypeScript backend answers them, for apps/shell/src/ported/pipelines.rs
- * (apps/shell/src/ported/PORTING.md).
+ * TypeScript backend answers them, for rust/eo-core/src/ported/pipelines.rs
+ * (rust/eo-core/src/ported/PORTING.md).
  */
 vi.mock("electron", () => {
   throw new Error("The shell's backend loaded Electron.");

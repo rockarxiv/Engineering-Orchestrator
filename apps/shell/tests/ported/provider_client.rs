@@ -1,4 +1,4 @@
-//! W7d S4, the provider client (src/core/providers/client.rs) against `providers/rustProvider.ts`:
+//! W7d S4, the provider client (rust/eo-core/src/core/providers/client.rs) against `providers/rustProvider.ts`:
 //! the lines each exchanges with a provider host for the same calls.
 //!
 //! `apps/desktop/src/main/shell/ported.dispatchPrep.test.ts` drove `rustProvider.ts` — through

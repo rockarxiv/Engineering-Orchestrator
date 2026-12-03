@@ -63,7 +63,7 @@ import type { RunningServer } from "../server/start.js";
  * Three kinds of configuration (rust/CORE.md §3.1), held to the same recording:
  *
  * - `ts`: the reference. The harness is the shell: it answers the backend's link itself.
- * - `mixed:<owns>`: the shell is `eo-core-host` (apps/shell/src/core/host.rs), the Rust core
+ * - `mixed:<owns>`: the shell is `eo-core-host` (rust/eo-core/src/core/host.rs), the Rust core
  *   owning the subsystems named (none for `mixed:`), with its router of ported channels. The
  *   backend's link runs through it, and the harness plays only the windows and the person over
  *   its `harness` lines (apps/shell/LINK.md, "The core host"). Its clock is moved to each instant

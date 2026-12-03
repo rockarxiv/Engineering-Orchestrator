@@ -7,7 +7,7 @@ import { startAgentWriteBridge, type AgentWriteBridge } from "../mcp/writeBridge
 /**
  * The agent write bridge's credentials and refusals (`mcp/writeBridge.ts`, EO-543, EO-717), as
  * `writeBridge.test.ts`'s token cases exercise them, recorded for the Rust core's bridge
- * (`apps/shell/src/core/mcp/write_bridge.rs`, rust/W7D.md S6) into `ported-write-bridge.json` and
+ * (`rust/eo-core/src/core/mcp/write_bridge.rs`, rust/W7D.md S6) into `ported-write-bridge.json` and
  * replayed by `apps/shell/tests/ported/write_bridge.rs`.
  *
  * Each bridge's secret is fixed here (`randomBytes` answers the case's), so every credential is

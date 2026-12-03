@@ -27,7 +27,7 @@ import { json, steadied } from "../testing/unportedRecorder.js";
 /**
  * W7d S12b (rust/W7D.md): the device record's writers and readers — the queue, what waits, the
  * history owed, the replica's writers, the link's state and the missing step agents — ported in
- * apps/shell/src/core/record and answered there by `answers::RecordAnswers` when the remote record
+ * rust/eo-core/src/core/record and answered there by `answers::RecordAnswers` when the remote record
  * and the drain ask them by name. Recorded function by function, edge cases included, for what
  * the organisation scenarios do not reach: each case arranges rows with fixed ids and times,
  * calls one function after another with the clock stopped, and records each call's arguments and

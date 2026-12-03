@@ -34,7 +34,7 @@ import { beginRecording, endRecording, steadied, type Answer, type Asked } from 
  * `settledTraversalLimit`) — with the configuration commands' judgements they share with the
  * publish path (`traversalLimitProblems`, `stepAgentsForPipeline`, `itemTypesJudged`) and
  * `connectors/sideEffects.ts`' `sideEffectingServersByStep`, recorded function by function for
- * apps/shell/src/core/roles (`architect.rs`, `pipeline_judgements.rs`). A recording of its own,
+ * rust/eo-core/src/core/roles (`architect.rs`, `pipeline_judgements.rs`). A recording of its own,
  * as `ported.rolesBuild.test.ts` is; replayed by `tests/ported/roles_architect.rs`.
  *
  * Each case starts from the rows a migrated database is born with (the `discussions` pipeline and

@@ -1,4 +1,4 @@
-//! What every ported group's test shares (src/ported/PORTING.md): EO's schema, built from the
+//! What every ported group's test shares (rust/eo-core/src/ported/PORTING.md): EO's schema, built from the
 //! backend's own migrations, and the replay of a recording through a group's handlers.
 
 #![allow(dead_code)]

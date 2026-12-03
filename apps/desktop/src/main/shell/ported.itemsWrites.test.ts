@@ -10,8 +10,8 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 /**
  * The writes of items:*, comments:*, attachments:*, mentions:*, messages:* and inbox:* the shell
  * makes in Rust, as the TypeScript backend makes them: the answer, the rows they leave, the
- * pushes they send and the effects they announce, for apps/shell/src/ported/items_writes.rs
- * (apps/shell/src/ported/PORTING.md, "Writes").
+ * pushes they send and the effects they announce, for rust/eo-core/src/ported/items_writes.rs
+ * (rust/eo-core/src/ported/PORTING.md, "Writes").
  *
  * Held beside the cases: every candidate, sorted into the ported, the left (items_writes.rs says
  * why, channel by channel) and the reads (weighed in items.rs), so a write added to one of these
@@ -45,7 +45,7 @@ const PREFIXES = ["items:", "comments:", "attachments:", "mentions:", "messages:
 
 /**
  * The channels of these groups that only read the database, and so are no write's to port:
- * apps/shell/src/ported/items.rs is where they are weighed.
+ * rust/eo-core/src/ported/items.rs is where they are weighed.
  */
 const READS = new Set([
   "items:list",

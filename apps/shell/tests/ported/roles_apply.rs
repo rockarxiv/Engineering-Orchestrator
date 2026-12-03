@@ -1,4 +1,4 @@
-//! The writing half of the roles (src/core/roles, rust/CORE.md W7c) against what the
+//! The writing half of the roles (rust/eo-core/src/core/roles, rust/CORE.md W7c) against what the
 //! TypeScript's `roles/itemDependencies.ts`, `roles/refine.ts` (`applyApprovedProposal`) and
 //! `roles/discussion.ts` (`resolvePlacement`, `proposedPipelineProblem`, `applyNewItem`,
 //! `applyNewFeature`, and what they are built from) do, recorded function by function by

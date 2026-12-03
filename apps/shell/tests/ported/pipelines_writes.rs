@@ -1,5 +1,5 @@
 //! The pipeline writes against what the TypeScript backend makes
-//! (src/ported/pipelines_writes.rs). `tests/fixtures/ported-pipelines-writes.json` is recorded
+//! (rust/eo-core/src/ported/pipelines_writes.rs). `tests/fixtures/ported-pipelines-writes.json` is recorded
 //! by `apps/desktop/src/main/shell/ported.pipelinesWrites.test.ts`.
 
 use std::sync::Arc;

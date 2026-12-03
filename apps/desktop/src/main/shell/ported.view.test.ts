@@ -3,7 +3,7 @@ import { holdTo, startPortedBackend, type PortedBackend } from "../testing/porte
 
 /**
  * `view:publish`, `canvas:*` and `updates:*`, as the TypeScript backend answers them, for the
- * core's `view` subsystem (apps/shell/src/core/view.rs, rust/CORE.md W2). Unlike a read's
+ * core's `view` subsystem (rust/eo-core/src/core/view.rs, rust/CORE.md W2). Unlike a read's
  * recording, what these answer depends on what was asked before (the carried tabs, whether the
  * canvas is out), so this is one sequence on one backend, replayed in order: every invoke with
  * its answer, the pushes it made and the Platform calls it asked of the shell, and the `state`

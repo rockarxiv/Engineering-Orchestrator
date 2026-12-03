@@ -6,7 +6,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
  * `pipelines:discardEdits`, `pipelines:create`, `pipelines:update`, `pipelines:delete`,
  * `pipelines:setWebhookUnattended` and `modules:archive`, as the TypeScript backend makes them:
  * the answer, the rows each leaves and the pushes it sends, for
- * apps/shell/src/ported/pipelines_writes.rs (apps/shell/src/ported/PORTING.md, "Writes").
+ * rust/eo-core/src/ported/pipelines_writes.rs (rust/eo-core/src/ported/PORTING.md, "Writes").
  * Every other write of the group stays with the backend, and that file's doc comment says why.
  *
  * Recorded on a solo desktop, where no published section locks anything: what a lock answers

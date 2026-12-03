@@ -1,4 +1,4 @@
-//! W7d S1, the supervisor's helpers part 1 (src/core/supervisor) against what the TypeScript's
+//! W7d S1, the supervisor's helpers part 1 (rust/eo-core/src/core/supervisor) against what the TypeScript's
 //! `supervisor/` functions do, recorded function by function by
 //! `apps/desktop/src/main/shell/ported.supervisorParts.test.ts`.
 //!

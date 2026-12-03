@@ -4,7 +4,7 @@ import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBac
 
 /**
  * `debug:getMode`, `firstRun:state` and `firstRun:tourState`, as the TypeScript backend answers
- * them, for apps/shell/src/ported/settings.rs (apps/shell/src/ported/PORTING.md).
+ * them, for rust/eo-core/src/ported/settings.rs (rust/eo-core/src/ported/PORTING.md).
  */
 vi.mock("electron", () => {
   throw new Error("The shell's backend loaded Electron.");

@@ -52,7 +52,7 @@ import { askedOf, beginRecording, endRecording, steadied, type Answer, type Aske
  * (rust/CORE.md, "W7 is developed in four dark sub-steps"): the synchronous functions of
  * `roles/scenario.ts` and `roles/moduleChange.ts`, and `architectAgent`, `itemCounts` and
  * `holdingPhrase` of `roles/architect.ts`, recorded function by function for
- * apps/shell/src/core/roles (`scenario.rs`, `module_change.rs`, `architect.rs`). A recording of
+ * rust/eo-core/src/core/roles (`scenario.rs`, `module_change.rs`, `architect.rs`). A recording of
  * its own, as `ported.rolesAssist.test.ts` is.
  *
  * Each case starts from the rows a migrated database is born with (the `discussions` pipeline and

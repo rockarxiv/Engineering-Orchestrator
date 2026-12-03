@@ -14,7 +14,7 @@ import { createShellLink, type ShellHello } from "./link.js";
 
 /**
  * What the TypeScript backend answers for the channels the Tauri shell answers in Rust
- * (apps/shell/src/ported), recorded through the link exactly as the shell would ask, for every
+ * (rust/eo-core/src/ported), recorded through the link exactly as the shell would ask, for every
  * window state those answers depend on.
  *
  * The recording is apps/shell/tests/fixtures/ported-*.json, and apps/shell/tests/ported.rs

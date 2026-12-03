@@ -1,4 +1,4 @@
-//! What an assistant's turn posts and the cards it leaves (src/core/roles/assist_reply.rs,
+//! What an assistant's turn posts and the cards it leaves (rust/eo-core/src/core/roles/assist_reply.rs,
 //! assist_drafts.rs, assist_cards.rs, assist_output.rs; rust/CORE.md W7c) against what
 //! `roles/assist.ts` and `roles/assistCards.ts` do, recorded function by function by
 //! `apps/desktop/src/main/shell/ported.rolesAssistReply.test.ts`.

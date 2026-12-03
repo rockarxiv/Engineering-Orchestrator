@@ -1,6 +1,6 @@
 //! The assistant's parts outside the supervisor (rust/W7D.md, S11) against what the TypeScript
 //! does, recorded function by function by `apps/desktop/src/main/shell/ported.assistant.test.ts`:
-//! `roles/prompts.ts`'s files (src/core/roles/prompts.rs), `roles/briefedChat.ts`
+//! `roles/prompts.ts`'s files (rust/eo-core/src/core/roles/prompts.rs), `roles/briefedChat.ts`
 //! (briefed_chat.rs) and `ipc/assistDeltas.ts`'s numbering (assist_deltas.rs).
 //!
 //! Replayed as `roles_assist.rs` replays the assistant's room: each case's rows loaded into a

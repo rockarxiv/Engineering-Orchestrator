@@ -10,8 +10,8 @@ import { call, clearTables, holdTo, snapshot, startPortedBackend, type PortedBac
 
 /**
  * `agents:list`, `skills:list`, `skills:versions`, `agentAttachments:list`, `cliTools:list` and
- * `agentCliTools:list`, as the TypeScript backend answers them, for apps/shell/src/ported/agents.rs
- * (apps/shell/src/ported/PORTING.md).
+ * `agentCliTools:list`, as the TypeScript backend answers them, for rust/eo-core/src/ported/agents.rs
+ * (rust/eo-core/src/ported/PORTING.md).
  *
  * The rest of the group's candidates stay with the backend; agents.rs says why.
  */
@@ -549,7 +549,7 @@ describe("the agent reads the shell answers in Rust", () => {
 });
 
 /**
- * `agents:listDetailed`, which waited for the registry (apps/shell/src/ported/registry.rs): which
+ * `agents:listDetailed`, which waited for the registry (rust/eo-core/src/ported/registry.rs): which
  * roles a pack ships, and each one's prompt as read from the prompts directory. The directory is
  * one this test writes, with the files the recording carries (`prompts`), so the replay reads
  * the same words from a directory of its own and a change to a shipped prompt does not change

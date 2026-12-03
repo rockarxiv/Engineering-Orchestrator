@@ -20,7 +20,7 @@ import { discardTrial } from "../trials/discard.js";
 
 /**
  * W7d S13b (rust/W7D.md): the assistant's and a module's scenario chat's channels that stop a
- * turn or remove a chat, recorded channel by channel for `apps/shell/src/core/channels`
+ * turn or remove a chat, recorded channel by channel for `rust/eo-core/src/core/channels`
  * (`conversations.rs`, and `removals.rs`' conversation delete and trial discard).
  *
  * What the core ports is the loop's half: the run stopped, the requests waiting dismissed, EO's

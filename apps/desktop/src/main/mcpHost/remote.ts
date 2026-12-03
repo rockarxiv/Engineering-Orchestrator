@@ -11,7 +11,7 @@ import { newToken } from "./token.js";
 
 /**
  * This process's half of EO's MCP hosts while the Rust core runs them (rust/CORE.md W4,
- * apps/shell/src/core/mcp).
+ * rust/eo-core/src/core/mcp).
  *
  * The core holds the sockets, the sessions, the gate's switch and the admin host's leases, and
  * answers what a client reads before a tool runs. A tool call it hands here, as the shell's

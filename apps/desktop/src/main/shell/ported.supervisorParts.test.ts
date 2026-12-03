@@ -67,7 +67,7 @@ import { askedOf, beginRecording, endRecording, inUnported, json, recordTransact
  * `threadReuse.ts`, `routeResult.ts`, `routeLimits.ts`, `escalation.ts`, `stepAttribution.ts`,
  * `stoppedByHand.ts`, `attemptLimit.ts`, `reviewCriteria.ts`, `dependencyGates.ts`,
  * `manualDispatch.ts`, `workspaceResolution.ts` and `agentComments.ts`, recorded function by
- * function for apps/shell/src/core/supervisor, as `ported.trials.test.ts` records the trials'.
+ * function for rust/eo-core/src/core/supervisor, as `ported.trials.test.ts` records the trials'.
  *
  * Each case arranges rows with fixed ids and times, then calls one function after another with
  * the clock stopped, and records for each call its arguments, what it returned or threw, what it

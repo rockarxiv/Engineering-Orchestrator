@@ -59,7 +59,7 @@ import { askedOf, beginRecording, endRecording, inUnported, json, steadied, type
 
 /**
  * W7d, S2 (rust/W7D.md): the supervisor's state and timer helpers, recorded function by function
- * for apps/shell/src/core/supervisor, as `ported.trials.test.ts` records the trials.
+ * for rust/eo-core/src/core/supervisor, as `ported.trials.test.ts` records the trials.
  *
  * Two kinds of recording. A **script** makes one of the in-memory objects (`createUsageTally`,
  * `createPlanUsageStore`, `createItemLock`, the coalescers, `createChangeAnnouncers`,

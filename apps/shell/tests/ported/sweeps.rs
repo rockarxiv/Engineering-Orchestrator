@@ -1,4 +1,4 @@
-//! The core's sweeps (src/core/outbound.rs, rust/CORE.md W2) against what the TypeScript's
+//! The core's sweeps (rust/eo-core/src/core/outbound.rs, rust/CORE.md W2) against what the TypeScript's
 //! `sweepArchive` and `sweepHandledMessages` did (`ported-sweeps.json`, recorded by
 //! apps/desktop/src/main/shell/ported.sweeps.test.ts): each case's rows loaded, both sweeps run
 //! at the recorded `now` with ids from the same counter, and every row after, as recorded.

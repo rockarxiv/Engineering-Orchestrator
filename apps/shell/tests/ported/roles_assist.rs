@@ -1,4 +1,4 @@
-//! The assistant's room (src/core/roles/assist.rs, conversation_thread.rs; rust/CORE.md W7c)
+//! The assistant's room (rust/eo-core/src/core/roles/assist.rs, conversation_thread.rs; rust/CORE.md W7c)
 //! against what `roles/assist.ts` and `roles/conversationThread.ts` do, recorded function by
 //! function by `apps/desktop/src/main/shell/ported.rolesAssist.test.ts`.
 //!

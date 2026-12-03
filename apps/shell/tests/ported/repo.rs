@@ -1,4 +1,4 @@
-//! W7d S3's repo (src/core/repo) against the TypeScript functions it ports, recorded function by
+//! W7d S3's repo (rust/eo-core/src/core/repo) against the TypeScript functions it ports, recorded function by
 //! function, edge cases included, by `apps/desktop/src/main/shell/ported.repo.test.ts`.
 //!
 //! Each case's rows are loaded into a database built from the backend's own migrations; each call

@@ -45,7 +45,7 @@ import { askedOf, beginRecording, endRecording, steadied, type Answer, type Aske
  * W7c, roles — what an assistant's turn posts and the cards it leaves (rust/CORE.md, "W7 is
  * developed in four dark sub-steps"): `postAssistReply` and the module-change, module-card and
  * draft readers of `roles/assist.ts`, and `roles/assistCards.ts`, recorded function by function
- * for apps/shell/src/core/roles (`assist_reply.rs`, `assist_drafts.rs`, `assist_cards.rs`,
+ * for rust/eo-core/src/core/roles (`assist_reply.rs`, `assist_drafts.rs`, `assist_cards.rs`,
  * `assist_output.rs`). A recording of its own, as `ported.rolesBuild.test.ts` is; replayed by
  * `tests/ported/roles_assist_reply.rs`.
  *

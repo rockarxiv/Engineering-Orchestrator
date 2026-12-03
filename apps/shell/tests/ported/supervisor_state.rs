@@ -1,4 +1,4 @@
-//! W7d's supervisor state and timer helpers (src/core/supervisor, rust/W7D.md S2) against what the
+//! W7d's supervisor state and timer helpers (rust/eo-core/src/core/supervisor, rust/W7D.md S2) against what the
 //! TypeScript does, recorded by `apps/desktop/src/main/shell/ported.supervisorState.test.ts`.
 //!
 //! A **script** drives one of the in-memory objects step by step on the core's virtual time

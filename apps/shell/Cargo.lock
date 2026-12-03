@@ -1540,41 +1540,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "eo-engine"
-version = "0.1.0"
-dependencies = [
- "context-rs",
- "core-domain-rs",
- "core-entryrules-rs",
- "core-limits-rs",
- "core-schemas-modules-rs",
- "core-stepbrief-rs",
- "core-stepholds-rs",
- "dag-rs",
- "entryrules-rs",
- "eo-js",
- "modulepins-rs",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "eo-js"
-version = "0.1.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "eo-process"
-version = "0.1.0"
-dependencies = [
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "eo-shell"
+name = "eo-core"
 version = "0.0.0"
 dependencies = [
  "aes 0.8.4",
@@ -1629,8 +1595,6 @@ dependencies = [
  "eo-engine",
  "eo-js",
  "eo-process",
- "futures-util",
- "gtk",
  "hmac 0.12.1",
  "pbkdf2",
  "rand 0.8.8",
@@ -1641,12 +1605,78 @@ dependencies = [
  "routing-rs",
  "rusqlite",
  "rustls",
- "secret-service",
- "security-framework",
  "serde",
  "serde_json",
  "sha1",
  "sha2 0.10.9",
+ "tokio",
+ "unicode-normalization",
+ "uuid",
+ "watch-rs",
+]
+
+[[package]]
+name = "eo-engine"
+version = "0.1.0"
+dependencies = [
+ "context-rs",
+ "core-domain-rs",
+ "core-entryrules-rs",
+ "core-limits-rs",
+ "core-schemas-modules-rs",
+ "core-stepbrief-rs",
+ "core-stepholds-rs",
+ "dag-rs",
+ "entryrules-rs",
+ "eo-js",
+ "modulepins-rs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "eo-js"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "eo-pack-developer"
+version = "0.0.0"
+dependencies = [
+ "eo-core",
+]
+
+[[package]]
+name = "eo-process"
+version = "0.1.0"
+dependencies = [
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "eo-shell"
+version = "0.0.0"
+dependencies = [
+ "aes 0.8.4",
+ "base64 0.22.1",
+ "cbc 0.1.2",
+ "desktop-memory-rs",
+ "eo-core",
+ "eo-js",
+ "eo-pack-developer",
+ "eo-process",
+ "futures-util",
+ "gtk",
+ "rand 0.8.8",
+ "regex",
+ "rusqlite",
+ "secret-service",
+ "security-framework",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -1654,9 +1684,6 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tokio",
- "unicode-normalization",
- "uuid",
- "watch-rs",
  "windows-sys 0.61.2",
  "zbus 5.19.0",
 ]

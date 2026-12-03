@@ -5,7 +5,7 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
 /**
  * The project, item type, repository and workspace writes the shell makes in Rust, as the
  * TypeScript backend makes them: the answer, the rows they leave and the pushes they send, for
- * apps/shell/src/ported/projects_writes.rs (apps/shell/src/ported/PORTING.md). The rest of the
+ * rust/eo-core/src/ported/projects_writes.rs (rust/eo-core/src/ported/PORTING.md). The rest of the
  * group's writes stay with the backend; projects_writes.rs says why.
  */
 vi.mock("electron", () => {

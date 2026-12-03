@@ -7,7 +7,7 @@ import { holdTo, startPortedBackend, type PortedBackend } from "../testing/porte
 import type { ShellHello } from "./link.js";
 
 /**
- * EO's two MCP hosts as the TypeScript serves them, for the Rust core's (apps/shell/src/core/mcp,
+ * EO's two MCP hosts as the TypeScript serves them, for the Rust core's (rust/eo-core/src/core/mcp,
  * rust/CORE.md W4): the `mcp:*` channels the router answers, and a client's HTTP traffic with
  * both listeners, request by request, with each answer's status, the headers a client reads and
  * its body (a server-sent event's data, parsed). apps/shell's `tests/ported/mcp.rs` replays them

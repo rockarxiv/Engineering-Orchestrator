@@ -1,4 +1,4 @@
-//! The agent reads (src/ported/agents.rs) against what the TypeScript backend answers, recorded by
+//! The agent reads (rust/eo-core/src/ported/agents.rs) against what the TypeScript backend answers, recorded by
 //! `apps/desktop/src/main/shell/ported.agents.test.ts`.
 
 use super::common;

@@ -8,7 +8,7 @@ import { holdTo } from "../testing/portedRecorder.js";
 
 /**
  * W7d, S10a (rust/W7D.md): a side call (`sideCalls/sideCall.ts`, EO-477) from its first line to
- * the row it leaves, recorded for the Rust core's side caller (`apps/shell/src/core/supervisor/
+ * the row it leaves, recorded for the Rust core's side caller (`rust/eo-core/src/core/supervisor/
  * side_call.rs`) into `ported-side-calls.json` and replayed by `apps/shell/tests/ported/
  * side_calls.rs`.
  *

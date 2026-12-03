@@ -12,12 +12,12 @@ vi.mock("electron", () => {
 });
 
 /**
- * The Rust core's MCP host serves the catalogue from `apps/shell/src/core/mcp/catalog.json`
+ * The Rust core's MCP host serves the catalogue from `rust/eo-core/src/core/mcp/catalog.json`
  * (rust/CORE.md W4): this holds that file to what this directory serves, byte for byte.
  *
  *   EO_UPDATE_MCP_CATALOG=1   rewrites it
  */
-const file = join(dirname(fileURLToPath(import.meta.url)), "../../../../shell/src/core/mcp/catalog.json");
+const file = join(dirname(fileURLToPath(import.meta.url)), "../../../../../rust/eo-core/src/core/mcp/catalog.json");
 
 describe("the catalogue the Rust core's MCP host serves", () => {
   it("is what this directory serves", () => {
