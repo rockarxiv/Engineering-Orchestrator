@@ -917,6 +917,22 @@ impl LiveSupervisor for Supervisor {
     fn spawn(&self, work: LocalFuture<()>) {
         Supervisor::spawn(self, work);
     }
+    /// `assist:prewarm` (W8 C8b): the assistant seam's prewarm, as the RemoteEngine asked it.
+    fn prewarm_conversation(
+        &self,
+        item_id: &str,
+        agent_id: &str,
+    ) -> LocalFuture<Result<bool, String>> {
+        self.seams
+            .assistant
+            .prewarm(item_id.to_owned(), agent_id.to_owned())
+    }
+    /// `assist:suggestionUsed` (W8 C8b).
+    fn suggested_reply_made(&self, conversation_id: &str, run_id: &str) -> bool {
+        self.seams
+            .assistant
+            .suggested_reply_made(conversation_id, run_id)
+    }
     fn attachments(&self) -> Option<Rc<super::run_attachments::RunFileStore>> {
         self.attachment_files()
     }
@@ -925,6 +941,14 @@ impl LiveSupervisor for Supervisor {
 /// The channels of S13a on the installed supervisor, as [`crate::core::channels::install`]
 /// takes them.
 pub fn channels(writer: Arc<Writer>) -> (String, Install) {
+    channels_on(writer, Arc::new(crate::core::machine::NoMachine))
+}
+
+/// [`channels`], asking the machine's dialogs and windows through `machine` (W8 C2's files).
+pub fn channels_on(
+    writer: Arc<Writer>,
+    machine: Arc<dyn crate::core::machine::Machine>,
+) -> (String, Install) {
     crate::core::channels::install(move |core: &Rc<Core>| {
         let store = match crate::core::record::device_record::installed() {
             Some(record) => store_on(core, &writer).with_replicas(record.replicas()),
@@ -940,11 +964,13 @@ pub fn channels(writer: Arc<Writer>) -> (String, Install) {
                 crate::core::channels::Channels::new(store, supervisor)
                     .with_pack(pack)
                     .with_doors(doors)
+                    .with_machine(Arc::clone(&machine))
             }
             None => crate::core::channels::Channels::new(
                 store,
                 Rc::new(crate::core::channels::live::Unwired),
-            ),
+            )
+            .with_machine(Arc::clone(&machine)),
         }
     })
 }

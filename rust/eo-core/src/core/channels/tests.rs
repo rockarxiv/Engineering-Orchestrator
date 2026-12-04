@@ -26,9 +26,20 @@ fn nothing_is_registered_unless_the_core_owns_the_loop() {
 fn under_core_every_channel_of_this_part_is_held() {
     let (core, _inbox) = actor::channel();
     let router = register(Router::default(), &RustOwns::of([OWNER]), &core);
-    // The core's own channels and C1's identity channels (W8), registered together.
-    assert_eq!(router.len(), CHANNELS.len() + identity::CHANNELS.len());
-    for channel in CHANNELS.into_iter().chain(identity::CHANNELS) {
+    // The core's own channels and W8's: C1's identity, C2's records and C4a's pipelines.
+    assert_eq!(
+        router.len(),
+        CHANNELS.len()
+            + identity::CHANNELS.len()
+            + records::CHANNELS.len()
+            + pipelines::CHANNELS.len()
+    );
+    for channel in CHANNELS
+        .into_iter()
+        .chain(identity::CHANNELS)
+        .chain(records::CHANNELS)
+        .chain(pipelines::CHANNELS)
+    {
         assert!(router.holds(channel), "{channel}");
     }
 }

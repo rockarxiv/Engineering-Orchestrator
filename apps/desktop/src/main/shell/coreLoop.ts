@@ -15,7 +15,6 @@ import { itemWorkDoors, type HeldWorktree, type ItemWorkDoors } from "../ipc/del
 import type { AssistDoors } from "../ipc/assistCommands.js";
 import type { ScenarioDoors } from "../ipc/scenarioCommands.js";
 import type { RepositoryIndexDoors, RepositoryIndexVerb } from "../ipc/repositoryIntelligenceCommands.js";
-import { suggestionDoors, type SuggestionDoors } from "../ipc/suggestionCommands.js";
 import { moduleEntryRefusal } from "../modules/entryChecks.js";
 import type { DiscardTrialResult } from "../trials/discard.js";
 import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
@@ -102,6 +101,8 @@ const RUST_PACK_ANSWERS: ReadonlySet<string> = new Set([
   "items.releaseReferenceCheckouts",
   // rust/W8.md P4: Jira's door, through the pack's own client.
   "items.deleteJiraIssue",
+  // rust/W8.md C2: a comment's, the same way.
+  "items.deleteJiraComment",
   // rust/W8.md P3a: the index's switch. `kinds.lend`, `kinds.syncIndex`, the index step and
   // `repositoryIndex.*` are answered there in part, and handed here whole where a binary is
   // needed (P3b), so they stay answered here.
@@ -188,8 +189,9 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     ...(deps.scenarioDoors === undefined ? {} : scenarioAnswers(deps.scenarioDoors)),
     // ── What the index channels ask of the developer pack's indexer, around the claim the core holds (F1b) ──
     ...(deps.repositoryIndexDoors === undefined ? {} : repositoryIndexAnswers(deps.repositoryIndexDoors)),
-    // ── What approving a suggestion asks: the document applied and published (F1b) ──
-    ...suggestionAnswers(suggestionDoors(db)),
+    // What approving a suggestion asks (`suggestions.refusal`, `suggestions.settle`) is answered
+    // by the core's own pack since rust/W8.md C4a (`channels/pipelines/suggestions.rs`), so it is
+    // not answered here: one asked of this process fails naming it.
     // ── A destination's module entry rules at a door the core runs: a move, a decision, a run's hand-off (F1b) ──
     "modules.entryRefusal": ({ door, item, fromStepId, checks }) =>
       moduleEntryRefusal(db, {
@@ -588,6 +590,8 @@ export function itemWorkAnswers(doors: ItemWorkDoors): Record<string, (args: Rec
       return null;
     },
     "items.deleteJiraIssue": ({ projectId, jiraKey }) => doors.deleteJiraIssue(String(projectId), String(jiraKey)),
+    "items.deleteJiraComment": ({ projectId, jiraKey, jiraCommentId }) =>
+      doors.deleteJiraComment(String(projectId), String(jiraKey), String(jiraCommentId)),
   };
 }
 
@@ -603,21 +607,6 @@ export function repositoryIndexAnswers(doors: RepositoryIndexDoors): Record<stri
     // Held to the contract's answer, as `handleIpcRequest` holds the handler's.
     "repositoryIndex.finish": async ({ id, verb, refused }) =>
       RepositoryIndexActionSchema.parse(await doors.finish(String(id), verb as RepositoryIndexVerb, typeof refused === "string" ? refused : null)),
-  };
-}
-
-/**
- * The core's `items:decide` approving a suggestion (EO-331, F1b): whether it can be published,
- * asked where the TypeScript asks it, and the document applied and published after the person's
- * words and before the move (`SuggestionDoors`). The core never stamps a device on the request.
- */
-export function suggestionAnswers(doors: SuggestionDoors): Record<string, (args: Record<string, unknown>) => unknown> {
-  return {
-    "suggestions.refusal": ({ itemId, resultKey }) => doors.refusal(String(itemId), String(resultKey)),
-    "suggestions.settle": ({ itemId, resultKey }) => {
-      doors.settle(String(itemId), String(resultKey));
-      return null;
-    },
   };
 }
 

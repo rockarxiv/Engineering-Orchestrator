@@ -600,6 +600,8 @@ const itemWorkDoors: ItemWorkDoors = {
     return Promise.resolve();
   },
   deleteJiraIssue: (projectId, jiraKey) => Promise.resolve(askPack("deleteJiraIssue", { projectId, jiraKey }) as never),
+  deleteJiraComment: (projectId, jiraKey, jiraCommentId) =>
+    Promise.resolve(askPack("deleteJiraComment", { projectId, jiraKey, jiraCommentId }) as never),
 };
 
 /** The developer pack's indexer either side of the claim (the core's `call pack.repositoryIndex.*`, F1b). */

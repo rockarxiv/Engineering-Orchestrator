@@ -1204,6 +1204,24 @@ pub async fn statuses(
 }
 
 /// `deleteIssue(key)`: the issue and its sub-tasks (`deleteSubtasks`, true unless asked).
+/// `deleteComment(key, commentId)` (KAN-30): one comment removed from an issue (W8 C2's
+/// `comments:delete`).
+pub async fn delete_comment(
+    http: &Http,
+    connection: &Connection,
+    key: &str,
+    comment_id: &str,
+) -> Result<(), JiraError> {
+    let path = format!(
+        "{}/issue/{}/comment/{}",
+        connection.flavour.api(),
+        encode_component(key),
+        encode_component(comment_id)
+    );
+    http.json(connection, &Request::delete(path)).await?;
+    Ok(())
+}
+
 pub async fn delete_issue(
     http: &Http,
     connection: &Connection,

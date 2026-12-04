@@ -738,6 +738,9 @@ fn host_zone_id() -> Option<String> {
 /// it, which is UTC for every name of that form glibc cannot find either. On Windows ICU asks
 /// the system instead, which this does not: UTC there (and `jobs` is not Rust's there).
 pub(crate) fn local_zone() -> String {
+    if let Some(zone) = ZONE_HELD.with(|held| held.borrow().clone()) {
+        return zone;
+    }
     if eo_process::Platform::current() == eo_process::Platform::Win32 {
         return "UTC".to_owned();
     }
@@ -745,6 +748,20 @@ pub(crate) fn local_zone() -> String {
         .filter(|zone| !zone.is_empty())
         .filter(|zone| desktop_schedule_rs::port::is_known_time_zone(zone.clone()).unwrap_or(false))
         .unwrap_or_else(|| "UTC".to_owned())
+}
+
+thread_local! {
+    /// The zone [`with_local_zone`] holds this thread to.
+    static ZONE_HELD: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// `work` with [`local_zone`] answering `zone` on this thread: a replay's stand-in for the
+/// recorder's `process.env.TZ` (W8 C2's `costs:getDaily` and `runs:summary`).
+pub fn with_local_zone<T>(zone: &str, work: impl FnOnce() -> T) -> T {
+    let before = ZONE_HELD.with(|held| held.replace(Some(zone.to_owned())));
+    let done = work();
+    ZONE_HELD.with(|held| *held.borrow_mut() = before);
+    done
 }
 
 /// `formatDateKey(ms)`: the local calendar day, `YYYY-MM-DD`.

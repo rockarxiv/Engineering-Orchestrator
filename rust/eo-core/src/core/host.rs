@@ -298,7 +298,10 @@ pub fn subsystems(owns: &RustOwns, context: &Context) -> Result<Vec<(String, Ins
                     module_host: Some(context.module_host.clone()),
                     rust_pack: owns.has(super::owns::PACK_DEVELOPER),
                 }),
-                super::supervisor::install::channels(Arc::clone(&context.writer)),
+                super::supervisor::install::channels_on(
+                    Arc::clone(&context.writer),
+                    Arc::clone(&context.machine),
+                ),
                 // M1a: the door's asks, answered from the device record the supervisor made.
                 super::door::install(Arc::clone(&context.writer)),
             ]),

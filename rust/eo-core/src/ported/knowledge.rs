@@ -963,12 +963,20 @@ fn template(value: &Value) -> String {
 /// config is parsed by its kind's schema, and one that fails it fails the read, as it throws in
 /// `toDomain`.
 fn workspace_names(store: &Store) -> Result<HashMap<String, String>, String> {
-    let rows: Vec<(Sql, Sql, Sql)> = store.read(|connection| {
+    store.read(|connection| Ok(workspace_names_on(connection)))?
+}
+
+/// [`workspace_names`] on a connection the core's store lends (`memory:get`, W8 C2).
+fn workspace_names_on(
+    connection: &rusqlite::Connection,
+) -> Result<HashMap<String, String>, String> {
+    let rows: Vec<(Sql, Sql, Sql)> = (|| {
         let mut statement = connection
             .prepare_cached("SELECT id, kind, config FROM workspaces ORDER BY created_at ASC")?;
         let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
-        rows.collect()
-    })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+    })()
+    .map_err(|error| error.to_string())?;
     let mut names = HashMap::new();
     for (id, kind, config) in rows {
         let (Sql::Text(id), Sql::Text(kind)) = (id, kind) else {
@@ -1275,6 +1283,113 @@ fn search_memories(store: &Store, request: &SearchRequest) -> Read {
         entries.push(Value::Object(entry));
     }
     Ok(Some(json!({ "entries": entries })))
+}
+
+// ── W8 C2: `memory:get`'s reads (`memorySearchRepo.ts`), for the core ──────────────────────
+
+/// `selectEntries(db).where(m.id IN ids)`, each as `toEntry` makes it, by id; `Err` where one fails
+/// `MemorySearchEntrySchema` (which throws there).
+fn entries_by_id(
+    connection: &rusqlite::Connection,
+    ids: &[String],
+    names: &HashMap<String, String>,
+    usage: &Usage,
+) -> Result<HashMap<String, Value>, String> {
+    let mut found = HashMap::new();
+    // `READ_CHUNK`: well under SQLite's limit on bound parameters.
+    for chunk in ids.chunks(500) {
+        let marks = vec!["?"; chunk.len()].join(", ");
+        let rows = (|| {
+            let mut statement = connection.prepare(&format!(
+                "SELECT {ENTRY_COLUMNS}, p.name, {ENTRY_PROJECT_ID}, i.key, ci.key, ci.title, m.replaces_id, m.superseded_ids
+                 FROM memories m
+                 LEFT JOIN projects p ON m.scope_kind = 'project' AND p.id = m.scope_id
+                 LEFT JOIN workspaces w ON m.scope_kind = 'workspace' AND w.id = m.scope_id
+                 LEFT JOIN items ci ON m.scope_kind = 'container' AND ci.id = m.scope_id
+                 LEFT JOIN items i ON i.id = m.source_item_id
+                 WHERE m.id IN ({marks})"
+            ))?;
+            let rows = statement.query_map(rusqlite::params_from_iter(chunk.iter()), Selected::read)?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()
+        })()
+        .map_err(|error| error.to_string())?;
+        for row in rows {
+            let id = row.entry.id.as_str().unwrap_or_default().to_owned();
+            let entry = row
+                .entry(names, usage)
+                .ok_or("a memory entry fails its own schema (MemorySearchEntrySchema)")?;
+            found.insert(id, Value::Object(entry));
+        }
+    }
+    Ok(found)
+}
+
+/// A memory entry, the versions its edits replaced (newest first), and the entries it superseded.
+pub(crate) type EntryHistory = (Value, Vec<Value>, Vec<Value>);
+
+/// `getMemorySearchEntry(db, id)`, `editedPredecessors(db, entry)` and
+/// `supersededEntries(db, entry)`: the entry, the versions its edits replaced (newest first), and
+/// the entries it superseded as a note; `None` where no entry has the id.
+pub(crate) fn memory_entry_history(
+    connection: &rusqlite::Connection,
+    id: &str,
+) -> Result<Option<EntryHistory>, String> {
+    let names = workspace_names_on(connection)?;
+    let usage = memory_usage(connection).map_err(|error| error.to_string())?;
+    let Some(entry) = entries_by_id(connection, &[id.to_owned()], &names, &usage)?.remove(id)
+    else {
+        return Ok(None);
+    };
+    let chain: Vec<String> = (|| {
+        let mut statement = connection.prepare(
+            "with recursive chain(id, depth) as (
+               select memories.replaces_id, 1 from memories where memories.id = ?1 and memories.replaces_id is not null
+               union all
+               select m.replaces_id, chain.depth + 1 from chain join memories m on m.id = chain.id
+               where m.replaces_id is not null and chain.depth < (select count(*) from memories)
+             )
+             select id, depth from chain order by depth",
+        )?;
+        let rows = statement.query_map([id], |row| row.get::<_, Sql>(0))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+    })()
+    .map_err(|error| error.to_string())?
+    .into_iter()
+    .filter_map(|value| match value {
+        Sql::Text(text) => Some(text),
+        _ => None,
+    })
+    .collect();
+    let mut seen = HashSet::new();
+    let predecessors: Vec<String> = chain
+        .into_iter()
+        .filter(|link| seen.insert(link.clone()) && link != id)
+        .collect();
+    let mut found = entries_by_id(connection, &predecessors, &names, &usage)?;
+    let replaced = predecessors
+        .iter()
+        .filter_map(|link| found.remove(link))
+        .collect();
+    let named: Vec<String> = entry["supersededIds"]
+        .as_array()
+        .map(|ids| {
+            ids.iter()
+                .filter_map(Value::as_str)
+                .filter(|named| *named != id)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    let superseded = if named.is_empty() {
+        Vec::new()
+    } else {
+        let found = entries_by_id(connection, &named, &names, &usage)?;
+        named
+            .iter()
+            .filter_map(|named| found.get(named).cloned())
+            .collect()
+    };
+    Ok(Some((entry, replaced, superseded)))
 }
 
 // ── registry:get ───────────────────────────────────────────────────

@@ -39,7 +39,10 @@ fn windowless(window: Option<&Value>) -> bool {
 }
 
 /// `commentWithReplies(db, id)`: the comment and every reply under it, depth first.
-fn comment_with_replies(connection: &Connection, id: &Value) -> rusqlite::Result<Vec<Value>> {
+pub(crate) fn comment_with_replies(
+    connection: &Connection,
+    id: &Value,
+) -> rusqlite::Result<Vec<Value>> {
     let mut ids = vec![id.clone()];
     for child in all(
         connection,

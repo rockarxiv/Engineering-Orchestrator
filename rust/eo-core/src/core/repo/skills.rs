@@ -557,6 +557,61 @@ fn archive_in(
     Ok(json!({ "ok": true, "skill": skill }))
 }
 
+/// `restoreSkillVersion(db, id, versionId, at, author)` (EO-714): `writeSkill`'s restore — the
+/// version's description, body and files put back, the skill unarchived, and the version saying
+/// so filed in one transaction; or the sentence saying why nothing was written (W8 C2's
+/// `skills:restoreVersion`).
+pub fn restore_skill_version(
+    store: &Store,
+    id: &str,
+    version_id: &str,
+    at: &Value,
+    author: &Value,
+) -> Outcome<Value> {
+    let local_changed_at = store.now();
+    store.write(|connection| {
+        let Some(row) = first(
+            connection,
+            &format!("SELECT {VERSION_COLUMNS} FROM skill_versions WHERE skill_versions.id = ?1"),
+            &[bound(version_id)],
+        )?
+        .filter(|row| js(&row[1]) == json!(id)) else {
+            return Ok(json!({ "ok": false, "problem": "That version is not one of this skill's." }));
+        };
+        let version = to_version(&row)?;
+        let Some(existing) = get_skill(connection, id)? else {
+            return Ok(json!({ "ok": false, "problem": NO_SUCH_SKILL }));
+        };
+        if let Some(locked) = lock_refusal(&existing, author) {
+            return Ok(json!({ "ok": false, "problem": locked }));
+        }
+        connection.execute(
+            "UPDATE skills SET description = ?1, body = ?2, files = ?3, archived_at = NULL, updated_at = ?4, \
+             local_changed_at = ?5 WHERE skills.id = ?6",
+            rusqlite::params_from_iter([
+                bind(&version["description"]),
+                bind(&version["body"]),
+                json_text(&version["files"]),
+                bind(at),
+                Sql::Integer(local_changed_at),
+                bound(id),
+            ]),
+        )?;
+        let skill = read_back(connection, id)?;
+        append_version(
+            store,
+            connection,
+            &skill,
+            "restore",
+            author,
+            at,
+            &version["id"],
+            &Value::Null,
+        )?;
+        Ok(json!({ "ok": true, "skill": skill }))
+    })
+}
+
 /// `setAgentAttachment(db, input, now)`: `ported::agents_writes`' write, answered as the
 /// repository answers it.
 pub fn set_agent_attachment(store: &Store, input: &Value, now: &Value) -> Outcome<Value> {

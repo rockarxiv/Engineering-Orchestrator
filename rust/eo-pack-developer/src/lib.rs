@@ -217,6 +217,9 @@ impl Pack for DeveloperPack {
         if method == "deleteJiraIssue" {
             return jira::delete_jira_issue(node, args);
         }
+        if method == "deleteJiraComment" {
+            return jira::delete_jira_comment(node, args);
+        }
         workspace::item_work(node, method, args)
     }
 

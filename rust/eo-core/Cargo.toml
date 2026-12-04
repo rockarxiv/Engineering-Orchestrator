@@ -88,6 +88,9 @@ desktop-supervisor-rs = { path = "../desktop-supervisor-rs" }
 # they call from @eo/core (CORE.md rule 6): the discussion proposals as `AssistOutputSchema`
 # composes them, a priority's name, and a type's authoring rules.
 core-schemas-assist-rs = { path = "../core-schemas-assist-rs" }
+# W8 C8b's Approve design (src/core/trials/design.rs): whether a trial plan fits its draft
+# (`trialPlanProblems`, CORE.md rule 6).
+core-schemas-assisttrial-rs = { path = "../core-schemas-assisttrial-rs" }
 core-schemas-priority-rs = { path = "../core-schemas-priority-rs" }
 core-itemtypeauthoring-rs = { path = "../core-itemtypeauthoring-rs" }
 # W7c's assistant replies and cards (src/core/roles/assist_*.rs): beside `AssistOutputSchema`'s

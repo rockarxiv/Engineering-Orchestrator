@@ -42,6 +42,33 @@ pub enum Fired {
     },
     /// `notifyTransitionApplied(db, transition)`: the move as written (`AppliedTransition`).
     TransitionApplied { transition: Value },
+    /// `notifyItemAttachmentsAdded(db, itemId, attachments)`: files put on the item itself, each
+    /// as `getAttachment` reads it back (W8 C2's `items:addAttachments`).
+    ItemAttachmentsAdded {
+        item_id: String,
+        attachments: Vec<Value>,
+    },
+    /// `notifyItemAttachmentRemoved(db, attachment)`: one of the item's own files, whole, since
+    /// its row is gone (W8 C2's `items:removeAttachment`).
+    ItemAttachmentRemoved { attachment: Value },
+}
+
+/// `attachmentFields(file)` (`ipc/shellEffects.ts`): what a removal's effect carries of the file.
+fn attachment_fields(file: &Value) -> Value {
+    let field = |key: &str| file.get(key).cloned().unwrap_or(Value::Null);
+    json!({
+        "id": field("id"),
+        "itemId": field("itemId"),
+        "commentId": field("commentId"),
+        "path": field("path"),
+        "name": field("name"),
+        "mimeType": field("mimeType"),
+        "size": field("size"),
+        "managed": field("managed"),
+        "jiraAttachmentId": field("jiraAttachmentId"),
+        "jiraSyncError": field("jiraSyncError"),
+        "createdAt": field("createdAt"),
+    })
 }
 
 impl Fired {
@@ -88,6 +115,17 @@ impl Fired {
             }),
             Fired::TransitionApplied { transition } => {
                 json!({ "bus": "transitionApplied", "transition": transition })
+            }
+            Fired::ItemAttachmentsAdded {
+                item_id,
+                attachments,
+            } => json!({
+                "bus": "itemAttachmentsAdded",
+                "itemId": item_id,
+                "attachments": attachments,
+            }),
+            Fired::ItemAttachmentRemoved { attachment } => {
+                json!({ "bus": "itemAttachmentRemoved", "attachment": attachment })
             }
         }
     }
@@ -138,6 +176,24 @@ impl Fired {
             Fired::TransitionApplied { transition } => Some(Announcement::TransitionApplied {
                 transition: transition.clone(),
             }),
+            Fired::ItemAttachmentsAdded {
+                item_id,
+                attachments,
+            } => Some(Announcement::ItemAttachmentsChanged {
+                item_id: item_id.clone(),
+                added: attachments
+                    .iter()
+                    .filter_map(|file| file.get("id")?.as_str().map(str::to_owned))
+                    .collect(),
+                removed: Vec::new(),
+            }),
+            Fired::ItemAttachmentRemoved { attachment } => {
+                Some(Announcement::ItemAttachmentsChanged {
+                    item_id: attachment.get("itemId")?.as_str()?.to_owned(),
+                    added: Vec::new(),
+                    removed: vec![attachment_fields(attachment)],
+                })
+            }
         }
     }
 }

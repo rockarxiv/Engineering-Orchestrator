@@ -6,9 +6,5 @@
     "Held as knownDifferences.json's rule holds its entries: a listed scenario that now passes fails as stale, so a slice's gate is its entries taken out and nothing else regressing (testing/scenarios.test.ts)."
   ],
   "mixed": {},
-  "rust": {
-    "assistant-prewarm": "only its own: the press `assist:prewarm` (C8b's) is forwarded, which Node is not there to answer; nothing else is asked of Node",
-    "assistant-suggests-reply": "only its own: the press `assist:suggestionUsed` (C8b's) is forwarded, which Node is not there to answer; nothing else is asked of Node",
-    "trial-loop-wakes-assistant": "only its own: the supervisor asks `pack assist.proposedTrialProblem` (`trials/design.ts`, C8b's) and the press `assist:approveDesign` (C8b's) is forwarded, which Node is not there to answer; nothing else is asked of Node"
-  }
+  "rust": {}
 }

@@ -974,7 +974,7 @@ fn divergence(connection: &Connection, pipeline_id: &str) -> Fallible<Option<Sql
 }
 
 /// `restoreVersion`: the version's document written back as the live graph, or why not.
-fn restore_version(
+pub(crate) fn restore_version(
     connection: &Connection,
     now: i64,
     pipeline_id: &str,

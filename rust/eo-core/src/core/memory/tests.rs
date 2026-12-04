@@ -24,9 +24,11 @@ fn sources() -> Vec<(String, String)> {
     out
 }
 
-/// Invariants 1 and 3: neither moves an item nor writes `run_events` — they hold no SQL and open no
-/// write of their own. What they write goes through W7a's store (`postComment`) or a repository
-/// not yet ported; they read a run's events through the store's `listRunEvents`.
+/// Invariants 1 and 3: neither moves an item nor writes `run_events` — they hold no SQL of their
+/// own. What they write goes through W7a's store (`postComment`) or a repository; they read a run's
+/// events through the store's `listRunEvents`. Memory opens no write of its own either. Since W8
+/// C8b the trials do: approving a design makes the trial, its pipeline and its test items in one
+/// transaction, as `trials/design.ts` does, so `store.write` there wraps repository functions only.
 #[test]
 fn memory_and_the_trials_write_no_sql_of_their_own() {
     for (path, text) in sources() {
@@ -37,9 +39,14 @@ fn memory_and_the_trials_write_no_sql_of_their_own() {
             "REPLACE ",
             ".execute(",
             ".prepare",
-            "store.write(",
         ] {
             assert!(!text.contains(word), "{path} holds `{word}`");
+        }
+        if path.contains("/memory/") {
+            assert!(
+                !text.contains("store.write("),
+                "{path} holds `store.write(`"
+            );
         }
     }
 }

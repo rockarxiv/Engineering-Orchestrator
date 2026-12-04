@@ -16,6 +16,8 @@ mod agents;
 mod agents_writes;
 #[path = "ported/assist_channels.rs"]
 mod assist_channels;
+#[path = "ported/assist_presses.rs"]
+mod assist_presses;
 #[path = "ported/assist_view.rs"]
 mod assist_view;
 #[path = "ported/assistant.rs"]
@@ -88,6 +90,8 @@ mod operations_writes;
 mod output_schemas;
 #[path = "ported/pack_contributions.rs"]
 mod pack_contributions;
+#[path = "ported/pipeline_sections.rs"]
+mod pipeline_sections;
 #[path = "ported/pipelines.rs"]
 mod pipelines;
 #[path = "ported/pipelines_writes.rs"]
@@ -98,6 +102,8 @@ mod projects;
 mod projects_writes;
 #[path = "ported/provider_client.rs"]
 mod provider_client;
+#[path = "ported/records.rs"]
+mod records;
 #[path = "ported/registry.rs"]
 mod registry;
 #[path = "ported/registry_fold.rs"]

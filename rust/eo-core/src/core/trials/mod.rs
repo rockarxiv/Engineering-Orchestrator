@@ -19,6 +19,10 @@
 //!   comment asking the person (invariant 8). The engine's nudge is asked as
 //!   `engine.notifyStateChange`.
 //!
+//! - [`design`], [`making`] and [`save`] (W8 C8b): Approve design — the trial made from a design
+//!   card through a trial's save, its first round filed and planned in one transaction — and the
+//!   same work done and taken back, which is the supervisor's `proposedTrialProblem`.
+//!
 //! Left for W7d and after: discarding a trial (`discard.ts`: files, worktrees and the record, all
 //! asynchronous), and the design and publish cards (`design.ts`, `designCard.ts`,
 //! `publishCard.ts`, `trials.ts`): they make trials through `savePipeline` and the assistant's
@@ -28,7 +32,10 @@
 //!
 //! Dark: nothing in production calls this yet.
 
+pub mod design;
+pub mod making;
 pub mod modules;
 pub mod on_behalf;
+pub mod save;
 pub mod step_modes;
 pub mod trial_loop;

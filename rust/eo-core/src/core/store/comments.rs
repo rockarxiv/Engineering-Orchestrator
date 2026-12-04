@@ -157,7 +157,7 @@ fn insert_attachments(
 
 /// `queueAttachmentUpload(db, id)`: one local file queued for Jira once, where its item is
 /// mirrored with sync on and nothing is queued for it already.
-fn queue_attachment_upload(
+pub(crate) fn queue_attachment_upload(
     store: &Store,
     connection: &Connection,
     now: i64,

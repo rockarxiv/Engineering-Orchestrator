@@ -1162,6 +1162,29 @@ struct Comment {
 
 /// Whose mentions: this machine's (`None`, per item), or one person's.
 fn open_mentions(connection: &Connection, viewer: Option<&str>) -> Read<Vec<Comment>> {
+    open_mentions_whose(connection, viewer.map_or(Whose::Machine, Whose::Person))
+}
+
+/// `whoseInbox(db, viewer)`'s three answers.
+#[derive(Clone, Copy)]
+enum Whose<'a> {
+    /// `undefined`: this machine's, per item (EO-325).
+    Machine,
+    /// One person's.
+    Person(&'a str),
+    /// `"anybody"`: every open mention (`mentions:open`, W8 C2).
+    Anybody,
+}
+
+/// `openMentionsForHuman(db, viewer)`.
+fn open_mentions_whose(connection: &Connection, whose: Whose<'_>) -> Read<Vec<Comment>> {
+    let viewer = match whose {
+        Whose::Anybody => {
+            return open_mentions_where(connection, "1 = 1".to_owned(), Vec::new());
+        }
+        Whose::Person(person) => Some(person),
+        Whose::Machine => None,
+    };
     let (whose, parameters) = match viewer {
         Some(person) => (
             "comment_mentions.target_id = ?1".to_owned(),
@@ -1175,6 +1198,15 @@ fn open_mentions(connection: &Connection, viewer: Option<&str>) -> Read<Vec<Comm
             ],
         ),
     };
+    open_mentions_where(connection, whose, parameters)
+}
+
+/// The open mentions of a human matching `whose`, newest first.
+fn open_mentions_where(
+    connection: &Connection,
+    whose: String,
+    parameters: Vec<Sql>,
+) -> Read<Vec<Comment>> {
     let rows = all(
         connection,
         &format!(
@@ -1709,13 +1741,19 @@ fn item_cost(connection: &Connection, item_id: &str) -> Read<Value> {
         item_id,
     )?;
     let cost = runs.unwrap_or(0.0) + cents_of_microcents(side.unwrap_or(0.0));
-
-    let mut by_group: HashMap<&str, f64> = HashMap::new();
-    for mut row in all(
+    let lines = spend_lines(
         connection,
         "SELECT side_calls.purpose, sum(side_calls.cost_microcents) FROM side_calls INNER JOIN items ON items.id = side_calls.item_id WHERE (side_calls.item_id = ?1 AND items.preview_at IS NULL) GROUP BY side_calls.purpose",
         &[Sql::Text(item_id.into())],
-    )? {
+    )?;
+    Ok(json!({ "itemId": item_id, "costCents": js_number(cost), "sideCalls": lines }))
+}
+
+/// `linesOf(rows)`: micro-cents by spend group, rounded once each group is summed, in the
+/// groups' declared order, a group with nothing spent left out.
+fn spend_lines(connection: &Connection, statement: &str, parameters: &[Sql]) -> Read<Vec<Value>> {
+    let mut by_group: HashMap<&str, f64> = HashMap::new();
+    for mut row in all(connection, statement, parameters)? {
         let group = spend_group_of(&text(take(&mut row, 0), "side_calls.purpose")?);
         let total = match &row[1] {
             Sql::Null => 0.0,
@@ -1723,15 +1761,67 @@ fn item_cost(connection: &Connection, item_id: &str) -> Read<Value> {
         };
         *by_group.entry(group).or_insert(0.0) += total;
     }
-    let lines: Vec<Value> = SPEND_GROUPS
+    Ok(SPEND_GROUPS
         .iter()
         .filter_map(|(group, label, _)| {
             let cents = cents_of_microcents(by_group.get(group).copied().unwrap_or(0.0));
             (cents > 0.0)
                 .then(|| json!({ "group": group, "label": label, "costCents": js_number(cents) }))
         })
-        .collect();
-    Ok(json!({ "itemId": item_id, "costCents": js_number(cost), "sideCalls": lines }))
+        .collect())
+}
+
+/// A `sum(…)` over `[start, end)`, as JavaScript reads it: `0` where there was nothing to sum.
+fn sum_between(connection: &Connection, statement: &str, start: f64, end: f64) -> Read<f64> {
+    let total = all(connection, statement, &[Sql::Real(start), Sql::Real(end)])?
+        .into_iter()
+        .next()
+        .and_then(|row| row.into_iter().next())
+        .unwrap_or(Sql::Null);
+    match total {
+        Sql::Null => Ok(0.0),
+        other => stored_number(&other).ok_or_else(|| "a sum is not a number".into()),
+    }
+}
+
+/// `getDailyCost` (`costHandlers.ts`) over `[start, end)`, the local day `date` names:
+/// `sumCostCentsBetween`, `sideCallLinesBetween` and `trialCostCentsBetween` (W8 C2).
+pub(crate) fn daily_cost(connection: &Connection, date: &str, start: f64, end: f64) -> Read<Value> {
+    let runs = sum_between(
+        connection,
+        "select sum(\"runs\".\"cost_cents\") as total from \"runs\" join \"items\" on \"items\".\"id\" = \"runs\".\"item_id\" where \"items\".\"preview_at\" is null and \"runs\".\"started_at\" >= ?1 and \"runs\".\"started_at\" < ?2",
+        start,
+        end,
+    )?;
+    let side = sum_between(
+        connection,
+        "SELECT sum(side_calls.cost_microcents) FROM side_calls LEFT JOIN items ON items.id = side_calls.item_id WHERE ((side_calls.item_id IS NULL OR items.preview_at IS NULL) AND side_calls.started_at >= ?1 AND side_calls.started_at < ?2)",
+        start,
+        end,
+    )?;
+    let lines = spend_lines(
+        connection,
+        "SELECT side_calls.purpose, sum(side_calls.cost_microcents) FROM side_calls LEFT JOIN items ON items.id = side_calls.item_id WHERE ((side_calls.item_id IS NULL OR items.preview_at IS NULL) AND side_calls.started_at >= ?1 AND side_calls.started_at < ?2) GROUP BY side_calls.purpose",
+        &[Sql::Real(start), Sql::Real(end)],
+    )?;
+    let trial_runs = sum_between(
+        connection,
+        "select sum(\"runs\".\"cost_cents\") as total from \"runs\" join \"items\" on \"items\".\"id\" = \"runs\".\"item_id\" where \"items\".\"trial_at\" is not null and \"items\".\"preview_at\" is null and \"runs\".\"started_at\" >= ?1 and \"runs\".\"started_at\" < ?2",
+        start,
+        end,
+    )?;
+    let trial_side = sum_between(
+        connection,
+        "SELECT sum(side_calls.cost_microcents) FROM side_calls INNER JOIN items ON items.id = side_calls.item_id WHERE (items.trial_at IS NOT NULL AND items.preview_at IS NULL AND side_calls.started_at >= ?1 AND side_calls.started_at < ?2)",
+        start,
+        end,
+    )?;
+    Ok(json!({
+        "date": date,
+        "costCents": js_number(runs + cents_of_microcents(side)),
+        "sideCalls": lines,
+        "trialCostCents": js_number(trial_runs + cents_of_microcents(trial_side)),
+    }))
 }
 
 // ── The board: items:list and items:listArchived ───────────────────
@@ -3586,6 +3676,8 @@ struct Window {
     pinned_only: bool,
     newest: Option<i64>,
     from: Option<String>,
+    /// `before`: only what is older than this comment (`items:earlierComments`, W8 C2).
+    before: Option<String>,
 }
 
 /// `getItemDetail` and `getItemSections`.
@@ -3646,6 +3738,7 @@ fn item_detail(connection: &Connection, payload: &DetailPayload) -> Read<Value> 
             pinned_only: sections.pinned_only == Some(true),
             newest: sections.comments_limit,
             from: None,
+            before: None,
         };
         Some(thread_section(connection, &context, Some(&window))?)
     } else {
@@ -4313,10 +4406,21 @@ fn list_comments(
     let narrowed = window.since.is_some()
         || window.pinned_only
         || window.newest.is_some()
+        || window.before.is_some()
         || window.from.is_some();
     let mut terms = vec!["comments.item_id = ?".to_owned()];
     let mut parameters = vec![Sql::Text(item_id.into())];
     if narrowed {
+        // `olderThan`: nothing is older than a comment that is not in this thread.
+        if let Some(before) = &window.before {
+            let Some((id, created_at)) = comment_anchor(connection, item_id, before)? else {
+                return Ok(Vec::new());
+            };
+            terms.push(
+                "(comments.created_at < ? or (comments.created_at = ? and comments.id < ?))".into(),
+            );
+            parameters.extend([created_at.clone(), created_at, id]);
+        }
         if let Some(from) = &window.from {
             let Some((id, created_at)) = comment_anchor(connection, item_id, from)? else {
                 return Ok(Vec::new());
@@ -5977,6 +6081,186 @@ pub(crate) fn module_item_view(
         "dependedOnBy": depended_view,
         "attachments": attachments,
     })))
+}
+
+// ── W8 C2: the reads of `domainQueries.ts` the core answers ─────────
+
+/// `items:earlierComments`'s payload: `{ itemId, before, limit }`, `limit` defaulted.
+pub(crate) struct EarlierComments {
+    item_id: String,
+    before: String,
+    limit: i64,
+}
+
+/// `z.object({ itemId: z.string(), before: z.string(), limit:
+/// z.number().int().positive().max(500).default(ITEM_COMMENTS_PAGE) })`.
+pub(crate) fn earlier_comments_payload(
+    payload: Option<&Value>,
+) -> Result<EarlierComments, Vec<String>> {
+    let Some(Value::Object(fields)) = payload else {
+        return Err(expected_object(payload));
+    };
+    let mut issues = Vec::new();
+    let item_id = required_string(fields, "itemId", &mut issues);
+    let before = required_string(fields, "before", &mut issues);
+    let limit = optional_int(
+        fields.get("limit"),
+        &[Bound::Positive, Bound::AtMost(500)],
+        &mut issues,
+    );
+    if issues.is_empty() {
+        Ok(EarlierComments {
+            item_id,
+            before,
+            limit: limit.unwrap_or(ITEM_COMMENTS_PAGE),
+        })
+    } else {
+        Err(issues)
+    }
+}
+
+/// `getEarlierItemComments`: the newest `limit` before `before`, drawn as the thread is, and how
+/// many are older still. A deleted item, or a `before` not in its thread, is an empty page.
+pub(crate) fn earlier_comments(connection: &Connection, asked: &EarlierComments) -> Read<Value> {
+    let Some(context) = detail_context(connection, &asked.item_id)? else {
+        return Ok(json!({ "comments": [], "earlier": 0 }));
+    };
+    let viewer = CommentViewer::new(connection, &context)?;
+    let window = Window {
+        before: Some(asked.before.clone()),
+        newest: Some(asked.limit),
+        ..Window::default()
+    };
+    let page = list_comments(connection, &context.card.id, &window)?
+        .iter()
+        .map(|comment| viewer.view(comment))
+        .collect::<Read<Vec<_>>>()?;
+    let earlier = match page.first().and_then(|first| first["id"].as_str()) {
+        None => 0,
+        Some(oldest) => count_older(connection, &context.card.id, oldest)?,
+    };
+    Ok(json!({ "comments": page, "earlier": earlier }))
+}
+
+/// `z.object({ itemId: z.string() })`, for `items:waitSteps`.
+pub(crate) fn wait_steps_payload(payload: Option<&Value>) -> Result<String, Vec<String>> {
+    item_id_payload(payload)
+}
+
+/// `listWaitSteps`: every step of the item's current pipeline but the terminal ones, in
+/// pipeline order; none for an item on no pipeline, or one that is gone.
+pub(crate) fn wait_steps(connection: &Connection, item_id: &str) -> Read<Value> {
+    let pipeline = get_item(connection, item_id)?.and_then(|item| item.pipeline_id);
+    let steps = match pipeline {
+        None => Vec::new(),
+        Some(pipeline) => steps_for_pipeline(connection, &pipeline)?
+            .into_iter()
+            .filter(|step| !step.is_terminal)
+            .map(|step| json!({ "id": step.id, "name": step.name }))
+            .collect(),
+    };
+    Ok(json!({ "steps": steps }))
+}
+
+/// Who `mentions:open` was asked by.
+pub(crate) struct ActingOnly(Acting);
+
+/// `z.object({ ...ACTING_DEVICE }).default({})`.
+pub(crate) fn acting_payload(payload: Option<&Value>) -> Result<ActingOnly, Vec<String>> {
+    match payload {
+        None => Ok(ActingOnly(Acting::Absent)),
+        Some(Value::Object(fields)) => {
+            // The same field `inbox:list` reads, and nothing else.
+            let mut only = Map::new();
+            if let Some(acting) = fields.get("actingDeviceId") {
+                only.insert("actingDeviceId".into(), acting.clone());
+            }
+            inbox_payload(Some(&Value::Object(only))).map(|inbox| ActingOnly(inbox.acting))
+        }
+        other => Err(expected_object(other)),
+    }
+}
+
+/// `openMentionsCommand` (`listOpenMentions`): every open mention of a human on a project the
+/// caller may see, newest first, each with its project, and none on an archived project.
+pub(crate) fn open_mentions_list(connection: &Connection, acting: &ActingOnly) -> Read<Value> {
+    let caller = acting_caller(connection, &acting.0)?;
+    let reader = if caller.served {
+        caller.person.as_ref().map(|person| person.id.clone())
+    } else {
+        None
+    };
+    let allowed = visible_project_ids(connection, &caller)?;
+    let mut project_names = HashMap::new();
+    for mut row in all(
+        connection,
+        "SELECT id, name FROM projects ORDER BY created_at ASC",
+        &[],
+    )? {
+        project_names.insert(
+            text(take(&mut row, 0), "projects.id")?,
+            text(take(&mut row, 1), "projects.name")?,
+        );
+    }
+    let archived = on_archived_projects(connection)?;
+    let agents = agent_names(connection)?;
+    let people_list = list_people(connection)?;
+    let solo = people_list.len() <= 1;
+    let people: HashMap<String, Person> = people_list
+        .into_iter()
+        .map(|person| (person.id.clone(), person))
+        .collect();
+    let mut mentions = Vec::new();
+    for comment in open_mentions_whose(connection, Whose::Anybody)? {
+        let Some(item) = get_item(connection, &comment.item_id)? else {
+            continue;
+        };
+        let project_id = all(
+            connection,
+            "SELECT project_id FROM items WHERE id = ?1",
+            &[Sql::Text(item.id.clone())],
+        )?
+        .into_iter()
+        .next()
+        .map(|mut row| optional_text(take(&mut row, 0), "items.project_id"))
+        .transpose()?
+        .flatten();
+        let in_scope = !archived.contains(&item.id)
+            && match &allowed {
+                None => true,
+                Some(allowed) => project_id
+                    .as_ref()
+                    .is_some_and(|project| allowed.contains(project)),
+            };
+        if item.held || item.trial || !in_scope {
+            continue;
+        }
+        let blocking = blocking(connection, &item.id)?;
+        let reader = match &reader {
+            Some(reader) => Who::Id(reader.clone()),
+            None => viewer_for(connection, &item.id)?,
+        };
+        let step = step_for_item(connection, &item)?;
+        mentions.push(json!({
+            "commentId": comment.id,
+            "itemId": item.id,
+            "itemKey": item.key,
+            "itemTitle": item.title,
+            "itemTypeLabel": item.type_label,
+            "itemState": item.step_id,
+            "authorName": author_name(&comment, &agents, &people, &reader),
+            "body": comment.body,
+            "kind": comment.kind,
+            "options": comment.options,
+            "createdAt": number(&comment.created_at, "comments.created_at")?,
+            "blocking": blocking,
+            "waitingOn": waiting_on(&item, step.as_ref(), &people, solo, &reader),
+            "preview": item.preview,
+            "projectId": project_id,
+            "projectName": project_id.as_ref().and_then(|project| project_names.get(project)),
+        }));
+    }
+    Ok(json!({ "mentions": mentions }))
 }
 
 #[cfg(test)]

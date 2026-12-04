@@ -99,7 +99,7 @@ fn step_module_version(connection: &Connection, step: &Map<String, Value>) -> R<
 }
 
 /// `pinEntryRules`: each module rule that names no version pinned to `defaultModuleVersion`.
-fn pin_entry_rules(connection: &Connection, rules: &[Value]) -> R<Vec<Value>> {
+pub(crate) fn pin_entry_rules(connection: &Connection, rules: &[Value]) -> R<Vec<Value>> {
     let mut pinned = Vec::with_capacity(rules.len());
     for rule in rules {
         let mut rule = rule.clone();
