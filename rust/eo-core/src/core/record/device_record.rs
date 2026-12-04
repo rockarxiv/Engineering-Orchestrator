@@ -324,6 +324,39 @@ impl CoreDeviceRecord {
             .await
     }
 
+    /// `remote.writeMemory(request)` (EO-482): a person's memory write on a moved project, made
+    /// by its organisation's record (`memory:add/edit/retire/restore` under `core`, W8 C2).
+    pub async fn write_memory(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .write_memory(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
+    /// `remote.restoreMemoryConsolidation(consolidationId)` (EO-482, W8 C2).
+    pub async fn restore_memory_consolidation(&self, consolidation_id: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .restore_memory_consolidation(Deps::new(&self.0.db, &answers), consolidation_id)
+            .await
+    }
+
+    /// `remote.restoreSkillVersion(request)` (EO-728, W8 C2).
+    pub async fn restore_skill_version(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .restore_skill_version(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
+    /// `options.isTheRecord`: whether this database is an organisation's record itself.
+    pub fn is_the_record(&self) -> bool {
+        self.0.is_the_record
+    }
+
     /// `sync(reason)` / `flush()`: one drain at a time (EO-456).
     pub async fn sync(&self, reason: &str, queue_only: bool) -> Outcome<Value> {
         let _turn = self.0.draining.lock().await;

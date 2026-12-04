@@ -48,6 +48,15 @@ export interface ItemWorkDoors {
   releaseReferenceCheckouts(item: Pick<Item, "id" | "key">): Promise<void>;
   /** `unconnected`: this project has no usable Jira connection; `failed`: Jira refused the delete. */
   deleteJiraIssue(projectId: string, jiraKey: string): Promise<{ outcome: "deleted" } | { outcome: "unconnected" | "failed"; problem: string }>;
+  /**
+   * One comment of the item's issue, for `comments:delete` where the Rust core answers it
+   * (rust/W8.md C2): `deleteJiraComments`' call, one comment at a time.
+   */
+  deleteJiraComment(
+    projectId: string,
+    jiraKey: string,
+    jiraCommentId: string,
+  ): Promise<{ outcome: "deleted" } | { outcome: "unconnected" | "failed"; problem: string }>;
 }
 
 /** The real doors: git through the developer pack, and Jira through the project's connection. */
@@ -67,6 +76,17 @@ export function itemWorkDoors(db: Db, jira: JiraContext | undefined, worktreeRoo
       if (!connection.ok) return { outcome: "unconnected", problem: connection.reason };
       try {
         await connection.client.deleteIssue(jiraKey);
+        return { outcome: "deleted" };
+      } catch (error) {
+        return { outcome: "failed", problem: error instanceof Error ? error.message : String(error) };
+      }
+    },
+    deleteJiraComment: async (projectId, jiraKey, jiraCommentId) => {
+      if (jira === undefined) return { outcome: "unconnected", problem: "Jira is not reachable from here." };
+      const connection = jiraFor(db, jira, projectId);
+      if (!connection.ok) return { outcome: "unconnected", problem: connection.reason };
+      try {
+        await connection.client.deleteComment(jiraKey, jiraCommentId);
         return { outcome: "deleted" };
       } catch (error) {
         return { outcome: "failed", problem: error instanceof Error ? error.message : String(error) };

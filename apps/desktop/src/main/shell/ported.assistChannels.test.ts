@@ -375,6 +375,7 @@ const itemWorkDoors: ItemWorkDoors = {
     return Promise.resolve();
   },
   deleteJiraIssue: () => Promise.reject(new Error("the stand-in was asked to delete a Jira issue")),
+  deleteJiraComment: () => Promise.reject(new Error("the stand-in was asked to delete a Jira comment")),
 };
 
 // ---------------------------------------------------------------------------------------------

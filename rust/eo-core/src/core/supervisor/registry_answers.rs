@@ -148,6 +148,14 @@ impl Pack for CorePack {
         {
             return Box::pin(std::future::ready(answer));
         }
+        // What approving a suggestion asks (`suggestionDoors`), answered on the core's own rows
+        // so `items:decide` waits on nothing in Node between the comment and the move (W8 C4a).
+        if kind == "suggestions"
+            && let Some(answer) =
+                crate::core::channels::pipelines::suggestions::answer(&self.store, method, &args)
+        {
+            return Box::pin(std::future::ready(answer));
+        }
         if self.rust_pack
             && crate::pack::contribution_of(kind, method)
             && let Some(pack) = crate::pack::installed().first()

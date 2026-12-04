@@ -885,7 +885,7 @@ export function decideItem(
   db: Db,
   engine: EngineHandle | undefined,
   input: IpcPayload<"items:decide">,
-  // What approving a suggestion asks (EO-331): the same doors the Rust core asks over the link.
+  // What approving a suggestion asks (EO-331): the same doors the Rust core's own pack answers (rust/W8.md C4a).
   suggestions: SuggestionDoors = suggestionDoors(db),
 ): IpcResponse<"items:decide"> {
   const itemId = input.itemId as Uuid;

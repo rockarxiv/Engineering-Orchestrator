@@ -234,7 +234,8 @@ pub trait Pack: Send + Sync {
     }
 
     /// What deleting items asks of the pack's checkouts and Jira (`items.heldWorktrees/
-    /// removeWorktree/releaseReferenceCheckouts/deleteJiraIssue`). P1a, P4.
+    /// removeWorktree/releaseReferenceCheckouts/deleteJiraIssue`), and deleting a comment of Jira
+    /// (`items.deleteJiraComment`). P1a, P4, W8 C2.
     fn item_work(&self, node: &dyn Link, method: &str, args: Value) -> Answered {
         node.call("items", method, args, None)
     }
@@ -463,7 +464,11 @@ pub fn contribution_of(kind: &str, method: &str) -> bool {
         | "repositoryIndex" => true,
         "items" => matches!(
             method,
-            "heldWorktrees" | "removeWorktree" | "releaseReferenceCheckouts" | "deleteJiraIssue"
+            "heldWorktrees"
+                | "removeWorktree"
+                | "releaseReferenceCheckouts"
+                | "deleteJiraIssue"
+                | "deleteJiraComment"
         ),
         "registry" => matches!(
             method,

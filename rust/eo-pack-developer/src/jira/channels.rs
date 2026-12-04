@@ -1048,6 +1048,31 @@ pub fn answer_channel(
     }))
 }
 
+/// `items.deleteJiraComment` (`itemWorkDoors`' comment-sized Jira door, W8 C2): one comment
+/// deleted from the item's issue through its project's connection, or why not.
+pub async fn delete_jira_comment(
+    store: &Store,
+    project_id: &str,
+    jira_key: &str,
+    jira_comment_id: &str,
+) -> Answer {
+    let credentials = credentials()?;
+    let http = http()?;
+    let bound = store
+        .writer()
+        .read(|connection| Ok(bound::jira_for(connection, &credentials, project_id)))??;
+    let bound = match bound {
+        Ok(bound) => bound,
+        Err(reason) => return Ok(json!({ "outcome": "unconnected", "problem": reason })),
+    };
+    Ok(
+        match client::delete_comment(&http, &bound.connection, jira_key, jira_comment_id).await {
+            Ok(()) => json!({ "outcome": "deleted" }),
+            Err(error) => json!({ "outcome": "failed", "problem": error.message }),
+        },
+    )
+}
+
 /// `items.deleteJiraIssue` (`itemWorkDoors`' Jira door): the issue deleted through its project's
 /// connection, or why not.
 pub async fn delete_jira_issue(store: &Store, project_id: &str, jira_key: &str) -> Answer {

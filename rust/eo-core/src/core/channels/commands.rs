@@ -889,6 +889,42 @@ fn summarise_consolidation(mut view: Value) -> Value {
     view
 }
 
+/// `record.memoryConsolidations(scope)`, each summarised: the record holding the scope's project
+/// answers (a moved project's is the organisation's), as `memory:get` reads them (W8 C2). `Err`
+/// where a row fails its own schema.
+pub(crate) async fn scope_consolidations(
+    store: &Store,
+    doors: &dyn super::live::Doors,
+    scope: &Value,
+) -> Outcome<Vec<Value>> {
+    let project = memory_scope_project_id(store, scope)?;
+    let moved = match &project {
+        Value::String(project) => store
+            .read(|connection| repo::projects::get_project(connection, project))?
+            .is_some_and(|project| !field(&project, "managedAt").is_null()),
+        _ => false,
+    };
+    if moved {
+        return Ok(doors
+            .record_memory_consolidations(scope)
+            .await?
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(summarise_consolidation)
+            .collect());
+    }
+    let (consolidations, fits) = local_consolidations(store, scope)?;
+    if fits {
+        Ok(consolidations)
+    } else {
+        Err(Thrown(
+            "a consolidation fails its own schema (MemoryConsolidationViewSchema)".into(),
+        ))
+    }
+}
+
 /// `listConsolidationsCommand` (EO-480, EO-482, EO-589): the record holding the scope's project
 /// answers the list (a moved project's is the organisation's), and the supervisor says whether
 /// one is queued or running here.

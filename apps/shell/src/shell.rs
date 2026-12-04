@@ -249,7 +249,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
                 rust_pack: rust_owns.has(eo_core::owns::PACK_DEVELOPER),
             },
         ));
-        subsystems.push(eo_core::supervisor::install::channels(Arc::clone(&writer)));
+        subsystems.push(eo_core::supervisor::install::channels_on(
+            Arc::clone(&writer),
+            Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
+        ));
         // M1a: the door's asks, answered from the device record the supervisor made.
         subsystems.push(eo_core::door::install(writer));
     }

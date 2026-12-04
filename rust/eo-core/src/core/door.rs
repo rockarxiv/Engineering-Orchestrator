@@ -82,7 +82,10 @@ fn is_diverged(connection: &Connection, pipeline_id: &str) -> rusqlite::Result<b
 
 /// `skillHeldByTheRecord(db, skillId)` (EO-728): one of a project somebody moved, or one the
 /// record's published packs section carries.
-fn skill_held_by_the_record(connection: &Connection, skill_id: &str) -> rusqlite::Result<bool> {
+pub(crate) fn skill_held_by_the_record(
+    connection: &Connection,
+    skill_id: &str,
+) -> rusqlite::Result<bool> {
     let Some(owner) = first(
         connection,
         "SELECT project_id FROM skills WHERE skills.id = ?1",

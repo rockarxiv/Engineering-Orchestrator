@@ -242,6 +242,12 @@ fn made_a_trial(
     })
 }
 
+/// Whether an `assist` answer returned a draft (`draftsOf(AssistOutputSchema.parse(answer))`).
+fn has_draft(parsed: &Value) -> bool {
+    eo_core::core::roles::assist_output::assist_output(parsed)
+        .is_some_and(|output| !eo_core::core::roles::assist::drafts_of(&output).is_empty())
+}
+
 /// `pack.onRunSucceeded({ itemId, agentId, action, parsedResult, runId })`: what the pack leaves
 /// in the thread for an action it means something by, then `null`. None for an assistant's chat a
 /// trial was made from and for the scenario chat's turns (left to Node), and where the core cannot
@@ -296,11 +302,15 @@ pub fn on_run_succeeded(deps: Deps<'_>, args: &Value) -> Native {
                 intake::post_intake_summary(store, &item, agent_id, &run_id, &parsed)
                     .map_err(thrown)?;
             }
-            // `postAssistReply` and `emitPush` (rust/W8.md C8a), where no trial was made from the
-            // chat, so `continueTrialLoop` would find no live trial and do nothing. A chat with a
-            // trial (C8b's) and `postScenarioReply` are still Node's pack's: nothing has been
-            // written here for them yet.
-            ASSIST_ACTION if !made_a_trial(store, text(&item, "id").unwrap_or_default())? => {
+            // `postAssistReply`, `emitPush` and `continueTrialLoop` (rust/W8.md C8a, C8b): where
+            // no trial was made from the chat the loop finds none, and a turn with no draft posts
+            // no draft card, so it does nothing (`core::trials::design::continue_trial_loop`). A
+            // draft returned while a design is under test is the loop's real work, which is still
+            // Node's pack's, as `postScenarioReply` is.
+            ASSIST_ACTION
+                if !made_a_trial(store, text(&item, "id").unwrap_or_default())?
+                    || !has_draft(&parsed) =>
+            {
                 let posted = eo_core::core::roles::assist_reply::post_assist_reply(
                     deps, &item, agent_id, &run_id, &parsed,
                 )
@@ -308,6 +318,13 @@ pub fn on_run_succeeded(deps: Deps<'_>, args: &Value) -> Native {
                 if posted.get("modulesSaved") == Some(&Value::Bool(true)) {
                     store.push("config:changed", json!({}));
                 }
+                let cards = posted
+                    .get("draftCardIds")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                eo_core::core::trials::design::continue_trial_loop(deps, &item, &cards)
+                    .map_err(thrown)?;
             }
             ASSIST_ACTION | SCENARIO_ACTION => return Ok(None),
             INTERPRET_ACTION => {

@@ -138,7 +138,7 @@ fn filled(value: Option<&Value>) -> Option<Value> {
 }
 
 /// `TrialPlanSchema.safeParse(value)`.
-fn trial_plan_of(value: &Value) -> Option<Value> {
+pub(crate) fn trial_plan_of(value: &Value) -> Option<Value> {
     let plan = value.as_object()?;
     let list = |key: &str| match plan.get(key) {
         None => Some(Vec::new()),
@@ -506,4 +506,439 @@ pub fn trial_spend_cents_since(
     Ok(crate::ported::js::number(
         runs + math_round(side / 1_000_000.0),
     ))
+}
+
+// ── What making a trial writes (W8 C8b) ─────────────────────────────
+
+/// A write on a pipeline that is not a trial: `trialsRepo.ts` throws one, naming the pipeline.
+fn not_a_trial(connection: &Connection, pipeline_id: &str, what: &str) -> rusqlite::Result<()> {
+    if get_trial_pipeline(connection, pipeline_id)?.is_some() {
+        return Ok(());
+    }
+    Err(crate::core::store::refuse(format!(
+        "Pipeline {pipeline_id} is not a trial, and only a trial {what}."
+    )))
+}
+
+/// `markTrialPipeline(db, pipelineId, { conversationId, targetPipelineId, at })`.
+pub fn mark_trial_pipeline(
+    connection: &Connection,
+    pipeline_id: &str,
+    conversation_id: &Value,
+    target_pipeline_id: &Value,
+    at: i64,
+) -> rusqlite::Result<()> {
+    connection.execute(
+        "UPDATE pipelines SET trial_at = ?2, trial_conversation_id = ?3, trial_target_pipeline_id = ?4 WHERE pipelines.id = ?1",
+        rusqlite::params![pipeline_id, at, bind(conversation_id), bind(target_pipeline_id)],
+    )?;
+    Ok(())
+}
+
+/// `writeTrialPlan(db, pipelineId, plan)`: the plan, and `updated_at` with it.
+pub fn write_trial_plan(
+    connection: &Connection,
+    pipeline_id: &str,
+    plan: &Value,
+    now: i64,
+) -> rusqlite::Result<()> {
+    not_a_trial(connection, pipeline_id, "has a plan")?;
+    connection.execute(
+        "UPDATE pipelines SET trial_plan = ?2, updated_at = ?3 WHERE pipelines.id = ?1",
+        rusqlite::params![pipeline_id, crate::core::store::sql::json_text(plan), now],
+    )?;
+    Ok(())
+}
+
+/// `writeTrialStepSources(db, pipelineId, sources)`.
+pub fn write_trial_step_sources(
+    connection: &Connection,
+    pipeline_id: &str,
+    sources: &Value,
+) -> rusqlite::Result<()> {
+    not_a_trial(connection, pipeline_id, "'s steps are copies")?;
+    connection.execute(
+        "UPDATE pipelines SET trial_step_sources = ?2 WHERE pipelines.id = ?1",
+        rusqlite::params![pipeline_id, crate::core::store::sql::json_text(sources)],
+    )?;
+    Ok(())
+}
+
+/// `writeTrialActions(db, pipelineId, actions)`: none as `null`, and `updated_at` with them.
+pub fn write_trial_actions(
+    connection: &Connection,
+    pipeline_id: &str,
+    actions: &[Value],
+    now: i64,
+) -> rusqlite::Result<()> {
+    not_a_trial(connection, pipeline_id, "carries definitions of its own")?;
+    let stored = if actions.is_empty() {
+        Sql::Null
+    } else {
+        crate::core::store::sql::json_text(&Value::Array(actions.to_vec()))
+    };
+    connection.execute(
+        "UPDATE pipelines SET trial_actions = ?2, updated_at = ?3 WHERE pipelines.id = ?1",
+        rusqlite::params![pipeline_id, stored, now],
+    )?;
+    Ok(())
+}
+
+/// `readTrialActions(db, pipelineId)`: as stored, none for a pipeline that is not a trial.
+pub fn read_trial_actions(
+    connection: &Connection,
+    pipeline_id: &str,
+) -> rusqlite::Result<Vec<Value>> {
+    let Some(row) = first(
+        connection,
+        "SELECT trial_at, trial_actions FROM pipelines WHERE pipelines.id = ?1",
+        &[bound(pipeline_id)],
+    )?
+    else {
+        return Ok(Vec::new());
+    };
+    if matches!(row[0], Sql::Null) {
+        return Ok(Vec::new());
+    }
+    Ok(match json_column(&row[1], "pipelines.trial_actions")? {
+        Value::Array(actions) => actions,
+        _ => Vec::new(),
+    })
+}
+
+/// `writeTrialDesign(db, pipelineId, design)`.
+pub fn write_trial_design(
+    connection: &Connection,
+    pipeline_id: &str,
+    design: &Value,
+) -> rusqlite::Result<()> {
+    not_a_trial(connection, pipeline_id, "has a design")?;
+    connection.execute(
+        "UPDATE pipelines SET trial_design = ?2 WHERE pipelines.id = ?1",
+        rusqlite::params![pipeline_id, crate::core::store::sql::json_text(design)],
+    )?;
+    Ok(())
+}
+
+/// `readTrialDesign(db, pipelineId)`: the design as `TrialDesignSchema` reads it, or `None` for a
+/// pipeline that is not a trial, a trial with none, and one that no longer parses.
+pub fn read_trial_design(
+    connection: &Connection,
+    pipeline_id: &str,
+) -> rusqlite::Result<Option<Value>> {
+    let Some(row) = first(
+        connection,
+        "SELECT trial_at, trial_design FROM pipelines WHERE pipelines.id = ?1",
+        &[bound(pipeline_id)],
+    )?
+    else {
+        return Ok(None);
+    };
+    if matches!(row[0], Sql::Null) {
+        return Ok(None);
+    }
+    Ok(trial_design_of(&json_column(
+        &row[1],
+        "pipelines.trial_design",
+    )?))
+}
+
+/// A record of strings, as `z.record(z.string(), z.string())` holds one.
+fn strings_record(value: Option<&Value>) -> Option<Value> {
+    match value {
+        Some(Value::Object(record)) if record.values().all(Value::is_string) => {
+            Some(Value::Object(record.clone()))
+        }
+        _ => None,
+    }
+}
+
+/// `TrialDesignSchema.safeParse(value)`: the fields in the schema's order, each default filled.
+/// The draft and plan are kept as written (the design was written from their parsed values), and
+/// the approved graph's steps and routes held to the view schemas' keys and order.
+fn trial_design_of(value: &Value) -> Option<Value> {
+    let design = value.as_object()?;
+    let comment_id = filled(design.get("commentId"))?;
+    let draft = design
+        .get("draft")
+        .filter(|draft| draft.is_object())?
+        .clone();
+    let plan = design.get("plan").filter(|plan| plan.is_object())?.clone();
+    let step_ids = strings_record(design.get("stepIds"))?;
+    let module_ids = strings_record(design.get("moduleIds"))?;
+    let defaulted = |key: &str, fallback: Value, check: fn(&Value) -> bool| match design.get(key) {
+        None => Some(fallback),
+        Some(value) if check(value) => Some(value.clone()),
+        Some(_) => None,
+    };
+    let filed = defaulted("filed", json!({}), |value| {
+        strings_record(Some(value)).is_some()
+    })?;
+    let rounds = defaulted("rounds", json!({}), |value| {
+        value.as_object().is_some_and(|rounds| {
+            rounds
+                .values()
+                .all(|round| round.as_f64().is_some_and(|n| n.fract() == 0.0))
+        })
+    })?;
+    let applied = defaulted("applied", Value::Null, |value| {
+        value.is_null() || value.is_string()
+    })?;
+    let module_code = defaulted("moduleCode", json!({}), |value| {
+        strings_record(Some(value)).is_some()
+    })?;
+    let approved_graph = match design.get("approvedGraph") {
+        None | Some(Value::Null) => Value::Null,
+        Some(graph) => resolved_graph_of(graph)?,
+    };
+    let pending = match design.get("pending") {
+        None | Some(Value::Null) => Value::Null,
+        Some(Value::Object(pending)) => {
+            let reasons = match pending.get("reasons") {
+                Some(Value::Array(reasons)) if reasons.iter().all(Value::is_string) => {
+                    reasons.clone()
+                }
+                _ => return None,
+            };
+            json!({ "commentId": filled(pending.get("commentId"))?, "reasons": reasons })
+        }
+        Some(_) => return None,
+    };
+    Some(json!({
+        "commentId": comment_id,
+        "draft": draft,
+        "plan": plan,
+        "stepIds": step_ids,
+        "moduleIds": module_ids,
+        "filed": filed,
+        "rounds": rounds,
+        "applied": applied,
+        "moduleCode": module_code,
+        "approvedGraph": approved_graph,
+        "pending": pending,
+    }))
+}
+
+/// `ResolvedGraphSchema.parse(value)`: each step as `PipelineStepViewSchema` holds it and each
+/// route as `StepRouteViewSchema` does, keys in their order with their defaults.
+pub fn resolved_graph_of(value: &Value) -> Option<Value> {
+    let graph = value.as_object()?;
+    let steps = graph.get("steps")?.as_array()?;
+    let routes = graph.get("routes")?.as_array()?;
+    let entry = match graph.get("entryStepId") {
+        Some(Value::String(entry)) => Value::String(entry.clone()),
+        Some(Value::Null) => Value::Null,
+        _ => return None,
+    };
+    let step_views: Vec<Value> = steps.iter().map(step_view_of).collect::<Option<_>>()?;
+    let route_views: Vec<Value> = routes.iter().map(route_view_of).collect::<Option<_>>()?;
+    Some(json!({ "steps": step_views, "routes": route_views, "entryStepId": entry }))
+}
+
+/// One object's keys in `order`, each absent one given its default (`None`: required).
+fn in_order(fields: &Map<String, Value>, order: &[(&str, Option<Value>)]) -> Option<Value> {
+    let mut held = Map::new();
+    for (key, default) in order {
+        match (fields.get(*key), default) {
+            (Some(value), _) => {
+                held.insert((*key).to_owned(), value.clone());
+            }
+            (None, Some(default)) => {
+                held.insert((*key).to_owned(), default.clone());
+            }
+            (None, None) => return None,
+        }
+    }
+    Some(Value::Object(held))
+}
+
+fn step_view_of(step: &Value) -> Option<Value> {
+    let fields = step.as_object()?;
+    let mut view = in_order(
+        fields,
+        &[
+            ("id", None),
+            ("pipelineId", None),
+            ("position", None),
+            ("name", None),
+            ("type", None),
+            ("agentId", Some(Value::Null)),
+            ("entryAction", None),
+            ("instructionsSummary", None),
+            ("isTerminal", None),
+            ("planMode", None),
+            ("workspaceMode", Some(json!("isolated"))),
+            ("workspaceId", Some(Value::Null)),
+            ("inputs", Some(json!({}))),
+            ("timeoutMs", Some(Value::Null)),
+            ("watch", Some(Value::Null)),
+            ("results", Some(json!([]))),
+            ("moduleVersion", Some(Value::Null)),
+            ("brief", Some(Value::Null)),
+        ],
+    )?;
+    if let Some(Value::Object(watch)) = view.get("watch").cloned() {
+        let mut settled = Map::new();
+        if let Some(every) = watch.get("everyMinutes") {
+            settled.insert("everyMinutes".into(), every.clone());
+        }
+        if let Some(give_up) = watch.get("giveUpAfterHours") {
+            settled.insert("giveUpAfterHours".into(), give_up.clone());
+        }
+        if let Some(never) = watch.get("neverGivesUp") {
+            settled.insert("neverGivesUp".into(), never.clone());
+        }
+        view["watch"] = Value::Object(settled);
+    }
+    if let Some(Value::Array(results)) = view.get("results").cloned() {
+        let held: Vec<Value> = results
+            .iter()
+            .map(|result| {
+                in_order(
+                    result.as_object()?,
+                    &[
+                        ("key", None),
+                        ("label", None),
+                        ("tone", Some(json!("info"))),
+                        ("requiresComment", Some(Value::Bool(false))),
+                    ],
+                )
+            })
+            .collect::<Option<_>>()?;
+        view["results"] = Value::Array(held);
+    }
+    Some(view)
+}
+
+fn route_view_of(route: &Value) -> Option<Value> {
+    in_order(
+        route.as_object()?,
+        &[
+            ("id", None),
+            ("pipelineId", None),
+            ("fromStepId", None),
+            ("resultKey", None),
+            ("label", None),
+            ("tone", None),
+            ("target", None),
+            ("position", None),
+            ("traversalLimit", Some(Value::Null)),
+        ],
+    )
+}
+
+/// `listTrialPipelinesForConversation(db, conversationId)`: oldest first.
+pub fn list_trial_pipelines_for_conversation(
+    connection: &Connection,
+    conversation_id: &str,
+) -> rusqlite::Result<Vec<Value>> {
+    Ok(all(
+        connection,
+        "SELECT id, trial_at, trial_conversation_id, trial_target_pipeline_id FROM pipelines \
+         WHERE (pipelines.trial_at IS NOT NULL AND pipelines.trial_conversation_id = ?1) \
+         ORDER BY pipelines.trial_at, pipelines.id",
+        &[bound(conversation_id)],
+    )?
+    .iter()
+    .filter(|row| !matches!(row[1], Sql::Null) && !matches!(row[2], Sql::Null))
+    .map(|row| {
+        json!({
+            "id": js(&row[0]),
+            "trialAt": js(&row[1]),
+            "conversationId": js(&row[2]),
+            "targetPipelineId": js(&row[3]),
+        })
+    })
+    .collect())
+}
+
+/// `listTrialItemIds(db, pipelineId)`: archived or not.
+pub fn list_trial_item_ids(
+    connection: &Connection,
+    pipeline_id: &str,
+) -> rusqlite::Result<Vec<String>> {
+    Ok(all(
+        connection,
+        "SELECT id FROM items WHERE (items.pipeline_id = ?1 AND items.trial_at IS NOT NULL)",
+        &[bound(pipeline_id)],
+    )?
+    .iter()
+    .filter_map(|row| crate::core::store::sql::text(&row[0]))
+    .collect())
+}
+
+/// `latestTrialGrant(db, moduleId, trialPipelineId)`: `{ withdrawnAt }` of the newest, held or not.
+pub fn latest_trial_grant(
+    connection: &Connection,
+    module_id: &str,
+    trial_pipeline_id: &str,
+) -> rusqlite::Result<Option<Value>> {
+    Ok(first(
+        connection,
+        "SELECT id, withdrawn_at FROM module_trial_grants WHERE (module_trial_grants.module_id = ?1 \
+         AND module_trial_grants.trial_pipeline_id = ?2) \
+         ORDER BY module_trial_grants.granted_at DESC, module_trial_grants.id DESC LIMIT 1",
+        &[bound(module_id), bound(trial_pipeline_id)],
+    )?
+    .map(|row| json!({ "id": js(&row[0]), "withdrawnAt": js(&row[1]) })))
+}
+
+/// `grantTrial(db, { moduleId, trialPipelineId, grantedBy, at })`: the grant held before for the
+/// same module and trial withdrawn, and one covering what the manifest needs now written.
+pub fn grant_trial(
+    connection: &Connection,
+    id: &str,
+    module_id: &str,
+    trial_pipeline_id: &str,
+    granted_by: &str,
+    at: i64,
+) -> rusqlite::Result<()> {
+    let Some(row) = first(
+        connection,
+        "SELECT manifest FROM modules WHERE modules.id = ?1",
+        &[bound(module_id)],
+    )?
+    else {
+        return Err(crate::core::store::refuse(format!(
+            "No module {module_id} to grant."
+        )));
+    };
+    let manifest = json_column(&row[0], "modules.manifest")?;
+    let needs = &manifest["needs"];
+    let listed = |key: &str| needs.get(key).cloned().unwrap_or_else(|| json!([]));
+    let granted = json!({
+        "bin": listed("bin"),
+        "env": listed("env"),
+        "network": needs.get("network").cloned().unwrap_or(Value::Bool(false)),
+        "sideEffects": manifest.get("sideEffects") == Some(&Value::Bool(true)),
+        "create": needs.get("create").cloned().unwrap_or(Value::Bool(false)),
+    });
+    connection.execute(
+        "UPDATE module_trial_grants SET withdrawn_at = ?3 WHERE (module_trial_grants.module_id = ?1 \
+         AND module_trial_grants.trial_pipeline_id = ?2 AND module_trial_grants.withdrawn_at IS NULL)",
+        rusqlite::params![module_id, trial_pipeline_id, at],
+    )?;
+    connection.execute(
+        "INSERT INTO module_trial_grants (id, module_id, trial_pipeline_id, granted_by, granted_at, needs, withdrawn_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL)",
+        rusqlite::params![
+            id,
+            module_id,
+            trial_pipeline_id,
+            granted_by,
+            at,
+            crate::core::store::sql::json_text(&granted)
+        ],
+    )?;
+    Ok(())
+}
+
+/// `newestModuleVersion(db, moduleId)`: its newest version's number, approved or not.
+pub fn newest_module_version(connection: &Connection, module_id: &str) -> rusqlite::Result<Value> {
+    Ok(first(
+        connection,
+        "SELECT number FROM module_versions WHERE module_versions.module_id = ?1 ORDER BY module_versions.number DESC LIMIT 1",
+        &[bound(module_id)],
+    )?
+    .map_or(Value::Null, |row| js(&row[0])))
 }

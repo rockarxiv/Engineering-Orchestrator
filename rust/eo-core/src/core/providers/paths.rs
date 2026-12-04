@@ -188,6 +188,51 @@ pub fn locale_compare(a: &str, b: &str) -> Ordering {
     Ordering::Equal
 }
 
+/// `a.localeCompare(b, "en", { numeric: true })` (`runs:summary`'s groups, W8 C2): as
+/// [`locale_compare`], but each run of ASCII digits is one primary weight by its value (its
+/// leading zeros dropped), so `EO-9` comes before `EO-10`; digits still before letters.
+pub fn locale_compare_numeric(a: &str, b: &str) -> Ordering {
+    let elements = |s: &str| {
+        let mut out = Vec::new();
+        let mut digits = String::new();
+        let flush = |digits: &mut String, out: &mut Vec<[u32; 3]>| {
+            if digits.is_empty() {
+                return;
+            }
+            let value = digits.trim_start_matches('0');
+            let value = if value.is_empty() { "0" } else { value };
+            let length = u32::try_from(value.len()).unwrap_or(u32::MAX).min(0xFFFF);
+            out.push([0x20_0000 + 0x100 + length, COMMON, COMMON]);
+            for digit in value.bytes() {
+                out.push([0x20_0000 + u32::from(digit - b'0'), COMMON, COMMON]);
+            }
+            digits.clear();
+        };
+        for c in s.chars() {
+            if c.is_ascii_digit() {
+                digits.push(c);
+            } else {
+                flush(&mut digits, &mut out);
+                weights(c, &mut out);
+            }
+        }
+        flush(&mut digits, &mut out);
+        out
+    };
+    let (x, y) = (elements(a), elements(b));
+    for level in 0..3 {
+        let order = x
+            .iter()
+            .map(|w| w[level])
+            .filter(|&w| w != 0)
+            .cmp(y.iter().map(|w| w[level]).filter(|&w| w != 0));
+        if order.is_ne() {
+            return order;
+        }
+    }
+    Ordering::Equal
+}
+
 /// `a < b ? -1 : a > b ? 1 : 0` on strings: UTF-16 code unit order.
 pub fn code_unit_compare(a: &str, b: &str) -> Ordering {
     a.encode_utf16().cmp(b.encode_utf16())

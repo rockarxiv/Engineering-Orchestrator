@@ -555,6 +555,10 @@ impl AssistView {
 
     /// One of [`CHANNELS`], in the `IpcResult` envelope.
     pub fn answer(self: &Rc<Self>, channel: &str, payload: Option<&Value>) -> LocalFuture<Value> {
+        // C8b's presses, answered beside the view they change.
+        if super::assist_presses::CHANNELS.contains(&channel) {
+            return super::assist_presses::answer(self, channel, payload);
+        }
         let channel = channel.to_owned();
         if channel == "view:current" {
             let checked = check_void(payload);
@@ -1018,6 +1022,16 @@ impl AssistView {
     pub(super) fn supervisor(&self) -> &dyn LiveSupervisor {
         self.supervisor.as_ref()
     }
+
+    /// The store, shared, for C8b's presses that answer later.
+    pub(super) fn store_rc(&self) -> Rc<Store> {
+        Rc::clone(&self.store)
+    }
+
+    /// The supervisor, shared, for C8b's presses that answer later.
+    pub(super) fn supervisor_rc(&self) -> Rc<dyn LiveSupervisor> {
+        Rc::clone(&self.supervisor)
+    }
 }
 
 /// `isChatHomeRoute(page.route)`.
@@ -1162,7 +1176,9 @@ impl Subsystem for AssistView {
         match method {
             "answer" => {
                 let channel = args.get("channel").and_then(Value::as_str).unwrap_or("");
-                if !CHANNELS.contains(&channel) {
+                if !CHANNELS.contains(&channel)
+                    && !super::assist_presses::CHANNELS.contains(&channel)
+                {
                     let missing = no_such_method(&format!("core.{NAME}.answer {channel}"));
                     return Some(Box::pin(std::future::ready(Err(missing))));
                 }
@@ -1240,7 +1256,7 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         return router;
     }
     let mut router = router;
-    for channel in CHANNELS {
+    for channel in CHANNELS.into_iter().chain(super::assist_presses::CHANNELS) {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {
             let mut args = Map::new();

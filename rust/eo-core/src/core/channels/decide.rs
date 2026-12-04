@@ -8,8 +8,9 @@
 //! Approving a suggestion (EO-331, an `eo:pipeline_change` item) applies its document and
 //! publishes the pipeline, which is the backend's pipeline transfer and publish: whether it can be
 //! (`suggestionRefusal`, before the route) and the publish (`settleSuggestion`, after the person's
-//! words and before the move) are asked of it over the link's `call pack.suggestions.*` (F1b), at
-//! the points the TypeScript asks them (`SuggestionDoors`). Sending one back, which writes nothing
+//! words and before the move) are asked of the pack as `suggestions.*` (F1b), at the points the
+//! TypeScript asks them (`SuggestionDoors`); the core's own pack answers both since W8 C4a
+//! (`pipelines::suggestions`), so nothing waits on Node between the comment and the transition. Sending one back, which writes nothing
 //! but the comment addressed to its author (`suggestionMentions`), asks neither.
 
 use serde_json::{Value, json};

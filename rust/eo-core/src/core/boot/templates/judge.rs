@@ -70,6 +70,42 @@ pub fn stored_graph_problems(
     entry_step_id: &Value,
     alongside: &Alongside,
 ) -> Outcome<Vec<Value>> {
+    graph_problems(
+        store,
+        pipeline_id,
+        steps,
+        routes,
+        entry_step_id,
+        alongside,
+        &Judged::default(),
+    )
+}
+
+/// What a writer other than a template update judges a graph with (W8 C8b: a trial's save):
+/// `None` everywhere is `storedGraphProblems`' own.
+#[derive(Default)]
+pub struct Judged {
+    /// The roles' own definitions `validatePipeline` holds agent steps to, where the writer laid
+    /// proposals over them (`registryWith`); `None` reads the installation's.
+    pub role_actions: Option<Value>,
+    /// The projects whose pipelines a route may hand work to, where a person is editing (the
+    /// active project, `judgedFor: { editing }`); `None` judges for the projects it serves.
+    pub elsewhere_for: Option<Vec<Value>>,
+    /// The entry rules it is written with, pinned (`validationInput`'s `entryRules`); `None`
+    /// judges none.
+    pub entry_rules: Option<Vec<Value>>,
+}
+
+/// `validatePipeline(validationInput(...))` and `foreignWorkspaceProblems`, as [`Judged`] says.
+pub fn graph_problems(
+    store: &Store,
+    pipeline_id: &str,
+    steps: &[Value],
+    routes: &[Value],
+    entry_step_id: &Value,
+    alongside: &Alongside,
+    judged: &Judged,
+) -> Outcome<Vec<Value>> {
     let projects = projects_served_by_pipeline(store, pipeline_id)?;
 
     let mut item_count = Map::new();
@@ -92,9 +128,12 @@ pub fn stored_graph_problems(
         }
     }
 
-    let role_actions = store.read(|connection| {
-        crate::ported::agents_writes::with_proposed_actions(connection, &[]).map_err(refuse)
-    })?;
+    let role_actions = match &judged.role_actions {
+        Some(role_actions) => Some(json!({ "roleActions": role_actions })),
+        None => store.read(|connection| {
+            crate::ported::agents_writes::with_proposed_actions(connection, &[]).map_err(refuse)
+        })?,
+    };
     let Some(role_actions) = role_actions.and_then(|answer| answer.get("roleActions").cloned())
     else {
         return Err(Thrown(
@@ -142,7 +181,7 @@ pub fn stored_graph_problems(
         .collect();
 
     let mut elsewhere: Vec<Value> = Vec::new();
-    for project in &projects {
+    for project in judged.elsewhere_for.as_ref().unwrap_or(&projects) {
         for step in list_steps_elsewhere(store, pipeline_id, project)? {
             if !elsewhere.iter().any(|held| held["id"] == step["id"]) {
                 elsewhere.push(step);
@@ -251,6 +290,9 @@ pub fn stored_graph_problems(
     let guards = guards::read_guards(store)?;
     if let Some(timeout) = guards.get("wallClockTimeoutMs") {
         input.insert("runTimeoutMs".into(), timeout.clone());
+    }
+    if let Some(rules) = &judged.entry_rules {
+        input.insert("entryRules".into(), Value::Array(rules.clone()));
     }
     input.insert("itemTypes".into(), json!({ "$map": item_types }));
 

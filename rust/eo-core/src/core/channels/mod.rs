@@ -80,6 +80,7 @@
 //! index channels (the item lock and `cancelRun`, with the indexer the developer pack's) and the
 //! record's `record:work` (`offerWork`, S12).
 
+pub mod assist_presses;
 pub mod assist_view;
 pub mod backends;
 pub mod checks;
@@ -93,7 +94,9 @@ pub mod identity;
 pub mod indexes;
 pub mod live;
 pub mod moves;
+pub mod pipelines;
 pub mod record_work;
+pub mod records;
 pub mod removals;
 pub mod settings;
 
@@ -155,6 +158,8 @@ pub struct Channels {
     doors: Rc<dyn live::Doors>,
     /// The developer pack and Jira, for what a delete asks of them (`call pack.items.*`).
     pack: Rc<dyn Pack>,
+    /// The machine's dialogs and windows (W8 C2's files), asked as the shell answers them.
+    machine: std::sync::Arc<dyn super::machine::Machine>,
 }
 
 /// `handleIpcRequest`'s answer to a handler that threw, or to an answer that broke its own
@@ -237,7 +242,15 @@ impl Channels {
             supervisor,
             doors: Rc::new(live::Unwired),
             pack: Rc::new(super::supervisor::seams::Unwired),
+            machine: std::sync::Arc::new(super::machine::NoMachine),
         }
+    }
+
+    /// The same handlers, asking the machine's dialogs through `machine` (W8 C2).
+    #[must_use]
+    pub fn with_machine(mut self, machine: std::sync::Arc<dyn super::machine::Machine>) -> Self {
+        self.machine = machine;
+        self
     }
 
     /// The same handlers, asking the pack through `pack`.
@@ -352,10 +365,38 @@ impl Channels {
                     }
                 })
             }),
+            // W8 C4a: divergence and the published sections, on the core's store; a section
+            // whose document is the backend's handed back to it whole.
+            _ if pipelines::CHANNELS.contains(&channel) => {
+                return match pipelines::answer(&self.store, channel, payload)? {
+                    pipelines::Answered::Envelope(answer) => {
+                        Some(Box::pin(std::future::ready(answer)) as LocalFuture<Value>)
+                    }
+                    pipelines::Answered::HandBack => {
+                        let forwarded = self.store.writer().forward(crate::router::Request {
+                            window: "main".to_owned(),
+                            channel: channel.to_owned(),
+                            payload: payload.cloned(),
+                        });
+                        Some(Box::pin(forwarded) as LocalFuture<Value>)
+                    }
+                };
+            }
             // W8 C1: identity, session and policy, over the device record's sign-in.
             _ if identity::CHANNELS.contains(&channel) => {
                 let identity = identity::Identity::installed(Rc::clone(&self.store))?;
                 return identity::answer(&identity, channel, payload);
+            }
+            // W8 C2: records, memory and files.
+            _ if records::CHANNELS.contains(&channel) => {
+                let records = records::Records {
+                    store: Rc::clone(&self.store),
+                    supervisor: Rc::clone(&self.supervisor),
+                    pack: Rc::clone(&self.pack),
+                    doors: Rc::clone(&self.doors),
+                    machine: std::sync::Arc::clone(&self.machine),
+                };
+                return records::answer(&records, channel, payload);
             }
             _ => {
                 return self
@@ -519,7 +560,13 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
     } else {
         Vec::new()
     };
-    for channel in CHANNELS.into_iter().chain(identity::CHANNELS).chain(packs) {
+    for channel in CHANNELS
+        .into_iter()
+        .chain(identity::CHANNELS)
+        .chain(records::CHANNELS)
+        .chain(pipelines::CHANNELS)
+        .chain(packs)
+    {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {
             let mut args = Map::new();

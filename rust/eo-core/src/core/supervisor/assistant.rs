@@ -577,7 +577,8 @@ impl Supervisor {
 
     /// `proposedTrialProblem(db, conversation, runId, reply)` (EO-833): only a reply with a draft
     /// and a trial plan has a trial to make, and making one is Approve design's own work in a
-    /// transaction always rolled back — the trial design's, asked of the backend until S10b.
+    /// transaction always rolled back — the trial design's, asked of the backend where the core
+    /// does not answer Approve design (C8b).
     async fn proposed_trial_problem(
         &self,
         item: &Value,
@@ -589,6 +590,17 @@ impl Supervisor {
         };
         if output.get("trial").is_none_or(Value::is_null) || output.get("draft").is_none() {
             return Ok(None);
+        }
+        // Where the core answers the assistant's presses itself (no backend behind it, W8 C8b),
+        // Approve design is the core's, and so is this: its own work, done and taken back.
+        if crate::core::channels::assist_view::installed().is_some() {
+            let (answers, store) = self.deps();
+            return crate::core::trials::design::proposed_trial_problem(
+                Deps::new(store, &answers),
+                item,
+                run_id,
+                value,
+            );
         }
         let problem = self
             .pack(

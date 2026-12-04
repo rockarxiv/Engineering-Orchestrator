@@ -102,6 +102,23 @@ pub fn delete_jira_issue(
     })
 }
 
+/// `Pack::item_work`'s `items.deleteJiraComment` (W8 C2), answered as `items.deleteJiraIssue` is.
+pub fn delete_jira_comment(
+    node: &dyn eo_core::core::supervisor::seams::Pack,
+    args: Value,
+) -> eo_core::pack::Answered {
+    let Some(store) = eo_core::pack::supervisor_store() else {
+        return node.call("items", "deleteJiraComment", args, None);
+    };
+    Box::pin(async move {
+        // `String(projectId)`, `String(jiraKey)`, `String(jiraCommentId)`.
+        let project_id = client::js_string(&args["projectId"]);
+        let jira_key = client::js_string(&args["jiraKey"]);
+        let comment_id = client::js_string(&args["jiraCommentId"]);
+        channels::delete_jira_comment(&store, &project_id, &jira_key, &comment_id).await
+    })
+}
+
 /// The setting migration 0072 wrote: which repository's token file belongs to which connection.
 pub const LEGACY_TOKEN_OWNERS: &str = "jira.legacyTokenOwners";
 

@@ -399,7 +399,7 @@ impl RunFileStore {
 
 /// `UUID_PATTERN` (`attachments/storage.ts`): a version 7 UUID, the only kind a staged file is
 /// named by, in either case.
-fn is_staged_id(id: &str) -> bool {
+pub fn is_staged_id(id: &str) -> bool {
     let bytes = id.as_bytes();
     bytes.len() == 36
         && bytes.iter().enumerate().all(|(at, byte)| match at {

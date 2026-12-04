@@ -90,6 +90,20 @@ pub trait LiveSupervisor {
     fn spawn(&self, _work: crate::core::supervisor::seams::LocalFuture<()>) {
         unwired("spawn")
     }
+    /// `engine.prewarmConversation(itemId, agentId)` (`assist:prewarm`, W8 C8b): whether a warm
+    /// backend was asked for the turn a person is typing; a throw where the supervisor threw.
+    fn prewarm_conversation(
+        &self,
+        _item_id: &str,
+        _agent_id: &str,
+    ) -> crate::core::supervisor::seams::LocalFuture<Result<bool, String>> {
+        unwired("prewarmConversation")
+    }
+    /// `engine.suggestedReplyMade(conversationId, runId)` (`assist:suggestionUsed`, EO-895, C8b):
+    /// whether EO passed a suggested reply on to this chat after that run.
+    fn suggested_reply_made(&self, _conversation_id: &str, _run_id: &str) -> bool {
+        unwired("suggestedReplyMade")
+    }
     /// The machine's attachment store (`AttachmentStorage` on `<userData>/attachments`), where a
     /// comment's files are kept; `None` on an installation with nowhere to keep one (C3).
     fn attachments(

@@ -71,6 +71,8 @@ pub const PORTED: &[&str] = &[
     "listPipelines",
     "offBoardStepIds",
     "pipelineHasWebhookEntry",
+    // divergenceRepo.ts (W8 C4a)
+    "isDiverged",
     // pipelineVersionsRepo.ts
     "getPipelineVersion",
     "pipelineVersionByNumber",
@@ -336,7 +338,6 @@ pub const TABLES: &[(&str, &str)] = &[
         "itemEntryRefusal",
         "the entry rules' judgement over a module's answer (S8)",
     ),
-    ("isDiverged", "the record's divergence (S12)"),
     (
         "openUpdateConflict",
         "the gallery's held template updates (S12)",
@@ -447,6 +448,17 @@ pub fn answer(store: &Store, function: &str, args: &[Value]) -> Option<Outcome<V
                 Ok(Ok(answered)) => answered.map(Ok),
             }
         }
+        // `isDiverged(db, pipelineId)` (W8 C4a).
+        "isDiverged" => Some(
+            store
+                .read(|connection| {
+                    crate::core::channels::pipelines::suggestions::is_diverged(
+                        connection,
+                        text(args, 0),
+                    )
+                })
+                .map(Value::Bool),
+        ),
         _ => settings::answer(store, function, args)
             .or_else(|| agents::answer(store, function, args))
             .or_else(|| pipelines::answer(store, function, args))

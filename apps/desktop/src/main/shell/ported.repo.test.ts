@@ -8,6 +8,7 @@ import { deleteComment, listCommentsForItem } from "../db/repos/commentsRepo.js"
 import { listAllDependencies, listDependencies, listDependents } from "../db/repos/itemDepsRepo.js";
 import { getItemByKey, listChildItemsIncludingArchived, listHeldItemIds, listItemsIncludingArchived, listItemsOnStepIncludingArchived } from "../db/repos/itemsRepo.js";
 import { getItemWatch, listItemWatches, listItemWatchesOnCurrentSteps, watchStayOf } from "../db/repos/itemWatchesRepo.js";
+import { isDiverged } from "../db/repos/divergenceRepo.js";
 import { pipelineHasWebhookEntry } from "../db/repos/jobsRepo.js";
 import {
   forgetHandledRecordMessages,
@@ -405,6 +406,9 @@ const CASES: Case[] = [
         release_notes: "First.",
       });
       put("pipeline_versions", { id: V2, pipeline_id: PIPE, number: 2, steps: "[]", routes: "[]", created_at: 4 });
+      // A copy of its own (EO-331): diverged from v1, and one diverged from nothing it names.
+      put("pipelines", { id: id(0x5d), project_id: P1, name: "Mine", position: 4, created_at: 1, updated_at: 1, diverged_from_version_id: V1, diverged_at: 7 });
+      put("pipelines", { id: id(0x5e), project_id: P1, name: "Also mine", position: 5, created_at: 1, updated_at: 1, diverged_at: 8 });
       put("pipeline_versions", { id: V_BAD, pipeline_id: PIPE, number: 3, steps: '[{"id":1}]', routes: "[]", created_at: 5 });
       put("items", item(1, { pipeline_version_id: V1, step_id: S_OLD }));
       put("items", item(2, { pipeline_version_id: V1, step_id: S_BUILD }));
@@ -418,6 +422,10 @@ const CASES: Case[] = [
       { fn: "getPipelineVersion", args: [MISSING] },
       { fn: "pipelineVersionByNumber", args: [PIPE, 1] },
       { fn: "pipelineVersionByNumber", args: [PIPE, 9] },
+      { fn: "isDiverged", args: [PIPE] },
+      { fn: "isDiverged", args: [id(0x5d)] },
+      { fn: "isDiverged", args: [id(0x5e)] },
+      { fn: "isDiverged", args: [MISSING] },
       { fn: "versionSnapshot", args: [V1] },
       { fn: "versionSnapshot", args: [V_BAD] },
       { fn: "versionSnapshot", args: [MISSING] },
@@ -1021,6 +1029,7 @@ function functions(db: Db): Record<string, (...args: never[]) => unknown> {
     pipelineHasWebhookEntry: (pipelineId: string) => pipelineHasWebhookEntry(db, pipelineId),
     getPipelineVersion: (versionId: string) => getPipelineVersion(db, versionId),
     pipelineVersionByNumber: (pipelineId: string, number: number) => pipelineVersionByNumber(db, pipelineId, number),
+    isDiverged: (pipelineId: string) => isDiverged(db, pipelineId),
     versionSnapshot: (versionId: string) => versionSnapshot(db, versionId),
     boundGraphForItem: (bound: never) => boundGraphForItem(db, bound),
     graphForItem: (bound: never) => graphForItem(db, bound),

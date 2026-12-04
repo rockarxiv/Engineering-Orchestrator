@@ -842,6 +842,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-assisttrial-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-clarification-rs"
 version = "0.1.0"
 dependencies = [
@@ -1697,6 +1707,7 @@ dependencies = [
  "core-registry-core-rs",
  "core-schemas-actiondefinition-rs",
  "core-schemas-assist-rs",
+ "core-schemas-assisttrial-rs",
  "core-schemas-clarification-rs",
  "core-schemas-clitools-rs",
  "core-schemas-connectors-rs",

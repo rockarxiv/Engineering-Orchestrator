@@ -413,18 +413,43 @@ fn json_column(value: &Sql) -> Result<Option<Value>, String> {
     }
 }
 
+/// Where the run reads are made: the shell's read-only store, or a connection the core's store
+/// lends (`runs:summary`, W8 C2).
+pub(crate) trait Reads {
+    /// Every row `sql` answers, each column as SQLite holds it.
+    fn rows(&self, sql: &str, params: &[Sql]) -> Result<Vec<Vec<Sql>>, String>;
+}
+
+impl Reads for Store {
+    fn rows(&self, sql: &str, params: &[Sql]) -> Result<Vec<Vec<Sql>>, String> {
+        self.read(|connection| rows_on(connection, sql, params))
+    }
+}
+
+impl Reads for rusqlite::Connection {
+    fn rows(&self, sql: &str, params: &[Sql]) -> Result<Vec<Vec<Sql>>, String> {
+        rows_on(self, sql, params).map_err(|error| error.to_string())
+    }
+}
+
+fn rows_on(
+    connection: &rusqlite::Connection,
+    sql: &str,
+    params: &[Sql],
+) -> rusqlite::Result<Vec<Vec<Sql>>> {
+    let mut statement = connection.prepare(sql)?;
+    let width = statement.column_count();
+    let mapped = statement.query_map(rusqlite::params_from_iter(params.iter()), |row| {
+        (0..width)
+            .map(|index| row.get::<_, Sql>(index))
+            .collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+    mapped.collect()
+}
+
 /// Every row `sql` answers, each column as SQLite holds it.
-fn rows(store: &Store, sql: &str, params: &[Sql]) -> Result<Vec<Vec<Sql>>, String> {
-    store.read(|connection| {
-        let mut statement = connection.prepare(sql)?;
-        let width = statement.column_count();
-        let mapped = statement.query_map(rusqlite::params_from_iter(params.iter()), |row| {
-            (0..width)
-                .map(|index| row.get::<_, Sql>(index))
-                .collect::<rusqlite::Result<Vec<_>>>()
-        })?;
-        mapped.collect()
-    })
+fn rows(store: &dyn Reads, sql: &str, params: &[Sql]) -> Result<Vec<Vec<Sql>>, String> {
+    store.rows(sql, params)
 }
 
 /// Column `index` of a row this file's own statement shaped.
@@ -470,6 +495,11 @@ struct Record {
 }
 
 fn list_runs(store: &Store, filters: &Filters) -> Result<Value, String> {
+    Ok(json!({ "runs": run_record_values(store, filters)? }))
+}
+
+/// `listRunRecords(db, filters)`: newest first, a run not yet started last.
+fn run_record_values(store: &dyn Reads, filters: &Filters) -> Result<Vec<Value>, String> {
     let mut records = run_records(store, filters)?;
     records.extend(side_call_records(store, filters)?);
     // Newest first, a run not yet started last, and by id within one millisecond.
@@ -479,7 +509,7 @@ fn list_runs(store: &Store, filters: &Filters) -> Result<Value, String> {
         (_, None) => Ordering::Less,
         (Some(x), Some(y)) => y.partial_cmp(&x).unwrap_or(Ordering::Equal),
     });
-    Ok(json!({ "runs": records.into_iter().map(|record| record.value).collect::<Vec<_>>() }))
+    Ok(records.into_iter().map(|record| record.value).collect())
 }
 
 /// `runTerms`: the statement's conditions and what is bound to them.
@@ -517,7 +547,7 @@ fn run_terms(filters: &Filters) -> (Vec<String>, Vec<Sql>) {
     (terms, params)
 }
 
-fn run_records(store: &Store, filters: &Filters) -> Result<Vec<Record>, String> {
+fn run_records(store: &dyn Reads, filters: &Filters) -> Result<Vec<Record>, String> {
     let (terms, params) = run_terms(filters);
     let sql = format!(
         "SELECT runs.id, runs.item_id, items.key, items.project_id, runs.action, {BACKEND_OF}, {MODEL_OF},
@@ -632,7 +662,7 @@ fn side_call_terms(filters: &Filters) -> Option<(Vec<String>, Vec<Sql>)> {
     Some((terms, params))
 }
 
-fn side_call_records(store: &Store, filters: &Filters) -> Result<Vec<Record>, String> {
+fn side_call_records(store: &dyn Reads, filters: &Filters) -> Result<Vec<Record>, String> {
     let Some((terms, params)) = side_call_terms(filters) else {
         return Ok(Vec::new());
     };
@@ -1018,6 +1048,165 @@ fn run_checks(checks: Option<Value>) -> Result<Value, String> {
         })
         .collect::<Result<Vec<_>, _>>()
         .map(Value::Array)
+}
+
+// ── W8 C2: `runs:summary` (`runAnalysis.ts`'s `summariseRuns`), answered by the core ──────────
+
+/// `RUN_GROUPINGS`.
+const RUN_GROUPINGS: [&str; 4] = ["item", "action", "backend", "day"];
+
+/// `RunSummaryRequestSchema`: the filters, then `groupBy`.
+pub(crate) struct SummaryRequest {
+    filters: Filters,
+    group_by: &'static str,
+}
+
+/// `RunSummaryRequestSchema`, zod's words in its order: the filters' issues, then `groupBy`'s.
+pub(crate) fn check_summary(payload: Option<&Value>) -> Result<SummaryRequest, Vec<String>> {
+    let map = object(payload)?;
+    let filters = check_filters(payload);
+    let group_by = map
+        .get("groupBy")
+        .and_then(Value::as_str)
+        .and_then(|asked| {
+            RUN_GROUPINGS
+                .into_iter()
+                .find(|grouping| *grouping == asked)
+        });
+    match (filters, group_by) {
+        (Ok(filters), Some(group_by)) => Ok(SummaryRequest { filters, group_by }),
+        (filters, group_by) => {
+            let mut issues = filters.err().unwrap_or_default();
+            if group_by.is_none() {
+                issues.push(
+                    "Invalid option: expected one of \"item\"|\"action\"|\"backend\"|\"day\""
+                        .to_owned(),
+                );
+            }
+            Err(issues)
+        }
+    }
+}
+
+/// `summariseRuns(db, request)`: the runs `runs:list` reads, grouped, each group's totals and the
+/// whole's. A `day` is the machine's local day (`formatDateKey`), as the daily budget's is.
+pub(crate) fn summarise_runs(
+    connection: &rusqlite::Connection,
+    request: &SummaryRequest,
+) -> Result<Value, String> {
+    let records = run_record_values(connection, &request.filters)?;
+    let group_by = request.group_by;
+    let key_of = |record: &Value| -> Option<String> {
+        match group_by {
+            "item" => record["itemKey"].as_str().map(str::to_owned),
+            "action" => record["action"].as_str().map(str::to_owned),
+            "backend" => record["backend"].as_str().map(str::to_owned),
+            _ => record["startedAt"]
+                .as_f64()
+                .map(crate::core::jobs::item::local_date_key),
+        }
+    };
+    // Grouped on the item's id rather than its key, in the order each group is first met.
+    let mut grouped: Vec<(Option<String>, Option<Value>, Vec<&Value>)> = Vec::new();
+    for record in &records {
+        let identity = if group_by == "item" {
+            record["itemId"].as_str().map(str::to_owned)
+        } else {
+            key_of(record)
+        };
+        match grouped.iter_mut().find(|(seen, _, _)| *seen == identity) {
+            Some((_, _, members)) => members.push(record),
+            None => {
+                let item_id = (group_by == "item").then(|| record["itemId"].clone());
+                grouped.push((identity, item_id, vec![record]));
+            }
+        }
+    }
+    let mut groups: Vec<(Option<String>, Value)> = grouped
+        .into_iter()
+        .map(|(_, item_id, members)| {
+            let key = key_of(members[0]);
+            let mut group = Map::new();
+            group.insert("key".into(), key.clone().map_or(Value::Null, Value::String));
+            group.insert("itemId".into(), item_id.unwrap_or(Value::Null));
+            if let Value::Object(totals) = totals_of(&members) {
+                group.extend(totals);
+            }
+            (key, Value::Object(group))
+        })
+        .collect();
+    // Keys in order (EO-9 before EO-10, days by date), the runs with no key last.
+    groups.sort_by(|(a, _), (b, _)| match (a, b) {
+        (a, b) if a == b => Ordering::Equal,
+        (None, _) => Ordering::Greater,
+        (_, None) => Ordering::Less,
+        (Some(a), Some(b)) => crate::core::providers::paths::locale_compare_numeric(a, b),
+    });
+    let all: Vec<&Value> = records.iter().collect();
+    Ok(json!({
+        "groupBy": group_by,
+        "groups": groups.into_iter().map(|(_, group)| group).collect::<Vec<_>>(),
+        "overall": totals_of(&all),
+    }))
+}
+
+/// `minutes(ms)`: to two places.
+fn minutes(ms: f64) -> Value {
+    js_number(math_round(ms / 60_000.0 * 100.0) / 100.0)
+}
+
+/// `totalsOf(records)`: the figures for a set of runs, cost summed in micro-cents and rounded once.
+fn totals_of(records: &[&Value]) -> Value {
+    let mut active = 0.0;
+    let mut first_start: Option<f64> = None;
+    let mut last_end: Option<f64> = None;
+    let (mut tokens_in, mut tokens_out, mut cache_read, mut cache_write) = (0.0, 0.0, 0.0, 0.0);
+    let (mut microcents, mut reviews, mut rejections) = (0.0, 0.0, 0.0);
+    for record in records {
+        let number = |key: &str| record[key].as_f64();
+        if let Some(duration) = number("durationMs") {
+            active += duration;
+        }
+        if let Some(started) = number("startedAt")
+            && first_start.is_none_or(|first| started < first)
+        {
+            first_start = Some(started);
+        }
+        if let Some(ended) = number("endedAt")
+            && last_end.is_none_or(|last| ended > last)
+        {
+            last_end = Some(ended);
+        }
+        tokens_in += number("tokensIn").unwrap_or(0.0);
+        tokens_out += number("tokensOut").unwrap_or(0.0);
+        cache_read += number("cacheReadTokens").unwrap_or(0.0);
+        cache_write += number("cacheWriteTokens").unwrap_or(0.0);
+        microcents += number("costMicrocents").unwrap_or(0.0);
+        if !record["verdict"].is_null() {
+            reviews += 1.0;
+        }
+        if record["verdict"] == "reject" {
+            rejections += 1.0;
+        }
+    }
+    let elapsed = match (first_start, last_end) {
+        (Some(first), Some(last)) => minutes((last - first).max(0.0)),
+        _ => Value::Null,
+    };
+    #[allow(clippy::cast_precision_loss)]
+    let count = records.len() as f64;
+    json!({
+        "count": js_number(count),
+        "activeMinutes": minutes(active),
+        "elapsedMinutes": elapsed,
+        "tokensIn": js_number(tokens_in),
+        "tokensOut": js_number(tokens_out),
+        "cacheReadTokens": js_number(cache_read),
+        "cacheWriteTokens": js_number(cache_write),
+        "costCents": js_number(math_round(microcents / MICROCENTS_PER_CENT)),
+        "reviews": js_number(reviews),
+        "rejections": js_number(rejections),
+    })
 }
 
 #[cfg(test)]

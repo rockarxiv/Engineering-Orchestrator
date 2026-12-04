@@ -84,6 +84,115 @@ fn attachments_where(
     .collect())
 }
 
+/// `queueAttachmentDeletion(db, row)`: a file's pending upload dropped and, where Jira holds a
+/// copy of it on an item mirrored with sync on, its deletion queued once.
+fn queue_deletion(
+    connection: &Connection,
+    row: &[Sql],
+    new_id: &dyn Fn() -> String,
+    now: i64,
+) -> rusqlite::Result<()> {
+    let attachment_id = text_of(&row[0]).unwrap_or_default();
+    connection.execute(
+        "DELETE FROM outbox WHERE (outbox.channel = 'jira' AND outbox.kind = 'attachment_upload' \
+             AND json_extract(outbox.payload, '$.attachmentId') = ?1)",
+        [&attachment_id],
+    )?;
+    let Some(jira_attachment_id) = text_of(&row[8]).filter(|id| !id.is_empty()) else {
+        return Ok(());
+    };
+    let item_id = text_of(&row[1]).unwrap_or_default();
+    let workspace = first(
+        connection,
+        "SELECT workspace_id FROM items WHERE items.id = ?1",
+        &[bound(&item_id)],
+    )?
+    .and_then(|row| text_of(&row[0]).filter(|id| !id.is_empty()));
+    let (key, sync) = crate::ported::items_writes::jira_state(connection, &item_id)?;
+    let Some(workspace) = workspace else {
+        return Ok(());
+    };
+    if key.is_none_or(|key| key.is_empty()) || !sync {
+        return Ok(());
+    }
+    let pending = first(
+        connection,
+        "SELECT id FROM outbox WHERE (outbox.item_id = ?1 AND outbox.channel = 'jira' AND outbox.kind = 'attachment_delete' \
+             AND json_extract(outbox.payload, '$.jiraAttachmentId') = ?2)",
+        &[bound(&item_id), bound(&jira_attachment_id)],
+    )?;
+    if pending.is_some() {
+        return Ok(());
+    }
+    crate::core::store::items::enqueue_outbox_public(
+        connection,
+        &new_id(),
+        now,
+        &item_id,
+        &workspace,
+        "attachment_delete",
+        &json!({ "attachmentId": attachment_id, "jiraAttachmentId": jira_attachment_id }),
+    )?;
+    Ok(())
+}
+
+/// `deleteAttachment(db, id)`'s write (W8 C2's `attachments:delete`): its Jira deletion queued,
+/// then the row gone.
+pub(crate) fn delete_attachments_by_id(
+    connection: &Connection,
+    new_id: &dyn Fn() -> String,
+    now: i64,
+    ids: &[Value],
+) -> rusqlite::Result<()> {
+    for id in ids {
+        let Some(row) = first(
+            connection,
+            &format!("SELECT {ATTACHMENT_COLUMNS} {FROM} WHERE attachments.id = ?1"),
+            &[crate::core::store::sql::bind(id)],
+        )?
+        else {
+            continue;
+        };
+        queue_deletion(connection, &row, new_id, now)?;
+        connection.execute(
+            "DELETE FROM attachments WHERE attachments.id = ?1",
+            [crate::core::store::sql::bind(id)],
+        )?;
+    }
+    Ok(())
+}
+
+/// `removeItemAttachment(db, id)`'s write on this machine's own item (W8 C2): told to Jira where
+/// `tell_jira`, the row gone, and its removal noted for the record's paging.
+pub(crate) fn remove_item_file(
+    connection: &Connection,
+    record: &Value,
+    tell_jira: bool,
+    new_id: &dyn Fn() -> String,
+    now: i64,
+) -> rusqlite::Result<()> {
+    let id = record["id"].as_str().unwrap_or_default();
+    if tell_jira
+        && let Some(row) = first(
+            connection,
+            &format!("SELECT {ATTACHMENT_COLUMNS} {FROM} WHERE attachments.id = ?1"),
+            &[bound(id)],
+        )?
+    {
+        queue_deletion(connection, &row, new_id, now)?;
+    }
+    connection.execute("DELETE FROM attachments WHERE attachments.id = ?1", [id])?;
+    connection.execute(
+        "INSERT INTO attachment_removals (attachment_id, item_id, removed_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
+        rusqlite::params_from_iter([
+            bound(id),
+            crate::core::store::sql::bind(&record["itemId"]),
+            Sql::Integer(now),
+        ]),
+    )?;
+    Ok(())
+}
+
 /// `deleteAttachmentsForComments(db, commentIds)`: each file's pending upload dropped and a
 /// mirrored one's deletion queued for Jira, then the rows gone.
 pub(crate) fn delete_attachments_for_comments(
@@ -108,45 +217,7 @@ pub(crate) fn delete_attachments_for_comments(
         &parameters,
     )?;
     for row in &rows {
-        let attachment_id = text_of(&row[0]).unwrap_or_default();
-        connection.execute(
-            "DELETE FROM outbox WHERE (outbox.channel = 'jira' AND outbox.kind = 'attachment_upload' \
-             AND json_extract(outbox.payload, '$.attachmentId') = ?1)",
-            [&attachment_id],
-        )?;
-        let Some(jira_attachment_id) = text_of(&row[8]).filter(|id| !id.is_empty()) else {
-            continue;
-        };
-        let item_id = text_of(&row[1]).unwrap_or_default();
-        let workspace = first(
-            connection,
-            "SELECT workspace_id FROM items WHERE items.id = ?1",
-            &[bound(&item_id)],
-        )?
-        .and_then(|row| text_of(&row[0]).filter(|id| !id.is_empty()));
-        let (key, sync) = crate::ported::items_writes::jira_state(connection, &item_id)?;
-        let Some(workspace) = workspace else { continue };
-        if key.is_none_or(|key| key.is_empty()) || !sync {
-            continue;
-        }
-        let pending = first(
-            connection,
-            "SELECT id FROM outbox WHERE (outbox.item_id = ?1 AND outbox.channel = 'jira' AND outbox.kind = 'attachment_delete' \
-             AND json_extract(outbox.payload, '$.jiraAttachmentId') = ?2)",
-            &[bound(&item_id), bound(&jira_attachment_id)],
-        )?;
-        if pending.is_some() {
-            continue;
-        }
-        crate::core::store::items::enqueue_outbox_public(
-            connection,
-            &new_id(),
-            now,
-            &item_id,
-            &workspace,
-            "attachment_delete",
-            &json!({ "attachmentId": attachment_id, "jiraAttachmentId": jira_attachment_id }),
-        )?;
+        queue_deletion(connection, row, new_id, now)?;
     }
     connection.execute(
         &format!(

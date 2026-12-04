@@ -1297,6 +1297,15 @@ fn collate(a: &str, b: &str) -> std::cmp::Ordering {
 /// there, the hand-off targets, what each step holds, the project's workspaces, what each head
 /// says is checked and who a person's step waits on, the version and what is finishing on older
 /// ones, the ghosts, whether a webhook files here, and what reaches outside EO.
+/// `listPipelineStepViews(db, { pipelineId })` before its answer is held to the response schema:
+/// what `resolvedTrialGraph` reads of a trial (W8 C8b).
+pub(crate) fn pipeline_step_views(
+    connection: &rusqlite::Connection,
+    pipeline_id: &str,
+) -> Result<serde_json::Value, String> {
+    step_views::list(connection, pipeline_id)
+}
+
 mod step_views {
     use std::collections::{HashMap, HashSet};
 
@@ -2577,7 +2586,7 @@ mod step_views {
     // ── The answer ──────────────────────────────────────────────────
 
     /// `listPipelineStepViews`, before its answer is held to the response schema.
-    fn list(connection: &Connection, pipeline_id: &str) -> Read<Value> {
+    pub(super) fn list(connection: &Connection, pipeline_id: &str) -> Read<Value> {
         let steps = live_steps(connection, pipeline_id)?;
         let on_board: Vec<&Step> = steps.iter().filter(|step| !step.off_board).collect();
         let pipeline = get_pipeline(connection, pipeline_id)?;
