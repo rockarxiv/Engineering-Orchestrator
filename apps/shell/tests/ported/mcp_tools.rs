@@ -1,6 +1,6 @@
-//! A `tools/call` as the core runs it (rust/W8.md M1b, `eo_core::core::mcp::tools`) against what
-//! the TypeScript backend answers the core's `ask mcpTool` with (`ported-mcp-tools.json`, recorded
-//! by apps/desktop/src/main/shell/ported.mcpTools.test.ts).
+//! A `tools/call` as the core runs it (rust/W8.md M1b and M1c, `eo_core::core::mcp::tools` and
+//! `runs`) against what the TypeScript backend answers the core's `ask mcpTool` with
+//! (`ported-mcp-tools.json`, recorded by apps/desktop/src/main/shell/ported.mcpTools.test.ts).
 //!
 //! Each **call** is the ask the core would have handed the backend, run through [`tools::answer`]
 //! with a host that answers every channel from the recording: each dispatch must be to the channel

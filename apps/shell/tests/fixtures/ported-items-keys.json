@@ -1,0 +1,702 @@
+{
+  "cases": [
+    {
+      "what": "keys of every kind",
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Project PA",
+            "key_prefix": "PA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Project PB",
+            "key_prefix": "PB",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000093",
+            "name": "Project MY-APP",
+            "key_prefix": "MY-APP",
+            "created_at": 3,
+            "updated_at": 3,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": 9
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 0,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-0000000009a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Storys",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"x-eo-criteria\":true}},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-00000000903c",
+            "key": "PA-1",
+            "type_id": "01900000-0000-7000-8000-0000000009a2",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Card 03c",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 10,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000903d",
+            "key": "PA-2",
+            "type_id": "01900000-0000-7000-8000-0000000009a2",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Card 03d",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 5,
+            "created_at": 10,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000903e",
+            "key": "PB-7",
+            "type_id": "01900000-0000-7000-8000-0000000009a2",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "title": "Card 03e",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 10,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000903f",
+            "key": "ZZ-3",
+            "type_id": "01900000-0000-7000-8000-0000000009a2",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Card 03f",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 10,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009040",
+            "key": "PA-9",
+            "type_id": "01900000-0000-7000-8000-0000000009a2",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "title": "Card 040",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 10,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009041",
+            "key": "MY-APP-4",
+            "type_id": "01900000-0000-7000-8000-0000000009a2",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000093",
+            "title": "Card 041",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 10,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009042",
+            "key": "PB-8",
+            "type_id": "01900000-0000-7000-8000-0000000009a2",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Card 042",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 10,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": []
+      },
+      "calls": [
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903c",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "pa-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903c",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "  PA-1\n"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903c",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA-01"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"PA-01\" names no item: nothing on Project PA has that key. items_list lists the keys there are."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA-2"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903d",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PB-7"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903e",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "ZZ-3"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903f",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "zz-3"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903f",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA-9"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"PA-9\" names no item: nothing on Project PA has that key. items_list lists the keys there are."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA-99"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"PA-99\" names no item: nothing on Project PA has that key. items_list lists the keys there are."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PB-8"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"PB-8\" names no item: nothing on Project PB has that key. items_list lists the keys there are."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "QQ-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"QQ-1\" names no item: no project's keys begin \"QQ-\". projects_list names every project."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "MY-APP-4"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-000000009041",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "my-app-4"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-000000009041",
+              "problem": null
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "MY-APP-5"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"MY-APP-5\" names no item: nothing on Project MY-APP has that key. items_list lists the keys there are."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "APP-4"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"APP-4\" names no item: no project's keys begin \"APP-\". projects_list names every project."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "#486"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"#486\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "EO-"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"EO-\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"-1\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "EO-1a"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"EO-1a\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "EO486"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"EO486\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": ""
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": " "
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\" \" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA-١"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"PA-١\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "Straße-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"Straße-1\" names no item: no project's keys begin \"STRASSE-\". projects_list names every project."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA--1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": null,
+              "problem": "\"PA--1\" names no item: no project's keys begin \"PA--\". projects_list names every project."
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": 1,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected object, received number"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": "PA-1",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected object, received string"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected object, received array"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:resolveKey\"",
+              "issues": [
+                "Invalid input: expected string, received null"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "items:resolveKey",
+          "payload": {
+            "key": "PA-1",
+            "extra": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "itemId": "01900000-0000-7000-8000-00000000903c",
+              "problem": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

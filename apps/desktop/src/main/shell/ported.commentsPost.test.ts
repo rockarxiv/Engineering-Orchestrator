@@ -645,7 +645,11 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
           // handler has answered, then run out, so what it left going finishes.
           let answered = false;
           void answering.finally(() => (answered = true));
-          for (let tick = 0; !answered && !asked.some((entry) => entry.fn === "steerRun") && tick < 1000; tick += 1) {
+          // Bounded by real time, not by a count of ticks: under load the handler can take more
+          // than a thousand turns of the loop to reach the steer, and moving the clock before it
+          // has set its timer changes the comment's time (performance.now is not faked).
+          const waitedFrom = performance.now();
+          while (!answered && !asked.some((entry) => entry.fn === "steerRun") && performance.now() - waitedFrom < 30_000) {
             await new Promise((resolve) => setImmediate(resolve));
           }
           for (let step = 0; !answered && step < 200; step += 1) await vi.advanceTimersByTimeAsync(100);

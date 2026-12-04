@@ -878,7 +878,7 @@ fn text_of(value: &Value) -> Result<String, Fault> {
 // ── What the response schema makes of a row ─────────────────────────
 
 /// Whether a value passes a response schema: as it leaves it, refused, or not known here.
-enum Fit {
+pub(crate) enum Fit {
     Fits(Value),
     Unfit,
     Unknown,
@@ -942,7 +942,7 @@ fn server_view(servers: &ServerSecrets, server: &Server) -> Fit {
 }
 
 /// `McpServerConfigSchema`: a discriminated union on `transport`.
-fn config_fit(config: &Value) -> Fit {
+pub(crate) fn config_fit(config: &Value) -> Fit {
     let Value::Object(fields) = config else {
         return Fit::Unfit;
     };

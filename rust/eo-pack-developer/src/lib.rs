@@ -43,6 +43,9 @@ pub mod repository_intelligence;
 // `jira:*` channels, and what deleting an item asks of Jira.
 pub mod jira;
 
+// rust/W8.md C4b: the demo provider's routes, which name the pack's item types.
+pub mod demo;
+
 // rust/W8.md P2a: the forge's pull requests — the `gh`/`glab` runner, opening one for an item and
 // replying on one, the two builtins answered here.
 pub mod forge;
@@ -146,6 +149,11 @@ impl Pack for DeveloperPack {
             args,
             wiring::resolve_next_state,
         )
+    }
+
+    fn demo_script(&self, _node: &dyn Link, args: Value) -> Answered {
+        let context = args["context"].as_str().unwrap_or_default();
+        Box::pin(std::future::ready(Ok(demo::script(context))))
     }
 
     fn route_limit_notes(&self, node: &dyn Link, args: Value) -> Answered {

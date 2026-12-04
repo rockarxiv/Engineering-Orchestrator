@@ -68,6 +68,11 @@
 //!   board itself hands back (`touches`); and an item on a project whose Jira binding this cannot
 //!   vouch for (transition fields). A call that leaves the `ticket` part out is answered.
 //!
+//! - `items:resolveKey` — `resolveItemKey` (`ipc/domainQueries.ts`): an item's key, trimmed and
+//!   upper-cased, as its id, or the sentence saying why there is none; what the MCP host asks for
+//!   a key where a tool takes an item's id (rust/W8.md M1c). Recorded in `ported-items-keys.json`
+//!   ([`KEY_CHANNELS`]).
+//!
 //! Left with the backend:
 //!
 //! - `costs:getDaily` — the day is the backend's *local* calendar day (`startOfDayForKey`,
@@ -102,6 +107,10 @@ pub const BOARD_CHANNELS: [&str; 2] = ["items:list", "items:listArchived"];
 /// The item page, whole or in parts, recorded on their own (`ported-items-detail.json`).
 pub const DETAIL_CHANNELS: [&str; 2] = ["items:get", "items:getSections"];
 
+/// An item's key turned into its id, which an MCP tool asks wherever it is handed a key for an id
+/// (rust/W8.md M1c), recorded on its own (`ported-items-keys.json`).
+pub const KEY_CHANNELS: [&str; 1] = ["items:resolveKey"];
+
 /// `LOCAL_PERSON_ID` (`packages/core/src/people.ts`).
 const LOCAL_PERSON_ID: &str = "01a0a0af-6d78-73d8-9954-953391d30f68";
 /// `ACTIVE_PROJECT_KEY` (`ipc/repositoryCommands.ts`).
@@ -121,6 +130,7 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
     let archive = Arc::clone(&store);
     let page = Arc::clone(&store);
     let sections = Arc::clone(&store);
+    let keys = Arc::clone(&store);
     router
         .with_partial("items:get", move |request: &Request| {
             detail_answer(&page, request, false)
@@ -137,6 +147,11 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
         .with("inbox:list", move |request: Request| -> Answer {
             super::answer(&request, inbox_payload, |payload| {
                 inbox.read(|connection| Ok(inbox_list(connection, &payload)))?
+            })
+        })
+        .with("items:resolveKey", move |request: Request| -> Answer {
+            super::answer(&request, key_payload, |key| {
+                keys.read(|connection| Ok(resolve_key(connection, &key)))?
             })
         })
         .with("costs:getForItem", move |request: Request| -> Answer {
@@ -234,6 +249,74 @@ fn item_id_payload(payload: Option<&Value>) -> Result<String, Vec<String>> {
     match fields.get("itemId") {
         Some(Value::String(id)) => Ok(id.clone()),
         other => Err(vec![expected_string(other)]),
+    }
+}
+
+/// `{ key: z.string() }`.
+fn key_payload(payload: Option<&Value>) -> Result<String, Vec<String>> {
+    let Some(Value::Object(fields)) = payload else {
+        return Err(expected_object(payload));
+    };
+    match fields.get("key") {
+        Some(Value::String(key)) => Ok(key.clone()),
+        other => Err(vec![expected_string(other)]),
+    }
+}
+
+/// `resolveItemKey` (`ipc/domainQueries.ts`): the item a key names, case and padding forgiven,
+/// archived ones found — or why there is none. The project is the first by creation to hold the
+/// prefix (`listProjects(db).find`); an item on no project is named by a prefix no project holds.
+/// The item is read as `getItemByKey` reads it, joined to its type.
+fn resolve_key(connection: &Connection, key: &str) -> Read<Value> {
+    let wanted = super::js_trim(key).to_uppercase();
+    let numbered = wanted.rfind('-').filter(|dash| *dash > 0).and_then(|dash| {
+        let number = &wanted[dash + 1..];
+        (!number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())).then_some(dash)
+    });
+    let Some(dash) = numbered else {
+        return Ok(json!({
+            "itemId": null,
+            "problem": format!("\"{key}\" is not an item key: a key is a project's prefix, a hyphen and a number, like EO-486."),
+        }));
+    };
+    let prefix = &wanted[..dash];
+    let project: Option<(String, String)> = sql(
+        connection
+            .query_row(
+                "select \"id\", \"name\" from \"projects\" where \"key_prefix\" = ?1 order by \"created_at\" asc limit 1",
+                [prefix],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional(),
+    )?;
+    let item: Option<(String, Option<String>)> = sql(
+        connection
+            .query_row(
+                "select \"items\".\"id\", \"items\".\"project_id\" from \"items\" inner join \"item_types\" on \"items\".\"type_id\" = \"item_types\".\"id\" where \"items\".\"key\" = ?1",
+                [&wanted],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional(),
+    )?;
+    if project.is_none() && item.as_ref().is_none_or(|(_, project)| project.is_some()) {
+        return Ok(json!({
+            "itemId": null,
+            "problem": format!("\"{key}\" names no item: no project's keys begin \"{prefix}-\". projects_list names every project."),
+        }));
+    }
+    let on = project.as_ref().map(|(id, _)| id.clone());
+    match item {
+        Some((id, project_id)) if project_id == on => Ok(json!({ "itemId": id, "problem": null })),
+        _ => {
+            let place = project.map_or_else(
+                || "nothing".to_owned(),
+                |(_, name)| format!("nothing on {name}"),
+            );
+            Ok(json!({
+                "itemId": null,
+                "problem": format!("\"{key}\" names no item: {place} has that key. items_list lists the keys there are."),
+            }))
+        }
     }
 }
 

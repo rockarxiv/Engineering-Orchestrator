@@ -219,6 +219,12 @@ impl CoreDeviceRecord {
         }
     }
 
+    /// This machine's sign-in, as the record reads it per call (the session channels write it,
+    /// W8 C1).
+    pub fn session(&self) -> Rc<SessionStore> {
+        Rc::clone(&self.0.session)
+    }
+
     /// `linked()`: whether this machine has a record somewhere else.
     pub fn linked(&self) -> bool {
         self.transport().is_some()
@@ -440,6 +446,42 @@ impl seams::DeviceRecord for CoreDeviceRecord {
 
     fn device_id(&self) -> Option<String> {
         Some(CoreDeviceRecord::device_id(self))
+    }
+
+    /// `sendMessage(input)` (EO-726): about no project, this database's; on the record itself, to
+    /// each admin at once; about a project somebody moved, the record's — refused rather than
+    /// written here when it cannot be reached, a desktop that has signed out included; anything
+    /// else this database's.
+    fn send_message(&self, input: &Value) -> Option<seams::LocalFuture<Outcome<Value>>> {
+        let project_id = input["projectId"].as_str()?.to_owned();
+        if self.role().is_the_record {
+            let db = Rc::clone(&self.0.db);
+            let input = input.clone();
+            return Some(Box::pin(async move {
+                let sent =
+                    crate::core::store::messages::send_message_to_admins(&db, &input, None, None)?;
+                Ok(json!({ "ok": true, "messages": sent }))
+            }));
+        }
+        let moved = self
+            .0
+            .db
+            .read(|connection| {
+                super::record_role::project_moved_to_the_record(connection, &project_id)
+            })
+            .ok()?;
+        if !moved {
+            return None;
+        }
+        let record = self.clone();
+        let input = input.clone();
+        Some(Box::pin(async move {
+            let remote = record.remote();
+            let answers = record.answers();
+            remote
+                .send_message(Deps::new(&record.0.db, &answers), &input)
+                .await
+        }))
     }
 
     /// What this machine may run: what the record leased it, then what it still schedules for

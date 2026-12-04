@@ -24,8 +24,11 @@ import { holdTo } from "../testing/portedRecorder.js";
  * the same result. A tool's answer is drawn, where one exists, from the corpus the renderers'
  * port is held to (`rust/desktop-mcphost-rs/cases.jsonl.br`), and written here where it is not.
  *
- * One tool per case for every tool the core runs, then the host's own branches. A call whose
- * renderer or `refuseCall` throws is recorded as `throws`: the ask fails, in both.
+ * One tool per case for every tool M1b took, then the host's own branches, then M1c's: every other
+ * tool but `job_create` and `job_update`, each over its channels as the case scripts them, with
+ * its refusals, a tool's own schema refusing its arguments in zod's words, and the hand-built
+ * tools' reads before their writes. A call whose renderer or `refuseCall` throws is recorded as
+ * `throws`: the ask fails, in both.
  *
  * `aliasUse` is `recordToolCall`'s setting before and after a call, at a fixed time
  * (`tools::alias_use_after`).
@@ -445,6 +448,254 @@ const host: Case[] = [
   { what: "a guide nobody wrote", ask: ask("eo_guide", { name: "eo_nothing" }), answers: [] },
 ];
 
+// ── M1c: every other tool ────────────────────────────────────────────
+
+/** A renderer's arguments from the corpus: the smallest case `pick` takes. */
+function corpusArgs(fn: string, pick: (args: unknown[]) => boolean = () => true): unknown[] {
+  const usable = corpusOf(fn)
+    .filter((recorded) => typeof recorded.ok === "string" && pick(recorded.args) && !JSON.stringify(recorded.args).includes("$undefined"))
+    .sort((a, b) => JSON.stringify(a.args).length - JSON.stringify(b.args).length);
+  const picked = usable[0];
+  if (picked === undefined) throw new Error(`the corpus has no case of ${fn} to use`);
+  return scrubbed(picked.args) as unknown[];
+}
+const first = (fn: string, pick?: (args: unknown[]) => boolean): unknown => corpusArgs(fn, pick)[0];
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+
+const JOB = {
+  id: id(40),
+  projectId: id(1),
+  name: "Nightly",
+  trigger: { kind: "manual" },
+  pipelineId: "default",
+  template: { type: "developer:story", title: "{{job}} for {{date}}", body: null },
+  ownerId: id(41),
+  pausedAt: null,
+  pausedReason: null,
+  budgetPerOccurrenceCents: null,
+  maxItemsPerHour: null,
+  runsOn: "device",
+  workspaceId: null,
+  deletedAt: null,
+  createdAt: 1_790_000_000_000,
+  updatedAt: 1_790_000_000_000,
+  nextRunAt: null,
+  lastRunAt: null,
+  lastStatus: null,
+  watch: null,
+  workspaceName: null,
+};
+const MODULE = { id: id(50), name: "Lint", slug: "lint", testCount: 2, approvedAt: null, machineSpecific: [] };
+const PREFLIGHT = {
+  pipelineName: "Ship",
+  moduleCount: 2,
+  missingBinaries: [{ name: "ffmpeg", wantedBy: ["video", "audio"] }],
+  missingSecrets: [],
+  wantsNetwork: ["fetch"],
+  collisions: [{ slug: "lint", localName: "Lint", incomingName: "Lint (theirs)" }],
+  refusal: null,
+  capabilities: [{ server: "web", line: "reaches example.org" }],
+  itemTypes: [{ label: "Story", present: true, conflict: null }, { label: "Spike", present: false, conflict: "Spike is defined twice." }],
+  roleSlots: [{ slug: "reviewer", kind: "agent", binding: null, recommendedBackend: "claude", recommendedModel: null, backendSignedIn: false }],
+  connectors: [{ label: "Jira", connected: false }],
+  machineSpecific: [],
+};
+const ENTRY = {
+  id: id(60),
+  scope: { kind: "project", id: id(1) },
+  body: "Rerun the Windows shards once.",
+  source: { type: "person" },
+  retiredAt: null,
+  retiredReason: null,
+  createdAt: 1_790_000_000_000,
+};
+const GUARDS = (first("renderGuardsWritten") as { guards: Record<string, unknown> }).guards;
+const AGENT = {
+  id: id(10),
+  name: "Implementer",
+  role: "implementer",
+  provider: "claude",
+  model: "a-model",
+  instructions: "Build it.",
+  enabled: false,
+  config: { allowedTools: ["mcp__eo__memory_note"], effort: "high" },
+  projectId: id(1),
+};
+const refusedPlain = (problem: string | null): unknown => ({ ok: false, problem });
+
+/** One call each, then the branches: a channel's answer as the case says, in order. */
+const M1C: [string, string, unknown, unknown[], Partial<Ask>?][] = [
+  // Filing and editing.
+  ["a plan filed", "work_submit_plan", { title: "A feature", stories: [] }, [ok({ created: true, featureKey: "EO-1", storyKeys: ["EO-2", "EO-3"], warnings: ["A story has no body."], problem: null })]],
+  ["a plan refused", "work_submit_plan", { title: "A feature" }, [ok({ created: false, problem: "A plan needs stories." })]],
+  ["an item filed", "work_submit_item", { title: "A story" }, [ok({ created: true, key: "EO-4", warnings: [], problem: null })], { audience: "external" }],
+  ["an item refused", "work_submit_item", { title: "A story" }, [ok({ created: false, problem: null })]],
+  ["a comment posted", "comment_post", { itemId: ITEM, body: "Looks done.", delivery: "now" }, [ok(first("renderCommentPosted", (args) => isObject(args[0]) && args[0]["commentId"] !== null))]],
+  ["a comment refused", "comment_post", { itemId: ITEM, body: "Looks done." }, [ok(first("renderCommentPosted", (args) => isObject(args[0]) && args[0]["commentId"] === null))], { audience: "external" }],
+  ["an item's title edited", "item_update", { itemId: ITEM, title: "Better" }, [ok(first("renderItemUpdated", (args) => isObject(args[0]) && args[0]["problem"] === null))], { audience: "external" }],
+  ["an item's edit refused", "item_update", { itemId: ITEM, title: "Better" }, [ok({ updated: false, problem: "That item is archived." })]],
+  ["a message answered", "message_answer", { messageId: id(70), answer: "Yes" }, [ok(first("renderMessageHandled"))], { audience: "external" }],
+  ["a message answer with nothing in it", "message_answer", { messageId: "", answer: 3 }, []],
+  ["a message dismissed by EO's assistant", "message_dismiss", { messageId: id(70) }, [ok(first("renderMessageHandled"))], { actingAgentId: id(10) }],
+  ["a message dismissal refused", "message_dismiss", { messageId: id(70) }, [ok({ handled: false, problem: "That message is answered already." })]],
+  // Reads with a shape of their own.
+  ["item types", "item_types_list", {}, [ok(first("renderItemTypes"))]],
+  ["item types of no project", "item_types_list", { projectId: "" }, []],
+  ["worktrees", "worktrees_list", {}, [ok(first("renderWorktrees"))]],
+  ["jobs", "jobs_list", {}, [ok({ jobs: [JOB, { ...JOB, id: id(42), name: "Hook", trigger: { kind: "webhook", path: "hook", secret: "s3cret", mapping: null } }] })]],
+  ["a job", "job_get", { jobId: id(40) }, [ok({ job: JOB, occurrences: [], checks: [] })]],
+  ["no job", "job_get", { jobId: id(40) }, [ok({ job: null, occurrences: [], checks: [] })]],
+  ["a pipeline exported", "pipeline_export", { pipelineId: "default", destination: "file" }, [ok({ document: '{"pipeline":"default"}', problem: null })]],
+  ["a pipeline not exported", "pipeline_export", { pipelineId: "default" }, [ok({ document: null, problem: "No pipeline has that id." })]],
+  ["an import checked", "pipeline_import_check", { document: "{}" }, [ok({ problem: null, preflight: PREFLIGHT })]],
+  ["an import with nothing to check", "pipeline_import_check", { document: "{}" }, [ok({ problem: null, preflight: null })]],
+  ["an import that cannot be", "pipeline_import_check", { document: "{}" }, [ok({ problem: "That is not a pipeline document.", preflight: null })]],
+  ["an import check of no document", "pipeline_import_check", {}, []],
+  ["a pipeline imported", "pipeline_import", { document: "{}" }, [ok({ imported: true, pipelineId: "ship", unapprovedModules: ["lint", "fmt"], keptDefinitions: [], problem: null })]],
+  ["a pipeline not imported", "pipeline_import", { document: "{}" }, [ok({ imported: false, problem: "Decide the lint collision." })]],
+  ["Jira pulled", "jira_pull", { itemId: ITEM }, [ok({ comments: 2, edits: 1, attachments: 0 })]],
+  // Agents and roles.
+  ["an agent archived", "agent_archive", { agentId: id(10), confirm: true }, [ok({ archived: true, problem: null, impact: null })]],
+  ["an agent archive unconfirmed", "agent_archive", { agentId: id(10) }, [ok({ archived: false, problem: null, impact: { agentName: "Implementer", role: "implementer", steps: [], leavesStepsWithNobody: false, coveredBy: [], activeRuns: [{ runId: id(7), itemId: ITEM, itemKey: "EO-7", itemTitle: "Thing" }], lastSystemAgent: false } })]],
+  ["an agent archive refused", "agent_archive", { agentId: id(10) }, [ok({ archived: false, problem: "That is EO's own agent.", impact: null })]],
+  ["an agent deleted", "agent_delete", { agentId: id(10), confirm: true }, [ok({ deleted: true, problem: null, impact: null })]],
+  ["an agent delete unconfirmed", "agent_delete", { agentId: id(10) }, [ok({ deleted: false, problem: null, impact: null })]],
+  ["a role action saved", "role_action_save", { role: "tester", action: "test", results: [{ key: "passed", label: "Passed", meaning: "it passed" }] }, [ok({ saved: true, definition: { role: "tester", action: "test", results: [{ key: "passed" }, { key: "failed" }] }, learningReview: false, problems: [] })]],
+  ["a role action's review setting saved", "role_action_save", { role: " tester ", action: "test", learningReview: true }, [ok({ saved: true, definition: null, learningReview: true, problems: [] })]],
+  ["a role action refused", "role_action_save", { role: "tester", action: "test", results: [] }, [ok({ saved: false, definition: null, problems: ["No results.", "Repeated key."] })]],
+  ["a role action deleted", "role_action_delete", { role: "tester", action: "test" }, [ok({ deleted: true, problem: null })]],
+  ["a role action delete refused", "role_action_delete", { role: "tester", action: "test" }, [ok({ deleted: false, problem: null })]],
+  // Projects.
+  ["a project created", "project_create", { name: "App" }, [ok(first("renderProjectWritten", (args) => isObject(args[0]) && args[0]["ok"] === true))]],
+  ["a project create refused", "project_create", { name: "App" }, [ok(refusedPlain("A project needs a name."))]],
+  ["a project updated", "project_update", { id: id(1), name: "App" }, [ok(first("renderProjectWritten", (args) => isObject(args[0]) && args[0]["ok"] === true))]],
+  ["a repository added", "project_add_repository", { projectId: id(1), repositoryId: id(2) }, [ok(first("renderProjectWritten", (args) => isObject(args[0]) && args[0]["ok"] === true))]],
+  ["a repository removed", "project_remove_repository", { projectId: id(1), repositoryId: id(2) }, [ok(refusedPlain(null))]],
+  ["a project archived", "project_archive", { id: id(1), confirm: true }, [ok({ archived: true, name: "App", unfinishedCount: 3, running: [{ itemKey: "EO-1" }, { itemKey: "EO-2" }], activeProjectId: null, problem: null })]],
+  ["a project archive unconfirmed", "project_archive", { id: id(1) }, [ok({ archived: false, name: null, unfinishedCount: 3, running: [{ itemKey: "EO-1" }], activeProjectId: id(1), problem: null })]],
+  ["a project archive refused", "project_archive", { id: id(1) }, [ok({ archived: false, name: "App", unfinishedCount: 0, running: [], activeProjectId: id(1), problem: "The record owns it." })]],
+  ["a project restored", "project_restore", { id: id(1) }, [ok({ restored: true, name: "App", unfinishedCount: 3, problem: null })]],
+  ["a project deleted", "project_delete", { id: id(1), confirm: true }, [ok({ deleted: true, name: "App", deletedCount: 4, leftoverWorktrees: [{ path: "/w/a", problem: "busy" }], problem: null })]],
+  ["a project delete unconfirmed", "project_delete", { id: id(1) }, [ok({ deleted: false, name: "App", unfinishedCount: 2, itemCount: 5, running: [{ itemKey: "EO-1" }], uncommitted: [{ itemKey: "EO-2", changes: "3 files" }], problem: null })]],
+  ["a project delete refused", "project_delete", { id: id(1) }, [ok({ deleted: false, name: null, unfinishedCount: 0, itemCount: 0, running: [], uncommitted: [], problem: "No project has that id." })]],
+  // Jira.
+  ["a status map saved", "jira_save_status_map", { repositoryId: id(2), map: {} }, [ok({ ok: true, problem: null })]],
+  ["a status map refused", "jira_save_status_map", { repositoryId: id(2), map: {} }, [ok({ ok: false })]],
+  ["transition fields refused", "jira_save_transition_fields", { repositoryId: id(2), fields: {} }, [ok({ ok: false, problem: "Not connected." })]],
+  ["Jira disconnected", "jira_disconnect", { repositoryId: id(2) }, [ok({ ok: true, problem: null })]],
+  ["a Jira site saved", "jira_connection_save", { baseUrl: "https://x.atlassian.net", email: "a@b.c", token: "t" }, [ok({ ok: true, problem: null, connection: { id: id(80), name: "  ", baseUrl: "https://x.atlassian.net" } })]],
+  ["a Jira site saved, unnamed", "jira_connection_save", { baseUrl: "https://x.atlassian.net", email: "a@b.c", token: "t" }, [ok({ ok: true, problem: null })]],
+  ["a Jira site refused", "jira_connection_save", { baseUrl: "https://x.atlassian.net", email: "a@b.c", token: "t" }, [ok({ ok: false, problem: "Jira said 401." })]],
+  ["a Jira site removed", "jira_connection_remove", { id: id(80) }, [ok({ ok: true, problem: null })]],
+  ["a repository connected to Jira", "jira_connect", { repositoryId: id(2), connectionId: id(80), projectKey: "EO" }, [ok({ ok: false, problem: "No such site." })]],
+  // MCP servers, skills, CLI tools.
+  ["an MCP server archived", "mcp_server_archive", { id: id(4) }, [ok({ archived: false, problem: "Agents use it." })]],
+  ["a secret stored", "mcp_server_set_secret", { id: id(4), name: "TOKEN", value: "v" }, [ok({ saved: true, problem: null, keychain: { available: true, warning: null } })]],
+  ["a secret refused", "mcp_server_set_secret", { id: id(4), name: "TOKEN", value: "v" }, [ok({ saved: false, problem: "No keychain.", keychain: { available: false, warning: "Install a keyring." } })]],
+  ["a secret cleared", "mcp_server_clear_secret", { id: id(4), name: "TOKEN" }, [ok({ cleared: false })]],
+  ["a skill saved by EO's assistant", "skill_save", { name: "Rebase", body: "Rebase first." }, [ok(first("renderSkillSaved", (args) => isObject(args[0]) && args[0]["saved"] === true))], { actingAgentId: id(10) }],
+  ["a skill save refused", "skill_save", { name: "Rebase", body: "Rebase first." }, [ok(first("renderSkillSaved"))]],
+  ["a skill switched", "skill_set_enabled", { skillId: id(3), enabled: true }, [ok(first("renderSkillSwitched"))]],
+  ["a skill switch refused", "skill_set_enabled", { skillId: id(3), enabled: true }, [ok({ skill: null, problem: "No skill has that id." })]],
+  ["a skill archived", "skill_archive", { skillId: id(3) }, [ok({ archived: true })]],
+  ["a skill restored", "skill_restore_version", { skillId: id(3), version: 1 }, [ok(first("renderSkillRestored"))]],
+  ["a CLI tool archived", "cli_tool_archive", { id: id(5) }, [ok({ archived: false, problem: null })], { audience: "external" }],
+  // Modules.
+  ["a module saved", "module_save", { name: "Lint" }, [ok({ saved: true, module: MODULE, approvalWithdrawn: false, problem: null })]],
+  ["a module saved, approval withdrawn", "module_save", { name: "Lint" }, [ok({ saved: true, module: { ...MODULE, testCount: 0, approvedAt: 1 }, approvalWithdrawn: true, problem: null })]],
+  ["a module saved, still approved", "module_save", { name: "Lint" }, [ok({ saved: true, module: { ...MODULE, approvedAt: 1 }, approvalWithdrawn: false, problem: null })]],
+  ["a module save refused", "module_save", { name: "Lint" }, [ok({ saved: false, module: null, problem: "The code does not parse." })]],
+  ["a module test saved", "module_test_save", { moduleId: id(50), description: "adds", source: "x" }, [ok({ saved: true, test: { id: id(51), description: "adds", source: "expect(1).toBe(1);" }, approvalWithdrawn: true, problem: null })]],
+  ["a module test deleted", "module_test_delete", { testId: id(51) }, [ok({ deleted: true, approvalWithdrawn: false, problem: null })]],
+  ["module tests not run", "module_tests_run", { moduleId: id(50) }, [ok({ run: null, problem: "No module has that id." })]],
+  ["a module approved", "module_approve", { moduleId: id(50) }, [ok({ approved: true, lineCoverage: 91, machineSpecific: [], problem: null })]],
+  ["a module under the coverage bar", "module_approve", { moduleId: id(50) }, [ok({ approved: false, lineCoverage: 40, coverageAcknowledgementNeeded: true, problem: null })]],
+  ["a module approval refused", "module_approve", { moduleId: id(50) }, [ok({ approved: false, lineCoverage: null, coverageAcknowledgementNeeded: false, problem: "A case failed." })]],
+  ["a module version restored", "module_version_restore", { moduleId: id(50), version: 2 }, [ok({ restored: true, module: MODULE, version: 2, problem: null })]],
+  ["a module archive refused", "module_archive", { moduleId: id(50) }, [ok({ archived: false, usedByStepCount: 2 })]],
+  ["a module's secrets", "module_secrets_list", { moduleId: id(50) }, [ok({ names: ["A", "B"], overrides: [], references: [{ name: "C", scope: "step", variable: "HOME", available: true }, { name: "D", scope: "module", variable: "NOPE", available: false }] })]],
+  ["a module secret set", "module_secret_set", { moduleId: id(50), name: "A", value: "v" }, [ok({ saved: true, replaced: "reference", problem: null })]],
+  ["a module secret cleared", "module_secret_clear", { moduleId: id(50), name: "A" }, [ok({ cleared: true })]],
+  ["environment variables", "environment_variables_list", {}, [ok({ variables: [{ name: "A", value: "1", scope: "shared" }, { name: "B", value: "secret", scope: "step" }] })]],
+  ["no environment variables", "environment_variables_list", {}, [ok({ variables: [] })]],
+  ["an environment variable set", "environment_variable_set", { name: "A", value: "1" }, [ok({ saved: false, problem: null })]],
+  ["an environment variable cleared", "environment_variable_clear", { name: "A" }, [ok({ cleared: true })]],
+  // Deletes.
+  ["comments deleted", "comment_delete", { commentId: id(6) }, [ok({ deleted: true, deletedCount: 2, problem: null })]],
+  ["an attachment not there", "attachment_delete", { attachmentId: id(7) }, [ok({ deleted: false, problem: null })]],
+  ["a pipeline archived", "pipeline_delete", { pipelineId: "old" }, [ok({ deleted: true, archivedItemCount: 3, blockedByActiveRun: false })]],
+  ["a pipeline archive an agent's run blocks", "pipeline_delete", { pipelineId: "old" }, [ok({ deleted: false, archivedItemCount: 0, blockedByActiveRun: true })]],
+  // Runtimes, disks.
+  ["a runtime installed", "runtime_install", { provider: "codex" }, [ok({ ok: true, problem: null })]],
+  ["automatic updates", "runtime_set_automatic_updates", { provider: "codex", automaticUpdates: true }, [ok({ ok: false, problem: "Offline." })]],
+  ["a runtime removed", "runtime_remove", { provider: "codex" }, [ok({ ok: false, problem: null })]],
+  ["a runtime switched", "runtime_set_enabled", { provider: "codex", enabled: false }, [ok({ ok: true })]],
+  ["a repository detached", "repository_remove", { id: id(2) }, [ok({ ok: true })]],
+  ["a workspace detached", "workspace_remove", { id: id(9) }, [ok({ ok: false, problem: "It holds worktrees." })]],
+  ["a worktree released", "worktree_release", { itemKey: "EO-1" }, [ok({ released: false, reason: "An agent is running." })]],
+  // Built by hand.
+  ["every runtime", "runtime_status", {}, [ok({ runtime: (first("renderRuntimes", (args) => Array.isArray(args[0]) && args[0].length > 0) as { runtime: unknown }[])[0]!.runtime }), ok({ runtime: null })]],
+  ["one runtime", "runtime_status", { provider: "codex" }, [ok({ runtime: null })]],
+  ["a runtime by no name", "runtime_status", { provider: "" }, []],
+  ["a runtime described", "runtime_describe", { provider: "codex" }, [ok({ runtime: corpusArgs("renderRuntimeDescription", (args) => isObject(args[0]) && "id" in args[0])[0] }), ok(corpusArgs("renderRuntimeDescription", (args) => isObject(args[0]) && "id" in args[0])[1])]],
+  ["a backend with no runtime", "runtime_describe", { provider: "fake" }, [ok({ runtime: null })]],
+  ["a runtime status that fails", "runtime_describe", { provider: "codex" }, [{ ok: false, error: { message: "Internal error" } }]],
+  ["today's spend", "spend_read", {}, [ok({ date: "2026-11-30", costCents: 120, sideCalls: [{ group: "memory", label: "Memory notes", costCents: 4 }], trialCostCents: 0 })]],
+  ["a day's and a ticket's spend", "spend_read", { ticketId: ITEM, date: "2026-02-28" }, [ok({ date: "2026-02-28", costCents: 120, sideCalls: [], trialCostCents: 30 }), ok({ itemId: ITEM, costCents: 80, sideCalls: [{ group: "memory", label: "Memory notes", costCents: 2 }] })]],
+  ["spend in both spellings", "spend_read", { ticketId: ITEM, itemId: ITEM }, []],
+  ["spend on a day that is not one", "spend_read", { date: "2026-02-31" }, []],
+  ["spend on a day written wrong", "spend_read", { date: "2026-2-3" }, []],
+  ["a run's events", "run_events", { runId: id(7) }, [ok(first("renderRunEvents"))]],
+  ["a run's events from a fraction", "run_events", { runId: id(7), fromSeq: 1.5 }, []],
+  ["a run's events narrowed, read whole", "run_events", { runId: id(7), fromSeq: 2, limit: 1 }, [ok({ ...(first("renderRunEvents") as object), nextSeq: 3, total: 4 }), ok({ events: [{ seq: 3, ts: 1003, type: "message", payload: { summary: "Done", tokens: 1 } }], nextSeq: null, total: 4 })]],
+  ["agents' attachments", "agent_attachments_list", { agentId: id(10) }, [ok({ attachments: [{ agentId: id(10), mcpServerIds: [id(4)], skillIds: [] }] }), ok({ attachments: [{ agentId: id(10), cliToolIds: [id(5)] }, { agentId: id(11), cliToolIds: [id(5)] }, { agentId: id(12), cliToolIds: [] }] })]],
+  ["an attachment ticked", "agent_attachments_set", { agentId: id(10), kind: "mcpServer", id: id(4), attached: true }, [ok(corpusArgs("renderAgentAttachmentSet")[0]), ok({ servers: corpusArgs("renderAgentAttachmentSet")[1] }), ok({ skills: corpusArgs("renderAgentAttachmentSet")[2] })]],
+  ["an attachment tick refused", "agent_attachments_set", { agentId: id(10), kind: "skill", id: id(3), attached: false }, [ok({ attachments: null, problem: "No agent has that id." })]],
+  ["a CLI tool ticked by EO's assistant", "agent_attachments_set", { agentId: id(10), kind: "cliTool", id: id(5), attached: true }, []],
+  ["a CLI tool ticked by a person's client", "agent_attachments_set", { agentId: id(10), kind: "cliTool", id: id(5), attached: true }, [ok(corpusArgs("renderAgentCliToolSet")[0]), ok({ cliTools: corpusArgs("renderAgentCliToolSet")[1] })], { audience: "external" }],
+  ["Jira settings laid over", "jira_save_config", { repositoryId: id(2), createByDefault: true }, [ok({ repositories: [{ id: id(2), name: "app", jira: { fields: { customfield_1: "x" }, featureIssueType: null, storyIssueType: "Task" } }] }), ok({ ok: true, problem: null })]],
+  ["Jira settings refused", "jira_save_config", { repositoryId: id(2), fields: {} }, [ok({ repositories: [{ id: id(2), name: "app", jira: { fields: null, createByDefault: false, featureIssueType: "Epic", storyIssueType: "Story" } }] }), ok({ ok: false, problem: null })]],
+  ["Jira settings for no repository", "jira_save_config", { repositoryId: id(3) }, [ok({ repositories: [] })]],
+  ["Jira settings that are not", "jira_save_config", { repositoryId: 4, fields: [], featureIssueType: "" }, []],
+  ["guardrails laid over", "guardrails_set", { perTicketAttemptLimit: 7, interpretReplies: false }, [ok(GUARDS), ok(first("renderGuardsWritten"))]],
+  ["guardrails out of range", "guardrails_set", { globalConcurrency: 0, perItemBudgetCents: 1.5, trialsFirst: "yes" }, []],
+  ["guardrails in both spellings", "guardrails_set", { perTicketAttemptLimit: 7, perItemAttemptLimit: 7 }, []],
+  ["an agent created", "agent_save", { name: "Vega", role: "tester", provider: "fake", instructions: "Run it." }, [ok(first("renderAgentSaved"))]],
+  ["an agent create missing fields", "agent_save", { name: "Vega" }, []],
+  ["an agent edited", "agent_save", { id: id(10), name: "Builder", config: { effort: null, sandboxed: true } }, [ok({ agents: [AGENT] }), ok(first("renderAgentSaved"))]],
+  ["an agent's role changed", "agent_save", { id: id(10), role: "reviewer" }, [ok({ agents: [AGENT] })]],
+  ["an agent nobody has", "agent_save", { id: id(19) }, [ok({ agents: [AGENT] })]],
+  ["an agent save refused", "agent_save", { id: id(10) }, [ok({ agents: [AGENT] }), ok({ saved: false, agent: null, problem: "That provider is not signed in.", warning: null })]],
+  ["an agent that is not one", "agent_save", { role: "Not A Role", enabled: "yes", config: { sandboxed: "no" } }, []],
+  ["a project shown", "project_set_active", { id: id(1) }, [ok({ projects: [{ id: id(1), name: "App", archivedAt: null }] }), ok({ activeProjectId: id(1) })]],
+  ["an archived project shown", "project_set_active", { id: id(1) }, [ok({ projects: [{ id: id(1), name: "App", archivedAt: 5 }] })]],
+  ["a project nobody has shown", "project_set_active", { id: id(2) }, [ok({ projects: [] })]],
+  ["a project shown by no id", "project_set_active", {}, []],
+  ["a pipeline created", "pipeline_manage", { projectId: id(1), name: "Ship", icon: "boxes" }, [ok({ pipelines: [{ id: "default", name: "Default", projectId: id(1), archivedAt: null }] }), ok({ pipeline: { id: "ship", name: "Ship" }, problem: null })]],
+  ["a pipeline name taken", "pipeline_manage", { projectId: id(1), name: " default " }, [ok({ pipelines: [{ id: "default", name: "Default", projectId: id(1), archivedAt: null }] })]],
+  ["a pipeline renamed", "pipeline_manage", { id: "default", name: "Main" }, [ok({ pipelines: [{ id: "default", name: "Default", projectId: id(1), archivedAt: null }] }), ok({ pipeline: { id: "default", name: "Main" } })]],
+  ["a pipeline with nothing to change", "pipeline_manage", { id: "default" }, []],
+  ["a pipeline with no project", "pipeline_manage", { name: "Ship" }, []],
+  ["a pipeline with no name", "pipeline_manage", { name: "" }, []],
+  ["a pipeline saved", "pipeline_save", { pipelineId: "default", steps: [], routes: [], entryStepId: "start", restoredFrom: 3 }, [ok(first("renderPipelineSaved", (args) => isObject(args[0]) && args[0]["saved"] === true))]],
+  ["a pipeline save asking to send webhooks unread", "pipeline_save", { pipelineId: "default", webhookUnattended: true }, []],
+  ["a pipeline save leaving webhooks read", "pipeline_save", { pipelineId: "default", steps: [], routes: [], entryStepId: "start", webhookUnattended: false }, [ok(first("renderPipelineSaved", (args) => isObject(args[0]) && args[0]["saved"] === false))]],
+  ["a memory added", "memory_add", { scope: { kind: "project", id: id(1) }, body: "  Rerun the Windows shards once.  " }, [ok({ ok: true, entry: ENTRY })]],
+  ["a memory too long", "memory_add", { scope: { kind: "project", id: id(1) }, body: "x".repeat(4001) }, []],
+  ["a memory with no scope", "memory_add", { scope: { kind: "repository", id: "" }, body: " " }, []],
+  ["a memory edited", "memory_edit", { id: id(60), body: "Rerun once." }, [ok({ ok: true, entry: { ...ENTRY, source: { type: "run", extracted: true }, retiredAt: 1_790_000_000_500, retiredReason: null } })]],
+  ["a memory retired", "memory_retire", { id: id(60) }, [ok({ ok: true, entry: { ...ENTRY, source: { type: "run" }, retiredAt: 1_790_000_000_500, retiredReason: "edited" } })]],
+  ["a memory restore refused", "memory_restore", { id: id(60) }, [ok({ ok: false, problem: "No memory has that id." })]],
+  ["a consolidation restored", "memory_consolidation_restore", { consolidationId: id(61) }, [ok(first("renderMemoryConsolidationRestored", (args) => isObject(args[0]) && Array.isArray(args[0]["entries"]) && args[0]["entries"].length > 0)), ok({ entries: (first("renderMemoryConsolidationRestored", (args) => isObject(args[0]) && Array.isArray(args[0]["entries"]) && args[0]["entries"].length > 0) as { entries: unknown[] }).entries })]],
+  ["a consolidation restored, not read back", "memory_consolidation_restore", { consolidationId: id(61) }, [ok(first("renderMemoryConsolidationRestored", (args) => isObject(args[0]) && Array.isArray(args[0]["entries"]) && args[0]["entries"].length > 0)), { ok: false, error: { message: "The database is closed." } }]],
+  ["a consolidation restore refused", "memory_consolidation_restore", { consolidationId: id(61) }, [ok({ ok: false, problem: "Already restored." })]],
+  ["a job deleted", "job_delete", { jobId: id(40), archiveItems: true }, [ok({ job: JOB, occurrences: [] }), ok({ deleted: true, archivedItemCount: 2 })], { audience: "external" }],
+  ["a conversation's job not deleted", "job_delete", { jobId: id(40) }, [ok({ job: null, occurrences: [] })], { audience: "external" }],
+  ["a job delete by no id", "job_delete", { jobId: "", archiveItems: 1 }, [], { audience: "external" }],
+];
+
+const m1c: Case[] = M1C.map(([what, tool, args, answers, overrides]) => ({ what, ask: ask(tool, args, overrides ?? {}), answers }));
+
 // ── Recording ────────────────────────────────────────────────────────
 
 let handle: DbHandle;
@@ -523,7 +774,7 @@ async function record(entry: Case): Promise<Recorded> {
 
 it("answers every tool the core runs, and every branch of the host under them, as the TypeScript does", async () => {
   const recorded: Recorded[] = [];
-  for (const entry of [...perTool, ...host]) recorded.push(await record(entry));
+  for (const entry of [...perTool, ...host, ...m1c]) recorded.push(await record(entry));
 
   // Each tool the core runs reached its channel and answered with words, not a refusal of its arguments.
   for (const entry of recorded.slice(0, perTool.length)) {

@@ -85,6 +85,25 @@ export function remoteToolAnswer(options: RemoteToolOptions): (args: unknown) =>
 }
 
 /**
+ * The answer to `ask mcpDispatch` (rust/W8.md M1c): one channel a tool the core runs reaches, with
+ * the stamps its host put on it, where the core's router does not answer it.
+ *
+ * The core runs the tools itself now, and a channel still in this process is forwarded to it as a
+ * window's call — but a window's call has its stamps taken off (`withActingAgent(…, undefined)`),
+ * and an agent's press must never be recorded as the person's (invariant 11). So a stamped call
+ * comes here instead, and the registry is handed it exactly as `dispatchAs` hands it on.
+ */
+export function remoteDispatchAnswer(): (args: unknown) => Promise<IpcResult<unknown>> {
+  return async (args) => {
+    if (args === null || typeof args !== "object" || typeof (args as Record<string, unknown>)["channel"] !== "string") {
+      throw new Error("The MCP host asked for a channel this process could not read.");
+    }
+    const { channel, payload } = args as { channel: string; payload?: unknown };
+    return dispatchIpc(channel as IpcChannel, payload);
+  };
+}
+
+/**
  * The admin host's endpoint while the core runs it: its URL once `core.mcp.adminEndpoint` has
  * answered, and a lease per turn.
  *

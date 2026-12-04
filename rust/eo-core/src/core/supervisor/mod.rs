@@ -38,6 +38,7 @@ pub mod module_steps;
 pub mod node_context;
 pub mod none_kind;
 pub mod out_of_memory;
+pub mod plan_usage_reads;
 pub mod plan_usage_store;
 pub mod post_artifacts;
 pub mod quota_refusals;

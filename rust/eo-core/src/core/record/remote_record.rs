@@ -48,7 +48,7 @@ pub const ASKS: &[(&str, &str)] = &[
     ("itemTypeViewOf", "ipc/itemTypeCommands.ts (S12b)"),
     ("upsertReplicaMessage", "core::repo"),
     ("forgetMessage", "core::repo"),
-    ("openMessageOf", "messages/messages.ts (S12b)"),
+    ("openMessageOf", "messages/messages.ts (W8 C1)"),
     ("recordAssistBoard", "roles/assist.ts (S11)"),
     ("runSyncBookmark", "core::store (S12b names it)"),
     ("listRunEventsFrom", "db/repos/runEventsRepo.ts (S12b)"),
@@ -975,9 +975,11 @@ impl RemoteRecord {
     /// `handleMessage(request)`: a press on a message the record holds (EO-726), sent to it.
     pub async fn handle_message(&self, deps: Deps<'_>, request: &Value) -> Outcome<Value> {
         let message_id = get(request, "messageId");
+        // Absent is this desktop's own window, `null` the operator's key: `actingCaller` reads
+        // the two apart, so the absence is carried as `undefined`.
         let acting = field(request, "actingDeviceId")
             .cloned()
-            .unwrap_or(Value::Null);
+            .unwrap_or_else(eo_js::undefined_value);
         // `openMessageOf` throws only its refusal (`MessageRefusal`), whose words are the answer.
         if let Err(Thrown(refusal)) = deps.ask("openMessageOf", vec![message_id.clone(), acting]) {
             return Ok(json!({ "ok": false, "problem": refusal }));

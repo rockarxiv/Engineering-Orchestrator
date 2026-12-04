@@ -363,6 +363,10 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
   const args = [
     ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", `harness:127.0.0.1:${String(ids.port)}`, "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost],
     ...(options.npmRegistry === undefined ? [] : ["--npm-registry", options.npmRegistry]),
+    // What the desktop calls itself in the record's Devices list, as `thisMachineName` is mocked
+    // for the backend (W8 C1: `session:signIn` is the core's).
+    "--machine-name",
+    "scenario-desktop",
     ...(options.rustOff === undefined ? [] : ["--rust-off", options.rustOff]),
     ...(options.backend === false ? ["--no-backend"] : []),
   ];
@@ -555,7 +559,8 @@ interface Traffic {
 /**
  * A line the core host wrote for a backend, named as what it asks of Node: the channel it
  * forwards (`forwarded items:list`), or the question it asks and, for the pack or an MCP tool,
- * the method or the tool (`asked pack scheduling.answers`, `asked mcpTool tickets_list`); null
+ * the method, the tool or the channel (`asked pack scheduling.answers`, `asked mcpTool tickets_list`,
+ * `asked mcpDispatch skills:save`); null
  * for anything else (a reply, an effect, an event). `packCalls` keeps each pack call's method by
  * its call number, so a cancel names the method it cancels. In `rust` each is a failure
  * (`headlessCore`); in `mixed` each is kept with the run (`ScenarioRun.askedOfNode`), which is what
@@ -573,6 +578,7 @@ function askedOfNode(line: Record<string, unknown>, packCalls: Map<number, strin
     return `asked pack ${method}`;
   }
   if (question === "mcpTool") return `asked mcpTool ${String(args.name)}`;
+  if (question === "mcpDispatch") return `asked mcpDispatch ${String(args.channel)}`;
   return `asked ${question}`;
 }
 

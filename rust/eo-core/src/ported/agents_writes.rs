@@ -86,8 +86,9 @@
 //!   for a skill the organisation's record holds is the organisation's server — decided by the
 //!   database and by `isTheRecord`, the backend's memory, not by the request, so not a partial.
 //! - `agents:save` and `agents:setBinding` ask the runtimes whether this machine's sandbox can
-//!   start (`saveAgentChecked`, `setAgentBindingChecked`: they spawn the backend's binary);
-//!   `agents:archive` and `agents:delete` cancel the agent's runs through the engine.
+//!   start (`saveAgentChecked`, `setAgentBindingChecked`: they spawn the backend's binary), so they
+//!   are the core's, with this group's helpers (`crate::core::channels::backends`, rust/W8.md
+//!   C4b); `agents:archive` and `agents:delete` cancel the agent's runs through the engine.
 //! - `mcpServers:save`, `mcpServers:setEnabled`, `mcpServers:archive`, `connectors:connectToken`
 //!   and `connectors:disconnect` have moved to `connectors.rs`; the server-secret writes
 //!   (`mcpServers:setSecret`, `clearSecret`, `revealSecret`) to `secrets.rs`.
@@ -98,8 +99,9 @@
 //!   on disk.
 //! - Not writes, and none of them the database's alone: `providers:capabilities` (asks the
 //!   backend's CLI for live models), `providers:sandbox` (starts the sandbox once),
-//!   `cliTools:detect` and `cliTools:draft` (look at this machine's PATH and run `--help`),
-//!   `mcp:getStatus` and `mcp:detectClients`.
+//!   `cliTools:detect` and `cliTools:draft` (look at this machine's PATH and run `--help`), all
+//!   the core's under `core` (`crate::core::channels::backends`); `mcp:getStatus` and
+//!   `mcp:detectClients`.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -352,7 +354,7 @@ const DOOR_KEYS: [&str; 3] = ["actingAgentId", "pathsFrom", "actingMcpClient"];
 
 /// `withActingAgent(channel, payload, undefined)`: an object's payload without the keys only a
 /// door may stamp, and any other payload as it is.
-fn as_the_person(payload: Option<&Value>) -> Option<Value> {
+pub(crate) fn as_the_person(payload: Option<&Value>) -> Option<Value> {
     match payload {
         Some(Value::Object(fields)) => Some(Value::Object(
             fields
@@ -468,7 +470,11 @@ struct Assignment {
 }
 
 /// `z.string()`.
-fn string(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> Option<String> {
+pub(crate) fn string(
+    fields: &Map<String, Value>,
+    key: &str,
+    issues: &mut Vec<String>,
+) -> Option<String> {
     match fields.get(key) {
         Some(Value::String(text)) => Some(text.clone()),
         other => {
@@ -479,7 +485,11 @@ fn string(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> O
 }
 
 /// `z.boolean()`.
-fn boolean(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> Option<bool> {
+pub(crate) fn boolean(
+    fields: &Map<String, Value>,
+    key: &str,
+    issues: &mut Vec<String>,
+) -> Option<bool> {
     match fields.get(key) {
         Some(Value::Bool(flag)) => Some(*flag),
         other => {
@@ -834,7 +844,7 @@ fn agent_by(transaction: &rusqlite::Connection, id: &str) -> rusqlite::Result<Op
 }
 
 /// A row the TypeScript could not have read either, as an error that rolls the write back.
-fn failure(message: String) -> rusqlite::Error {
+pub(crate) fn failure(message: String) -> rusqlite::Error {
     rusqlite::Error::ToSqlConversionFailure(message.into())
 }
 
@@ -1157,7 +1167,7 @@ fn assign_in(
 
 /// A column drizzle reads as `{ mode: "json" }`: `JSON.parse` of what better-sqlite3 hands over,
 /// a text that does not parse thrown, as here.
-fn parsed(value: &Sql, column: &str) -> rusqlite::Result<Value> {
+pub(crate) fn parsed(value: &Sql, column: &str) -> rusqlite::Result<Value> {
     let parsed = match value {
         Sql::Null => Ok(Value::Null),
         Sql::Integer(integer) => Ok(Value::from(*integer)),
@@ -1631,7 +1641,7 @@ fn js_number_text(x: f64) -> String {
 }
 
 /// `${value}` of a JSON value.
-fn js_text(value: &Value) -> String {
+pub(crate) fn js_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
         Value::Number(number) => js_number_text(number.as_f64().unwrap_or(f64::NAN)),
@@ -3599,7 +3609,7 @@ pub fn register_prompted(
 }
 
 /// `POLICY_KEY`.
-const POLICY_KEY: &str = "policy.published";
+pub(crate) const POLICY_KEY: &str = "policy.published";
 /// `eoToolName(MEMORY_NOTE_TOOL_NAME)`, and the bare name a list may hold instead.
 const MEMORY_NOTE: &str = "memory_note";
 const MEMORY_NOTE_TOOL: &str = "mcp__eo__memory_note";
@@ -3843,14 +3853,14 @@ fn plan_customise(
 /// What `readPolicy` says of the backends an agent may be bound to: any (no policy, or one
 /// `OrganisationPolicySchema` refuses, read as none), these, or — where the policy carries MCP
 /// server definitions this cannot read — not known here.
-enum Backends {
+pub(crate) enum Backends {
     Any,
     Only(Vec<String>),
     Unknown,
 }
 
 /// `readPolicy(db).allowedBackends`, as far as it decides a binding.
-fn policy_backends(stored: Option<Value>) -> Backends {
+pub(crate) fn policy_backends(stored: Option<Value>) -> Backends {
     let Some(Value::Object(policy)) = stored else {
         return Backends::Any;
     };
@@ -3902,7 +3912,7 @@ fn policy_backends(stored: Option<Value>) -> Backends {
 }
 
 /// `bindingRefusal`.
-fn binding_refusal(provider: &str, allowed: &[String]) -> String {
+pub(crate) fn binding_refusal(provider: &str, allowed: &[String]) -> String {
     let quoted: Vec<String> = allowed.iter().map(|name| format!("\"{name}\"")).collect();
     let listed = match quoted.as_slice() {
         [only] => only.clone(),
@@ -3948,7 +3958,7 @@ fn spread(config: &Value) -> Map<String, Value> {
 
 /// `withMemoryNoteGrant`: the `memory_note` grant every new agent is given, appended to an
 /// `allowedTools` list that lacks it, or a list of only it where there is none.
-fn with_memory_note_grant(mut config: Map<String, Value>) -> Map<String, Value> {
+pub(crate) fn with_memory_note_grant(mut config: Map<String, Value>) -> Map<String, Value> {
     match config.get_mut("allowedTools") {
         None => {
             config.insert("allowedTools".into(), json!([MEMORY_NOTE_TOOL]));
@@ -3967,7 +3977,7 @@ fn with_memory_note_grant(mut config: Map<String, Value>) -> Map<String, Value> 
 }
 
 /// `promptHash`: the SHA-256 of the trimmed text, in hex.
-fn prompt_hash(text: &str) -> String {
+pub(crate) fn prompt_hash(text: &str) -> String {
     use sha2::Digest;
     sha2::Sha256::digest(js_trim(text).as_bytes())
         .iter()
@@ -4115,7 +4125,7 @@ fn copy_agent(
 
 /// `AgentDetailSchema` of the copy as `saveAgent` answers it, with the steps naming it now, or
 /// `None` where the response schema refuses it.
-fn copy_view(
+pub(crate) fn copy_view(
     transaction: &Transaction<'_>,
     id: &str,
     prompts: &std::path::Path,

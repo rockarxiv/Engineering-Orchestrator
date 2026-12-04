@@ -2451,6 +2451,46 @@ fn handled_by_words(by: &Value) -> &'static str {
     }
 }
 
+/// `openMessageOf(db, messageId, actingDeviceId)`'s refusal, where it throws one: the message
+/// is not the caller's or is gone, or it is no longer open. What the remote record asks before it
+/// sends a press on (W8 C1); `actingDeviceId` is absent as `undefined`, the operator's as `null`.
+pub(crate) fn open_message_refusal(
+    connection: &Connection,
+    message_id: &str,
+    acting: &Value,
+) -> R<Option<String>> {
+    let acting = match acting {
+        Value::Null => Acting::Operator,
+        Value::String(device) => Acting::Device(device.clone()),
+        _ => Acting::Absent,
+    };
+    let message = first(
+        connection,
+        &format!("SELECT {MESSAGE_COLUMNS} FROM messages WHERE id = ?1"),
+        &[bound(message_id)],
+    )?
+    .map(Message::read)
+    .transpose()?;
+    let Some(message) = message else {
+        return Ok(Some(NOT_YOURS.to_owned()));
+    };
+    if !message_recipients(connection, &acting)?
+        .iter()
+        .any(|who| who.matches(&message.row[1]))
+    {
+        return Ok(Some(NOT_YOURS.to_owned()));
+    }
+    if message.row[8] == Sql::Null {
+        return Ok(None);
+    }
+    let by = match message.handled_by.get("kind").and_then(Value::as_str) {
+        None | Some("person") => String::new(),
+        Some(_) => format!(" by {}", handled_by_words(&message.handled_by)),
+    };
+    let handled = message.how.as_deref().unwrap_or("handled");
+    Ok(Some(format!("That message was already {handled}{by}.")))
+}
+
 /// `handleMessageHere` on a message this database holds: answered or dismissed, or the refusal
 /// in the sentence the person is shown.
 fn press_message(writer: &Writer, how: How, press: &Press) -> Result<Value, String> {

@@ -5,8 +5,10 @@
 //! returned. Beside it, `similarMemoryNeighbours` (`memorySearchRepo.ts`): the entries most like
 //! each, asked of the full-text index, which batches are grouped by.
 //!
-//! `listConsolidations` and `restoreConsolidation` are the channels' (`core/channels`,
-//! `ported::knowledge_writes`), not the consolidator's, and are not here.
+//! `restoreConsolidation` is the channels' (`ported::knowledge_writes`), not the consolidator's,
+//! and is not here; `listConsolidations` is, but answered by name from `record::answers`, for the
+//! remote record's fallback when the record cannot be asked (W8 C1; held to the TypeScript by
+//! `ported-device-record.json`).
 //!
 //! Held to the TypeScript by `apps/shell/tests/ported/memory_consolidations_repo.rs`, replaying
 //! `ported-memory-consolidations-repo.json`; [`answer`] is that replay's door, named as the
@@ -186,6 +188,41 @@ fn view_of(row: &[Sql]) -> rusqlite::Result<Value> {
         "writtenIds": json_column(&row[9], "memory_consolidations.written_ids")?,
         "note": js(&row[10]),
     }))
+}
+
+/// `listConsolidations(db, scope, page)`: a scope's consolidations, newest first — every one of
+/// them, or a page: at most `limit`, strictly older than `before` (EO-545).
+pub fn list_consolidations(
+    connection: &Connection,
+    scope: &Value,
+    page: &Value,
+) -> rusqlite::Result<Vec<Value>> {
+    let [kind, id] = scope_of(scope);
+    let mut parameters = vec![kind, id];
+    let mut statement = format!(
+        "SELECT {COLUMNS} FROM memory_consolidations \
+         WHERE (memory_consolidations.scope_kind = ?1 AND memory_consolidations.scope_id = ?2)"
+    );
+    let before = page
+        .get("before")
+        .filter(|before| !crate::core::unported::is_undefined(before));
+    if let Some(before) = before {
+        statement.push_str(
+            " AND (memory_consolidations.started_at < ?3 OR (memory_consolidations.started_at = ?3 \
+             AND memory_consolidations.id < ?4))",
+        );
+        parameters.push(bind(&before["startedAt"]));
+        parameters.push(bind(&before["id"]));
+    }
+    statement
+        .push_str(" ORDER BY memory_consolidations.started_at DESC, memory_consolidations.id DESC");
+    if let Some(limit) = page.get("limit").and_then(Value::as_i64) {
+        statement.push_str(&format!(" LIMIT {limit}"));
+    }
+    all(connection, &statement, &parameters)?
+        .iter()
+        .map(|row| view_of(row))
+        .collect()
 }
 
 /// `getConsolidation(db, id)`.

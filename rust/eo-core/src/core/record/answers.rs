@@ -16,21 +16,10 @@ use crate::core::unported::{Unported, is_undefined};
 /// The names no slice answers yet, and whose they are: each throws, said.
 pub const UNANSWERED: &[(&str, &str)] = &[
     (
-        "openMessageOf",
-        "messages/messages.ts, with the messages channels (S13)",
-    ),
-    (
         "itemTypeViewOf",
         "ipc/itemTypeCommands.ts, with the item type channels (S13)",
     ),
     ("recordAssistBoard", "roles/assist.ts (S11)"),
-    ("memoryScopeProjectId", "db/repos/memoriesRepo.ts (S10a)"),
-    ("supersedeProblem", "db/repos/memoriesRepo.ts (S10a)"),
-    ("writeArrivedMemory", "db/repos/memoriesRepo.ts (S10a)"),
-    (
-        "listConsolidations",
-        "db/repos/consolidationsRepo.ts (S10a)",
-    ),
 ];
 
 /// The record's answers over one database.
@@ -243,6 +232,26 @@ impl RecordAnswers<'_> {
             }
             "insertAttachments" => nothing(replica::insert_attachments(db, arg(args, 0))),
             "memoryWaitingFor" => replica::memory_waiting_for(db, arg(args, 0)),
+            // W8 C1: the memory the record hands this replica, what the remote record asks where
+            // the record cannot be, and before it sends a press on.
+            "writeArrivedMemory" => nothing(db.write(|connection| {
+                crate::core::repo::memories::write_arrived_memory(connection, arg(args, 0))
+            })),
+            "listConsolidations" => db
+                .read(|connection| {
+                    crate::core::repo::consolidations::list_consolidations(
+                        connection,
+                        arg(args, 0),
+                        arg(args, 1),
+                    )
+                })
+                .map(Value::Array),
+            // An `actingDeviceId` not given is `undefined` (this desktop's own window), not `null`.
+            "openMessageOf" => open_message_of(
+                db,
+                &text(args, 0),
+                &args.get(1).cloned().unwrap_or_else(eo_js::undefined_value),
+            ),
             "copyRecordMemories" => copy_record_memories(self, arg(args, 0)),
             _ => return None,
         })
@@ -286,6 +295,19 @@ fn has_own_run_events_after(db: &Store, run_id: &str, after: &Value) -> Outcome<
         )?
         .is_some())
     })
+}
+
+/// `openMessageOf(db, messageId, actingDeviceId)` (`messages/messages.ts`): the message where it
+/// is open and the caller's to handle, or its refusal thrown in the sentence the person is shown.
+fn open_message_of(db: &Store, message_id: &str, acting: &Value) -> Outcome<Value> {
+    match db.read(|connection| {
+        crate::ported::items_writes::open_message_refusal(connection, message_id, acting)
+    })? {
+        Some(refusal) => Err(Thrown(refusal)),
+        None => {
+            Ok(crate::core::store::messages::get_message(db, message_id)?.unwrap_or(Value::Null))
+        }
+    }
 }
 
 /// `copyRecordMemories(db, entries)`: each entry not waiting on anything, written; one that cannot

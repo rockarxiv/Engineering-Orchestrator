@@ -283,6 +283,15 @@ pub trait DeviceRecord {
     fn device_id(&self) -> Option<String> {
         None
     }
+    /// `sendMessage(input)` (EO-726, EO-727): a message about a project the organisation's record
+    /// holds, sent there (to each admin) and answered as `MessageSendAnswer`; `None` where the
+    /// message is this database's, which a solo desktop's always is.
+    fn send_message(
+        &self,
+        _input: &Value,
+    ) -> Option<LocalFuture<crate::core::store::Outcome<Value>>> {
+        None
+    }
     /// `offerWork(input)`: what the record leased this device, and what it still schedules for
     /// itself, each with its lease.
     fn offer_work<'a>(

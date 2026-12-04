@@ -56,7 +56,7 @@ use crate::link::{CloseKind, FromBackend, Keychain, ToBackend, WindowState, ipc_
 use crate::ported;
 use crate::router::{Answer, Fallback, Request, Router};
 
-pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness:<address>] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>] [--rust-off <subsystem>,…] [--no-backend]";
+pub const USAGE: &str = "usage: eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start <ms>] [--ids uuidv7 | --ids harness:<address>] [--prompts <dir>] [--node <path>] [--module-host <moduleHost.mjs>] [--npm-registry <url>] [--machine-name <name>] [--rust-off <subsystem>,…] [--no-backend]";
 
 /// How long a harness id may take before the host mints its own and says so: never, unless the
 /// harness has stopped answering.
@@ -95,6 +95,9 @@ pub struct Options {
     /// The npm registry the runtime manager fetches from: the real one by default, a fake one the
     /// harness serves on the loopback when it says so.
     pub npm_registry: Option<String>,
+    /// What this machine calls itself in its organisation's Devices list (`thisMachineName`):
+    /// the hostname by default, the harness's desktop when it names one (W8 C1).
+    pub machine_name: Option<String>,
     /// Whether a backend is at the other end of the link: true unless `--no-backend` (the
     /// harness's `rust`), when the core's pushes and effects are observed on its side.
     pub backend: bool,
@@ -110,6 +113,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
     let mut node = None;
     let mut module_host = None;
     let mut npm_registry = None;
+    let mut machine_name = None;
     let mut rust_off = None;
     let mut backend = true;
     let mut args = args.into_iter();
@@ -162,6 +166,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
             "--node" => node = Some(PathBuf::from(value()?)),
             "--module-host" => module_host = Some(PathBuf::from(value()?)),
             "--npm-registry" => npm_registry = Some(value()?),
+            "--machine-name" => machine_name = Some(value()?),
             // `EO_RUST_OFF` for this launch, over what `--owns` names, read as a launch reads it
             // (`owns::with_rust_off`): the harness relaunching under the kill switch.
             "--rust-off" => rust_off = Some(value()?),
@@ -190,6 +195,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, Str
         node,
         module_host,
         npm_registry,
+        machine_name,
         backend,
     })
 }
@@ -819,6 +825,9 @@ impl Host {
             .map(PathBuf::from)
             .ok_or("the harness's hello has no userDataPath")?;
         let wire = Arc::new(Wire::new(out, options.backend));
+        if let Some(name) = &options.machine_name {
+            super::channels::identity::session::name_this_machine(name);
+        }
         let database = user_data.join("eo.db");
         let store = Arc::new(ported::store::Store::new(database.clone()));
         let writer = Arc::new(
@@ -931,6 +940,8 @@ impl Host {
             ported::registry::development_prompts_dir(&crate::backend::development_entry())
         });
         let door = Arc::new(super::door::Locks(Arc::clone(&writer)));
+        // W8 C4b's channels read the role prompts and write through the same writer.
+        let backends = (Arc::clone(&writer), prompts.clone());
         let mut router = ported::router(
             Arc::clone(&platform) as Arc<dyn ported::platform::Platform>,
             store,
@@ -958,6 +969,13 @@ impl Host {
             router = super::mcp::register(router, &core);
         }
         router = super::channels::register(router, &options.owns, &core);
+        router = super::channels::backends::register(
+            router,
+            &options.owns,
+            &core,
+            backends.0,
+            backends.1,
+        );
         // `handleIpcRequest`'s section lock, before every lockable channel's handler (M1a).
         router = router.with_door(door);
         let _ = routed.0.set(router.clone());
@@ -1352,6 +1370,7 @@ mod tests {
                 node: None,
                 module_host: None,
                 npm_registry: None,
+                machine_name: None,
                 backend: true,
             })
         );
@@ -1369,6 +1388,7 @@ mod tests {
                 node: Some(PathBuf::from("/n")),
                 module_host: Some(PathBuf::from("/m.mjs")),
                 npm_registry: Some("http://127.0.0.1:9".into()),
+                machine_name: None,
                 backend: true,
             })
         );
@@ -1663,6 +1683,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            machine_name: None,
             backend: true,
         });
         host.send(hello(&scratch));
@@ -1828,6 +1849,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            machine_name: None,
             backend: false,
         });
         host.send(hello(&scratch));
@@ -1878,6 +1900,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            machine_name: None,
             backend: false,
         });
         host.send(hello(&scratch));
@@ -1929,6 +1952,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            machine_name: None,
             backend: true,
         });
         host.send(hello(std::path::Path::new("/nowhere")));
@@ -1951,6 +1975,7 @@ mod tests {
             node: None,
             module_host: None,
             npm_registry: None,
+            machine_name: None,
             backend: true,
         });
         host.send(json!({ "t": "ready" }));
