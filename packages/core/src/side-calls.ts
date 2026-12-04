@@ -7,6 +7,7 @@
 // main process's (`sideCalls/sideCall.ts`, the `side_calls` table).
 
 import { z } from "zod";
+import SIDE_CALL_DEFAULTS from "./sideCallDefaults.json" with { type: "json" };
 
 /**
  * Why EO is asking. A closed set: a purpose is what a row in
@@ -167,8 +168,12 @@ export type SideCallSpendLine = z.infer<typeof SideCallSpendLineSchema>;
  * The small model Claude side calls run on unless a person picks another.
  * Codex has no fixed default: it is the smallest model the Codex runtime
  * reports, which only the runtime can say.
+ *
+ * Kept in `sideCallDefaults.json` rather than here, because the Rust core
+ * reads the same file as it boots itself (rust/W8.md C3): one value both
+ * languages read.
  */
-export const DEFAULT_CLAUDE_SMALL_MODEL = "claude-haiku-5-5";
+export const DEFAULT_CLAUDE_SMALL_MODEL: string = SIDE_CALL_DEFAULTS.claudeSmallModel;
 
 /** One backend's small model, as the Runtimes card shows it. */
 export const SmallModelViewSchema = z.object({

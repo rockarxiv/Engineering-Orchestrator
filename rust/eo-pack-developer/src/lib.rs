@@ -60,6 +60,7 @@ static CHANNELS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::n
         &workspace::channels::CHANNELS[..],
         &repository_intelligence::channels::CHANNELS[..],
         &jira::channels::CHANNELS[..],
+        &forge::channels::CHANNELS[..],
     ]
     .concat()
 });
@@ -167,6 +168,20 @@ impl Pack for DeveloperPack {
     }
 
     fn task_appendix(&self, node: &dyn Link, args: Value) -> Answered {
+        // rust/W8.md P2b: a review's framing reads the repository's template through git, so it
+        // is decided on the store first and then awaited.
+        if args["action"] == "review" {
+            match eo_core::pack::with_supervisor_deps(|deps| {
+                forge::review_appendix::prepare(deps, &args)
+            }) {
+                Some(Ok(Some(Ok(asking)))) => {
+                    return Box::pin(async move { Ok(Value::String(asking.render().await)) });
+                }
+                Some(Ok(Some(Err(nothing)))) => return Box::pin(std::future::ready(Ok(nothing))),
+                Some(Err(thrown)) => return Box::pin(std::future::ready(Err(thrown))),
+                Some(Ok(None)) | None => return node.call("context", "taskAppendix", args, None),
+            }
+        }
         answering::native_or_node(
             node,
             "context",
@@ -218,6 +233,7 @@ impl Pack for DeveloperPack {
         workspace::answer_channel(store, channel, payload)
             .or_else(|| repository_intelligence::answer_channel(store, channel, payload))
             .or_else(|| jira::channels::answer_channel(store, channel, payload))
+            .or_else(|| forge::channels::answer_channel(store, channel, payload))
     }
 
     // ── rust/W8.md P3a: the repository index ──
@@ -251,6 +267,22 @@ impl Pack for DeveloperPack {
         node.call("builtins", "run", args, cancel)
     }
 
+    // ── rust/W8.md P2b: the forge, watching ──
+
+    fn pull_request_target_branch(&self, node: &dyn Link, args: Value) -> Answered {
+        match eo_core::pack::supervisor_store() {
+            Some(store) => Box::pin(async move { forge::target_branch(&store, &args).await }),
+            None => node.call("forge", "targetBranch", args, None),
+        }
+    }
+
+    fn forge_needs(&self, node: &dyn Link, args: Value) -> Answered {
+        match eo_core::pack::supervisor_store() {
+            Some(store) => Box::pin(async move { forge::channels::needs(&store, &args).await }),
+            None => node.call("forge", "needs", args, None),
+        }
+    }
+
     // ── rust/W8.md P4: Jira ──
 
     fn outbound_loops(&self) -> &'static [&'static str] {
@@ -273,6 +305,25 @@ impl Pack for DeveloperPack {
         >,
     > {
         Some(settings::settings(std::rc::Rc::clone(store)))
+    }
+
+    fn settings_write(
+        &self,
+        fields: &serde_json::Map<String, Value>,
+        issues: &mut Vec<String>,
+    ) -> Option<eo_core::pack::SettingsWrite> {
+        Some(settings::settings_write(fields, issues))
+    }
+
+    fn item_update_fields(&self) -> &'static [&'static str] {
+        &jira::edit::FIELDS
+    }
+
+    fn item_update(
+        &self,
+        fields: &serde_json::Map<String, Value>,
+    ) -> Option<eo_core::pack::ItemEdit> {
+        jira::edit::item_update(fields)
     }
 
     fn boot(&self, store: &eo_core::core::store::Store, step: BootStep) {

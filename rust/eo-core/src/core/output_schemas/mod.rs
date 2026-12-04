@@ -17,8 +17,9 @@
 //! a trial's proposed actions, a role's definition outside the grammar the core can tell ajv
 //! compiles (`knowledge::defined_actions`), a composed document with a keyword not read here, a
 //! pack's schema with a part zod reads that is not read here (a refinement, a transform, a regex:
-//! the assistant's and a scenario chat's), and a decomposition's result, whose children's graph
-//! is checked by `validateRefineGraph`, which the core has not ported.
+//! a scenario chat's), and a decomposition's result, whose children's graph is checked by
+//! `validateRefineGraph`, which the core has not ported. The assistant's is read through
+//! `core-schemas-assist-rs`' port of `AssistOutputSchema.safeParse` (W8 C8a).
 
 pub mod ajv;
 mod compose;
@@ -34,6 +35,8 @@ use crate::ported::{items, knowledge, registry};
 const INTAKE_ACTION: &str = "intake";
 /// The action whose answer decomposes an item (`REFINE_ACTION`).
 const REFINE_ACTION: &str = "refine";
+/// The assistant's action (`ASSIST_ACTION`), whose schema the core reads through its own port.
+const ASSIST_ACTION: &str = "assist";
 const JSON_SCHEMA_DIALECT: &str = "https://json-schema.org/draft/2020-12/schema";
 
 /// One thing wrong with a result (`SchemaIssue`): where, from the root down, and what.
@@ -295,6 +298,24 @@ fn validate_action_result(
                 Ok(raw)
             } else {
                 Err(issues)
+            }
+        }
+        // The assistant's: a preprocess and refinements, as `core-schemas-assist-rs` ports
+        // `AssistOutputSchema.safeParse` (W8 C8a).
+        Schema::Pack(schema) if schema.zod.is_none() && resolved.named == ASSIST_ACTION => {
+            let parsed = core_schemas_assist_rs::port::assist_output_safe_parse(fenced()?)?;
+            if parsed["success"] == Value::Bool(true) {
+                Ok(parsed["data"].clone())
+            } else {
+                Err(parsed["issues"]
+                    .as_array()
+                    .map_or(&[][..], Vec::as_slice)
+                    .iter()
+                    .map(|issue| Issue {
+                        path: issue["path"].as_array().cloned().unwrap_or_default(),
+                        message: issue["message"].as_str().unwrap_or_default().to_owned(),
+                    })
+                    .collect())
             }
         }
         Schema::Pack(schema) => {

@@ -167,7 +167,7 @@ fn the_section_texts_framing_and_notes_are_node_packs() {
     let recording = common::fixture("ported-pack-contributions.json");
     let (store, _writer) = store_with(&recording["world"]);
     let handed_on = replay_reads(&store, &recording["sections"], sections::section_texts);
-    assert_eq!(handed_on, 2);
+    assert_eq!(handed_on, 0);
     let handed_on = replay_reads(&store, &recording["appendices"], sections::task_appendix);
     assert_eq!(handed_on, 0);
     let handed_on = replay_reads(&store, &recording["notes"], sections::dependency_notes);
@@ -209,7 +209,7 @@ fn where_runs_go_and_what_they_leave_are_node_packs() {
         }
         assert_eq!(left(&writer, queries), case["left"], "{}", case["what"]);
     }
-    assert_eq!(handed_on, 1);
+    assert_eq!(handed_on, 0);
 }
 
 #[test]

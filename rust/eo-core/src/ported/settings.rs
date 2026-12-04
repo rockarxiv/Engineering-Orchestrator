@@ -27,8 +27,14 @@ const ADDRESS_KEY: &str = "firstRun.address";
 pub const CHANNELS: [&str; 3] = ["debug:getMode", "firstRun:state", "firstRun:tourState"];
 
 /// The writes: each only writes settings and emits pushes (`debug/debugMode.ts`,
-/// `firstRun/firstRun.ts`), so nothing the backend holds in memory is passed by.
-pub const WRITES: [&str; 3] = ["debug:setMode", "firstRun:setMode", "firstRun:tourSeen"];
+/// `firstRun/firstRun.ts`, and `firstRun:finish`'s registration in `ipc/handlers.ts`), so nothing
+/// the backend holds in memory is passed by.
+pub const WRITES: [&str; 4] = [
+    "debug:setMode",
+    "firstRun:setMode",
+    "firstRun:tourSeen",
+    "firstRun:finish",
+];
 
 pub fn register_writes(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Router {
     let debug = Arc::clone(&writer);
@@ -98,6 +104,23 @@ pub fn register_writes(router: Router, store: Arc<Store>, writer: Arc<Writer>) -
                     Ok(json!({ "mode": chosen }))
                 },
             )
+        })
+        // `finishFirstRunCommand`: written once and never rewritten, then every other reader of
+        // "is first run behind this installation" told (`config:changed`, rust/W8.md C3).
+        .with("firstRun:finish", {
+            let store = Arc::clone(&store);
+            let writer = Arc::clone(&writer);
+            move |request: Request| -> Answer {
+                super::answer_void(&request, || {
+                    if !present(store.setting(DONE_KEY)?) {
+                        writer.write(|transaction| {
+                            writer.set_setting(transaction, DONE_KEY, &json!(writer.now()))
+                        })?;
+                    }
+                    writer.push("config:changed", json!({}));
+                    Ok(json!({ "done": true }))
+                })
+            }
         })
         // `markTourSeenCommand`: written once, like `firstRun.doneAt`.
         .with("firstRun:tourSeen", move |request: Request| -> Answer {

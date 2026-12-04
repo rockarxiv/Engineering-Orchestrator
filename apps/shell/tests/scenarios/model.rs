@@ -80,15 +80,49 @@ pub struct Scenario {
     /// Git repositories made under the scenario's home before the backend starts (rust/W8.md P1a).
     #[serde(default)]
     pub repositories: Option<Vec<Repository>>,
+    /// The stub `gh` and `glab` the harness puts first on the PATH (rust/W8.md P2b).
+    #[serde(default)]
+    pub forge: Option<ForgeScript>,
     pub steps: Vec<Step>,
 }
 
-/// A repository a scenario's items work in: `main`, and each branch's files one commit on.
+/// A repository a scenario's items work in: `main`, and each branch's files one commit on; with
+/// `remote`, a bare `origin` beside it holding `main` (rust/W8.md P2b).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Repository {
     pub name: String,
     pub branches: Map<String, Value>,
+    #[serde(default)]
+    pub remote: Option<bool>,
+}
+
+/// What the stub forge answers each call with, in order.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ForgeScript {
+    pub answers: Vec<ForgeAnswer>,
+}
+
+/// One scripted answer: what the stub prints, and its exit code.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ForgeAnswer {
+    #[serde(default)]
+    pub stdout: Option<String>,
+    #[serde(default)]
+    pub stderr: Option<String>,
+    #[serde(default)]
+    pub code: Option<i64>,
+}
+
+/// One call the stub forge took.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ForgeCall {
+    pub cli: String,
+    pub argv: Vec<String>,
+    pub body: Option<String>,
 }
 
 /// The packages the fake npm registry publishes.
@@ -353,6 +387,9 @@ pub struct Observation {
     /// The organisation's record server's observed tables: only once a `recordServer` started.
     #[serde(default)]
     pub record: Option<BTreeMap<String, TableDelta>>,
+    /// What the stub forge was asked since the previous observation: only with a `forge`.
+    #[serde(default)]
+    pub forge: Option<Vec<ForgeCall>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

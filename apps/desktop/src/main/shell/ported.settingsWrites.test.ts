@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBackend, type RecordedWriteCase } from "../testing/portedRecorder.js";
 
 /**
- * `debug:setMode`, `firstRun:setMode` and `firstRun:tourSeen`, as the TypeScript backend makes
+ * `debug:setMode`, `firstRun:setMode`, `firstRun:tourSeen` and `firstRun:finish` (W8 C3), as the TypeScript backend makes
  * them: the answer, the rows they leave and the pushes they send, for
  * rust/eo-core/src/ported/settings.rs's writes (rust/eo-core/src/ported/PORTING.md).
  */
@@ -45,6 +45,10 @@ describe("the settings writes the shell makes in Rust", () => {
       ["the tour seen for the first time", () => {}, [["firstRun:tourSeen"]]],
       ["the tour seen again keeps the first time", () => setting("firstRun.tourSeenAt", 5), [["firstRun:tourSeen"]]],
       ["the tour refused", () => {}, [["firstRun:tourSeen", { a: 1 }], ["firstRun:tourSeen", null]]],
+      ["first run finished", () => {}, [["firstRun:finish"]]],
+      ["first run finished again keeps the first time", () => setting("firstRun.doneAt", 5), [["firstRun:finish"], ["firstRun:finish"]]],
+      ["a stored null is finished now", () => setting("firstRun.doneAt", null), [["firstRun:finish"]]],
+      ["finishing refused", () => {}, [["firstRun:finish", {}], ["firstRun:finish", null]]],
     ];
     const recorded: RecordedWriteCase[] = [];
     for (const [what, arrange, asks] of cases) {

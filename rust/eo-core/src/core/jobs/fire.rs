@@ -48,6 +48,8 @@ pub struct FireOptions {
 pub struct Fired {
     /// Whether an occurrence was written at all (`occurrence !== null`).
     pub recorded: bool,
+    /// The occurrence written, where one was (`occurrence.id`).
+    pub occurrence_id: Option<String>,
     pub item_id: Option<String>,
     pub problem: Option<String>,
     pub refused_at_entry: bool,
@@ -174,20 +176,21 @@ pub fn fire_job(
                 .execute_batch("ROLLBACK TO eo_fire_job; RELEASE eo_fire_job")?;
             Err(refused)
         }
-        Ok(Ok(item_id)) => {
+        Ok(Ok(filed)) => {
             tx.connection.execute_batch("RELEASE eo_fire_job")?;
-            Ok(item_id)
+            Ok(filed)
         }
     };
     let fired_at = options.fired_at.unwrap_or_else(|| tx.now_f64());
     match created {
-        Ok(item_id) => Ok(Fired {
+        Ok((item_id, occurrence_id)) => Ok(Fired {
             recorded: true,
+            occurrence_id: Some(occurrence_id),
             item_id: Some(item_id),
             ..Fired::default()
         }),
         Err(refused) => {
-            tx.occurrence(&NewOccurrence {
+            let occurrence_id = tx.occurrence(&NewOccurrence {
                 job_id: &job.id,
                 due_at,
                 status: "failed",
@@ -207,6 +210,7 @@ pub fn fire_job(
             }
             Ok(Fired {
                 recorded: true,
+                occurrence_id: Some(occurrence_id),
                 item_id: None,
                 problem: Some(refused.reason),
                 refused_at_entry: refused.at_entry,
@@ -313,8 +317,13 @@ fn existing_branch_problem(
     )
 }
 
-/// The transaction's half of `fireJob`: the guards, the item and the `fired` occurrence.
-fn file_it(tx: &mut Tx<'_>, job: &Job, options: &FireOptions) -> Fallible<Result<String, Refused>> {
+/// The transaction's half of `fireJob`: the guards, the item and the `fired` occurrence (the
+/// item's id and the occurrence's).
+fn file_it(
+    tx: &mut Tx<'_>,
+    job: &Job,
+    options: &FireOptions,
+) -> Fallible<Result<(String, String), Refused>> {
     if job.paused() {
         return Ok(Err(Refused::because(
             "It is paused, so it files nothing until it is resumed.",
@@ -387,7 +396,7 @@ fn file_it(tx: &mut Tx<'_>, job: &Job, options: &FireOptions) -> Fallible<Result
         })),
         Created::Item { id } => {
             let fired_at = options.fired_at.unwrap_or_else(|| tx.now_f64());
-            tx.occurrence(&NewOccurrence {
+            let occurrence_id = tx.occurrence(&NewOccurrence {
                 job_id: &job.id,
                 due_at: options.due_at,
                 status: "fired",
@@ -396,7 +405,7 @@ fn file_it(tx: &mut Tx<'_>, job: &Job, options: &FireOptions) -> Fallible<Result
                 item_id: Some(&id),
                 offer_comment_id: None,
             })?;
-            Ok(Ok(id))
+            Ok(Ok((id, occurrence_id)))
         }
     }
 }

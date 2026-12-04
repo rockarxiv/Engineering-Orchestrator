@@ -77,9 +77,14 @@
 //!   a payload, once the door's stamps are off, holding nothing but `itemId`, `title`, `body` and
 //!   `priority`, valid. `getItem` (a refusal when it is gone), `actingCaller`'s local person,
 //!   `isReplica`, then `updateItem` (the fields and `updated_at`) and `items:changed`, or nothing
-//!   for an edit that names nothing. Every other payload is handed back: the type, criteria, spec,
-//!   Jira, branch, reference, reviewers and dependency edits (the type's spec shape, Jira's pull,
-//!   the dependency graph, and on a replica `record.changeDependencies` over the network), files
+//!   for an edit that names nothing. With them, the installed packs' own fields
+//!   (`Pack::item_update`: the developer pack's `jiraKey` and `jiraSync`, `applyJiraEdit`, W8 C3),
+//!   where the core runs the packs' loops such an edit kicks (`Writer::kicker`): the pack's
+//!   refusal before anything is written, its writes, EO's notes it says (posted here, each
+//!   announced), the text, then the kick. Elsewhere the backend's own pull is what it kicks, so it
+//!   is handed back. Every other payload is handed back: the type, criteria, spec, branch,
+//!   reference, reviewers and dependency edits (the type's spec shape, the dependency graph, and on
+//!   a replica `record.changeDependencies` over the network), files
 //!   named by path (checked and stored on disk, `checkItemUploads`, `storeItemUploads`) or removed
 //!   by id, a door-stamped `actingDeviceId` (the record's rule for a browser), and an invalid one,
 //!   whose issues are the backend's zod's. So is an edit on a replica (`refusedEditOnReplica`,
@@ -246,7 +251,11 @@ fn held(router: Router, writer: &Arc<Writer>) -> Router {
         })
         .with("items:update", move |request: Request| -> Answer {
             let writer = Arc::clone(&editing);
-            Box::pin(async move { update(&writer, request).await })
+            Box::pin(async move {
+                let packs: Vec<&dyn crate::pack::Pack> =
+                    crate::pack::installed().iter().map(AsRef::as_ref).collect();
+                update_with(&writer, request, &packs).await
+            })
         })
 }
 
@@ -1934,26 +1943,42 @@ fn check_move_to_version(payload: Option<&Value>) -> Result<Option<String>, Vec<
 }
 
 /// The keys of an `items:update` this module answers: an edit of the item's own text and
-/// priority. Every other key — the type, criteria, spec, Jira, branches, reviewers, what it
-/// waits for, its files, who is asking — is left to the backend.
+/// priority, and the installed packs' own fields ([`crate::pack::Pack::item_update_fields`]).
+/// Every other key — the type, criteria, spec, branches, reviewers, what it waits for, its
+/// files, who is asking — is left to the backend.
 const TEXT_EDIT: [&str; 4] = ["itemId", "title", "body", "priority"];
 
-/// An edit of an item's title, body and priority.
+/// An edit of an item's title, body and priority, and whether it names a pack's fields.
 struct TextEdit {
     item_id: String,
     title: Option<String>,
     body: Option<String>,
     priority: Option<i64>,
+    /// The payload, for the packs whose fields it names; empty where it names none.
+    packs: Map<String, Value>,
 }
 
 /// `items:update`'s payload, after the door's stamps are off: a refusal for what is not an
-/// object; `None` for anything but a valid [`TEXT_EDIT`], which the backend answers.
-fn check_update(payload: Option<&Value>) -> Result<Option<TextEdit>, Vec<String>> {
+/// object; `None` for anything but a valid [`TEXT_EDIT`] with the packs' fields, which the
+/// backend answers.
+fn check_update(
+    payload: Option<&Value>,
+    packs: &[&dyn crate::pack::Pack],
+) -> Result<Option<TextEdit>, Vec<String>> {
     let payload = without_door_stamps(payload);
     let fields = object(payload.as_ref())?;
-    if fields.keys().any(|key| !TEXT_EDIT.contains(&key.as_str())) {
+    let packs_own = |key: &str| {
+        packs
+            .iter()
+            .any(|pack| pack.item_update_fields().contains(&key))
+    };
+    if fields
+        .keys()
+        .any(|key| !TEXT_EDIT.contains(&key.as_str()) && !packs_own(key))
+    {
         return Ok(None);
     }
+    let names_a_pack = fields.keys().any(|key| packs_own(key));
     let Some(Value::String(item_id)) = fields.get("itemId") else {
         return Ok(None);
     };
@@ -1985,6 +2010,11 @@ fn check_update(payload: Option<&Value>) -> Result<Option<TextEdit>, Vec<String>
         title,
         body,
         priority,
+        packs: if names_a_pack {
+            fields.clone()
+        } else {
+            Map::new()
+        },
     }))
 }
 
@@ -2189,13 +2219,34 @@ async fn move_to_version(writer: &Writer, request: Request) -> Value {
 }
 
 /// `items:update` (`updateItemCommand`, `updateItemText`), for an edit of the item's own title,
-/// body and priority on a desktop's own item.
-async fn update(writer: &Writer, request: Request) -> Value {
-    let edit = match check_update(request.payload.as_ref()) {
+/// body and priority on a desktop's own item, and the fields of `packs` (`applyJiraEdit`, the
+/// developer pack's, rust/W8.md C3) where the core runs the packs' loops that such an edit kicks
+/// ([`Writer::kicker`]); elsewhere the backend's own loops are what it kicks, so it is the
+/// backend's to answer.
+pub async fn update_with(
+    writer: &Writer,
+    request: Request,
+    packs: &[&dyn crate::pack::Pack],
+) -> Value {
+    let edit = match check_update(request.payload.as_ref(), packs) {
         Ok(Some(edit)) => edit,
         Ok(None) => return writer.forward(request).await,
         Err(issues) => return refused(&request.channel, issues),
     };
+    let kicker = writer.kicker();
+    if !edit.packs.is_empty() && kicker.is_none() {
+        return writer.forward(request).await;
+    }
+    // A pack's field the contract refuses is refused in the backend's zod's words.
+    let declined = packs.iter().any(|pack| {
+        edit.packs
+            .keys()
+            .any(|key| pack.item_update_fields().contains(&key.as_str()))
+            && pack.item_update(&edit.packs).is_none()
+    });
+    if declined {
+        return writer.forward(request).await;
+    }
     let gone = || Said::answer(json!({ "updated": false, "problem": NO_ITEM }));
     // `getItem`, then `actingCaller`'s `localPerson` (`refusedOnGroupStep`), before the replica
     // is asked about.
@@ -2223,7 +2274,7 @@ async fn update(writer: &Writer, request: Request) -> Value {
     let now = writer.now();
     let outcome = writer.write(|transaction| {
         if held_item(transaction, &edit.item_id)?.is_none() {
-            return Ok(Outcome::Done(gone()));
+            return Ok(Outcome::Done((gone(), Vec::new(), Vec::new())));
         }
         // `shapeOf`: the item's type, its two json columns read as drizzle reads them.
         if let Some(row) = first(
@@ -2234,11 +2285,77 @@ async fn update(writer: &Writer, request: Request) -> Value {
             json_column(&row[0], "item_types.spec_shape")?;
             json_column(&row[1], "item_types.action_overrides")?;
         }
+        let texts = edit.title.is_some() || edit.body.is_some() || edit.priority.is_some();
         // Nothing named, nothing done, and no refusal either.
-        if edit.title.is_none() && edit.body.is_none() && edit.priority.is_none() {
-            return Ok(Outcome::Done(Said::answer(
-                json!({ "updated": false, "problem": null }),
+        if !texts && edit.packs.is_empty() {
+            return Ok(Outcome::Done((
+                Said::answer(json!({ "updated": false, "problem": null })),
+                Vec::new(),
+                Vec::new(),
             )));
+        }
+        // The packs' halves next (`applyJiraEdit`), the other edit that can be refused: a
+        // refusal leaves the item as it was, its text included.
+        let mut notes = Vec::new();
+        let mut kicks = Vec::new();
+        if !edit.packs.is_empty() {
+            for pack in packs {
+                if !edit
+                    .packs
+                    .keys()
+                    .any(|key| pack.item_update_fields().contains(&key.as_str()))
+                {
+                    continue;
+                }
+                let Some(write) = pack.item_update(&edit.packs) else {
+                    return Ok(Outcome::Forward);
+                };
+                match write(transaction, &edit.item_id, now)? {
+                    crate::pack::ItemEdited::Refused(problem) => {
+                        return Ok(Outcome::Done((
+                            Said::answer(json!({ "updated": false, "problem": problem })),
+                            Vec::new(),
+                            Vec::new(),
+                        )));
+                    }
+                    crate::pack::ItemEdited::Written { notes: said, kick } => {
+                        notes.extend(said);
+                        kicks.extend(kick);
+                    }
+                }
+            }
+        }
+        // EO's notes on what the packs changed, in the order they were said (`postComment`,
+        // EO's own, never mirrored).
+        let mut posted = Vec::new();
+        for note in &notes {
+            posted.push(post_comment(
+                transaction,
+                now,
+                false,
+                PostComment {
+                    item_id: &edit.item_id,
+                    author: Author::Engine,
+                    body: note,
+                    kind: "note",
+                    parent_id: None,
+                    mentions: Vec::new(),
+                    parse_body: false,
+                    resolve_mentions: true,
+                    stays_here: false,
+                    id: Some(writer.new_id()),
+                    jira_comment_id: None,
+                },
+            )?);
+        }
+        let done = Said {
+            data: json!({ "updated": true, "problem": null }),
+            posted: None,
+            asked: None,
+            announced: Some(edit.item_id.clone()),
+        };
+        if !texts {
+            return Ok(Outcome::Done((done, posted, kicks)));
         }
         // `updateItem`: the fields sent, and `updated_at`.
         let mut statement = "UPDATE items SET updated_at = ?1".to_owned();
@@ -2256,12 +2373,23 @@ async fn update(writer: &Writer, request: Request) -> Value {
         parameters.push(bound(&edit.item_id));
         statement.push_str(&format!(" WHERE id = ?{}", parameters.len()));
         transaction.execute(&statement, params_from_iter(parameters))?;
-        Ok(Outcome::Done(Said {
-            data: json!({ "updated": true, "problem": null }),
-            posted: None,
-            asked: None,
-            announced: Some(edit.item_id.clone()),
-        }))
+        Ok(Outcome::Done((done, posted, kicks)))
+    });
+    // The notes' announcements as `postComment` made them, then the kick
+    // (`requestJiraPullDrain`), then the item's.
+    let outcome = outcome.map(|outcome| match outcome {
+        Outcome::Forward => Outcome::Forward,
+        Outcome::Done((said, posted, kicks)) => {
+            for posted in posted {
+                announce_posted(writer, posted);
+            }
+            if let Some(kicker) = &kicker {
+                for kick in kicks {
+                    kicker(kick);
+                }
+            }
+            Outcome::Done(said)
+        }
     });
     finish(writer, request, outcome).await
 }

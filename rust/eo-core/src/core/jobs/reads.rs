@@ -9,8 +9,8 @@
 //! (`pullRequestReviewersOf`) and the branch it targets — the developer pack's
 //! `pullRequestTargetBranch`. Where the item would stack on a dependency, that answer asks the
 //! forge or git whether the dependency merged, which is the developer pack's to do, so it is
-//! asked of the backend (`ask pullRequestTargetBranch`, `ipc/shellAnswers.ts`) until W5 moves the
-//! pack's run-time surface. A run's `resultKey` is the result it reported: the developer pack's
+//! asked of the pack the supervisor asks (`forge.targetBranch`, rust/W8.md P2b), or of the backend
+//! where no supervisor is installed (`ask pullRequestTargetBranch`, `ipc/shellAnswers.ts`). A run's `resultKey` is the result it reported: the developer pack's
 //! reading of its own actions' answers (a review's verdict) is W5's.
 
 use std::collections::HashMap;
@@ -43,14 +43,26 @@ impl StoreReads {
     /// `pullRequestTargetBranch(db, item)`, asked of the backend, which runs the developer pack's
     /// stacking decision (the forge, or git, says whether a dependency merged). Null where it
     /// cannot be asked or the answer is not a branch, as the TypeScript's own failure reads.
+    ///
+    /// Where the core's supervisor is installed on this thread, the pack it asks answers instead
+    /// (`forge.targetBranch`, rust/W8.md P2b): the Rust developer pack where the core owns it,
+    /// Node's pack where it does not. The backend is asked only where no supervisor is.
     async fn asked_target_branch(&self, item_id: &str) -> Value {
-        let Some(backend) = &self.backend else {
-            return Value::Null;
+        let asked = match crate::pack::supervisor_pack() {
+            Some(pack) => {
+                pack.call("forge", "targetBranch", json!({ "itemId": item_id }), None)
+                    .await
+            }
+            None => {
+                let Some(backend) = &self.backend else {
+                    return Value::Null;
+                };
+                backend
+                    .ask("pullRequestTargetBranch", json!({ "itemId": item_id }))
+                    .await
+            }
         };
-        match backend
-            .ask("pullRequestTargetBranch", json!({ "itemId": item_id }))
-            .await
-        {
+        match asked {
             Ok(Value::String(branch)) => Value::String(branch),
             Ok(_) => Value::Null,
             Err(error) => {

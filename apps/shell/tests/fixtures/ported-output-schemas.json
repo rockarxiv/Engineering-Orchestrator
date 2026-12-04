@@ -13213,7 +13213,6 @@
           }
         ]
       },
-      "node": true,
       "answer": {
         "ok": true,
         "value": {
@@ -13400,7 +13399,6 @@
           }
         ]
       },
-      "node": true,
       "answer": {
         "ok": true,
         "value": {
@@ -13587,7 +13585,6 @@
           }
         ]
       },
-      "node": true,
       "answer": {
         "ok": true,
         "value": {
@@ -13774,7 +13771,6 @@
           }
         ]
       },
-      "node": true,
       "answer": {
         "ok": true,
         "value": {
@@ -32954,7 +32950,6 @@
           }
         ]
       },
-      "node": true,
       "answer": {
         "ok": true,
         "value": {

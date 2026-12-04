@@ -46,6 +46,10 @@ pub type AnswerHandler = Arc<
     dyn Fn(Value) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> + Send + Sync,
 >;
 
+/// What asks a pack's loop to tick now, by its name (`requestJiraPullDrain`): the core's
+/// `core.<loop>.kick`, set where the core runs the packs' loops ([`Writer::on_kick`]).
+pub type Kicker = Arc<dyn Fn(&str) + Send + Sync>;
+
 // `Date.now()` and `uuidv7()` are the core's (`crate::core`), so a ported write and the core
 // read one clock and mint alike; a recording freezes the clock through the same trait.
 pub use crate::core::clock::{Clock, SystemClock};
@@ -60,6 +64,8 @@ pub struct Writer {
     pusher: Arc<dyn Pusher>,
     /// `answerHandlers`, by the message's source.
     answered: Mutex<Vec<(String, AnswerHandler)>>,
+    /// The packs' loops' kick, where they are the core's.
+    kicker: Mutex<Option<Kicker>>,
 }
 
 impl Writer {
@@ -71,6 +77,7 @@ impl Writer {
             ids: Arc::new(crate::core::ids::Uuidv7),
             pusher,
             answered: Mutex::default(),
+            kicker: Mutex::default(),
         }
     }
 
@@ -88,6 +95,7 @@ impl Writer {
             ids: Arc::new(crate::core::ids::Uuidv7),
             pusher,
             answered: Mutex::default(),
+            kicker: Mutex::default(),
         })
     }
 
@@ -119,6 +127,23 @@ impl Writer {
             .iter()
             .find(|(held, _)| held == source)
             .map(|(_, handler)| Arc::clone(handler))
+    }
+
+    /// Where a write asks a pack's loop to tick now (rust/W8.md C3): set where the core runs the
+    /// packs' loops, so a write that would kick the backend's own is answered here only then.
+    pub fn on_kick(&self, kicker: Kicker) {
+        *self
+            .kicker
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(kicker);
+    }
+
+    /// The kick [`Writer::on_kick`] set, if any.
+    pub fn kicker(&self) -> Option<Kicker> {
+        self.kicker
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// `Date.now()`.

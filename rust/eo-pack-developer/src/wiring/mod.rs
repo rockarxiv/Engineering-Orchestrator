@@ -3,10 +3,11 @@
 //!
 //! `resolveNextState` decides and nothing more: it answers the step to move to, or to park, and
 //! the core's `transitionItem` writes it (invariant 1). Both are answered here for every action
-//! the pack claims, with two exceptions handed to Node's pack whole: the assistant's and a
-//! module's scenario chat's `onRunSucceeded` (`postAssistReply`, `continueTrialLoop`,
-//! `emitPush`), which are C8's; and any call whose `packMeaningInForce` the core cannot vouch
-//! for (`registry_answers::pack_meaning_in_force` answering none), which Node's registry decides.
+//! the pack claims, with two exceptions handed to Node's pack whole: the `onRunSucceeded` of an
+//! assistant's chat a trial was made from (`continueTrialLoop`, C8b's) and of a module's scenario
+//! chat (`postScenarioReply`), which C8a left to Node; and any call whose `packMeaningInForce` the
+//! core cannot vouch for (`registry_answers::pack_meaning_in_force` answering none), which Node's
+//! registry decides.
 
 pub mod outputs;
 pub mod unchanged;
@@ -223,9 +224,28 @@ pub fn resolve_next_state(deps: Deps<'_>, args: &Value) -> Native {
     answer.transpose()
 }
 
+/// Whether any trial pipeline was made from this conversation (`listTrialPipelinesForConversation`
+/// non-empty, with a design written): where none was, `liveTrialOf` is undefined.
+fn made_a_trial(
+    store: &eo_core::core::store::Store,
+    conversation_id: &str,
+) -> Result<bool, String> {
+    read(store, |connection| {
+        connection
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM pipelines WHERE trial_at IS NOT NULL \
+                 AND trial_conversation_id = ?1 AND trial_design IS NOT NULL)",
+                [conversation_id],
+                |row| row.get::<_, bool>(0),
+            )
+            .map_err(|error| error.to_string())
+    })
+}
+
 /// `pack.onRunSucceeded({ itemId, agentId, action, parsedResult, runId })`: what the pack leaves
-/// in the thread for an action it means something by, then `null`. None for the assistant's and
-/// the scenario chat's turns (C8's), and where the core cannot vouch for `packMeaningInForce`.
+/// in the thread for an action it means something by, then `null`. None for an assistant's chat a
+/// trial was made from and for the scenario chat's turns (left to Node), and where the core cannot
+/// vouch for `packMeaningInForce`.
 pub fn on_run_succeeded(deps: Deps<'_>, args: &Value) -> Native {
     let answer = (|| -> Result<Option<Value>, String> {
         let action = js_string(args.get("action").unwrap_or(&Value::Null));
@@ -276,8 +296,19 @@ pub fn on_run_succeeded(deps: Deps<'_>, args: &Value) -> Native {
                 intake::post_intake_summary(store, &item, agent_id, &run_id, &parsed)
                     .map_err(thrown)?;
             }
-            // `postAssistReply`, `emitPush`, `continueTrialLoop` and `postScenarioReply` are the
-            // conversations' (C8): Node's pack posts them, and nothing has been written here yet.
+            // `postAssistReply` and `emitPush` (rust/W8.md C8a), where no trial was made from the
+            // chat, so `continueTrialLoop` would find no live trial and do nothing. A chat with a
+            // trial (C8b's) and `postScenarioReply` are still Node's pack's: nothing has been
+            // written here for them yet.
+            ASSIST_ACTION if !made_a_trial(store, text(&item, "id").unwrap_or_default())? => {
+                let posted = eo_core::core::roles::assist_reply::post_assist_reply(
+                    deps, &item, agent_id, &run_id, &parsed,
+                )
+                .map_err(thrown)?;
+                if posted.get("modulesSaved") == Some(&Value::Bool(true)) {
+                    store.push("config:changed", json!({}));
+                }
+            }
             ASSIST_ACTION | SCENARIO_ACTION => return Ok(None),
             INTERPRET_ACTION => {
                 interpretation::post_interpretation(store, &item, agent_id, &run_id, &parsed)

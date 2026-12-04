@@ -749,6 +749,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-live-output-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-memory-rs"
 version = "0.1.0"
 dependencies = [
@@ -922,6 +932,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-schemas-pagedescriptor-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-schemas-pipelineexport-rs"
 version = "0.1.0"
 dependencies = [
@@ -1042,6 +1062,16 @@ dependencies = [
 
 [[package]]
 name = "core-trialplan-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-turn-steps-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -1659,6 +1689,7 @@ dependencies = [
  "core-execution-rs",
  "core-itemtypeauthoring-rs",
  "core-limits-rs",
+ "core-live-output-rs",
  "core-memory-rs",
  "core-mentions-rs",
  "core-planusage-rs",
@@ -1675,6 +1706,7 @@ dependencies = [
  "core-schemas-mcpservers-rs",
  "core-schemas-modules-rs",
  "core-schemas-outputschema-rs",
+ "core-schemas-pagedescriptor-rs",
  "core-schemas-pipelineexport-rs",
  "core-schemas-priority-rs",
  "core-schemas-refine-rs",
@@ -1687,6 +1719,7 @@ dependencies = [
  "core-suggestions-rs",
  "core-templatestatus-rs",
  "core-trialplan-rs",
+ "core-turn-steps-rs",
  "core-watch-rs",
  "core-webhook-rs",
  "dag-rs",

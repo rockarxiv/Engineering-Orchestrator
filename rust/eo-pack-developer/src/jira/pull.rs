@@ -185,7 +185,10 @@ pub fn jira_state(connection: &rusqlite::Connection, item_id: &str) -> rusqlite:
 }
 
 /// `getItem(db, id)`.
-fn get_item(connection: &rusqlite::Connection, id: &str) -> rusqlite::Result<Option<Item>> {
+pub(crate) fn get_item(
+    connection: &rusqlite::Connection,
+    id: &str,
+) -> rusqlite::Result<Option<Item>> {
     Ok(read_items(
         connection,
         &format!("SELECT {ITEM_COLUMNS} FROM items INNER JOIN item_types ON items.type_id = item_types.id WHERE items.id = ?1"),
@@ -220,7 +223,7 @@ fn list_pull_pending(connection: &rusqlite::Connection) -> rusqlite::Result<Vec<
 }
 
 /// `hasJiraPullPending(db)`.
-fn has_pull_pending(connection: &rusqlite::Connection) -> rusqlite::Result<bool> {
+pub(crate) fn has_pull_pending(connection: &rusqlite::Connection) -> rusqlite::Result<bool> {
     Ok(connection
         .query_row(
             "SELECT item_id FROM item_extensions WHERE (extension = 'jira' AND json_extract(data, '$.pullPending') = 1) LIMIT 1",
@@ -1144,7 +1147,7 @@ struct FilesPulled {
 }
 
 /// `setJiraState`: the row written, or removed when it says nothing a default would not.
-fn write_jira_state(
+pub(crate) fn write_jira_state(
     connection: &rusqlite::Connection,
     item_id: &str,
     state: &JiraState,

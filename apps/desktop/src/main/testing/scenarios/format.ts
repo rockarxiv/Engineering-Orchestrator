@@ -264,13 +264,46 @@ export interface Scenario {
    * are the same on every run.
    */
   repositories?: ScenarioRepository[];
+  /**
+   * A stub `gh` and `glab` first on the PATH (rust/W8.md P2b), for a scenario whose items open or
+   * watch a pull request: each call, from either side, is answered with the next of `answers` in
+   * the order the calls are made, and one with nothing scripted fails as a forge that refused.
+   * Every call it took is observed (`Observation.forge`).
+   */
+  forge?: ForgeScript;
   steps: Step[];
 }
 
-/** One of `Scenario.repositories`: its name, and each branch's files by path. */
+/**
+ * One of `Scenario.repositories`: its name, and each branch's files by path. `remote`: a bare
+ * repository at `$SCENARIO_HOME/<name>.git` as its `origin`, holding `main` (rust/W8.md P2b).
+ */
 export interface ScenarioRepository {
   name: string;
   branches: Record<string, Record<string, string>>;
+  remote?: boolean;
+}
+
+/** What the stub forge answers a call with: what it prints, and its exit code (0 when absent). */
+export interface ForgeAnswer {
+  stdout?: string;
+  stderr?: string;
+  code?: number;
+}
+
+/** The stub forge's answers, one per call, in order. */
+export interface ForgeScript {
+  answers: ForgeAnswer[];
+}
+
+/**
+ * One call the stub forge took: the CLI, its argv (the file a `--body-file` names as `<body>`),
+ * and that file's text.
+ */
+export interface ForgeCall {
+  cli: string;
+  argv: string[];
+  body: string | null;
 }
 
 /** A table's change since the previous observation, keyed by its primary key. */
@@ -321,6 +354,8 @@ export interface Observation {
   requests?: JiraRequest[];
   /** The organisation's record server's observed tables, what changed: only once a `recordServer` has started. */
   record?: Record<string, TableDelta>;
+  /** What the stub forge was asked since the previous observation, in order: only with a `forge`. */
+  forge?: ForgeCall[];
 }
 
 /** A recorded timeline: `<name>.expected.json`. */

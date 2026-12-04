@@ -217,7 +217,7 @@ impl Unported for Engine<'_> {
 }
 
 /// The ported functions' [`Deps`] over `store` and `supervisor`, for `work`.
-fn with_deps<T>(
+pub(super) fn with_deps<T>(
     store: &Store,
     supervisor: &dyn LiveSupervisor,
     work: impl FnOnce(Deps<'_>) -> T,
@@ -471,17 +471,26 @@ fn agent_on_run(store: &Store, run: &Value) -> Outcome<String> {
 }
 
 /// What one delivery is about.
-struct Message {
-    item_id: String,
-    comment_id: String,
-    body: String,
-    requested: String,
+pub(super) struct Message {
+    pub(super) item_id: String,
+    pub(super) comment_id: String,
+    pub(super) body: String,
+    pub(super) requested: String,
 }
 
 /// `deliverToLiveRun(db, engine, message)`: the comment handed to the agent working on the item
-/// now, and an honest account of which turn ended up with it.
-async fn deliver_to_live_run(removal: &Removal, message: Message) -> Outcome<Value> {
-    let next_run = "the next run on this ticket";
+/// now, and an honest account of which turn ended up with it; `place` is `where`, `ticket` or
+/// `conversation` (the assistant's chat, W8 C8a).
+pub(super) async fn deliver_to_live_run(
+    removal: &Removal,
+    message: Message,
+    place: &'static str,
+) -> Outcome<Value> {
+    let next_run = if place == "ticket" {
+        "the next run on this ticket"
+    } else {
+        "the next turn in this conversation"
+    };
     let requested = message.requested.clone();
     let queued =
         move |note: Value| json!({ "requested": requested, "outcome": "next", "note": note });
@@ -501,7 +510,7 @@ async fn deliver_to_live_run(removal: &Removal, message: Message) -> Outcome<Val
             Value::Null
         } else {
             json!(format!(
-                "Nothing is running on this ticket, so there was no turn to say this into. It will be read by {next_run}."
+                "Nothing is running on this {place}, so there was no turn to say this into. It will be read by {next_run}."
             ))
         }));
     };
@@ -741,6 +750,7 @@ async fn post_human_comment(removal: &Removal, input: &Post) -> Result<Value, St
                     body: text(field(&comment, "body")),
                     requested: requested.clone(),
                 },
+                "ticket",
             )
             .await?
         }

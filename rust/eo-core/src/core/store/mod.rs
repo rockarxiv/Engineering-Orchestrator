@@ -103,6 +103,12 @@ thread_local! {
 /// One [`Store::write`] or [`Store::read`] closure running on this thread, until dropped.
 struct Holding;
 
+/// Whether this thread is inside a store's write or read, where the connection it would read is
+/// held (W8 C8a: the assistant's watcher, which reads the chat as a push is made).
+pub fn holding() -> bool {
+    Holding::held()
+}
+
 impl Holding {
     fn new() -> Self {
         HOLDING.with(|holding| holding.set(holding.get() + 1));

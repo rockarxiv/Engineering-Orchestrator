@@ -10,6 +10,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [],
         "item_extensions": [],
@@ -248,6 +249,222 @@
           },
           "pushes": [],
           "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:checks\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": 1,
+            "limit": 0,
+            "before": 5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:checks\"",
+              "issues": [
+                "Invalid input: expected string, received number",
+                "Too small: expected number to be >=1",
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201",
+            "limit": 201
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:checks\"",
+              "issues": [
+                "Too big: expected number to be <=200"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201",
+            "limit": 2.5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:checks\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201",
+            "limit": "5"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:checks\"",
+              "issues": [
+                "Invalid input: expected number, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:cost",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "jobId": "01900000-0000-7000-8000-000000000201",
+              "costCents": 0
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:cost",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:cost\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:cost",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:cost\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "events": [],
+              "heldCount": 0,
+              "lastPayload": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201",
+            "limit": 501
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:events\"",
+              "issues": [
+                "Too big: expected number to be <=500"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "limit": 0
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:events\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Too small: expected number to be >=1"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:events\"",
+              "issues": [
+                "Invalid input: expected object, received array"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -257,6 +474,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [],
         "item_extensions": [],
@@ -571,6 +789,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -1780,6 +1999,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -2102,6 +2322,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -2784,6 +3005,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -3112,6 +3334,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -3800,6 +4023,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -4116,6 +4340,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -4472,6 +4697,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -4541,6 +4767,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -4650,6 +4877,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -5057,6 +5285,7 @@
           }
         ],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [
           {
             "id": "01900000-0000-7000-8000-000000000101",
@@ -6122,6 +6351,7 @@
           }
         ],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [
           {
             "id": "01900000-0000-7000-8000-000000000101",
@@ -6849,6 +7079,7 @@
             "output": "the module's output"
           }
         ],
+        "job_events": [],
         "items": [
           {
             "id": "01900000-0000-7000-8000-000000000101",
@@ -8192,6 +8423,660 @@
           },
           "pushes": [],
           "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000209"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000413",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 19",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040e",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 14",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000409",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 9",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000404",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 4",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000417",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 23",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000412",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 18",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040d",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 13",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000408",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 8",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000403",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 3",
+                  "findingCount": 3,
+                  "filedItemIds": [
+                    "01900000-0000-7000-8000-000000000101",
+                    "01900000-0000-7000-8000-000000000161",
+                    "01900000-0000-7000-8000-000000000103"
+                  ],
+                  "output": "the module's output",
+                  "filedItems": [
+                    {
+                      "id": "01900000-0000-7000-8000-000000000101",
+                      "key": "EO-1",
+                      "title": "Title of EO-1"
+                    },
+                    {
+                      "id": "01900000-0000-7000-8000-000000000161",
+                      "key": null,
+                      "title": null
+                    },
+                    {
+                      "id": "01900000-0000-7000-8000-000000000103",
+                      "key": "EO-3",
+                      "title": "Title of EO-3"
+                    }
+                  ]
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000416",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 102000,
+                  "endedAt": 102010,
+                  "answer": "found",
+                  "detail": "check 22",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000411",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 102000,
+                  "endedAt": 102010,
+                  "answer": "found",
+                  "detail": "check 17",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040c",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 102000,
+                  "endedAt": 102010,
+                  "answer": "found",
+                  "detail": "check 12",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000407",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 102000,
+                  "endedAt": 102010,
+                  "answer": "found",
+                  "detail": "check 7",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000402",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 102000,
+                  "endedAt": 102010,
+                  "answer": "found",
+                  "detail": "check 2",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000415",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 101000,
+                  "endedAt": 101010,
+                  "answer": "found",
+                  "detail": "check 21",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000410",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 101000,
+                  "endedAt": 101010,
+                  "answer": "found",
+                  "detail": "check 16",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040b",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 101000,
+                  "endedAt": 101010,
+                  "answer": "found",
+                  "detail": "check 11",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000406",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 101000,
+                  "endedAt": 101010,
+                  "answer": "found",
+                  "detail": "check 6",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000401",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 101000,
+                  "endedAt": 101010,
+                  "answer": "found",
+                  "detail": "check 1",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000414",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 100000,
+                  "endedAt": 100010,
+                  "answer": "found",
+                  "detail": "check 20",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040f",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 100000,
+                  "endedAt": 100010,
+                  "answer": "found",
+                  "detail": "check 15",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040a",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 100000,
+                  "endedAt": 100010,
+                  "answer": "found",
+                  "detail": "check 10",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000405",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 100000,
+                  "endedAt": 100010,
+                  "answer": "found",
+                  "detail": "check 5",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                }
+              ],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000209",
+            "limit": 5
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000413",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 19",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040e",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 14",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000409",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 9",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000404",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 104000,
+                  "endedAt": 104010,
+                  "answer": "found",
+                  "detail": "check 4",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000417",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 23",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                }
+              ],
+              "nextBefore": "01900000-0000-7000-8000-000000000417"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000209",
+            "limit": 5,
+            "before": "01900000-0000-7000-8000-00000000040f"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [
+                {
+                  "id": "01900000-0000-7000-8000-00000000040a",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 100000,
+                  "endedAt": 100010,
+                  "answer": "found",
+                  "detail": "check 10",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000405",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 100000,
+                  "endedAt": 100010,
+                  "answer": "found",
+                  "detail": "check 5",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                }
+              ],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000209",
+            "limit": 2,
+            "before": "01900000-0000-7000-8000-000000000417"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000412",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 18",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                },
+                {
+                  "id": "01900000-0000-7000-8000-00000000040d",
+                  "jobId": "01900000-0000-7000-8000-000000000209",
+                  "startedAt": 103000,
+                  "endedAt": 103010,
+                  "answer": "found",
+                  "detail": "check 13",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "the module's output",
+                  "filedItems": []
+                }
+              ],
+              "nextBefore": "01900000-0000-7000-8000-00000000040d"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000209",
+            "limit": 200,
+            "before": "01900000-0000-7000-8000-00000000041e"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000209",
+            "before": "nothing"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-00000000020a"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [
+                {
+                  "id": "01900000-0000-7000-8000-00000000041e",
+                  "jobId": "01900000-0000-7000-8000-00000000020a",
+                  "startedAt": 1,
+                  "endedAt": 11,
+                  "answer": "found",
+                  "detail": "check 30",
+                  "findingCount": 0,
+                  "filedItemIds": [],
+                  "output": "xxxxxxxxxx",
+                  "filedItems": []
+                }
+              ],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000202"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000206"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-00000000020b"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:checks",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000263"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "checks": [],
+              "nextBefore": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:cost",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000202"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "jobId": "01900000-0000-7000-8000-000000000202",
+              "costCents": 162
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:cost",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000204"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "jobId": "01900000-0000-7000-8000-000000000204",
+              "costCents": 161
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:cost",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000203"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "jobId": "01900000-0000-7000-8000-000000000203",
+              "costCents": 0
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:cost",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000263"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "jobId": "01900000-0000-7000-8000-000000000263",
+              "costCents": 0
+            }
+          },
+          "pushes": [],
+          "effects": []
         }
       ],
       "after": {
@@ -8844,6 +9729,7 @@
             "output": "the module's output"
           }
         ],
+        "job_events": [],
         "items": [
           {
             "id": "01900000-0000-7000-8000-000000000101",
@@ -9219,6 +10105,1156 @@
       }
     },
     {
+      "what": "a webhook job's deliveries",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-0000000000a1\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "EO",
+            "key_prefix": "EO",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "KAN",
+            "key_prefix": "KAN",
+            "created_at": 20,
+            "updated_at": 20,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a3",
+            "name": "OLD",
+            "key_prefix": "OLD",
+            "created_at": 5,
+            "updated_at": 5,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": 99
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"daily\",\"hour\":8,\"minute\":30},\"timeZone\":\"Europe/Berlin\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 3",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"weekly\",\"weekday\":1,\"hour\":9,\"minute\":0},\"timeZone\":\"America/New_York\",\"catchUpWithinMinutes\":0}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": 500,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1003,
+            "updated_at": 1003,
+            "deleted_at": null,
+            "paused_reason": "budget",
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000204",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 4",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"cron\",\"expression\":\"*/15 9-17 * * 1-5\"},\"timeZone\":\"UTC\",\"catchUpWithinMinutes\":60,\"extra\":\"dropped\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": 250,
+            "max_items_per_hour": 4,
+            "created_at": 1004,
+            "updated_at": 1004,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "server",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000205",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 5",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"cron\",\"expression\":\"61 * * * *\"},\"timeZone\":\"Asia/Tokyo\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1005,
+            "updated_at": 1005,
+            "deleted_at": null,
+            "paused_reason": "nonsense",
+            "runs_on": "moon",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000206",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 6",
+            "trigger": "{\"kind\":\"from-discussion\",\"conversationId\":\"conv-1\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1006,
+            "updated_at": 1006,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000207",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 7",
+            "trigger": "{\"kind\":\"webhook\",\"path\":\"deploys\",\"secret\":\"ssssssssssssssssssssssssssssssssssssssss\"}",
+            "pipeline_id": null,
+            "template": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1007,
+            "updated_at": 1007,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000208",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 8",
+            "trigger": "{\"kind\":\"webhook\",\"path\":\"issues-in\",\"secret\":\"ssssssssssssssssssssssssssssssssssssssss\",\"mapping\":{\"title\":\"$.title\",\"spec\":{\"priority\":\"$.p\"}}}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"bug\",\"title\":\"{{job}}\",\"body\":\"b\",\"extra\":1}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1008,
+            "updated_at": 1008,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000209",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 9",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"module-1\",\"everyMinutes\":15,\"inputs\":{\"query\":\"is:open\",\"depth\":2,\"nested\":{\"list\":[1,2.5,null]}}}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1009,
+            "updated_at": 1009,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020a",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 10",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"module-2\",\"everyMinutes\":1,\"waitWhileOpen\":true}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1010,
+            "updated_at": 1010,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020b",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 11",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1011,
+            "updated_at": 1011,
+            "deleted_at": 900,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020c",
+            "project_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Job 12",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b2",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1012,
+            "updated_at": 1012,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020d",
+            "project_id": null,
+            "name": "Job 13",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1013,
+            "updated_at": 1013,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020e",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 14",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1014,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "job_watch_states": [],
+        "job_watch_checks": [],
+        "job_events": [
+          {
+            "id": "01900000-0000-7000-8000-000000000801",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 1000,
+            "event_key": "key-1",
+            "payload": "{\"n\":1}",
+            "outcome": "created",
+            "reason": null,
+            "item_id": "01900000-0000-7000-8000-000000000101"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000802",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 2000,
+            "event_key": "key-held",
+            "payload": "{\"n\":2}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000803",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 2000,
+            "event_key": "key-released",
+            "payload": "{\"n\":3}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000804",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 2500,
+            "event_key": "key-released",
+            "payload": "{\"n\":4}",
+            "outcome": "created",
+            "reason": null,
+            "item_id": "01900000-0000-7000-8000-000000000162"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000805",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 3000,
+            "event_key": "key-5",
+            "payload": "",
+            "outcome": "rejected_signature",
+            "reason": "The signature did not match.",
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000806",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 3000,
+            "event_key": "key-6",
+            "payload": "{\"n\":6}",
+            "outcome": "exploded",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000807",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 500,
+            "event_key": "key-refused",
+            "payload": "{\"n\":7}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000808",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 600,
+            "event_key": "key-refused",
+            "payload": "{\"n\":8}",
+            "outcome": "refused",
+            "reason": "It is paused.",
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000809",
+            "job_id": "01900000-0000-7000-8000-000000000208",
+            "received_at": 100,
+            "event_key": "key-9",
+            "payload": "{\"n\":9}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000080a",
+            "job_id": "01900000-0000-7000-8000-00000000020b",
+            "received_at": 100,
+            "event_key": "key-10",
+            "payload": "{\"n\":10}",
+            "outcome": "created",
+            "reason": null,
+            "item_id": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000000101",
+            "key": "EO-1",
+            "type_id": "01900000-0000-7000-8000-0000000000d1",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Title of EO-1",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": null,
+            "pack_slug": "core",
+            "slug": "task",
+            "label": "Task",
+            "plural": "Tasks",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "item_extensions": [],
+        "workspaces": [],
+        "runs": [],
+        "side_calls": []
+      },
+      "calls": [
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000207"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "events": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000806",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 3000,
+                  "eventKey": "key-6",
+                  "payload": "{\"n\":6}",
+                  "outcome": "malformed",
+                  "reason": null,
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000805",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 3000,
+                  "eventKey": "key-5",
+                  "payload": "",
+                  "outcome": "rejected_signature",
+                  "reason": "The signature did not match.",
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000804",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 2500,
+                  "eventKey": "key-released",
+                  "payload": "{\"n\":4}",
+                  "outcome": "created",
+                  "reason": null,
+                  "itemId": "01900000-0000-7000-8000-000000000162",
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000803",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 2000,
+                  "eventKey": "key-released",
+                  "payload": "{\"n\":3}",
+                  "outcome": "held",
+                  "reason": null,
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000802",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 2000,
+                  "eventKey": "key-held",
+                  "payload": "{\"n\":2}",
+                  "outcome": "held",
+                  "reason": null,
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000801",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 1000,
+                  "eventKey": "key-1",
+                  "payload": "{\"n\":1}",
+                  "outcome": "created",
+                  "reason": null,
+                  "itemId": "01900000-0000-7000-8000-000000000101",
+                  "itemKey": "EO-1",
+                  "itemTitle": "Title of EO-1"
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000808",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 600,
+                  "eventKey": "key-refused",
+                  "payload": "{\"n\":8}",
+                  "outcome": "refused",
+                  "reason": "It is paused.",
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000807",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 500,
+                  "eventKey": "key-refused",
+                  "payload": "{\"n\":7}",
+                  "outcome": "held",
+                  "reason": null,
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                }
+              ],
+              "heldCount": 1,
+              "lastPayload": "{\"n\":6}"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000207",
+            "limit": 3
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "events": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000806",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 3000,
+                  "eventKey": "key-6",
+                  "payload": "{\"n\":6}",
+                  "outcome": "malformed",
+                  "reason": null,
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000805",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 3000,
+                  "eventKey": "key-5",
+                  "payload": "",
+                  "outcome": "rejected_signature",
+                  "reason": "The signature did not match.",
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-000000000804",
+                  "jobId": "01900000-0000-7000-8000-000000000207",
+                  "receivedAt": 2500,
+                  "eventKey": "key-released",
+                  "payload": "{\"n\":4}",
+                  "outcome": "created",
+                  "reason": null,
+                  "itemId": "01900000-0000-7000-8000-000000000162",
+                  "itemKey": null,
+                  "itemTitle": null
+                }
+              ],
+              "heldCount": 1,
+              "lastPayload": "{\"n\":6}"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000208"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "events": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000809",
+                  "jobId": "01900000-0000-7000-8000-000000000208",
+                  "receivedAt": 100,
+                  "eventKey": "key-9",
+                  "payload": "{\"n\":9}",
+                  "outcome": "held",
+                  "reason": null,
+                  "itemId": null,
+                  "itemKey": null,
+                  "itemTitle": null
+                }
+              ],
+              "heldCount": 1,
+              "lastPayload": "{\"n\":9}"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "events": [],
+              "heldCount": 0,
+              "lastPayload": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-00000000020b"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "events": [],
+              "heldCount": 0,
+              "lastPayload": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:events",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000263"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "events": [],
+              "heldCount": 0,
+              "lastPayload": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-0000000000a1\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "EO",
+            "key_prefix": "EO",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "KAN",
+            "key_prefix": "KAN",
+            "created_at": 20,
+            "updated_at": 20,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a3",
+            "name": "OLD",
+            "key_prefix": "OLD",
+            "created_at": 5,
+            "updated_at": 5,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": 99
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"daily\",\"hour\":8,\"minute\":30},\"timeZone\":\"Europe/Berlin\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 3",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"weekly\",\"weekday\":1,\"hour\":9,\"minute\":0},\"timeZone\":\"America/New_York\",\"catchUpWithinMinutes\":0}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": 500,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1003,
+            "updated_at": 1003,
+            "deleted_at": null,
+            "paused_reason": "budget",
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000204",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 4",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"cron\",\"expression\":\"*/15 9-17 * * 1-5\"},\"timeZone\":\"UTC\",\"catchUpWithinMinutes\":60,\"extra\":\"dropped\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": 250,
+            "max_items_per_hour": 4,
+            "created_at": 1004,
+            "updated_at": 1004,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "server",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000205",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 5",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"cron\",\"expression\":\"61 * * * *\"},\"timeZone\":\"Asia/Tokyo\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1005,
+            "updated_at": 1005,
+            "deleted_at": null,
+            "paused_reason": "nonsense",
+            "runs_on": "moon",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000206",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 6",
+            "trigger": "{\"kind\":\"from-discussion\",\"conversationId\":\"conv-1\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1006,
+            "updated_at": 1006,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000207",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 7",
+            "trigger": "{\"kind\":\"webhook\",\"path\":\"deploys\",\"secret\":\"ssssssssssssssssssssssssssssssssssssssss\"}",
+            "pipeline_id": null,
+            "template": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1007,
+            "updated_at": 1007,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000208",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 8",
+            "trigger": "{\"kind\":\"webhook\",\"path\":\"issues-in\",\"secret\":\"ssssssssssssssssssssssssssssssssssssssss\",\"mapping\":{\"title\":\"$.title\",\"spec\":{\"priority\":\"$.p\"}}}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"bug\",\"title\":\"{{job}}\",\"body\":\"b\",\"extra\":1}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1008,
+            "updated_at": 1008,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000209",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 9",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"module-1\",\"everyMinutes\":15,\"inputs\":{\"query\":\"is:open\",\"depth\":2,\"nested\":{\"list\":[1,2.5,null]}}}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1009,
+            "updated_at": 1009,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020a",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 10",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"module-2\",\"everyMinutes\":1,\"waitWhileOpen\":true}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1010,
+            "updated_at": 1010,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020b",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 11",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1011,
+            "updated_at": 1011,
+            "deleted_at": 900,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020c",
+            "project_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Job 12",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b2",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1012,
+            "updated_at": 1012,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020d",
+            "project_id": null,
+            "name": "Job 13",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1013,
+            "updated_at": 1013,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000020e",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 14",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"task\",\"title\":\"Check {{date}}\"}",
+            "owner_id": "01900000-0000-7000-8000-0000000000c1",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1014,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "job_watch_states": [],
+        "job_watch_checks": [],
+        "job_events": [
+          {
+            "id": "01900000-0000-7000-8000-000000000801",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 1000,
+            "event_key": "key-1",
+            "payload": "{\"n\":1}",
+            "outcome": "created",
+            "reason": null,
+            "item_id": "01900000-0000-7000-8000-000000000101"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000802",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 2000,
+            "event_key": "key-held",
+            "payload": "{\"n\":2}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000803",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 2000,
+            "event_key": "key-released",
+            "payload": "{\"n\":3}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000804",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 2500,
+            "event_key": "key-released",
+            "payload": "{\"n\":4}",
+            "outcome": "created",
+            "reason": null,
+            "item_id": "01900000-0000-7000-8000-000000000162"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000805",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 3000,
+            "event_key": "key-5",
+            "payload": "",
+            "outcome": "rejected_signature",
+            "reason": "The signature did not match.",
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000806",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 3000,
+            "event_key": "key-6",
+            "payload": "{\"n\":6}",
+            "outcome": "exploded",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000807",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 500,
+            "event_key": "key-refused",
+            "payload": "{\"n\":7}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000808",
+            "job_id": "01900000-0000-7000-8000-000000000207",
+            "received_at": 600,
+            "event_key": "key-refused",
+            "payload": "{\"n\":8}",
+            "outcome": "refused",
+            "reason": "It is paused.",
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000809",
+            "job_id": "01900000-0000-7000-8000-000000000208",
+            "received_at": 100,
+            "event_key": "key-9",
+            "payload": "{\"n\":9}",
+            "outcome": "held",
+            "reason": null,
+            "item_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000080a",
+            "job_id": "01900000-0000-7000-8000-00000000020b",
+            "received_at": 100,
+            "event_key": "key-10",
+            "payload": "{\"n\":10}",
+            "outcome": "created",
+            "reason": null,
+            "item_id": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000000101",
+            "key": "EO-1",
+            "type_id": "01900000-0000-7000-8000-0000000000d1",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Title of EO-1",
+            "body": null,
+            "spec": null,
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": null,
+            "pack_slug": "core",
+            "slug": "task",
+            "label": "Task",
+            "plural": "Tasks",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "item_extensions": [],
+        "workspaces": [],
+        "runs": [],
+        "side_calls": []
+      }
+    },
+    {
       "what": "pausing by hand",
       "now": 1750000000000,
       "tables": {
@@ -9524,6 +11560,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -10410,6 +12447,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -10756,6 +12794,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -11235,6 +13274,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -11353,6 +13393,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -11625,6 +13666,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -11953,6 +13995,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -12415,6 +14458,7 @@
         "job_occurrences": [],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -12754,6 +14798,7 @@
         ],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -13117,6 +15162,7 @@
         ],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -13466,6 +15512,7 @@
         ],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [
           {
             "id": "01900000-0000-7000-8000-000000000101",
@@ -14004,6 +16051,7 @@
         ],
         "job_watch_states": [],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [
           {
             "id": "01900000-0000-7000-8000-000000000101",
@@ -14411,6 +16459,7 @@
           }
         ],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {
@@ -14809,6 +16858,7 @@
           }
         ],
         "job_watch_checks": [],
+        "job_events": [],
         "items": [],
         "item_types": [
           {

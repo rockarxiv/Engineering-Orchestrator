@@ -36,7 +36,7 @@
 //! What `startMain` does that is not here, and whose it is: the legacy Jira tokens the developer
 //! pack's, moved as its outbound loops start (`core.outbound.start`, P4); the organisation's push stream and policy C1's; the plan usage reads
 //! C4b's; the shutdown coordinator [`super::quit`]'s (D1), installed beside this; the assistant's delta watcher C8a's; the provider host's
-//! `node` context and the small model's default R2's; and the log-only checks
+//! `node` context R2's; and the log-only checks
 //! (`preflightPackPrompts`, `sweepUnusedCodexHomes` at start, which dispatch also sweeps).
 
 pub mod migrate;
@@ -591,10 +591,25 @@ pub trait Window: Send + Sync {
     fn background(&self, work: Boxed<()>);
 }
 
+/// What a side call runs on unless a person picks another (`sideCallDefaults.json`, the one place
+/// either language names it), compiled in from where `side-calls.ts` imports it (W8 C3,
+/// `memory-extraction-fallback`).
+const SIDE_CALL_DEFAULTS: &str =
+    include_str!("../../../../../packages/core/src/sideCallDefaults.json");
+
+/// `DEFAULT_CLAUDE_SMALL_MODEL`, read from [`SIDE_CALL_DEFAULTS`].
+pub fn default_claude_small_model() -> Option<String> {
+    let defaults: Value = serde_json::from_str(SIDE_CALL_DEFAULTS).ok()?;
+    defaults
+        .get("claudeSmallModel")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+
 /// `supervisorStartOptions(engineOptions)` for a core that boots itself: where a dispatch is
-/// prepared from, under `user_data` and the development tree. `node` (the provider host's Node
-/// context) and Claude's small model's default are not said here (rust/W8.md, R2); the provider
-/// host is the core's own to find.
+/// prepared from, under `user_data` and the development tree, and Claude's small model's default
+/// ([`default_claude_small_model`]), as `coreLoop.ts` hands it. `node` (the provider host's Node
+/// context) is not said here (rust/W8.md, R2); the provider host is the core's own to find.
 pub fn supervisor_start_options(
     user_data: &Path,
     home: Option<&Path>,
@@ -619,6 +634,9 @@ pub fn supervisor_start_options(
     });
     if let Some(delay) = demo_provider_delay_ms.filter(|delay| delay.is_finite() && *delay > 0.0) {
         options["demoProviderDelayMs"] = json!(delay);
+    }
+    if let Some(model) = default_claude_small_model() {
+        options["claudeSmallModel"] = Value::String(model);
     }
     options
 }
@@ -765,5 +783,11 @@ mod tests {
                 .is_some_and(|path| path.ends_with("mcp/eoServer.mjs"))
         );
         assert!(options.get("demoProviderDelayMs").is_none());
+        // The small model's default, from the file `side-calls.ts` imports.
+        assert!(
+            options["claudeSmallModel"]
+                .as_str()
+                .is_some_and(|model| !model.is_empty())
+        );
     }
 }

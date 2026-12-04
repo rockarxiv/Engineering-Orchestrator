@@ -151,6 +151,15 @@ pub fn install(config: Config) -> Vec<(String, Install)> {
     installs
 }
 
+/// The ported writes' kick ([`crate::ported::write::Writer::on_kick`]) where the core runs the
+/// packs' loops: `core.<name>.kick`, asked and not waited for, as `requestJiraPullDrain` asks
+/// (rust/W8.md C3).
+pub fn kicker(core: crate::core::actor::CoreHandle) -> crate::ported::write::Kicker {
+    Arc::new(move |name: &str| {
+        drop(core.call(&format!("core.{name}.kick"), json!({})));
+    })
+}
+
 /// `parseInt(process.env.EO_OUTBOX_INTERVAL_MS, 10)`, when it is a positive number.
 pub fn drain_interval(env: Option<&str>) -> Duration {
     let text = env.unwrap_or_default().trim_start();

@@ -25,7 +25,7 @@ import { sourceTreeResources } from "./platform.js";
 import { mintScenarioId, resetSharedIds, serveIds, sharedIds } from "./scenarioIds.mjs";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
-import { JIRA_TABLES, OBSERVED_TABLES, OPTIONAL_TABLES, type Observation, type ProcessObservation, type McpStep, type QuitChoice, type RecordServerStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
+import { JIRA_TABLES, OBSERVED_TABLES, OPTIONAL_TABLES, type ForgeCall, type ForgeScript, type Observation, type ProcessObservation, type McpStep, type QuitChoice, type RecordServerStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
 import { rustProviderHostPath } from "../providers/rustProvider.js";
 import type { RunningServer } from "../server/start.js";
 
@@ -1016,7 +1016,7 @@ let moduleWaitingDir = "";
  * `branches` one commit on from it adding its files, `main` checked out at the end. Git runs on
  * the harness's fixed PATH with no configuration of this machine's, under a pinned author and date.
  */
-function makeScenarioRepository(path: string, branches: Record<string, Record<string, string>>): void {
+function makeScenarioRepository(path: string, branches: Record<string, Record<string, string>>, remote = false): void {
   const when = "2026-11-01T09:00:00Z";
   const env = {
     PATH: "/usr/bin:/bin",
@@ -1048,6 +1048,83 @@ function makeScenarioRepository(path: string, branches: Record<string, Record<st
     git("commit", "-q", "-m", `work on ${branch}`);
   }
   git("checkout", "-q", "main");
+  // Its `origin` (`ScenarioRepository.remote`, rust/W8.md P2b): a bare repository beside it,
+  // holding `main`, for a pull request's branch to be pushed to.
+  if (remote) {
+    git("init", "-q", "--bare", "-b", "main", `${path}.git`);
+    git("remote", "add", "origin", `${path}.git`);
+    git("push", "-q", "origin", "main");
+  }
+}
+
+/**
+ * The stub `gh` and `glab` (`Scenario.forge`, rust/W8.md P2b), a POSIX shell script either side
+ * runs through its own CLI runner: each call numbered under `$EO_SCENARIO_FORGE`, its CLI, its
+ * argv one file per argument and the file `--body-file` names copied; then the answer scripted
+ * for that number, or exit 97 where there is none.
+ */
+const FORGE_STUB = String.raw`#!/bin/sh
+state="$EO_SCENARIO_FORGE"
+count=0
+[ -f "$state/count" ] && count=$(cat "$state/count")
+count=$((count + 1))
+printf '%s' "$count" > "$state/count"
+call="$state/calls/$count"
+mkdir -p "$call"
+basename "$0" | tr -d '
+' > "$call/cli"
+index=0
+previous=""
+for arg in "$@"; do
+  index=$((index + 1))
+  printf '%s' "$arg" > "$call/arg.$index"
+  if [ "$previous" = "--body-file" ]; then cp "$arg" "$call/body"; fi
+  previous="$arg"
+done
+printf '%s' "$index" > "$call/argc"
+answer="$state/answers/$count"
+if [ ! -d "$answer" ]; then
+  echo "the scenario's forge has no answer scripted for call $count" >&2
+  exit 97
+fi
+[ -f "$answer/stdout" ] && cat "$answer/stdout"
+[ -f "$answer/stderr" ] && cat "$answer/stderr" >&2
+exit "$(cat "$answer/code")"
+`;
+
+/** The stub forge's answers written where it reads them, and its two CLIs in `bin`. */
+function makeScenarioForge(state: string, bin: string, script: ForgeScript): void {
+  mkdirSync(join(state, "calls"), { recursive: true });
+  script.answers.forEach((scripted, index) => {
+    const directory = join(state, "answers", String(index + 1));
+    mkdirSync(directory, { recursive: true });
+    if (scripted.stdout !== undefined) writeFileSync(join(directory, "stdout"), scripted.stdout);
+    if (scripted.stderr !== undefined) writeFileSync(join(directory, "stderr"), scripted.stderr);
+    writeFileSync(join(directory, "code"), String(scripted.code ?? 0));
+  });
+  for (const cli of ["gh", "glab"]) {
+    writeFileSync(join(bin, cli), FORGE_STUB);
+    chmodSync(join(bin, cli), 0o755);
+  }
+}
+
+/** The calls the stub forge took after the first `seen`, as it kept them. */
+function forgeCalls(state: string, seen: number): ForgeCall[] {
+  const count = existsSync(join(state, "count")) ? Number(readFileSync(join(state, "count"), "utf8")) : 0;
+  const calls: ForgeCall[] = [];
+  for (let number = seen + 1; number <= count; number += 1) {
+    const call = join(state, "calls", String(number));
+    const argc = Number(readFileSync(join(call, "argc"), "utf8"));
+    const argv = Array.from({ length: argc }, (_, arg) => readFileSync(join(call, `arg.${arg + 1}`), "utf8"));
+    const body = join(call, "body");
+    calls.push({
+      cli: readFileSync(join(call, "cli"), "utf8"),
+      // The body file's temporary path is this run's.
+      argv: argv.map((arg, index) => (argv[index - 1] === "--body-file" ? "<body>" : arg)),
+      body: existsSync(body) ? readFileSync(body, "utf8") : null,
+    });
+  }
+  return calls;
 }
 
 /** The backend's home directory (`$SCENARIO_HOME`): a folder that exists, for a folder workspace to name. */
@@ -1498,7 +1575,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   }
   // The scenario's git repositories (`Scenario.repositories`, rust/W8.md P1a), committed under a
   // pinned author and date so their commits are the recording's.
-  for (const repository of scenario.repositories ?? []) makeScenarioRepository(join(home, repository.name), repository.branches);
+  for (const repository of scenario.repositories ?? []) makeScenarioRepository(join(home, repository.name), repository.branches, repository.remote === true);
+  // The stub forge (`Scenario.forge`, rust/W8.md P2b), first on the PATH beside the fake CLIs.
+  const forgeState = join(scratch, "forge");
+  if (scenario.forge !== undefined) makeScenarioForge(forgeState, bin, scenario.forge);
+  let forgeSeen = 0;
   // Loaded once before anything runs: Node keeps it for the life of the worker, so the first
   // scenario does not spend a second compiling it at a moment the harness cannot see (a module
   // being evaluated holds no request open), and every scenario finds it the same way.
@@ -1543,6 +1624,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     // run's lines can be held to the other's.
     ...(MACHINE_ENV.EO_PROVIDER_LINES ? { EO_PROVIDER_LINES: MACHINE_ENV.EO_PROVIDER_LINES } : {}),
     ...(MACHINE_ENV.EO_COMPOSITION_NODE ? { EO_COMPOSITION_NODE: MACHINE_ENV.EO_COMPOSITION_NODE } : {}),
+    // Where the stub forge keeps its calls and finds its answers (rust/W8.md P2b).
+    ...(scenario.forge === undefined ? {} : { EO_SCENARIO_FORGE: forgeState }),
   };
   for (const name of Object.keys(process.env)) if (!name.startsWith("VITEST") && name !== "NODE_ENV") delete process.env[name];
   Object.assign(process.env, base);
@@ -1614,6 +1697,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const before = new Map<string, Map<string, Row>>();
   const observations: Observation[] = [];
   let probesSeen = 0;
+  // What the stub forge was asked since the last observation (rust/W8.md P2b).
+  const takeForgeCalls = (): ForgeCall[] => {
+    const calls = forgeCalls(forgeState, forgeSeen);
+    forgeSeen += calls.length;
+    return calls;
+  };
   /** The previous invoke's answer, which `"$answer:<field>"` reads. */
   let lastAnswer: unknown = null;
   // The MCP hosts a scenario talks to (`McpStep`): the external one as the last `mcp:*` answer
@@ -2075,6 +2164,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       processes,
       ...(jira === null ? {} : { requests: jira.take() }),
       ...(record === null ? {} : { record: recordDeltas(record) }),
+      ...(scenario.forge === undefined ? {} : { forge: takeForgeCalls() }),
     };
     return normalise(observation) as Observation;
   }

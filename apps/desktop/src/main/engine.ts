@@ -272,6 +272,13 @@ export const packSearchNudge = repositorySearchNudge;
 export const packReachedGateWarning = reachedGateWarning;
 
 /**
+ * The developer pack's `pullRequestTargetBranch` (EO-709), named here for the Rust pack's forge
+ * recorder (rust/W8.md P2b), which hands it to `packAnswers` as the composition root does, so a
+ * test need not reach into the pack.
+ */
+export const packPullRequestTargetBranch = pullRequestTargetBranch;
+
+/**
  * The developer pack's repository-index switch (EO-148): read, written and fingerprinted, named
  * here for the Rust pack's recorder (rust/W8.md P3a) so a test need not reach into the pack.
  */

@@ -98,7 +98,7 @@ impl PullRequestAddress {
         }
     }
 
-    fn host(&self) -> &str {
+    pub fn host(&self) -> &str {
         match self {
             Self::GitHub { host, .. } | Self::GitLab { host, .. } => host,
         }
@@ -423,13 +423,13 @@ pub mod reply_commands {
 // ── commentPlans.ts: what a reply reads of it ──────────────────────────
 
 /// `answerOf(run)`.
-fn answer_of(run: &Value) -> Option<&str> {
+pub(crate) fn answer_of(run: &Value) -> Option<&str> {
     let parsed = parsed_result_of(&run["result"]);
     parsed.as_object()?.get("result")?.as_str()
 }
 
 /// `parsedResultOf(result)`.
-fn parsed_result_of(result: &Value) -> &Value {
+pub(crate) fn parsed_result_of(result: &Value) -> &Value {
     match result {
         Value::Object(fields) if fields.contains_key("parsed") => &fields["parsed"],
         other => other,
@@ -437,7 +437,7 @@ fn parsed_result_of(result: &Value) -> &Value {
 }
 
 /// `watchAnswers(runs)`.
-fn watch_answers(runs: &[Value]) -> Vec<&Value> {
+pub(crate) fn watch_answers(runs: &[Value]) -> Vec<&Value> {
     runs.iter()
         .filter(|run| {
             run["action"] == WATCH_PULL_REQUEST_ACTION
@@ -447,12 +447,12 @@ fn watch_answers(runs: &[Value]) -> Vec<&Value> {
         .collect()
 }
 
-fn id_of(value: &Value) -> &str {
+pub(crate) fn id_of(value: &Value) -> &str {
     value["id"].as_str().unwrap_or_default()
 }
 
 /// `decisionOn(db, itemId, plan, before)`: the decision's move id, and whether it approved.
-fn decision_on(
+pub(crate) fn decision_on(
     store: &Store,
     item_id: &str,
     plan_run_id: &str,

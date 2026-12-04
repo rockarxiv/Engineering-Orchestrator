@@ -289,6 +289,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         clock,
         Arc::new(BackendPusher(Arc::clone(&shell.link))),
     ));
+    // Where the core runs the packs' loops, a ported write kicks them there (rust/W8.md C3).
+    if shell.owns.has(eo_core::outbound::NAME) {
+        writer.on_kick(eo_core::outbound::kicker(shell.core.clone()));
+    }
     let door = Arc::new(eo_core::door::Locks(Arc::clone(&writer)));
     // The role prompts the backend reads (`usePromptsDir`), where its entry finds them.
     let prompts = ported::registry::development_prompts_dir(&command.entry);

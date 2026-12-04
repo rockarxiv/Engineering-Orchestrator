@@ -286,7 +286,8 @@ describe("the developer pack's contributions, recorded for the Rust pack (rust/W
       ["plan_comment_response, a plan's turn", inputFor(building, "plan_comment_response")],
       ["review_plan, its review", inputFor(building, "review_plan")],
     ] as const;
-    for (const [what, input] of planned) sections.push({ what, node: "the comment-plan renderers read the forge watch's records (P2b)", args: { input }, ...(await answered("context", "sections", { input })) });
+    // The comment-plan renderers, answered in Rust since P2b (their own story is ported.forgeWatch.test.ts').
+    for (const [what, input] of planned) sections.push({ what, args: { input }, ...(await answered("context", "sections", { input })) });
 
     const appendices: unknown[] = [];
     const appendixCases: [string, Item, string, string | null, string | undefined][] = [
@@ -395,7 +396,9 @@ describe("the developer pack's contributions, recorded for the Rust pack (rust/W
     await succeeded("a plan sent back", building, reviewer, "review_plan", { verdict: "reject", feedback: "Not that.", blocking_issues: ["c-2 needs a change"] }, reviewRun.id);
     await succeeded("a plan for a person", building, reviewer, "review_plan", { verdict: "needs_user_input", feedback: "Ask them." }, reviewRun.id);
     await succeeded("a builtin's", unstacked, implementer, "open_pull_request", { result: "opened" }, implementRun.id);
-    await succeeded("the assistant's", reviewing, system, "assist", { reply: "Hello." }, reviewRun.id, "postAssistReply, emitPush and continueTrialLoop are the conversations' (C8)");
+    // `postAssistReply` and `emitPush`, answered in Rust since C8a where no trial was made from the chat.
+    await succeeded("the assistant's, unreadable", reviewing, system, "assist", { reply: "Hello." }, reviewRun.id);
+    await succeeded("the assistant's", reviewing, system, "assist", { message: "Hello." }, reviewRun.id);
     await succeeded("no such agent", building, { id: "0191ffff-0000-7000-8000-00000000beef" } as Agent, "implement", handoff, implementRun.id);
 
     // ── The boot contribution: the forge queue retired ──

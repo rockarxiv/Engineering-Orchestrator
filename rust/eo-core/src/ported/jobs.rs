@@ -23,6 +23,17 @@
 //!   memory hears of it, as nothing does when the TypeScript pauses: the scheduler reads the
 //!   row at its next tick. No push.
 //!
+//! - `jobs:checks` — `jobChecksCommand` (W8 C3): a watch job's checks newest first, a page at a
+//!   time (`listWatchChecks`: one more than the page, after the check `before` names, none when
+//!   it names none of the job's), each with its output and the items it filed (`watchCheckRow`),
+//!   and the next page's cursor; none for a job deleted, a conversation's, or not a watch job.
+//! - `jobs:cost` — `jobCostCommand`: the runs and side calls of every item the job's occurrences
+//!   filed (`jobCostCents`, `sumCostCentsForItems`), previews left out.
+//! - `jobs:events` — `jobEventsCommand`: a job's deliveries newest first (`listJobEvents`, an
+//!   outcome this version does not know read as `malformed`), each with its item's key and title,
+//!   the events still held (`heldEventCount`: held, and no `created` or `refused` row for the same
+//!   key), and the newest payload that is not empty; none for a job deleted or never made.
+//!
 //! A `jobSummary` (`jobs/summary.ts`) is the row as `toJob` reads it (`db/repos/jobsRepo.ts`:
 //! the trigger and template parsed by their schemas, `JobTriggerSchema` and
 //! `JobTemplateSchema`, defaults filled; an unknown pause reason null, an unknown placement
@@ -101,7 +112,8 @@
 //! Left with the backend:
 //!
 //! - `jobs:runNow` — fires the job: the pipeline's module entry rules run in the module host
-//!   (`jobEntryVerdicts`), and a filed item wakes the engine (`notifyStateChange`).
+//!   (`jobEntryVerdicts`), and a filed item wakes the engine (`notifyStateChange`). Answered by the
+//!   core's job scheduler where the core owns both (`core/jobs/run_now.rs`, W8 C3).
 //! - `jobs:testEvent` — signs a sample delivery and hands it to `receiveWebhook`, which stores its
 //!   payload as an attachment on disk and wakes the engine.
 //! - `runs:summary` — its groups are ordered by `localeCompare(…, "en", { numeric: true })`,
@@ -126,7 +138,14 @@ use super::store::{Store, setting_in};
 use super::write::Writer;
 use crate::router::{Answer, Request, Router};
 
-pub const CHANNELS: [&str; 3] = ["jobs:list", "jobs:get", "jobs:pause"];
+pub const CHANNELS: [&str; 6] = [
+    "jobs:list",
+    "jobs:get",
+    "jobs:pause",
+    "jobs:checks",
+    "jobs:cost",
+    "jobs:events",
+];
 
 /// The writes made here (the module's doc comment says which requests go back to the backend).
 pub const WRITES: [&str; 5] = [
@@ -150,6 +169,27 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
             respond(&request, check_job_id, |job_id| {
                 get_job(&get_store, get_writer.now(), &job_id)
             })
+        })
+        // W8 C3's three reads of the Job page.
+        .with("jobs:checks", {
+            let store = Arc::clone(&store);
+            move |request: Request| -> Answer {
+                respond(&request, check_checks, |input| job_checks(&store, &input))
+            }
+        })
+        .with("jobs:cost", {
+            let store = Arc::clone(&store);
+            move |request: Request| -> Answer {
+                respond(&request, check_job_id, |job_id| job_cost(&store, &job_id))
+            }
+        })
+        .with("jobs:events", {
+            let store = Arc::clone(&store);
+            move |request: Request| -> Answer {
+                respond(&request, check_events, |(job_id, limit)| {
+                    job_events(&store, &job_id, limit)
+                })
+            }
         })
         .with("jobs:pause", {
             let (store, writer) = (Arc::clone(&store), Arc::clone(&writer));
@@ -959,6 +999,322 @@ fn get_job(store: &Store, now: i64, job_id: &str) -> Handled {
         let checks = recent_checks(connection, &job)?;
         Ok((summary_holds(&summary) && occurrences_hold)
             .then(|| json!({ "job": summary, "occurrences": occurrences, "checks": checks })))
+    })
+}
+
+/// `jobs:checks`' payload: `{ jobId, limit: z.number().int().min(1).max(200).default(50),
+/// before: z.string().optional() }`.
+struct ChecksInput {
+    job_id: String,
+    limit: i64,
+    before: Option<String>,
+}
+
+fn check_checks(payload: Option<&Value>) -> Result<ChecksInput, Vec<String>> {
+    let fields = super::object(payload)?;
+    let mut issues = Vec::new();
+    let job_id = match fields.get("jobId") {
+        Some(Value::String(id)) => Some(id.clone()),
+        other => {
+            issues.push(super::expected("string", other));
+            None
+        }
+    };
+    let limit = match fields.get("limit") {
+        None => Some(json!(50)),
+        value => z_int(value, 1, Some(200), &mut issues),
+    };
+    let before = match fields.get("before") {
+        None => Some(None),
+        Some(Value::String(before)) => Some(Some(before.clone())),
+        other => {
+            issues.push(super::expected("string", other));
+            None
+        }
+    };
+    match (job_id, limit, before) {
+        (Some(job_id), Some(limit), Some(before)) if issues.is_empty() => Ok(ChecksInput {
+            job_id,
+            limit: limit.as_i64().unwrap_or(50),
+            before,
+        }),
+        _ => Err(issues),
+    }
+}
+
+/// `jobs:events`' payload: `{ jobId, limit: z.number().int().min(1).max(500).default(100) }`.
+fn check_events(payload: Option<&Value>) -> Result<(String, i64), Vec<String>> {
+    let fields = super::object(payload)?;
+    let mut issues = Vec::new();
+    let job_id = match fields.get("jobId") {
+        Some(Value::String(id)) => Some(id.clone()),
+        other => {
+            issues.push(super::expected("string", other));
+            None
+        }
+    };
+    let limit = match fields.get("limit") {
+        None => Some(json!(100)),
+        value => z_int(value, 1, Some(500), &mut issues),
+    };
+    match (job_id, limit) {
+        (Some(job_id), Some(limit)) if issues.is_empty() => {
+            Ok((job_id, limit.as_i64().unwrap_or(100)))
+        }
+        _ => Err(issues),
+    }
+}
+
+/// `jobChecksCommand`: the page, and the cursor of the page after it.
+fn job_checks(store: &Store, input: &ChecksInput) -> Handled {
+    read(store, |connection| {
+        let none = || Ok(Some(json!({ "checks": [], "nextBefore": null })));
+        let Some(job) = job_by_id(connection, &input.job_id)? else {
+            return none();
+        };
+        if job.deleted() || job.kind() != "watch" {
+            return none();
+        }
+        let columns = "id, job_id, started_at, ended_at, answer, detail, finding_count, filed_item_ids, output";
+        let found = match &input.before {
+            None => rows(
+                connection,
+                &format!(
+                    "SELECT {columns} FROM job_watch_checks WHERE job_id = ?1 \
+                     ORDER BY started_at DESC, id DESC LIMIT ?2"
+                ),
+                &[job.key.clone(), Sql::Integer(input.limit + 1)],
+            ),
+            Some(before) => {
+                let cursor = rows(
+                    connection,
+                    "SELECT id, started_at FROM job_watch_checks WHERE job_id = ?1 AND id = ?2",
+                    &[job.key.clone(), Sql::Text(before.clone())],
+                )
+                .map_err(sql)?;
+                let Some(cursor) = cursor.into_iter().next() else {
+                    return none();
+                };
+                rows(
+                    connection,
+                    &format!(
+                        "SELECT {columns} FROM job_watch_checks WHERE job_id = ?1 \
+                         AND (started_at < ?2 OR (started_at = ?2 AND id < ?3)) \
+                         ORDER BY started_at DESC, id DESC LIMIT ?4"
+                    ),
+                    &[
+                        job.key.clone(),
+                        cursor[1].clone(),
+                        cursor[0].clone(),
+                        Sql::Integer(input.limit + 1),
+                    ],
+                )
+            }
+        }
+        .map_err(sql)?;
+        let more = i64::try_from(found.len()).unwrap_or(i64::MAX) > input.limit;
+        let mut checks = Vec::new();
+        for row in found
+            .into_iter()
+            .take(usize::try_from(input.limit).unwrap_or(usize::MAX))
+        {
+            let Some(check) = watch_check_row(connection, row)? else {
+                return Ok(None);
+            };
+            checks.push(check);
+        }
+        let next = if more {
+            checks
+                .last()
+                .map_or(Value::Null, |check| check["id"].clone())
+        } else {
+            Value::Null
+        };
+        Ok(Some(json!({ "checks": checks, "nextBefore": next })))
+    })
+}
+
+/// `watchCheckRow`, held to `JobWatchCheckRowSchema` (`None` where it fails): the check with its
+/// output, and each item it filed by key and title.
+fn watch_check_row(connection: &Connection, row: Vec<Sql>) -> Result<Option<Value>, Fault> {
+    let mut columns = row.into_iter();
+    let mut check = Map::new();
+    for key in [
+        "id",
+        "jobId",
+        "startedAt",
+        "endedAt",
+        "answer",
+        "detail",
+        "findingCount",
+    ] {
+        check.insert(key.into(), js_value(columns.next().unwrap_or(Sql::Null)));
+    }
+    let filed = normalized(&json_column(&columns.next().unwrap_or(Sql::Null))?);
+    let output = js_value(columns.next().unwrap_or(Sql::Null));
+    let Value::Array(ids) = &filed else {
+        return Err(Fault::Internal(
+            "TypeError: check.filedItemIds.map is not a function".into(),
+        ));
+    };
+    let mut items = Vec::with_capacity(ids.len());
+    for id in ids {
+        let found = item_key_and_title(connection, &json_to_sql(id))?;
+        let (key, title) = found.unwrap_or((Value::Null, Value::Null));
+        items.push(json!({ "id": id, "key": key, "title": title }));
+    }
+    let field = |key: &str| check.get(key).unwrap_or(&Value::Null);
+    let holds = field("id").is_string()
+        && field("jobId").is_string()
+        && is_number(field("startedAt"))
+        && is_number(field("endedAt"))
+        && field("answer").is_string()
+        && field("detail").is_string()
+        && field("findingCount")
+            .as_f64()
+            .is_some_and(|count| count.fract() == 0.0 && count.abs() <= MAX_SAFE)
+        && ids.iter().all(Value::is_string)
+        && output.is_string()
+        && items
+            .iter()
+            .all(|item| is_string_or_null(&item["key"]) && is_string_or_null(&item["title"]));
+    if !holds {
+        return Ok(None);
+    }
+    check.insert("filedItemIds".into(), filed.clone());
+    check.insert("output".into(), output);
+    check.insert("filedItems".into(), Value::Array(items));
+    Ok(Some(Value::Object(check)))
+}
+
+/// `jobCostCommand`: `jobCostCents` (`jobs/budget.ts`), the items every occurrence filed summed
+/// once each (`sumCostCentsForItems`).
+fn job_cost(store: &Store, job_id: &str) -> Handled {
+    read(store, |connection| {
+        let job = Sql::Text(job_id.to_owned());
+        let filed = "SELECT item_id FROM job_occurrences WHERE job_id = ?1 AND item_id IS NOT NULL";
+        let runs = total(
+            connection,
+            &format!(
+                "SELECT sum(runs.cost_cents) FROM runs INNER JOIN items ON items.id = runs.item_id \
+                 WHERE runs.item_id IN ({filed}) AND items.preview_at IS NULL"
+            ),
+            &job,
+        )?;
+        let side_calls = total(
+            connection,
+            &format!(
+                "SELECT sum(side_calls.cost_microcents) FROM side_calls \
+                 INNER JOIN items ON items.id = side_calls.item_id \
+                 WHERE side_calls.item_id IN ({filed}) AND items.preview_at IS NULL"
+            ),
+            &job,
+        )?;
+        let cents = runs + js::math_round(side_calls / 1_000_000.0);
+        Ok(cents
+            .is_finite()
+            .then(|| json!({ "jobId": job_id, "costCents": js::number(cents) })))
+    })
+}
+
+/// `JobEventOutcomeSchema`'s words.
+const EVENT_OUTCOMES: [&str; 8] = [
+    "created",
+    "deduplicated",
+    "rejected_signature",
+    "rejected_replay",
+    "malformed",
+    "over_cap",
+    "held",
+    "refused",
+];
+
+/// `jobEventsCommand`: the deliveries, the count still held, and the newest payload.
+fn job_events(store: &Store, job_id: &str, limit: i64) -> Handled {
+    read(store, |connection| {
+        let Some(job) = job_by_id(connection, job_id)?.filter(|job| !job.deleted()) else {
+            return Ok(Some(
+                json!({ "events": [], "heldCount": 0, "lastPayload": null }),
+            ));
+        };
+        let found = rows(
+            connection,
+            "SELECT id, job_id, received_at, event_key, payload, outcome, reason, item_id FROM job_events \
+             WHERE job_id = ?1 ORDER BY received_at DESC, id DESC LIMIT ?2",
+            &[job.key.clone(), Sql::Integer(limit)],
+        )
+        .map_err(sql)?;
+        let mut events = Vec::with_capacity(found.len());
+        for row in found {
+            let mut event = Map::new();
+            for (key, value) in [
+                "id",
+                "jobId",
+                "receivedAt",
+                "eventKey",
+                "payload",
+                "outcome",
+                "reason",
+                "itemId",
+            ]
+            .into_iter()
+            .zip(row)
+            {
+                event.insert(key.into(), js_value(value));
+            }
+            // `JobEventOutcomeSchema.safeParse(row.outcome).data ?? "malformed"`.
+            if !one_of(&event["outcome"], &EVENT_OUTCOMES) {
+                event.insert("outcome".into(), json!("malformed"));
+            }
+            let item = match &event["itemId"] {
+                Value::Null => None,
+                id => item_key_and_title(connection, &json_to_sql(id))?,
+            };
+            let (key, title) = item.unwrap_or((Value::Null, Value::Null));
+            event.insert("itemKey".into(), key);
+            event.insert("itemTitle".into(), title);
+            let field = |key: &str| event.get(key).unwrap_or(&Value::Null);
+            let holds = field("id").is_string()
+                && field("jobId").is_string()
+                && is_number(field("receivedAt"))
+                && field("eventKey").is_string()
+                && field("payload").is_string()
+                && is_string_or_null(field("reason"))
+                && is_string_or_null(field("itemId"))
+                && is_string_or_null(field("itemKey"))
+                && is_string_or_null(field("itemTitle"));
+            if !holds {
+                return Ok(None);
+            }
+            events.push(Value::Object(event));
+        }
+        let held = total(
+            connection,
+            "SELECT count(*) FROM job_events WHERE job_events.job_id = ?1 AND job_events.outcome = 'held' \
+             AND NOT EXISTS (SELECT 1 FROM job_events AS released WHERE released.job_id = job_events.job_id \
+             AND released.event_key = job_events.event_key AND released.outcome IN ('created', 'refused'))",
+            &job.key,
+        )?;
+        let last = rows(
+            connection,
+            "SELECT payload FROM job_events WHERE job_id = ?1 AND payload <> '' \
+             ORDER BY received_at DESC, id DESC LIMIT 1",
+            std::slice::from_ref(&job.key),
+        )
+        .map_err(sql)?;
+        let last = last
+            .into_iter()
+            .next()
+            .and_then(|row| row.into_iter().next())
+            .map_or(Value::Null, js_value);
+        if !is_string_or_null(&last) {
+            return Ok(None);
+        }
+        Ok(Some(json!({
+            "events": events,
+            "heldCount": js::number(held),
+            "lastPayload": last,
+        })))
     })
 }
 
