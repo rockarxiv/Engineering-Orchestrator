@@ -32,6 +32,8 @@ use crate::ported::{expected, received};
 
 /// `MAX_ATTACHMENT_ADD_PATHS`.
 pub const MAX_ATTACHMENT_ADD_PATHS: usize = 8;
+/// `MAX_COMMENT_ATTACHMENTS` (`MAX_ATTACHMENT_COUNT`): the files one comment may carry.
+pub const MAX_COMMENT_ATTACHMENTS: usize = 8;
 /// `MAX_RUN_ATTACHMENTS`.
 pub const MAX_RUN_ATTACHMENTS: usize = 16;
 
@@ -295,6 +297,96 @@ impl RunFileStore {
         }
     }
 
+    /// `prepare(ids)`: each file a person staged (`attachments:stage`, `<root>/staging/<id>.bin`
+    /// and its `.json`) copied into the store as the record a comment carries (W8 C3, for
+    /// `comments:post`), or nothing left behind and what `prepare` throws.
+    pub fn prepare(&self, now: i64, ids: &[String]) -> Result<Vec<Value>, String> {
+        if ids.len() > MAX_COMMENT_ATTACHMENTS {
+            return Err("A submission can contain at most 8 attachments.".into());
+        }
+        if ids
+            .iter()
+            .enumerate()
+            .any(|(at, id)| ids[..at].contains(id))
+        {
+            return Err("The same attachment cannot be submitted twice.".into());
+        }
+        let files = self.root.join("files");
+        std::fs::create_dir_all(&files).map_err(|error| error.to_string())?;
+        let mut prepared: Vec<Value> = Vec::new();
+        for id in ids {
+            match self.prepare_one(now, &files, id) {
+                Ok(record) => prepared.push(record),
+                Err(error) => {
+                    self.rollback(&prepared);
+                    return Err(error);
+                }
+            }
+        }
+        Ok(prepared)
+    }
+
+    fn prepare_one(&self, now: i64, files: &Path, id: &str) -> Result<Value, String> {
+        if !is_staged_id(id) {
+            return Err(format!("Unknown attachment {id}."));
+        }
+        let staging = self.root.join("staging");
+        let no_longer = || format!("Attachment {id} is no longer staged.");
+        let text =
+            std::fs::read_to_string(staging.join(format!("{id}.json"))).map_err(|_| no_longer())?;
+        let metadata: Value = serde_json::from_str(&text).map_err(|_| no_longer())?;
+        let invalid = || format!("Attachment {id} has invalid staged metadata.");
+        let fields = metadata.as_object().ok_or_else(invalid)?;
+        let (Some(name), Some(mime_type), Some(size)) = (
+            fields.get("name").and_then(Value::as_str),
+            fields.get("mimeType").and_then(Value::as_str),
+            fields.get("size").and_then(Value::as_f64),
+        ) else {
+            return Err(invalid());
+        };
+        if fields.get("id").and_then(Value::as_str) != Some(id) {
+            return Err(invalid());
+        }
+        let source = staging.join(format!("{id}.bin"));
+        let info = std::fs::metadata(&source).map_err(|error| error.to_string())?;
+        let length = info.len();
+        if !info.is_file() || length as f64 != size || length > MAX_ATTACHMENT_BYTES as u64 {
+            return Err(format!("{name} failed attachment validation."));
+        }
+        let path = files.join(format!("{id}{}", stored_extension(name)));
+        // `copyFile(…, COPYFILE_EXCL)`: never over a file already there.
+        let copied = (|| -> std::io::Result<()> {
+            let mut from = std::fs::File::open(&source)?;
+            let mut to = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)?;
+            std::io::copy(&mut from, &mut to)?;
+            Ok(())
+        })();
+        copied.map_err(|error| error.to_string())?;
+        Ok(json!({
+            "id": id,
+            "storagePath": path.to_string_lossy(),
+            "name": name,
+            "mimeType": mime_type,
+            "size": length,
+            "managed": true,
+            "createdAt": now,
+        }))
+    }
+
+    /// `finish(records)`: what was staged for the records a posted comment now carries, cleared.
+    pub fn finish(&self, records: &[Value]) {
+        let staging = self.root.join("staging");
+        for record in records {
+            if let Some(id) = record.get("id").and_then(Value::as_str) {
+                let _ = std::fs::remove_file(staging.join(format!("{id}.bin")));
+                let _ = std::fs::remove_file(staging.join(format!("{id}.json")));
+            }
+        }
+    }
+
     /// `rollback(records)`: the files stored for a comment that was never posted.
     pub fn rollback(&self, records: &[Value]) {
         for record in records {
@@ -303,6 +395,19 @@ impl RunFileStore {
             }
         }
     }
+}
+
+/// `UUID_PATTERN` (`attachments/storage.ts`): a version 7 UUID, the only kind a staged file is
+/// named by, in either case.
+fn is_staged_id(id: &str) -> bool {
+    let bytes = id.as_bytes();
+    bytes.len() == 36
+        && bytes.iter().enumerate().all(|(at, byte)| match at {
+            8 | 13 | 18 | 23 => *byte == b'-',
+            14 => *byte == b'7',
+            19 => matches!(byte.to_ascii_lowercase(), b'8' | b'9' | b'a' | b'b'),
+            _ => byte.is_ascii_hexdigit(),
+        })
 }
 
 /// `countAttachmentsForRun(db, runId)`.

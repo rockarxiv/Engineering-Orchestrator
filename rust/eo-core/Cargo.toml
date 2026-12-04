@@ -131,6 +131,11 @@ regex = "1"
 # gated ports hold them (CORE.md rule 6).
 core-sections-rs = { path = "../core-sections-rs" }
 core-suggestions-rs = { path = "../core-suggestions-rs" }
+# W8 M1b's tool runs (src/core/mcp/tools.rs): what an MCP tool answers with, the narrowing
+# parameters, the boundary's old spelling and item keys, as the gated port of `mcpHost/` holds
+# them (`render.ts`, `narrow.ts`, `legacyNames.ts`, `itemKeys.ts`; CORE.md rule 6). Its own
+# dependencies (wasm-bindgen 0.2.130, icu_normalizer 2.4.0) are already in the lock.
+desktop-mcphost-rs = { path = "../desktop-mcphost-rs" }
 # W8 B2's template passes at start (src/core/boot/templates): the gated ports of what they call
 # from @eo/core (CORE.md rule 6): the three-way merge, a pipeline export's boards and steps and
 # the admin grant it may not ask for, a connector's setup problems, and an update's author.

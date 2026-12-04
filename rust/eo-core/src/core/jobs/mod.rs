@@ -241,6 +241,21 @@ impl Jobs {
         }
     }
 
+    /// The watch intake stopped, as `stopBackgroundServices` stops the loops that waited for the
+    /// keychain (rust/W8.md D1); a sweep in flight finishes.
+    pub fn stop_watches(&self) {
+        if let Some(looped) = self.watch.borrow_mut().take() {
+            looped.stop();
+        }
+    }
+
+    /// The job scheduler stopped (`stopJobScheduler`); a tick in flight finishes.
+    pub fn stop_scheduler(&self) {
+        if let Some(looped) = self.scheduler.borrow_mut().take() {
+            looped.stop();
+        }
+    }
+
     /// Both loops stopped; a tick in flight finishes.
     pub fn stop(&self) {
         for looped in [
@@ -507,6 +522,15 @@ impl Subsystem for Jobs {
         match method {
             "kickWatch" => {
                 self.kick_watch();
+                Some(Box::pin(std::future::ready(Ok(Value::Null))))
+            }
+            // The quit's (rust/W8.md D1).
+            "stopWatches" => {
+                self.stop_watches();
+                Some(Box::pin(std::future::ready(Ok(Value::Null))))
+            }
+            "stopScheduler" => {
+                self.stop_scheduler();
                 Some(Box::pin(std::future::ready(Ok(Value::Null))))
             }
             _ => None,

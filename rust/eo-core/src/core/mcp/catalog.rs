@@ -30,10 +30,16 @@ pub struct Tool {
     /// The entry exactly as `tools/list` answers it.
     pub listed: Value,
     pub name: String,
+    /// `kind === "read"`: a read tool takes the narrowing parameters (`withNarrowing`).
+    pub read: bool,
     pub dangerous: bool,
     pub admin_only: bool,
     pub person_only: bool,
     pub external_only: bool,
+    /// `ToolSpec.list`: where a read tool's main list sits in its answer (M1b's host reads it).
+    pub list: Option<String>,
+    /// `ToolSpec.channels`: every channel the tool may reach.
+    pub channels: Vec<String>,
 }
 
 pub struct Guide {
@@ -78,10 +84,22 @@ pub fn catalog() -> &'static Catalog {
                     .map(|tool| Tool {
                         listed: tool["listed"].clone(),
                         name: text(&tool["listed"], "name"),
+                        read: tool["kind"] == "read",
                         dangerous: tool["kind"] == "dangerous",
                         admin_only: flag(tool, "adminOnly"),
                         person_only: flag(tool, "personOnly"),
                         external_only: flag(tool, "externalOnly"),
+                        list: tool["list"].as_str().map(str::to_owned),
+                        channels: tool["channels"]
+                            .as_array()
+                            .map(|channels| {
+                                channels
+                                    .iter()
+                                    .filter_map(Value::as_str)
+                                    .map(str::to_owned)
+                                    .collect()
+                            })
+                            .unwrap_or_default(),
                     })
                     .collect()
             })
@@ -127,6 +145,11 @@ impl Tool {
 }
 
 impl Catalog {
+    /// The tool a client named, by its name in `tools/list`.
+    pub fn named(&self, name: &str) -> Option<&Tool> {
+        self.tools.iter().find(|tool| tool.name == name)
+    }
+
     /// `toolsFor(dangerousOperations, audience)`, in the catalogue's order.
     pub fn tools_for(
         &self,

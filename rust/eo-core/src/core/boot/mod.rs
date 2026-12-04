@@ -35,7 +35,7 @@
 //!
 //! What `startMain` does that is not here, and whose it is: the legacy Jira tokens the developer
 //! pack's, moved as its outbound loops start (`core.outbound.start`, P4); the organisation's push stream and policy C1's; the plan usage reads
-//! C4b's; the shutdown coordinator D1's; the assistant's delta watcher C8a's; the provider host's
+//! C4b's; the shutdown coordinator [`super::quit`]'s (D1), installed beside this; the assistant's delta watcher C8a's; the provider host's
 //! `node` context and the small model's default R2's; and the log-only checks
 //! (`preflightPackPrompts`, `sweepUnusedCodexHomes` at start, which dispatch also sweeps).
 

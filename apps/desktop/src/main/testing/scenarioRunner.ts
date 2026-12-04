@@ -325,12 +325,14 @@ export interface CoreHost {
   onHarnessLine(listener: (line: Record<string, unknown>) => void): void;
   /** A line the backend wrote, for the shell. */
   fromBackend(text: string): void;
-  /** A harness line: `hello`, `invoke`, `reply`, `event`, `time`, `sleep`. */
+  /** A harness line: `hello`, `invoke`, `reply`, `event`, `time`, `sleep`, `stop`. */
   send(op: string, fields?: Record<string, unknown>): void;
   /** Whether it is quiet, once its timers due now have fired. */
   quiet(): Promise<CoreQuiet>;
   /** Its input closed, as the shell's quit closes the backend's; killed if it lingers. */
   close(): Promise<void>;
+  /** Settles once the process has gone, however it went. */
+  readonly exited: Promise<void>;
   /** Gone at once, as a crash takes the shell with the backend. */
   kill(): Promise<void>;
 }
@@ -429,6 +431,7 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
   return {
     pid: child.pid ?? -1,
     problems,
+    exited,
     get lines() {
       return lines;
     },
@@ -846,13 +849,20 @@ function headlessCore(host: CoreHost, traffic: Traffic, ready: { opened: boolean
     traffic.lines += 1;
     const method = String(line.method);
     if (line.op === "perform") traffic.calls.push({ method, args: line.args ?? null });
+    // The core's own way out (rust/W8.md D1): the shell closes the host's input on it, as on a
+    // backend's `quit`.
+    if (line.op === "perform" && (method === "quit" || method === "exit")) person.quit = true;
     if (line.op === "call") answerHostCall(host, traffic, person, line);
     if ((line.op === "perform" || line.op === "call") && method === "openUserInterface") ready.opened = true;
     if (line.op === "decided") decided(person, line);
     if (line.op === "result") waiting.get(line.id as number)?.(line.result);
     if (line.op === "push") traffic.pushes.push({ channel: String(line.channel).replace(/^push:/, ""), payload: line.payload ?? null });
     if (line.op === "effect") traffic.effects.push(line.effect);
+    if (line.op === "stopped") stopped.get(line.id as number)?.();
   });
+  /** `stop`s waiting for the host's `stopped`, by id. */
+  const stopped = new Map<number, () => void>();
+  let nextStop = 1;
   const hello: ShellHello = { t: "hello", userDataPath, version: "9.9.9", isPackaged: false, resourcesPath: null, platform: "linux", keychain, window: { fullScreen: false, canvas: false, online: true } };
   host.send("hello", { hello });
   let nextId = 1;
@@ -871,9 +881,15 @@ function headlessCore(host: CoreHost, traffic: Traffic, ready: { opened: boolean
       attached = false;
     },
     recorded: () => Promise.resolve(),
-    stop() {
+    // `RunningMain.stop()`, the core's (`core.quit.stop`): what it stops is observed, as a
+    // backend's stop is, until the host says it has stopped, or has gone.
+    async stop() {
+      const id = nextStop++;
+      const done = new Promise<void>((resolveStop) => stopped.set(id, resolveStop));
+      host.send("stop", { id });
+      await Promise.race([done, host.exited]);
+      stopped.delete(id);
       attached = false;
-      return Promise.resolve();
     },
   };
 }
@@ -1788,9 +1804,10 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   async function start(rustOff?: string): Promise<void> {
     const ready = { opened: false };
     // `rust`: a launch while the last one's core host still runs, which a quit nothing performed
-    // leaves (the shutdown coordinator is Node's, D1). A failure that names it, and that host
-    // ended here, so it is not left running beside this one, or beside the next scenario's, where
-    // a child nobody knows keeps the harness from ever going quiet (rust/W8.md P3a).
+    // would leave. The core performs its own quit since D1, and the harness closes the host on
+    // it, so this is a guard: a failure that names it, and that host ended here, so it is not
+    // left running beside this one, or beside the next scenario's, where a child nobody knows
+    // keeps the harness from ever going quiet (rust/W8.md P3a).
     if (headless && host !== null) {
       const lingering = `\`rust\`: EO was launched again while the core host it launched before was still running: nothing ended it on quit`;
       if (!failures.includes(lingering)) failures.push(lingering);

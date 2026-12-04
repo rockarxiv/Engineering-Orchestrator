@@ -222,6 +222,11 @@ impl Supervisor {
         state.writes.staging = Some(staging);
     }
 
+    /// Where `attachment_add`'s files are kept, which is where a comment's are too (W8 C3).
+    pub(crate) fn attachment_files(&self) -> Option<Rc<RunFileStore>> {
+        self.state.borrow().writes.files.clone()
+    }
+
     /// The module-change staging areas (EO-813): the profile's, or the default root's.
     fn module_staging(&self) -> Rc<ModuleChangeStaging> {
         let mut state = self.state.borrow_mut();

@@ -22,12 +22,14 @@
 //! here from the catalogue the TypeScript writes out ([`catalog`]). `EO_RUST_OFF=mcp` returns all
 //! of it to the backend.
 
+pub mod alias_use;
 pub mod catalog;
 pub mod http;
 pub mod session;
 #[cfg(test)]
 mod tests;
 pub mod token;
+pub mod tools;
 pub mod write_bridge;
 
 use std::cell::RefCell;
@@ -259,6 +261,7 @@ impl Inner {
     ) -> Option<session::Options> {
         let core = self.core()?;
         let writer = Arc::clone(&self.deps.writer);
+        let dispatch = Arc::clone(&self.deps.dispatch);
         let busy_core = Rc::downgrade(&core);
         Some(session::Options {
             audience,
@@ -270,9 +273,29 @@ impl Inner {
             acting_agent: Rc::new(|_| None),
             paths_from: Rc::new(move |_| json!({ "kind": "anywhere" })),
             run: Rc::new(move |args| {
-                let asked = writer.ask("mcpTool", args);
                 // Work the core is doing, so the harness waits for the answer.
                 let busy = busy_core.upgrade().map(|core| core.busy());
+                // W8 M1b: where the core owns the loop, it runs the tools it has ported itself
+                // (`tools.rs`), and asks the backend for the rest.
+                let call = tools::Call::from_ask(&args).filter(|call| {
+                    busy_core
+                        .upgrade()
+                        .is_some_and(|core| core.owns.has(crate::core::owns::CORE))
+                        && tools::answered_here(call)
+                });
+                if let Some(call) = call {
+                    let host: Rc<dyn tools::Host> = Rc::new(tools::OnTheCore {
+                        core: busy_core.clone(),
+                        writer: Arc::clone(&writer),
+                        dispatch: Arc::clone(&dispatch),
+                    });
+                    return Box::pin(async move {
+                        let answer = tools::answer(call, host).await;
+                        drop(busy);
+                        answer
+                    });
+                }
+                let asked = writer.ask("mcpTool", args);
                 Box::pin(async move {
                     let answer = asked.await;
                     drop(busy);
@@ -329,6 +352,24 @@ impl Inner {
     async fn stop_listening(&self) {
         let running = self.external.borrow_mut().take();
         if let Some(running) = running {
+            if let Some(core) = self.core() {
+                running.listener.close(core.timers.as_ref()).await;
+            }
+            running.host.close();
+        }
+    }
+
+    /// `mcpHost.stop()` and `adminMcpHost.stop()`, as the quit's `stopBackgroundServices` makes
+    /// them (rust/W8.md D1): an outside client holding the notification stream open would
+    /// otherwise keep the socket, and the process, from closing; EO's own host goes with it.
+    async fn stop(&self) {
+        {
+            let queue = Rc::clone(&self.queue);
+            let _turn = queue.lock().await;
+            self.stop_listening().await;
+        }
+        let admin = self.admin.borrow_mut().take();
+        if let Some(running) = admin {
             if let Some(core) = self.core() {
                 running.listener.close(core.timers.as_ref()).await;
             }
@@ -592,6 +633,11 @@ impl Subsystem for Mcp {
             "getStatus" => Box::pin(std::future::ready(Ok(inner.status_with_token()))),
             "setConfig" => Box::pin(async move { Ok(inner.set_config(args).await) }),
             "regenerateToken" => Box::pin(async move { Ok(inner.regenerate_token().await) }),
+            // The quit's: started, not waited for (`void mcpHost.stop()`).
+            "stop" => {
+                tokio::task::spawn_local(async move { inner.stop().await });
+                Box::pin(std::future::ready(Ok(Value::Null)))
+            }
             _ => return None,
         };
         Some(answer)

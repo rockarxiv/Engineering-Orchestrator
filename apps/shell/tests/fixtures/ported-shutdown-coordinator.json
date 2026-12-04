@@ -1,0 +1,884 @@
+{
+  "question": {
+    "title": "Agents are still working",
+    "message": "Agents are still working",
+    "detail": "Close when finished blocks new agent starts and exits after current work completes. Stop agents and close stops current work and keeps EO paused until you resume it; each agent then carries on where it left off.",
+    "buttons": [
+      "Keep EO open",
+      "Close when finished",
+      "Stop agents and close"
+    ],
+    "defaultIndex": 0
+  },
+  "choices": [
+    {
+      "chosen": null,
+      "choice": "close-when-finished"
+    },
+    {
+      "chosen": 0,
+      "choice": "keep-open"
+    },
+    {
+      "chosen": 1,
+      "choice": "close-when-finished"
+    },
+    {
+      "chosen": 2,
+      "choice": "cancel-and-close"
+    },
+    {
+      "chosen": 3,
+      "choice": "keep-open"
+    },
+    {
+      "chosen": -1,
+      "choice": "keep-open"
+    }
+  ],
+  "quits": [
+    {
+      "staged": null,
+      "requested": false,
+      "did": [
+        "quit"
+      ]
+    },
+    {
+      "staged": null,
+      "requested": true,
+      "did": [
+        "quit"
+      ]
+    },
+    {
+      "staged": false,
+      "requested": false,
+      "did": [
+        "quit"
+      ]
+    },
+    {
+      "staged": false,
+      "requested": true,
+      "did": [
+        "quit"
+      ]
+    },
+    {
+      "staged": true,
+      "requested": false,
+      "did": [
+        "quit"
+      ]
+    },
+    {
+      "staged": true,
+      "requested": true,
+      "did": [
+        "installStaged"
+      ]
+    }
+  ],
+  "coordinator": [
+    {
+      "name": "nothing running: closed at once, and a request after the quit let through",
+      "staged": null,
+      "runs": 0,
+      "steps": [
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "beginClose",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": false,
+          "log": [],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "nothing running, asked twice before the shutdown finished",
+      "staged": null,
+      "runs": 0,
+      "steps": [
+        {
+          "op": {
+            "do": "requestClose",
+            "event": false
+          },
+          "returned": true,
+          "log": [
+            "activeRunCount",
+            "beginClose",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": false,
+          "log": [
+            "preventDefault"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": false
+          },
+          "returned": false,
+          "log": [],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": false
+          },
+          "returned": false,
+          "log": [],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "agents working, kept open, then closed when finished",
+      "staged": null,
+      "runs": 1,
+      "steps": [
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": false,
+          "log": [
+            "preventDefault"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "keep-open"
+          },
+          "returned": null,
+          "log": [
+            "onStayOpen"
+          ],
+          "state": "open",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "close-when-finished"
+          },
+          "returned": null,
+          "log": [
+            "beginClose",
+            "waitForIdle"
+          ],
+          "state": "draining",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": false
+          },
+          "returned": false,
+          "log": [],
+          "state": "draining",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "runs",
+            "count": 0
+          },
+          "returned": null,
+          "log": [],
+          "state": "draining",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "idle"
+          },
+          "returned": null,
+          "log": [
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": false,
+          "log": [
+            "preventDefault"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": false,
+          "log": [],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "agents working, stopped and closed",
+      "staged": null,
+      "runs": 2,
+      "steps": [
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "cancel-and-close"
+          },
+          "returned": null,
+          "log": [
+            "persistPause",
+            "beginClose cancelRunning",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": false,
+          "log": [
+            "preventDefault"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": false
+          },
+          "returned": false,
+          "log": [],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "the dialog could not be shown: EO stays open and asks again",
+      "staged": null,
+      "runs": 1,
+      "steps": [
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "throws"
+          },
+          "returned": null,
+          "log": [
+            "onStayOpen"
+          ],
+          "state": "open",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": false
+          },
+          "returned": true,
+          "log": [
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "cancel-and-close"
+          },
+          "returned": null,
+          "log": [
+            "persistPause",
+            "beginClose cancelRunning",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "the runs ended while the person was choosing",
+      "staged": null,
+      "runs": 3,
+      "steps": [
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "runs",
+            "count": 0
+          },
+          "returned": null,
+          "log": [],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": false,
+          "log": [
+            "preventDefault"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "close-when-finished"
+          },
+          "returned": null,
+          "log": [
+            "beginClose",
+            "waitForIdle"
+          ],
+          "state": "draining",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "idle"
+          },
+          "returned": null,
+          "log": [
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "restart and update with nothing running: installed on the way out",
+      "staged": true,
+      "runs": 0,
+      "steps": [
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": true
+          },
+          "log": [
+            "activeRunCount",
+            "beginClose",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": true
+        },
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": true
+          },
+          "log": [],
+          "state": "finalizing",
+          "installRequested": true
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "installStaged"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": true
+        }
+      ]
+    },
+    {
+      "name": "restart and update, kept open: the request withdrawn, and a later quit only a quit",
+      "staged": true,
+      "runs": 1,
+      "steps": [
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": true
+          },
+          "log": [
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": true
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "keep-open"
+          },
+          "returned": null,
+          "log": [
+            "onStayOpen"
+          ],
+          "state": "open",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "cancel-and-close"
+          },
+          "returned": null,
+          "log": [
+            "persistPause",
+            "beginClose cancelRunning",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "restart and update, closed when finished: a second press is the same request",
+      "staged": true,
+      "runs": 1,
+      "steps": [
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": true
+          },
+          "log": [
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": true
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "close-when-finished"
+          },
+          "returned": null,
+          "log": [
+            "beginClose",
+            "waitForIdle"
+          ],
+          "state": "draining",
+          "installRequested": true
+        },
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": true
+          },
+          "log": [],
+          "state": "draining",
+          "installRequested": true
+        },
+        {
+          "op": {
+            "do": "idle"
+          },
+          "returned": null,
+          "log": [
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": true
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "installStaged"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": true
+        }
+      ]
+    },
+    {
+      "name": "restart and update while a window's close is already under way: refused",
+      "staged": true,
+      "runs": 1,
+      "steps": [
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "showActiveRunsDialog"
+          ],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": false
+          },
+          "log": [],
+          "state": "choosing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "dialog",
+            "answer": "cancel-and-close"
+          },
+          "returned": null,
+          "log": [
+            "persistPause",
+            "beginClose cancelRunning",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "restart and update with nothing staged: nothing asked",
+      "staged": false,
+      "runs": 0,
+      "steps": [
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": false
+          },
+          "log": [],
+          "state": "open",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": true
+          },
+          "returned": true,
+          "log": [
+            "preventDefault",
+            "activeRunCount",
+            "beginClose",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    },
+    {
+      "name": "restart and update with no updater",
+      "staged": null,
+      "runs": 0,
+      "steps": [
+        {
+          "op": {
+            "do": "install"
+          },
+          "returned": {
+            "requested": false
+          },
+          "log": [],
+          "state": "open",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "requestClose",
+            "event": false
+          },
+          "returned": true,
+          "log": [
+            "activeRunCount",
+            "beginClose",
+            "stopBackgroundServices",
+            "shutdown"
+          ],
+          "state": "finalizing",
+          "installRequested": false
+        },
+        {
+          "op": {
+            "do": "shutdown"
+          },
+          "returned": null,
+          "log": [
+            "quit"
+          ],
+          "state": "ready-to-quit",
+          "installRequested": false
+        }
+      ]
+    }
+  ]
+}

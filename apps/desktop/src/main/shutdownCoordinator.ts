@@ -1,5 +1,34 @@
 export type ShutdownChoice = "keep-open" | "close-when-finished" | "cancel-and-close";
 
+/** The three answers to "Agents are still working", in the order of its buttons. */
+export const SHUTDOWN_CHOICES: readonly ShutdownChoice[] = ["keep-open", "close-when-finished", "cancel-and-close"];
+
+/** "Agents are still working": what `showActiveRunsDialog` asks the person (`platform.askQuestion`). */
+export const ACTIVE_RUNS_QUESTION = {
+  title: "Agents are still working",
+  message: "Agents are still working",
+  detail:
+    "Close when finished blocks new agent starts and exits after current work completes. " +
+    "Stop agents and close stops current work and keeps EO paused until you resume it; each agent then carries on where it left off.",
+  buttons: ["Keep EO open", "Close when finished", "Stop agents and close"],
+  defaultIndex: 0,
+} as const;
+
+/**
+ * The button pressed, as the choice it means.
+ *
+ * Nobody to ask is not the same as "keep open" (EO-318). A machine with
+ * no screen was asked to stop by something that takes no answer — a
+ * signal, a service manager — and holding the process open forever
+ * waiting for a person who is not there is the one reply that cannot be
+ * right. It drains instead, which is the gentlest of the two that
+ * actually ends.
+ */
+export function shutdownChoiceOf(chosen: number | null): ShutdownChoice {
+  if (chosen === null) return "close-when-finished";
+  return SHUTDOWN_CHOICES[chosen] ?? "keep-open";
+}
+
 export interface ShutdownEngine {
   activeRunCount: () => number;
   /** Stops every new run of every agent, the system agent's included; `cancelRunning` stops them all as well. */

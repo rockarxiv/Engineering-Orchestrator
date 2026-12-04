@@ -482,6 +482,23 @@ impl Wire {
         }
     }
 
+    /// With no backend: a Platform call the core made itself and reads back, out as the
+    /// harness's `call` and answered by its `reply` (`openUserInterface`, `askQuestion`).
+    fn own_call(&self, method: &str, args: Value) -> super::boot::Boxed<Result<Value, String>> {
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let (answer, answered) = oneshot::channel();
+        lock(&self.own_calls).insert(id, (method.to_owned(), answer));
+        if !self.harness("call", json!({ "id": id, "method": method, "args": args })) {
+            lock(&self.own_calls).remove(&id);
+            return Box::pin(std::future::ready(Err("the windows are gone".to_owned())));
+        }
+        Box::pin(async move {
+            answered
+                .await
+                .unwrap_or_else(|_| Err("the windows went away before they answered".to_owned()))
+        })
+    }
+
     /// Nobody is at the other end any more: everything waiting is answered as the shell answers
     /// it when the backend has gone.
     fn close(&self) {
@@ -547,6 +564,16 @@ impl Machine for Performer {
     fn perform(&self, method: &str, args: Value) {
         self.0
             .harness("perform", json!({ "method": method, "args": args }));
+    }
+
+    /// With no backend, a question the core asks the person itself (the quit's, rust/W8.md D1):
+    /// the harness's `call`, answered by its `reply`. With one, the backend asks its own.
+    fn ask(&self, method: &str, args: Value) -> super::machine::Asked {
+        if self.0.backend {
+            let refused = format!("the backend asks {method} itself");
+            return Box::pin(std::future::ready(Err(refused)));
+        }
+        self.0.own_call(method, args)
     }
 }
 
@@ -748,22 +775,7 @@ impl super::boot::Window for HostWindow {
 
     /// `openUserInterface`, out as the harness's `call` and answered by its `reply`.
     fn open_user_interface(&self) -> super::boot::Boxed<Result<Value, String>> {
-        let method = "openUserInterface";
-        let id = self.wire.next_id.fetch_add(1, Ordering::Relaxed);
-        let (answer, answered) = oneshot::channel();
-        lock(&self.wire.own_calls).insert(id, (method.to_owned(), answer));
-        if !self
-            .wire
-            .harness("call", json!({ "id": id, "method": method, "args": {} }))
-        {
-            lock(&self.wire.own_calls).remove(&id);
-            return Box::pin(std::future::ready(Err("the windows are gone".to_owned())));
-        }
-        Box::pin(async move {
-            answered
-                .await
-                .unwrap_or_else(|_| Err("the windows went away before they answered".to_owned()))
-        })
+        self.wire.own_call("openUserInterface", json!({}))
     }
 
     fn background(&self, work: super::boot::Boxed<()>) {
@@ -869,6 +881,13 @@ impl Host {
                 }),
                 gallery: super::boot::migrate::development_source_main()
                     .join("../../resources/gallery"),
+            }));
+            // And every way out of it: the shell's `closeRequested` is the core's to answer
+            // (rust/W8.md, D1).
+            installs.push(super::quit::install(super::quit::Config {
+                machine: Arc::new(Performer(Arc::clone(&wire))),
+                writer: Arc::clone(&writer),
+                owns: options.owns.clone(),
             }));
         }
         let core = actor::start_hosted(
@@ -1127,6 +1146,26 @@ impl Host {
             "event" => {
                 let event = line.get("event").unwrap_or(&Value::Null);
                 match shell_event(event) {
+                    // With no backend to ask, the core decides (rust/W8.md, D1): whether the
+                    // close is prevented at once, as `decided`; the dialog, the drain and the
+                    // quit after it on the actor.
+                    Some(ToBackend::CloseRequested { id, .. }) if !self.wire.backend => {
+                        let answer = self.core.call(
+                            &format!("core.{}.requestClose", super::quit::NAME),
+                            json!({}),
+                        );
+                        let wire = Arc::clone(&self.wire);
+                        self.answer_later(async move {
+                            let prevented = match answer.await {
+                                Ok(decided) => decided["prevented"].as_bool().unwrap_or(false),
+                                Err(error) => {
+                                    eprintln!("[eo-core-host] the close was not decided: {error}");
+                                    false
+                                }
+                            };
+                            wire.harness("decided", json!({ "id": id, "prevented": prevented }));
+                        });
+                    }
                     // A notification the core showed is the core's to answer when clicked.
                     Some(ToBackend::NotificationClicked { id })
                         if self.owns.has(super::notifier::NAME) =>
@@ -1157,6 +1196,25 @@ impl Host {
                     }
                     None => eprintln!("[eo-core-host] not an event the shell sends: {event}"),
                 }
+            }
+            // `RunningMain.stop()`, where the harness stops a backend without a quit (a restart, a
+            // scenario's end): with no backend, the core's own (`core.quit.stop`), answered with
+            // `stopped` once the supervisor has shut down.
+            "stop" => {
+                let id = line.get("id").cloned().unwrap_or(Value::Null);
+                let answer = (!self.wire.backend).then(|| {
+                    self.core
+                        .call(&format!("core.{}.stop", super::quit::NAME), json!({}))
+                });
+                let wire = Arc::clone(&self.wire);
+                self.answer_later(async move {
+                    if let Some(answer) = answer
+                        && let Err(error) = answer.await
+                    {
+                        eprintln!("[eo-core-host] the core did not stop: {error}");
+                    }
+                    wire.harness("stopped", json!({ "id": id }));
+                });
             }
             "time" => match (&self.time, number("now")) {
                 (Some(time), Some(now)) => time.advance_to(now),
@@ -1800,6 +1858,64 @@ mod tests {
                 .is_err_and(|error| error.starts_with("a database migration failed: DrizzleError")),
             "{stopped:?}"
         );
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+
+    /// With no backend the core decides a close itself (rust/W8.md, D1): with nothing running,
+    /// the close is prevented, nothing is asked, and the core performs the quit once it has shut
+    /// down; a close after it is let through; and `stop` is answered.
+    #[test]
+    fn with_no_backend_a_close_is_decided_and_the_quit_performed_by_the_core() {
+        let scratch =
+            std::env::temp_dir().join(format!("eo-core-host-quit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&scratch);
+        std::fs::create_dir_all(&scratch).expect("a scratch directory");
+        let mut host = Running::start(Options {
+            owns: RustOwns::none(),
+            clock: ClockChoice::System,
+            ids: IdsChoice::Uuidv7,
+            prompts: None,
+            node: None,
+            module_host: None,
+            npm_registry: None,
+            backend: false,
+        });
+        host.send(hello(&scratch));
+        // The harness's own lines, the boot's pushes apart, until `until` says one is the one.
+        let next_where = |host: &Running, until: &dyn Fn(&Value) -> bool| loop {
+            let line = host.next();
+            if until(&line) {
+                return line;
+            }
+            assert_ne!(line["op"], "call", "nothing else is asked: {line}");
+        };
+        let opened = next_where(&host, &|line| line["method"] == "openUserInterface");
+        host.send(json!({ "t": "harness", "op": "reply", "id": opened["id"], "value": null }));
+        let event = |id: u64| json!({ "t": "harness", "op": "event", "event": { "name": "closeRequested", "id": id, "kind": "quit" } });
+        host.send(event(1));
+        // The quit can be performed before the answer to the close is written: neither waits on
+        // the other.
+        let either = |line: &Value| line["op"] == "decided" || line["op"] == "perform";
+        let mut said = [next_where(&host, &either), next_where(&host, &either)];
+        said.sort_by_key(|line| line["op"].to_string());
+        assert_eq!(
+            said,
+            [
+                json!({ "t": "harness", "op": "decided", "id": 1, "prevented": true }),
+                json!({ "t": "harness", "op": "perform", "method": "quit", "args": {} }),
+            ]
+        );
+        host.send(event(2));
+        assert_eq!(
+            next_where(&host, &|line| line["op"] == "decided"),
+            json!({ "t": "harness", "op": "decided", "id": 2, "prevented": false })
+        );
+        host.send(json!({ "t": "harness", "op": "stop", "id": 7 }));
+        assert_eq!(
+            next_where(&host, &|line| line["op"] == "stopped"),
+            json!({ "t": "harness", "op": "stopped", "id": 7 })
+        );
+        assert_eq!(host.stop(), Ok(()));
         let _ = std::fs::remove_dir_all(&scratch);
     }
 

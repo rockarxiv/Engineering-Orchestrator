@@ -868,6 +868,24 @@ impl LiveSupervisor for Supervisor {
         let blocked = blocked_runtimes.to_vec();
         Box::pin(async move { me.offer_work_for(&device_id, capacity, &blocked).await })
     }
+    /// `comments:post`'s resume (W8 C3): the supervisor says what went wrong itself, so the
+    /// reply's own note is never needed here.
+    fn resume_item(&self, item_id: &str) -> LocalFuture<crate::core::store::Outcome<()>> {
+        let resuming = self.seams.mentions.resume_item(item_id.to_owned(), None);
+        Box::pin(async move {
+            resuming.await;
+            Ok(())
+        })
+    }
+    fn steer_run(&self, run_id: &str, message: Value) -> LocalFuture<Value> {
+        self.seams.mentions.steer_run(run_id.to_owned(), message)
+    }
+    fn spawn(&self, work: LocalFuture<()>) {
+        Supervisor::spawn(self, work);
+    }
+    fn attachments(&self) -> Option<Rc<super::run_attachments::RunFileStore>> {
+        self.attachment_files()
+    }
 }
 
 /// The channels of S13a on the installed supervisor, as [`crate::core::channels::install`]

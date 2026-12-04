@@ -95,7 +95,10 @@ pub struct Outbound {
     core: Weak<Core>,
     /// Itself, for the methods Node calls, which start loops that hold it.
     me: Weak<Outbound>,
+    /// The drain and the packs' loops (`start_sending`).
     loops: RefCell<Vec<Rc<IntervalLoop>>>,
+    /// The archive and message sweeps (`start_sweeps`).
+    sweeps: RefCell<Vec<Rc<IntervalLoop>>>,
     swept: Cell<bool>,
     started: Cell<bool>,
     /// The packs' own loops by name, which `core.<name>.kick` ticks now.
@@ -125,6 +128,7 @@ pub fn install(config: Config) -> Vec<(String, Install)> {
                 core: Rc::downgrade(core),
                 me: me.clone(),
                 loops: RefCell::new(Vec::new()),
+                sweeps: RefCell::new(Vec::new()),
                 swept: Cell::new(false),
                 started: Cell::new(false),
                 pack_loops: RefCell::new(Vec::new()),
@@ -223,7 +227,7 @@ impl Outbound {
                 doing,
             ),
         ];
-        self.loops.borrow_mut().extend(loops);
+        self.sweeps.borrow_mut().extend(loops);
     }
 
     /// `startOutboxDrain`: the drain every interval from now, with no drain at the start, over
@@ -290,6 +294,22 @@ impl Outbound {
                 .borrow_mut()
                 .push((contributed.name, Rc::clone(&running)));
             self.loops.borrow_mut().push(running);
+        }
+    }
+
+    /// The drain and the packs' loops stopped, as `stopBackgroundServices` stops the loops that
+    /// waited for the keychain (rust/W8.md D1). A tick in flight finishes.
+    pub fn stop_sending(&self) {
+        for looped in self.loops.borrow_mut().drain(..) {
+            looped.stop();
+        }
+        self.pack_loops.borrow_mut().clear();
+    }
+
+    /// The archive and message sweeps stopped (`stopArchiveSweep`, `stopMessageSweep`).
+    pub fn stop_sweeps(&self) {
+        for looped in self.sweeps.borrow_mut().drain(..) {
+            looped.stop();
         }
     }
 
@@ -514,6 +534,9 @@ impl Subsystem for Outbound {
         match method {
             "sweep" => this.start_sweeps(),
             "start" => this.start_sending(),
+            // The quit's (rust/W8.md D1).
+            "stopSending" => this.stop_sending(),
+            "stopSweeps" => this.stop_sweeps(),
             _ => return None,
         }
         Some(Box::pin(std::future::ready(Ok(Value::Null))))
