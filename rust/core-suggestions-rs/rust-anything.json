@@ -1,0 +1,98 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/suggestions.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-suggestions-rs",
+  "exports": [
+    {
+      "name": "suggestionTitle",
+      "file": "packages/core/src/suggestions.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "pipelineName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "suggestionBody",
+      "file": "packages/core/src/suggestions.ts",
+      "line": 91,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ pipelineName: string; basedOn: number | null; author: string | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "divergedLine",
+      "file": "packages/core/src/suggestions.ts",
+      "line": 105,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ basedOn: number | null; available: number | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "editableWhenDiverged",
+      "file": "packages/core/src/suggestions.ts",
+      "line": 154,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "documentGraph",
+      "file": "packages/core/src/suggestions.ts",
+      "line": 176,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "suggestionDiff",
+      "file": "packages/core/src/suggestions.ts",
+      "line": 232,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

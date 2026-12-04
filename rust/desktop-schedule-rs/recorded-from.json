@@ -1,0 +1,25 @@
+{
+  "unit": "apps/desktop/src/main/schedule/",
+  "files": 6,
+  "fingerprint": "075743fa9f35b39b",
+  "cases": 1737,
+  "cases_hash": "e1168731a9f19bc1",
+  "coverage": {
+    "lines": 354,
+    "reached": 354,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/schedule/cron.ts",
+        "lines": 251,
+        "reached": 251,
+        "missed": ""
+      },
+      {
+        "file": "apps/desktop/src/main/schedule/timeZone.ts",
+        "lines": 103,
+        "reached": 103,
+        "missed": ""
+      }
+    ]
+  }
+}

@@ -295,6 +295,15 @@ export function fireJob(db: Db, job: Job, options: FireOptions = {}): FireResult
   }
 
   try {
+    // `immediate`: the write lock is taken at BEGIN rather than at the
+    // first write (rust/CORE.md, "A rule for every mixed step"). While
+    // the core's scheduler sweeps in another process, a deferred
+    // transaction that read the pipeline here and then met the sweep's
+    // commit could not upgrade to a writer — SQLite answers that with
+    // SQLITE_BUSY at once, whatever the busy timeout — and Run now would
+    // fail where it should only have waited its turn. Nested inside a
+    // caller's transaction (a webhook's, a watch finding's) this is a
+    // savepoint, and the caller's own BEGIN decides.
     return db.transaction(() => {
       // A paused job files nothing, whichever door this was reached
       // through (EO-307). Here rather than at each caller because that
@@ -349,7 +358,7 @@ export function fireJob(db: Db, job: Job, options: FireOptions = {}): FireResult
         itemId: created.item.id,
       });
       return { occurrence, item: created.item, problem: null };
-    });
+    }, { behavior: "immediate" });
   } catch (error) {
     if (!(error instanceof Refused)) throw error; // a genuine fault, not a guard
     // Outside the rolled-back transaction, so the record of the failure

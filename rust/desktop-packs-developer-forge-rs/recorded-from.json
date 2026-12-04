@@ -1,0 +1,61 @@
+{
+  "unit": "apps/desktop/src/main/packs/developer/forge/",
+  "files": 26,
+  "fingerprint": "90aab229dbc2a108",
+  "cases": 1155,
+  "cases_hash": "786ea05d1db5a6c9",
+  "coverage": {
+    "lines": 1658,
+    "reached": 1068,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/codeSpan.ts",
+        "lines": 99,
+        "reached": 43,
+        "missed": "26-32, 51-53, 55-59, 62-97, 99-103"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/forge/body.ts",
+        "lines": 135,
+        "reached": 135,
+        "missed": ""
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/forge/cli.ts",
+        "lines": 218,
+        "reached": 138,
+        "missed": "58-82, 150-162, 176-188, 191-194, 200-201, 207-211, 213-215, 217-231"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/forge/mergeState.ts",
+        "lines": 137,
+        "reached": 100,
+        "missed": "47-48, 50-51, 53-54, 69-73, 77-80, 83-92, 94-95, 97-99, 143-145, 147-150"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/forge/remote.ts",
+        "lines": 69,
+        "reached": 69,
+        "missed": ""
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/workspace/git.ts",
+        "lines": 722,
+        "reached": 413,
+        "missed": "31-36, 40-43, 104-105, 108-121, 162-163, 167-168, 172-173, 256-317, 323-329, 339-346, 353-361, 365-366, 370-372, 386-387, 389-392, 414-424, 438-440, 516-521, 523-534, 536-545, 547-557, 559-575, 577-582, 584-594, 597-604, 618-619, 621-622, 624-629, 631-633, 635-643, 658-664, 666-674, 682-687, 691-693, 705-708, 712-713, 716-717, 721-723, 737-739, 753-754, 756-757, 759-776, 778-779"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/workspace/remoteRef.ts",
+        "lines": 69,
+        "reached": 57,
+        "missed": "61, 63-68, 70-74"
+      },
+      {
+        "file": "apps/desktop/src/main/process/searchPath.ts",
+        "lines": 209,
+        "reached": 113,
+        "missed": "54-56, 60-67, 79-87, 89-97, 99-106, 108-113, 125-126, 128-129, 131-140, 142-145, 149-153, 165-169, 180-186, 190-192, 202-209, 213-214, 231-232, 236-238"
+      }
+    ]
+  }
+}

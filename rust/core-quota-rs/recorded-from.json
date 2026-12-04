@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/quota.ts",
+  "files": 1,
+  "fingerprint": "b8730e9093b169b6",
+  "cases": 1336,
+  "cases_hash": "23a3aa28582cf9f4",
+  "coverage": {
+    "lines": 298,
+    "reached": 250,
+    "files": [
+      {
+        "file": "packages/core/src/quota.ts",
+        "lines": 298,
+        "reached": 250,
+        "missed": "66-70, 82-124"
+      }
+    ]
+  }
+}

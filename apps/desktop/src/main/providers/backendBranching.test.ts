@@ -75,8 +75,8 @@ interface Allowed {
 const ALLOWLIST: readonly Allowed[] = [
   {
     file: "apps/desktop/src/main/engine.ts",
-    why: "The composition root, where an agent's backend id is turned into the adapter that runs it. The `switch` is that one decision, and it is the only place outside `providers/` that constructs either adapter.",
-    lines: ['case "codex":', 'case "claude":'],
+    why: "The composition root, where an agent's backend id is turned into the adapter that runs it — Claude's in the Rust provider host where this launch runs it there (W6). The `switch` is that one decision, and it is the only place outside `providers/` that constructs either adapter.",
+    lines: ['case "codex": {', 'case "claude": {'],
   },
   {
     file: "apps/desktop/src/main/engine.ts",
@@ -147,6 +147,11 @@ const ALLOWLIST: readonly Allowed[] = [
     file: "apps/desktop/src/main/mcpHost/clients.ts",
     why: "Not an agent backend. These are the *clients* EO's own MCP server can be registered with — Claude Code, Codex, Claude Desktop — where a person's own tool connects to EO, and each has its own `mcp add`. The id happens to be spelled the same.",
     lines: ['if (id === "claude-code" || id === "codex") {', 'if (id === "codex") {'],
+  },
+  {
+    file: "apps/desktop/src/main/testing/scenarios/scriptToCli.ts",
+    why: "The scenario harness, not EO: it turns scripted `AgentEvent` turns into what each fake CLI plays (rust/CORE.md §3.3, W7d H1), and the two fake CLIs speak different wire formats, so building a script has to know which it is writing. Nothing here reaches an agent; it would stop asking if both fakes read one format.",
+    lines: ['if (backend === "claude") return { claude: { turns: turns.map((turn, index) => ({ lines: claudeTurn(turn, index) })) } };'],
   },
   {
     file: "apps/desktop/src/renderer/src/chat/views/agents/AgentEditor.tsx",

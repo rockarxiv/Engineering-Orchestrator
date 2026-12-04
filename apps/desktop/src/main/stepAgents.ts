@@ -131,3 +131,14 @@ export function agentNamed(agents: readonly Agent[], name: string | null, projec
     (agent.projectId === null ? 1 : agent.projectId === projectId ? 0 : 3) + (agent.archivedAt === null && agent.enabled ? 0 : 0.5);
   return [...named].sort((a, b) => rank(a) - rank(b))[0]!.id;
 }
+
+// >>> rust: desktop-stepagents-rs — this function runs as the Rust port in rust/desktop-stepagents-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-stepagents-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): agentForKind, kindCandidates, agentNamedForKind, withKind.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-stepagents-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  agentNamed = __rust.agentNamed;
+}
+// <<< rust: desktop-stepagents-rs

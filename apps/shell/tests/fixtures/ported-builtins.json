@@ -1,0 +1,2350 @@
+{
+  "outOfMemory": [
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": true,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 12,288 MB, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": false,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 4242,
+          "name": "node",
+          "how": "kernel"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed `node` (process 4242). Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 17,
+          "name": "cargo build",
+          "how": "ranked"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run — most likely `cargo build` (process 17), the one the kernel ranked first when EO last looked. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" ran out of memory, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-1",
+        "unit": "eo-run-1.scope",
+        "memoryMaxMb": 12288,
+        "limitReached": null,
+        "killed": {
+          "pid": 1000123,
+          "name": "moduleHost.mjs",
+          "how": "launched"
+        }
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer ran out of memory, and the kernel killed a process in the run — most likely `moduleHost.mjs` (process 1000123), the one the run started with, since the run ended before EO could look inside it. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 12,288 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-2",
+        "unit": "eo-run-2.scope",
+        "memoryMaxMb": 512,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 512 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 512 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-2",
+        "unit": "eo-run-2.scope",
+        "memoryMaxMb": 512,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 512 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 512 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-2",
+        "unit": "eo-run-2.scope",
+        "memoryMaxMb": 512,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: \"5c1d…\" reached the run's memory limit of 512 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 512 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-2",
+        "unit": "eo-run-2.scope",
+        "memoryMaxMb": 512,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 512 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 512 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-2",
+        "unit": "eo-run-2.scope",
+        "memoryMaxMb": 512,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 512 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 512 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-2",
+        "unit": "eo-run-2.scope",
+        "memoryMaxMb": 512,
+        "limitReached": true,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: Implementer reached the run's memory limit of 512 MB, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 512 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-3",
+        "unit": "eo-run-3.scope",
+        "memoryMaxMb": 1234567,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 1,234,567 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-3",
+        "unit": "eo-run-3.scope",
+        "memoryMaxMb": 1234567,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 1,234,567 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-3",
+        "unit": "eo-run-3.scope",
+        "memoryMaxMb": 1234567,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "\"5c1d…\"",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while \"5c1d…\" was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 1,234,567 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-3",
+        "unit": "eo-run-3.scope",
+        "memoryMaxMb": 1234567,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 16384,
+        "globalConcurrency": 1
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 1,234,567 MB (EO's default for this machine: three quarters of its 16,384 MB, shared across a concurrency of 1). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-3",
+        "unit": "eo-run-3.scope",
+        "memoryMaxMb": 1234567,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": null,
+        "totalMb": 65536,
+        "globalConcurrency": 4
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 1,234,567 MB (EO's default for this machine: three quarters of its 65,536 MB, shared across a concurrency of 4). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    },
+    {
+      "report": {
+        "runId": "run-3",
+        "unit": "eo-run-3.scope",
+        "memoryMaxMb": 1234567,
+        "limitReached": false,
+        "killed": null
+      },
+      "who": "Implementer",
+      "limit": {
+        "setting": 2048,
+        "totalMb": 8192,
+        "globalConcurrency": 2
+      },
+      "said": "Ran out of memory: this machine ran out of memory while Implementer was running, and the kernel killed a process in the run that EO could not identify. Only this run's processes were stopped; EO and every other run carried on.\n\nThe run memory limit is 1,234,567 MB (set on the Guardrails screen). This was not counted as an attempt, and EO has not tried again, because the same work would run into the same limit. Lower the concurrency, raise the run memory limit on the Guardrails screen, or fix what grew — then reply to try again."
+    }
+  ],
+  "stops": [
+    {
+      "error": "Ran out of memory: x",
+      "stop": true
+    },
+    {
+      "error": "ran out of memory: x",
+      "stop": false
+    },
+    {
+      "error": "Ran out of memory:",
+      "stop": true
+    },
+    {
+      "error": "",
+      "stop": false
+    },
+    {
+      "error": "The run failed",
+      "stop": false
+    },
+    {
+      "error": null,
+      "stop": false
+    },
+    {
+      "error": null,
+      "stop": false
+    }
+  ],
+  "previews": [
+    {
+      "action": "open_pull_request",
+      "results": [
+        "opened",
+        "failed"
+      ],
+      "reported": [
+        "Would have sent: open_pull_request.\nNothing ran and nothing was sent: this item is a preview."
+      ],
+      "outcome": {
+        "ok": true,
+        "result": "opened",
+        "detail": ""
+      }
+    },
+    {
+      "action": "wait_until",
+      "results": [
+        "reached",
+        "failed"
+      ],
+      "reported": [
+        "Would have sent: wait_until.\nNothing ran and nothing was sent: this item is a preview."
+      ],
+      "outcome": {
+        "ok": true,
+        "result": "reached",
+        "detail": ""
+      }
+    },
+    {
+      "action": "create_worktree",
+      "results": [],
+      "reported": [
+        "Would have sent: create_worktree.\nNothing ran and nothing was sent: this item is a preview."
+      ],
+      "outcome": {
+        "ok": false,
+        "reason": "\"create_worktree\" declares no result, so a preview of it has nothing to report."
+      }
+    },
+    {
+      "action": "create_worktree",
+      "results": null,
+      "reported": [
+        "Would have sent: create_worktree.\nNothing ran and nothing was sent: this item is a preview."
+      ],
+      "outcome": {
+        "ok": false,
+        "reason": "\"create_worktree\" declares no result, so a preview of it has nothing to report."
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "module-secrets/reference-FROM_ENV.json",
+      "text": "{\"variable\":\"EO_PORTED_BUILTINS_NEVER_SET\"}"
+    },
+    {
+      "path": "module-secrets/steps/b143b5d3a82984946ea6f0bcc45dca83f062299ab3f3807026742e8a672240b0/variable-TOKEN.json",
+      "text": "{\"value\":\"trial-token\"}"
+    },
+    {
+      "path": "module-secrets/steps/b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae/variable-REGION.json",
+      "text": "{\"value\":\"us-east-1\"}"
+    },
+    {
+      "path": "module-secrets/steps/b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae/variable-TOKEN.json",
+      "text": "{\"value\":\"step-token\"}"
+    },
+    {
+      "path": "module-secrets/variable-BROKEN.json",
+      "text": "{ not json"
+    },
+    {
+      "path": "module-secrets/variable-ONLY_SHARED.json",
+      "text": "{\"value\":\"everywhere\"}"
+    },
+    {
+      "path": "module-secrets/variable-REGION.json",
+      "text": "{\"value\":\"eu-west-1\"}"
+    },
+    {
+      "path": "module-secrets/variable-TOKEN.json",
+      "text": "{\"value\":\"shared-token\"}"
+    }
+  ],
+  "environments": [
+    {
+      "step": null,
+      "needs": [
+        "TOKEN",
+        "REGION",
+        "ONLY_SHARED",
+        "FROM_ENV",
+        "BROKEN",
+        "MISSING"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": false,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            },
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            },
+            {
+              "name": "FROM_ENV",
+              "status": "dangling",
+              "variable": "EO_PORTED_BUILTINS_NEVER_SET"
+            },
+            {
+              "name": "BROKEN",
+              "status": "unreadable"
+            },
+            {
+              "name": "MISSING",
+              "status": "unset"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "shared-token",
+          "REGION": "eu-west-1",
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION",
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": "\"Deploy\" was not run, because it is not ready on this machine: MISSING is not set — add it under Settings → Modules, or set a value on this step; EO cannot read BROKEN — it was stored by another machine or before this one's keychain was reset; set it again; EO is set to read FROM_ENV from its environment variable EO_PORTED_BUILTINS_NEVER_SET, and EO_PORTED_BUILTINS_NEVER_SET is missing or empty there — EO reads its environment when it starts, so set it where EO is launched from and restart EO, or store a value instead under Settings → Modules."
+    },
+    {
+      "step": null,
+      "needs": [
+        "TOKEN",
+        "REGION"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "shared-token",
+          "REGION": "eu-west-1"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": null,
+      "needs": [
+        "ONLY_SHARED"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": null,
+      "needs": [],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": []
+        },
+        "env": {},
+        "variables": []
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": null
+      },
+      "needs": [
+        "TOKEN",
+        "REGION",
+        "ONLY_SHARED",
+        "FROM_ENV",
+        "BROKEN",
+        "MISSING"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": false,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            },
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            },
+            {
+              "name": "FROM_ENV",
+              "status": "dangling",
+              "variable": "EO_PORTED_BUILTINS_NEVER_SET"
+            },
+            {
+              "name": "BROKEN",
+              "status": "unreadable"
+            },
+            {
+              "name": "MISSING",
+              "status": "unset"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "shared-token",
+          "REGION": "eu-west-1",
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION",
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": "\"Deploy\" was not run, because it is not ready on this machine: MISSING is not set — add it under Settings → Modules, or set a value on this step; EO cannot read BROKEN — it was stored by another machine or before this one's keychain was reset; set it again; EO is set to read FROM_ENV from its environment variable EO_PORTED_BUILTINS_NEVER_SET, and EO_PORTED_BUILTINS_NEVER_SET is missing or empty there — EO reads its environment when it starts, so set it where EO is launched from and restart EO, or store a value instead under Settings → Modules."
+    },
+    {
+      "step": {
+        "stepId": null
+      },
+      "needs": [
+        "TOKEN",
+        "REGION"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "shared-token",
+          "REGION": "eu-west-1"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": null
+      },
+      "needs": [
+        "ONLY_SHARED"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": null
+      },
+      "needs": [],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": []
+        },
+        "env": {},
+        "variables": []
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "deploy"
+      },
+      "needs": [
+        "TOKEN",
+        "REGION",
+        "ONLY_SHARED",
+        "FROM_ENV",
+        "BROKEN",
+        "MISSING"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": false,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            },
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            },
+            {
+              "name": "FROM_ENV",
+              "status": "dangling",
+              "variable": "EO_PORTED_BUILTINS_NEVER_SET"
+            },
+            {
+              "name": "BROKEN",
+              "status": "unreadable"
+            },
+            {
+              "name": "MISSING",
+              "status": "unset"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "step-token",
+          "REGION": "us-east-1",
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION",
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": "\"Deploy\" was not run, because it is not ready on this machine: MISSING is not set — add it under Settings → Modules, or set a value on this step; EO cannot read BROKEN — it was stored by another machine or before this one's keychain was reset; set it again; EO is set to read FROM_ENV from its environment variable EO_PORTED_BUILTINS_NEVER_SET, and EO_PORTED_BUILTINS_NEVER_SET is missing or empty there — EO reads its environment when it starts, so set it where EO is launched from and restart EO, or store a value instead under Settings → Modules."
+    },
+    {
+      "step": {
+        "stepId": "deploy"
+      },
+      "needs": [
+        "TOKEN",
+        "REGION"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "step-token",
+          "REGION": "us-east-1"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "deploy"
+      },
+      "needs": [
+        "ONLY_SHARED"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "deploy"
+      },
+      "needs": [],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": []
+        },
+        "env": {},
+        "variables": []
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "deploy",
+        "trialScope": "trial:deploy"
+      },
+      "needs": [
+        "TOKEN",
+        "REGION",
+        "ONLY_SHARED",
+        "FROM_ENV",
+        "BROKEN",
+        "MISSING"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": false,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "withheld"
+            },
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            },
+            {
+              "name": "FROM_ENV",
+              "status": "dangling",
+              "variable": "EO_PORTED_BUILTINS_NEVER_SET"
+            },
+            {
+              "name": "BROKEN",
+              "status": "unreadable"
+            },
+            {
+              "name": "MISSING",
+              "status": "unset"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "trial-token",
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "TOKEN",
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": "\"Deploy\" was not run, because it is not ready on this machine: MISSING is not set — add it under Settings → Modules, or set a value on this step; EO cannot read BROKEN — it was stored by another machine or before this one's keychain was reset; set it again; EO is set to read FROM_ENV from its environment variable EO_PORTED_BUILTINS_NEVER_SET, and EO_PORTED_BUILTINS_NEVER_SET is missing or empty there — EO reads its environment when it starts, so set it where EO is launched from and restart EO, or store a value instead under Settings → Modules; this step is redirected on this trial, and REGION is set on the step but not for its trial — a redirected step is never given the step's own values or the shared ones they replace, so set a trial-only value or run the step for real."
+    },
+    {
+      "step": {
+        "stepId": "deploy",
+        "trialScope": "trial:deploy"
+      },
+      "needs": [
+        "TOKEN",
+        "REGION"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": false,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "withheld"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "trial-token"
+        },
+        "variables": [
+          "TOKEN"
+        ]
+      },
+      "refusal": "\"Deploy\" was not run, because it is not ready on this machine: this step is redirected on this trial, and REGION is set on the step but not for its trial — a redirected step is never given the step's own values or the shared ones they replace, so set a trial-only value or run the step for real."
+    },
+    {
+      "step": {
+        "stepId": "deploy",
+        "trialScope": "trial:deploy"
+      },
+      "needs": [
+        "ONLY_SHARED"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "deploy",
+        "trialScope": "trial:deploy"
+      },
+      "needs": [],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": []
+        },
+        "env": {},
+        "variables": []
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "other",
+        "trialScope": "trial:other"
+      },
+      "needs": [
+        "TOKEN",
+        "REGION",
+        "ONLY_SHARED",
+        "FROM_ENV",
+        "BROKEN",
+        "MISSING"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": false,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            },
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            },
+            {
+              "name": "FROM_ENV",
+              "status": "dangling",
+              "variable": "EO_PORTED_BUILTINS_NEVER_SET"
+            },
+            {
+              "name": "BROKEN",
+              "status": "unreadable"
+            },
+            {
+              "name": "MISSING",
+              "status": "unset"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "shared-token",
+          "REGION": "eu-west-1",
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION",
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": "\"Deploy\" was not run, because it is not ready on this machine: MISSING is not set — add it under Settings → Modules, or set a value on this step; EO cannot read BROKEN — it was stored by another machine or before this one's keychain was reset; set it again; EO is set to read FROM_ENV from its environment variable EO_PORTED_BUILTINS_NEVER_SET, and EO_PORTED_BUILTINS_NEVER_SET is missing or empty there — EO reads its environment when it starts, so set it where EO is launched from and restart EO, or store a value instead under Settings → Modules."
+    },
+    {
+      "step": {
+        "stepId": "other",
+        "trialScope": "trial:other"
+      },
+      "needs": [
+        "TOKEN",
+        "REGION"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "TOKEN",
+              "status": "set"
+            },
+            {
+              "name": "REGION",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "TOKEN": "shared-token",
+          "REGION": "eu-west-1"
+        },
+        "variables": [
+          "TOKEN",
+          "REGION"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "other",
+        "trialScope": "trial:other"
+      },
+      "needs": [
+        "ONLY_SHARED"
+      ],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": [
+            {
+              "name": "ONLY_SHARED",
+              "status": "set"
+            }
+          ]
+        },
+        "env": {
+          "ONLY_SHARED": "everywhere"
+        },
+        "variables": [
+          "ONLY_SHARED"
+        ]
+      },
+      "refusal": null
+    },
+    {
+      "step": {
+        "stepId": "other",
+        "trialScope": "trial:other"
+      },
+      "needs": [],
+      "resolved": {
+        "readiness": {
+          "ready": true,
+          "bin": [],
+          "env": []
+        },
+        "env": {},
+        "variables": []
+      },
+      "refusal": null
+    }
+  ]
+}

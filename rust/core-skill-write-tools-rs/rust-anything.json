@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/skill-write-tools.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-skill-write-tools-rs",
+  "exports": [
+    {
+      "name": "skillToolNotServed",
+      "file": "packages/core/src/skill-write-tools.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "tool",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

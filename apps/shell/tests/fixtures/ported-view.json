@@ -1,0 +1,2362 @@
+{
+  "steps": [
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": false,
+          "tabs": [],
+          "active": null
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:state",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:state\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:state",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:state\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": "/jobs"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": false
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:ask",
+      "result": {
+        "ok": true,
+        "data": {
+          "handed": false
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {
+        "restore": null
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "closed": false
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected object, received array"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": "x",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected object, received string"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected array, received undefined",
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": "x",
+        "active": 1
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected array, received string",
+            "Invalid input: expected string, received number"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          ""
+        ],
+        "active": "inbox"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Too small: expected string to have >=1 characters",
+            "Invalid string: must start with \"/\"",
+            "Invalid string: must start with \"/\""
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          1,
+          "/b",
+          "c",
+          null
+        ],
+        "active": "/a"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected string, received number",
+            "Invalid string: must start with \"/\"",
+            "Invalid input: expected string, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/t0",
+          "/t1",
+          "/t2",
+          "/t3",
+          "/t4",
+          "/t5",
+          "/t6",
+          "/t7",
+          "/t8",
+          "/t9",
+          "/t10",
+          "/t11",
+          "/t12",
+          "/t13",
+          "/t14",
+          "/t15",
+          "/t16",
+          "/t17",
+          "/t18",
+          "/t19",
+          "/t20",
+          "/t21",
+          "/t22",
+          "/t23",
+          "/t24",
+          "/t25",
+          "/t26",
+          "/t27",
+          "/t28",
+          "/t29",
+          "/t30",
+          "/t31",
+          "/t32"
+        ],
+        "active": "/a"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Too big: expected array to have <=32 items"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/t0",
+          "/t1",
+          "/t2",
+          "/t3",
+          "/t4",
+          "/t5",
+          "/t6",
+          "/t7",
+          "/t8",
+          "/t9",
+          "/t10",
+          "/t11",
+          "/t12",
+          "/t13",
+          "/t14",
+          "/t15",
+          "/t16",
+          "/t17",
+          "/t18",
+          "/t19",
+          "/t20",
+          "/t21",
+          "/t22",
+          "/t23",
+          "/t24",
+          "/t25",
+          "/t26",
+          "/t27",
+          "/t28",
+          "/t29",
+          "/t30",
+          "/t31",
+          "/t32"
+        ],
+        "active": ""
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Too big: expected array to have <=32 items",
+            "Too small: expected string to have >=1 characters",
+            "Invalid string: must start with \"/\""
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/a"
+        ],
+        "active": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Too big: expected string to have <=2000 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "/"
+        ],
+        "active": "/"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Too big: expected string to have <=2000 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/a"
+        ]
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "active": "/a"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:window\"",
+          "issues": [
+            "Invalid input: expected array, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:open\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:open\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:open\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": ""
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:open\"",
+          "issues": [
+            "Too small: expected string to have >=1 characters",
+            "Invalid string: must start with \"/\""
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": "x"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:open\"",
+          "issues": [
+            "Invalid string: must start with \"/\""
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": 7
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:open\"",
+          "issues": [
+            "Invalid input: expected string, received number"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:open\"",
+          "issues": [
+            "Too big: expected string to have <=2000 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:close\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:close\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:close\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {
+        "restore": {
+          "tabs": [],
+          "active": "x"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:close\"",
+          "issues": [
+            "Invalid string: must start with \"/\""
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {
+        "restore": "x"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:close\"",
+          "issues": [
+            "Invalid input: expected object, received string"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {
+        "restore": {
+          "tabs": [
+            "/a"
+          ]
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:close\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:ask",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:ask\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:ask",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"canvas:ask\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/inbox",
+          "/jobs"
+        ],
+        "active": "/jobs",
+        "extra": true
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:changed",
+          "payload": {
+            "poppedOut": true,
+            "restore": null
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openCanvas",
+          "args": {
+            "path": "/jobs"
+          }
+        }
+      ]
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": true,
+          "tabs": [
+            "/inbox",
+            "/jobs"
+          ],
+          "active": "/jobs"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": "/inbox"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:opened",
+          "payload": {
+            "path": "/inbox"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openCanvas",
+          "args": {
+            "path": "/inbox"
+          }
+        }
+      ]
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": "/archive"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:opened",
+          "payload": {
+            "path": "/archive"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openCanvas",
+          "args": {
+            "path": "/archive"
+          }
+        }
+      ]
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": true,
+          "tabs": [
+            "/jobs",
+            "/inbox",
+            "/archive"
+          ],
+          "active": "/archive"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:ask",
+      "result": {
+        "ok": true,
+        "data": {
+          "handed": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:asked",
+          "payload": {}
+        }
+      ],
+      "calls": [
+        {
+          "method": "showWindow",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/t0",
+          "/t1",
+          "/t2",
+          "/t3",
+          "/t4",
+          "/t5",
+          "/t6",
+          "/t7",
+          "/t8",
+          "/t9",
+          "/t10",
+          "/t11",
+          "/t12",
+          "/t13",
+          "/t14",
+          "/t15",
+          "/t16",
+          "/t17",
+          "/t18",
+          "/t19",
+          "/t20",
+          "/t21",
+          "/t22",
+          "/t23",
+          "/t24",
+          "/t25",
+          "/t26",
+          "/t27",
+          "/t28",
+          "/t29",
+          "/t30",
+          "/t31"
+        ],
+        "active": "/t3"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:changed",
+          "payload": {
+            "poppedOut": true,
+            "restore": null
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openCanvas",
+          "args": {
+            "path": "/t3"
+          }
+        }
+      ]
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": true,
+          "tabs": [
+            "/t0",
+            "/t1",
+            "/t2",
+            "/t3",
+            "/t4",
+            "/t5",
+            "/t6",
+            "/t7",
+            "/t8",
+            "/t9",
+            "/t10",
+            "/t11",
+            "/t12",
+            "/t13",
+            "/t14",
+            "/t15",
+            "/t16",
+            "/t17",
+            "/t18",
+            "/t19",
+            "/t20",
+            "/t21",
+            "/t22",
+            "/t23",
+            "/t24",
+            "/t25",
+            "/t26",
+            "/t27",
+            "/t28",
+            "/t29",
+            "/t30",
+            "/t31"
+          ],
+          "active": "/t3"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": "/t0"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:opened",
+          "payload": {
+            "path": "/t0"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openCanvas",
+          "args": {
+            "path": "/t0"
+          }
+        }
+      ]
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": true,
+          "tabs": [
+            "/t1",
+            "/t2",
+            "/t3",
+            "/t4",
+            "/t5",
+            "/t6",
+            "/t7",
+            "/t8",
+            "/t9",
+            "/t10",
+            "/t11",
+            "/t12",
+            "/t13",
+            "/t14",
+            "/t15",
+            "/t16",
+            "/t17",
+            "/t18",
+            "/t19",
+            "/t20",
+            "/t21",
+            "/t22",
+            "/t23",
+            "/t24",
+            "/t25",
+            "/t26",
+            "/t27",
+            "/t28",
+            "/t29",
+            "/t30",
+            "/t31",
+            "/t0"
+          ],
+          "active": "/t0"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "event": {
+        "canvas": true,
+        "mainWindow": true
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {
+        "restore": {
+          "tabs": [
+            "/a",
+            "/b"
+          ],
+          "active": "/b"
+        }
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "closed": true
+        }
+      },
+      "pushes": [],
+      "calls": [
+        {
+          "method": "showWindow",
+          "args": {}
+        },
+        {
+          "method": "closeCanvas",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": true,
+          "tabs": [
+            "/t1",
+            "/t2",
+            "/t3",
+            "/t4",
+            "/t5",
+            "/t6",
+            "/t7",
+            "/t8",
+            "/t9",
+            "/t10",
+            "/t11",
+            "/t12",
+            "/t13",
+            "/t14",
+            "/t15",
+            "/t16",
+            "/t17",
+            "/t18",
+            "/t19",
+            "/t20",
+            "/t21",
+            "/t22",
+            "/t23",
+            "/t24",
+            "/t25",
+            "/t26",
+            "/t27",
+            "/t28",
+            "/t29",
+            "/t30",
+            "/t31",
+            "/t0"
+          ],
+          "active": "/t0"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "event": {
+        "canvas": false,
+        "mainWindow": true
+      },
+      "pushes": [
+        {
+          "channel": "canvas:changed",
+          "payload": {
+            "poppedOut": false,
+            "restore": {
+              "tabs": [
+                "/a",
+                "/b"
+              ],
+              "active": "/b"
+            }
+          }
+        }
+      ],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": false,
+          "tabs": [],
+          "active": null
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {
+        "restore": null
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "closed": false
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:open",
+      "payload": {
+        "path": "/a"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": false
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [],
+        "active": "/x"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:changed",
+          "payload": {
+            "poppedOut": true,
+            "restore": null
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openCanvas",
+          "args": {
+            "path": "/x"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "canvas": true,
+        "mainWindow": true
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:close",
+      "payload": {
+        "restore": null
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "closed": true
+        }
+      },
+      "pushes": [],
+      "calls": [
+        {
+          "method": "closeCanvas",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "canvas": false,
+        "mainWindow": true
+      },
+      "pushes": [
+        {
+          "channel": "canvas:changed",
+          "payload": {
+            "poppedOut": false,
+            "restore": null
+          }
+        }
+      ],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": false,
+          "tabs": [],
+          "active": null
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/q"
+        ],
+        "active": "/q"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": true
+        }
+      },
+      "pushes": [
+        {
+          "channel": "canvas:changed",
+          "payload": {
+            "poppedOut": true,
+            "restore": null
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openCanvas",
+          "args": {
+            "path": "/q"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "canvas": true,
+        "mainWindow": true
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "event": {
+        "canvas": false,
+        "mainWindow": false
+      },
+      "pushes": [
+        {
+          "channel": "canvas:changed",
+          "payload": {
+            "poppedOut": false,
+            "restore": null
+          }
+        }
+      ],
+      "calls": []
+    },
+    {
+      "invoke": "canvas:state",
+      "result": {
+        "ok": true,
+        "data": {
+          "poppedOut": false,
+          "tabs": [],
+          "active": null
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "event": {
+        "canvas": false,
+        "mainWindow": true
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected object, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": null
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected object, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {}
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": ""
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too small: expected string to have >=1 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x",
+          "params": {
+            "": "a",
+            "k": ""
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid key in record",
+            "Too small: expected string to have >=1 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x",
+          "params": {
+            "kxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "v",
+            "ok": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid key in record",
+            "Too big: expected string to have <=200 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x",
+          "params": "p"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected record, received string"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too big: expected string to have <=200 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "filter": {
+          "text": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+          "facets": {
+            "": "",
+            "ok": "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too big: expected string to have <=300 characters",
+            "Invalid key in record",
+            "Too big: expected string to have <=200 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "filter": {
+          "text": 1,
+          "facets": []
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected string, received number",
+            "Invalid input: expected record, received array"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "filter": "f"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected object, received string"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "selection": [
+          "",
+          "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+          3
+        ]
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too small: expected string to have >=1 characters",
+            "Too big: expected string to have <=200 characters",
+            "Invalid input: expected string, received number"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "selection": [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s"
+        ]
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too big: expected array to have <=100 items"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "selection": "s"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected array, received string"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "sort": "title"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "A sort is `<column>:asc` or `<column>:desc`."
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "sort": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:asc"
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too big: expected string to have <=120 characters"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "sort": 4
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected string, received number"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "unsavedEdits": [
+          {
+            "field": "",
+            "value": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+          },
+          {
+            "field": "f"
+          },
+          "e"
+        ]
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too small: expected string to have >=1 characters",
+            "Too big: expected string to have <=500 characters",
+            "Invalid input: expected string, received undefined",
+            "Invalid input: expected object, received string"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "unsavedEdits": [
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          },
+          {
+            "field": "f",
+            "value": "v"
+          }
+        ]
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Too big: expected array to have <=50 items"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/x"
+        },
+        "unsavedEdits": {}
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected array, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "sort": "bad",
+        "selection": [
+          ""
+        ],
+        "page": {
+          "route": ""
+        },
+        "filter": {
+          "text": 2
+        },
+        "unsavedEdits": [
+          {}
+        ]
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"view:publish\"",
+          "issues": [
+            "Invalid input: expected string, received number",
+            "Too small: expected string to have >=1 characters",
+            "A sort is `<column>:asc` or `<column>:desc`.",
+            "Too small: expected string to have >=1 characters",
+            "Invalid input: expected string, received undefined",
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/items/:itemId",
+          "params": {
+            "itemId": "i-1"
+          }
+        },
+        "ignored": 1
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "published": true
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/pipelines/:pipelineId",
+          "params": {
+            "pipelineId": "p-1"
+          }
+        },
+        "filter": {
+          "text": "bug"
+        },
+        "selection": [
+          "a",
+          "b"
+        ],
+        "sort": "title:desc",
+        "unsavedEdits": [
+          {
+            "field": "title",
+            "value": "draft"
+          }
+        ]
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "published": true
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/inbox"
+        },
+        "filter": null,
+        "sort": null
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "published": true
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:status",
+      "result": {
+        "ok": true,
+        "data": {
+          "state": "unsupported"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:status",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:status\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:status",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:status\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:check",
+      "result": {
+        "ok": true,
+        "data": {
+          "state": "unsupported"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:check",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:check\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:check",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:check\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:download",
+      "result": {
+        "ok": true,
+        "data": {
+          "state": "unsupported"
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:download",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:download\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:download",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:download\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:install",
+      "result": {
+        "ok": true,
+        "data": {
+          "requested": false
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:install",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:install\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:install",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:install\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:openReleasePage",
+      "result": {
+        "ok": true,
+        "data": {
+          "opened": false
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:openReleasePage",
+      "payload": null,
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:openReleasePage\"",
+          "issues": [
+            "Invalid input: expected void, received null"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    },
+    {
+      "invoke": "updates:openReleasePage",
+      "payload": {},
+      "result": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"updates:openReleasePage\"",
+          "issues": [
+            "Invalid input: expected void, received object"
+          ]
+        }
+      },
+      "pushes": [],
+      "calls": []
+    }
+  ]
+}

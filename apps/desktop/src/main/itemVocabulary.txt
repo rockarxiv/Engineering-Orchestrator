@@ -353,6 +353,21 @@ apps/desktop/src/main/roles/systemAgentReference.test.ts: expect(proposing).toCo
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "Once a ticket exists, `reviewers` on `item_update`, on `eo_admin`, sets them, empties them with `[]`, or clears them with `null`",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "`pullRequestReviewers` is the list the pull request step will request: the ticket's own, else its feature's, else the repository's default.",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: expect(flat).toContain("`reviewers` is the ticket's own list as stored — null when it inherits, `[]` when it is set to nobody");
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: * GitHub waiting, handing comments on, ready by approval and by mergeability, a failure the ticket
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: // A failure reported on an earlier stay, which the ticket came back to.
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: const grace = await step("a failure reported before the ticket came back: one check's grace", watch(failing), failingLook);
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: { comment_id: "issue-comment:12", change: null, reply: "The typo is in a file this ticket does not touch." },
+apps/desktop/src/main/shell/ported.items.test.ts: { include: ["ticket"] },
+apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: "ticket" },
+apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: ["nope", "ticket", 5] },
+apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ projectId: PROJECT_B, template: { type: "ticket", title: "t" }, workspaceId: WS(4) })],
+apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ projectId: PROJECT_B, template: { type: "ticket", title: "t", body: "b" } })],
+apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ projectId: null, template: { type: "ticket", title: "t" } })],
+apps/desktop/src/main/shell/ported.jobs.test.ts: itemType(6, "core", "ticket", { project_id: PROJECT_B });
+apps/desktop/src/main/shell/ported.mcp.test.ts: await http("external", { session: two, body: rpc(304, "tools/call", { name: "ticket_delete", arguments: { ticketId: "no-such-ticket" } }), asks: [externalAsk("ticket_delete", { ticketId: "no-such-ticket" }, true)] });
+apps/desktop/src/main/shell/ported.mcpTools.test.ts: ["a day's and a ticket's spend", "spend_read", { ticketId: ITEM, date: "2026-02-28" }, [ok({ date: "2026-02-28", costCents: 120, sideCalls: [], trialCostCents: 30 }), ok({ itemId: ITEM, costCents: 80, sideCalls: [{ group: "memory", label: "Memory notes", costCents: 2 }] })]],
+apps/desktop/src/main/shell/ported.mcpTools.test.ts: title: `A ticket with a long enough title to fill the budget, number ${n + 1}`,
+apps/desktop/src/main/shell/ported.repositoryIndex.test.ts: await step("a claim refused for a press never prepared", { finish: { id: ready, refused: "Something else holds that ticket." } });
 apps/desktop/src/main/supervisor/agentComments.ts: ? `Comment posted. The mention-depth cap of ${MENTION_DEPTH_CAP} is reached on this ticket, so it went to the person instead of the agent you named. `
 apps/desktop/src/main/supervisor/agentComments.ts: body: `Escalation redirected to you: mention-depth cap of ${MENTION_DEPTH_CAP} reached on this ticket.`,
 apps/desktop/src/main/supervisor/agentComments.ts: if (!isOutput) body = `${body}\n\n(Escalation redirected to you: mention-depth cap of ${MENTION_DEPTH_CAP} reached on this ticket.)`;

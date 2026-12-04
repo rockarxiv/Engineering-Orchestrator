@@ -1,0 +1,62 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/preview.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-preview-rs",
+  "exports": [
+    {
+      "name": "wouldHaveSentLine",
+      "file": "apps/desktop/src/main/preview.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inputs",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "contextIsPreview",
+      "file": "apps/desktop/src/main/preview.ts",
+      "line": 112,
+      "params": [
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "previewBuiltinRunner",
+      "file": "apps/desktop/src/main/preview.ts",
+      "line": 73,
+      "reason": "uses `BuiltinRunner`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

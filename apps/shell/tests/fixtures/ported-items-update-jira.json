@@ -1,0 +1,4954 @@
+{
+  "cases": [
+    {
+      "what": "a key attached, sent again, and moved with the title",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 0,
+            "created_at": 10,
+            "updated_at": 10
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": "  kan-7 "
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000001",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": "KAN-7"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              }
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": "KAN-8",
+            "title": "Renamed"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000002",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Renamed",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-8\",\"id\":null,\"sync\":true,\"pullPending\":true}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "This ticket now mirrors KAN-7. KAN-7's comments and attachments are being brought in now, and its summary, description and acceptance criteria replace what this ticket holds — a note will record whatever they replaced.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "This ticket now mirrors KAN-8 and no longer KAN-7. KAN-8's comments and attachments are being brought in now, and its summary, description and acceptance criteria replace what this ticket holds — a note will record whatever they replaced.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "kicks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "what": "the keys refused, and an item that is gone",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 0,
+            "created_at": 10,
+            "updated_at": 10
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": "KAN-2"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": false,
+              "problem": "SHOP-2 is already linked to KAN-2."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": "  not a key ",
+            "title": "Not written"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": false,
+              "problem": "\"not a key\" is not a Jira issue key. They look like KAN-123."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": "K-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": false,
+              "problem": "\"K-1\" is not a Jira issue key. They look like KAN-123."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001fff",
+            "jiraKey": "KAN-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": false,
+              "problem": "That ticket no longer exists."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "kicks": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "what": "a key taken off, its queued pushes with it",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 0,
+            "created_at": 10,
+            "updated_at": 10
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001002",
+            "jiraKey": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001002"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000003",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "This ticket no longer mirrors KAN-2. Jira pushes still queued for it were dropped, and nothing here reaches Jira — or comes back from it — until a key is attached again.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "kicks": [
+        0
+      ]
+    },
+    {
+      "what": "a key attached with the sync switched off in one edit",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 0,
+            "created_at": 10,
+            "updated_at": 10
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": "KAN-9",
+            "jiraSync": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000004",
+              "staysHere": false,
+              "endsRun": false
+            },
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000005",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-9\",\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "This ticket now mirrors KAN-9. Nothing is being brought in from KAN-9: this ticket's Jira sync is off, so switching it on is what asks for the issue's comments, attachments and text.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Jira sync is off, so nothing here reaches KAN-9 and nothing comes back from it. The key stays attached: switching sync on resumes against the same issue.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "kicks": [
+        0
+      ]
+    },
+    {
+      "what": "a feature switched off, again, and back on",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 0,
+            "created_at": 10,
+            "updated_at": 10
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001003",
+            "jiraSync": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001003"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000006",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001003",
+            "jiraSync": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001003"
+              }
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001003",
+            "jiraSync": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001003"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000007",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":true}",
+            "updated_at": 1750000000000
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":true}",
+            "updated_at": 1750000000000
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000006",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Jira sync is off, so nothing here reaches KAN-3 and nothing comes back from it. The key stays attached: switching sync on resumes against the same issue. 2 stories under it were switched off with it.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000007",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Jira sync is on, so this ticket talks to KAN-3 again — status, comments and attachments are pushed there, and whatever was written on the issue while it was off is being brought in now. 3 stories under it were switched on with it.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "kicks": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "what": "stories switched, one with no key and one already on",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 0,
+            "created_at": 10,
+            "updated_at": 10
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001007",
+            "jiraSync": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001007"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000008",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraSync": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              }
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001002",
+            "jiraSync": false,
+            "priority": 3
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001002"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000009",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 3,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":false,\"pullPending\":false}",
+            "updated_at": 1750000000000
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000008",
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Jira sync is on. Nothing is mirrored until a Jira key is attached.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000009",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Jira sync is off, so nothing here reaches KAN-2 and nothing comes back from it. The key stays attached: switching sync on resumes against the same issue.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "kicks": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "what": "a feature with no stories under it",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 0,
+            "created_at": 10,
+            "updated_at": 10
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          }
+        ],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "items:update",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001008",
+            "jiraSync": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "updated": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001008"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000010",
+              "staysHere": false,
+              "endsRun": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": 500,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001006",
+            "key": "SHOP-6",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": "01900000-0000-7000-8000-000000001003",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 6",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001007",
+            "key": "SHOP-7",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 7",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001008",
+            "key": "SHOP-8",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 8",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": null,
+            "step_id": null,
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-2\",\"id\":\"10002\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-3\",\"id\":\"10003\",\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "extension": "jira",
+            "data": "{\"key\":\"KAN-6\",\"id\":null,\"sync\":true,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001007",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 20
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001008",
+            "extension": "jira",
+            "data": "{\"key\":null,\"id\":null,\"sync\":false,\"pullPending\":false}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000010",
+            "item_id": "01900000-0000-7000-8000-000000001008",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Jira sync is off, so this ticket will not be pushed to Jira or pulled from it. It has no stories under it, so 0 were switched off with it.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "outbox": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "forge",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001006",
+            "workspace_id": "01900000-0000-7000-8000-000000000081",
+            "channel": "jira",
+            "kind": "comment",
+            "payload": "{\"body\":\"x\"}",
+            "attempts": 0,
+            "next_attempt_at": 9000000000000000,
+            "last_error": null,
+            "created_at": 30
+          }
+        ]
+      },
+      "kicks": [
+        0
+      ]
+    }
+  ]
+}

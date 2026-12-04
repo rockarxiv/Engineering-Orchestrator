@@ -567,6 +567,8 @@ export function createElectronPlatform(options: { mainDir: string }): Platform {
     // with every window closed: the credentials, the worktrees and the
     // agents are all still here. Nobody is looking; the work goes on.
     hasMachine: true,
+    // The Rust core runs only beside the Tauri shell (rust/CORE.md, rule 1).
+    rustOwns: new Set<string>(),
     isPackaged: app.isPackaged,
     version: app.getVersion(),
 

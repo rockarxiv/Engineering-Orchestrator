@@ -3,6 +3,7 @@ import type { QuotaEvent } from "@eo/core";
 import { readClaudePlanUsage } from "./claudeUsage.js";
 import type { AppServerSpawn } from "./codexAppServer.js";
 import { readCodexPlanUsage } from "./codexUsage.js";
+import { rustProviderHostFor } from "./rustProvider.js";
 
 /**
  * One read of a backend's plan windows (EO-896): its readings, and
@@ -32,9 +33,18 @@ export interface PlanUsageReaderOptions {
  * backend it is holding (invariant 12, `backendBranching.test.ts`).
  */
 export function planUsageReaders(options: PlanUsageReaderOptions): PlanUsageReader[] {
+  // Read in the provider host where this launch runs that backend's adapter there (rust/CORE.md,
+  // W6), as its agents are.
+  const inHost = (backend: "claude" | "codex", executablePath: string | null, apiKey?: string | null) => {
+    const host = rustProviderHostFor(backend);
+    return host ? (host.ask("planUsage", { backend, executablePath, ...(apiKey ? { apiKey } : {}) }) as Promise<PlanUsageAnswer>) : null;
+  };
   const readers: Record<string, (executablePath: string | null) => Promise<PlanUsageAnswer>> = {
-    claude: async (executablePath) => readClaudePlanUsage(await options.claudeQuery(), { executablePath, apiKey: options.claudeApiKey?.() ?? null }),
-    codex: (executablePath) => readCodexPlanUsage(executablePath, options.codexSpawn),
+    claude: async (executablePath) => {
+      const apiKey = options.claudeApiKey?.() ?? null;
+      return (await inHost("claude", executablePath, apiKey)) ?? readClaudePlanUsage(await options.claudeQuery(), { executablePath, apiKey });
+    },
+    codex: (executablePath) => (options.codexSpawn ? null : inHost("codex", executablePath)) ?? readCodexPlanUsage(executablePath, options.codexSpawn),
   };
   return Object.entries(readers).map(([provider, read]) => ({
     provider,

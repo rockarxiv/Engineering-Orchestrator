@@ -147,3 +147,50 @@ export function createInboxNotifier(db: Db, deps: NotifierDeps) {
     scheduleRefresh: (): void => scheduled("inbox"),
   };
 }
+
+/**
+ * What one read of the inbox shows the notifier: the open mentions and messages as
+ * `createInboxNotifier`'s `refresh` reads them off `listInbox`, the badge's count, and Do Not
+ * Disturb. Read here, on this process's connection, at the moment a read is asked for, and
+ * carried to the Rust core's notifier (`core.notifier.refresh`), which decides from it what is new.
+ */
+export interface InboxReading {
+  items: { commentId: string; itemId: string; itemKey: string; body: string; blocking: boolean; preview: boolean }[];
+  messages: { id: string; body: string }[];
+  openCount: number;
+  doNotDisturb: boolean;
+}
+
+export function readInboxForNotifier(db: Db): InboxReading {
+  const { items, messages, summary } = listInbox(db);
+  return {
+    items: items.map(({ commentId, itemId, itemKey, body, blocking, preview }) => ({ commentId, itemId, itemKey, body, blocking, preview: preview === true })),
+    messages: messages.map(({ id, body }) => ({ id, body })),
+    openCount: summary.openCount,
+    doNotDisturb: getSetting(db, DND_KEY, false),
+  };
+}
+
+/**
+ * The notifier while the Tauri shell's core shows what is new (rust/CORE.md W2, `notifier`):
+ * what is new, the badge and the notifications are the core's (`refresh`), and when a read
+ * happens is still decided here, by the same coalescing window on this process's timers. Whatever
+ * asks for a read — the engine's announcements, `messages:changed` — is in this process until the
+ * engine moves (W7), and a window kept beside them closes in the same order relative to them as it
+ * always has, so a read is asked for exactly when `createInboxNotifier` would have read.
+ *
+ * The read itself is taken here too (`read`, `readInboxForNotifier`), at that moment, and carried
+ * to the core with the ask. Were the core to read when the ask reached it, it would read one pipe
+ * round trip later than `createInboxNotifier` does, and this process goes on writing in between:
+ * a question posted and its run parked in that gap were read a read early, and notified a step
+ * before the TypeScript would (rust/CORE.md, H2a's note).
+ */
+export function remoteInboxNotifier<Reading>(
+  read: () => Reading,
+  refresh: (reading: Reading) => void,
+  refreshWindowMs: number = CHANGE_PUSH_WINDOW_MS,
+): { refresh: () => void; scheduleRefresh: () => void } {
+  const now = (): void => refresh(read());
+  const scheduled = coalescePerKey(refreshWindowMs, now);
+  return { refresh: now, scheduleRefresh: (): void => scheduled("inbox") };
+}

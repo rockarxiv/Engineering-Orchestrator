@@ -1,0 +1,141 @@
+{
+  "name": "pull-request-opened-and-watched",
+  "description": "A story on Merge Request in a git repository that opens pull requests has its branch pushed and its pull request opened through the forge's CLI; the watch then checks the pull request, waits while a check runs, and moves the story to Done once the forge reports it merged.",
+  "liftedFrom": [
+    "packs/developer/forge/openForItem.test.ts",
+    "packs/developer/forge/watchPullRequest.test.ts",
+    "packs/developer/builtins.test.ts",
+    "supervisor/watches.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000a3', '01900000-0000-7000-8000-0000000000a1', 'git-worktree', '{\"name\":\"shop\",\"repoPath\":\"$SCENARIO_HOME/shop\",\"baseBranch\":\"main\",\"forgeOpenPr\":true,\"forgeKind\":\"github\"}', 0, 1793610000000, 1793610000000)",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'merge_request', 1793610000000, 1793610000000)",
+    "UPDATE items SET workspace_id = '01900000-0000-7000-8000-0000000000a3' WHERE id = '01900000-0000-7000-8000-0000000000c1'",
+    "INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'git', '{\"branch\":\"eo/SC-1\"}', 1793610000000)"
+  ],
+  "settings": {},
+  "repositories": [
+    {
+      "name": "shop",
+      "branches": {
+        "eo/SC-1": {
+          "src/limit.ts": "export const LIMIT = 100;\n"
+        }
+      },
+      "remote": true
+    }
+  ],
+  "forge": {
+    "answers": [
+      {
+        "stdout": "[]"
+      },
+      {
+        "stdout": "Creating pull request for eo/SC-1 into main in acme/shop\n\nhttps://github.com/acme/shop/pull/7\n"
+      },
+      {
+        "stdout": "[{\"url\":\"https://github.com/acme/shop/pull/7\",\"state\":\"OPEN\",\"author\":{\"login\":\"owner\"}}]"
+      },
+      {
+        "stdout": "{\"state\":\"OPEN\",\"mergeable\":\"MERGEABLE\",\"mergeStateStatus\":\"BLOCKED\",\"reviewDecision\":\"REVIEW_REQUIRED\",\"headRefOid\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\"}"
+      },
+      {
+        "stdout": "{\"login\":\"owner\",\"id\":1,\"type\":\"User\"}"
+      },
+      {
+        "stdout": "[]"
+      },
+      {
+        "stdout": "[]"
+      },
+      {
+        "stdout": "[]"
+      },
+      {
+        "stdout": "{\"total_count\":1,\"check_runs\":[{\"id\":11,\"name\":\"test\",\"head_sha\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\",\"status\":\"in_progress\",\"conclusion\":null,\"html_url\":\"https://github.com/acme/shop/actions/runs/1/job/11\"}]}"
+      },
+      {
+        "stdout": "{\"state\":\"pending\",\"sha\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\",\"total_count\":0,\"statuses\":[]}"
+      },
+      {
+        "stdout": "{\"state\":\"MERGED\",\"mergeable\":\"MERGEABLE\",\"mergeStateStatus\":\"BLOCKED\",\"reviewDecision\":\"REVIEW_REQUIRED\",\"headRefOid\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\"}"
+      },
+      {
+        "stdout": "{\"login\":\"owner\",\"id\":1,\"type\":\"User\"}"
+      },
+      {
+        "stdout": "[]"
+      },
+      {
+        "stdout": "[]"
+      },
+      {
+        "stdout": "[]"
+      },
+      {
+        "stdout": "{\"total_count\":1,\"check_runs\":[{\"id\":11,\"name\":\"test\",\"head_sha\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/acme/shop/actions/runs/1/job/11\"}]}"
+      },
+      {
+        "stdout": "{\"state\":\"pending\",\"sha\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\",\"total_count\":0,\"statuses\":[]}"
+      }
+    ]
+  },
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "advance",
+      "ms": 30000
+    },
+    {
+      "do": "advance",
+      "ms": 300000
+    },
+    {
+      "do": "advance",
+      "ms": 300000
+    }
+  ]
+}

@@ -29,6 +29,20 @@ files:
 # migrations are SQL, prompts are markdown, and eoServer.mjs has to
 # be a real path because Codex launches it as a subprocess (A-05).
 extraResources:
+  # The Rust Claude Agent SDK's bridge (ARCHITECTURE.md §21.11): a binary
+  # EO starts by path, one per os and arch, built before packaging by
+  # `node scripts/rust-bridge.mjs --dist <os>:<arch>,...` (release.yml).
+  - from: ../../rust/eo-claude-bridge/dist/${os}-${arch}
+    to: app-resources/claude-bridge
+  # EO's MCP service as a Rust binary (rust/eo-mcp-server), launched by both backends in place
+  # of eoServer.mjs; built per os and arch by `node scripts/rust-mcp-server.mjs --dist`.
+  - from: ../../rust/eo-mcp-server/dist/${os}-${arch}
+    to: app-resources/mcp-server
+  # And the supervisor every delivered stdio MCP server is wrapped in (rust/eo-mcp-supervisor),
+  # launched by both backends in place of superviseStdioServer.mjs (EO-151); built per os and
+  # arch by `node scripts/rust-mcp-supervisor.mjs --dist`.
+  - from: ../../rust/eo-mcp-supervisor/dist/${os}-${arch}
+    to: app-resources/mcp-supervisor
   - from: src/main/db/migrations
     to: app-resources/migrations
     filter: ["**/*.sql", "meta/**/*"]

@@ -49,13 +49,54 @@ vi.mock("electron-updater", () => {
  * early would leave the folder there until its first await settled.
  */
 const startupCalls = vi.hoisted(() => [] as string[]);
+/**
+ * The loops this process can start that the Rust core owns once it owns `core` (rust/W7D.md,
+ * the flip, item 2), each noted as it starts: wrapped, not replaced, so every other test starts
+ * them as before.
+ */
+const loopsStarted = vi.hoisted(() => [] as string[]);
 vi.mock("./engine.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./engine.js")>();
   return {
     ...actual,
+    createEngine: (...args: Parameters<typeof actual.createEngine>) => {
+      loopsStarted.push("createEngine");
+      return actual.createEngine(...args);
+    },
     sweepUnusedCodexHomes: (...args: Parameters<typeof actual.sweepUnusedCodexHomes>) => {
       startupCalls.push("sweepUnusedCodexHomes");
       return actual.sweepUnusedCodexHomes(...args);
+    },
+  };
+});
+vi.mock("./jobs/scheduler.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./jobs/scheduler.js")>();
+  return {
+    ...actual,
+    startJobScheduler: (...args: Parameters<typeof actual.startJobScheduler>) => {
+      loopsStarted.push("startJobScheduler");
+      return actual.startJobScheduler(...args);
+    },
+  };
+});
+vi.mock("./record/deviceRecord.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./record/deviceRecord.js")>();
+  return {
+    ...actual,
+    createDeviceRecord: (...args: Parameters<typeof actual.createDeviceRecord>) => {
+      loopsStarted.push("createDeviceRecord");
+      return actual.createDeviceRecord(...args);
+    },
+  };
+});
+vi.mock("./trials/loop.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./trials/loop.js")>();
+  return {
+    ...actual,
+    installTrialLoop: (...args: Parameters<typeof actual.installTrialLoop>) => {
+      // Installed without listeners, it keeps only what the handlers reach: no loop runs.
+      if (args[2]?.listen !== false) loopsStarted.push("installTrialLoop");
+      return actual.installTrialLoop(...args);
     },
   };
 });
@@ -73,6 +114,24 @@ vi.mock("./process/searchPath.js", async (importOriginal) => {
     resolveSearchPath: () => {
       shellPathAsked.count += 1;
       return new Promise(() => {});
+    },
+  };
+});
+
+/**
+ * The agent write bridge's bind, held where a test says so: it still
+ * binds — the real one, once `hold` settles — and a `hold` that rejects
+ * is a bridge that could not bind. Untouched for every other test.
+ */
+const bridgeGate = vi.hoisted(() => ({ hold: null as Promise<void> | null, release: null as (() => void) | null }));
+vi.mock("./mcp/writeBridge.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./mcp/writeBridge.js")>();
+  return {
+    ...actual,
+    startAgentWriteBridge: async (...args: Parameters<typeof actual.startAgentWriteBridge>) => {
+      loopsStarted.push("startAgentWriteBridge");
+      if (bridgeGate.hold !== null) await bridgeGate.hold;
+      return actual.startAgentWriteBridge(...args);
     },
   };
 });
@@ -96,6 +155,10 @@ beforeAll(() => {
 let running: { main: RunningMain; userDataPath: string } | null = null;
 
 afterEach(async () => {
+  // A bridge still held would hold `stop()`, which waits for it to bind.
+  bridgeGate.release?.();
+  bridgeGate.release = null;
+  bridgeGate.hold = null;
   // The registry is a module-level value for the reason registry.ts
   // gives — every reader wants the same answer — so a second `startMain`
   // in one file would find every channel already taken.
@@ -339,5 +402,83 @@ describe("starting the main process with a fake platform", () => {
 
     await vi.waitFor(() => expect(calls).toContain("decryptString"));
     expect(logged.mock.calls.slice(linesBefore).flat()).toContain("[eo] engine started");
+  });
+});
+
+describe("the engine and the agent write bridge", () => {
+  /**
+   * The engine's start reconciles what a previous process left mid-run,
+   * and each turn it sends reads the bridge's address as it is sent. A
+   * relaunch whose window loaded before the bridge bound would send its
+   * recoveries with no bridge — their `comment`, `attachment_add` and
+   * `memory_note` answering that nothing could be written — and one whose
+   * bridge bound first would not. So the engine waits for the bridge.
+   */
+  it("does not start until the write bridge is listening", async () => {
+    bridgeGate.hold = new Promise<void>((resolve) => {
+      bridgeGate.release = resolve;
+    });
+    const logged = vi.mocked(console.log);
+    const linesBefore = logged.mock.calls.length;
+    start();
+
+    // The window has loaded (the fake platform's resolves at once); the bridge has not bound.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(logged.mock.calls.slice(linesBefore).flat()).not.toContain("[eo] engine started");
+
+    bridgeGate.release?.();
+    await vi.waitFor(() => expect(logged.mock.calls.slice(linesBefore).flat()).toContain("[eo] engine started"));
+  });
+
+  it("starts all the same when the write bridge cannot bind", async () => {
+    bridgeGate.hold = Promise.reject(new Error("no port for you"));
+    const logged = vi.mocked(console.log);
+    const linesBefore = logged.mock.calls.length;
+    start();
+
+    await vi.waitFor(() => expect(logged.mock.calls.slice(linesBefore).flat()).toContain("[eo] engine started"));
+    expect(vi.mocked(console.warn).mock.calls.flat()).toContain("[eo] EO's agent write bridge is not listening: no port for you");
+  });
+});
+
+describe("with `rustOwns: core`", () => {
+  /**
+   * Where the Rust core owns the loop (rust/W7D.md, the flip, item 2), the loop is its
+   * supervisor's, and this process starts none of it: no engine (and so no scheduler tick), no
+   * job scheduler, no trial loop listening, no agent write bridge and no device record. Each
+   * is noted where it starts (`loopsStarted`), so one that comes back fails here by name.
+   */
+  it("starts no engine loop", async () => {
+    loopsStarted.length = 0;
+    const asked: string[] = [];
+    const closing: { request: ((event: { preventDefault: () => void }) => void) | null } = { request: null };
+    const quit = vi.fn();
+    start({
+      // Everything `core` implies, as the shell names it (core/owns.rs, `CORE_DRIVES`).
+      rustOwns: new Set(["core", "jobs", "mcp", "notifier", "outbound", "provider-claude", "provider-codex", "runtimes", "view"]),
+      // A core that answers everything as having nothing to say; its MCP host as not listening.
+      callCore: (method) => {
+        asked.push(method);
+        return Promise.resolve(method.startsWith("core.mcp.") ? { listeningPort: null, problem: null } : null);
+      },
+      tellCore: () => {},
+      onBeforeQuit: (handler) => {
+        closing.request = handler;
+      },
+      quit,
+    });
+
+    // Started and asked to start: the core's supervisor is the loop.
+    await vi.waitFor(() => expect(asked).toContain("core.supervisor.start"));
+    expect(loopsStarted).toEqual([]);
+
+    // The shutdown coordinator is still this process's, until the shell answers `closeRequested`
+    // itself (rust/W7D.md, the flip, item 2): each step it takes is asked of the core's
+    // supervisor, and nothing of a loop here is started or stopped by it.
+    expect(closing.request).not.toBeNull();
+    closing.request?.({ preventDefault: () => {} });
+    await vi.waitFor(() => expect(quit).toHaveBeenCalledTimes(1));
+    expect(asked).toEqual(expect.arrayContaining(["core.supervisor.beginClose", "core.supervisor.shutdown"]));
+    expect(loopsStarted).toEqual([]);
   });
 });

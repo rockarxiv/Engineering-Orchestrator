@@ -1,0 +1,91 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/registry/core.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-registry-core-rs",
+  "exports": [
+    {
+      "name": "coreBuiltins",
+      "file": "packages/core/src/registry/core.ts",
+      "line": 83,
+      "params": [],
+      "returns": "ReadonlyMap<string, BuiltinEntry>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isCoreBuiltin",
+      "file": "packages/core/src/registry/core.ts",
+      "line": 88,
+      "params": [
+        {
+          "name": "action",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "action is (typeof CORE_BUILTIN_ACTIONS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseZonedDateTime",
+      "file": "packages/core/src/registry/core.ts",
+      "line": 155,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "waitUntilMoment",
+      "file": "packages/core/src/registry/core.ts",
+      "line": 211,
+      "params": [
+        {
+          "name": "inputs",
+          "ts_type": "Readonly<Record<string, unknown>>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spec",
+          "ts_type": "Readonly<Record<string, unknown>> | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { ok: true; at: number; source: string }\n  /** `field` is the spec field the step named, when the problem is with that field. */\n  | { ok: false; reason: string; field?: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "coreRegistry",
+      "file": "packages/core/src/registry/core.ts",
+      "line": 96,
+      "reason": "uses `RegistryOf`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

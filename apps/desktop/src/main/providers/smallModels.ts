@@ -3,6 +3,7 @@ import type { Db } from "../db/client.js";
 import { clearSetting, getSetting, setSetting } from "../db/repos/settingsRepo.js";
 import { fetchCodexModels } from "./codexModels.js";
 import { codexModelPrice } from "./codexPricing.js";
+import { rustProviderHostFor } from "./rustProvider.js";
 
 /**
  * Each backend's small model: what EO's side calls run on (EO-477).
@@ -64,10 +65,19 @@ export type CodexModelList = { ok: true; models: ProviderModel[] } | { ok: false
 export interface SmallModelSources {
   /** The models the Codex runtime reports. Spawns the CLI, so it is asked lazily and cached by the caller; `signal` stops it. */
   codexModels: (signal?: AbortSignal) => Promise<CodexModelList>;
+  /**
+   * The provider host's answers, where this launch runs Codex's adapter there (rust/CORE.md, W6):
+   * the defaults it prices from the list it holds.
+   */
+  host?: {
+    smallModel: (backend: string) => Promise<{ model: string | null; note: string }>;
+    agentModel: (backend: string) => Promise<string | null>;
+  };
 }
 
 /** One backend's default, and the sentence that says where it comes from. */
 export async function defaultSmallModel(backend: string, sources: SmallModelSources, signal?: AbortSignal): Promise<{ model: string | null; note: string }> {
+  if (sources.host) return sources.host.smallModel(backend);
   if (backend === "claude") return { model: DEFAULT_CLAUDE_SMALL_MODEL, note: `EO's default for Claude, ${DEFAULT_CLAUDE_SMALL_MODEL}.` };
   if (backend === "codex") {
     const listed = await sources.codexModels(signal);
@@ -98,6 +108,7 @@ export async function resolveSmallModel(db: Db, backend: string, sources: SmallM
  * needs a model.
  */
 export async function defaultAgentModel(backend: string, sources: SmallModelSources, signal?: AbortSignal): Promise<string | null> {
+  if (sources.host) return sources.host.agentModel(backend);
   if (backend !== "codex") return null;
   const listed = await sources.codexModels(signal);
   return listed.ok ? (listed.models.find((model) => model.isDefault === true)?.value ?? null) : null;
@@ -158,5 +169,16 @@ export function smallModelSources(
   executablePathFor: (backend: string) => string | null,
   list: (executablePath: string | null, signal?: AbortSignal) => Promise<CodexModelList> = sharedCodexModels,
 ): SmallModelSources {
+  const host = list === sharedCodexModels ? rustProviderHostFor("codex") : null;
+  if (host) {
+    const executablePath = () => executablePathFor("codex");
+    return {
+      codexModels: async () => (await host.ask("codexModelsCached", { executablePath: executablePath() })) as CodexModelList,
+      host: {
+        smallModel: async (backend) => (await host.ask("smallModelDefault", { backend, claudeDefault: DEFAULT_CLAUDE_SMALL_MODEL, executablePath: executablePath() })) as { model: string | null; note: string },
+        agentModel: async (backend) => (await host.ask("defaultAgentModel", { backend, executablePath: executablePath() })) as string | null,
+      },
+    };
+  }
   return { codexModels: (signal) => list(executablePathFor("codex"), signal) };
 }

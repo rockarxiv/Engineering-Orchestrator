@@ -1,0 +1,109 @@
+{
+  "name": "watch-job-files-finding",
+  "description": "A watch job's module, run as an intake check in the module host, reports one finding that is filed as an item; its next check an hour later finds the same key and files nothing.",
+  "liftedFrom": [
+    "jobs/watch.test.ts",
+    "modules/runModule.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipelines",
+      "rows": [
+        {
+          "id": "intake",
+          "name": "Intake",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "entry_step_id": "triage",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipeline_steps",
+      "rows": [
+        {
+          "id": "triage",
+          "pipeline_id": "intake",
+          "position": 0,
+          "name": "Triage",
+          "type": "user",
+          "is_terminal": 0
+        },
+        {
+          "id": "done",
+          "pipeline_id": "intake",
+          "position": 1,
+          "name": "Done",
+          "type": "user",
+          "is_terminal": 1
+        }
+      ]
+    },
+    {
+      "table": "modules",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e6",
+          "slug": "pull-request-watch",
+          "name": "Pull request watch",
+          "description": "Finds pull requests waiting for a review.",
+          "code": "export default async function run() {\n  return { ok: true, result: \"waiting\", detail: \"One pull request needs a review.\", findings: [{ key: \"pr-7\", title: \"Review pull request #7\", body: \"Opened by the release bot.\" }] };\n}",
+          "manifest": "{\"name\":\"Pull request watch\",\"description\":\"Finds pull requests waiting for a review.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"broken\"],\"watch\":true}",
+          "approved_at": 1793606400000,
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    },
+    {
+      "table": "jobs",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000b6",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Review queue",
+          "trigger": "{\"kind\":\"watch\",\"moduleId\":\"01900000-0000-7000-8000-0000000000e6\",\"inputs\":{},\"everyMinutes\":60,\"waitWhileOpen\":false}",
+          "pipeline_id": "intake",
+          "template": "{\"type\":\"story\",\"title\":\"Review\",\"body\":null}",
+          "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    }
+  ],
+  "sql": [],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "sleep",
+      "ms": 3540000
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "$comment": "The Rust ports scripts/rust-wasm.mjs builds into @eo/rust. A crate belongs here only once `rust-anything gate rust/<crate>` passes. rust/core-skill-write-tools-rs passes gate but is not shipped: its one export is an `export const` arrow function, which cannot be rebound. rust/core-schemas-assist-rs passes gate but is not shipped either: it ports zod schemas (`AssistOutputSchema` and the schemas the roles parse on their own) for the shell to call natively, recorded through `rust/core-schemas-assist-rs/safeParse.ts`, which nothing in EO imports, so there is no function to rebind.",
+  "units": [
+    {
+      "crate": "routing-rs"
+    },
+    {
+      "crate": "replies-rs"
+    },
+    {
+      "crate": "modulepins-rs"
+    },
+    {
+      "crate": "decide-rs"
+    },
+    {
+      "crate": "archive-rs"
+    },
+    {
+      "crate": "watch-rs"
+    },
+    {
+      "crate": "reviewcoverage-rs"
+    },
+    {
+      "crate": "templatemerge-rs"
+    },
+    {
+      "crate": "dag-rs"
+    },
+    {
+      "crate": "refinegraph-rs"
+    },
+    {
+      "crate": "entryrules-rs"
+    },
+    {
+      "crate": "pipelinevalidation-rs"
+    },
+    {
+      "crate": "context-rs"
+    },
+    {
+      "crate": "core-identity-rs"
+    },
+    {
+      "crate": "core-itemextensions-rs"
+    },
+    {
+      "crate": "core-limits-rs"
+    },
+    {
+      "crate": "core-mcpconnect-rs"
+    },
+    {
+      "crate": "core-mentions-rs"
+    },
+    {
+      "crate": "core-modulereadiness-rs"
+    },
+    {
+      "crate": "core-placement-rs"
+    },
+    {
+      "crate": "core-pushframes-rs"
+    },
+    {
+      "crate": "core-side-calls-rs"
+    },
+    {
+      "crate": "core-skillfrontmatter-rs"
+    },
+    {
+      "crate": "core-skillslugs-rs"
+    },
+    {
+      "crate": "core-stepholds-rs"
+    },
+    {
+      "crate": "core-templatestatus-rs"
+    },
+    {
+      "crate": "core-watch-rs"
+    },
+    {
+      "crate": "core-webhook-rs"
+    },
+    {
+      "crate": "core-agent-capabilities-rs",
+      "keep": [
+        "grantsTool"
+      ]
+    },
+    {
+      "crate": "core-debug-rs"
+    },
+    {
+      "crate": "core-deprecations-rs"
+    },
+    {
+      "crate": "core-domain-rs"
+    },
+    {
+      "crate": "core-entryrules-rs"
+    },
+    {
+      "crate": "core-execution-rs"
+    },
+    {
+      "crate": "core-itemtypeauthoring-rs"
+    },
+    {
+      "crate": "core-live-output-rs"
+    },
+    {
+      "crate": "core-machinespecific-rs"
+    },
+    {
+      "crate": "core-memory-rs"
+    },
+    {
+      "crate": "core-messages-rs"
+    },
+    {
+      "crate": "core-outcome-shape-rs"
+    },
+    {
+      "crate": "core-people-rs"
+    },
+    {
+      "crate": "core-pipelineversions-rs"
+    },
+    {
+      "crate": "core-planusage-rs"
+    },
+    {
+      "crate": "core-policy-rs"
+    },
+    {
+      "crate": "core-portability-rs"
+    },
+    {
+      "crate": "core-quota-rs"
+    },
+    {
+      "crate": "core-record-rs"
+    },
+    {
+      "crate": "core-sections-rs"
+    },
+    {
+      "crate": "core-serveraddress-rs"
+    },
+    {
+      "crate": "core-stepbrief-rs"
+    },
+    {
+      "crate": "core-suggestions-rs"
+    },
+    {
+      "crate": "core-trialdesign-rs"
+    },
+    {
+      "crate": "core-trialplan-rs"
+    },
+    {
+      "crate": "core-trialpublish-rs"
+    },
+    {
+      "crate": "core-turn-steps-rs"
+    },
+    {
+      "crate": "core-viewfilters-rs"
+    },
+    {
+      "crate": "desktop-schedule-rs"
+    },
+    {
+      "crate": "desktop-skills-rs"
+    },
+    {
+      "crate": "desktop-identity-rs"
+    },
+    {
+      "crate": "desktop-messages-rs"
+    },
+    {
+      "crate": "desktop-attachments-rs"
+    },
+    {
+      "crate": "core-ipc-rs"
+    },
+    {
+      "crate": "core-registry-core-rs"
+    },
+    {
+      "crate": "core-registry-developer-rs"
+    },
+    {
+      "crate": "core-registry-index-rs"
+    },
+    {
+      "crate": "core-schemas-actiondefinition-rs"
+    },
+    {
+      "crate": "core-schemas-assisttrial-rs"
+    },
+    {
+      "crate": "core-schemas-clarification-rs"
+    },
+    {
+      "crate": "core-schemas-clitools-rs"
+    },
+    {
+      "crate": "core-schemas-commentoptions-rs"
+    },
+    {
+      "crate": "core-schemas-connectorbindings-rs"
+    },
+    {
+      "crate": "core-schemas-connectors-rs"
+    },
+    {
+      "crate": "core-schemas-dependencygates-rs"
+    },
+    {
+      "crate": "core-schemas-environmentvariables-rs"
+    },
+    {
+      "crate": "core-schemas-httpurl-rs"
+    },
+    {
+      "crate": "core-schemas-index-rs"
+    },
+    {
+      "crate": "core-schemas-intake-rs"
+    },
+    {
+      "crate": "core-schemas-jobs-rs"
+    },
+    {
+      "crate": "core-schemas-mcpservers-rs"
+    },
+    {
+      "crate": "core-schemas-modules-rs"
+    },
+    {
+      "crate": "core-schemas-outputschema-rs"
+    },
+    {
+      "crate": "core-schemas-pagedescriptor-rs"
+    },
+    {
+      "crate": "core-schemas-pipelineexport-rs"
+    },
+    {
+      "crate": "core-schemas-priority-rs"
+    },
+    {
+      "crate": "core-schemas-refine-rs"
+    },
+    {
+      "crate": "core-schemas-skills-rs"
+    },
+    {
+      "crate": "core-schemas-specshape-rs"
+    },
+    {
+      "crate": "core-schemas-verification-rs"
+    },
+    {
+      "crate": "core-schemas-workspaces-rs",
+      "keep": [
+        "parseWorkspaceConfig"
+      ]
+    },
+    {
+      "crate": "desktop-agentattachments-rs"
+    },
+    {
+      "crate": "desktop-gallery-rs"
+    },
+    {
+      "crate": "desktop-mcp-rs"
+    },
+    {
+      "crate": "desktop-mcphost-rs",
+      "keep": [
+        "inputSchemaFor",
+        "boundaryArguments",
+        "isVoidChannel"
+      ]
+    },
+    {
+      "crate": "desktop-memory-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-forge-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-jira-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-repositoryintelligence-codewiki-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-repositoryintelligence-rs"
+    },
+    {
+      "crate": "desktop-packs-developer-workspace-rs"
+    },
+    {
+      "crate": "desktop-record-rs"
+    },
+    {
+      "crate": "desktop-runtimes-rs"
+    },
+    {
+      "crate": "desktop-supervisor-rs",
+      "keep": [
+        "archivedAgentRefusal",
+        "blockerWords",
+        "mentionDepthRefusal",
+        "pullRequestHoldNote",
+        "rerunRefusal",
+        "resumeOutlook",
+        "touchesHoldNote",
+        "unrunnableStepNote"
+      ]
+    },
+    {
+      "crate": "desktop-codespan-rs"
+    },
+    {
+      "crate": "desktop-preview-rs"
+    },
+    {
+      "crate": "desktop-roles-conversationsteps-rs"
+    },
+    {
+      "crate": "desktop-roles-pipelineread-rs"
+    },
+    {
+      "crate": "desktop-stepagents-rs"
+    }
+  ]
+}

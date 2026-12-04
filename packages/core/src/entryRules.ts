@@ -154,3 +154,19 @@ export function entryCheckManifestProblems(manifest: {
   ].filter((each): each is string => each !== null);
   return declared.map((name) => `An entry check only reads, so it may not declare ${name}.`);
 }
+
+// >>> rust: core-entryrules-rs — these functions run as the Rust port in rust/core-entryrules-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-entryrules-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-entryrules-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  hasEntryValue = __rust.hasEntryValue;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  entryRuleWords = __rust.entryRuleWords;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  entryRefusalSentence = __rust.entryRefusalSentence;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  entryCheckManifestProblems = __rust.entryCheckManifestProblems;
+}
+// <<< rust: core-entryrules-rs

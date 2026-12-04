@@ -1,0 +1,45 @@
+[package]
+name = "eo-process"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+description = "Process trees, run scopes and cgroup containment: apps/desktop/src/main/process/** (EO-493, EO-494, EO-502, EO-640, EO-645, EO-655, EO-738), ported"
+
+[lib]
+path = "src/lib.rs"
+
+# The differential test's driver (apps/desktop/src/main/process/processRust.test.ts). Behind a
+# feature so the library carries no JSON dependency of its own.
+[[bin]]
+name = "eo-process-cli"
+path = "src/bin/eo-process-cli.rs"
+required-features = ["cli"]
+
+[features]
+default = []
+cli = ["dep:serde_json", "tokio/io-std"]
+
+[dependencies]
+# `net`: the parent's ends of a child's socket-pair descriptors (`pipes`).
+tokio = { version = "1.49", features = ["rt", "time", "process", "sync", "macros", "io-util", "net"] }
+uuid = { version = "1.29.3", features = ["v7"] }
+serde_json = { version = "1", optional = true, features = ["preserve_order"] }
+
+[dev-dependencies]
+tokio = { version = "1.49", features = ["rt", "macros", "time", "process", "sync", "test-util"] }
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+await_holding_lock = "deny"
+await_holding_refcell_ref = "deny"
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

@@ -1,0 +1,128 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/entryRules.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "entryrules-rs",
+  "exports": [
+    {
+      "name": "unmetEntryRules",
+      "file": "packages/engine/src/entryRules.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "rules",
+          "ts_type": "readonly z.infer<typeof EntryRuleSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "facts",
+          "ts_type": "EntryFacts",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kinds",
+          "ts_type": "ReadonlyMap<string, EntryRuleKind> | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof EntryRuleSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moduleEntryChecks",
+      "file": "packages/engine/src/entryRules.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "rules",
+          "ts_type": "readonly z.infer<typeof EntryRuleSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "itemType",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ModuleEntryCheck[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "entryCheckModuleProblem",
+      "file": "packages/engine/src/entryRules.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "module",
+          "ts_type": "(Pick<CustomModule, \"id\" | \"name\" | \"approvedAt\" | \"archivedAt\" | \"manifest\">) | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "entryRefusal",
+      "file": "packages/engine/src/entryRules.ts",
+      "line": 128,
+      "params": [
+        {
+          "name": "pipelineName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rules",
+          "ts_type": "readonly z.infer<typeof EntryRuleSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "facts",
+          "ts_type": "EntryFacts",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kinds",
+          "ts_type": "ReadonlyMap<string, EntryRuleKind> | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "entryRuleProblems",
+      "file": "packages/engine/src/entryRules.ts",
+      "line": 134,
+      "reason": "uses `ItemTypeEntry`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

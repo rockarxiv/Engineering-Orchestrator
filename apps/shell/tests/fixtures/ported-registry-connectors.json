@@ -1,0 +1,13 @@
+{
+  "connectors": [
+    [
+      "repo",
+      {
+        "label": "Repository intelligence",
+        "kind": "none",
+        "secretNames": [],
+        "oauth": null
+      }
+    ]
+  ]
+}

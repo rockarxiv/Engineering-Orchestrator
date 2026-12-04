@@ -152,3 +152,15 @@ export const CONNECTOR_DEFINITIONS: Readonly<Record<Connector, ConnectorDefiniti
 export function connectorDefinition(slug: string): ConnectorDefinition {
   return CONNECTOR_DEFINITIONS[slug as Connector] ?? { slug, label: slug, description: "", mcpServer: null };
 }
+
+// >>> rust: core-schemas-connectorbindings-rs — these functions run as the Rust port in rust/core-schemas-connectorbindings-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-connectorbindings-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-connectorbindings-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isJiraBound = __rust.isJiraBound;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  connectorDefinition = __rust.connectorDefinition;
+}
+// <<< rust: core-schemas-connectorbindings-rs

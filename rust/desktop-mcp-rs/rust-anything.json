@@ -1,0 +1,164 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/mcp/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-mcp-rs",
+  "exports": [
+    {
+      "name": "agentMcpStdioConfig",
+      "file": "apps/desktop/src/main/mcp/serviceConfig.ts",
+      "line": 109,
+      "params": [
+        {
+          "name": "server",
+          "ts_type": "{ command: string; args: readonly string[]; env?: Record<string, string> }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "McpStdioConfig",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseMemoryScopes",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 257,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "parseSkillSlugs",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 515,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "SKILL_TOOL_NOT_SERVED",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 562,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "parseWriteBridge",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 855,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "eoToolList",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 982,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "checkAttachmentPath",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 1092,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "summarizeInstructions",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 1643,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "openServiceDatabase",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 1829,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "callEoTool",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 1846,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createEoMcpService",
+      "file": "apps/desktop/src/main/mcp/eoServer.mjs",
+      "line": 2087,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "mcpKeychainStatus",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 66,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "storeMcpServerSecret",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 156,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readMcpServerSecretEntry",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 202,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readMcpServerSecret",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 223,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "listMcpServerSecretNames",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 241,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "listMcpServerUnreadableNames",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 254,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "clearMcpServerSecret",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 275,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "clearMcpServerSecrets",
+      "file": "apps/desktop/src/main/mcp/serverSecrets.ts",
+      "line": 290,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "eoMcpStdioConfig",
+      "file": "apps/desktop/src/main/mcp/serviceConfig.ts",
+      "line": 123,
+      "reason": "its command is process.execPath, which a WebAssembly port cannot read"
+    },
+    {
+      "name": "startAgentWriteBridge",
+      "file": "apps/desktop/src/main/mcp/writeBridge.ts",
+      "line": 64,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "sendAgentWrite",
+      "file": "apps/desktop/src/main/mcp/writeBridge.ts",
+      "line": 169,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentWriteToolResult",
+      "file": "apps/desktop/src/main/mcp/writeBridge.ts",
+      "line": 214,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

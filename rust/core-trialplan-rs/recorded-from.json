@@ -1,0 +1,31 @@
+{
+  "unit": "packages/core/src/trialPlan.ts",
+  "files": 1,
+  "fingerprint": "4cc507e36a234142",
+  "cases": 716,
+  "cases_hash": "a43882c4d62aff67",
+  "coverage": {
+    "lines": 977,
+    "reached": 698,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/actionDefinition.ts",
+        "lines": 527,
+        "reached": 340,
+        "missed": "73-74, 173-175, 178-181, 191-192, 194, 196-197, 199-201, 203-206, 208-215, 217-218, 237-242, 244-245, 247-249, 251-259, 261, 263-270, 272, 274, 276-289, 338-346, 350-351, 376-381, 383-385, 395-406, 427-442, 458-460, 462-475, 487-488, 510-511, 513-522, 524-530, 532-536, 548-557, 561-564, 577-582"
+      },
+      {
+        "file": "packages/core/src/schemas/outputSchema.ts",
+        "lines": 298,
+        "reached": 206,
+        "missed": "100-103, 106-115, 182-200, 221-238, 240-247, 274-287, 289-298, 301-307, 315-316"
+      },
+      {
+        "file": "packages/core/src/trialPlan.ts",
+        "lines": 152,
+        "reached": 152,
+        "missed": ""
+      }
+    ]
+  }
+}

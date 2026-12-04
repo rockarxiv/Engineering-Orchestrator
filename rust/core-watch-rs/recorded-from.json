@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/watch.ts",
+  "files": 1,
+  "fingerprint": "f573f371d1231e63",
+  "cases": 378,
+  "cases_hash": "d769384173a9b5a5",
+  "coverage": {
+    "lines": 248,
+    "reached": 236,
+    "files": [
+      {
+        "file": "packages/core/src/watch.ts",
+        "lines": 248,
+        "reached": 236,
+        "missed": "256-267"
+      }
+    ]
+  }
+}

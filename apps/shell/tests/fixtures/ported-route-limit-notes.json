@@ -1,0 +1,173 @@
+[
+  {
+    "packs": [],
+    "answers": [],
+    "lines": [],
+    "warnings": []
+  },
+  {
+    "packs": [
+      "says"
+    ],
+    "answers": [
+      "The reviewer keeps sending EO-1 back."
+    ],
+    "lines": [
+      "The reviewer keeps sending EO-1 back."
+    ],
+    "warnings": []
+  },
+  {
+    "packs": [
+      "nothing"
+    ],
+    "answers": [
+      null
+    ],
+    "lines": [],
+    "warnings": []
+  },
+  {
+    "packs": [
+      "says",
+      "multiline",
+      "padded"
+    ],
+    "answers": [
+      "The reviewer keeps sending EO-1 back.",
+      "First line.\n\nSecond paragraph.",
+      "  padded but said  "
+    ],
+    "lines": [
+      "The reviewer keeps sending EO-1 back.",
+      "First line.\n\nSecond paragraph.",
+      "  padded but said  "
+    ],
+    "warnings": []
+  },
+  {
+    "packs": [
+      "empty",
+      "blank",
+      "nbsp",
+      "undefined"
+    ],
+    "answers": [
+      "",
+      " \t\n ",
+      "  ",
+      null
+    ],
+    "lines": [],
+    "warnings": []
+  },
+  {
+    "packs": [
+      "throws"
+    ],
+    "answers": [
+      {
+        "failed": "the pack's read failed"
+      }
+    ],
+    "lines": [],
+    "warnings": [
+      "[eo] a pack's note on a route limit failed: the pack's read failed"
+    ]
+  },
+  {
+    "packs": [
+      "says",
+      "throws",
+      "multiline",
+      "throwsText",
+      "throwsObject",
+      "blank"
+    ],
+    "answers": [
+      "The reviewer keeps sending EO-1 back.",
+      {
+        "failed": "the pack's read failed"
+      },
+      "First line.\n\nSecond paragraph.",
+      {
+        "failed": "a bare string"
+      },
+      {
+        "failed": "[object Object]"
+      },
+      " \t\n "
+    ],
+    "lines": [
+      "The reviewer keeps sending EO-1 back.",
+      "First line.\n\nSecond paragraph."
+    ],
+    "warnings": [
+      "[eo] a pack's note on a route limit failed: the pack's read failed",
+      "[eo] a pack's note on a route limit failed: a bare string",
+      "[eo] a pack's note on a route limit failed: [object Object]"
+    ]
+  },
+  {
+    "packs": [
+      "throws",
+      "throws"
+    ],
+    "answers": [
+      {
+        "failed": "the pack's read failed"
+      },
+      {
+        "failed": "the pack's read failed"
+      }
+    ],
+    "lines": [],
+    "warnings": [
+      "[eo] a pack's note on a route limit failed: the pack's read failed",
+      "[eo] a pack's note on a route limit failed: the pack's read failed"
+    ]
+  },
+  {
+    "packs": null,
+    "answers": null,
+    "lines": [],
+    "warnings": []
+  },
+  {
+    "packs": null,
+    "answers": "not a list",
+    "lines": [],
+    "warnings": []
+  },
+  {
+    "packs": null,
+    "answers": {
+      "failed": 12
+    },
+    "lines": [],
+    "warnings": []
+  },
+  {
+    "packs": null,
+    "answers": [
+      3,
+      true,
+      {
+        "other": 1
+      },
+      {
+        "failed": null
+      },
+      [
+        "x"
+      ],
+      "kept"
+    ],
+    "lines": [
+      "kept"
+    ],
+    "warnings": [
+      "[eo] a pack's note on a route limit failed: null"
+    ]
+  }
+]

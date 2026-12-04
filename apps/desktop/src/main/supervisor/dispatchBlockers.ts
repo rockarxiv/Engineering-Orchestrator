@@ -628,3 +628,26 @@ export function stoppedByHandNote(stepName: string, rerunWith: string | null): s
       : `Mention ${rerunWith} to hand the step back, move the ticket, or hold it and resume it — any of the three picks it up again.`;
   return `Run cancelled, and EO has stopped with it: nothing will pick "${stepName}" up again on its own. ${ways}`;
 }
+
+// >>> rust: desktop-supervisor-rs — these functions run as the Rust port in rust/desktop-supervisor-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-supervisor-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): blockerWords, unrunnableStepNote, rerunRefusal, pullRequestHoldNote, touchesHoldNote, archivedAgentRefusal, mentionDepthRefusal, resumeOutlook.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-supervisor-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  gateRefusalLine = __rust.gateRefusalLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  touchesHoldLine = __rust.touchesHoldLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  gateWords = __rust.gateWords;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  outOfProjectMentionRefusal = __rust.outOfProjectMentionRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  outOfProjectDispatchRefusal = __rust.outOfProjectDispatchRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  outOfProjectRecoveryNote = __rust.outOfProjectRecoveryNote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stoppedByHandNote = __rust.stoppedByHandNote;
+}
+// <<< rust: desktop-supervisor-rs

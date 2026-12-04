@@ -1,0 +1,121 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/serverAddress.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-serveraddress-rs",
+  "exports": [
+    {
+      "name": "addressHost",
+      "file": "packages/core/src/serverAddress.ts",
+      "line": 47,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isLoopbackHost",
+      "file": "packages/core/src/serverAddress.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "host",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "serverAddressFault",
+      "file": "packages/core/src/serverAddress.ts",
+      "line": 79,
+      "params": [
+        {
+          "name": "address",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { kind: \"not-a-url\"; fault: (| { kind: \"empty\" }\n  /** No `scheme://` in front of it — usually somebody pasted a bare host. */\n  | { kind: \"no-scheme\" }\n  /** A scheme EO cannot open a connection over. Carries it, lower-cased, so a message can name it. */\n  | { kind: \"not-http\"; protocol: string }\n  /** `http:///path` — a scheme and nothing to connect to. */\n  | { kind: \"no-host\" }) }\n  /** `http://` to somewhere that is not this machine. Carries the host, so the sentence can name it. */\n  | { kind: \"insecure\"; host: string }) | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "serverAddressProblem",
+      "file": "packages/core/src/serverAddress.ts",
+      "line": 99,
+      "params": [
+        {
+          "name": "fault",
+          "ts_type": "(| { kind: \"not-a-url\"; fault: (| { kind: \"empty\" }\n  /** No `scheme://` in front of it — usually somebody pasted a bare host. */\n  | { kind: \"no-scheme\" }\n  /** A scheme EO cannot open a connection over. Carries it, lower-cased, so a message can name it. */\n  | { kind: \"not-http\"; protocol: string }\n  /** `http:///path` — a scheme and nothing to connect to. */\n  | { kind: \"no-host\" }) }\n  /** `http://` to somewhere that is not this machine. Carries the host, so the sentence can name it. */\n  | { kind: \"insecure\"; host: string })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "serverAddressRefusal",
+      "file": "packages/core/src/serverAddress.ts",
+      "line": 119,
+      "params": [
+        {
+          "name": "address",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeServerAddress",
+      "file": "packages/core/src/serverAddress.ts",
+      "line": 128,
+      "params": [
+        {
+          "name": "address",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

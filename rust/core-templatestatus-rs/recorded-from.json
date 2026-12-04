@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/templateStatus.ts",
+  "files": 1,
+  "fingerprint": "5dfef7bc587ef143",
+  "cases": 695,
+  "cases_hash": "1bffd6ec6e195523",
+  "coverage": {
+    "lines": 109,
+    "reached": 109,
+    "files": [
+      {
+        "file": "packages/core/src/templateStatus.ts",
+        "lines": 109,
+        "reached": 109,
+        "missed": ""
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "unit": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/",
+  "files": 18,
+  "fingerprint": "d954a3f57a9ec563",
+  "cases": 2101,
+  "cases_hash": "19989e33445eb788",
+  "coverage": {
+    "lines": 438,
+    "reached": 436,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/fileMatch.ts",
+        "lines": 109,
+        "reached": 107,
+        "missed": "91-92"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+        "lines": 329,
+        "reached": 329,
+        "missed": ""
+      }
+    ]
+  }
+}

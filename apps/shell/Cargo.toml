@@ -1,0 +1,113 @@
+[package]
+name = "eo-shell"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+license = "Apache-2.0"
+description = "EO's Tauri 2 desktop shell: the unchanged renderer in a native window, with EO's TypeScript backend beside it over the link (LINK.md)"
+
+[lib]
+name = "eo_shell"
+path = "src/lib.rs"
+
+[[bin]]
+name = "eo-shell"
+path = "src/main.rs"
+
+# The core without windows, for the scenario harness's `mixed:<owns>` configuration
+# (rust/CORE.md §3.1, LINK.md "The core host"). Never shipped.
+[[bin]]
+name = "eo-core-host"
+path = "src/bin/eo-core-host.rs"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+# Not the default `gtk3` feature: rfd 0.17 links gtk 0.18 and tauri 2.13 links gtk 0.19, which
+# cannot both be in one binary. The XDG portal is what rfd uses instead on Linux.
+tauri-plugin-dialog = { version = "=2.8.4", default-features = false, features = ["xdg-portal"] }
+tauri-plugin-notification = "=2.8.1"
+tauri-plugin-opener = "=2.7.3"
+tauri-plugin-single-instance = "=2.5.5"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: what passes between the renderer and the backend keeps its keys in the order
+# they were written.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# The core's features (rust/eo-core/Cargo.toml), which Cargo would unify with these anyway.
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt", "net"] }
+base64 = "0.22"
+# Process trees (rust/eo-process): the one crate that starts and ends children, the module host
+# among them.
+eo-process = { path = "../../rust/eo-process" }
+# The core (rust/eo-core, rust/W8.md K1): the engine's state, the ported channels and the router,
+# with no window and no pack. Its dependencies are its own (rust/eo-core/Cargo.toml).
+eo-core = { path = "../../rust/eo-core" }
+# The developer pack (rust/eo-pack-developer): this crate is a composition root, the one place
+# besides `eo-core-host` that names a pack (rust/W8.md, "What shapes it").
+eo-pack-developer = { path = "../../rust/eo-pack-developer" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service = { version = "5", features = ["rt-tokio-crypto-rust"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+futures-util = { version = "0.3", default-features = false }
+# The same GTK tauri 2.13 links, for message boxes (dialogs.rs says why).
+gtk = "0.19"
+rand = "0.8"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+rand = "0.8"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+rand = "0.8"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+# tests/ported.rs, tests/scenarios.rs and tests/link.rs replay the core through this crate's
+# re-exports (`eo_shell::core`, `::ported`, `::router`), with what the core's records are read with.
+rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
+regex = "1"
+eo-js = { path = "../../rust/eo-js" }
+desktop-memory-rs = { path = "../../rust/desktop-memory-rs" }
+
+[features]
+default = ["custom-protocol"]
+# Serves the renderer build from inside the binary (tauri://localhost), as a packaged app does.
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+lto = true
+
+[lints]
+workspace = true
+
+# The shell is the workspace root, so `rust/eo-core` and `rust/eo-pack-developer` share its
+# Cargo.lock and its target directory (`target/debug/eo-core-host` is where the scenario harness
+# finds the core host). Every member is a default member: `cargo test`, `cargo clippy` and
+# `cargo build` here cover the core and the pack as they did when the core was a module of this
+# crate; `cargo build -p eo-core` builds the core alone, without any pack (invariant 13).
+[workspace]
+members = [".", "../../rust/eo-core", "../../rust/eo-pack-developer"]
+default-members = [".", "../../rust/eo-core", "../../rust/eo-pack-developer"]
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_lifetimes = "warn"
+
+# Enough to read a backtrace: full debug info for every dependency put the shell's builds at
+# tens of gigabytes.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

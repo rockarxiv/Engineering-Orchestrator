@@ -1,7 +1,13 @@
+import { useEoMcpServerBinary, useMcpSupervisorBinary } from "./mcp/serviceConfig.js";
+import { rustMcpServerPath } from "./mcp/eoServerRust.js";
+import { rustMcpSupervisorPath } from "./mcp/superviseStdioServerRust.js";
+import { rustProviderBackends, rustProviderHostPath, useRustProviders } from "./providers/rustProvider.js";
+import { shellAnswers } from "./ipc/shellAnswers.js";
+import { applyShellEffect, observeShellEffects, type ShellEffect } from "./ipc/shellEffects.js";
 import { homedir } from "node:os";
 import { startAgentWriteBridge, type AgentWriteBridge } from "./mcp/writeBridge.js";
 import { join } from "node:path";
-import { aliasNotice, aliasRetirementReached, type JobRunsOn } from "@eo/core";
+import { aliasNotice, aliasRetirementReached, ViewSnapshotSchema, type JobRunsOn } from "@eo/core";
 import { announceSweep, startArchiveSweep } from "./archive/schedule.js";
 import { onMessageAnswered, startMessageSweep } from "./messages/messages.js";
 import { chooseTemplateAgent, TEMPLATE_AGENT_CHOICE_SOURCE } from "./gallery/updateAgents.js";
@@ -15,15 +21,24 @@ import { loadTemplateHistory } from "./gallery/history.js";
 import { backfillPipelineOrigins, rebaseUnknownOrigins } from "./gallery/origins.js";
 import { splitSharedPipelinesOrHold } from "./gallery/sharedPipelines.js";
 import { applyTemplateUpdates } from "./gallery/templateUpdates.js";
-import { codexHomeRootsOf, createEngine, sweepUnusedCodexHomes } from "./engine.js";
+import { repositoryForgeLines } from "./gallery/forgeNeeds.js";
+import { codexHomeRootsOf, createEngine, installPacks, packSearchNudge, sweepUnusedCodexHomes } from "./engine.js";
+import { createRemoteEngine, packAnswers, supervisorStartOptions, tellCoreOfWrites } from "./shell/coreLoop.js";
+import { itemWorkDoors } from "./ipc/deleteItemCommand.js";
+import { repositoryIndexDoors } from "./ipc/repositoryIntelligenceCommands.js";
+import { detectForge } from "./ipc/forgeCommands.js";
+import { listActiveRuns } from "./db/repos/runsRepo.js";
+import type { EngineHandle } from "./ipc/domainCommands.js";
+import type { ShutdownEngine } from "./shutdownCoordinator.js";
+import type { Db } from "./db/client.js";
 import { installTrialLoop } from "./trials/loop.js";
 import { createDeviceDirectory } from "./identity/callers.js";
 import { createManagedDirectory } from "./managed/directory.js";
 import { deviceIdentity, markRevoked, readSecretsKey, readToken, sessionStatus } from "./managed/session.js";
 import { createPushClient, type PushClient } from "./managed/pushClient.js";
-import { createDeviceRecord } from "./record/deviceRecord.js";
+import { createDeviceRecord, createHandlersRecord, type DeviceRecordOptions } from "./record/deviceRecord.js";
 import { organisationSecretValues } from "./policy/organisationSecrets.js";
-import { configuredWatchCheck, startWatchIntake } from "./jobs/watch.js";
+import { configuredWatchCheck, kickWatchIntakeWith, startWatchIntake } from "./jobs/watch.js";
 import { forgetOrganisationState } from "./policy/forget.js";
 import { createPolicySync } from "./policy/sync.js";
 import { persistEnginePause } from "./engineActivity.js";
@@ -37,7 +52,9 @@ import { readApiKey } from "./runtimes/apiKey.js";
 import { CLAUDE_SDK, resolvePackageSet } from "./runtimes/packages.js";
 import { announceAddedFieldCollisions } from "./ipc/itemTypeCommands.js";
 import { createInstallRequest, quitOrInstall } from "./ipc/updateCommands.js";
-import { assistDeltaView } from "./ipc/assistCommands.js";
+import { assistDeltaView, assistDoors } from "./ipc/assistCommands.js";
+import { scenarioDoors } from "./ipc/scenarioCommands.js";
+import { readPublishedViewFrom } from "./ipc/currentView.js";
 import { watchAssistDeltas } from "./ipc/assistDeltas.js";
 import { startJobScheduler } from "./jobs/scheduler.js";
 import { receiveWebhook, webhookAnswerWord } from "./jobs/webhook.js";
@@ -46,25 +63,27 @@ import { approvedModuleTestWriteRefusal } from "./roles/assist.js";
 import { recordScenarioApprovalWithdrawal, scenarioModuleWriteRefusal } from "./roles/scenario.js";
 import { createModuleChangeStaging } from "./roles/moduleChangeProposals.js";
 import { createMcpHost } from "./mcpHost/index.js";
-import { createInboxNotifier, notificationFor, notificationForMessage } from "./notifications.js";
+import { remoteAdminHost, remoteDispatchAnswer, remoteToolAnswer } from "./mcpHost/remote.js";
+import { createInboxNotifier, notificationFor, notificationForMessage, readInboxForNotifier, remoteInboxNotifier } from "./notifications.js";
 import { startOutboxDrain } from "./outbox/drainLoop.js";
 import { retireForgeQueue } from "./outbox/retireForgeQueue.js";
 import { retireConversationRooms } from "./ipc/retireConversationRooms.js";
 import { developerPack } from "./packs/developer/index.js";
 import { hasToken, rekeyJiraTokens } from "./packs/developer/jira/credentials.js";
 import { forgetLegacyJiraTokenOwners, legacyJiraTokenOwners } from "./packs/developer/jira/legacyTokenOwners.js";
-import { startJiraPull } from "./packs/developer/jira/pullSchedule.js";
+import { kickJiraPullWith, startJiraPull } from "./packs/developer/jira/pullSchedule.js";
 import { createJiraSender } from "./packs/developer/jira/sender.js";
-import { repositoryIntelligenceRoot } from "./packs/developer/repositoryIntelligence/index.js";
+import { readRepositoryIntelligenceConfig, repositoryIntelligenceFingerprint, repositoryIntelligenceRoot } from "./packs/developer/repositoryIntelligence/index.js";
 import { checkGitAvailable } from "./packs/developer/workspace/index.js";
+import { pullRequestTargetBranch } from "./packs/developer/forge/openForItem.js";
 import { itemTypeContributions } from "./packs/pack.js";
 import { preflightPackPrompts, promptReader } from "./packs/promptPreflight.js";
 import { syncRolePrompts, usePromptsDir } from "./roles/prompts.js";
 import { resolveSearchPath } from "./process/searchPath.js";
 import { runtimeRoot } from "./runtimes/install.js";
-import { onRuntimeAuthInvalidated } from "./runtimes/auth.js";
-import { createShutdownCoordinator, type ShutdownChoice } from "./shutdownCoordinator.js";
-import { startDeferredAutoUpdate } from "./updater.js";
+import { onRuntimeAuthInvalidated, useRuntimesCore } from "./runtimes/auth.js";
+import { ACTIVE_RUNS_QUESTION, createShutdownCoordinator, shutdownChoiceOf, type ShutdownChoice } from "./shutdownCoordinator.js";
+import { startAutoUpdate, startDeferredAutoUpdate, type UpdateController } from "./updater.js";
 
 /**
  * What `startMain` hands back to whoever started it.
@@ -92,6 +111,28 @@ export interface RunningMain {
    * exiting is what closes it, which is what has always closed it.
    */
   stop(): Promise<void>;
+  /**
+   * Every effect this backend's writes cause, as the Tauri shell would announce it
+   * (ipc/shellEffects.ts). For the recorder that holds ported writes to the TypeScript.
+   */
+  observeEffects(listener: (effect: ShellEffect) => void): () => void;
+  /** What the Rust core owns this launch, as this call read it from the platform. */
+  readonly rust: RustSide;
+}
+
+/**
+ * Which subsystems the Rust core owns this launch (rust/CORE.md, rule 1), as `startMain` asks
+ * it: a subsystem the core owns is one this process does not start. Read once from
+ * `platform.rustOwns`, which the Tauri shell decided before this process started and which
+ * never changes while it runs; every other platform owns nothing in Rust.
+ */
+export interface RustSide {
+  has(subsystem: string): boolean;
+}
+
+export function rustSide(platform: Platform): RustSide {
+  const owns = platform.rustOwns ?? new Set<string>();
+  return { has: (subsystem) => owns.has(subsystem) };
 }
 
 /**
@@ -117,10 +158,27 @@ export interface RunningMain {
  */
 export function startMain(platform: Platform): RunningMain {
   const resources = platform.resources;
+  // Nothing has moved yet (rust/CORE.md §2): each wave skips its loop below when this says so.
+  const rust = rustSide(platform);
   // Set once, before anything reads a prompt: every reader — the startup
   // sync, and the Agents screen offering the default — has to resolve the
   // same directory, and in a packaged build it is not the source tree.
   usePromptsDir(resources.prompts);
+  // EO's MCP service as the Rust binary when one is built (rust/eo-mcp-server), chosen once
+  // here for both backends; EO_RUST_MCP=off keeps the Node file.
+  useEoMcpServerBinary(rustMcpServerPath());
+  // And the supervisor every delivered stdio server is wrapped in (rust/eo-mcp-supervisor),
+  // in place of superviseStdioServer.mjs; EO_RUST_MCP_SUPERVISOR=off keeps the file.
+  useMcpSupervisorBinary(rustMcpSupervisorPath(), resources.mcpServerSupervisor);
+  // And the agents' backends that run in the Rust provider host this launch (rust/CORE.md, W6):
+  // the Tauri shell says which in `rustOwns` (`provider-claude`); EO_RUST_PROVIDERS=off, or
+  // EO_RUST_OFF=provider-claude, keeps the TypeScript adapter.
+  const providerHost = rustProviderHostPath();
+  const providerBackends = rustProviderBackends(platform.rustOwns);
+  if (providerHost === null && providerBackends.size > 0) {
+    console.warn("[eo] rust/eo-provider-host is not built (pnpm rust:provider-host), so this launch runs every agent on its TypeScript adapter.");
+  }
+  useRustProviders(providerHost === null ? null : { host: providerHost, backends: providerBackends });
 
   // EO-655: ask the person's login shell for its PATH, so the tools EO
   // runs for them — `gh`, `glab`, a module's binaries — are found where
@@ -156,7 +214,7 @@ export function startMain(platform: Platform): RunningMain {
     // machine in a test. The handle is closed rather than leaked, and
     // the caller gets a `stop` that has nothing left to do.
     dbHandle.close();
-    return { stop: () => Promise.resolve() };
+    return { stop: () => Promise.resolve(), observeEffects: () => () => undefined, rust };
   }
 
   // Immediately after the migrations, because `app_settings` does not
@@ -223,7 +281,10 @@ export function startMain(platform: Platform): RunningMain {
   // U-04: the badge and notifications follow the inbox. Created before
   // the engine so it can be driven by engine changes rather than
   // polled — the engine already knows when a mention appeared.
-  const notifier = createInboxNotifier(db, {
+  // While the Rust core owns the notifier (rust/CORE.md W2) it reads the inbox and shows what is
+  // new itself, and this side tells it when to read: the baseline, and the same coalesced reads
+  // the engine's announcements and messages ask for. `EO_RUST_OFF=notifier` brings it back.
+  const notifier = rust.has("notifier") ? notifierInRust(platform, db) : createInboxNotifier(db, {
     // What it says is notifications.ts's (the file about when somebody
     // is interrupted); showing it is the platform's (KAN-127). Composed
     // here, which is the one place that has both.
@@ -255,27 +316,53 @@ export function startMain(platform: Platform): RunningMain {
   // A message sent, answered, dismissed or swept changes the badge, and a
   // new one notifies; no item changed, so the engine's hook above does not
   // hear it.
-  onPush("messages:changed", () => notifier.scheduleRefresh());
+  //
+  // While the Rust core owns the loop (rust/W7D.md) the engine's announcements are the core's,
+  // read in the supervisor's window: a message asks that same window, so the inbox is read once
+  // a window whichever asked, as it is in one process.
+  const askCore = platform.callCore;
+  onPush("messages:changed", () => {
+    if (!rust.has("core") || askCore === undefined) {
+      notifier.scheduleRefresh();
+      return;
+    }
+    askCore("core.supervisor.scheduleRefresh", {}).catch((error: unknown) => {
+      console.error("[eo] the Rust core could not be asked to read the inbox:", error);
+    });
+  });
 
   // EO-903: whatever moves a runtime's sign-in — a sign-in finished or
   // abandoned, a key stored or removed, an install, a run refused for
   // being signed out — forgets the cached answer, and every window is
   // told to ask that runtime's status again.
+  // While the Rust core owns `runtimes` (rust/CORE.md W3) the cache is the core's and what the
+  // core does it announces itself; what this process still does to a runtime's sign-in (the
+  // supervisor forgetting an answer a run disproved) is announced here, as it always was.
   const stopRuntimeAuthPushes = onRuntimeAuthInvalidated((provider) => emitPush("runtime:changed", { provider }));
+  const runtimesInRust = rust.has("runtimes");
+  const runtimesCall = platform.callCore;
+  if (runtimesInRust && runtimesCall !== undefined) useRuntimesCore({ call: (method, args) => runtimesCall(method, args) });
 
   const managedRuntimeRoot = runtimeRoot(userDataPath);
   // The automatic update at launch: nobody pressed anything, so without
   // `runtime:changed` a window that read the status before the update
-  // finished would keep the old answer until reloaded (EO-903).
-  startManagedRuntimeReconciliation({
-    root: managedRuntimeRoot,
-    fetchImpl: (url, init) => fetch(url, init),
-    db,
-    onChanged: (provider) => {
-      emitPush("config:changed", {});
-      emitPush("runtime:changed", { provider });
-    },
-  });
+  // finished would keep the old answer until reloaded (EO-903). The core's
+  // own when it owns `runtimes`, asked for here, where this one started.
+  if (runtimesInRust) {
+    platform.callCore?.("core.runtimes.reconcile", {}).catch((error: unknown) => {
+      console.error("[eo] the Rust core could not reconcile the managed runtimes:", error);
+    });
+  } else {
+    startManagedRuntimeReconciliation({
+      root: managedRuntimeRoot,
+      fetchImpl: (url, init) => fetch(url, init),
+      db,
+      onChanged: (provider) => {
+        emitPush("config:changed", {});
+        emitPush("runtime:changed", { provider });
+      },
+    });
+  }
 
   // Staging areas for module changes (EO-813), in this profile. Every one
   // left on disk is a previous process's, abandoned, so they go at start;
@@ -302,12 +389,17 @@ export function startMain(platform: Platform): RunningMain {
   // the turn running. When that turn's case write withdraws the approval,
   // EO records it against the turn from the call's own answer, so the
   // scenario chat can say so under the reply (EO-501).
-  const adminMcpHost = createAdminMcpHost({
-    db,
-    version: platform.version,
-    refuseCall: (tool, args) => scenarioModuleWriteRefusal(db, tool, args) ?? approvedModuleTestWriteRefusal(db, tool, args),
-    observeCall: (tool, args, data) => recordScenarioApprovalWithdrawal(db, tool, args, data),
-  });
+  const refuseAdminCall = (tool: string, args: unknown): string | null =>
+    scenarioModuleWriteRefusal(db, tool, args) ?? approvedModuleTestWriteRefusal(db, tool, args);
+  const observeAdminCall = (tool: string, args: unknown, data: unknown): void => recordScenarioApprovalWithdrawal(db, tool, args, data);
+  const adminMcpHost = createAdminMcpHost({ db, version: platform.version, refuseCall: refuseAdminCall, observeCall: observeAdminCall });
+  // While the Rust core owns `mcp` (rust/CORE.md W4) both hosts are the core's: the admin host's
+  // URL and its per-turn leases are asked of it, and a tool call is answered here when it asks
+  // (`mcpHost/remote.ts`). `adminMcpHost` and `mcpHost` below are then never started.
+  const mcpInRust = rust.has("mcp") && platform.callCore !== undefined;
+  const callMcpCore = (method: string, args: unknown): Promise<unknown> =>
+    platform.callCore === undefined ? Promise.reject(new Error("no Rust core")) : platform.callCore(method as `core.${string}`, args as Record<string, unknown>);
+  const remoteAdmin = remoteAdminHost(callMcpCore);
 
   // One store, built before the record and the engine because both
   // write into it: the files a run produced are copied here and
@@ -395,7 +487,12 @@ export function startMain(platform: Platform): RunningMain {
    * scheduling locally is invariant #1 broken, and a relaunch is not
    * something a person knows they owe.
    */
-  const record = createDeviceRecord({
+  // While the Rust core owns the loop (rust/W7D.md, "The flip", step 2) the device record is the
+  // core's: it syncs, queues and answers its supervisor, and reads this machine's sign-in itself.
+  // What this process keeps is the record the IPC handlers ask (`createHandlersRecord`): the same
+  // routing per item, the replica marker, and the queue for what only it writes.
+  const recordInCore = rust.has("core") && platform.callCore !== undefined && platform.tellCore !== undefined;
+  const recordOptions: DeviceRecordOptions = {
     db,
     // A server *is* the record; a desktop has one elsewhere. Not
     // inferable from the transport, which is null in both cases for
@@ -435,7 +532,19 @@ export function startMain(platform: Platform): RunningMain {
       // a fact about the installation rather than about somebody's work.
       onProblem: (line) => console.warn(`[eo] ${line}`),
     }),
-  });
+  };
+  const deviceRecord = recordInCore ? null : createDeviceRecord(recordOptions);
+  const record = deviceRecord ?? createHandlersRecord(recordOptions);
+  /** `record.sync(reason)`, whichever process holds the device record. */
+  const syncRecord = async (reason: "published"): Promise<void> => {
+    if (deviceRecord !== null) {
+      await deviceRecord.sync(reason);
+      return;
+    }
+    await platform.callCore?.("core.supervisor.syncRecord", { reason }).catch((error: unknown) => {
+      console.warn(`[eo] the Rust core's device record could not sync: ${String(error)}`);
+    });
+  };
 
   const demoProviderDelayMs = Number.parseInt(process.env["EO_E2E_AGENT_DELAY_MS"] ?? "", 10);
   // What this installation is *about*, as a value (KAN-144). The
@@ -487,7 +596,7 @@ export function startMain(platform: Platform): RunningMain {
     // And where EO's own administrative server is, for the one agent
     // whose allowlist names it (EO-182). Asked per dispatch: this is
     // null until the socket below is bound.
-    adminMcp: () => adminMcpHost.endpoint(),
+    adminMcp: () => (mcpInRust ? remoteAdmin.endpoint() : adminMcpHost.endpoint()),
     // EO-543: where the `eo` server hands every write an agent asks for,
     // so the tool answers with what EO actually wrote. Null until the
     // socket below is bound.
@@ -535,7 +644,59 @@ export function startMain(platform: Platform): RunningMain {
     ...(Number.isFinite(demoProviderDelayMs) && demoProviderDelayMs > 0 ? { demoProviderDelayMs } : {}),
   };
   const packs = [developerPack(engineOptions)];
-  const engine = createEngine(engineOptions, packs);
+  // The loop itself (rust/W7D.md, S5): where the Rust core owns `core`, its supervisor is the
+  // loop, and this process starts none. The packs are still folded and installed here — the IPC
+  // handlers read the registry, the kinds and the gate with no engine in hand, and the core asks
+  // the pack over `call pack.*` (`shell/coreLoop.ts`) — and the handlers get an engine whose only
+  // live method is `notifyStateChange`, the link's `effect stateChanged`.
+  const coreInRust = rust.has("core") && platform.callCore !== undefined && platform.tellCore !== undefined;
+  const callCore = (method: `core.${string}`, args: Record<string, unknown> = {}): Promise<unknown> =>
+    platform.callCore?.(method, args) ?? Promise.reject(new Error("this platform has no Rust core"));
+  const tellCore = (effect: ShellEffect): void => platform.tellCore?.(effect);
+  const localEngine = coreInRust ? null : createEngine(engineOptions, packs);
+  const installedPacks = coreInRust ? installPacks(engineOptions, packs) : null;
+  // The engine's nudges, as the Tauri shell's recorder hears them (ipc/shellEffects.ts): a
+  // handler that tells the engine something changed is observed doing so, so a write ported to
+  // Rust is held to telling it too. Nothing observes outside a recording. Under `core` the
+  // handler's nudge is the RemoteEngine's effect to the core, observed as it is told (S7); a
+  // nudge the core makes itself is observed on the core's side and never told to this process
+  // (`Bus::state_changed`, rust/W7D.md, F1), so each is observed once, where it is made.
+  const effectObservers = new Set<(effect: ShellEffect) => void>();
+  const nudgeCore = (effect: ShellEffect): void => {
+    for (const observe of effectObservers) observe(effect);
+    tellCore(effect);
+  };
+  const engine: EngineHandle = localEngine ?? createRemoteEngine(nudgeCore, callCore);
+  if (localEngine !== null) {
+    const notifyEngine = localEngine.notifyStateChange;
+    localEngine.notifyStateChange = (options) => {
+      for (const observe of effectObservers) observe({ kind: "stateChanged", promptly: options?.promptly === true });
+      notifyEngine(options);
+    };
+  }
+  // What this process writes, told to the core's listeners while it owns the loop; what the
+  // core told this process is not told back (`relayingFromCore`).
+  let relayingFromCore = false;
+  const stopTellingCore = coreInRust ? tellCoreOfWrites(db, tellCore, () => relayingFromCore) : () => {};
+  /**
+   * The shutdown coordinator's engine while the core owns the loop: each step asked of the core's
+   * supervisor, until the flip has the shell answer `closeRequested` itself. The one question the
+   * coordinator asks synchronously, how many runs are going, is answered from the rows the core
+   * keeps them in (every run it drives is `queued` or `running` there).
+   */
+  const coreStep = (method: `core.${string}`, args: Record<string, unknown> = {}): Promise<void> =>
+    callCore(method, args).then(
+      () => undefined,
+      (error: unknown) => console.warn(`[eo] the Rust core's supervisor did not answer ${method}: ${String(error)}`),
+    );
+  const shutdownEngine: ShutdownEngine =
+    localEngine ??
+    {
+      activeRunCount: () => listActiveRuns(db).length,
+      beginClose: (opts) => void coreStep("core.supervisor.beginClose", { cancelRunning: opts?.cancelRunning === true }),
+      waitForIdle: () => coreStep("core.supervisor.waitForIdle"),
+      shutdown: () => coreStep("core.supervisor.shutdown"),
+    };
 
   // KAN-129: every installed pack's item types, on first run and on
   // upgrade — the same bargain `syncRolePrompts` makes above. After
@@ -671,7 +832,7 @@ export function startMain(platform: Platform): RunningMain {
       // Awaited before the tick below, so the dispatch that follows
       // reads the policy that has just arrived rather than the one it
       // replaced.
-      await record.sync("published");
+      await syncRecord("published");
       // And the tick, because what arrived may be work: an item the
       // record has just moved onto a step this machine staffs is a
       // dispatch that should not wait for the interval.
@@ -696,10 +857,23 @@ export function startMain(platform: Platform): RunningMain {
   const retired = retireForgeQueue(db);
   if (retired > 0) console.log(`[eo] retired ${retired} pull request(s) the old forge queue was still holding`);
 
+  // While the Rust core owns `outbound` (rust/CORE.md W2) it runs the outbox drain, the Jira
+  // pull and both sweeps, each started when this process would have started its own
+  // (`callOutbound`), and an attach's kick goes to its pull (`core.jira.kick`);
+  // `EO_RUST_OFF=outbound` brings them all back here. The forge queue's retirement above stays
+  // here: it runs once, before anything drains, and writes rows nothing drains any more.
+  const outboundInRust = rust.has("outbound");
+  const callOutbound = (method: `core.${string}`): void => {
+    platform.callCore?.(method, {}).catch((error: unknown) => {
+      console.error(`[eo] the Rust core could not answer ${method}:`, error);
+    });
+  };
+  const stopRustJiraKick = outboundInRust ? kickJiraPullWith(() => callOutbound("core.jira.kick")) : () => {};
+
   const drainInterval = Number.parseInt(process.env["EO_OUTBOX_INTERVAL_MS"] ?? "", 10);
   // Its launch tick reads the Jira token, so it waits for the window
   // (EO-793), like the Jira pull and the watch jobs below.
-  const startOutbox = (): (() => void) => startOutboxDrain(
+  const startOutbox = (): (() => void) => outboundInRust ? () => {} : startOutboxDrain(
     db,
     { jira: createJiraSender(jiraContext, (itemId) => emitPush("items:changed", { itemId })) },
     Number.isFinite(drainInterval) && drainInterval > 0 ? drainInterval : undefined,
@@ -710,28 +884,43 @@ export function startMain(platform: Platform): RunningMain {
   // otherwise never reach a daily tick.
   // `announceSweep` logs it and pushes `items:changed` (EO-384), so a
   // window open across the sweep stops counting what it put away.
-  const stopArchiveSweep = startArchiveSweep(db, { onSwept: announceSweep });
+  // While the Rust core owns `outbound` it runs both sweeps, their launch pass asked for here,
+  // where this process's own would have run (`core.outbound.sweep`).
+  if (outboundInRust) callOutbound("core.outbound.sweep");
+  const stopArchiveSweep = outboundInRust ? () => {} : startArchiveSweep(db, { onSwept: announceSweep });
   // EO-725: a handled message is deleted 7 days after it was handled, and
   // nobody keeps more than 100 handled ones. Open ones are never touched.
-  const stopMessageSweep = startMessageSweep(db);
+  const stopMessageSweep = outboundInRust ? () => {} : startMessageSweep(db);
 
   // EO-304's loop, now that EO-306 has given it something to fire: a
   // `schedule` job's occurrences, caught up within their grace or
   // skipped out loud. At launch as well as every minute, which is what
   // makes a laptop opened at 09:10 file the 08:00 report within
   // seconds (ARCHITECTURE.md, "Schedules, and a machine that was off").
-  const stopJobScheduler = startJobScheduler(db, {
-    // Where a released webhook event's payload is kept (EO-332, ARCHITECTURE.md, "Webhooks").
-    // The same instance everything else attaches through — two would be
-    // two views of one directory.
-    webhooks: { storage: attachmentStorage },
-  });
+  // While the Rust core owns `jobs` (rust/CORE.md §2, W1) it runs this loop and the watch intake
+  // below, and a resumed watch job's kick goes to it; `EO_RUST_OFF=jobs` brings both back here.
+  const jobsInRust = rust.has("jobs");
+  const stopJobScheduler = jobsInRust
+    ? () => {}
+    : startJobScheduler(db, {
+        // Where a released webhook event's payload is kept (EO-332, ARCHITECTURE.md, "Webhooks").
+        // The same instance everything else attaches through — two would be
+        // two views of one directory.
+        webhooks: { storage: attachmentStorage },
+      });
+  const stopRustWatchKick = jobsInRust
+    ? kickWatchIntakeWith(() => {
+        platform.callCore?.("core.jobs.kickWatch", {}).catch((error: unknown) => {
+          console.error("[eo] the Rust core's watch intake could not be kicked:", error);
+        });
+      })
+    : () => {};
 
   // EO-753: each watch job's module, run as an intake check while EO is
   // open, and what it finds filed on the job's pipeline. On a machine
   // only — a watch job runs on the person's, never the organisation
   // server — and outside the dispatcher, so it takes no item's slot.
-  const startWatches = (): (() => void) => platform.hasMachine
+  const startWatches = (): (() => void) => platform.hasMachine && !jobsInRust
     ? startWatchIntake(db, {
         check: configuredWatchCheck(db),
         onFiled: (itemId) => {
@@ -747,6 +936,8 @@ export function startMain(platform: Platform): RunningMain {
   // keychain's loops, since a Claude read on a key EO holds reads it.
   const startPlanUsage = (): (() => void) => {
     if (!platform.hasMachine) return () => {};
+    // Under `core` with `runtimes` the core reads them into its own store, which `planUsage:get` answers from (W8 C4b).
+    if (coreInRust && rust.has("runtimes")) return () => {};
     const apiKeys = { directory: join(userDataPath, "credentials"), store: platform.keychain };
     return startPlanUsageReads({
       readers: planUsageReaders({
@@ -759,7 +950,7 @@ export function startMain(platform: Platform): RunningMain {
 
   // Jira, the other way round: comments and edits written there reach
   // the project without anyone asking. Reads only — status stays EO's.
-  const startJiraPullLoop = (): (() => void) => startJiraPull(db, jiraContext, {
+  const startJiraPullLoop = (): (() => void) => outboundInRust ? () => {} : startJiraPull(db, jiraContext, {
     attachmentStorage,
     onPulled: (result) => {
       if (result.comments > 0 || result.edits > 0 || result.attachments > 0) emitPush("items:changed", {});
@@ -770,7 +961,8 @@ export function startMain(platform: Platform): RunningMain {
   // past its attempts or reaching a person's step wakes the assistant in
   // the conversation the trial came from, and a person's answer to a
   // guardrail stop is read. Hooked at the writes, so every path is.
-  const stopTrialLoop = installTrialLoop(db, { engine, attachmentStorage });
+  // Under `core` the core listens (S10b); this process keeps only what its handlers reach.
+  const stopTrialLoop = installTrialLoop(db, { engine, attachmentStorage }, { listen: !coreInRust });
 
   // The MCP server for external clients (Claude Code, Codex, Claude
   // Desktop). Built here rather than beside its start below, because
@@ -806,7 +998,10 @@ export function startMain(platform: Platform): RunningMain {
   // electron-updater uses whichever is set without being told; it is
   // read here only so the startup log says which way the feed is read.
   const updateToken = process.env["GH_TOKEN"] ?? process.env["GITHUB_TOKEN"];
-  const updates = startDeferredAutoUpdate({
+  // While the Rust core owns `view` (rust/CORE.md W2) the shell answers `updates:*` itself, and
+  // what is left here is a controller that never stages anything, for the quit path's question.
+  const viewInRust = rust.has("view");
+  const updates = viewInRust ? noUpdater() : startDeferredAutoUpdate({
     deps: {
       isPackaged: platform.isPackaged,
       ...(updateToken ? { token: updateToken } : {}),
@@ -836,6 +1031,15 @@ export function startMain(platform: Platform): RunningMain {
     onReplaced: () => emitPush("updates:changed", {}),
   });
 
+  // The snapshot of the screen is the core's while it owns `view`: `view:current` and the
+  // assistant's board ask it for what it holds.
+  if (viewInRust) {
+    readPublishedViewFrom(async () => {
+      const held = await (platform.callCore?.("core.view.published", {}) ?? Promise.resolve(null));
+      return ViewSnapshotSchema.nullable().parse(held);
+    });
+  }
+
   /**
    * Set once the process is on its way down, by whichever way out came
    * first: nothing that has not started yet starts after it.
@@ -843,13 +1047,28 @@ export function startMain(platform: Platform): RunningMain {
   let stopping = false;
   /** The loops `startWhatReadsTheKeychain` started, for stopping. */
   const keychainLoops: (() => void)[] = [];
+  /**
+   * Under `core`, the core's supervisor started and its reconcile done (S7): `engine.start()`
+   * reconciles before the inbox baseline below is read, in one process, and the core's start
+   * answers once its reconcile has, so the baseline reads what the reconcile said. Settled at
+   * once without the core, and by a stop that comes first.
+   */
+  let coreStartSettled: () => void = () => {};
+  const coreStarted = coreInRust
+    ? new Promise<void>((resolve) => {
+        coreStartSettled = resolve;
+      })
+    : Promise.resolve();
 
   const stopBackgroundServices = (): void => {
     stopping = true;
+    coreStartSettled();
     for (const stop of keychainLoops.splice(0)) stop();
     stopArchiveSweep();
     stopMessageSweep();
     stopJobScheduler();
+    stopRustWatchKick();
+    stopRustJiraKick();
     stopTrialLoop();
     updates.current().stop();
     // An MCP client holding the notification stream open would
@@ -864,27 +1083,9 @@ export function startMain(platform: Platform): RunningMain {
   // leaves a downloaded update on disk rather than installing it.
   const installRequest = createInstallRequest();
   const shutdown = createShutdownCoordinator({
-    engine,
-    showActiveRunsDialog: async (): Promise<ShutdownChoice> => {
-      const choices = ["keep-open", "close-when-finished", "cancel-and-close"] as const;
-      const chosen = await platform.askQuestion({
-        title: "Agents are still working",
-        message: "Agents are still working",
-        detail:
-          "Close when finished blocks new agent starts and exits after current work completes. " +
-          "Stop agents and close stops current work and keeps EO paused until you resume it; each agent then carries on where it left off.",
-        buttons: ["Keep EO open", "Close when finished", "Stop agents and close"],
-        defaultIndex: 0,
-      });
-      // Nobody to ask is not the same as "keep open" (EO-318). A
-      // machine with no screen was asked to stop by something that
-      // takes no answer — a signal, a service manager — and holding the
-      // process open forever waiting for a person who is not there is
-      // the one reply that cannot be right. It drains instead, which is
-      // the gentlest of the two that actually ends.
-      if (chosen === null) return "close-when-finished";
-      return choices[chosen] ?? "keep-open";
-    },
+    engine: shutdownEngine,
+    // Nobody to ask drains rather than keeping EO open (EO-318, `shutdownChoiceOf`).
+    showActiveRunsDialog: async (): Promise<ShutdownChoice> => shutdownChoiceOf(await platform.askQuestion(ACTIVE_RUNS_QUESTION)),
     persistPause: () => persistEnginePause(db),
     stopBackgroundServices,
     // EO-201: the only place a staged update is ever installed —
@@ -911,7 +1112,19 @@ export function startMain(platform: Platform): RunningMain {
     managed,
     moduleHostPath: resources.moduleHost,
     galleryDirectory: resources.gallery,
-    mcp: { host: mcpHost, tokens: mcpTokens },
+    mcp: {
+      host: mcpHost,
+      tokens: mcpTokens,
+      ...(mcpInRust
+        ? {
+            registration: async () => {
+              const status = (await callMcpCore("core.mcp.status", {})) as { listeningPort?: unknown; token?: unknown } | null;
+              if (typeof status?.listeningPort !== "number" || typeof status.token !== "string") return null;
+              return { url: `http://127.0.0.1:${status.listeningPort}/mcp`, token: status.token };
+            },
+          }
+        : {}),
+    },
     // EO-201. `requestClose` rather than anything of the updater's own:
     // restarting into an update is a way out of the process, and the
     // coordinator owns all of those.
@@ -933,6 +1146,55 @@ export function startMain(platform: Platform): RunningMain {
   // (EO-323). The desktop's platform ignores the argument — its door is
   // its own window — and the server's hands it to `createRequestListener`.
   platform.serveIpc({
+    // What a write the Tauri shell made in Rust caused, applied here as this process's own
+    // writes apply it (ipc/shellEffects.ts). The other platforms have no shell and ignore it.
+    effects: (effect) => {
+      relayingFromCore = true;
+      try {
+        return applyShellEffect({ db, notifyStateChange: (options) => engine.notifyStateChange(options) }, effect);
+      } finally {
+        relayingFromCore = false;
+      }
+    },
+    // And the developer pack's target branch, which a module's item read in Rust asks for.
+    answers: {
+      ...shellAnswers(db, { targetBranch: (item) => pullRequestTargetBranch(db, item) }),
+      // A tool call the Rust core's MCP host hands this process to run (rust/CORE.md W4).
+      ...(mcpInRust ? { mcpTool: remoteToolAnswer({ db, callCore: callMcpCore, refuseCall: refuseAdminCall, observeCall: observeAdminCall }) } : {}),
+      // A stamped channel a tool the core runs reaches, which only this process answers (rust/W8.md M1c).
+      ...(mcpInRust ? { mcpDispatch: remoteDispatchAnswer() } : {}),
+      // The developer pack, its registry and the engine's composition, as the Rust core's
+      // supervisor asks them while it owns the loop (rust/W7D.md, S5).
+      ...(installedPacks !== null
+        ? {
+            pack: packAnswers({
+              db,
+              packs,
+              installed: installedPacks.installed,
+              options: engineOptions,
+              repositoryIntelligenceFingerprint: () => repositoryIntelligenceFingerprint(readRepositoryIntelligenceConfig(db)),
+              moduleLauncher: installedPacks.moduleLauncher,
+              record,
+              // The core's items:delete and projects:delete (S13a): git and Jira, as the handlers reach them.
+              itemWorkDoors: itemWorkDoors(db, jiraContext),
+              // The core's assist:* and scenario:* channels that stop a turn or remove a chat (S13b):
+              // the rooms and the views, as the handlers reach them.
+              assistDoors: assistDoors(db, engine, attachmentStorage, () => emitPush("items:changed", {})),
+              scenarioDoors: scenarioDoors(db, attachmentStorage),
+              // The core's repositoryIntelligence index channels (F1b): the indexer, around the claim the core holds.
+              repositoryIndexDoors: repositoryIndexDoors(db, { root: repositoryIntelligenceRoot(platform.userDataPath) }),
+              // The judgement about a broad search a turn's repository server answers (F2), as engine.ts hands it to both adapters.
+              searchNudge: packSearchNudge,
+              // The branch a pull request targets, for a module's item read the core answers (rust/W8.md P2b).
+              pullRequestTargetBranch: (item) => pullRequestTargetBranch(db, item),
+              // The needs check's forge CLI lines, from forge:detect as the gallery reads them (rust/W8.md P2b).
+              forgeNeeds: (projectId) => repositoryForgeLines(db, projectId, (repositoryId) => detectForge(db, { repositoryId })),
+              // What the Rust developer pack answers whole while the core owns it (rust/W8.md P5).
+              rustPack: rust.has("pack-developer"),
+            }),
+          }
+        : {}),
+    },
     devices: createDeviceDirectory(db),
     // What this process hands a signed-in device (EO-328, ARCHITECTURE.md, "Secrets"). Read
     // afresh per request rather than captured, so a value an admin
@@ -964,10 +1226,13 @@ export function startMain(platform: Platform): RunningMain {
   // Once the window has loaded (EO-793): reconciling reads its token.
   let mcpReconciled: Promise<void> = Promise.resolve();
   const reconcileMcpHost = (): Promise<void> =>
-    mcpHost.reconcile().then((status) => {
-      if (status.listeningPort !== null) console.log(`[eo] MCP server listening on 127.0.0.1:${status.listeningPort}`);
-      else if (status.problem !== null) console.warn(`[eo] MCP server not listening: ${status.problem}`);
-    });
+    (mcpInRust ? (callMcpCore("core.mcp.reconcile", {}) as Promise<{ listeningPort: number | null; problem: string | null }>) : mcpHost.reconcile()).then(
+      (status) => {
+        if (status.listeningPort !== null) console.log(`[eo] MCP server listening on 127.0.0.1:${status.listeningPort}`);
+        else if (status.problem !== null) console.warn(`[eo] MCP server not listening: ${status.problem}`);
+      },
+      (error: unknown) => console.warn(`[eo] MCP server not listening: ${String(error)}`),
+    );
 
   // And EO's own, for the same reason and at the same moment: it
   // dispatches through the registry `registerAllHandlers` just filled.
@@ -979,18 +1244,26 @@ export function startMain(platform: Platform): RunningMain {
   //
   // The port is not logged. Nothing needs to reach it by hand, and the
   // one thing that does reach it is handed the URL directly.
-  const adminStarted = adminMcpHost.start().then((status) => {
-    if (status.problem !== null) console.warn(`[eo] EO's administrative MCP server is not listening: ${status.problem}`);
-  });
+  const adminStarted = (mcpInRust ? remoteAdmin.start() : adminMcpHost.start().then((status) => status.problem)).then(
+    (problem) => {
+      if (problem !== null) console.warn(`[eo] EO's administrative MCP server is not listening: ${problem}`);
+    },
+    (error: unknown) => console.warn(`[eo] EO's administrative MCP server is not listening: ${String(error)}`),
+  );
   // The agent write bridge (EO-543), which cannot fail startup either: a
   // turn with no bridge has write tools that answer that nothing was
   // written, because nothing could write it — never that it was.
-  const writeBridgeStarted = startAgentWriteBridge((itemId, request, writes) => engine.handleAgentWrite(itemId, request, writes)).then(
-    (bridge) => {
-      agentWriteBridge = bridge;
-    },
-    (error: unknown) => console.warn(`[eo] EO's agent write bridge is not listening: ${error instanceof Error ? error.message : String(error)}`),
-  );
+  // Under `core` the bridge is the Rust core's (rust/W7D.md, S6): it listens on the core's own
+  // loopback port and answers its own addresses, so this process starts none.
+  const writeBridgeStarted =
+    localEngine === null
+      ? Promise.resolve()
+      : startAgentWriteBridge((itemId, request, writes) => localEngine.handleAgentWrite(itemId, request, writes)).then(
+          (bridge) => {
+            agentWriteBridge = bridge;
+          },
+          (error: unknown) => console.warn(`[eo] EO's agent write bridge is not listening: ${error instanceof Error ? error.message : String(error)}`),
+        );
 
   // Last of what the first read needs: a renderer invokes IPC as soon as
   // it loads, and the door above is what answers it.
@@ -1018,21 +1291,42 @@ export function startMain(platform: Platform): RunningMain {
    */
   const startWhatReadsTheKeychain = (): void => {
     if (stopping) return;
-    settleLegacyJiraTokens();
+    // While the Rust core owns `outbound`, the developer pack's outbound contribution moves them
+    // as the loops start (rust/W8.md P4), which is after the window too.
+    if (!outboundInRust) settleLegacyJiraTokens();
     // The engine itself. start() reconciles anything a previous process
     // left mid-run before it dispatches anything new (E-04). Nothing it
     // is asked before now is lost: `notifyStateChange` on an engine that
     // has not started is a no-op, and its first tick reads everything
     // afresh.
-    engine.start();
+    if (localEngine !== null) localEngine.start();
+    else
+      callCore("core.supervisor.start", supervisorStartOptions(engineOptions))
+        .catch((error: unknown) => {
+          console.error(`[eo] the Rust core's supervisor could not start: ${String(error)}`);
+        })
+        .finally(coreStartSettled);
     console.log("[eo] engine started");
     pushes = startPushes();
     keychainLoops.push(startOutbox(), startJiraPullLoop(), startWatches(), startPlanUsage());
+    // The Rust core's drain and pull, at the moment this process's would have started.
+    if (outboundInRust) callOutbound("core.outbound.start");
     mcpReconciled = reconcileMcpHost();
   };
-  void interfaceLoaded.then(startWhatReadsTheKeychain).catch((error: unknown) => {
-    console.error("[eo] could not start the work that waits for the window:", error);
-  });
+  // And once the agent write bridge has bound, or failed to. The engine's
+  // start reconciles what a previous process left mid-run, and every turn
+  // it sends reads the bridge's address there and then (`writeBridgeOption`):
+  // a recovery sent before the socket bound would run its whole turn with
+  // an `eo` server whose `comment`, `attachment_add` and `memory_note`
+  // answer that nothing could be written — on a relaunch whose window
+  // happened to load first, and not on one whose bridge did. Binding a
+  // loopback port takes a moment, and `writeBridgeStarted` never rejects,
+  // so this waits on nothing that can hold startup.
+  void Promise.all([interfaceLoaded, writeBridgeStarted])
+    .then(startWhatReadsTheKeychain)
+    .catch((error: unknown) => {
+      console.error("[eo] could not start the work that waits for the window:", error);
+    });
 
   /**
    * Startup housekeeping that no screen's first read depends on (EO-566).
@@ -1050,6 +1344,11 @@ export function startMain(platform: Platform): RunningMain {
    */
   const housekeeping = new Promise<void>((resolve) => setImmediate(resolve)).then(async () => {
     if (stopping) return;
+    // After the core's reconcile, as after `engine.start()`'s in one process (S7).
+    if (coreInRust) {
+      await coreStarted;
+      if (stopping) return;
+    }
     try {
       // The inbox baseline, so a relaunch does not re-announce old
       // questions. The badge and the toasts are all it feeds; every
@@ -1089,8 +1388,11 @@ export function startMain(platform: Platform): RunningMain {
   });
 
   return {
+    rust,
+    observeEffects: (listener) => observeShellEffects(db, effectObservers, listener),
     async stop() {
       stopping = true;
+      coreStartSettled();
       // Awaited before anything is stopped, so a listener whose socket
       // was still binding cannot outlive the stop that was meant to
       // close it — the one race a fire-and-forget start can lose. The
@@ -1105,8 +1407,32 @@ export function startMain(platform: Platform): RunningMain {
       pushes?.stop();
       stopAssistDeltas();
       stopRuntimeAuthPushes();
+      if (runtimesInRust) useRuntimesCore(null);
       await Promise.allSettled([mcpHost.stop(), adminMcpHost.stop(), agentWriteBridge?.close() ?? Promise.resolve()]);
-      await engine.shutdown();
+      stopTellingCore();
+      await shutdownEngine.shutdown();
     },
   };
+}
+
+/** An updater for a process whose `updates:*` the Rust core answers: nothing is ever staged. */
+function noUpdater(): { current: () => UpdateController } {
+  const none = startAutoUpdate({ isPackaged: false, log: () => {} });
+  return { current: () => none };
+}
+
+/**
+ * The inbox notifier while the Rust core owns it: each read taken here at the moment
+ * `createInboxNotifier` would have read, and carried to the core, which shows what is new
+ * (`core.notifier.refresh`, `remoteInboxNotifier`).
+ */
+function notifierInRust(platform: Platform, db: Db): { refresh: () => void; scheduleRefresh: () => void } {
+  return remoteInboxNotifier(
+    () => readInboxForNotifier(db),
+    (inbox) => {
+      platform.callCore?.("core.notifier.refresh", { inbox }).catch((error: unknown) => {
+        console.error("[eo] the Rust core's notifier could not read the inbox:", error);
+      });
+    },
+  );
 }

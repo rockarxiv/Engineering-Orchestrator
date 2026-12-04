@@ -1,0 +1,67 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/identity.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-identity-rs",
+  "exports": [
+    {
+      "name": "invitationPath",
+      "file": "packages/core/src/identity.ts",
+      "line": 139,
+      "params": [
+        {
+          "name": "code",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "invitationCodeFrom",
+      "file": "packages/core/src/identity.ts",
+      "line": 144,
+      "params": [
+        {
+          "name": "pathname",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "invitationLinkFrom",
+      "file": "packages/core/src/identity.ts",
+      "line": 165,
+      "params": [
+        {
+          "name": "link",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ address: string; code: string } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -73,7 +73,7 @@ import {
 import { archiveAfterDays, setArchiveAfterDays } from "../archive/sweep.js";
 import { jiraPullMinutes, requestJiraPullDrain, setJiraPullMinutes } from "../packs/developer/jira/pullSchedule.js";
 import { resolveDecisionRoute } from "./decisions.js";
-import { settleSuggestion, suggestionMentions, suggestionRefusal } from "./suggestionCommands.js";
+import { approvesSuggestion, suggestionDoors, suggestionMentions, type SuggestionDoors } from "./suggestionCommands.js";
 import { recordFor } from "../record/localRecord.js";
 import type { ItemRecord, WorkOffer } from "../record/record.js";
 import { refuseIfUntouchable } from "../roles/itemGuards.js";
@@ -111,6 +111,7 @@ import { getGroup } from "../db/repos/groupsRepo.js";
 import { emitPush } from "./push.js";
 import { withModuleEntryChecks } from "../modules/entryChecks.js";
 import { clearEnginePausePreference, isEnginePausePreferred, persistEnginePause } from "../engineActivity.js";
+import type { DiscardTrialResult } from "../trials/discard.js";
 
 /**
  * Tells every window this item changed. Returns its argument so it can
@@ -176,7 +177,13 @@ export interface EngineHandle {
   /** Starts the backend for the turn a person is typing in a conversation; see `RunSupervisor.prewarmConversation`. */
   prewarmConversation?: (itemId: Uuid, agentId: Uuid) => Promise<boolean>;
   /** Whether EO passed on a suggested reply for this chat after this run; see `RunSupervisor.suggestedReplyMade` (EO-895). */
-  suggestedReplyMade?: (conversationId: string, runId: string) => boolean;
+  suggestedReplyMade?: (conversationId: string, runId: string) => boolean | Promise<boolean>;
+  /**
+   * Discards a trial pipeline (EO-582) where the runs it stops are another process's: the Rust
+   * core's, while it owns the loop (rust/W7D.md, S13b). Absent where they are this process's,
+   * which discards it here (`trials/discard.ts`).
+   */
+  discardTrial?: (input: { trialPipelineId: string }) => Promise<DiscardTrialResult>;
   /** `promptly` brings the tick forward for a person's own send in a conversation. */
   notifyStateChange: (options?: { promptly?: boolean }) => void;
   /**
@@ -865,11 +872,22 @@ export function moveItemToVersion(
  * fact that the item came back.
  */
 /** `items:decide` as the channel answers it: a decision routing into another pipeline runs its module entry rules first (EO-736). */
-export function decideItemChecked(db: Db, engine: EngineHandle | undefined, input: IpcPayload<"items:decide">): Promise<IpcResponse<"items:decide">> {
-  return withModuleEntryChecks(db, "route", () => decideItem(db, engine, input));
+export function decideItemChecked(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"items:decide">,
+  suggestions: SuggestionDoors = suggestionDoors(db),
+): Promise<IpcResponse<"items:decide">> {
+  return withModuleEntryChecks(db, "route", () => decideItem(db, engine, input, suggestions));
 }
 
-export function decideItem(db: Db, engine: EngineHandle | undefined, input: IpcPayload<"items:decide">): IpcResponse<"items:decide"> {
+export function decideItem(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"items:decide">,
+  // What approving a suggestion asks (EO-331): the same doors the Rust core's own pack answers (rust/W8.md C4a).
+  suggestions: SuggestionDoors = suggestionDoors(db),
+): IpcResponse<"items:decide"> {
   const itemId = input.itemId as Uuid;
   const item = getItem(db, itemId);
   if (!item) throw new Error(`ticket ${input.itemId} not found`);
@@ -928,7 +946,8 @@ export function decideItem(db: Db, engine: EngineHandle | undefined, input: IpcP
   // before any
   // write, so that a change EO cannot apply is a refusal on the button
   // rather than an item settled about a publish that never happened.
-  const unpublishable = suggestionRefusal(db, item, input.resultKey);
+  const approving = approvesSuggestion(db, item, input.resultKey);
+  const unpublishable = approving ? suggestions.refusal(item.id, input.resultKey) : null;
   if (unpublishable !== null) return refuse(unpublishable);
 
   const outcome = resolveDecisionRoute(db, item, step!, input.resultKey);
@@ -990,7 +1009,7 @@ export function decideItem(db: Db, engine: EngineHandle | undefined, input: IpcP
   // Nothing for any
   // other item, and nothing for a send-back — the comment above is the
   // whole of that one.
-  settleSuggestion(db, item, input.resultKey, acting);
+  if (approving) suggestions.settle(item.id, input.resultKey, input.actingDeviceId);
 
   const toStep = getStep(db, outcome.stepId);
   // The record applies it, exactly as it applies the drag above.

@@ -1,0 +1,203 @@
+{
+  "name": "view-and-canvas",
+  "description": "A published view is resolved against the board, the canvas pops out and back in with its tabs, the view goes with its window, and the updater answers on a build with no feed.",
+  "liftedFrom": [
+    "ipc/currentView.test.ts",
+    "ipc/updateCommands.test.ts",
+    "shell/ported.view.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipelines",
+      "rows": [
+        {
+          "id": "intake",
+          "name": "Intake",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "entry_step_id": "triage",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipeline_steps",
+      "rows": [
+        {
+          "id": "triage",
+          "pipeline_id": "intake",
+          "position": 0,
+          "name": "Triage",
+          "type": "user",
+          "is_terminal": 0
+        },
+        {
+          "id": "done",
+          "pipeline_id": "intake",
+          "position": 1,
+          "name": "Done",
+          "type": "user",
+          "is_terminal": 1
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "INSERT INTO items (id, key, type_id, project_id, title, body, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story' AND project_id IS NULL), '01900000-0000-7000-8000-0000000000a1', 'Show the board', 'Scenario work.', 'intake', 'triage', 1793610000000, 1793610000000)"
+  ],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "invoke",
+      "channel": "view:current"
+    },
+    {
+      "do": "invoke",
+      "channel": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/items/:itemId",
+          "params": {
+            "itemId": "01900000-0000-7000-8000-0000000000c1"
+          }
+        },
+        "selection": [
+          "01900000-0000-7000-8000-0000000000c1"
+        ],
+        "sort": "title:asc"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "view:current"
+    },
+    {
+      "do": "invoke",
+      "channel": "view:publish",
+      "payload": {
+        "page": {
+          "route": ""
+        },
+        "sort": "title"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:state"
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:open",
+      "payload": {
+        "path": "/jobs"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:window",
+      "payload": {
+        "tabs": [
+          "/inbox"
+        ],
+        "active": "/inbox"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:open",
+      "payload": {
+        "path": "/jobs"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:ask"
+    },
+    {
+      "do": "window",
+      "canvas": true,
+      "mainWindow": true
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:state"
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:close",
+      "payload": {
+        "restore": {
+          "tabs": [
+            "/inbox",
+            "/jobs"
+          ],
+          "active": "/jobs"
+        }
+      }
+    },
+    {
+      "do": "window",
+      "canvas": false,
+      "mainWindow": true
+    },
+    {
+      "do": "invoke",
+      "channel": "canvas:state"
+    },
+    {
+      "do": "invoke",
+      "channel": "view:current"
+    },
+    {
+      "do": "invoke",
+      "channel": "view:publish",
+      "payload": {
+        "page": {
+          "route": "/inbox"
+        }
+      }
+    },
+    {
+      "do": "window",
+      "canvas": false,
+      "mainWindow": false
+    },
+    {
+      "do": "invoke",
+      "channel": "view:current"
+    },
+    {
+      "do": "invoke",
+      "channel": "updates:status"
+    },
+    {
+      "do": "invoke",
+      "channel": "updates:check"
+    },
+    {
+      "do": "invoke",
+      "channel": "updates:install"
+    },
+    {
+      "do": "invoke",
+      "channel": "updates:openReleasePage"
+    }
+  ]
+}

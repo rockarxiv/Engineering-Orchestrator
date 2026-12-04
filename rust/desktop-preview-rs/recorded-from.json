@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/preview.ts",
+  "files": 1,
+  "fingerprint": "91000f0c59489a65",
+  "cases": 428,
+  "cases_hash": "e52cd67127b86829",
+  "coverage": {
+    "lines": 107,
+    "reached": 99,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/preview.ts",
+        "lines": 107,
+        "reached": 99,
+        "missed": "74-81"
+      }
+    ]
+  }
+}

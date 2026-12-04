@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import type { RuntimeAuthView } from "@eo/core";
+import { RuntimeAuthSchema, type RuntimeAuthView } from "@eo/core";
 import { RUNTIMES, type RuntimeId } from "./catalog.js";
 
 /**
@@ -315,6 +315,52 @@ export async function probeRuntimeAuth(options: ProbeOptions): Promise<RuntimeAu
   return provider === "claude" ? readClaudeAuth(result) : readCodexAuth(result);
 }
 
+/**
+ * The Rust core's runtime manager, while it owns `runtimes` (rust/CORE.md W3).
+ *
+ * The cache, the probes and the sign-ins are the core's then, and this module is its client:
+ * `runtimeAuth` asks `core.runtimes.auth`, `cachedRuntimeAuthFromCore` asks
+ * `core.runtimes.cached`, and `invalidateRuntimeAuth` tells `core.runtimes.invalidate`. What the
+ * core does to a runtime's sign-in it announces itself (`runtime:changed`, and the
+ * `runtimeSignedIn` effect that reaches `onRuntimeSignedIn`); what this process does — the
+ * supervisor forgetting an answer a run disproved — it still announces here, at the moment it
+ * did it, so a window hears both in the order they happened.
+ */
+export interface RuntimesCore {
+  call(method: `core.${string}`, args: Record<string, unknown>): Promise<unknown>;
+}
+
+let runtimesCore: RuntimesCore | null = null;
+
+/** Set by `startMain` when the Rust core owns `runtimes`, and cleared when it stops. */
+export function useRuntimesCore(core: RuntimesCore | null): void {
+  runtimesCore = core;
+}
+
+/** The core's runtime manager, when it owns `runtimes`. */
+export function runtimesInCore(): RuntimesCore | null {
+  return runtimesCore;
+}
+
+/** The core's answer, held to the contract's shape; a core that cannot answer is `unknown`, as a probe that could not run is. */
+async function askCore(core: RuntimesCore, method: `core.${string}`, args: Record<string, unknown>): Promise<RuntimeAuthView> {
+  try {
+    return RuntimeAuthSchema.parse(await core.call(method, args));
+  } catch (error) {
+    return unknownAuth(`EO could not ask its core whether ${String(args["provider"])} is signed in: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * `cachedRuntimeAuth`, asked of the core while it owns `runtimes`; null while it does not, when
+ * `cachedRuntimeAuth` answers from this process.
+ */
+export function cachedRuntimeAuthFromCore(provider: AuthProvider, executablePath: string | null, options: { storedKey?: boolean } = {}): Promise<RuntimeAuthView> | null {
+  const core = runtimesCore;
+  if (core === null) return null;
+  return askCore(core, "core.runtimes.cached", { provider, executablePath, storedKey: options.storedKey === true });
+}
+
 type Answered = { at: number; answer: RuntimeAuthView };
 
 /** Keyed on the executable as well as the provider: two agents can resolve different copies. */
@@ -373,6 +419,11 @@ export function cachedRuntimeAuth(
 
 /** The answer, from cache when it is fresh and from the binary when it is not. */
 export async function runtimeAuth(options: ProbeOptions & { now?: () => number }): Promise<RuntimeAuthView> {
+  // The core's cache while it owns `runtimes`; a caller with a runner of its own is a test.
+  const core = runtimesCore;
+  if (core !== null && options.run === undefined) {
+    return askCore(core, "core.runtimes.auth", { provider: options.provider, executablePath: options.executablePath, storedKey: options.storedKey === true });
+  }
   const now = options.now ?? Date.now;
   const key = cacheKey(options.provider, options.executablePath, options.storedKey);
 
@@ -421,6 +472,13 @@ export async function runtimeAuth(options: ProbeOptions & { now?: () => number }
  */
 export function invalidateRuntimeAuth(provider?: AuthProvider): void {
   const providers = provider === undefined ? (Object.keys(RUNTIMES) as AuthProvider[]) : [provider];
+  // The core forgets it; this process, which caused it, says so now.
+  const core = runtimesCore;
+  if (core !== null) {
+    core.call("core.runtimes.invalidate", provider === undefined ? {} : { provider }).catch((error: unknown) => {
+      console.error(`[eo] the Rust core could not forget whether ${provider ?? "every runtime"} is signed in:`, error);
+    });
+  }
   for (const id of providers) generations.set(id, generationOf(id) + 1);
 
   if (provider === undefined) {

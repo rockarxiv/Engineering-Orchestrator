@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/refineGraph.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "refinegraph-rs",
+  "exports": [
+    {
+      "name": "validateRefineGraph",
+      "file": "packages/engine/src/refineGraph.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "children",
+          "ts_type": "readonly GraphChild[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ ok: true } | { ok: false; error: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

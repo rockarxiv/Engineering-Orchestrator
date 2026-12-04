@@ -8915,3 +8915,40 @@ export const PUSH_STREAM_READY_EVENT = "ready";
  * already documents for a coalesced tick.
  */
 export const PUSH_STREAM_REFETCH_EVENT = "refetch";
+
+// >>> rust: core-ipc-rs — these functions run as the Rust port in rust/core-ipc-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-ipc-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): withDeviceIdentity, withActingDevice, withMcpClient, withActingAgent, withPathsFrom, withoutWorkClaim.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-ipc-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  ipcRequestBytes = __rust.ipcRequestBytes;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isMachineChannel = __rust.isMachineChannel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  machineOnlyRefusal = __rust.machineOnlyRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  sectionLockedRefusal = __rust.sectionLockedRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isDesktopOnlyChannel = __rust.isDesktopOnlyChannel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  notADesktopRefusal = __rust.notADesktopRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isDeviceScopedChannel = __rust.isDeviceScopedChannel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isActorScopedChannel = __rust.isActorScopedChannel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isAgentActedChannel = __rust.isAgentActedChannel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  notADeviceRefusal = __rust.notADeviceRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isUnauthenticatedChannel = __rust.isUnauthenticatedChannel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isAdminOnlyChannel = __rust.isAdminOnlyChannel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  notAnAdminRefusal = __rust.notAnAdminRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  pushWireChannel = __rust.pushWireChannel;
+}
+// <<< rust: core-ipc-rs

@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/viewFilters.ts",
+  "files": 1,
+  "fingerprint": "e33d9e0081b55a77",
+  "cases": 2056,
+  "cases_hash": "c134cca5a1002aa9",
+  "coverage": {
+    "lines": 421,
+    "reached": 381,
+    "files": [
+      {
+        "file": "packages/core/src/viewFilters.ts",
+        "lines": 421,
+        "reached": 381,
+        "missed": "178-201, 214-229"
+      }
+    ]
+  }
+}

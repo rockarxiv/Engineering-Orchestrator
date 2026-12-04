@@ -1,0 +1,283 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/itemExtensions.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-itemextensions-rs",
+  "exports": [
+    {
+      "name": "jiraStateOf",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "{ readonly extensions: Readonly<Record<string, unknown>> }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof JiraItemStateSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readJiraState",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 91,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof JiraItemStateSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isDefaultJiraState",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 106,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "z.infer<typeof JiraItemStateSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "jiraExtension",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 121,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "Partial<z.infer<typeof JiraItemStateSchema>>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Readonly<Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gitStateOf",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 307,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "{ readonly extensions: Readonly<Record<string, unknown>> }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof GitItemStateSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readGitState",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 312,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof GitItemStateSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isDefaultGitState",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 325,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "z.infer<typeof GitItemStateSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "branchInGit",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 351,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "z.infer<typeof GitItemStateSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "namedBranchOf",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 361,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "z.infer<typeof GitItemStateSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gitExtension",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 370,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "Partial<z.infer<typeof GitItemStateSchema>>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Readonly<Record<string, unknown>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "branchNameProblem",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 389,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "referenceProblem",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 418,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "effectiveReference",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 467,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "{ readonly extensions: Readonly<Record<string, unknown>> }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "parent",
+          "ts_type": "{ readonly key: string; readonly extensions: Readonly<Record<string, unknown>> } | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof ItemReferenceSchema> | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "effectiveReviewers",
+      "file": "packages/core/src/itemExtensions.ts",
+      "line": 510,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "{ readonly extensions: Readonly<Record<string, unknown>> }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "parent",
+          "ts_type": "{ readonly key: string; readonly extensions: Readonly<Record<string, unknown>> } | null | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "repositoryDefault",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof ItemReviewersSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

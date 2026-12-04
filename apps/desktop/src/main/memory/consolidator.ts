@@ -391,7 +391,7 @@ function scopeFacts(db: Db, scope: MemoryScope, workspacesElsewhere = false): { 
  * The skills a consolidation of `scope` may propose an improvement to:
  * live ones in that scope, and global ones (EO-483).
  */
-function existingSkills(db: Db, scope: MemoryScope): ExistingSkill[] {
+export function existingSkills(db: Db, scope: MemoryScope): ExistingSkill[] {
   return listSkills(db).flatMap((skill) => {
     if (skill.scope.kind === "global") return [{ id: skill.id, slug: skill.slug, description: skill.description, scopeLabel: "global", body: skill.body }];
     const here = skill.scope.kind === "project" ? scope.kind === "project" && skill.scope.projectId === scope.id : scope.kind === "workspace" && skill.scope.workspaceId === scope.id;

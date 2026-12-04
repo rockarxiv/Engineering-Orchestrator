@@ -1,0 +1,170 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/stepAgents.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-stepagents-rs",
+  "exports": [
+    {
+      "name": "agentForKind",
+      "file": "apps/desktop/src/main/stepAgents.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly Agent[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kind",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "projectId",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "{ preview?: boolean }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Agent | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "kindCandidates",
+      "file": "apps/desktop/src/main/stepAgents.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly Agent[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kind",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "projectId",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Agent[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "agentNamedForKind",
+      "file": "apps/desktop/src/main/stepAgents.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly Agent[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "steps",
+          "ts_type": "readonly { readonly type: string; readonly agentId: string | null }[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kind",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Agent | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withKind",
+      "file": "apps/desktop/src/main/stepAgents.ts",
+      "line": 81,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly Pick<Agent, \"id\" | \"role\">[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "step",
+          "ts_type": "({ readonly type: string; readonly agentId: string | null })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ readonly type: string; readonly agentId: string | null }) & { ownerRole: string | null }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "agentNamed",
+      "file": "apps/desktop/src/main/stepAgents.ts",
+      "line": 125,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly Agent[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "name",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "projectId",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "kindBinder",
+      "file": "apps/desktop/src/main/stepAgents.ts",
+      "line": 92,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

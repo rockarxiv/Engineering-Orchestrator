@@ -1,0 +1,73 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/roles/pipelineRead.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-roles-pipelineread-rs",
+  "exports": [
+    {
+      "name": "pipelineReadToolOf",
+      "file": "apps/desktop/src/main/roles/pipelineRead.ts",
+      "line": 211,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(typeof READ_TOOLS)[number] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "adminToolOf",
+      "file": "apps/desktop/src/main/roles/pipelineRead.ts",
+      "line": 226,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pipelineReadVerdict",
+      "file": "apps/desktop/src/main/roles/pipelineRead.ts",
+      "line": 296,
+      "params": [
+        {
+          "name": "events",
+          "ts_type": "readonly RunEvent[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pipelineId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { kind: \"read\" }\n  /** Nothing in the turn read anything that answers with a graph. */\n  | { kind: \"nothing\" }\n  /** It read the screen, which does not establish which board it was shown. */\n  | { kind: \"screen\" }\n  /** It read a graph — somebody else's. `what` is that board's id. */\n  | { kind: \"elsewhere\"; what: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

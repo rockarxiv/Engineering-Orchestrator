@@ -1,0 +1,731 @@
+{
+  "cases": [
+    {
+      "what": "nothing sent writes nothing, and the prefix is derived on the read",
+      "gitEmail": "dana@example.com",
+      "now": 1750000000000,
+      "settings": [],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "payload": {},
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "dana",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"dana\"}",
+          "updated_at": 1750000000000
+        }
+      ]
+    },
+    {
+      "what": "Do Not Disturb alone leaves the archive delay",
+      "gitEmail": null,
+      "now": 1750000000000,
+      "settings": [
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":3}",
+          "updated_at": 0
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "payload": {
+            "doNotDisturb": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": true,
+              "archiveAfterDays": 3,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "doNotDisturb": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 3,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "notifications.doNotDisturb",
+          "value": "false",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":3}",
+          "updated_at": 0
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 1750000000000
+        }
+      ]
+    },
+    {
+      "what": "every field at once",
+      "gitEmail": null,
+      "now": 1750000000000,
+      "settings": [],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "payload": {
+            "doNotDisturb": true,
+            "archiveAfterDays": 30,
+            "jiraPullMinutes": 15,
+            "branchPrefix": "team/dana",
+            "pipelineVersionsToKeep": 3,
+            "moduleVersionsToKeep": 9
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": true,
+              "archiveAfterDays": 30,
+              "jiraPullMinutes": 15,
+              "branchPrefix": "team/dana",
+              "pipelineVersionsToKeep": 3,
+              "moduleVersionsToKeep": 9
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "jira.pullMinutes",
+          "value": "{\"minutes\":15}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{\"count\":9}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "notifications.doNotDisturb",
+          "value": "true",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":3}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":30}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"team/dana\"}",
+          "updated_at": 1750000000000
+        }
+      ]
+    },
+    {
+      "what": "the delays turned off",
+      "gitEmail": null,
+      "now": 1750000000000,
+      "settings": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "payload": {
+            "archiveAfterDays": null,
+            "jiraPullMinutes": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": null,
+              "jiraPullMinutes": null,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "archiveAfterDays": 0
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 0,
+              "jiraPullMinutes": null,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "jira.pullMinutes",
+          "value": "{\"minutes\":null}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":0}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ]
+    },
+    {
+      "what": "the pack's fields alone",
+      "gitEmail": null,
+      "now": 1750000000000,
+      "settings": [],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "payload": {
+            "jiraPullMinutes": 1
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 1,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "branchPrefix": "acme"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 1,
+              "branchPrefix": "acme",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "jira.pullMinutes",
+          "value": "{\"minutes\":1}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"acme\"}",
+          "updated_at": 1750000000000
+        }
+      ]
+    },
+    {
+      "what": "whole numbers sent with a fraction of nothing",
+      "gitEmail": null,
+      "now": 1750000000000,
+      "settings": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "payload": {
+            "pipelineVersionsToKeep": 2,
+            "moduleVersionsToKeep": 1
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 2,
+              "moduleVersionsToKeep": 1
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{\"count\":1}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":2}",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ]
+    },
+    {
+      "what": "unknown keys are dropped",
+      "gitEmail": null,
+      "now": 1750000000000,
+      "settings": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "payload": {
+            "doNotDisturb": true,
+            "theme": "dark"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": true,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "notifications.doNotDisturb",
+          "value": "true",
+          "updated_at": 1750000000000
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ]
+    },
+    {
+      "what": "refusals, each in the schema's order, and nothing written",
+      "gitEmail": null,
+      "now": 1750000000000,
+      "settings": [
+        {
+          "key": "notifications.doNotDisturb",
+          "value": "true",
+          "updated_at": 0
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:set",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected object, received array"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": "x",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected object, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "doNotDisturb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected boolean, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "doNotDisturb": "true"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected boolean, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "archiveAfterDays": -1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Too small: expected number to be >=0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "archiveAfterDays": 1.5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "archiveAfterDays": "3"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected number, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "jiraPullMinutes": 0
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "jiraPullMinutes": -2.5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "branchPrefix": ""
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "branchPrefix": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected string, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "branchPrefix": 7
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "pipelineVersionsToKeep": 0
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Too small: expected number to be >=1"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "moduleVersionsToKeep": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Invalid input: expected number, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "pipelineVersionsToKeep": 1e+300
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Too big: expected int to be <=9007199254740991"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "settings:set",
+          "payload": {
+            "doNotDisturb": false,
+            "moduleVersionsToKeep": 0,
+            "branchPrefix": "",
+            "jiraPullMinutes": 0,
+            "archiveAfterDays": -1,
+            "pipelineVersionsToKeep": 0.5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:set\"",
+              "issues": [
+                "Too small: expected number to be >=0",
+                "Too small: expected number to be >0",
+                "Too small: expected string to have >=1 characters",
+                "Invalid input: expected int, received number",
+                "Too small: expected number to be >=1"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": [
+        {
+          "key": "notifications.doNotDisturb",
+          "value": "true",
+          "updated_at": 0
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}",
+          "updated_at": 0
+        }
+      ]
+    }
+  ]
+}

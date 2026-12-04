@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/record/",
+  "files": 40,
+  "fingerprint": "e9498c8f412bec88",
+  "cases": 775,
+  "cases_hash": "dac67d95bf338966",
+  "coverage": {
+    "lines": 117,
+    "reached": 117,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/record/runCommand.ts",
+        "lines": 117,
+        "reached": 117,
+        "missed": ""
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "unit": "packages/engine/src/replies.ts",
+  "files": 1,
+  "fingerprint": "e2ad367baf10db73",
+  "cases": 223,
+  "cases_hash": "ae51f24d3c91a91a",
+  "coverage": {
+    "lines": 26,
+    "reached": 26,
+    "files": [
+      {
+        "file": "packages/engine/src/replies.ts",
+        "lines": 26,
+        "reached": 26,
+        "missed": ""
+      }
+    ]
+  }
+}
