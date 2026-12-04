@@ -255,6 +255,31 @@ impl Subsystem for Runtimes {
             "cancelSignIn" => Box::pin(std::future::ready(inner.cancel_sign_in_command(&args))),
             "signInWithApiKey" => Box::pin(async move { inner.sign_in_with_api_key(&args).await }),
             "removeApiKey" => Box::pin(std::future::ready(inner.remove_api_key(&args))),
+            // W8 C4b's channels (`core::channels::backends`): `runtimeStatus`, which asks the
+            // binary nothing, and the sandbox asked of the binary a dispatch would run
+            // (`sandboxStatus`'s `check(provider, dispatchedRuntimePath(context, payload))`).
+            "statusWithoutAuth" => Box::pin(std::future::ready(inner.status(
+                args["provider"].as_str().unwrap_or_default(),
+                args["executablePath"].as_str(),
+            ))),
+            "sandbox" => {
+                let provider = args["provider"].as_str().unwrap_or_default().to_owned();
+                let target = match status::provider_of(&provider) {
+                    Some(runtime) => inner.auth_target(runtime, args["executablePath"].as_str()),
+                    None => Ok(None),
+                };
+                Box::pin(async move {
+                    let target = target?;
+                    Ok(
+                        crate::core::supervisor::agent_sandbox::sandbox_availability(
+                            &provider,
+                            target.as_deref(),
+                        )
+                        .await
+                        .unwrap_or(Value::Null),
+                    )
+                })
+            }
             _ => return None,
         };
         Some(answer)

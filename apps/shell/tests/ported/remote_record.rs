@@ -524,7 +524,23 @@ async fn replay_case(
         }
         let mut mine = Map::new();
         answered(&mut mine, answer);
-        mine.insert("asked".into(), Value::Array(table.asked()));
+        // As the recorder's `JSON.stringify` wrote them: an `undefined` argument is `null` there.
+        let asked = table
+            .asked()
+            .into_iter()
+            .map(|mut question| {
+                if let Some(args) = question.get_mut("args").and_then(Value::as_array_mut) {
+                    for arg in args
+                        .iter_mut()
+                        .filter(|arg| **arg == eo_js::undefined_value())
+                    {
+                        *arg = Value::Null;
+                    }
+                }
+                question
+            })
+            .collect();
+        mine.insert("asked".into(), Value::Array(asked));
         mine.insert(
             "fired".into(),
             Value::Array(recorder.take().iter().map(Fired::recorded).collect()),

@@ -40,7 +40,10 @@
     "noteAttachmentRemoved",
     "removeItemAttachment",
     "insertAttachments",
-    "memoryWaitingFor"
+    "memoryWaitingFor",
+    "openMessageOf",
+    "listConsolidations",
+    "writeArrivedMemory"
   ],
   "tables": [
     "app_settings",
@@ -63,7 +66,10 @@
     "runs",
     "run_events",
     "item_watches",
+    "devices",
     "messages",
+    "memories",
+    "memory_consolidations",
     "record_commands",
     "record_pending",
     "record_backfills"
@@ -310,7 +316,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [
           {
             "id": "01900000-0000-7000-8000-000000008001",
@@ -857,7 +866,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [
           {
             "id": "01900000-0000-7000-8000-000000008001",
@@ -914,7 +926,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [
           {
@@ -1219,7 +1234,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [
           {
@@ -1475,7 +1493,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": [
@@ -1825,7 +1846,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": [
@@ -1873,7 +1897,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -1973,7 +2000,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -2208,7 +2238,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -2655,7 +2688,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -2961,7 +2997,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -3566,7 +3605,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -3838,7 +3880,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -4447,7 +4492,10 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -4786,7 +4834,10 @@
           }
         ],
         "item_watches": [],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -5453,7 +5504,10 @@
             "updated_at": 10
           }
         ],
+        "devices": [],
         "messages": [],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -5732,6 +5786,7 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [
           {
             "id": "01900000-0000-7000-8000-000000003001",
@@ -5766,6 +5821,8 @@
             "from_record": 0
           }
         ],
+        "memories": [],
+        "memory_consolidations": [],
         "record_commands": [],
         "record_pending": [],
         "record_backfills": []
@@ -6166,6 +6223,7 @@
         "runs": [],
         "run_events": [],
         "item_watches": [],
+        "devices": [],
         "messages": [
           {
             "id": "01900000-0000-7000-8000-000000003001",
@@ -6246,6 +6304,1547 @@
             "subject": "01900000-0000-7000-8000-000000000051|01900000-0000-7000-8000-000000000fff|01900000-0000-7000-8000-0000000000ea",
             "handled_by": null,
             "from_record": 0
+          }
+        ],
+        "memories": [],
+        "memory_consolidations": [],
+        "record_commands": [],
+        "record_pending": [],
+        "record_backfills": []
+      }
+    },
+    {
+      "what": "W8 C1: a press held to being the caller's and open, the record's consolidations paged here, and memory arriving newer-wins",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "managed.personId",
+            "value": "\"01900000-0000-7000-8000-0000000000a1\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 0,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Mine",
+            "key_prefix": "MINE",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": 4
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [],
+        "pipeline_versions": [],
+        "pipeline_update_conflicts": [],
+        "published_sections": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "item_origins": [],
+        "attachments": [],
+        "attachment_removals": [],
+        "jira_attachment_links": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 1,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": 0,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "run_events": [],
+        "item_watches": [],
+        "devices": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Laptop",
+            "token_hash": "h",
+            "created_at": 1,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "messages": [
+          {
+            "id": "01900000-0000-7000-8000-000000003101",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 1",
+            "options": null,
+            "created_at": 1,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003102",
+            "recipient_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 2",
+            "options": null,
+            "created_at": 2,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003103",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 3",
+            "options": "[\"Yes\"]",
+            "created_at": 3,
+            "handled_at": 5,
+            "handled_how": "answered",
+            "answer": "Yes",
+            "subject": null,
+            "handled_by": "{\"kind\":\"assistant\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\"}",
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003104",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 4",
+            "options": null,
+            "created_at": 4,
+            "handled_at": 5,
+            "handled_how": "dismissed",
+            "answer": null,
+            "subject": null,
+            "handled_by": "{\"kind\":\"mcp_client\"}",
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003105",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 5",
+            "options": null,
+            "created_at": 5,
+            "handled_at": 5,
+            "handled_how": "dismissed",
+            "answer": null,
+            "subject": null,
+            "handled_by": "{\"kind\":\"person\"}",
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003106",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 6",
+            "options": null,
+            "created_at": 6,
+            "handled_at": 5,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003107",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a9",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 7",
+            "options": null,
+            "created_at": 7,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          }
+        ],
+        "memories": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Kept",
+            "source_kind": "person",
+            "source_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "source_run_id": null,
+            "source_item_id": null,
+            "created_at": 1,
+            "updated_at": 10,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": null,
+            "replaces_id": "01900000-0000-7000-8000-000000007000",
+            "superseded_ids": "[\"01900000-0000-7000-8000-0000000070ff\"]"
+          }
+        ],
+        "memory_consolidations": [
+          {
+            "id": "01900000-0000-7000-8000-000000006101",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 10,
+            "finished_at": 11,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w1\"]",
+            "failure_reason": null,
+            "note": null,
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000006102",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 20,
+            "finished_at": 21,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w2\"]",
+            "failure_reason": null,
+            "note": "noted",
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000006103",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 20,
+            "finished_at": 21,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w3\"]",
+            "failure_reason": null,
+            "note": null,
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000006104",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000092",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 30,
+            "finished_at": 31,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w4\"]",
+            "failure_reason": null,
+            "note": null,
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
+          }
+        ],
+        "record_commands": [],
+        "record_pending": [],
+        "record_backfills": []
+      },
+      "calls": [
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003101"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "returned": {
+            "id": "01900000-0000-7000-8000-000000003101",
+            "recipientId": "01900000-0000-7000-8000-0000000000a1",
+            "projectId": null,
+            "jobId": null,
+            "source": "consolidation_stuck",
+            "body": "Message 1",
+            "options": null,
+            "createdAt": 1,
+            "handledAt": null,
+            "handledHow": null,
+            "answer": null,
+            "handledBy": null
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003102"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "returned": {
+            "id": "01900000-0000-7000-8000-000000003102",
+            "recipientId": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "projectId": null,
+            "jobId": null,
+            "source": "consolidation_stuck",
+            "body": "Message 2",
+            "options": null,
+            "createdAt": 2,
+            "handledAt": null,
+            "handledHow": null,
+            "answer": null,
+            "handledBy": null
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003101",
+            "01900000-0000-7000-8000-0000000000d1"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "returned": {
+            "id": "01900000-0000-7000-8000-000000003101",
+            "recipientId": "01900000-0000-7000-8000-0000000000a1",
+            "projectId": null,
+            "jobId": null,
+            "source": "consolidation_stuck",
+            "body": "Message 1",
+            "options": null,
+            "createdAt": 1,
+            "handledAt": null,
+            "handledHow": null,
+            "answer": null,
+            "handledBy": null
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003102",
+            "01900000-0000-7000-8000-0000000000d1"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message is not one of yours, or it has been deleted."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003101",
+            null
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message is not one of yours, or it has been deleted."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003101",
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message is not one of yours, or it has been deleted."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003103"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message was already answered by the assistant."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003104"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message was already dismissed by an outside MCP client."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003105"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message was already dismissed."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003106"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message was already handled."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000003107"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message is not one of yours, or it has been deleted."
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "openMessageOf",
+          "now": 1790000000000,
+          "threw": "That message is not one of yours, or it has been deleted."
+        },
+        {
+          "args": [
+            {
+              "kind": "project",
+              "id": "01900000-0000-7000-8000-000000000091"
+            }
+          ],
+          "fn": "listConsolidations",
+          "now": 1790000000000,
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000006103",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "trigger": "cap",
+              "status": "succeeded",
+              "startedAt": 20,
+              "finishedAt": 21,
+              "restoredAt": null,
+              "retiredIds": [],
+              "writtenIds": [
+                "w3"
+              ],
+              "note": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000006102",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "trigger": "cap",
+              "status": "succeeded",
+              "startedAt": 20,
+              "finishedAt": 21,
+              "restoredAt": null,
+              "retiredIds": [],
+              "writtenIds": [
+                "w2"
+              ],
+              "note": "noted"
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000006101",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "trigger": "cap",
+              "status": "succeeded",
+              "startedAt": 10,
+              "finishedAt": 11,
+              "restoredAt": null,
+              "retiredIds": [],
+              "writtenIds": [
+                "w1"
+              ],
+              "note": null
+            }
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "project",
+              "id": "01900000-0000-7000-8000-000000000091"
+            },
+            {
+              "limit": 2
+            }
+          ],
+          "fn": "listConsolidations",
+          "now": 1790000000000,
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000006103",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "trigger": "cap",
+              "status": "succeeded",
+              "startedAt": 20,
+              "finishedAt": 21,
+              "restoredAt": null,
+              "retiredIds": [],
+              "writtenIds": [
+                "w3"
+              ],
+              "note": null
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000006102",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "trigger": "cap",
+              "status": "succeeded",
+              "startedAt": 20,
+              "finishedAt": 21,
+              "restoredAt": null,
+              "retiredIds": [],
+              "writtenIds": [
+                "w2"
+              ],
+              "note": "noted"
+            }
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "project",
+              "id": "01900000-0000-7000-8000-000000000091"
+            },
+            {
+              "before": {
+                "startedAt": 20,
+                "id": "01900000-0000-7000-8000-000000006103"
+              },
+              "limit": 5
+            }
+          ],
+          "fn": "listConsolidations",
+          "now": 1790000000000,
+          "returned": [
+            {
+              "id": "01900000-0000-7000-8000-000000006102",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "trigger": "cap",
+              "status": "succeeded",
+              "startedAt": 20,
+              "finishedAt": 21,
+              "restoredAt": null,
+              "retiredIds": [],
+              "writtenIds": [
+                "w2"
+              ],
+              "note": "noted"
+            },
+            {
+              "id": "01900000-0000-7000-8000-000000006101",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "trigger": "cap",
+              "status": "succeeded",
+              "startedAt": 10,
+              "finishedAt": 11,
+              "restoredAt": null,
+              "retiredIds": [],
+              "writtenIds": [
+                "w1"
+              ],
+              "note": null
+            }
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "workspace",
+              "id": "nowhere"
+            }
+          ],
+          "fn": "listConsolidations",
+          "now": 1790000000000,
+          "returned": []
+        },
+        {
+          "args": [
+            {
+              "id": "01900000-0000-7000-8000-000000007002",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Arrived",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "createdAt": 2,
+              "updatedAt": 2,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false,
+              "projectId": "01900000-0000-7000-8000-000000000091"
+            }
+          ],
+          "fn": "writeArrivedMemory",
+          "now": 1790000000000,
+          "undefined": true
+        },
+        {
+          "args": [
+            {
+              "id": "01900000-0000-7000-8000-000000007001",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Kept, edited",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "createdAt": 1,
+              "updatedAt": 11,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false,
+              "projectId": "01900000-0000-7000-8000-000000000091",
+              "supersededIds": []
+            }
+          ],
+          "fn": "writeArrivedMemory",
+          "now": 1790000000000,
+          "undefined": true
+        },
+        {
+          "args": [
+            {
+              "id": "01900000-0000-7000-8000-000000007001",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "Stale",
+              "source": {
+                "type": "person",
+                "personId": "01900000-0000-7000-8000-0000000000a1"
+              },
+              "createdAt": 1,
+              "updatedAt": 5,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false,
+              "projectId": "01900000-0000-7000-8000-000000000091",
+              "replacesId": "01900000-0000-7000-8000-000000007003"
+            }
+          ],
+          "fn": "writeArrivedMemory",
+          "now": 1790000000000,
+          "undefined": true
+        },
+        {
+          "args": [
+            {
+              "id": "01900000-0000-7000-8000-000000007004",
+              "scope": {
+                "kind": "project",
+                "id": "01900000-0000-7000-8000-000000000091"
+              },
+              "body": "From a run",
+              "source": {
+                "type": "run",
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "extracted": true
+              },
+              "createdAt": 3,
+              "updatedAt": 3,
+              "retiredAt": 4,
+              "retiredReason": "consolidated",
+              "consolidationId": "01900000-0000-7000-8000-000000006101",
+              "contradictsRepositoryFile": true,
+              "projectId": null,
+              "replacesId": "01900000-0000-7000-8000-000000007001",
+              "supersededIds": [
+                "01900000-0000-7000-8000-0000000070fe",
+                "01900000-0000-7000-8000-0000000070fd"
+              ]
+            }
+          ],
+          "fn": "writeArrivedMemory",
+          "now": 1790000000000,
+          "undefined": true
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "managed.personId",
+            "value": "\"01900000-0000-7000-8000-0000000000a1\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 0,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Mine",
+            "key_prefix": "MINE",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": 4
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [],
+        "pipeline_versions": [],
+        "pipeline_update_conflicts": [],
+        "published_sections": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000061",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "item_origins": [],
+        "attachments": [],
+        "attachment_removals": [],
+        "jira_attachment_links": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 1,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": 0,
+            "synced_status": null,
+            "updated_at": 1,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "run_events": [],
+        "item_watches": [],
+        "devices": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Laptop",
+            "token_hash": "h",
+            "created_at": 1,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "messages": [
+          {
+            "id": "01900000-0000-7000-8000-000000003101",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 1",
+            "options": null,
+            "created_at": 1,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003102",
+            "recipient_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 2",
+            "options": null,
+            "created_at": 2,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003103",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 3",
+            "options": "[\"Yes\"]",
+            "created_at": 3,
+            "handled_at": 5,
+            "handled_how": "answered",
+            "answer": "Yes",
+            "subject": null,
+            "handled_by": "{\"kind\":\"assistant\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\"}",
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003104",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 4",
+            "options": null,
+            "created_at": 4,
+            "handled_at": 5,
+            "handled_how": "dismissed",
+            "answer": null,
+            "subject": null,
+            "handled_by": "{\"kind\":\"mcp_client\"}",
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003105",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 5",
+            "options": null,
+            "created_at": 5,
+            "handled_at": 5,
+            "handled_how": "dismissed",
+            "answer": null,
+            "subject": null,
+            "handled_by": "{\"kind\":\"person\"}",
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003106",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a1",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 6",
+            "options": null,
+            "created_at": 6,
+            "handled_at": 5,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003107",
+            "recipient_id": "01900000-0000-7000-8000-0000000000a9",
+            "project_id": null,
+            "job_id": null,
+            "source": "consolidation_stuck",
+            "body": "Message 7",
+            "options": null,
+            "created_at": 7,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          }
+        ],
+        "memories": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Kept, edited",
+            "source_kind": "person",
+            "source_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "source_run_id": null,
+            "source_item_id": null,
+            "created_at": 1,
+            "updated_at": 11,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": "01900000-0000-7000-8000-000000007000",
+            "superseded_ids": "[\"01900000-0000-7000-8000-0000000070ff\"]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007002",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "Arrived",
+            "source_kind": "person",
+            "source_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "source_run_id": null,
+            "source_item_id": null,
+            "created_at": 2,
+            "updated_at": 2,
+            "retired_at": null,
+            "retired_reason": null,
+            "consolidation_id": null,
+            "extracted": 0,
+            "contradicts_repository_file": 0,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "replaces_id": null,
+            "superseded_ids": "[]"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007004",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "body": "From a run",
+            "source_kind": "run",
+            "source_person_id": null,
+            "source_run_id": "01900000-0000-7000-8000-000000004001",
+            "source_item_id": "01900000-0000-7000-8000-000000001001",
+            "created_at": 3,
+            "updated_at": 3,
+            "retired_at": 4,
+            "retired_reason": "consolidated",
+            "consolidation_id": "01900000-0000-7000-8000-000000006101",
+            "extracted": 1,
+            "contradicts_repository_file": 1,
+            "project_id": null,
+            "replaces_id": "01900000-0000-7000-8000-000000007001",
+            "superseded_ids": "[\"01900000-0000-7000-8000-0000000070fe\",\"01900000-0000-7000-8000-0000000070fd\"]"
+          }
+        ],
+        "memory_consolidations": [
+          {
+            "id": "01900000-0000-7000-8000-000000006101",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 10,
+            "finished_at": 11,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w1\"]",
+            "failure_reason": null,
+            "note": null,
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000006102",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 20,
+            "finished_at": 21,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w2\"]",
+            "failure_reason": null,
+            "note": "noted",
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000006103",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 20,
+            "finished_at": 21,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w3\"]",
+            "failure_reason": null,
+            "note": null,
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000006104",
+            "scope_kind": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000092",
+            "trigger": "cap",
+            "status": "succeeded",
+            "started_at": 30,
+            "finished_at": 31,
+            "restored_at": null,
+            "retired_ids": "[]",
+            "written_ids": "[\"w4\"]",
+            "failure_reason": null,
+            "note": null,
+            "caps_entries": null,
+            "caps_chars": null,
+            "slot_held_ms": null,
+            "stuck_noticed_at": null,
+            "completes_run": null
           }
         ],
         "record_commands": [],

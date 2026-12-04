@@ -37,6 +37,16 @@ async fn the_item_page_answers_as_the_typescript_backend_does() {
     .await;
 }
 
+#[tokio::test]
+async fn an_items_key_is_resolved_as_the_typescript_backend_resolves_it() {
+    common::replay(
+        "ported-items-keys.json",
+        &ported::items::KEY_CHANNELS,
+        ported::items::register,
+    )
+    .await;
+}
+
 /// What the board hands back to the backend rather than answering: a card filed by a job, a
 /// card watching its step, and a board with an item that declares `touches` (items.rs says why).
 #[tokio::test]

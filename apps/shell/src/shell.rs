@@ -290,13 +290,16 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         Arc::new(BackendPusher(Arc::clone(&shell.link))),
     ));
     let door = Arc::new(eo_core::door::Locks(Arc::clone(&writer)));
+    // The role prompts the backend reads (`usePromptsDir`), where its entry finds them.
+    let prompts = ported::registry::development_prompts_dir(&command.entry);
+    // W8 C4b's channels read them too, and write through the same writer.
+    let backends = (Arc::clone(&writer), prompts.clone());
     let mut router = ported::router(
         Arc::new(ShellPlatform(Arc::downgrade(&shell))),
         Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
         writer,
         secrets,
-        // The role prompts the backend reads (`usePromptsDir`), where its entry finds them.
-        ported::registry::development_prompts_dir(&command.entry),
+        prompts,
     );
     if shell.owns.has(eo_core::view::NAME) {
         router = eo_core::view::register(router, &shell.core, shell.updates);
@@ -308,6 +311,13 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         router = eo_core::mcp::register(router, &shell.core);
     }
     router = eo_core::channels::register(router, &shell.owns, &shell.core);
+    router = eo_core::channels::backends::register(
+        router,
+        &shell.owns,
+        &shell.core,
+        backends.0,
+        backends.1,
+    );
     // `handleIpcRequest`'s section lock, before every lockable channel's handler (M1a).
     router = router.with_door(door);
     let _ = routed.0.set(router.clone());

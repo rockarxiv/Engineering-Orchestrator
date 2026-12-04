@@ -1236,6 +1236,71 @@ describe("the board's lists, which the shell answers in Rust", () => {
 });
 
 /**
+ * `items:resolveKey`, which turns a key a caller typed into the item's id (EO-539). The MCP host
+ * asks it before any tool that takes an item's id runs, so the core answers it itself (W8 M1c):
+ * an outside client naming an item by its key reaches no Node backend in the `rust` configuration.
+ */
+const KEY_TABLES = ["projects", "people", "item_types", "items", "item_extensions"];
+
+describe("an item's key, which the shell resolves in Rust", () => {
+  it("resolves as the TypeScript backend resolves it", async () => {
+    const db = backend.db;
+    const r = boardRows(db);
+    clearTables(db, BOARD_TABLES);
+    r.person(LOCAL, "You", 0);
+    r.project(P1, "PA", 1);
+    r.project(P2, "PB", 2);
+    r.project(P3, "MY-APP", 3, 9);
+    r.type(B_STORY, "story", "Story", 0, STORY_SHAPE);
+    const loose = { stepId: null, pipelineId: null };
+    r.item(B(60), { ...loose, key: "PA-1" });
+    r.item(B(61), { ...loose, key: "PA-2", archivedAt: 5 });
+    r.item(B(62), { ...loose, key: "PB-7", projectId: P2 });
+    r.item(B(63), { ...loose, key: "ZZ-3", projectId: null });
+    r.item(B(64), { ...loose, key: "PA-9", projectId: P2 });
+    r.item(B(65), { ...loose, key: "MY-APP-4", projectId: P3 });
+    r.item(B(66), { ...loose, key: "PB-8", projectId: null });
+    const calls: RecordedCall[] = [];
+    for (const key of [
+      "PA-1",
+      "pa-1",
+      "  PA-1\n",
+      "PA-01",
+      "PA-2",
+      "PB-7",
+      "ZZ-3",
+      "zz-3",
+      "PA-9",
+      "PA-99",
+      "PB-8",
+      "QQ-1",
+      "MY-APP-4",
+      "my-app-4",
+      "MY-APP-5",
+      "APP-4",
+      "#486",
+      "EO-",
+      "-1",
+      "EO-1a",
+      "EO486",
+      "",
+      " ",
+      "PA-١",
+      "Straße-1",
+      "PA--1",
+    ]) {
+      calls.push(await call(backend, "items:resolveKey", { key }));
+    }
+    for (const payload of [undefined, null, 1, "PA-1", [], {}, { key: 1 }, { key: null }, { key: "PA-1", extra: true }]) {
+      calls.push(await call(backend, "items:resolveKey", payload));
+    }
+    const cases: RecordedCase[] = [{ what: "keys of every kind", tables: snapshot(db, KEY_TABLES), calls }];
+    clearTables(db, BOARD_TABLES);
+    holdTo("ported-items-keys.json", { cases });
+  });
+});
+
+/**
  * `items:get` and `items:getSections`, the item page whole or in parts. A request the Rust hands
  * back to the backend — an item a job filed, an item watching its step, an item declaring
  * `touches`, a Jira binding with transition fields — is not recorded here; items.rs says why, and

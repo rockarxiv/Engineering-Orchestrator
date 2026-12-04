@@ -382,6 +382,62 @@ fn source_columns(source: &Value) -> [Sql; 5] {
     }
 }
 
+/// `writeArrivedMemory(db, entry)` (EO-482), answered by name from `record::answers` (W8 C1;
+/// held to the TypeScript by `ported-device-record.json`): an entry as another database holds it, the same row
+/// by id with every column as it arrived. Newer wins — a row already here that changed later than
+/// the one arriving is kept — and which version an edit replaced, and the entries a note
+/// superseded, are kept where the arriving row does not say (EO-545, EO-594).
+pub fn write_arrived_memory(connection: &Connection, entry: &Value) -> rusqlite::Result<()> {
+    let [kind, person, run, item, extracted] = source_columns(&entry["source"]);
+    let replaces = entry
+        .get("replacesId")
+        .filter(|id| !crate::core::unported::is_undefined(id))
+        .map_or(Sql::Null, bind);
+    let superseded = Value::Array(
+        entry
+            .get("supersededIds")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default(),
+    );
+    connection.execute(
+        "INSERT INTO memories (id, scope_kind, scope_id, body, source_kind, source_person_id, source_run_id, \
+         source_item_id, created_at, updated_at, retired_at, retired_reason, consolidation_id, extracted, \
+         contradicts_repository_file, project_id, replaces_id, superseded_ids) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18) \
+         ON CONFLICT (id) DO UPDATE SET scope_kind = excluded.scope_kind, scope_id = excluded.scope_id, \
+         body = excluded.body, source_kind = excluded.source_kind, source_person_id = excluded.source_person_id, \
+         source_run_id = excluded.source_run_id, source_item_id = excluded.source_item_id, \
+         created_at = excluded.created_at, updated_at = excluded.updated_at, retired_at = excluded.retired_at, \
+         retired_reason = excluded.retired_reason, consolidation_id = excluded.consolidation_id, \
+         extracted = excluded.extracted, contradicts_repository_file = excluded.contradicts_repository_file, \
+         project_id = excluded.project_id, replaces_id = coalesce(excluded.replaces_id, memories.replaces_id), \
+         superseded_ids = case when excluded.superseded_ids = '[]' then memories.superseded_ids \
+         else excluded.superseded_ids end WHERE excluded.updated_at >= memories.updated_at",
+        rusqlite::params_from_iter([
+            bind(&entry["id"]),
+            bind(&entry["scope"]["kind"]),
+            bind(&entry["scope"]["id"]),
+            bind(&entry["body"]),
+            kind,
+            person,
+            run,
+            item,
+            bind(&entry["createdAt"]),
+            bind(&entry["updatedAt"]),
+            bind(&entry["retiredAt"]),
+            bind(&entry["retiredReason"]),
+            bind(&entry["consolidationId"]),
+            extracted,
+            Sql::Integer(i64::from(entry["contradictsRepositoryFile"] == json!(true))),
+            bind(&entry["projectId"]),
+            replaces,
+            json_text(&superseded),
+        ]),
+    )?;
+    Ok(())
+}
+
 /// A JavaScript number given as a column value.
 fn at_of(value: &Value) -> Option<i64> {
     value.as_f64().map(|number| number as i64)

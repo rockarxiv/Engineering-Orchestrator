@@ -748,7 +748,7 @@ impl Consolidator {
                     state.running_key = None;
                 }
                 Self::pending_changed(&s, &scope);
-                me.notice_if_stuck(&s, &scope);
+                me.notice_if_stuck(&s, &scope).await;
                 // Looked at again at once: a container's work may have finished while it ran.
                 if !me.stopped()
                     && let Err(error) = me.check(&s)
@@ -1877,8 +1877,8 @@ impl Consolidator {
 
     /// `noticeIfStuck(scope)` (EO-577, EO-727): at the third failure in a row, a message saying
     /// the scope's consolidation is stuck, once; resolved once a later one succeeds. Never throws.
-    fn notice_if_stuck(&self, s: &Supervisor, scope: &Value) {
-        let noticed = (|| -> Outcome<()> {
+    async fn notice_if_stuck(&self, s: &Supervisor, scope: &Value) {
+        let noticed: Outcome<()> = async {
             let state = s.store.read(|c| repo::consolidation_state(c, scope))?;
             if state["failuresSince"].as_array().is_none_or(Vec::is_empty) {
                 let now = json!(s.now());
@@ -1909,23 +1909,38 @@ impl Consolidator {
                 "last": owed,
                 "retryAt": consolidation::retry_at(&state),
             }));
-            let now = json!(s.now());
-            crate::core::store::messages::send_message(
-                &s.store,
-                &json!({
-                    "recipientId": LOCAL_PERSON_ID,
-                    "projectId": facts.project_id,
-                    "source": CONSOLIDATION_STUCK_SOURCE,
-                    "subject": key_of(scope),
-                    "body": body,
-                }),
-                Some(&now),
-            )?;
+            // `ItemRecord.sendMessage`: on the organisation's record, each admin (EO-727).
+            let message = json!({
+                "recipientId": LOCAL_PERSON_ID,
+                "projectId": facts.project_id,
+                "source": CONSOLIDATION_STUCK_SOURCE,
+                "subject": key_of(scope),
+                "body": body,
+            });
+            let sent = match s.seams.record.send_message(&message) {
+                Some(sending) => sending.await?,
+                None => {
+                    let now = json!(s.now());
+                    let sent = crate::core::store::messages::send_message(&s.store, &message, Some(&now))?;
+                    json!({ "ok": true, "messages": [sent] })
+                }
+            };
+            if sent["ok"] != json!(true) {
+                // Not marked: the next failure tries again.
+                let note = format!(
+                    "Consolidation of this scope is stuck, and the message saying so could not be sent: {}",
+                    text(&sent, "problem")
+                );
+                s.store
+                    .write(|c| repo::append_consolidation_note(c, text(&owed, "id"), &note))?;
+                return Ok(());
+            }
             let at = s.now();
             s.store
                 .write(|c| repo::mark_consolidation_stuck_noticed(c, text(&owed, "id"), at))?;
             Ok(())
-        })();
+        }
+        .await;
         if let Err(error) = noticed {
             s.warn(
                 "that memory consolidation is stuck could not be said",

@@ -361,6 +361,7 @@ apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ proje
 apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ projectId: null, template: { type: "ticket", title: "t" } })],
 apps/desktop/src/main/shell/ported.jobs.test.ts: itemType(6, "core", "ticket", { project_id: PROJECT_B });
 apps/desktop/src/main/shell/ported.mcp.test.ts: await http("external", { session: two, body: rpc(304, "tools/call", { name: "ticket_delete", arguments: { ticketId: "no-such-ticket" } }), asks: [externalAsk("ticket_delete", { ticketId: "no-such-ticket" }, true)] });
+apps/desktop/src/main/shell/ported.mcpTools.test.ts: ["a day's and a ticket's spend", "spend_read", { ticketId: ITEM, date: "2026-02-28" }, [ok({ date: "2026-02-28", costCents: 120, sideCalls: [], trialCostCents: 30 }), ok({ itemId: ITEM, costCents: 80, sideCalls: [{ group: "memory", label: "Memory notes", costCents: 2 }] })]],
 apps/desktop/src/main/shell/ported.mcpTools.test.ts: title: `A ticket with a long enough title to fill the budget, number ${n + 1}`,
 apps/desktop/src/main/shell/ported.repositoryIndex.test.ts: await step("a claim refused for a press never prepared", { finish: { id: ready, refused: "Something else holds that ticket." } });
 apps/desktop/src/main/supervisor/agentComments.ts: ? `Comment posted. The mention-depth cap of ${MENTION_DEPTH_CAP} is reached on this ticket, so it went to the person instead of the agent you named. `

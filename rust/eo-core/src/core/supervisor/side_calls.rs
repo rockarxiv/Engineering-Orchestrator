@@ -365,6 +365,11 @@ impl SupervisorSideCalls {
         *self.claude_small_model.borrow_mut() = model;
     }
 
+    /// What [`Self::set_claude_small_model`] was told.
+    pub fn claude_small_model(&self) -> Option<String> {
+        self.claude_small_model.borrow().clone()
+    }
+
     /// The side caller on `supervisor`, and the side calls' global slots counted beside its runs
     /// (`createSideCallSlots`, EO-477): what a run holds, and a slot given back a tick.
     pub fn bind(&self, core: &Rc<Core>, supervisor: &Rc<Supervisor>) {

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { Uuid } from "@eo/core";
+import { LOCAL_PERSON_ID, type Uuid } from "@eo/core";
 import type { Db, DbHandle } from "../db/client.js";
 import { markReplica } from "../db/recordRole.js";
 import { setReplicaAssignee, upsertReplicaItem } from "../db/repos/replicaRepo.js";
@@ -17,6 +17,9 @@ import { hasOwnRunEventsAfter, listRunEventsFrom } from "../db/repos/runEventsRe
 import { heldByTheRecord, retireObsoleteHold } from "../gallery/templateUpdates.js";
 import { signedInPersonId } from "../identity/viewer.js";
 import { memoryWaitingFor } from "../record/memoryReplica.js";
+import { writeArrivedMemory } from "../db/repos/memoriesRepo.js";
+import { listConsolidations } from "../db/repos/memoryConsolidationsRepo.js";
+import { openMessageOf } from "../messages/messages.js";
 import { isDecision } from "../record/stepAuthority.js";
 import { noticeMissingStepAgents, noticeOfferedAgentMissing, settleMissingStepAgents } from "../record/stepAgentsHere.js";
 import { markOffline, markOnline } from "../record/syncStatus.js";
@@ -56,6 +59,7 @@ const FILE = (n: number): string => id(0x5000 + n);
 const COMMAND = (n: number): string => id(0x8000 + n);
 const VERSION = (n: number): string => id(0x5a + n);
 const MISSING = id(0xfff);
+const DEVICE = id(0xd1);
 
 /** Every table a ported function reads or writes. */
 const TABLES = [
@@ -79,7 +83,10 @@ const TABLES = [
   "runs",
   "run_events",
   "item_watches",
+  "devices",
   "messages",
+  "memories",
+  "memory_consolidations",
   "record_commands",
   "record_pending",
   "record_backfills",
@@ -544,6 +551,67 @@ const CASES: Case[] = [
       { fn: "settleMissingStepAgents", args: [NOW + 6] },
     ],
   },
+  {
+    what: "W8 C1: a press held to being the caller's and open, the record's consolidations paged here, and memory arriving newer-wins",
+    arrange: (put) => {
+      base(put);
+      put("people", { id: LOCAL_PERSON_ID, name: "You", created_at: 0 });
+      put("app_settings", { key: "managed.personId", value: JSON.stringify(PERSON), updated_at: 0 });
+      put("devices", { id: DEVICE, person_id: PERSON, name: "Laptop", token_hash: "h", created_at: 1 });
+      put("items", item(1));
+      put("runs", { id: RUN(1), item_id: ITEM(1), agent_id: AGENT, action: "implement", status: "succeeded", started_at: 1, updated_at: 1, synced_seq: 0 });
+      const message = (n: number, recipient: string, fields: Record<string, unknown> = {}): void =>
+        put("messages", { id: id(0x3100 + n), recipient_id: recipient, source: "consolidation_stuck", body: `Message ${n}`, created_at: n, ...fields });
+      message(1, PERSON);
+      message(2, LOCAL_PERSON_ID);
+      message(3, PERSON, { handled_at: 5, handled_how: "answered", answer: "Yes", options: ["Yes"], handled_by: { kind: "assistant", agentId: AGENT } });
+      message(4, PERSON, { handled_at: 5, handled_how: "dismissed", handled_by: { kind: "mcp_client" } });
+      message(5, PERSON, { handled_at: 5, handled_how: "dismissed", handled_by: { kind: "person" } });
+      message(6, PERSON, { handled_at: 5 });
+      message(7, id(0xa9));
+      const consolidation = (n: number, startedAt: number, scopeId: string = MOVED): void =>
+        put("memory_consolidations", { id: id(0x6100 + n), scope_kind: "project", scope_id: scopeId, trigger: "cap", status: "succeeded", started_at: startedAt, finished_at: startedAt + 1, retired_ids: [], written_ids: [`w${n}`], note: n === 2 ? "noted" : null });
+      consolidation(1, 10);
+      consolidation(2, 20);
+      consolidation(3, 20);
+      consolidation(4, 30, KEPT);
+      put("memories", { id: id(0x7001), scope_kind: "project", scope_id: MOVED, body: "Kept", source_kind: "person", source_person_id: PERSON, created_at: 1, updated_at: 10, replaces_id: id(0x7000), superseded_ids: [id(0x70ff)] });
+    },
+    calls: [
+      { fn: "openMessageOf", args: [id(0x3101)] },
+      { fn: "openMessageOf", args: [id(0x3102)] },
+      { fn: "openMessageOf", args: [id(0x3101), DEVICE] },
+      { fn: "openMessageOf", args: [id(0x3102), DEVICE] },
+      { fn: "openMessageOf", args: [id(0x3101), null] },
+      { fn: "openMessageOf", args: [id(0x3101), MISSING] },
+      { fn: "openMessageOf", args: [id(0x3103)] },
+      { fn: "openMessageOf", args: [id(0x3104)] },
+      { fn: "openMessageOf", args: [id(0x3105)] },
+      { fn: "openMessageOf", args: [id(0x3106)] },
+      { fn: "openMessageOf", args: [id(0x3107)] },
+      { fn: "openMessageOf", args: [MISSING] },
+      { fn: "listConsolidations", args: [{ kind: "project", id: MOVED }] },
+      { fn: "listConsolidations", args: [{ kind: "project", id: MOVED }, { limit: 2 }] },
+      { fn: "listConsolidations", args: [{ kind: "project", id: MOVED }, { before: { startedAt: 20, id: id(0x6103) }, limit: 5 }] },
+      { fn: "listConsolidations", args: [{ kind: "workspace", id: "nowhere" }] },
+      {
+        fn: "writeArrivedMemory",
+        args: [{ id: id(0x7002), scope: { kind: "project", id: MOVED }, body: "Arrived", source: { type: "person", personId: PERSON }, createdAt: 2, updatedAt: 2, retiredAt: null, retiredReason: null, consolidationId: null, contradictsRepositoryFile: false, projectId: MOVED }],
+      },
+      {
+        fn: "writeArrivedMemory",
+        args: [{ id: id(0x7001), scope: { kind: "project", id: MOVED }, body: "Kept, edited", source: { type: "person", personId: PERSON }, createdAt: 1, updatedAt: 11, retiredAt: null, retiredReason: null, consolidationId: null, contradictsRepositoryFile: false, projectId: MOVED, supersededIds: [] }],
+      },
+      {
+        fn: "writeArrivedMemory",
+        args: [{ id: id(0x7001), scope: { kind: "project", id: MOVED }, body: "Stale", source: { type: "person", personId: PERSON }, createdAt: 1, updatedAt: 5, retiredAt: null, retiredReason: null, consolidationId: null, contradictsRepositoryFile: false, projectId: MOVED, replacesId: id(0x7003) }],
+      },
+      {
+        fn: "writeArrivedMemory",
+        args: [{ id: id(0x7004), scope: { kind: "project", id: MOVED }, body: "From a run", source: { type: "run", runId: RUN(1), itemId: ITEM(1), extracted: true }, createdAt: 3, updatedAt: 3, retiredAt: 4, retiredReason: "consolidated", consolidationId: id(0x6101), contradictsRepositoryFile: true, projectId: null, replacesId: id(0x7001), supersededIds: [id(0x70fe), id(0x70fd)] }],
+      },
+    ],
+  },
 ];
 
 /** Each function as the replay names it, the database put in. */
@@ -590,6 +658,9 @@ function functions(db: Db): Record<string, (...args: never[]) => unknown> {
     removeItemAttachment: (attachmentId: string, options: never) => removeItemAttachment(db, attachmentId as Uuid, options),
     insertAttachments: (records: never) => insertAttachments(db, records),
     memoryWaitingFor: (entry: never) => memoryWaitingFor(db, entry),
+    openMessageOf: (...args: [string, (string | null)?]) => (args.length === 1 ? openMessageOf(db, args[0], undefined) : openMessageOf(db, args[0], args[1])),
+    listConsolidations: (...args: [never, never?]) => (args.length === 1 ? listConsolidations(db, args[0]) : listConsolidations(db, args[0], args[1])),
+    writeArrivedMemory: (entry: never) => writeArrivedMemory(db, entry),
   };
 }
 

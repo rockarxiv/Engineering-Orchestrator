@@ -78,12 +78,14 @@
 //! index channels (the item lock and `cancelRun`, with the indexer the developer pack's) and the
 //! record's `record:work` (`offerWork`, S12).
 
+pub mod backends;
 pub mod checks;
 pub mod commands;
 pub mod comments;
 pub mod conversations;
 pub mod decide;
 pub mod entry;
+pub mod identity;
 pub mod indexes;
 pub mod live;
 pub mod moves;
@@ -340,6 +342,11 @@ impl Channels {
                     }
                 })
             }),
+            // W8 C1: identity, session and policy, over the device record's sign-in.
+            _ if identity::CHANNELS.contains(&channel) => {
+                let identity = identity::Identity::installed(Rc::clone(&self.store))?;
+                return identity::answer(&identity, channel, payload);
+            }
             _ => {
                 return self
                     .answer(channel, payload)
@@ -502,7 +509,7 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
     } else {
         Vec::new()
     };
-    for channel in CHANNELS.into_iter().chain(packs) {
+    for channel in CHANNELS.into_iter().chain(identity::CHANNELS).chain(packs) {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {
             let mut args = Map::new();

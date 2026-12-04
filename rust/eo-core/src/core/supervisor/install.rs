@@ -198,6 +198,10 @@ pub struct SupervisorSubsystem {
     pack: Rc<dyn Pack>,
     /// The engine's composition the core answers (W8 R2), for the Node context it says itself.
     composition: Rc<super::composition::Composition>,
+    /// S9's guards, whose plan usage store `planUsage:get` reads and the reads fill (W8 C4b).
+    guards: Rc<super::guards::SupervisorGuards>,
+    /// The supervisor generation the plan usage reads were last started for.
+    reads_started: std::cell::Cell<Option<u64>>,
 }
 
 /// `supervisor`, as [`crate::core::Config::subsystems`] takes it.
@@ -318,6 +322,8 @@ pub fn install(config: Config) -> (String, Install) {
                 side_calls,
                 pack,
                 composition,
+                guards,
+                reads_started: std::cell::Cell::new(None),
             }) as Rc<dyn Subsystem>
         }),
     )
@@ -581,7 +587,32 @@ impl SupervisorSubsystem {
             check_auth: Rc::new(EngineAuth(Rc::clone(&self.pack))),
         });
         self.supervisor.start();
+        // The plan usage reads, where `startMain` started its own (W8 C4b).
+        let generation = self.supervisor.state.borrow().generation;
+        if self.reads_started.replace(Some(generation)) != Some(generation) {
+            super::plan_usage_reads::start(&self.supervisor, &self.guards);
+        }
         Ok(Value::Null)
+    }
+
+    /// A question for the provider host the supervisor was started with (W8 C4b's channels):
+    /// `{t, args}`, with Claude's small model default added to `smallModelDefault`, as
+    /// `smallModelSources` asks it.
+    fn ask_provider_host(&self, args: &Value) -> LocalAnswer {
+        let providers = match self.supervisor.providers() {
+            Ok(providers) => providers,
+            Err(error) => return Box::pin(std::future::ready(Err(error.0))),
+        };
+        let t = args["t"].as_str().unwrap_or_default().to_owned();
+        let mut asked = args["args"].as_object().cloned().unwrap_or_default();
+        if t == "smallModelDefault" {
+            asked.insert(
+                "claudeDefault".into(),
+                json!(self.side_calls.claude_small_model()),
+            );
+        }
+        let client = providers.context.client.clone();
+        Box::pin(async move { client.ask(&t, asked).await })
     }
 }
 
@@ -777,6 +808,9 @@ impl Subsystem for SupervisorSubsystem {
                         .suggested_reply_made(field("conversationId"), field("runId")),
                 )))
             }
+            // W8 C4b: `planUsage.view()`, and the provider host's answers its channels ask.
+            "planUsage" => ready(Ok(self.guards.plan_usage.view())),
+            "askProviderHost" => self.ask_provider_host(&args),
             "beginClose" => {
                 self.supervisor
                     .begin_close(args.get("cancelRunning").and_then(Value::as_bool) == Some(true));

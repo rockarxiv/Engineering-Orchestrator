@@ -25,6 +25,7 @@
 pub mod alias_use;
 pub mod catalog;
 pub mod http;
+pub mod runs;
 pub mod session;
 #[cfg(test)]
 mod tests;
@@ -275,8 +276,9 @@ impl Inner {
             run: Rc::new(move |args| {
                 // Work the core is doing, so the harness waits for the answer.
                 let busy = busy_core.upgrade().map(|core| core.busy());
-                // W8 M1b: where the core owns the loop, it runs the tools it has ported itself
-                // (`tools.rs`), and asks the backend for the rest.
+                // W8 M1b, M1c: where the core owns the loop, it runs every tool itself
+                // (`tools.rs`, `runs.rs`) but `job_create` and `job_update`, which it asks the
+                // backend for.
                 let call = tools::Call::from_ask(&args).filter(|call| {
                     busy_core
                         .upgrade()

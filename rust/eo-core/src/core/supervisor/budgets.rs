@@ -308,7 +308,7 @@ fn over_person_budget(budget: &Value) -> bool {
 }
 
 /// `personBudgetAcross(budgetCents, readings)`: the larger of the readings, nought at least.
-fn person_budget_across(budget_cents: f64, readings: &[f64]) -> Value {
+pub(crate) fn person_budget_across(budget_cents: f64, readings: &[f64]) -> Value {
     let spent = readings.iter().copied().fold(0.0_f64, |most, reading| {
         if most.is_nan() || reading.is_nan() {
             f64::NAN

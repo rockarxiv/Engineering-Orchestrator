@@ -184,496 +184,78 @@ pub trait Host {
 
 // ── Which tools are run here ─────────────────────────────────────────
 
-/// How a tool's answer is put into words (`ChannelToolSpec.render`).
-type Render = fn(&Value, &Value) -> Result<Value, String>;
+/// How a tool's answer is put into words (`ChannelToolSpec.render`), given the answer and what
+/// the channel was asked.
+pub type Render = fn(&Value, &Value) -> Result<Value, String>;
 /// A refusal that arrived on a successful call (`ChannelToolSpec.refusal`), given EO's own name
 /// for the tool.
-type Refusal = fn(&Value, &str) -> Result<Option<String>, String>;
+pub type Refusal = fn(&Value, &str) -> Result<Option<String>, String>;
+/// What of the answer an agent is given as structured data (`ChannelToolSpec.forAgent`).
+pub type ForAgent = fn(&Value) -> Result<Value, String>;
+/// A tool's own schema (`ChannelToolSpec.input`): what it dispatches, or zod's issues.
+pub type Check = fn(&Value) -> Result<Value, Vec<String>>;
 
-/// A `channelTool` run here: its channel, its renderer and its refusal.
-pub struct Spec {
-    pub channel: &'static str,
-    render: Render,
-    refusal: Option<Refusal>,
+/// What a `channelTool` takes (`ChannelToolSpec.input`).
+pub enum Input {
+    /// What its channel takes: the client's arguments, renamed, handed to the channel, whose own
+    /// check is the schema the TypeScript's tool parses with.
+    Channel,
+    /// Its channel's schema less these keys (`.omit(...)`): the keys taken off and the rest
+    /// handed to the channel, whose check is the rest of the schema.
+    Without(&'static [&'static str]),
+    /// A schema of its own, checked here.
+    Parsed(Check),
 }
 
-/// The tools the core runs, by EO's own name for each (`canonicalToolName`): both halves of an
-/// aliased pair are the one spec. `eo_guide` is run here too, without a channel.
-pub fn native(canonical: &str) -> Option<Spec> {
-    let spec = |channel, render, refusal| {
-        Some(Spec {
+/// A `channelTool` run here: its channel, what it takes, its renderer, its refusal and what an
+/// agent is given.
+pub struct Spec {
+    pub channel: &'static str,
+    pub render: Render,
+    pub refusal: Option<Refusal>,
+    pub input: Input,
+    pub for_agent: Option<ForAgent>,
+}
+
+impl Spec {
+    pub fn new(channel: &'static str, render: Render, refusal: Option<Refusal>) -> Self {
+        Self {
             channel,
             render,
             refusal,
-        })
-    };
-    match canonical {
-        // Reads.
-        "jira_connections_list" => spec(
-            "jiraConnections:list",
-            |d, _| text(port::render_jira_connections(d.clone())),
-            None,
-        ),
-        "jira_test" => spec(
-            "jira:test",
-            |d, _| text(port::render_jira_check(d.clone())),
-            None,
-        ),
-        "jira_fields" => spec(
-            "jira:fields",
-            |d, _| text(port::render_jira_fields(d.clone())),
-            None,
-        ),
-        "jira_statuses" => spec(
-            "jira:statuses",
-            |d, _| text(port::render_jira_statuses(d.clone())),
-            None,
-        ),
-        "jira_outbox" => spec(
-            "jira:outbox",
-            |d, _| text(port::render_jira_outbox(d.clone())),
-            None,
-        ),
-        "forge_detect" => spec(
-            "forge:detect",
-            |d, _| text(port::render_forge_detection(d.clone())),
-            None,
-        ),
-        "mcp_servers_list" => spec(
-            "mcpServers:list",
-            |d, _| text(port::render_mcp_servers(d.clone())),
-            None,
-        ),
-        "skills_list" => spec(
-            "skills:list",
-            |d, _| text(port::render_skills(d.clone())),
-            None,
-        ),
-        "skill_versions_list" => spec(
-            "skills:versions",
-            |d, _| port::render_skill_versions(d.clone()),
-            Some(|d, _| value_of(d, "problem")),
-        ),
-        "cli_tools_list" => spec(
-            "cliTools:list",
-            |d, _| text(port::render_cli_tools(d.clone())),
-            None,
-        ),
-        "view_current" => spec(
-            "view:current",
-            |d, _| text(port::render_current_view(d.clone())),
-            None,
-        ),
-        "projects_list" => spec(
-            "projects:list",
-            |d, _| text(port::render_projects(d.clone())),
-            None,
-        ),
-        "repositories_list" => spec(
-            "repositories:list",
-            |d, _| text(port::render_repositories(d.clone())),
-            None,
-        ),
-        "items_list" => spec(
-            "items:list",
-            |d, _| text(port::render_items(d.clone())),
-            None,
-        ),
-        "items_list_archived" => spec(
-            "items:listArchived",
-            |d, _| text(port::render_items(d.clone())),
-            None,
-        ),
-        "item_get" => spec(
-            "items:getSections",
-            |d, r| text(port::render_item(d.clone(), r.clone())),
-            None,
-        ),
-        "inbox_list" => spec(
-            "inbox:list",
-            |d, _| text(port::render_inbox(d.clone())),
-            None,
-        ),
-        "runs_list" => spec("runs:list", |d, _| text(port::render_runs(d.clone())), None),
-        "runs_summary" => spec(
-            "runs:summary",
-            |d, _| text(port::render_run_summary(d.clone())),
-            None,
-        ),
-        "memories_search" => spec(
-            "memory:search",
-            |d, _| text(port::render_memory_search(d.clone())),
-            None,
-        ),
-        "memory_get" => spec(
-            "memory:get",
-            |d, _| port::render_memory_entry(d.clone()),
-            Some(|d, _| {
-                if Js::of(d).get("ok")?.truthy() {
-                    Ok(None)
-                } else {
-                    value_of(d, "problem")
-                }
-            }),
-        ),
-        "memory_consolidations_list" => spec(
-            "memory:consolidations",
-            |d, _| text(port::render_memory_consolidations(d.clone())),
-            None,
-        ),
-        "engine_status" => spec(
-            "engine:status",
-            |d, _| text(port::render_engine_status(d.clone())),
-            None,
-        ),
-        "registry_get" => spec(
-            "registry:get",
-            |d, _| text(port::render_registry(d.clone())),
-            None,
-        ),
-        "agents_list" => spec(
-            "agents:listDetailed",
-            |d, _| text(port::render_agents(d.clone())),
-            None,
-        ),
-        "pipelines_list" => spec(
-            "pipelines:list",
-            |d, _| text(port::render_pipelines(d.clone())),
-            None,
-        ),
-        "pipeline_get" => spec(
-            "pipelineSteps:list",
-            |d, _| text(port::render_pipeline(d.clone())),
-            None,
-        ),
-        "modules_list" => spec(
-            "modules:list",
-            |d, _| text(port::render_modules(d.clone())),
-            None,
-        ),
-        "module_versions_list" => spec(
-            "moduleVersions:list",
-            |d, _| port::render_module_versions(d.clone()),
-            Some(|d, _| value_of(d, "problem")),
-        ),
-        "module_version_get" => spec(
-            "moduleVersions:get",
-            |d, _| port::render_module_version(d.clone()),
-            Some(|d, _| {
-                if Js::of(d).get("version")?.is_null() {
-                    value_of(d, "problem")
-                } else {
-                    Ok(None)
-                }
-            }),
-        ),
-        "module_tests_list" => spec(
-            "moduleTests:list",
-            |d, _| port::render_module_tests(d.clone()),
-            Some(|d, _| value_of(d, "problem")),
-        ),
-        "settings_read" => spec(
-            "settings:get",
-            |d, _| text(port::render_settings(d.clone())),
-            None,
-        ),
-        "guardrails_get" => spec(
-            "guards:get",
-            |d, _| text(port::render_guards(d.clone())),
-            None,
-        ),
-        "workspace_list" => spec(
-            "workspaces:list",
-            |d, _| text(port::render_workspaces(d.clone())),
-            None,
-        ),
-        "pipeline_validate" => spec(
-            "pipeline:validate",
-            |d, _| text(port::render_pipeline_problems(d.clone())),
-            None,
-        ),
-        "pipeline_versions" => spec(
-            "pipeline:versions",
-            |d, _| text(port::render_pipeline_versions(d.clone())),
-            None,
-        ),
-        "pipeline_update_conflict" => spec(
-            "pipeline:updateConflict",
-            |d, _| port::render_update_conflict(d.clone()),
-            Some(|d, _| {
-                if Js::of(d).get("conflict")?.is_null() {
-                    value_of(d, "problem")
-                } else {
-                    Ok(None)
-                }
-            }),
-        ),
-        // Writes.
-        "comment_pin" => spec(
-            "comments:setPinned",
-            |d, _| text(port::render_comment_pinned(d.clone())),
-            Some(|d, _| {
-                if Js::of(d).get("found")?.truthy() {
-                    Ok(None)
-                } else {
-                    port::render_comment_pinned(d.clone()).map(Some)
-                }
-            }),
-        ),
-        "item_move" => spec(
-            "items:move",
-            |d, _| text(port::render_moved(d.clone())),
-            Some(|d, tool| {
-                let data = Js::of(d);
-                let problem = data.get("problem")?;
-                if problem.is_null() {
-                    active_run_refusal("move", tool, data.get("blockedByActiveRun")?.truthy())
-                } else {
-                    Ok(Some(format!(
-                        "{} pipeline_get lists a pipeline's steps and which of them work enters on. Nothing has changed.",
-                        problem.to_js_string()
-                    )))
-                }
-            }),
-        ),
-        "item_decide" => spec(
-            "items:decide",
-            |d, _| text(port::render_decided(d.clone())),
-            Some(|d, _| value_of(d, "problem")),
-        ),
-        "item_move_to_version" => spec(
-            "items:moveToVersion",
-            |d, _| text(port::render_moved_to_version(d.clone())),
-            Some(|d, _| {
-                let data = Js::of(d);
-                let problem = data.get("problem")?;
-                Ok((!problem.is_null())
-                    .then(|| format!("{} Nothing has changed.", problem.to_js_string())))
-            }),
-        ),
-        "item_hold" => spec(
-            "items:hold",
-            |d, _| text(port::render_held(d.clone())),
-            Some(|d, tool| {
-                active_run_refusal("hold", tool, Js::of(d).get("blockedByActiveRun")?.truthy())
-            }),
-        ),
-        "item_resume" => spec(
-            "items:resume",
-            |d, _| text(port::render_resumed(d.clone())),
-            Some(|d, tool| {
-                active_run_refusal(
-                    "resume",
-                    tool,
-                    Js::of(d).get("blockedByActiveRun")?.truthy(),
-                )
-            }),
-        ),
-        "item_archive" => spec(
-            "items:setArchived",
-            |d, _| text(port::render_archived(d.clone())),
-            None,
-        ),
-        "run_cancel" => spec(
-            "runs:cancel",
-            |d, _| text(port::render_run_cancelled(d.clone())),
-            None,
-        ),
-        "engine_pause" => spec(
-            "engine:pause",
-            |d, _| text(port::render_engine_status(d.clone())),
-            None,
-        ),
-        "engine_resume" => spec(
-            "engine:resume",
-            |d, _| text(port::render_engine_status(d.clone())),
-            None,
-        ),
-        "pipeline_suggest" => spec(
-            "pipelines:suggest",
-            |d, _| text(port::render_suggested(d.clone())),
-            None,
-        ),
-        "pipeline_move_step_items" => spec(
-            "pipeline:moveStepItems",
-            |d, _| text(port::render_step_items_moved(d.clone())),
-            None,
-        ),
-        "settings_write" => spec(
-            "settings:set",
-            |d, _| text(port::render_settings_written(d.clone())),
-            None,
-        ),
-        "memory_consolidate_now" => spec(
-            "memory:consolidateNow",
-            |d, _| port::render_memory_consolidate_now(d.clone()),
-            Some(|d, _| {
-                let data = Js::of(d);
-                if data.get("outcome")?.is_str("refused") {
-                    value_of(d, "message")
-                } else {
-                    Ok(None)
-                }
-            }),
-        ),
-        "workspace_create" => spec(
-            "workspaces:create",
-            |d, _| text(port::render_workspace_created(d.clone())),
-            Some(|d, _| unless(d, "ok", "Nothing was attached: ", " Nothing has changed.")),
-        ),
-        "workspace_update" => spec(
-            "workspaces:update",
-            |d, _| text(port::render_workspace_updated(d.clone())),
-            Some(|d, _| unless(d, "ok", "Nothing changed: ", "")),
-        ),
-        "repository_create" => spec(
-            "repositories:create",
-            |d, _| text(port::render_repository_created(d.clone())),
-            Some(|d, _| unless(d, "ok", "Nothing was attached: ", " Nothing has changed.")),
-        ),
-        "repository_update" => spec(
-            "repositories:update",
-            |d, _| text(port::render_repository_updated(d.clone())),
-            Some(|d, _| unless(d, "ok", "Nothing changed: ", "")),
-        ),
-        "mcp_server_save" => spec(
-            "mcpServers:save",
-            |d, _| text(port::render_mcp_server_saved(d.clone())),
-            Some(|d, _| unless(d, "saved", "Nothing was saved: ", " Nothing has changed.")),
-        ),
-        "mcp_server_set_enabled" => spec(
-            "mcpServers:setEnabled",
-            |d, _| text(port::render_mcp_server_switched(d.clone())),
-            Some(|d, _| {
-                if Js::of(d).get("server")?.is_null() {
-                    problem_sentence(d, "Nothing was switched: ", " Nothing has changed.")
-                } else {
-                    Ok(None)
-                }
-            }),
-        ),
-        "skill_set_locked" => spec(
-            "skills:setLocked",
-            |d, _| text(port::render_skill_locked(d.clone())),
-            Some(|d, _| {
-                if Js::of(d).get("skill")?.is_null() {
-                    problem_sentence(d, "Nothing was changed: ", " Nothing has changed.")
-                } else {
-                    Ok(None)
-                }
-            }),
-        ),
-        "cli_tool_save" => spec(
-            "cliTools:save",
-            |d, _| text(port::render_cli_tool_saved(d.clone())),
-            Some(|d, _| unless(d, "saved", "Nothing was saved: ", " Nothing has changed.")),
-        ),
-        // Destructive.
-        "item_delete" => spec("items:delete", deleted, Some(not_deleted)),
-        _ => None,
-    }
-}
-
-/// A renderer's string as the text.
-#[allow(clippy::needless_pass_by_value)]
-fn text(rendered: Result<String, String>) -> Result<Value, String> {
-    rendered.map(Value::String)
-}
-
-/// `data[key]`, as a refusal reads it: null and undefined are no refusal (`?? null`).
-fn value_of(data: &Value, key: &str) -> Result<Option<String>, String> {
-    let data = Js::of(data);
-    let value = data.get(key)?;
-    Ok((!value.is_nullish()).then(|| value.to_js_string()))
-}
-
-/// `data[flag] ? null : `${before}${data.problem ?? "it refused."}${after}``.
-fn unless(data: &Value, flag: &str, before: &str, after: &str) -> Result<Option<String>, String> {
-    if Js::of(data).get(flag)?.truthy() {
-        return Ok(None);
-    }
-    problem_sentence(data, before, after)
-}
-
-/// `${before}${data.problem ?? "it refused."}${after}`.
-fn problem_sentence(data: &Value, before: &str, after: &str) -> Result<Option<String>, String> {
-    let data = Js::of(data);
-    let problem = data.get("problem")?;
-    let problem = if problem.is_nullish() {
-        "it refused.".to_owned()
-    } else {
-        problem.to_js_string()
-    };
-    Ok(Some(format!("{before}{problem}{after}")))
-}
-
-/// `activeRunRefusal(verb, tool, blocked)`.
-fn active_run_refusal(verb: &str, tool: &str, blocked: bool) -> Result<Option<String>, String> {
-    if !blocked {
-        return Ok(None);
-    }
-    desktop_supervisor_rs::port::blocked_by_active_run_refusal(
-        format!("{verb} the ticket"),
-        json!({ "tool": tool }),
-    )
-    .map(Some)
-}
-
-/// `ticket_delete`'s `render`.
-fn deleted(d: &Value, _: &Value) -> Result<Value, String> {
-    let data = Js::of(d);
-    let jira = data.get("jira")?;
-    let jira = if jira.is_null() {
-        String::new()
-    } else {
-        let problem = jira.get("problem")?;
-        let problem = if problem.is_null() {
-            String::new()
-        } else {
-            format!(" ({})", problem.to_js_string())
-        };
-        format!(
-            " Jira: {}/{} deleted{problem}.",
-            jira.get("deleted")?.to_js_string(),
-            jira.get("attempted")?.to_js_string()
-        )
-    };
-    let leftover = data.get("leftoverWorktrees")?;
-    let leftover = if leftover.get("length")?.to_number() == 0.0 {
-        String::new()
-    } else {
-        let mut entries = Vec::new();
-        for entry in leftover.array_for("map", "leftoverWorktrees")? {
-            let entry = Js::of(entry);
-            entries.push(format!(
-                "{} ({})",
-                entry.get("path")?.to_js_string(),
-                entry.get("problem")?.to_js_string()
-            ));
+            input: Input::Channel,
+            for_agent: None,
         }
-        format!(" Still on disk: {}", entries.join("; "))
-    };
-    Ok(Value::String(format!(
-        "Deleted {} ticket(s).{jira}{leftover}",
-        data.get("deletedCount")?.to_js_string()
-    )))
+    }
+
+    #[must_use]
+    pub fn input(mut self, input: Input) -> Self {
+        self.input = input;
+        self
+    }
+
+    #[must_use]
+    pub fn for_agent(mut self, for_agent: ForAgent) -> Self {
+        self.for_agent = Some(for_agent);
+        self
+    }
 }
 
-/// `ticket_delete`'s `refusal`.
-fn not_deleted(d: &Value, tool: &str) -> Result<Option<String>, String> {
-    let data = Js::of(d);
-    if data.get("deleted")?.truthy() {
-        return Ok(None);
-    }
-    if data.get("blockedByUncommittedWork")?.truthy() {
-        return Ok(Some(format!(
-            "EO did not delete it: a worktree holds uncommitted changes that exist nowhere else. Call {tool} again with discardUncommitted: true only if losing that work is intended. Nothing has changed."
-        )));
-    }
-    if data.get("blockedByActiveRun")?.truthy() {
-        return active_run_refusal("delete", tool, true);
-    }
-    problem_sentence(d, "EO did not delete it: ", " Nothing has changed.")
+/// A hand-written `run` (or `runWhole`): the dispatch below the tool, its arguments once the
+/// host has resolved them, and the listener the call arrived on.
+pub type HandRun = fn(Rc<Stamping>, Value, Audience) -> Pending<Result<Outcome, String>>;
+
+/// A tool built by hand rather than over one channel.
+pub struct Hand {
+    pub run: HandRun,
+    /// `runWhole`: the answer to narrow, for a tool whose channel pages its own list.
+    pub whole: Option<HandRun>,
+}
+
+/// How the core runs one tool.
+pub enum Run {
+    Channel(Spec),
+    Hand(Hand),
 }
 
 /// EO's own name for a tool (`canonicalToolName`).
@@ -687,25 +269,20 @@ fn tool_named(name: &str, audience: Audience) -> Option<&'static Tool> {
 }
 
 /// Whether the core answers this call itself: a name this listener does not offer, `eo_guide`,
-/// or a tool in [`native`] whose channel no host stamps, or which the core's own channels answer
-/// stamps and all (`channels::CHANNELS`; the router hands a stamped call to any other back).
+/// and every tool [`super::runs::of`] runs (rust/W8.md M1c: all of them). A channel a tool reaches
+/// is the router's or the backend's ([`OnTheCore`]), stamps and all.
 pub fn answered_here(call: &Call) -> bool {
     let Some(tool) = tool_named(&call.name, call.audience) else {
         return true;
     };
     let canonical = canonical(&tool.name);
-    if canonical == "eo_guide" {
-        return true;
-    }
-    native(&canonical).is_some_and(|spec| {
-        !stamped_channel(spec.channel) || crate::core::channels::CHANNELS.contains(&spec.channel)
-    })
+    canonical == "eo_guide" || super::runs::of(&canonical).is_some()
 }
 
 // ── The run ──────────────────────────────────────────────────────────
 
 /// What a tool answers before `callTool` puts it on the wire (`ToolOutcome`).
-enum Outcome {
+pub enum Outcome {
     Answered {
         text: Value,
         data: Value,
@@ -783,12 +360,12 @@ pub async fn answer(call: Call, host: Rc<dyn Host>) -> Result<Value, String> {
     let narrowing = split["narrowing"].clone();
     let rest = split["rest"].clone();
 
-    let dispatch = Stamping {
+    let dispatch = Rc::new(Stamping {
         host: Rc::clone(&host),
         audience: call.audience,
         acting_agent: call.acting_agent.clone(),
         paths_from: call.paths_from.clone(),
-    };
+    });
 
     // An item's key where its id is asked for, turned into the id before the tool runs.
     let item_keys = port::item_id_arguments_of(tool.listed["inputSchema"].clone())?;
@@ -809,13 +386,27 @@ pub async fn answer(call: Call, host: Rc<dyn Host>) -> Result<Value, String> {
         }
     };
 
-    let outcome = if canonical == "eo_guide" {
-        guide(&resolved)
+    let ran = if canonical == "eo_guide" {
+        None
     } else {
-        let Some(spec) = native(&canonical) else {
+        let Some(ran) = super::runs::of(&canonical) else {
             return Err(format!("{} is not run by the core", tool.name));
         };
-        run(&spec, tool, &canonical, resolved, &dispatch).await?
+        Some(ran)
+    };
+    let outcome = match &ran {
+        None => guide(&resolved),
+        Some(Run::Channel(spec)) => {
+            run(spec, tool, &canonical, resolved.clone(), &dispatch).await?
+        }
+        // Narrowed over the whole list where a tool's channel pages its own (`runWhole`).
+        Some(Run::Hand(hand)) => {
+            let run = match hand.whole {
+                Some(whole) if !narrowing.is_null() => whole,
+                _ => hand.run,
+            };
+            run(Rc::clone(&dispatch), resolved.clone(), call.audience).await?
+        }
     };
     let (text, data, refused) = match outcome {
         Outcome::Answered {
@@ -824,12 +415,7 @@ pub async fn answer(call: Call, host: Rc<dyn Host>) -> Result<Value, String> {
             refused,
         } => (text, data, refused),
         Outcome::Failed { message, issues } => {
-            let detail = if issues.is_empty() {
-                String::new()
-            } else {
-                format!("\n{}", bullets(&issues))
-            };
-            return Ok(error_result(format!("{message}{detail}")));
+            return Ok(error_result(format!("{message}{}", detail(&issues))));
         }
     };
 
@@ -839,25 +425,55 @@ pub async fn answer(call: Call, host: Rc<dyn Host>) -> Result<Value, String> {
 
     let shaped = port::to_legacy_shape(data)?;
     if tool.read && !refused && is_plain_object(&shaped) {
-        let narrowed = if narrowing.is_null() {
-            match &text {
+        if !narrowing.is_null() {
+            let answer = port::narrow_answer(shaped.clone(), tool.list.clone(), narrowing)?;
+            return Ok(result(answer["text"].clone(), answer["data"].clone()));
+        }
+        let cut = match &text {
+            Value::String(text) => port::within_budget(
+                text.clone(),
+                shaped.clone(),
+                tool.list.clone(),
+                canonical.clone(),
+            )?,
+            _ => None,
+        };
+        if let Some(cut) = cut {
+            // An answer over the budget from a tool whose channel pages its own list is cut from
+            // the whole list, read again (`narrowedAnswer`).
+            let whole = match &ran {
+                Some(Run::Hand(Hand {
+                    whole: Some(whole), ..
+                })) => whole(Rc::clone(&dispatch), resolved, call.audience).await?,
+                _ => return Ok(result(cut["text"].clone(), cut["data"].clone())),
+            };
+            let (whole_text, whole_data, whole_refused) = match whole {
+                Outcome::Failed { message, issues } => {
+                    return Ok(error_result(format!("{message}{}", detail(&issues))));
+                }
+                Outcome::Answered {
+                    text,
+                    data,
+                    refused,
+                } => (text, data, refused),
+            };
+            let whole_shaped = port::to_legacy_shape(whole_data)?;
+            if whole_refused || !is_plain_object(&whole_shaped) {
+                return Ok(result(cut["text"].clone(), cut["data"].clone()));
+            }
+            let recut = match &whole_text {
                 Value::String(text) => port::within_budget(
                     text.clone(),
-                    shaped.clone(),
+                    whole_shaped.clone(),
                     tool.list.clone(),
                     canonical.clone(),
                 )?,
                 _ => None,
-            }
-        } else {
-            Some(port::narrow_answer(
-                shaped.clone(),
-                tool.list.clone(),
-                narrowing,
-            )?)
-        };
-        if let Some(answer) = narrowed {
-            return Ok(result(answer["text"].clone(), answer["data"].clone()));
+            };
+            return Ok(match recut {
+                Some(answer) => result(answer["text"].clone(), answer["data"].clone()),
+                None => result(whole_text, whole_shaped),
+            });
         }
     }
     let structured = if is_plain_object(&shaped) {
@@ -866,6 +482,15 @@ pub async fn answer(call: Call, host: Rc<dyn Host>) -> Result<Value, String> {
         json!({ "result": shaped })
     };
     Ok(result(text, structured))
+}
+
+/// The issues under a failure's message, or nothing.
+fn detail(issues: &[String]) -> String {
+    if issues.is_empty() {
+        String::new()
+    } else {
+        format!("\n{}", bullets(issues))
+    }
 }
 
 /// `- issue` lines.
@@ -940,7 +565,7 @@ fn renamed_pairs(tool: &Tool) -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-/// `spelledTool`'s `run`, for a tool in [`native`].
+/// `spelledTool`'s `run`, for a [`Run::Channel`] tool: its renamed arguments in EO's spelling.
 async fn run(
     spec: &Spec,
     tool: &Tool,
@@ -976,6 +601,71 @@ async fn run(
         }
         shaped = Value::Object(out);
     }
+    match prepare(spec, canonical, shaped, translated)? {
+        Ok(prepared) => {
+            let answer = dispatch.call(spec.channel, prepared.payload.clone()).await;
+            finish(spec, canonical, &answer, prepared)
+        }
+        Err(outcome) => Ok(outcome),
+    }
+}
+
+/// A `channelTool`'s `run` over arguments already in EO's spelling, for a tool that wraps one.
+pub async fn run_channel(
+    spec: &Spec,
+    canonical: &str,
+    args: Value,
+    dispatch: &Stamping,
+) -> Result<Outcome, String> {
+    match prepare(spec, canonical, args, false)? {
+        Ok(prepared) => {
+            let answer = dispatch.call(spec.channel, prepared.payload.clone()).await;
+            finish(spec, canonical, &answer, prepared)
+        }
+        Err(outcome) => Ok(outcome),
+    }
+}
+
+/// What a `channelTool` dispatches, once its own schema has passed it.
+pub struct Prepared {
+    /// The payload, as the person: the host stamps who is asking below it.
+    pub payload: Option<Value>,
+    /// Whether the channel's check is the tool's own, so its refusal is reworded as the tool's.
+    checked_here: bool,
+}
+
+/// The tool's own schema, where it has one (what it parses is what is dispatched), and the
+/// payload it sends; or the tool's refusal of its arguments.
+pub fn prepare(
+    spec: &Spec,
+    canonical: &str,
+    args: Value,
+    translated: bool,
+) -> Result<Result<Prepared, Outcome>, String> {
+    let mut shaped = args;
+    let checked_here = match &spec.input {
+        Input::Channel => translated,
+        Input::Without(keys) => {
+            if let Value::Object(given) = &mut shaped {
+                for key in *keys {
+                    given.shift_remove(*key);
+                }
+            }
+            true
+        }
+        Input::Parsed(check) => match check(&shaped) {
+            Ok(parsed) => {
+                shaped = parsed;
+                false
+            }
+            Err(issues) => {
+                return Ok(Err(Outcome::Failed {
+                    message: format!("Invalid arguments for \"{canonical}\"."),
+                    issues,
+                }));
+            }
+        },
+    };
 
     let void = port::is_void_channel(json!(spec.channel))?;
     let mut payload = if void { None } else { Some(shaped) };
@@ -986,7 +676,19 @@ async fn run(
     }
     // Never an agent by its own say-so (EO-585): the host stamps who is asking below this.
     let payload = crate::router::as_the_person(payload);
-    let answer = dispatch.call(spec.channel, payload.clone()).await;
+    Ok(Ok(Prepared {
+        payload,
+        checked_here,
+    }))
+}
+
+/// The channel's `IpcResult`, as the tool answers it.
+pub fn finish(
+    spec: &Spec,
+    canonical: &str,
+    answer: &Value,
+    prepared: Prepared,
+) -> Result<Outcome, String> {
     if answer["ok"] != Value::Bool(true) {
         let error = &answer["error"];
         let mut message = words(&error["message"]);
@@ -996,7 +698,9 @@ async fn run(
             .unwrap_or_default();
         // The channel's check is the schema the TypeScript's tool parses with first, so its
         // refusal of the payload is the tool's.
-        if translated && message == format!("Invalid request payload for \"{}\"", spec.channel) {
+        if prepared.checked_here
+            && message == format!("Invalid request payload for \"{}\"", spec.channel)
+        {
             message = format!("Invalid arguments for \"{canonical}\".");
         }
         return Ok(Outcome::Failed { message, issues });
@@ -1006,10 +710,15 @@ async fn run(
         Some(refusal) => refusal(&data, canonical)?,
         None => None,
     };
-    let request = payload.unwrap_or(Value::Null);
+    let request = prepared.payload.unwrap_or(Value::Null);
     let text = match &refusal {
         Some(refused) => Value::String(refused.clone()),
         None => (spec.render)(&data, &request)?,
+    };
+    // Shaped for an agent where the tool says so (EO-522), before the host narrows anything.
+    let data = match spec.for_agent {
+        Some(for_agent) => for_agent(&data)?,
+        None => data,
     };
     Ok(Outcome::Answered {
         text,
@@ -1020,7 +729,7 @@ async fn run(
 
 /// `dispatchAs(actingAgentId, pathsFrom, audience, through)`: the host's stamps, below every
 /// tool.
-struct Stamping {
+pub struct Stamping {
     host: Rc<dyn Host>,
     audience: Audience,
     acting_agent: Option<String>,
@@ -1028,7 +737,8 @@ struct Stamping {
 }
 
 impl Stamping {
-    fn call(&self, channel: &str, payload: Option<Value>) -> Pending<Value> {
+    /// One channel, stamped: its `IpcResult`.
+    pub fn call(&self, channel: &str, payload: Option<Value>) -> Pending<Value> {
         let payload = payload.map(|payload| self.stamp(channel, payload));
         self.host.dispatch(channel, payload)
     }
@@ -1147,6 +857,39 @@ async fn resolve_item_keys(
 
 // ── On the core ──────────────────────────────────────────────────────
 
+/// A call stamped with where files may be named from and nothing else, which names no file: the
+/// call without the grant. Every handler reads `pathsFrom` only to check the paths a call names
+/// (`checkItemUploads`, `checkUploadPaths`), so taking it off one that names none changes no
+/// answer, and lets the router answer it as a window's call would be.
+fn without_unread_grant(payload: Option<Value>) -> Option<Value> {
+    let Some(Value::Object(mut fields)) = payload else {
+        return payload;
+    };
+    let only_the_grant = fields.contains_key("pathsFrom")
+        && !fields.contains_key("actingAgentId")
+        && !fields.contains_key("actingMcpClient");
+    if only_the_grant && !names_paths(&fields) {
+        fields.shift_remove("pathsFrom");
+    }
+    Some(Value::Object(fields))
+}
+
+/// Whether a call names a file by path: its own `paths`, or a plan's story's.
+fn names_paths(fields: &Map<String, Value>) -> bool {
+    let named = |fields: &Map<String, Value>| {
+        fields
+            .get("paths")
+            .is_some_and(|paths| !matches!(paths, Value::Array(paths) if paths.is_empty()))
+    };
+    named(fields)
+        || fields.get("stories").is_some_and(|stories| match stories {
+            Value::Array(stories) => stories
+                .iter()
+                .any(|story| !matches!(story, Value::Object(story) if !named(story))),
+            _ => true,
+        })
+}
+
 /// The [`Host`] a running core gives its MCP hosts: a tool's channels through the router, or the
 /// backend; the administrative host's rules over the core's store; the alias note in the settings.
 pub struct OnTheCore {
@@ -1167,6 +910,7 @@ impl OnTheCore {
 
 impl Host for OnTheCore {
     fn dispatch(&self, channel: &str, payload: Option<Value>) -> Pending<Value> {
+        let payload = without_unread_grant(payload);
         let stamped = matches!(&payload, Some(Value::Object(fields))
             if crate::router::DOOR_STAMPS.iter().any(|stamp| fields.contains_key(*stamp)));
         let routed = self.dispatch.dispatch(channel, payload.clone());
@@ -1181,13 +925,20 @@ impl Host for OnTheCore {
                 return answered;
             }
             // The backend takes a forwarded call as a window's and its stamps off with it, so a
-            // stamped call never goes there from here ([`answered_here`] keeps every tool that
-            // would need it with the backend).
+            // stamped call the router does not answer goes to the backend's handler as EO's MCP
+            // host dispatches it, stamps and all (`ask mcpDispatch`): an agent's press is never
+            // recorded as the person's (invariant 11).
             if stamped {
-                eprintln!(
-                    "[eo-core] a tool's stamped call to {channel} has no answer in the core; it was not handed to the backend as the person's"
-                );
-                return json!({ "ok": false, "error": { "message": "Internal error" } });
+                let asked = json!({ "channel": channel, "payload": payload });
+                return match writer.ask("mcpDispatch", asked).await {
+                    Ok(answer) => answer,
+                    Err(error) => {
+                        eprintln!(
+                            "[eo-core] a tool's stamped call to {channel} was not answered: {error}"
+                        );
+                        json!({ "ok": false, "error": { "message": "Internal error" } })
+                    }
+                };
             }
             writer
                 .forward(crate::router::Request {
@@ -1236,18 +987,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_native_tool_is_the_catalogues_tool_on_its_channel() {
-        let mut seen = 0;
+    fn every_tool_but_two_is_run_here_and_a_channel_tool_on_its_channel() {
+        let mut over_one_channel = 0;
         for tool in &catalog().tools {
             let canonical = canonical(&tool.name);
             if canonical == "eo_guide" {
                 assert!(tool.channels.is_empty());
                 continue;
             }
-            let Some(spec) = native(&canonical) else {
+            // Left to the backend, for the reason `runs::of` gives.
+            if canonical == "job_create" || canonical == "job_update" {
+                assert!(super::super::runs::of(&canonical).is_none(), "{canonical}");
+                continue;
+            }
+            let Some(ran) = super::super::runs::of(&canonical) else {
+                panic!("{} is not run by the core", tool.name);
+            };
+            let Run::Channel(spec) = ran else {
                 continue;
             };
-            seen += 1;
+            over_one_channel += 1;
             // Its own channel, and the key's where it takes an item's id: nothing else.
             assert_eq!(tool.channels[0], spec.channel, "{}", tool.name);
             assert!(
@@ -1258,17 +1017,26 @@ mod tests {
                 tool.name,
                 tool.channels
             );
-            // A stamped channel is run here only where the core's own channels take the stamps
-            // (invariant 11): a stamped call handed to the backend as a window's loses them.
-            assert!(
-                !stamped_channel(spec.channel)
-                    || crate::core::channels::CHANNELS.contains(&spec.channel),
-                "{} is stamped on {}",
-                tool.name,
-                spec.channel
-            );
         }
-        assert!(seen > 60, "{seen}");
+        assert!(over_one_channel > 120, "{over_one_channel}");
+    }
+
+    #[test]
+    fn an_unread_grant_is_dropped_and_a_named_path_keeps_it() {
+        let grant = json!({ "kind": "anywhere" });
+        let unread = without_unread_grant(Some(
+            json!({ "itemId": "x", "title": "t", "pathsFrom": grant }),
+        ));
+        assert_eq!(unread, Some(json!({ "itemId": "x", "title": "t" })));
+        let empty = without_unread_grant(Some(
+            json!({ "itemId": "x", "paths": [], "pathsFrom": grant }),
+        ));
+        assert_eq!(empty, Some(json!({ "itemId": "x", "paths": [] })));
+        let named = Some(json!({ "itemId": "x", "paths": ["a.png"], "pathsFrom": grant }));
+        assert_eq!(without_unread_grant(named.clone()), named);
+        // Beside another stamp, the call is the backend's as it stands.
+        let acted = Some(json!({ "itemId": "x", "pathsFrom": grant, "actingAgentId": "a" }));
+        assert_eq!(without_unread_grant(acted.clone()), acted);
     }
 
     #[test]

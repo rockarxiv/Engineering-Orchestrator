@@ -192,6 +192,12 @@ pub trait Pack: Send + Sync {
         node.call("search", "nudge", args, None)
     }
 
+    /// The demo provider's route for an assembled context, whose answers name the pack's item
+    /// types (`demo.script`, `demoScriptFor`). C4b.
+    fn demo_script(&self, node: &dyn Link, args: Value) -> Answered {
+        node.call("demo", "script", args, None)
+    }
+
     /// What deleting items asks of the pack's checkouts and Jira (`items.heldWorktrees/
     /// removeWorktree/releaseReferenceCheckouts/deleteJiraIssue`). P1a, P4.
     fn item_work(&self, node: &dyn Link, method: &str, args: Value) -> Answered {
@@ -403,6 +409,7 @@ pub fn contribution_of(kind: &str, method: &str) -> bool {
             "resolveNextState" | "outputSchemaFor" | "validateActionResult"
         ),
         "context" => matches!(method, "sections" | "taskAppendix" | "dependencyNotes"),
+        "demo" => method == "script",
         _ => false,
     }
 }
@@ -430,6 +437,7 @@ pub fn ask(
         ("builtins", _) => pack.run_builtin(node, args, cancel),
         ("routeLimit", _) => pack.route_limit_notes(node, args),
         ("search", _) => pack.search_nudge(node, args),
+        ("demo", "script") => pack.demo_script(node, args),
         ("items", _) => pack.item_work(node, method, args),
         ("repositoryIndex", _) => pack.repository_index(node, method, args),
         ("context", "sections") => pack.section_texts(node, args),

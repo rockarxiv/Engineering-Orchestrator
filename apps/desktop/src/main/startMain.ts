@@ -61,7 +61,7 @@ import { approvedModuleTestWriteRefusal } from "./roles/assist.js";
 import { recordScenarioApprovalWithdrawal, scenarioModuleWriteRefusal } from "./roles/scenario.js";
 import { createModuleChangeStaging } from "./roles/moduleChangeProposals.js";
 import { createMcpHost } from "./mcpHost/index.js";
-import { remoteAdminHost, remoteToolAnswer } from "./mcpHost/remote.js";
+import { remoteAdminHost, remoteDispatchAnswer, remoteToolAnswer } from "./mcpHost/remote.js";
 import { createInboxNotifier, notificationFor, notificationForMessage, readInboxForNotifier, remoteInboxNotifier } from "./notifications.js";
 import { startOutboxDrain } from "./outbox/drainLoop.js";
 import { retireForgeQueue } from "./outbox/retireForgeQueue.js";
@@ -923,6 +923,8 @@ export function startMain(platform: Platform): RunningMain {
   // keychain's loops, since a Claude read on a key EO holds reads it.
   const startPlanUsage = (): (() => void) => {
     if (!platform.hasMachine) return () => {};
+    // Under `core` with `runtimes` the core reads them into its own store, which `planUsage:get` answers from (W8 C4b).
+    if (coreInRust && rust.has("runtimes")) return () => {};
     const apiKeys = { directory: join(userDataPath, "credentials"), store: platform.keychain };
     return startPlanUsageReads({
       readers: planUsageReaders({
@@ -1146,6 +1148,8 @@ export function startMain(platform: Platform): RunningMain {
       ...shellAnswers(db, { targetBranch: (item) => pullRequestTargetBranch(db, item) }),
       // A tool call the Rust core's MCP host hands this process to run (rust/CORE.md W4).
       ...(mcpInRust ? { mcpTool: remoteToolAnswer({ db, callCore: callMcpCore, refuseCall: refuseAdminCall, observeCall: observeAdminCall }) } : {}),
+      // A stamped channel a tool the core runs reaches, which only this process answers (rust/W8.md M1c).
+      ...(mcpInRust ? { mcpDispatch: remoteDispatchAnswer() } : {}),
       // The developer pack, its registry and the engine's composition, as the Rust core's
       // supervisor asks them while it owns the loop (rust/W7D.md, S5).
       ...(installedPacks !== null

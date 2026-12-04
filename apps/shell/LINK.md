@@ -87,6 +87,7 @@ shell through this link.
 | `sectionLock` | `{channel, payload}` | the section-locked refusal, or `null` |
 | `pullRequestTargetBranch` | `{itemId}` | the branch the item's pull request targets, or `null` |
 | `mcpTool` | `{audience, client, name, arguments?, dangerousOperations, actingAgentId, pathsFrom}` | while the core owns `mcp`: one `tools/call`, run by `answerToolCall` (`mcpHost/remote.ts`): the `CallToolResult`, put through the SDK's `CallToolResultSchema`. `error` is what the tool threw |
+| `mcpDispatch` | `{channel, payload?}` | while the core owns the loop and runs a tool itself (rust/W8.md M1c): one channel the tool reaches that the router does not answer and whose payload carries a host's stamps (`actingAgentId`, `pathsFrom`, `actingMcpClient`), handed to `dispatchIpc` with them (`mcpHost/remote.ts`): its `IpcResult`. A forwarded call is a window's and loses them (invariant 11) |
 
 ## Backend → shell
 
@@ -197,7 +198,9 @@ goes to the core instead of the backend; while it owns `runtimes`, the router an
 `runtime:*` channel, a sign-in's `openExternal` is the shell's to perform, and a sign-in the CLI
 says worked reaches the backend as the effect `runtimeSignedIn {runtime}`; while it owns `mcp`, the
 router answers `mcp:getStatus`, `mcp:setConfig` and `mcp:regenerateToken`, the core holds both MCP
-listeners and their sessions, and every `tools/call` is the backend's to run (`ask mcpTool`). The Platform calls these make (`notify`,
+listeners and their sessions, and every `tools/call` is the backend's to run (`ask mcpTool`) —
+but while the core also owns the loop it runs every tool itself save `job_create` and `job_update`
+(rust/W8.md M1c), and a stamped channel only the backend answers is `ask mcpDispatch`. The Platform calls these make (`notify`,
 `setBadgeCount`, `showWindow`, `openCanvas`, `closeCanvas`) the shell performs itself.
 
 Announcements cross in both directions in one vocabulary, `ShellEffectSchema`

@@ -18,6 +18,8 @@ mod agents_writes;
 mod assist_channels;
 #[path = "ported/assistant.rs"]
 mod assistant;
+#[path = "ported/backends.rs"]
+mod backends;
 #[path = "ported/builtins.rs"]
 mod builtins;
 #[path = "ported/comments_post.rs"]
@@ -42,6 +44,8 @@ mod forge;
 mod git_kind;
 #[path = "ported/git_verify.rs"]
 mod git_verify;
+#[path = "ported/identity.rs"]
+mod identity;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_writes.rs"]
