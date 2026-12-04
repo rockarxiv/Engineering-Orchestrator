@@ -60,7 +60,9 @@ fn writes(code: &str) -> bool {
 }
 
 /// The files under `dir` that write, `allowed` apart: `mod.rs`, which stores the server's own
-/// switches and port (`gate.ts`'s row, which no handler owns) and nothing else.
+/// switches and port (`gate.ts`'s row, which no handler owns), and `alias_use.rs`, which stores
+/// which name each outside client last called (`aliasUse.ts`'s, allowed by `invariants.test.ts` on
+/// the same grounds), and nothing else.
 fn direct_writers(dir: &Path, allowed: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
@@ -88,7 +90,16 @@ fn direct_writers(dir: &Path, allowed: &[&str]) -> Vec<String> {
 #[test]
 fn no_file_of_the_mcp_host_writes_to_the_database_but_the_gates_own_settings() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/core/mcp");
-    assert_eq!(direct_writers(&dir, &["mod.rs"]), Vec::<String>::new());
+    assert_eq!(
+        direct_writers(&dir, &["mod.rs", "alias_use.rs"]),
+        Vec::<String>::new()
+    );
+    // And `alias_use.rs` writes only its own setting.
+    let alias_use =
+        without_comments(&std::fs::read_to_string(dir.join("alias_use.rs")).expect("alias_use.rs"));
+    assert!(!alias_use.contains("INSERT") && !alias_use.contains("transition_item"));
+    assert_eq!(alias_use.matches("set_setting(").count(), 1);
+    assert_eq!(alias_use.matches("ALIAS_USE_KEY, &next").count(), 1);
     // And the one that may writes only the server's own three settings.
     let module = without_comments(&std::fs::read_to_string(dir.join("mod.rs")).expect("mod.rs"));
     assert!(

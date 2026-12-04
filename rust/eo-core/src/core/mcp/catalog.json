@@ -45,7 +45,9 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": []
     },
     {
       "listed": {
@@ -77,7 +79,11 @@
       "kind": "read",
       "adminOnly": true,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "view:current"
+      ]
     },
     {
       "listed": {
@@ -182,7 +188,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "projects",
+      "channels": [
+        "projects:list"
+      ]
     },
     {
       "listed": {
@@ -286,7 +296,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "repositories",
+      "channels": [
+        "repositories:list"
+      ]
     },
     {
       "listed": {
@@ -453,7 +467,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "items",
+      "channels": [
+        "items:list"
+      ]
     },
     {
       "listed": {
@@ -620,7 +638,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "items",
+      "channels": [
+        "items:list"
+      ]
     },
     {
       "listed": {
@@ -783,7 +805,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "items",
+      "channels": [
+        "items:listArchived"
+      ]
     },
     {
       "listed": {
@@ -946,7 +972,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "items",
+      "channels": [
+        "items:listArchived"
+      ]
     },
     {
       "listed": {
@@ -1023,7 +1053,12 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:getSections",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -1100,7 +1135,12 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:getSections",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -1211,7 +1251,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "items",
+      "channels": [
+        "inbox:list"
+      ]
     },
     {
       "listed": {
@@ -1246,7 +1290,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "messages:answer"
+      ]
     },
     {
       "listed": {
@@ -1276,7 +1324,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "messages:dismiss"
+      ]
     },
     {
       "listed": {
@@ -1394,7 +1446,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "events",
+      "channels": [
+        "runs:listEvents"
+      ]
     },
     {
       "listed": {
@@ -1540,7 +1596,12 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "runs",
+      "channels": [
+        "runs:list",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -1699,7 +1760,12 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "groups",
+      "channels": [
+        "runs:summary",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -1892,7 +1958,12 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "entries",
+      "channels": [
+        "memory:search",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -1932,7 +2003,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "memory:get"
+      ]
     },
     {
       "listed": {
@@ -2061,7 +2136,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "consolidations",
+      "channels": [
+        "memory:consolidations"
+      ]
     },
     {
       "listed": {
@@ -2109,7 +2188,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "memory:consolidateNow"
+      ]
     },
     {
       "listed": {
@@ -2141,7 +2224,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "engine:status"
+      ]
     },
     {
       "listed": {
@@ -2173,7 +2260,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "registry:get"
+      ]
     },
     {
       "listed": {
@@ -2281,7 +2372,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "types",
+      "channels": [
+        "itemTypes:list"
+      ]
     },
     {
       "listed": {
@@ -2385,7 +2480,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "agents",
+      "channels": [
+        "agents:listDetailed"
+      ]
     },
     {
       "listed": {
@@ -2494,7 +2593,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "runtimes",
+      "channels": [
+        "runtime:status"
+      ]
     },
     {
       "listed": {
@@ -2534,7 +2637,12 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "runtime:status",
+        "runtime:describe"
+      ]
     },
     {
       "listed": {
@@ -2647,7 +2755,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "pipelines",
+      "channels": [
+        "pipelines:list"
+      ]
     },
     {
       "listed": {
@@ -2685,7 +2797,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipelineSteps:list"
+      ]
     },
     {
       "listed": {
@@ -2792,7 +2908,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "modules",
+      "channels": [
+        "modules:list"
+      ]
     },
     {
       "listed": {
@@ -2902,7 +3022,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "versions",
+      "channels": [
+        "moduleVersions:list"
+      ]
     },
     {
       "listed": {
@@ -2946,7 +3070,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleVersions:get"
+      ]
     },
     {
       "listed": {
@@ -2978,7 +3106,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "settings:get"
+      ]
     },
     {
       "listed": {
@@ -3010,7 +3142,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "guards:get"
+      ]
     },
     {
       "listed": {
@@ -3052,7 +3188,13 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "costs:getDaily",
+        "costs:getForItem",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -3163,7 +3305,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "worktrees",
+      "channels": [
+        "worktrees:list"
+      ]
     },
     {
       "listed": {
@@ -3267,7 +3413,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "connections",
+      "channels": [
+        "jiraConnections:list"
+      ]
     },
     {
       "listed": {
@@ -3377,7 +3527,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "steps",
+      "channels": [
+        "jira:test"
+      ]
     },
     {
       "listed": {
@@ -3491,7 +3645,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "fields",
+      "channels": [
+        "jira:fields"
+      ]
     },
     {
       "listed": {
@@ -3601,7 +3759,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "statuses",
+      "channels": [
+        "jira:statuses"
+      ]
     },
     {
       "listed": {
@@ -3639,7 +3801,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jira:outbox"
+      ]
     },
     {
       "listed": {
@@ -3677,7 +3843,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "forge:detect"
+      ]
     },
     {
       "listed": {
@@ -3784,7 +3954,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "servers",
+      "channels": [
+        "mcpServers:list"
+      ]
     },
     {
       "listed": {
@@ -3891,7 +4065,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "skills",
+      "channels": [
+        "skills:list"
+      ]
     },
     {
       "listed": {
@@ -4001,7 +4179,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "versions",
+      "channels": [
+        "skills:versions"
+      ]
     },
     {
       "listed": {
@@ -4108,7 +4290,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "cliTools",
+      "channels": [
+        "cliTools:list"
+      ]
     },
     {
       "listed": {
@@ -4215,7 +4401,12 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "attachments",
+      "channels": [
+        "agentAttachments:list",
+        "agentCliTools:list"
+      ]
     },
     {
       "listed": {
@@ -4328,7 +4519,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "jobs",
+      "channels": [
+        "jobs:list"
+      ]
     },
     {
       "listed": {
@@ -4438,7 +4633,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "occurrences",
+      "channels": [
+        "jobs:get"
+      ]
     },
     {
       "listed": {
@@ -4647,7 +4846,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "work:submitPlan"
+      ]
     },
     {
       "listed": {
@@ -4808,7 +5011,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "work:submitItem"
+      ]
     },
     {
       "listed": {
@@ -4969,7 +5176,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "work:submitItem"
+      ]
     },
     {
       "listed": {
@@ -5036,7 +5247,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "comments:post",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5069,7 +5285,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "comments:setPinned"
+      ]
     },
     {
       "listed": {
@@ -5257,7 +5477,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:update",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5445,7 +5670,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:update",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5490,7 +5720,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:move",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5535,7 +5770,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:move",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5573,7 +5813,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:decide",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5613,7 +5858,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:moveToVersion",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5651,7 +5901,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:hold",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5689,7 +5944,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:hold",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5723,7 +5983,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:resume",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5757,7 +6022,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:resume",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5791,7 +6061,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:setArchived",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5825,7 +6100,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:setArchived",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -5854,7 +6134,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "runs:cancel"
+      ]
     },
     {
       "listed": {
@@ -5881,7 +6165,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "engine:pause"
+      ]
     },
     {
       "listed": {
@@ -5903,7 +6191,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "engine:resume"
+      ]
     },
     {
       "listed": {
@@ -5942,7 +6234,13 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipelines:list",
+        "pipelines:create",
+        "pipelines:update"
+      ]
     },
     {
       "listed": {
@@ -6472,7 +6770,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "problems",
+      "channels": [
+        "pipeline:validate"
+      ]
     },
     {
       "listed": {
@@ -6865,7 +7167,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipeline:save"
+      ]
     },
     {
       "listed": {
@@ -6894,7 +7200,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipelines:suggest"
+      ]
     },
     {
       "listed": {
@@ -7019,7 +7329,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "versions",
+      "channels": [
+        "pipeline:versions"
+      ]
     },
     {
       "listed": {
@@ -7058,7 +7372,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipeline:updateConflict"
+      ]
     },
     {
       "listed": {
@@ -7091,7 +7409,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipeline:moveStepItems"
+      ]
     },
     {
       "listed": {
@@ -7295,7 +7617,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "modules:save"
+      ]
     },
     {
       "listed": {
@@ -7405,7 +7731,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "tests",
+      "channels": [
+        "moduleTests:list"
+      ]
     },
     {
       "listed": {
@@ -7447,7 +7777,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleTests:save"
+      ]
     },
     {
       "listed": {
@@ -7476,7 +7810,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleTests:delete"
+      ]
     },
     {
       "listed": {
@@ -7505,7 +7843,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleTests:run"
+      ]
     },
     {
       "listed": {
@@ -7543,7 +7885,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipelines:export"
+      ]
     },
     {
       "listed": {
@@ -7581,7 +7927,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipelines:importPreflight"
+      ]
     },
     {
       "listed": {
@@ -7654,7 +8004,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipelines:import"
+      ]
     },
     {
       "listed": {
@@ -7684,7 +8038,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jira:pull",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -7748,7 +8107,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "settings:set"
+      ]
     },
     {
       "listed": {
@@ -7893,7 +8256,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "guards:get",
+        "guards:set"
+      ]
     },
     {
       "listed": {
@@ -7964,7 +8332,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "agents:listDetailed",
+        "agents:save"
+      ]
     },
     {
       "listed": {
@@ -7997,7 +8370,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "agents:archive"
+      ]
     },
     {
       "listed": {
@@ -8067,7 +8444,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "roleActions:save"
+      ]
     },
     {
       "listed": {
@@ -8109,7 +8490,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:create"
+      ]
     },
     {
       "listed": {
@@ -8142,7 +8527,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:update"
+      ]
     },
     {
       "listed": {
@@ -8175,7 +8564,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:addProject"
+      ]
     },
     {
       "listed": {
@@ -8208,7 +8601,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:removeProject"
+      ]
     },
     {
       "listed": {
@@ -8241,7 +8638,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:archive"
+      ]
     },
     {
       "listed": {
@@ -8270,7 +8671,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:restore"
+      ]
     },
     {
       "listed": {
@@ -8380,7 +8785,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "workspaces",
+      "channels": [
+        "workspaces:list"
+      ]
     },
     {
       "listed": {
@@ -8423,7 +8832,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "workspaces:create"
+      ]
     },
     {
       "listed": {
@@ -8455,7 +8868,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "workspaces:update"
+      ]
     },
     {
       "listed": {
@@ -8527,7 +8944,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "repositories:create"
+      ]
     },
     {
       "listed": {
@@ -8642,7 +9063,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "repositories:update"
+      ]
     },
     {
       "listed": {
@@ -8671,7 +9096,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:list",
+        "projects:setActive"
+      ]
     },
     {
       "listed": {
@@ -8723,7 +9153,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "repositories:list",
+        "jira:saveConfig"
+      ]
     },
     {
       "listed": {
@@ -8762,7 +9197,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jira:saveStatusMap"
+      ]
     },
     {
       "listed": {
@@ -8803,7 +9242,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jira:saveTransitionFields"
+      ]
     },
     {
       "listed": {
@@ -8832,7 +9275,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jira:disconnect"
+      ]
     },
     {
       "listed": {
@@ -9008,7 +9455,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "mcpServers:save"
+      ]
     },
     {
       "listed": {
@@ -9041,7 +9492,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "mcpServers:setEnabled"
+      ]
     },
     {
       "listed": {
@@ -9070,7 +9525,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "mcpServers:archive"
+      ]
     },
     {
       "listed": {
@@ -9192,7 +9651,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "skills:save"
+      ]
     },
     {
       "listed": {
@@ -9225,7 +9688,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "skills:setEnabled"
+      ]
     },
     {
       "listed": {
@@ -9254,7 +9721,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "skills:archive"
+      ]
     },
     {
       "listed": {
@@ -9287,7 +9758,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "skills:restoreVersion"
+      ]
     },
     {
       "listed": {
@@ -9320,7 +9795,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": true,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "skills:setLocked"
+      ]
     },
     {
       "listed": {
@@ -9360,7 +9839,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": true
+      "externalOnly": true,
+      "list": null,
+      "channels": [
+        "cliTools:save"
+      ]
     },
     {
       "listed": {
@@ -9389,7 +9872,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": true
+      "externalOnly": true,
+      "list": null,
+      "channels": [
+        "cliTools:archive"
+      ]
     },
     {
       "listed": {
@@ -9446,7 +9933,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "memory:add"
+      ]
     },
     {
       "listed": {
@@ -9484,7 +9975,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "memory:edit"
+      ]
     },
     {
       "listed": {
@@ -9515,7 +10010,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "memory:retire"
+      ]
     },
     {
       "listed": {
@@ -9546,7 +10045,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "memory:restore"
+      ]
     },
     {
       "listed": {
@@ -9577,7 +10080,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "memory:restoreConsolidation",
+        "memory:search"
+      ]
     },
     {
       "listed": {
@@ -9623,7 +10131,15 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "agentAttachments:set",
+        "mcpServers:list",
+        "skills:list",
+        "agentCliTools:set",
+        "cliTools:list"
+      ]
     },
     {
       "listed": {
@@ -9880,7 +10396,11 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": true
+      "externalOnly": true,
+      "list": null,
+      "channels": [
+        "jobs:create"
+      ]
     },
     {
       "listed": {
@@ -10190,7 +10710,12 @@
       "kind": "write",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": true
+      "externalOnly": true,
+      "list": null,
+      "channels": [
+        "jobs:update",
+        "jobs:get"
+      ]
     },
     {
       "listed": {
@@ -10232,7 +10757,12 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:delete",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -10274,7 +10804,12 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "items:delete",
+        "items:resolveKey"
+      ]
     },
     {
       "listed": {
@@ -10307,7 +10842,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "projects:delete"
+      ]
     },
     {
       "listed": {
@@ -10340,7 +10879,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "agents:delete"
+      ]
     },
     {
       "listed": {
@@ -10373,7 +10916,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "roleActions:delete"
+      ]
     },
     {
       "listed": {
@@ -10406,7 +10953,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "comments:delete"
+      ]
     },
     {
       "listed": {
@@ -10435,7 +10986,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "attachments:delete"
+      ]
     },
     {
       "listed": {
@@ -10464,7 +11019,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "pipelines:delete"
+      ]
     },
     {
       "listed": {
@@ -10497,7 +11056,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "modules:approve"
+      ]
     },
     {
       "listed": {
@@ -10532,7 +11095,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleVersions:restore"
+      ]
     },
     {
       "listed": {
@@ -10561,7 +11128,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "modules:archive"
+      ]
     },
     {
       "listed": {
@@ -10590,7 +11161,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleSecrets:list"
+      ]
     },
     {
       "listed": {
@@ -10639,7 +11214,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleSecrets:set"
+      ]
     },
     {
       "listed": {
@@ -10674,7 +11253,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "moduleSecrets:clear"
+      ]
     },
     {
       "listed": {
@@ -10784,7 +11367,11 @@
       "kind": "read",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": "variables",
+      "channels": [
+        "environmentVariables:list"
+      ]
     },
     {
       "listed": {
@@ -10824,7 +11411,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "environmentVariables:set"
+      ]
     },
     {
       "listed": {
@@ -10859,7 +11450,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "environmentVariables:clear"
+      ]
     },
     {
       "listed": {
@@ -10898,7 +11493,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "mcpServers:setSecret"
+      ]
     },
     {
       "listed": {
@@ -10932,7 +11531,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "mcpServers:clearSecret"
+      ]
     },
     {
       "listed": {
@@ -10987,7 +11590,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jiraConnections:save"
+      ]
     },
     {
       "listed": {
@@ -11016,7 +11623,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jiraConnections:remove"
+      ]
     },
     {
       "listed": {
@@ -11062,7 +11673,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "jira:connect"
+      ]
     },
     {
       "listed": {
@@ -11091,7 +11706,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "runtime:install"
+      ]
     },
     {
       "listed": {
@@ -11128,7 +11747,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "runtime:setAutomaticUpdates"
+      ]
     },
     {
       "listed": {
@@ -11161,7 +11784,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "runtime:remove"
+      ]
     },
     {
       "listed": {
@@ -11198,7 +11825,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "runtime:setEnabled"
+      ]
     },
     {
       "listed": {
@@ -11227,7 +11858,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "repositories:remove"
+      ]
     },
     {
       "listed": {
@@ -11256,7 +11891,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "workspaces:remove"
+      ]
     },
     {
       "listed": {
@@ -11297,7 +11936,11 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": false
+      "externalOnly": false,
+      "list": null,
+      "channels": [
+        "worktrees:release"
+      ]
     },
     {
       "listed": {
@@ -11330,7 +11973,12 @@
       "kind": "dangerous",
       "adminOnly": false,
       "personOnly": false,
-      "externalOnly": true
+      "externalOnly": true,
+      "list": null,
+      "channels": [
+        "jobs:delete",
+        "jobs:get"
+      ]
     }
   ],
   "guides": [

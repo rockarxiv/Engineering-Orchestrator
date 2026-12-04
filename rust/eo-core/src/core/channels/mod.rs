@@ -63,9 +63,14 @@
 //! discard stops are the core's. Their nudges, as every channel's, go through the core's bus
 //! (`Bus::state_changed`), which has each observed as the handlers' were (rust/W7D.md, F1).
 //!
+//! W8 C3 adds `comments:post` ([`comments`]: a person's comment, its files by id and by path,
+//! the system agent standing in on a trial item, its delivery into the running turn, the answer
+//! to a stop on testing a draft, and the parked run resumed, all on the core's supervisor), and,
+//! where the Rust packs answer (`pack-developer`), `settings:get` ([`settings`]: the core's
+//! settings with each pack's fields asked through `Pack::settings`).
+//!
 //! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
-//! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls: `comments:post`
-//! (files by path, `resumeItem`/`steerRun` as `core.supervisor.*` calls), `work:submitItem`,
+//! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls: `work:submitItem`,
 //! `work:submitPlan`, `jobs:runNow`, `jobs:testEvent`, `pipeline:save`, `jira:import`,
 //! `gallery:openFirstItemChat`, `costs:getDaily`, `repositoryIntelligence:setConfig`; S12c's
 //! `sections:publish`; the rest of `assistCommands.ts` and `scenarioCommands.ts` (a trial's
@@ -75,6 +80,7 @@
 
 pub mod checks;
 pub mod commands;
+pub mod comments;
 pub mod conversations;
 pub mod decide;
 pub mod entry;
@@ -83,6 +89,7 @@ pub mod live;
 pub mod moves;
 pub mod record_work;
 pub mod removals;
+pub mod settings;
 
 use std::rc::Rc;
 
@@ -103,7 +110,7 @@ pub const NAME: &str = "channels";
 pub const OWNER: &str = "core";
 
 /// The channels these parts answer.
-pub const CHANNELS: [&str; 28] = [
+pub const CHANNELS: [&str; 29] = [
     "runs:cancel",
     "engine:pause",
     "engine:resume",
@@ -132,6 +139,7 @@ pub const CHANNELS: [&str; 28] = [
     "repositoryIntelligence:syncRepositoryIndex",
     "repositoryIntelligence:rebuildRepositoryIndex",
     "record:work",
+    "comments:post",
 ];
 
 /// The handlers, on the core's actor: the store and the running supervisor.
@@ -273,6 +281,14 @@ impl Channels {
             }
             "record:work" => checks::record_work(payload)
                 .map(|input| record_work::serve_work(Rc::clone(&self.supervisor), input)),
+            "comments:post" => {
+                comments::check(payload).map(|input| comments::post(removal(), input))
+            }
+            "settings:get" => check_void(payload).map(|()| {
+                let packs: Vec<&dyn crate::pack::Pack> =
+                    crate::pack::installed().iter().map(AsRef::as_ref).collect();
+                settings::read(Rc::clone(&self.store), &packs)
+            }),
             // A moved project's consolidations are its organisation's record's, asked over HTTP.
             "memory:consolidations" => checks::consolidate_now(payload).map(|scope| {
                 let store = Rc::clone(&self.store);
@@ -480,6 +496,8 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         crate::pack::installed()
             .iter()
             .flat_map(|pack| pack.channels().iter().copied())
+            // And the core's channels with a pack's fields (W8 C3's `settings:get`).
+            .chain(settings::CHANNELS)
             .collect()
     } else {
         Vec::new()

@@ -68,6 +68,35 @@ pub trait LiveSupervisor {
     ) -> crate::core::supervisor::seams::LocalFuture<crate::core::store::Outcome<Vec<Value>>> {
         unwired("offerWork")
     }
+    /// `engine.resumeItem(itemId)`: a reply carrying the item's parked run on (`comments:post`,
+    /// W8 C3). The future ends when the resume has, with what it threw where it did.
+    fn resume_item(
+        &self,
+        _item_id: &str,
+    ) -> crate::core::supervisor::seams::LocalFuture<crate::core::store::Outcome<()>> {
+        unwired("resumeItem")
+    }
+    /// `engine.steerRun(runId, message)` (EO-176): the message said into the running turn, as
+    /// `steered`, `queued`, `unsupported`, `turn-over` or `no-live-run` (`comments:post`, C3).
+    fn steer_run(
+        &self,
+        _run_id: &str,
+        _message: Value,
+    ) -> crate::core::supervisor::seams::LocalFuture<Value> {
+        unwired("steerRun")
+    }
+    /// Work a channel sets going and does not wait for (`void promise`): a resume, a steer that
+    /// lands after the person was answered. It runs beside the supervisor's own (C3).
+    fn spawn(&self, _work: crate::core::supervisor::seams::LocalFuture<()>) {
+        unwired("spawn")
+    }
+    /// The machine's attachment store (`AttachmentStorage` on `<userData>/attachments`), where a
+    /// comment's files are kept; `None` on an installation with nowhere to keep one (C3).
+    fn attachments(
+        &self,
+    ) -> Option<std::rc::Rc<crate::core::supervisor::run_attachments::RunFileStore>> {
+        unwired("attachmentStorage")
+    }
 }
 
 /// What [`LiveSupervisor::claim_item`] hands back: the claim's release.

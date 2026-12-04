@@ -326,9 +326,10 @@ fn the_core_channels_answer_write_push_and_ask_as_the_typescript_handlers_do() {
         .iter()
         .filter_map(Value::as_str)
         .collect();
+    // `comments:post` (W8 C3) too (`ported-comments-post.json`, `comments_post.rs`).
     let ours: BTreeSet<&str> = channels::CHANNELS
         .into_iter()
-        .filter(|channel| !elsewhere.contains(channel))
+        .filter(|channel| !elsewhere.contains(channel) && *channel != "comments:post")
         .collect();
     assert_eq!(
         named, ours,

@@ -43,7 +43,8 @@ Only **pure reads**. That means a handler that:
 
 - reads the database, and nothing else: no `setSetting`, no insert, update or delete, no
   `emitPush`, and no write hidden in a helper. `settings:get` looks like a read, but it saves
-  a derived branch prefix on its first call, so it stays with the backend.
+  a derived branch prefix on its first call, so it is not a ported read (W8 C3 answers it on
+  the core's actor, `core/channels/settings.rs`, the prefix asked of the pack).
 - does not read state the backend holds in memory: the engine (`engine?.…`), the supervisor,
   caches, registries built at start, or the canvas's carried tabs.
 - does not reach the network, the file system or another process: Jira, git, MCP servers,

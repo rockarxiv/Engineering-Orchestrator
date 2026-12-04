@@ -253,6 +253,17 @@ pub trait Pack: Send + Sync {
         None
     }
 
+    /// The fields the pack keeps among the settings `settings:get` shows (`readSettings`),
+    /// answered on `store` as the TypeScript reads each, or `None` for a pack that keeps none
+    /// (rust/W8.md C3: the developer pack's derived branch prefix, saved on its first read, and
+    /// its Jira pull's interval). A future, since a derivation may ask another process.
+    fn settings(
+        &self,
+        _store: &std::rc::Rc<crate::core::store::Store>,
+    ) -> Option<LocalFuture<crate::core::store::Outcome<serde_json::Map<String, Value>>>> {
+        None
+    }
+
     /// What the pack does once as the core boots itself (`core/boot`, B1), at the point of
     /// `startMain` that `step` names: nothing by default (rust/W8.md P5's boot contributions).
     /// Runs only where the core boots, which is where no backend is spawned; a backend's

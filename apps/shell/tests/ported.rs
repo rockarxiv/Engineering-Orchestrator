@@ -20,6 +20,8 @@ mod assist_channels;
 mod assistant;
 #[path = "ported/builtins.rs"]
 mod builtins;
+#[path = "ported/comments_post.rs"]
+mod comments_post;
 #[path = "ported/composition.rs"]
 mod composition;
 #[path = "ported/connectors.rs"]
@@ -54,6 +56,8 @@ mod knowledge;
 mod knowledge_writes;
 #[path = "ported/mcp.rs"]
 mod mcp;
+#[path = "ported/mcp_tools.rs"]
+mod mcp_tools;
 #[path = "ported/memory.rs"]
 mod memory;
 #[path = "ported/memory_consolidation.rs"]
@@ -120,6 +124,10 @@ mod runtimes;
 mod secrets;
 #[path = "ported/section_document.rs"]
 mod section_document;
+#[path = "ported/settings_get.rs"]
+mod settings_get;
+#[path = "ported/shutdown_coordinator.rs"]
+mod shutdown_coordinator;
 #[path = "ported/side_calls.rs"]
 mod side_calls;
 #[path = "ported/skills_repo.rs"]

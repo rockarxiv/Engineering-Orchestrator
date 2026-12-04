@@ -27,6 +27,8 @@
 //!   `agentAttachments/` writers, the MCP-server and organisation secrets), dark.
 //! - [`supervisor`] and [`record`]: W7d S5, the spine — the supervisor's run loop and the record
 //!   that is this process (`record/localRecord.ts`), installed when the core owns `core`, dark.
+//! - [`quit`]: W8 D1, the shutdown coordinator and the updater's install-on-quit, where no
+//!   backend is spawned.
 //! - [`host`]: the core without windows (`eo-core-host`), for the scenario harness's
 //!   `mixed:<owns>` configuration (rust/CORE.md §3.1, apps/shell/LINK.md "The core host").
 //!
@@ -56,6 +58,7 @@ pub mod outbound;
 pub mod output_schemas;
 pub mod owns;
 pub mod providers;
+pub mod quit;
 pub mod record;
 pub mod repo;
 pub mod roles;

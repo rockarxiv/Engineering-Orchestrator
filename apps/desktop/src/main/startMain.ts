@@ -80,7 +80,7 @@ import { syncRolePrompts, usePromptsDir } from "./roles/prompts.js";
 import { resolveSearchPath } from "./process/searchPath.js";
 import { runtimeRoot } from "./runtimes/install.js";
 import { onRuntimeAuthInvalidated, useRuntimesCore } from "./runtimes/auth.js";
-import { createShutdownCoordinator, type ShutdownChoice } from "./shutdownCoordinator.js";
+import { ACTIVE_RUNS_QUESTION, createShutdownCoordinator, shutdownChoiceOf, type ShutdownChoice } from "./shutdownCoordinator.js";
 import { startAutoUpdate, startDeferredAutoUpdate, type UpdateController } from "./updater.js";
 
 /**
@@ -1069,26 +1069,8 @@ export function startMain(platform: Platform): RunningMain {
   const installRequest = createInstallRequest();
   const shutdown = createShutdownCoordinator({
     engine: shutdownEngine,
-    showActiveRunsDialog: async (): Promise<ShutdownChoice> => {
-      const choices = ["keep-open", "close-when-finished", "cancel-and-close"] as const;
-      const chosen = await platform.askQuestion({
-        title: "Agents are still working",
-        message: "Agents are still working",
-        detail:
-          "Close when finished blocks new agent starts and exits after current work completes. " +
-          "Stop agents and close stops current work and keeps EO paused until you resume it; each agent then carries on where it left off.",
-        buttons: ["Keep EO open", "Close when finished", "Stop agents and close"],
-        defaultIndex: 0,
-      });
-      // Nobody to ask is not the same as "keep open" (EO-318). A
-      // machine with no screen was asked to stop by something that
-      // takes no answer — a signal, a service manager — and holding the
-      // process open forever waiting for a person who is not there is
-      // the one reply that cannot be right. It drains instead, which is
-      // the gentlest of the two that actually ends.
-      if (chosen === null) return "close-when-finished";
-      return choices[chosen] ?? "keep-open";
-    },
+    // Nobody to ask drains rather than keeping EO open (EO-318, `shutdownChoiceOf`).
+    showActiveRunsDialog: async (): Promise<ShutdownChoice> => shutdownChoiceOf(await platform.askQuestion(ACTIVE_RUNS_QUESTION)),
     persistPause: () => persistEnginePause(db),
     stopBackgroundServices,
     // EO-201: the only place a staged update is ever installed —

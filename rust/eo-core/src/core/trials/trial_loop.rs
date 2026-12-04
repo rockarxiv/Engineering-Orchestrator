@@ -836,6 +836,86 @@ pub fn agent_stop_answer_refusal(deps: Deps<'_>, parent_id: Option<&Value>) -> O
 pub struct DiscardAsked {
     pub trial_pipeline_id: Value,
     pub name: String,
+    /// The trial's conversation, where the note on how the discard went is posted.
+    pub conversation_id: Value,
+    /// The stop the person answered, which a note that does not wake the assistant is filed under.
+    pub stop_comment_id: Value,
+}
+
+/// `answerTrialStop`'s note: in the trial's conversation, waking the assistant (`wakes`) or filed
+/// under the stop.
+fn stop_note(
+    deps: Deps<'_>,
+    conversation_id: &Value,
+    stop_comment_id: &Value,
+    body: String,
+    wakes: bool,
+) -> Outcome<()> {
+    let agent = if wakes {
+        deps.find("assistAgent", Vec::new())?
+    } else {
+        None
+    };
+    let mut comment = Map::new();
+    comment.insert("itemId".into(), conversation_id.clone());
+    if !wakes {
+        comment.insert("parentId".into(), stop_comment_id.clone());
+    }
+    comment.insert("author".into(), json!({ "type": "engine" }));
+    comment.insert("kind".into(), json!("note"));
+    comment.insert("body".into(), json!(body));
+    comment.insert(
+        "mentions".into(),
+        agent.map_or_else(
+            || json!([]),
+            |agent| json!([{ "type": "agent", "agentId": agent["id"] }]),
+        ),
+    );
+    comment.insert("parseBodyMentions".into(), json!(false));
+    comments::post_comment(deps.store, &Value::Object(comment))?;
+    notify(deps)
+}
+
+/// The note `answerTrialStop` posts once the discard it asked for (`discardTrial`) has answered
+/// (`Ok`, its `{ ok, deletedItemIds | problem }`) or thrown (`Err`) (rust/W8.md C3).
+pub fn trial_discarded(
+    deps: Deps<'_>,
+    asked: &DiscardAsked,
+    discarded: Result<&Value, &str>,
+) -> Outcome<()> {
+    let (body, wakes) = match discarded {
+        Ok(answer) if field(answer, "ok") == json!(true) => {
+            let count = field(answer, "deletedItemIds")
+                .as_array()
+                .map_or(0, Vec::len);
+            (
+                format!(
+                    "**The person chose to discard \"{}\".** The trial and its {count} test item{} have been deleted; the pipeline it would have replaced is unchanged.",
+                    asked.name,
+                    if count == 1 { "" } else { "s" }
+                ),
+                true,
+            )
+        }
+        Ok(answer) => (
+            format!(
+                "The person chose to discard this trial, and it could not be: {}",
+                to_string(&field(answer, "problem"))
+            ),
+            false,
+        ),
+        Err(error) => (
+            format!("The person chose to discard this trial, and discarding it failed: {error}"),
+            false,
+        ),
+    };
+    stop_note(
+        deps,
+        &asked.conversation_id,
+        &asked.stop_comment_id,
+        body,
+        wakes,
+    )
 }
 
 /// `answerTrialStop(db, deps, reply)`: the person's answer to a stop. `can_discard` is whether the
@@ -859,29 +939,13 @@ pub fn answer_trial_stop(
         return Ok(None);
     };
     let note = |body: String, wakes: bool| -> Outcome<()> {
-        let agent = if wakes {
-            deps.find("assistAgent", Vec::new())?
-        } else {
-            None
-        };
-        let mut comment = Map::new();
-        comment.insert("itemId".into(), field(&trial, "conversationId"));
-        if !wakes {
-            comment.insert("parentId".into(), field(&stop, "commentId"));
-        }
-        comment.insert("author".into(), json!({ "type": "engine" }));
-        comment.insert("kind".into(), json!("note"));
-        comment.insert("body".into(), json!(body));
-        comment.insert(
-            "mentions".into(),
-            agent.map_or_else(
-                || json!([]),
-                |agent| json!([{ "type": "agent", "agentId": agent["id"] }]),
-            ),
-        );
-        comment.insert("parseBodyMentions".into(), json!(false));
-        comments::post_comment(deps.store, &Value::Object(comment))?;
-        notify(deps)
+        stop_note(
+            deps,
+            &field(&trial, "conversationId"),
+            &field(&stop, "commentId"),
+            body,
+            wakes,
+        )
     };
     if !matches!(get(&stop, "answeredAt"), Some(Value::Null)) {
         note(
@@ -944,6 +1008,8 @@ pub fn answer_trial_stop(
         _ => Ok(Some(DiscardAsked {
             trial_pipeline_id: field(&trial, "id"),
             name,
+            conversation_id: field(&trial, "conversationId"),
+            stop_comment_id: field(&stop, "commentId"),
         })),
     }
 }

@@ -961,6 +961,23 @@ impl eo_core::machine::Machine for ShellMachine {
             }
         });
     }
+
+    /// A question the core asks the person (the quit's, rust/W8.md D1), on the dialog a
+    /// backend's `askQuestion` gets.
+    fn ask(&self, method: &str, args: Value) -> eo_core::machine::Asked {
+        let Some(shell) = self.0.get().and_then(Weak::upgrade) else {
+            let refused = format!("the shell is gone, so {method} could not be asked");
+            return Box::pin(std::future::ready(Err(refused)));
+        };
+        let method = method.to_owned();
+        Box::pin(async move {
+            shell.call(0, &method, args).await.unwrap_or_else(|| {
+                Err(format!(
+                    "the shell answers {method} later, which the core cannot wait for"
+                ))
+            })
+        })
+    }
 }
 
 /// The shell, as the ported platform channels see it. Weak, since the shell holds the router

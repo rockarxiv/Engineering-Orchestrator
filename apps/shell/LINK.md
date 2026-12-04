@@ -241,7 +241,10 @@ eo-core-host [--owns <subsystem>,…] [--clock system | --clock virtual --start 
   the core would hand a backend to announce is observed on its side instead: a push is the
   harness's `push`, as the backend's own push would have reached the windows, and every effect
   it would relay to Node's listeners is the harness's `effect`. What it still asks or forwards
-  goes out as a backend line as before, for the harness to refuse by name.
+  goes out as a backend line as before, for the harness to refuse by name. A `closeRequested` is
+  the core's to decide (`core::quit`, rust/W8.md D1): `decided` comes back from the host, the
+  question is the host's `call` of `askQuestion`, and the quit is its `perform` of `quit`, on which
+  the harness closes the host's input as the shell closes a backend's.
 
 Its stdin and stdout carry two kinds of line, one JSON object each. The backend's lines (the
 "Backend → shell" section) go in verbatim, and its lines to the backend ("Shell → backend") come
@@ -258,6 +261,7 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 { "t": "harness", "op": "time", "now": 1793610001000 }     // virtual wall time moves to `now`; nothing fires yet
 { "t": "harness", "op": "sleep", "ms": 7200000 }           // the machine slept: wall time jumps, timers do not
 { "t": "harness", "op": "quiet", "id": 9 }                 // fires timers due now, then asks the core
+{ "t": "harness", "op": "stop", "id": 2 }                  // --no-backend: `RunningMain.stop()`, the core's (core.quit.stop)
 
 // host → harness
 { "t": "harness", "op": "result", "id": 1, "result": { "ok": true, "data": … } }
@@ -265,6 +269,7 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 { "t": "harness", "op": "call", "id": 3, "method": "notify", "args": { … } }    // a Platform call
 { "t": "harness", "op": "perform", "method": "setBadgeCount", "args": { "count": 1 } } // one the core made: nothing is read back
 { "t": "harness", "op": "decided", "id": 9, "prevented": false }
+{ "t": "harness", "op": "stopped", "id": 2 }               // the `stop` above has: the services and the supervisor shut down
 { "t": "harness", "op": "effect", "effect": { "kind": "stateChanged", "promptly": false } } // the core's own nudge, observed
 { "t": "harness", "op": "quiet", "id": 9, "busy": 0, "calls": 1, "pending": 1, "fired": 0,
   "activity": 41, "nextDue": 1793610060000 }

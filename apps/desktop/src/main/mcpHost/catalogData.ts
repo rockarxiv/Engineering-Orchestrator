@@ -15,8 +15,10 @@ import { MCP_SERVER_NAME, SERVER_INSTRUCTIONS } from "./server.js";
  * audiences decide on (`kind`, `adminOnly`, `personOnly`, `externalOnly`); every guide; the
  * instructions; and the two names the hosts call themselves.
  *
- * Nothing here runs a tool. A call is still answered by `answerToolCall` (server.ts), which the
- * core asks the backend to run (`mcpHost/remote.ts`).
+ * And, for the tools the core runs itself (rust/W8.md M1b, `core/mcp/tools.rs`), the two facts of
+ * a tool its host reads beside the schema: the list a read tool's answer is narrowed and cut on
+ * (`list`), and the channels it may reach (`channels`). Every other call is still answered by
+ * `answerToolCall` (server.ts), which the core asks the backend to run (`mcpHost/remote.ts`).
  */
 export interface McpCatalogData {
   names: { external: string; admin: string };
@@ -28,6 +30,10 @@ export interface McpCatalogData {
     adminOnly: boolean;
     personOnly: boolean;
     externalOnly: boolean;
+    /** `ToolSpec.list`, or null. */
+    list: string | null;
+    /** `ToolSpec.channels`, `items:resolveKey` included where the tool takes an item's id. */
+    channels: readonly string[];
   }[];
   guides: { name: string; title: string; description: string; body: string }[];
 }
@@ -43,6 +49,8 @@ export function mcpCatalogData(): McpCatalogData {
       adminOnly: tool.adminOnly === true,
       personOnly: tool.personOnly === true,
       externalOnly: tool.externalOnly === true,
+      list: tool.list ?? null,
+      channels: tool.channels,
     })),
     guides: GUIDES.map((guide) => ({ name: guide.name, title: guide.title, description: guide.description, body: guide.body })),
   };

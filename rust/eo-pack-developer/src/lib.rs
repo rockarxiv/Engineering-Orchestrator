@@ -26,6 +26,7 @@ pub mod posters;
 pub mod route_limits;
 pub mod scheduling;
 pub mod sections;
+pub mod settings;
 pub mod wiring;
 
 // rust/W8.md P1a: the git kind's checkouts, its channels, and what deleting items asks of them.
@@ -253,6 +254,17 @@ impl Pack for DeveloperPack {
         context: eo_core::pack::OutboundContext,
     ) -> Result<eo_core::pack::PackOutbound, String> {
         jira::outbound(context)
+    }
+
+    fn settings(
+        &self,
+        store: &std::rc::Rc<eo_core::core::store::Store>,
+    ) -> Option<
+        eo_core::core::supervisor::seams::LocalFuture<
+            eo_core::core::store::Outcome<serde_json::Map<String, Value>>,
+        >,
+    > {
+        Some(settings::settings(std::rc::Rc::clone(store)))
     }
 
     fn boot(&self, store: &eo_core::core::store::Store, step: BootStep) {

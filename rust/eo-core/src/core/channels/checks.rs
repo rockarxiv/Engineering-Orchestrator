@@ -9,7 +9,11 @@ use crate::ported::{expected, object};
 /// What a check answers: the payload as the handler receives it, or zod's issues.
 pub type Checked<T> = Result<T, Vec<String>>;
 
-fn string(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> Option<String> {
+pub(super) fn string(
+    fields: &Map<String, Value>,
+    key: &str,
+    issues: &mut Vec<String>,
+) -> Option<String> {
     match fields.get(key) {
         Some(Value::String(text)) => Some(text.clone()),
         other => {
@@ -20,7 +24,11 @@ fn string(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> O
 }
 
 /// `z.boolean().default(false)`.
-fn flag(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> Option<bool> {
+pub(super) fn flag(
+    fields: &Map<String, Value>,
+    key: &str,
+    issues: &mut Vec<String>,
+) -> Option<bool> {
     match fields.get(key) {
         None => Some(false),
         Some(Value::Bool(flag)) => Some(*flag),
@@ -32,7 +40,7 @@ fn flag(fields: &Map<String, Value>, key: &str, issues: &mut Vec<String>) -> Opt
 }
 
 /// `z.string().default(default)`.
-fn text_or(
+pub(super) fn text_or(
     fields: &Map<String, Value>,
     key: &str,
     default: &str,
@@ -48,7 +56,7 @@ fn text_or(
     }
 }
 
-fn done<T>(value: Option<T>, issues: Vec<String>) -> Checked<T> {
+pub(super) fn done<T>(value: Option<T>, issues: Vec<String>) -> Checked<T> {
     match value {
         Some(value) if issues.is_empty() => Ok(value),
         _ => Err(issues),
@@ -182,7 +190,7 @@ pub enum Acting {
     Device(String),
 }
 
-fn acting(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Acting> {
+pub(super) fn acting(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Acting> {
     match fields.get("actingDeviceId") {
         None => Some(Acting::Absent),
         Some(Value::Null) => Some(Acting::Operator),
@@ -313,7 +321,10 @@ pub struct Decide {
 }
 
 /// `ACTING_AGENT`: `z.string().max(100).optional()`.
-fn acting_agent(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Option<String>> {
+pub(super) fn acting_agent(
+    fields: &Map<String, Value>,
+    issues: &mut Vec<String>,
+) -> Option<Option<String>> {
     match fields.get("actingAgentId") {
         None => Some(None),
         // In code points, as zod counts them.
@@ -486,7 +497,7 @@ pub fn one_string(payload: Option<&Value>, key: &str) -> Checked<String> {
 }
 
 /// zod's own check of `z.array(z.string())`: each element that is not a string, in order.
-fn strings_of(items: &[Value], issues: &mut Vec<String>) -> Option<Vec<String>> {
+pub(super) fn strings_of(items: &[Value], issues: &mut Vec<String>) -> Option<Vec<String>> {
     let before = issues.len();
     let found: Vec<String> = items
         .iter()
@@ -602,7 +613,7 @@ fn page(fields: &Map<String, Value>, issues: &mut Vec<String>) -> Option<Value> 
 }
 
 /// `z.string().nullable()`.
-fn nullable_string(
+pub(super) fn nullable_string(
     fields: &Map<String, Value>,
     key: &str,
     issues: &mut Vec<String>,
@@ -618,7 +629,7 @@ fn nullable_string(
 }
 
 /// `z.array(z.string()).max(8).optional()`: more than eight is the one issue said.
-fn attachment_ids(
+pub(super) fn attachment_ids(
     fields: &Map<String, Value>,
     issues: &mut Vec<String>,
 ) -> Option<Option<Vec<String>>> {
