@@ -16,6 +16,8 @@ mod agents;
 mod agents_writes;
 #[path = "ported/assist_channels.rs"]
 mod assist_channels;
+#[path = "ported/assist_view.rs"]
+mod assist_view;
 #[path = "ported/assistant.rs"]
 mod assistant;
 #[path = "ported/backends.rs"]
@@ -40,6 +42,8 @@ mod door;
 mod fence;
 #[path = "ported/forge.rs"]
 mod forge;
+#[path = "ported/forge_watch.rs"]
+mod forge_watch;
 #[path = "ported/git_kind.rs"]
 mod git_kind;
 #[path = "ported/git_verify.rs"]
@@ -48,12 +52,16 @@ mod git_verify;
 mod identity;
 #[path = "ported/items.rs"]
 mod items;
+#[path = "ported/items_update_jira.rs"]
+mod items_update_jira;
 #[path = "ported/items_writes.rs"]
 mod items_writes;
 #[path = "ported/jira.rs"]
 mod jira;
 #[path = "ported/jobs.rs"]
 mod jobs;
+#[path = "ported/jobs_run_now.rs"]
+mod jobs_run_now;
 #[path = "ported/knowledge.rs"]
 mod knowledge;
 #[path = "ported/knowledge_writes.rs"]
@@ -130,6 +138,8 @@ mod secrets;
 mod section_document;
 #[path = "ported/settings_get.rs"]
 mod settings_get;
+#[path = "ported/settings_set.rs"]
+mod settings_set;
 #[path = "ported/shutdown_coordinator.rs"]
 mod shutdown_coordinator;
 #[path = "ported/side_calls.rs"]

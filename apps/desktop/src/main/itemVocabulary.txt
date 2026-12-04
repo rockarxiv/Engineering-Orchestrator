@@ -353,6 +353,10 @@ apps/desktop/src/main/roles/systemAgentReference.test.ts: expect(proposing).toCo
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "Once a ticket exists, `reviewers` on `item_update`, on `eo_admin`, sets them, empties them with `[]`, or clears them with `null`",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "`pullRequestReviewers` is the list the pull request step will request: the ticket's own, else its feature's, else the repository's default.",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: expect(flat).toContain("`reviewers` is the ticket's own list as stored — null when it inherits, `[]` when it is set to nobody");
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: * GitHub waiting, handing comments on, ready by approval and by mergeability, a failure the ticket
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: // A failure reported on an earlier stay, which the ticket came back to.
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: const grace = await step("a failure reported before the ticket came back: one check's grace", watch(failing), failingLook);
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: { comment_id: "issue-comment:12", change: null, reply: "The typo is in a file this ticket does not touch." },
 apps/desktop/src/main/shell/ported.items.test.ts: { include: ["ticket"] },
 apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: "ticket" },
 apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: ["nope", "ticket", 5] },

@@ -539,6 +539,178 @@
       "after": {
         "app_settings": []
       }
+    },
+    {
+      "what": "first run finished",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "1750000000000",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "first run finished again keeps the first time",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "5",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "5",
+            "updated_at": 0
+          }
+        ]
+      }
+    },
+    {
+      "what": "a stored null is finished now",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "null",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "1750000000000",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "finishing refused",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:finish\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:finish",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:finish\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": []
+      }
     }
   ]
 }

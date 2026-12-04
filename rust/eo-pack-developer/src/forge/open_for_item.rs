@@ -1393,6 +1393,40 @@ async fn resolve_send_target(
     }))
 }
 
+/// `pullRequestTargetBranch(db, item)` (EO-709, rust/W8.md P2b): the branch the item's pull request
+/// is, or will be, opened against, or null where there is none to name — no git workspace, or a
+/// stacking question EO would ask a person. Decided by the stack decision opening goes by, asking
+/// the forge about each unmerged same-feature dependency as opening does.
+pub async fn pull_request_target_branch(
+    store: &Store,
+    item: &Value,
+    signal: Option<&AbortSignal>,
+) -> Result<Value, String> {
+    let workspace = match item["workspaceId"].as_str() {
+        Some(id) => get_git_workspace(store, id).map_err(thrown)?,
+        None => None,
+    };
+    let Some(workspace) = workspace else {
+        return Ok(Value::Null);
+    };
+    let options = OpenForItem {
+        store,
+        worktree_root: None,
+        report: &|_| {},
+        signal,
+    };
+    let (decision, _) = stack_decision_for(&options, &workspace, item).await?;
+    Ok(match decision["kind"].as_str() {
+        Some("escalate") => Value::Null,
+        Some("branch" | "named-base") => decision["branch"].clone(),
+        Some("stack") => git_state_of(&decision["dependency"])
+            .get("branch")
+            .cloned()
+            .unwrap_or(Value::Null),
+        _ => workspace["config"]["baseBranch"].clone(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

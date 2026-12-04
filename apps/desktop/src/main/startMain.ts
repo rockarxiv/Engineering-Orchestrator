@@ -21,10 +21,12 @@ import { loadTemplateHistory } from "./gallery/history.js";
 import { backfillPipelineOrigins, rebaseUnknownOrigins } from "./gallery/origins.js";
 import { splitSharedPipelinesOrHold } from "./gallery/sharedPipelines.js";
 import { applyTemplateUpdates } from "./gallery/templateUpdates.js";
+import { repositoryForgeLines } from "./gallery/forgeNeeds.js";
 import { codexHomeRootsOf, createEngine, installPacks, packSearchNudge, sweepUnusedCodexHomes } from "./engine.js";
 import { createRemoteEngine, packAnswers, supervisorStartOptions, tellCoreOfWrites } from "./shell/coreLoop.js";
 import { itemWorkDoors } from "./ipc/deleteItemCommand.js";
 import { repositoryIndexDoors } from "./ipc/repositoryIntelligenceCommands.js";
+import { detectForge } from "./ipc/forgeCommands.js";
 import { listActiveRuns } from "./db/repos/runsRepo.js";
 import type { EngineHandle } from "./ipc/domainCommands.js";
 import type { ShutdownEngine } from "./shutdownCoordinator.js";
@@ -1183,6 +1185,10 @@ export function startMain(platform: Platform): RunningMain {
               repositoryIndexDoors: repositoryIndexDoors(db, { root: repositoryIntelligenceRoot(platform.userDataPath) }),
               // The judgement about a broad search a turn's repository server answers (F2), as engine.ts hands it to both adapters.
               searchNudge: packSearchNudge,
+              // The branch a pull request targets, for a module's item read the core answers (rust/W8.md P2b).
+              pullRequestTargetBranch: (item) => pullRequestTargetBranch(db, item),
+              // The needs check's forge CLI lines, from forge:detect as the gallery reads them (rust/W8.md P2b).
+              forgeNeeds: (projectId) => repositoryForgeLines(db, projectId, (repositoryId) => detectForge(db, { repositoryId })),
               // What the Rust developer pack answers whole while the core owns it (rust/W8.md P5).
               rustPack: rust.has("pack-developer"),
             }),

@@ -7,7 +7,7 @@
 //! field, a string too long by code points, an enum or discriminator missed, a nested field; a
 //! role's own definition read by ajv; a composed intake and decomposition.
 //!
-//! A case the recorder marks `node` is one the core must hand on — the assistant's preprocess,
+//! A case the recorder marks `node` is one the core must hand on — a scenario chat's refinements,
 //! a decomposition's graph, a definition outside what the core reads, a trial proposing actions,
 //! an item that is not there — and it must reach Node unchanged. Every other case must be answered
 //! here, as the TypeScript answered it, down to the order of its keys: a provider is handed the

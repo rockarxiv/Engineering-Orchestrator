@@ -74,6 +74,10 @@ export interface CoreLoopDeps {
   repositoryIndexDoors?: RepositoryIndexDoors;
   /** The judgement about a broad search (KAN-126), handed in by the composition root, which may name the pack (invariant 13), as `engine.ts` hands it to both adapters (F2). */
   searchNudge?: SearchNudge;
+  /** The developer pack's `pullRequestTargetBranch`, handed in by the composition root (invariant 13), for a module's item read the core answers (`forge.targetBranch`, rust/W8.md P2b); absent, every target is unknown (null). */
+  pullRequestTargetBranch?: (item: Item) => Promise<string | null>;
+  /** The needs check's forge CLI lines for a project's repositories (`forge.needs`, rust/W8.md P2b), handed in by the composition root, which may name the pack (invariant 13). */
+  forgeNeeds?: (projectId: Uuid) => Promise<unknown[]>;
   /**
    * Whether the Rust core owns `pack-developer` (rust/W8.md P5). The answers its pack gives whole
    * — `scheduling.answers` and `routeLimit.notes` — are then refused here, naming the method, so
@@ -102,6 +106,9 @@ const RUST_PACK_ANSWERS: ReadonlySet<string> = new Set([
   // `repositoryIndex.*` are answered there in part, and handed here whole where a binary is
   // needed (P3b), so they stay answered here.
   "pack.intelligenceFingerprint",
+  // rust/W8.md P2b: the branch a pull request targets, as a module's item read asks it.
+  "forge.targetBranch",
+  "forge.needs",
 ]);
 
 /** What a repository server is known by on the link: `knows` is a function the link cannot carry. */
@@ -393,6 +400,23 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     "engine.providerFacts": () => ({ node: nodeContext(), intelligence: deps.repositoryIntelligenceFingerprint() }),
     // The same switch alone, for the core's own `providerFacts` (rust/W8.md R2).
     "pack.intelligenceFingerprint": () => deps.repositoryIntelligenceFingerprint(),
+    // The branch an item's pull request targets, as a module's item read asks it (rust/W8.md P2b),
+    // answered as `shellAnswers.ts` answers the backend's `pullRequestTargetBranch`: null for an
+    // item that is gone, and for a forge that could not be asked.
+    "forge.targetBranch": async ({ itemId }) => {
+      const item = getItem(db, String(itemId) as Uuid);
+      if (item === undefined || deps.pullRequestTargetBranch === undefined) return null;
+      try {
+        return await deps.pullRequestTargetBranch(item);
+      } catch {
+        return null;
+      }
+    },
+    // The needs check's forge CLI lines, one per repository of the project (rust/W8.md P2b).
+    "forge.needs": ({ projectId }) => {
+      if (deps.forgeNeeds === undefined) throw new Error("the backend was handed no forge lines to answer forge.needs with");
+      return deps.forgeNeeds(String(projectId) as Uuid);
+    },
     // What a learning review's fork spent (EO-718), in the side calls' table (S10a's).
     "engine.recordSideCall": ({ totals, fork, ...rest }) => {
       const spent = totals as { tokensIn: number; tokensOut: number; cacheReadTokens?: number | null; cacheWriteTokens?: number | null };

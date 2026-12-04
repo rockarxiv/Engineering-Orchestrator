@@ -189,9 +189,9 @@ afterAll(() => {
 
 const METHODS = new Set(["outputSchemaFor", "validateActionResult"]);
 
-/** Where the core hands a call to Node: a result read by a schema it does not read. */
+/** Where the core hands a call to Node: a result read by a schema it does not read (the assistant's is read since W8 C8a). */
 function handedOn(method: string, args: Record<string, unknown>): boolean {
-  return method === "validateActionResult" && ["assist", "scenario"].includes(String(args.action));
+  return method === "validateActionResult" && String(args.action) === "scenario";
 }
 
 /** The scenarios' calls, the same call on the same rows kept once, a few of each answer. */

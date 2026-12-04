@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBackend, type RecordedWrite, type RecordedWriteCase } from "../testing/portedRecorder.js";
 
 /**
- * `jobs:list`, `jobs:get` and `jobs:pause`, as the TypeScript backend answers them, for
+ * `jobs:list`, `jobs:get` and `jobs:pause`, and W8 C3's `jobs:checks`, `jobs:cost` and `jobs:events`,
+ * as the TypeScript backend answers them, for
  * rust/eo-core/src/ported/jobs.rs (rust/eo-core/src/ported/PORTING.md). Each is recorded as a write
  * (`write`), with the clock stopped: a job's `nextRunAt` is the schedule's next occurrence after
  * `Date.now()`, and a pause stamps it.
@@ -25,6 +26,7 @@ const TABLES = [
   "job_occurrences",
   "job_watch_states",
   "job_watch_checks",
+  "job_events",
   "items",
   "item_types",
   "item_extensions",
@@ -127,6 +129,8 @@ describe("the jobs the shell answers in Rust", () => {
         ...extra,
       });
 
+    const event = (n: number, jobN: number, receivedAt: number, outcome: string, extra: Row = {}): void =>
+      insert("job_events", { id: id(0x800 + n), job_id: JOB(jobN), received_at: receivedAt, event_key: `key-${n}`, payload: `{"n":${n}}`, outcome, reason: null, item_id: null, ...extra });
     const daily = { kind: "schedule", schedule: { kind: "daily", hour: 8, minute: 30 }, timeZone: "Europe/Berlin" };
     const weekly = { kind: "schedule", schedule: { kind: "weekly", weekday: 1, hour: 9, minute: 0 }, timeZone: "America/New_York", catchUpWithinMinutes: 0 };
     const cron = { kind: "schedule", schedule: { kind: "cron", expression: "*/15 9-17 * * 1-5" }, timeZone: "UTC", catchUpWithinMinutes: 60, extra: "dropped" };
@@ -180,6 +184,19 @@ describe("the jobs the shell answers in Rust", () => {
           ["jobs:pause"],
           ["jobs:pause", { jobId: null }],
           ["jobs:pause", { jobId: [] }],
+          ["jobs:checks", { jobId: JOB(1) }],
+          ["jobs:checks"],
+          ["jobs:checks", { jobId: 1, limit: 0, before: 5 }],
+          ["jobs:checks", { jobId: JOB(1), limit: 201 }],
+          ["jobs:checks", { jobId: JOB(1), limit: 2.5 }],
+          ["jobs:checks", { jobId: JOB(1), limit: "5" }],
+          ["jobs:cost", { jobId: JOB(1) }],
+          ["jobs:cost", {}],
+          ["jobs:cost", null],
+          ["jobs:events", { jobId: JOB(1) }],
+          ["jobs:events", { jobId: JOB(1), limit: 501 }],
+          ["jobs:events", { limit: 0 }],
+          ["jobs:events", []],
         ],
       },
       {
@@ -299,6 +316,46 @@ describe("the jobs the shell answers in Rust", () => {
           ["jobs:get", { jobId: JOB(11) }],
           ["jobs:get", { jobId: JOB(99) }],
           ["jobs:list", {}],
+          ["jobs:checks", { jobId: JOB(9) }],
+          ["jobs:checks", { jobId: JOB(9), limit: 5 }],
+          ["jobs:checks", { jobId: JOB(9), limit: 5, before: CHECK(15) }],
+          ["jobs:checks", { jobId: JOB(9), limit: 2, before: CHECK(23) }],
+          ["jobs:checks", { jobId: JOB(9), limit: 200, before: CHECK(30) }],
+          ["jobs:checks", { jobId: JOB(9), before: "nothing" }],
+          ["jobs:checks", { jobId: JOB(10) }],
+          ["jobs:checks", { jobId: JOB(2) }],
+          ["jobs:checks", { jobId: JOB(6) }],
+          ["jobs:checks", { jobId: JOB(11) }],
+          ["jobs:checks", { jobId: JOB(99) }],
+          ["jobs:cost", { jobId: JOB(2) }],
+          ["jobs:cost", { jobId: JOB(4) }],
+          ["jobs:cost", { jobId: JOB(3) }],
+          ["jobs:cost", { jobId: JOB(99) }],
+        ],
+      },
+      {
+        what: "a webhook job's deliveries",
+        arrange: () => {
+          board();
+          item(1, "EO-1");
+          event(1, 7, 1_000, "created", { item_id: ITEM(1) });
+          event(2, 7, 2_000, "held", { event_key: "key-held" });
+          event(3, 7, 2_000, "held", { event_key: "key-released" });
+          event(4, 7, 2_500, "created", { event_key: "key-released", item_id: ITEM(98) });
+          event(5, 7, 3_000, "rejected_signature", { payload: "", reason: "The signature did not match." });
+          event(6, 7, 3_000, "exploded");
+          event(7, 7, 500, "held", { event_key: "key-refused" });
+          event(8, 7, 600, "refused", { event_key: "key-refused", reason: "It is paused." });
+          event(9, 8, 100, "held");
+          event(10, 11, 100, "created");
+        },
+        calls: [
+          ["jobs:events", { jobId: JOB(7) }],
+          ["jobs:events", { jobId: JOB(7), limit: 3 }],
+          ["jobs:events", { jobId: JOB(8) }],
+          ["jobs:events", { jobId: JOB(1) }],
+          ["jobs:events", { jobId: JOB(11) }],
+          ["jobs:events", { jobId: JOB(99) }],
         ],
       },
       {

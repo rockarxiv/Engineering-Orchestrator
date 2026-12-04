@@ -162,6 +162,30 @@ export async function call(backend: PortedBackend, channel: string, payload?: un
   return { channel, ...(payload === undefined ? {} : { payload }), result };
 }
 
+/**
+ * A recording with the ids the backend made for itself renamed, in order of first appearance:
+ * every whole UUID that `authored` does not claim becomes `0000ffff-0000-7000-8000-<n>`. For a
+ * recording whose rows include what the backend minted at start (the item types it seeded) or
+ * what a write minted, so the file is the same on every run; a replay that names minted ids by
+ * order of first appearance (`apps/shell/tests/common`'s `minted`) reads it unchanged.
+ */
+export function steadyIds<T>(recorded: T, authored: (id: string) => boolean): T {
+  const names = new Map<string, string>();
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const rename = (value: unknown): unknown => {
+    if (typeof value === "string") {
+      if (!uuid.test(value) || authored(value)) return value;
+      const name = names.get(value) ?? `0000ffff-0000-7000-8000-${String(names.size + 1).padStart(12, "0")}`;
+      names.set(value, name);
+      return name;
+    }
+    if (Array.isArray(value)) return value.map(rename);
+    if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, rename(item)]));
+    return value;
+  };
+  return rename(recorded) as T;
+}
+
 /** Compares a recording with its file, or writes it with `EO_UPDATE_PORTED=1`. */
 export function holdTo(name: string, recorded: unknown): void {
   const file = join(FIXTURES, name);

@@ -848,7 +848,7 @@ fn save_agent(
 // ── `providers:capabilities` ─────────────────────────────────────────
 
 /// `capabilitiesFor(provider)`: what EO knows of a backend before asking it anything.
-fn capabilities_for(provider: &str) -> Value {
+pub(crate) fn capabilities_for(provider: &str) -> Value {
     let (live, efforts, sandboxes): (bool, &[&str], bool) = match provider {
         "claude" => (true, &["low", "medium", "high", "xhigh", "max"], true),
         "codex" => (true, &["minimal", "low", "medium", "high", "xhigh"], true),

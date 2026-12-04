@@ -273,6 +273,13 @@ fn update_spec(connection: &Connection, now: i64, id: &str, spec: &Value) -> Rea
     get_item(connection, id)?.ok_or_else(|| refuse(format!("no item {id} to update")))
 }
 
+/// `updateItem(db, id, { spec })` on its own, for a handler that writes a chat's spec itself (W8
+/// C8a's `assist:settings`).
+pub fn update_item_spec(store: &Store, id: &str, spec: &Value) -> Outcome<Value> {
+    let now = store.now();
+    store.write(|transaction| update_spec(transaction, now, id, spec))
+}
+
 /// `{ ...(current.spec ?? {}), [key]: room }`.
 fn spec_with(current: &Value, key: &str, room: Map<String, Value>) -> Value {
     let spec = match field(current, "spec") {

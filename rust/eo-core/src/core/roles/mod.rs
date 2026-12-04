@@ -102,6 +102,7 @@ pub mod assist_reply;
 pub mod briefed_chat;
 pub mod cli_tool_cards;
 pub mod conversation_thread;
+pub mod conversation_view;
 pub mod dependency_change;
 pub mod discussion_apply;
 pub mod discussion_cards;

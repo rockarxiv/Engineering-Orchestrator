@@ -36,8 +36,13 @@ pub const NOT_REMOVABLE: &str =
     "That is not one of your conversations with the assistant. It may already have been removed.";
 
 impl Removal {
+    /// The room's door: answered by the core's own view where it is installed (no backend is
+    /// spawned, W8 C8a), asked of the backend otherwise.
     async fn door(&self, kind: &str, method: &str, args: Value) -> Outcome<Value> {
-        self.ask_of(kind, method, args).await
+        match super::assist_view::installed() {
+            Some(view) => view.door(self, kind, method, args).await,
+            None => self.ask_of(kind, method, args).await,
+        }
     }
 }
 

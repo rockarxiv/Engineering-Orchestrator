@@ -133,8 +133,8 @@ const RETIRED_GUARD_KEYS: [&str; 2] = ["memoryScopeMaxEntries", "memoryScopeMaxC
 /// `Number.MAX_SAFE_INTEGER`, the bound of `z.number().int()`.
 const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
 
-/// What `GuardConfigSchema` asks of one field.
-pub(crate) enum Rule {
+/// What `GuardConfigSchema` asks of one field (public for the settings a pack checks, W8 C3).
+pub enum Rule {
     /// `z.number().int()`, at least `min` (`.positive()` is above 0, which zod words apart from
     /// `.min(…)` and `.nonnegative()`), at most `max`, and `.nullable()` where `nullable`.
     Int {
@@ -217,7 +217,7 @@ fn bound(x: f64) -> String {
 /// `z.number().int()` in zod 4 is a safe-integer format: a fraction is the one issue and stops
 /// the field's checks there; a whole number outside the safe range is an issue and the checks
 /// after it still run. Every check after it is reported, in the order the schema states them.
-pub(crate) fn held(rule: &Rule, value: Option<&Value>, issues: &mut Vec<String>) -> Option<Value> {
+pub fn held(rule: &Rule, value: Option<&Value>, issues: &mut Vec<String>) -> Option<Value> {
     match rule {
         Rule::Bool => match value {
             Some(Value::Bool(flag)) => Some(Value::Bool(*flag)),

@@ -42,6 +42,27 @@ pub use crate::ported::registry::{
 /// What one pack call answers: the value, or the message of what it threw.
 pub type Answered = LocalFuture<Result<Value, String>>;
 
+/// What a pack writes of a `settings:set` it accepted ([`Pack::settings_write`]), on the core's
+/// store.
+pub type SettingsWrite =
+    Box<dyn FnOnce(&crate::core::store::Store) -> crate::core::store::Outcome<()>>;
+
+/// What a pack's half of an `items:update` did ([`Pack::item_update`]), inside the edit's
+/// transaction: refused before writing anything, or written, with what EO says on the item about
+/// it, in the order it is said, and the pack loop to tick now (`requestJiraPullDrain`).
+pub enum ItemEdited {
+    Refused(String),
+    Written {
+        notes: Vec<String>,
+        kick: Option<&'static str>,
+    },
+}
+
+/// The write [`Pack::item_update`] hands back, given the edit's transaction, the item's id and
+/// `Date.now()`.
+pub type ItemEdit =
+    Box<dyn FnOnce(&rusqlite::Connection, &str, i64) -> rusqlite::Result<ItemEdited>>;
+
 /// What a pack adds to the registry (`CodePack.registry`, `Partial<Registry>`): its roles (with
 /// the actions whose schemas each declares, its shipped actions and their defaults), the
 /// functions its `builtin` steps can run, the item types it ships, its own words, and the entry
@@ -180,6 +201,20 @@ pub trait Pack: Send + Sync {
         node.call("builtins", "run", args, cancel)
     }
 
+    /// The branch an item's pull request is, or will be, opened against (`forge.targetBranch`:
+    /// the developer pack's `pullRequestTargetBranch`, EO-709), or null: what a module's item read
+    /// says it targets. P2b.
+    fn pull_request_target_branch(&self, node: &dyn Link, args: Value) -> Answered {
+        node.call("forge", "targetBranch", args, None)
+    }
+
+    /// The needs check's forge CLI lines (`forge.needs`: `gallery/forgeNeeds.ts`' `forgeLine` over
+    /// `forge:detect`, EO-663): one per git repository of `{ projectId }`, none where the project
+    /// has none attached, when the core's gallery reads a design that opens pull requests. P2b.
+    fn forge_needs(&self, node: &dyn Link, args: Value) -> Answered {
+        node.call("forge", "needs", args, None)
+    }
+
     /// `CodePack.routeLimitNotes` (`routeLimit.notes`): each of the pack's paragraphs as it said
     /// it, a string, `null` or `{ failed }`; which go into the hold's comment is the core's
     /// (`route_limit_note_lines`, R3). P5.
@@ -267,6 +302,32 @@ pub trait Pack: Send + Sync {
         &self,
         _store: &std::rc::Rc<crate::core::store::Store>,
     ) -> Option<LocalFuture<crate::core::store::Outcome<serde_json::Map<String, Value>>>> {
+        None
+    }
+
+    /// The write half of [`Pack::settings`], for `settings:set` (`writeSettings`, rust/W8.md C3):
+    /// the pack's own fields of the payload held to the contract, each issue added to `issues` in
+    /// zod's words, and what writes the fields sent, run once the whole payload is accepted.
+    /// `None` for a pack that keeps none of them.
+    fn settings_write(
+        &self,
+        _fields: &serde_json::Map<String, Value>,
+        _issues: &mut Vec<String>,
+    ) -> Option<SettingsWrite> {
+        None
+    }
+
+    /// The fields of `items:update` that are this pack's (the developer pack's `jiraKey` and
+    /// `jiraSync`, rust/W8.md C3): none by default.
+    fn item_update_fields(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// This pack's half of an `items:update` naming its fields (`fields`, the whole payload):
+    /// what writes it, run after the item's own refusals and before its text is written, as
+    /// `updateItemText` runs `applyJiraEdit`. `None` where the backend answers it instead (a
+    /// field the contract refuses, in zod's words).
+    fn item_update(&self, _fields: &serde_json::Map<String, Value>) -> Option<ItemEdit> {
         None
     }
 
@@ -410,6 +471,7 @@ pub fn contribution_of(kind: &str, method: &str) -> bool {
         ),
         "context" => matches!(method, "sections" | "taskAppendix" | "dependencyNotes"),
         "demo" => method == "script",
+        "forge" => matches!(method, "targetBranch" | "needs"),
         _ => false,
     }
 }
@@ -444,6 +506,8 @@ pub fn ask(
         ("context", "taskAppendix") => pack.task_appendix(node, args),
         ("context", "dependencyNotes") => pack.dependency_notes(node, args),
         ("pack", "intelligenceFingerprint") => pack.intelligence_fingerprint(node, args),
+        ("forge", "targetBranch") => pack.pull_request_target_branch(node, args),
+        ("forge", "needs") => pack.forge_needs(node, args),
         // `pack.<other>`: no contribution of that name; Node says so as it always has.
         _ => node.call(kind, method, args, cancel),
     }
@@ -875,6 +939,7 @@ mod tests {
         assert!(!contribution_of("engine", "checkAuth"));
         assert!(!contribution_of("items", "somethingElse"));
         assert!(contribution_of("context", "sections"));
+        assert!(contribution_of("forge", "targetBranch"));
         assert!(!contribution_of("context", "buildTurnContext"));
     }
 }

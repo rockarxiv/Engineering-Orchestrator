@@ -56,6 +56,7 @@ pub mod readiness;
 pub mod reads;
 pub mod rows;
 pub mod run_module;
+pub mod run_now;
 pub mod schedule;
 pub mod versions;
 pub mod watch;
@@ -130,6 +131,8 @@ pub struct Jobs {
     watch: RefCell<Option<Rc<IntervalLoop>>>,
     /// A kick that arrived while a watch sweep ran: swept again before the loop lets go.
     watch_pending: Cell<bool>,
+    /// Itself, for a channel's answer that outlives the call asking it (`jobs:runNow`).
+    me: Weak<Jobs>,
 }
 
 thread_local! {
@@ -163,12 +166,13 @@ impl Jobs {
     /// The subsystem, its loops not yet started. For a host that serves the core itself (the
     /// harness's `mixed:<owns>`), [`Jobs::start`] inside its `LocalSet`.
     pub fn new(deps: Config, core: &Rc<Core>) -> Rc<Self> {
-        Rc::new(Self {
+        Rc::new_cyclic(|me| Self {
             deps,
             core: Rc::downgrade(core),
             scheduler: RefCell::new(None),
             watch: RefCell::new(None),
             watch_pending: Cell::new(false),
+            me: me.clone(),
         })
     }
 
@@ -518,8 +522,24 @@ impl Jobs {
 }
 
 impl Subsystem for Jobs {
-    fn call(&self, _core: &Rc<Core>, method: &str, _args: Value) -> Option<LocalAnswer> {
+    fn call(&self, _core: &Rc<Core>, method: &str, args: Value) -> Option<LocalAnswer> {
         match method {
+            // A channel the core answers with the scheduler's own firing (rust/W8.md C3).
+            "answer" => {
+                let channel = args.get("channel").and_then(Value::as_str).unwrap_or("");
+                if !run_now::CHANNELS.contains(&channel) {
+                    return Some(Box::pin(std::future::ready(Err(
+                        crate::core::actor::no_such_method(&format!(
+                            "core.{NAME}.answer {channel}"
+                        )),
+                    ))));
+                }
+                let jobs = self.me.upgrade()?;
+                let payload = args.get("payload").cloned();
+                Some(Box::pin(
+                    async move { Ok(run_now::answer(jobs, payload).await) },
+                ))
+            }
             "kickWatch" => {
                 self.kick_watch();
                 Some(Box::pin(std::future::ready(Ok(Value::Null))))

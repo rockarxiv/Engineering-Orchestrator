@@ -19,14 +19,19 @@ use crate::workspace::state::{get_git_workspace, git_state_of, git_text};
 /// `OPEN_PULL_REQUEST_ACTION`.
 pub const OPEN_PULL_REQUEST_ACTION: &str = "open_pull_request";
 
-/// Whether this pack answers `builtins.run` for the action itself: the two forge builtins, when
-/// the core has no row for the run to make first (`ensure`), which only a check asks.
+/// `WATCH_PULL_REQUEST_ACTION`.
+pub const WATCH_PULL_REQUEST_ACTION: &str = "watch_pull_request";
+
+/// Whether this pack answers `builtins.run` for the action itself: the watch (rust/W8.md P2b),
+/// which makes a check's row itself when it names it first (`ensure`), and the two other forge
+/// builtins, which no check runs, when the core has no row for the run to make first.
 pub fn answers(args: &Value) -> bool {
     let action = args["action"].as_str();
-    matches!(
-        action,
-        Some(OPEN_PULL_REQUEST_ACTION | REPLY_ON_PULL_REQUEST_ACTION)
-    ) && args.get("ensure").is_none_or(Value::is_null)
+    action == Some(WATCH_PULL_REQUEST_ACTION)
+        || (matches!(
+            action,
+            Some(OPEN_PULL_REQUEST_ACTION | REPLY_ON_PULL_REQUEST_ACTION)
+        ) && args.get("ensure").is_none_or(Value::is_null))
 }
 
 /// `builtins.run` for one of the forge builtins: `{ outcome, lines, cwd, ensured }`, or what
@@ -42,6 +47,9 @@ pub async fn run(
         .map_err(|thrown| thrown.0)?
         .ok_or_else(|| format!("item {item_id} not found"))?;
     let run_id = crate::answering::js_string(&args["runId"]);
+    if args["action"].as_str() == Some(WATCH_PULL_REQUEST_ACTION) {
+        return Ok(super::watch_builtin::run(store, &item, &run_id, args, signal).await);
+    }
     let lines: RefCell<Vec<String>> = RefCell::new(Vec::new());
     let report = |text: &str| lines.borrow_mut().push(text.to_owned());
     let outcome = match args["action"].as_str() {
@@ -63,7 +71,7 @@ pub async fn run(
 }
 
 /// `ownCommentIds(db, item)`: every comment a run recorded posting.
-fn own_comment_ids(runs: &[Value]) -> Vec<String> {
+pub(super) fn own_comment_ids(runs: &[Value]) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     for run in runs {
         let Some(Value::Array(posted)) = run["result"]["raw"]
@@ -242,7 +250,7 @@ fn with_progress(mut outcome: Value, progress: &ReplyProgress) -> Value {
 }
 
 /// `os.tmpdir()`.
-fn tmpdir() -> String {
+pub(super) fn tmpdir() -> String {
     let dir = std::env::temp_dir().to_string_lossy().into_owned();
     match dir.strip_suffix('/') {
         Some(stripped) if !stripped.is_empty() => stripped.to_owned(),

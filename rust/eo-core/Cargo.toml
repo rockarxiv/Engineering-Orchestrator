@@ -143,6 +143,13 @@ templatemerge-rs = { path = "../templatemerge-rs" }
 core-schemas-pipelineexport-rs = { path = "../core-schemas-pipelineexport-rs" }
 core-schemas-connectors-rs = { path = "../core-schemas-connectors-rs" }
 core-templatestatus-rs = { path = "../core-templatestatus-rs" }
+# W8 C8a's assistant view (src/core/roles/conversation_view.rs, src/core/channels/assist_view.rs):
+# the gated ports of what a conversation's view and its rooms call from @eo/core (CORE.md rule 6):
+# a running turn's steps and stored answer, a partial message glued back together, and which page
+# a message was sent from. Their own dependencies (wasm-bindgen 0.2) are already in the lock.
+core-turn-steps-rs = { path = "../core-turn-steps-rs" }
+core-live-output-rs = { path = "../core-live-output-rs" }
+core-schemas-pagedescriptor-rs = { path = "../core-schemas-pagedescriptor-rs" }
 # The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
 # (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
 # RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.

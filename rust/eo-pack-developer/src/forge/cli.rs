@@ -84,6 +84,17 @@ pub async fn run_cli(
     cwd: &str,
     signal: Option<&AbortSignal>,
 ) -> CliResult {
+    run_cli_within(cli, args, cwd, signal, CLI_TIMEOUT_MS).await
+}
+
+/// `createCliRunner(timeoutMs)(...)`: [`run_cli`] with a timeout of its own (`forge:detect`'s 20s).
+pub async fn run_cli_within(
+    cli: &str,
+    args: &[String],
+    cwd: &str,
+    signal: Option<&AbortSignal>,
+    timeout_ms: u64,
+) -> CliResult {
     let mut command = tokio::process::Command::new(cli);
     command
         .args(args)
@@ -131,7 +142,7 @@ pub async fn run_cli(
     let output = tokio::select! {
         output = child.wait_with_output() => output,
         () = aborted => return failed("The operation was aborted".to_owned(), false),
-        () = tokio::time::sleep(Duration::from_millis(CLI_TIMEOUT_MS)) => {
+        () = tokio::time::sleep(Duration::from_millis(timeout_ms)) => {
             return failed(format!("Command failed: {cli} {}\n", args.join(" ")), false);
         }
     };

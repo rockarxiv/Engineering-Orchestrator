@@ -3730,7 +3730,6 @@
     },
     {
       "what": "plan_comment_response, a plan's turn",
-      "node": "the comment-plan renderers read the forge watch's records (P2b)",
       "args": {
         "input": {
           "action": "plan_comment_response",
@@ -3817,7 +3816,6 @@
     },
     {
       "what": "review_plan, its review",
-      "node": "the comment-plan renderers read the forge watch's records (P2b)",
       "args": {
         "input": {
           "action": "review_plan",
@@ -15930,9 +15928,8 @@
       }
     },
     {
-      "what": "the assistant's",
+      "what": "the assistant's, unreadable",
       "method": "onRunSucceeded",
-      "node": "postAssistReply, emitPush and continueTrialLoop are the conversations' (C8)",
       "args": {
         "itemId": "01910000-0000-7000-8000-00000000000a",
         "agentId": "0191eeee-0000-7000-8000-000000000001",
@@ -15942,6 +15939,7 @@
         },
         "runId": "01910000-0000-7000-8000-000000000038"
       },
+      "answer": null,
       "left": {
         "comments": [
           {
@@ -16117,6 +16115,430 @@
             "authorType": "agent",
             "authorId": "0191eeee-0000-7000-8000-000000000003",
             "body": "The plan needs a person's decision.\n\nAsk them.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "note"
+          }
+        ],
+        "events": [
+          {
+            "runId": "01910000-0000-7000-8000-00000000002c",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"reject\",\"blockingIssues\":2,\"declaredCriteria\":2,\"met\":1,\"notMet\":1}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-00000000002d",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"needs_user_input\",\"declaredCriteria\":2}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-00000000002e",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"approve\",\"declaredCriteria\":2}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-00000000002f",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"reject\",\"declaredCriteria\":0}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000030",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"maybe\"}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000031",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"approve\",\"declaredCriteria\":2}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000031",
+            "seq": 1,
+            "type": "branch_head",
+            "payload": "{\"commit\":\"dddddddddddddddddddddddddddddddddddddddd\",\"branch\":\"pck-15\"}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000032",
+            "seq": 0,
+            "type": "branch_head",
+            "payload": "{\"commit\":\"dddddddddddddddddddddddddddddddddddddddd\",\"branch\":\"pck-15\"}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000033",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"approve\",\"declaredCriteria\":2}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000033",
+            "seq": 1,
+            "type": "branch_head",
+            "payload": "{\"commit\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"branch\":\"pck-1\"}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000034",
+            "seq": 0,
+            "type": "branch_head",
+            "payload": "{\"commit\":\"ffffffffffffffffffffffffffffffffffffffff\",\"branch\":\"pck-1\"}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "seq": 0,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"approve\",\"blockingIssues\":0,\"declaredCriteria\":2,\"met\":0,\"notMet\":0,\"notAssessed\":0,\"notReported\":0,\"unexamined\":0}"
+          },
+          {
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "seq": 1,
+            "type": "review_verdict",
+            "payload": "{\"verdict\":\"reject\",\"blockingIssues\":1,\"declaredCriteria\":2,\"met\":1,\"notMet\":1,\"notAssessed\":0,\"notReported\":0,\"unexamined\":0}"
+          }
+        ],
+        "items": [
+          {
+            "id": "01910000-0000-7000-8000-000000000007",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Add rate limiting",
+            "body": "Add rate limiting."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000000a",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "review",
+            "title": "Review the limiter",
+            "body": "Review the limiter."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000000c",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "review",
+            "title": "Review with nothing to judge",
+            "body": "Review with nothing to judge."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000000e",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "The base branch",
+            "body": "The base branch."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000010",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "The base branch, opened",
+            "body": "The base branch, opened."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000012",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "merge_request",
+            "title": "Stacked on an unopened branch",
+            "body": "Stacked on an unopened branch."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000014",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "merge_request",
+            "title": "Stacked on an opened branch",
+            "body": "Stacked on an opened branch."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000016",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "merge_request",
+            "title": "Stacked on a deleted branch",
+            "body": "Stacked on a deleted branch."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000018",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "merge_request",
+            "title": "Opening on its own",
+            "body": "Opening on its own."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000001a",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "review",
+            "title": "No workspace",
+            "body": "Loose."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000001b",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "review",
+            "title": "A preview",
+            "body": "A preview."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000001c",
+            "typeId": "01910000-0000-7000-8000-000000000004",
+            "stepId": null,
+            "title": "A feature",
+            "body": "Big."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000001e",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Something that arrived",
+            "body": "Something that arrived."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000020",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Written already",
+            "body": "Written already."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000022",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Sent back over a flaky check",
+            "body": "Sent back over a flaky check."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000024",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Filed under a Reference",
+            "body": "Filed under a Reference."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000025",
+            "typeId": "01910000-0000-7000-8000-000000000004",
+            "stepId": null,
+            "title": "A named feature",
+            "body": "Named."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000027",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Under a named feature",
+            "body": "Under a named feature."
+          },
+          {
+            "id": "01910000-0000-7000-8000-000000000029",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Named as its Jira key",
+            "body": "Named as its Jira key."
+          },
+          {
+            "id": "01910000-0000-7000-8000-00000000002b",
+            "typeId": "01910000-0000-7000-8000-000000000005",
+            "stepId": "todo",
+            "title": "Named by Jira",
+            "body": "Named by Jira."
+          }
+        ]
+      }
+    },
+    {
+      "what": "the assistant's",
+      "method": "onRunSucceeded",
+      "args": {
+        "itemId": "01910000-0000-7000-8000-00000000000a",
+        "agentId": "0191eeee-0000-7000-8000-000000000001",
+        "action": "assist",
+        "parsedResult": {
+          "message": "Hello."
+        },
+        "runId": "01910000-0000-7000-8000-000000000038"
+      },
+      "answer": null,
+      "left": {
+        "comments": [
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "Needs user input — the pipeline routes this result to you.",
+            "runId": null,
+            "kind": "escalation"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "\"To Do\" returned the result \"planned\", which has no route configured, so the ticket has not moved. Ask the assistant to add a route for it, or move the ticket yourself.",
+            "runId": null,
+            "kind": "escalation"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "\"To Do\" returned the result \"approved\", which has no route configured, so the ticket has not moved. Ask the assistant to add a route for it, or move the ticket yourself.",
+            "runId": null,
+            "kind": "escalation"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000020",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "\"To Do\" returned the result \"clarified\", which has no route configured, so the ticket has not moved. Ask the assistant to add a route for it, or move the ticket yourself.",
+            "runId": null,
+            "kind": "escalation"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000001e",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "\"To Do\" returned the result \"classified_non_feature\", which has no route configured, so the ticket has not moved. Ask the assistant to add a route for it, or move the ticket yourself.",
+            "runId": null,
+            "kind": "escalation"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000002",
+            "body": "Throttled the API; see the middleware.",
+            "runId": "01910000-0000-7000-8000-000000000037",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000022",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000002",
+            "body": "Throttled the API; see the middleware.",
+            "runId": "01910000-0000-7000-8000-000000000032",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000022",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "Review was skipped because the approved commit was unchanged: after this run `pck-15` is still on dddddddddddd, the commit Review approved in its most recent approval, so reviewing it again would prove nothing. EO read both commits from git, not from what the agent reported. Any change to the branch goes through Review as usual.",
+            "runId": "01910000-0000-7000-8000-000000000032",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000003",
+            "body": "Approved.\n\nLooks right.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "approval"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "**Review census.** This ticket took 5 review rounds.\n\n**0%** of rejections since acceptance-criteria coverage shipped carried exactly one blocking issue (0 of 2), against a **73%** baseline before it (99 of 136).\n\nIssues per rejection: 1.00, against 1.40.\n\nRounds per ticket: 2.33 over 3, worst 5, against a worst of 13.\n\n100% of rejections examined every criterion (1 of 1).\n\nRecompute any of this with `pnpm dlx tsx scripts/review-census.mts`, which reads the same `run_events` rows and can replay the pre-change reviews the baseline is taken over. The 83% that `reviewer.md` used to quote came from a census nothing could repeat, and did not survive being recomputed.",
+            "runId": null,
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000003",
+            "body": "Changes requested.\n\nNot yet.\n\n**Blocking issues:**\n- No header\n\n**Acceptance-criteria coverage: all 2 examined.**\n\n- 429 after 100 req/min — met\n- Retry-After header set — **NOT MET**\n  Missing.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "rejection"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000020",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000001",
+            "body": "Ready to implement, as written.\n\nIt can be built as it stands.",
+            "runId": "01910000-0000-7000-8000-000000000037",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000001e",
+            "authorType": "engine",
+            "authorId": null,
+            "body": "Intake read this as a **story**, and this ticket carries fields a story does not accept, so its classification was left alone:\n- acceptance_criteria: must have required property 'acceptance_criteria'",
+            "runId": "01910000-0000-7000-8000-000000000037",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000001",
+            "body": "It is on its way.",
+            "runId": "01910000-0000-7000-8000-000000000037",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000001",
+            "body": "This agent finished without a readable reply. Its full result is on the run.",
+            "runId": "01910000-0000-7000-8000-000000000037",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000001",
+            "body": "Use 60 seconds.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "decision"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000001",
+            "body": "From the reply.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000002",
+            "body": "**Plan for the pull request comments.** Nothing has been changed; this is what would be, once a person approves it.\n\nTwo answers.\n\n### `c-1`\n\n**Change:** Rename it.\n\n**Reply:** Done soon.\n\n### `c-2`\n\n**Change:** None — no change is proposed.\n\n**Reply:** This is intended.",
+            "runId": "01910000-0000-7000-8000-000000000037",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000002",
+            "body": "**Plan for the pull request comments.** Nothing waits.\n\nNo comment was awaiting a plan.",
+            "runId": "01910000-0000-7000-8000-000000000037",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000003",
+            "body": "Plan approved.\n\nLooks right.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "approval"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000003",
+            "body": "Changes to the plan requested.\n\nNot that.\n\n**Blocking issues:**\n- c-2 needs a change",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "rejection"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-000000000007",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000003",
+            "body": "The plan needs a person's decision.\n\nAsk them.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000001",
+            "body": "Hello.",
             "runId": "01910000-0000-7000-8000-000000000038",
             "kind": "note"
           }
@@ -16539,6 +16961,14 @@
             "authorType": "agent",
             "authorId": "0191eeee-0000-7000-8000-000000000003",
             "body": "The plan needs a person's decision.\n\nAsk them.",
+            "runId": "01910000-0000-7000-8000-000000000038",
+            "kind": "note"
+          },
+          {
+            "itemId": "01910000-0000-7000-8000-00000000000a",
+            "authorType": "agent",
+            "authorId": "0191eeee-0000-7000-8000-000000000001",
+            "body": "Hello.",
             "runId": "01910000-0000-7000-8000-000000000038",
             "kind": "note"
           }

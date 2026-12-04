@@ -251,7 +251,7 @@ impl eo_shell::ported::write::Clock for Frozen {
 /// Ids minted during a write (UUIDv7s that were in neither the starting rows nor the request)
 /// replaced by their order of first appearance, on both sides, so a fresh id is held to being
 /// fresh and to being used where the TypeScript used it.
-fn minted(
+pub fn minted(
     value: &Value,
     known: &std::collections::HashSet<String>,
     names: &mut Vec<String>,
@@ -291,7 +291,8 @@ fn is_uuid(text: &str) -> bool {
         })
 }
 
-fn strings(value: &Value, into: &mut std::collections::HashSet<String>) {
+/// Every string in `value`, so the ids it names are known rather than minted.
+pub fn strings(value: &Value, into: &mut std::collections::HashSet<String>) {
     match value {
         Value::String(text) => {
             into.insert(text.clone());

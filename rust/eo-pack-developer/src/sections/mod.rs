@@ -5,14 +5,13 @@
 //!
 //! What is answered here, and what is still Node's, decided per call:
 //!
-//! - `context.sections`: here, except a turn that one of the comment-plan renderers would speak
-//!   on (`plan_comment_response`, `review_plan`, and an `implement` on an item that has a plan on
-//!   record), whose text reads the pull request's comments as the forge's watch recorded them
-//!   (P2b's `commentPlans.ts`); that call is Node's whole.
+//! - `context.sections`: here, the comment-plan renderers included since P2b
+//!   (`forge::comment_plans`), which read the pull request's comments as the forge's watch
+//!   recorded them.
 //! - `context.taskAppendix`: here, `implementAppendix` included (the work's name is P1a's
-//!   `workspace::work_name`, over the item's and its parent's rows), except a `review` on a git
-//!   workspace that opens pull requests (`reviewAppendix` reads the repository's template through
-//!   git, P2b), which is Node's.
+//!   `workspace::work_name`, over the item's and its parent's rows); a `review`'s framing
+//!   (`reviewAppendix`, which reads the repository's template through git) is P2b's
+//!   `forge::review_appendix`, asked before this.
 //! - `context.dependencyNotes`: here where the item is stacked on nothing; a stacked item's note
 //!   names the dependency's branch (`itemBranchName`, P1a), so it is Node's.
 
@@ -327,54 +326,24 @@ fn not_checked(
     Ok(Some(lines.join("\n")))
 }
 
-/// Whether a comment-plan renderer would speak on this turn: its text is read off the forge
-/// watch's records (P2b), so the whole call is Node's.
-fn comment_plan_speaks(
-    connection: &Connection,
-    input: &Value,
-    action: &str,
-    pack_action: bool,
-) -> Result<bool, String> {
-    if !pack_action
-        || !matches!(
-            action,
-            "plan_comment_response" | "review_plan" | "implement"
-        )
-    {
-        return Ok(false);
-    }
-    let key = js_string(&input["item"]["key"]);
-    let Some(item) = get_item_by_key(connection, &key).map_err(|error| error.to_string())? else {
-        return Ok(false);
-    };
-    if action != "implement" {
-        return Ok(true);
-    }
-    // `approvedPlan` is undefined without a plan on record.
-    Ok(runs_of(connection, text(&item, "id").unwrap_or_default())?
-        .iter()
-        .any(|run| {
-            text(run, "action") == Some("plan_comment_response")
-                && text(run, "status") == Some("succeeded")
-        }))
-}
-
 /// One renderer's answer, as `context.sections` lists it.
 fn section(id: &str, after: &str, volatile: bool, text: Option<String>) -> Value {
     json!({ "id": id, "after": after, "volatile": volatile, "text": text })
 }
 
 /// `context.sections({ input })`: each of the pack's renderers, in the order the pack installs
-/// them, with its text for this turn's render input. None where a comment-plan renderer would
-/// speak (Node's, P2b).
+/// them, with its text for this turn's render input. The comment-plan renderers' texts are read
+/// off the forge watch's records first (`forge::comment_plans`, P2b).
 pub fn section_texts(deps: Deps<'_>, args: &Value) -> Native {
     let input = args.get("input").unwrap_or(&Value::Null);
     let action = js_string(&input["action"]);
     let pack_action = input["packAction"] == Value::Bool(true);
+    let [plan_comment_response, review_plan, approved_plan] =
+        match crate::forge::comment_plans::texts(deps.store, input, &action, pack_action) {
+            Ok(texts) => texts,
+            Err(thrown) => return Some(Err(thrown.0)),
+        };
     let answer = read(deps.store, |connection| {
-        if comment_plan_speaks(connection, input, &action, pack_action)? {
-            return Ok(None);
-        }
         let item = &input["item"];
         let plan_mode = input["planMode"] == Value::Bool(true);
         let sandboxed = input["sandboxed"] == Value::Bool(true);
@@ -390,9 +359,9 @@ pub fn section_texts(deps: Deps<'_>, args: &Value) -> Native {
             section("acceptanceCriteria", "item", false, acceptance_criteria(item)),
             section("ticketFiles", "item", false, ticket_files(item)),
             section("sandbox", "item", true, sandboxed.then(|| sandbox(item))),
-            section("planCommentResponse", "task", true, None),
-            section("reviewPlan", "task", true, None),
-            section("approvedPlan", "task", true, None),
+            section("planCommentResponse", "task", true, plan_comment_response),
+            section("reviewPlan", "task", true, review_plan),
+            section("approvedPlan", "task", true, approved_plan),
             section(
                 "notChecked",
                 "task",

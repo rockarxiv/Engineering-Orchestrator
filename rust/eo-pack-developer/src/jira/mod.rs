@@ -13,6 +13,7 @@ pub mod channels;
 pub mod client;
 pub mod connection;
 pub mod credentials;
+pub mod edit;
 pub mod import;
 pub mod pull;
 pub mod sender;

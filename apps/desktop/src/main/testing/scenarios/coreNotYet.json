@@ -7,16 +7,8 @@
   ],
   "mixed": {},
   "rust": {
-    "assistant-prewarm": "first its own: `assist:send` asks `pack assist.sendPrepare` (C8's), which Node is not there to answer; behind it `m10` still asks Node for `assist.sendPost`, `assist.view`, `registry.validateActionResult` and 2 more",
-    "assistant-quiet-chat-review": "first its own: `assist:send` asks `pack assist.sendPrepare` (C8's), which Node is not there to answer; behind it `m10` still asks Node for `assist.sendPost`, `assist.view`, `registry.validateActionResult` and 1 more",
-    "assistant-stop-clear-remove": "first its own: `assist:send` asks `pack assist.sendPrepare` (C8's), which Node is not there to answer; behind it `m10` still asks Node for `assist.sendPost`, `assist.view`, `assist.agentId` and 5 more",
-    "assistant-streams-draft": "first its own: `assist:send` asks `pack assist.sendPrepare` (C8's), which Node is not there to answer; behind it `m10` still asks Node for `assist.sendPost`, `assist.view`, `registry.validateActionResult` and 1 more",
-    "assistant-suggests-reply": "first its own: `assist:send` asks `pack assist.sendPrepare` (C8's), which Node is not there to answer; behind it `m10` still asks Node for `assist.sendPost`, `assist.view`, `registry.validateActionResult` and 2 more",
-    "jira-pull-kick": "first its own: `items:update` attaching a Jira key is forwarded to Node, which is not there (`ported/items_writes.rs` answers only a text edit and hands the rest back)",
-    "memory-extraction-fallback": "first its own: the launch's plan usage read is the core's now (C4b), but the memory side calls on Claude run with no `--model`: Claude's small model default is named only by the backend (`DEFAULT_CLAUDE_SMALL_MODEL`, which `coreLoop.ts` hands `core.supervisor.start`), and the core's own boot has no name for it, since no model identifier may be written in Rust; behind it `m10` asks Node for nothing else",
-    "run-now-races-sweep": "first its own: `jobs:runNow` is forwarded to Node, which is not there",
-    "trial-loop-wakes-assistant": "first its own: `assist:send` asks `pack assist.sendPrepare` (C8's), which Node is not there to answer; behind it `m10` still asks Node for `assist.sendPost`, `assist.view`, `registry.validateActionResult` and 3 more",
-    "view-and-canvas": "first its own: `view:current` is forwarded to Node, which is not there",
-    "watch-module-reads": "first its own: it asks `pullRequestTargetBranch` of Node, which is not there (P2b)"
+    "assistant-prewarm": "only its own: the press `assist:prewarm` (C8b's) is forwarded, which Node is not there to answer; nothing else is asked of Node",
+    "assistant-suggests-reply": "only its own: the press `assist:suggestionUsed` (C8b's) is forwarded, which Node is not there to answer; nothing else is asked of Node",
+    "trial-loop-wakes-assistant": "only its own: the supervisor asks `pack assist.proposedTrialProblem` (`trials/design.ts`, C8b's) and the press `assist:approveDesign` (C8b's) is forwarded, which Node is not there to answer; nothing else is asked of Node"
   }
 }

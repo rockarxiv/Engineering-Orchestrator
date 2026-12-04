@@ -67,22 +67,26 @@
 //! the system agent standing in on a trial item, its delivery into the running turn, the answer
 //! to a stop on testing a draft, and the parked run resumed, all on the core's supervisor), and,
 //! where the Rust packs answer (`pack-developer`), `settings:get` ([`settings`]: the core's
-//! settings with each pack's fields asked through `Pack::settings`).
+//! settings with each pack's fields asked through `Pack::settings`) and `settings:set` (the same
+//! with each pack's fields written through `Pack::settings_write`). C3's rest adds `jobs:runNow`,
+//! answered by the job scheduler where the core owns `jobs` too (`super::jobs::run_now`).
 //!
 //! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
 //! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls: `work:submitItem`,
-//! `work:submitPlan`, `jobs:runNow`, `jobs:testEvent`, `pipeline:save`, `jira:import`,
+//! `work:submitPlan`, `jobs:testEvent`, `jobs:placement`, `pipeline:save`, `jira:import`,
 //! `gallery:openFirstItemChat`, `costs:getDaily`, `repositoryIntelligence:setConfig`; S12c's
 //! `sections:publish`; the rest of `assistCommands.ts` and `scenarioCommands.ts` (a trial's
 //! discard asked of the core). Still reaching the engine from Node: `repositoryIntelligence`'s
 //! index channels (the item lock and `cancelRun`, with the indexer the developer pack's) and the
 //! record's `record:work` (`offerWork`, S12).
 
+pub mod assist_view;
 pub mod backends;
 pub mod checks;
 pub mod commands;
 pub mod comments;
 pub mod conversations;
+pub mod current_view;
 pub mod decide;
 pub mod entry;
 pub mod identity;
@@ -291,6 +295,12 @@ impl Channels {
                     crate::pack::installed().iter().map(AsRef::as_ref).collect();
                 settings::read(Rc::clone(&self.store), &packs)
             }),
+            "settings:set" => {
+                let packs: Vec<&dyn crate::pack::Pack> =
+                    crate::pack::installed().iter().map(AsRef::as_ref).collect();
+                settings::check_write(payload, &packs)
+                    .map(|input| settings::write(Rc::clone(&self.store), input, &packs))
+            }
             // A moved project's consolidations are its organisation's record's, asked over HTTP.
             "memory:consolidations" => checks::consolidate_now(payload).map(|scope| {
                 let store = Rc::clone(&self.store);
@@ -527,7 +537,8 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
             })
         });
     }
-    router
+    // W8 C3's `jobs:runNow`, answered by the job scheduler where the core owns it too.
+    super::jobs::run_now::register(router, owns, core)
 }
 
 #[cfg(test)]

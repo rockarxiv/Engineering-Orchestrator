@@ -396,6 +396,13 @@ impl Wire {
     /// `push:` prefix).
     fn pushed(&self, channel: &str, payload: Value) -> bool {
         if !self.backend {
+            // The assistant's watcher (C8a), as the push is made: ahead of the windows, as
+            // `watchAssistDeltas` is the first listener on the backend's pushes.
+            if channel == "items:changed"
+                && let Some((core, _)) = self.booted.get()
+            {
+                super::channels::assist_view::heard_push(core, channel, &payload);
+            }
             let sent = self.harness(
                 "push",
                 json!({ "channel": format!("push:{channel}"), "payload": payload }),
@@ -871,6 +878,9 @@ impl Host {
                 .to_owned(),
             routed: Arc::clone(&routed),
         };
+        // The host's windows, once they exist, for what the core asks of them (C8a's
+        // `view:current`).
+        let platform_windows: Arc<std::sync::OnceLock<Arc<Platform>>> = Arc::default();
         // With no backend, the core boots itself (rust/W8.md, B1): the migrations first, or the
         // refusal, before anything reads a table; then its own passes, installed with the rest.
         let mut installs = subsystems(&options.owns, &context)?;
@@ -891,6 +901,19 @@ impl Host {
                 gallery: super::boot::migrate::development_source_main()
                     .join("../../resources/gallery"),
             }));
+            // The assistant's view, numbered and watched where it is rendered (rust/W8.md, C8a):
+            // only here, so one process numbers a chat's deltas.
+            if options.owns.has(super::owns::CORE) {
+                let windows = Arc::clone(&platform_windows);
+                installs.push(super::channels::assist_view::install(
+                    Arc::clone(&writer),
+                    Arc::new(move || {
+                        windows
+                            .get()
+                            .is_some_and(|platform| lock(&platform.windows).main)
+                    }),
+                ));
+            }
             // And every way out of it: the shell's `closeRequested` is the core's to answer
             // (rust/W8.md, D1).
             installs.push(super::quit::install(super::quit::Config {
@@ -916,6 +939,11 @@ impl Host {
                 super::boot::answer_hook(core.clone()),
             );
         }
+        // Where the core runs the packs' loops, a ported write kicks them there (rust/W8.md C3,
+        // `items:update` attaching a Jira key).
+        if options.owns.has(super::outbound::NAME) {
+            writer.on_kick(super::outbound::kicker(core.clone()));
+        }
         // Under `core` the door's asks are the core's (rust/W8.md M1a).
         if options.owns.has(super::owns::CORE) {
             wire.door.answer_with(core.clone());
@@ -936,6 +964,7 @@ impl Host {
                 .to_owned(),
             windows: Mutex::default(),
         });
+        let _ = platform_windows.set(Arc::clone(&platform));
         let prompts = options.prompts.clone().unwrap_or_else(|| {
             ported::registry::development_prompts_dir(&crate::backend::development_entry())
         });
@@ -969,6 +998,10 @@ impl Host {
             router = super::mcp::register(router, &core);
         }
         router = super::channels::register(router, &options.owns, &core);
+        // C8a's channels, the core's where no backend is spawned.
+        if !options.backend {
+            router = super::channels::assist_view::register(router, &options.owns, &core);
+        }
         router = super::channels::backends::register(
             router,
             &options.owns,
