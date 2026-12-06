@@ -54,6 +54,8 @@ mod git_kind;
 mod git_verify;
 #[path = "ported/identity.rs"]
 mod identity;
+#[path = "ported/index_for_agents.rs"]
+mod index_for_agents;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_update_jira.rs"]
@@ -98,6 +100,8 @@ mod pack_contributions;
 mod pipeline_save;
 #[path = "ported/pipeline_sections.rs"]
 mod pipeline_sections;
+#[path = "ported/pipeline_transfer.rs"]
+mod pipeline_transfer;
 #[path = "ported/pipelines.rs"]
 mod pipelines;
 #[path = "ported/pipelines_writes.rs"]
@@ -108,6 +112,8 @@ mod projects;
 mod projects_writes;
 #[path = "ported/provider_client.rs"]
 mod provider_client;
+#[path = "ported/record.rs"]
+mod record;
 #[path = "ported/records.rs"]
 mod records;
 #[path = "ported/registry.rs"]

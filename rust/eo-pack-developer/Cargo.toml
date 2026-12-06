@@ -35,6 +35,9 @@ core-domain-rs = { path = "../core-domain-rs" }
 # rust/W8.md P3a, the repository index: the gated port of its transition table and of `sayable`
 # (`transitions.ts`, `sayable.ts`).
 desktop-packs-developer-repositoryintelligence-rs = { path = "../desktop-packs-developer-repositoryintelligence-rs" }
+# rust/W8.md P3b, the indexer: the gated port of what CodeWiki prints and of how a file pattern
+# matches (`codewiki/output.ts`, `codewiki/fileMatch.ts`).
+desktop-packs-developer-repositoryintelligence-codewiki-rs = { path = "../desktop-packs-developer-repositoryintelligence-codewiki-rs" }
 # rust/W8.md P4, Jira: the gated port of the pack's pure Jira functions (ADF both ways, `toField`,
 # the description's shape, the auth header), used natively (CORE.md rule 6), and the HTTP client
 # W2 wrote for the core, at the versions and features `eo-core` builds them with (HTTP/1.1 as

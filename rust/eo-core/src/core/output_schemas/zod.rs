@@ -54,6 +54,9 @@ pub enum Node {
     AnyOf(Vec<Node>),
     /// `z.unknown()`.
     Unknown,
+    /// `z.looseObject(shape)` (W8 C7: a pack's item types): the shape's keys read as an object's
+    /// are, then every other key of the input kept as written, in the input's order.
+    Loose(Vec<(String, Node)>),
 }
 
 /// A number check, in the order the schema declares it.
@@ -217,6 +220,14 @@ pub fn parse(schema: &Node, input: &Value) -> Result<Result<Value, Vec<Issue>>, 
     } else {
         Ok(Err(payload.issues))
     }
+}
+
+/// `schema.safeParse(input)` with what zod's payload holds either way (W8 C7: a schema whose
+/// own refinement runs over the value where no issue before it aborts): the value read, and the
+/// issues in zod's order, none where it parses.
+pub fn parse_keeping(schema: &Node, input: &Value) -> Result<(Option<Value>, Vec<Issue>), Unread> {
+    let payload = run(schema, Some(input))?;
+    Ok((payload.value, payload.issues))
 }
 
 /// `schema.safeParse(payload)` for a channel's payload, where `None` is no payload at all: the
@@ -410,6 +421,20 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
         }
         Node::Object(shape) => match input {
             Some(Value::Object(fields)) => object(shape, fields)?,
+            _ => Payload::with(input.cloned(), invalid_type("object", input)),
+        },
+        Node::Loose(shape) => match input {
+            Some(Value::Object(fields)) => {
+                let mut payload = object(shape, fields)?;
+                if let Some(Value::Object(out)) = &mut payload.value {
+                    for (key, value) in fields {
+                        if !shape.iter().any(|(known, _)| known == key) {
+                            js_object_insert(out, key.clone(), value.clone());
+                        }
+                    }
+                }
+                payload
+            }
             _ => Payload::with(input.cloned(), invalid_type("object", input)),
         },
         Node::Optional(inner) => match input {

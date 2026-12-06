@@ -89,20 +89,20 @@ fn number_list(numbers: &[Value]) -> String {
 
 /// `planVersionMove(db, item, number)`: the refusal (with the version the item is on, where it
 /// is on one), or the move.
-enum Plan {
+pub(super) enum Plan {
     Refused { from: Value, problem: String },
     Ok(VersionMove),
 }
 
-struct VersionMove {
+pub(super) struct VersionMove {
     pipeline_name: String,
     step_name: String,
     from: Value,
-    to_id: String,
+    pub(super) to_id: String,
     to_number: Value,
 }
 
-fn plan_version_move(store: &Store, item: &Value, number: &Value) -> Outcome<Plan> {
+pub(super) fn plan_version_move(store: &Store, item: &Value, number: &Value) -> Outcome<Plan> {
     let key = text(field(item, "key"));
     if !field(item, "archivedAt").is_null() {
         return Ok(Plan::Refused {
@@ -230,7 +230,7 @@ fn plan_version_move(store: &Store, item: &Value, number: &Value) -> Outcome<Pla
 }
 
 /// `versionMoveLine(move, by, note)`.
-fn version_move_line(plan: &VersionMove, by: &str, note: &str) -> String {
+pub(super) fn version_move_line(plan: &VersionMove, by: &str, note: &str) -> String {
     let said = format!(
         "Moved from version {} to version {} of \"{}\" by {by}. It stays on \"{}\"; from here it is routed and dispatched by version {}.",
         text(&plan.from),

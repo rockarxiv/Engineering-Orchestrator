@@ -83,6 +83,10 @@ pub struct Scenario {
     /// The stub `gh` and `glab` the harness puts first on the PATH (rust/W8.md P2b).
     #[serde(default)]
     pub forge: Option<ForgeScript>,
+    /// The fake indexer in EO's cache, where EO would have downloaded the real one (rust/W8.md
+    /// P3b).
+    #[serde(default)]
+    pub indexer: Option<bool>,
     pub steps: Vec<Step>,
 }
 

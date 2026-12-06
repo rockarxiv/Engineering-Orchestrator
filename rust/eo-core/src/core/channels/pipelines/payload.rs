@@ -9,48 +9,48 @@ use serde_json::{Value, json};
 
 use crate::core::output_schemas::zod::{Check, Node, NumberCheck, Unread, parse_payload};
 
-fn string() -> Node {
+pub(crate) fn string() -> Node {
     Node::String(Vec::new())
 }
 
-fn non_empty() -> Node {
+pub(crate) fn non_empty() -> Node {
     Node::String(vec![Check::Min(1.0)])
 }
 
-fn number() -> Node {
+pub(crate) fn number() -> Node {
     Node::Number(Vec::new())
 }
 
 /// `z.number().int().positive()`.
-fn positive_int() -> Node {
+pub(crate) fn positive_int() -> Node {
     Node::Number(vec![NumberCheck::Int, NumberCheck::Gt(0.0)])
 }
 
-fn optional(inner: Node) -> Node {
+pub(crate) fn optional(inner: Node) -> Node {
     Node::Optional(Box::new(inner))
 }
 
-fn nullable(inner: Node) -> Node {
+pub(crate) fn nullable(inner: Node) -> Node {
     Node::Nullable(Box::new(inner))
 }
 
-fn defaulted(inner: Node, value: Value) -> Node {
+pub(crate) fn defaulted(inner: Node, value: Value) -> Node {
     Node::Default(Box::new(inner), value)
 }
 
-fn array(element: Node) -> Node {
+pub(crate) fn array(element: Node) -> Node {
     Node::Array(Box::new(element), Vec::new())
 }
 
-fn one_of(values: &[&str]) -> Node {
+pub(crate) fn one_of(values: &[&str]) -> Node {
     Node::Enum(values.iter().map(|value| json!(value)).collect())
 }
 
-fn literal(value: &str) -> Node {
+pub(crate) fn literal(value: &str) -> Node {
     Node::Literal(vec![json!(value)])
 }
 
-fn object(shape: Vec<(&str, Node)>) -> Node {
+pub(crate) fn object(shape: Vec<(&str, Node)>) -> Node {
     Node::Object(
         shape
             .into_iter()
@@ -60,12 +60,12 @@ fn object(shape: Vec<(&str, Node)>) -> Node {
 }
 
 /// `ResultToneSchema`.
-fn tone() -> Node {
+pub(crate) fn tone() -> Node {
     one_of(&["success", "warning", "info", "danger"])
 }
 
 /// `StepWatchSchema`.
-fn watch() -> Node {
+pub(crate) fn watch() -> Node {
     object(vec![
         ("everyMinutes", number()),
         ("giveUpAfterHours", defaulted(number(), json!(168))),
@@ -74,7 +74,7 @@ fn watch() -> Node {
 }
 
 /// `StepBriefSchema`.
-fn brief() -> Node {
+pub(crate) fn brief() -> Node {
     array(Node::Union {
         discriminator: "show".to_owned(),
         options: vec![
@@ -90,7 +90,7 @@ fn brief() -> Node {
 }
 
 /// `StepResultSchema`.
-fn step_result() -> Node {
+pub(crate) fn step_result() -> Node {
     object(vec![
         ("key", non_empty()),
         ("label", non_empty()),
@@ -164,7 +164,7 @@ fn route() -> Node {
 }
 
 /// `EntryRulesSchema`.
-fn entry_rules() -> Node {
+pub(crate) fn entry_rules() -> Node {
     array(object(vec![
         ("kind", non_empty()),
         ("field", optional(non_empty())),
@@ -180,7 +180,7 @@ fn entry_rules() -> Node {
 }
 
 /// `ActionDefinitionDraftSchema`.
-fn action_draft() -> Node {
+pub(crate) fn action_draft() -> Node {
     object(vec![
         ("role", string()),
         ("action", string()),

@@ -442,6 +442,28 @@ pub fn supervisor_pack() -> Option<std::rc::Rc<dyn Link>> {
         .map(|supervisor| std::rc::Rc::clone(&supervisor.seams.pack))
 }
 
+/// The script that keeps a delivered MCP server from outliving the backend that started it
+/// (`resources.mcpServerSupervisor`, EO-151): `superviseStdioServer.mjs`, beside the `eo` server's
+/// script the supervisor installed on this thread was started with, as the core's own
+/// `node.supervisor.script` names it. For a pack that wraps a server it lends a turn (rust/W8.md
+/// P3b). None where no supervisor is installed on this thread, or it has not been started.
+pub fn mcp_server_supervisor_script() -> Option<String> {
+    let supervisor = crate::core::supervisor::install::installed()?;
+    let providers = supervisor.providers().ok()?;
+    let server = &providers.context.eo_mcp_server_path;
+    if server.is_empty() {
+        return None;
+    }
+    Some(
+        std::path::Path::new(server)
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new(""))
+            .join("superviseStdioServer.mjs")
+            .to_string_lossy()
+            .into_owned(),
+    )
+}
+
 /// `work` given what the supervisor installed on this thread answers its own ports with: its
 /// store, and the functions it answers beside the database's (`itemEntryRefusal`,
 /// `resolveItemWorkspace`, …), as the core's own `routeResult` is asked. None where no supervisor

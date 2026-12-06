@@ -53,6 +53,16 @@ fn to_view(
     Ok(Value::Object(view))
 }
 
+/// A press's answer for the index `id` (`finish` in `ipc/repositoryIntelligenceCommands.ts`):
+/// the row as it now stands, as the status screen shows one, or null where it is gone.
+pub(super) fn index_view(store: &Store, id: &str, worktree_root: Option<&str>) -> Outcome<Value> {
+    let Some(row) = store.read(|connection| rows::get_by_id(connection, id))? else {
+        return Ok(Value::Null);
+    };
+    let busy = busy_item_ids(store)?;
+    to_view(store, &row, &busy, worktree_root)
+}
+
 /// `repositoryIntelligenceStatusCommand(db, worktreeRoot)`.
 pub fn status(store: &Store, worktree_root: Option<&str>) -> Outcome<Value> {
     let busy = busy_item_ids(store)?;

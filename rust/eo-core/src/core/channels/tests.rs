@@ -26,15 +26,17 @@ fn nothing_is_registered_unless_the_core_owns_the_loop() {
 fn under_core_every_channel_of_this_part_is_held() {
     let (core, _inbox) = actor::channel();
     let router = register(Router::default(), &RustOwns::of([OWNER]), &core);
-    // The core's own channels and W8's: C1's identity, C2's records, C4a's pipelines, C5's modules
-    // and C6's gallery. A part added to `register` is added here.
-    let parts: [&[&str]; 6] = [
+    // The core's own channels and W8's: C1's identity, C2's records, C9's record, C4a's pipelines,
+    // C5's modules, C6's gallery and C7's transfer. A part added to `register` is added here.
+    let parts: [&[&str]; 8] = [
         &CHANNELS,
         &identity::CHANNELS,
         &records::CHANNELS,
+        &record::CHANNELS,
         &pipelines::CHANNELS,
         &modules::CHANNELS,
         &gallery::CHANNELS,
+        &transfer::CHANNELS,
     ];
     assert_eq!(
         router.len(),

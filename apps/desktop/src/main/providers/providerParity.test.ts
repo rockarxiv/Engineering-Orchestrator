@@ -53,7 +53,7 @@ import { skillReadAnswer } from "../agentAttachments/worktreeSkills.js";
 import { attachmentsForRun } from "../db/repos/agentAttachmentsRepo.js";
 import { getMessage, insertAttachments, insertMessage, listAgents, saveMcpServer, setAgentAttachment } from "../db/repos/index.js";
 import { createTestItem, openMigratedTestDb, openMigratedTestDbAt } from "../db/testHelpers.js";
-import { codexServerSecretReader } from "../engine.js";
+import { codexServerSecretReader, packSearchNudge } from "../engine.js";
 import { storeMcpServerSecret } from "../mcp/serverSecrets.js";
 import { startAgentWriteBridge } from "../mcp/writeBridge.js";
 import { windowsTreeKill } from "../process/processTree.js";
@@ -84,7 +84,7 @@ import { ProviderHost, rustClaudeProvider, rustCodexProvider, rustProviderHostPa
 import { claudeProcesses } from "./claudeProcess.js";
 import { codexClientOptions, codexSideCallClientOptions, createCodexProvider } from "./codex.js";
 import { CodexClient, dropWarmCodexThread } from "./codexClient.js";
-import type { SearchNudge } from "./searchNudge.js";
+import { qualifyForSpelling, type SearchNudge } from "./searchNudge.js";
 import { capturingProvider } from "./sentCapture.js";
 import { createUsageTally, type ThreadUsage } from "../supervisor/usageTally.js";
 
@@ -1186,6 +1186,17 @@ const CAPABILITIES = [
       off: { outcome: { kind: "result", data: "done" }, suggested: [] },
       on: { outcome: { kind: "result", data: "done" }, suggested: [{ text: "run the tests", threadId: "sess-1", afterTheResult: true }] },
       none: { outcome: { kind: "result", data: "done" }, suggested: [], errors: 0 },
+    },
+  },
+  {
+    name: "the index's own nudge",
+    what: "a broad search for a name the checkout's index holds is answered with the developer pack's own sentence, which names the index's tools as this backend's model sees them and is, word for word, the one the Rust pack is held to for this backend (rust/W8.md P3b)",
+    same: {
+      interception: { tool: "Bash", kind: "symbol", needle: "transitionOrder" },
+      namesTheIndexToolsAsThisBackendSpellsThem: true,
+      namesOneAsTheOtherBackendSpellsIt: false,
+      isTheSentenceTheRustPackIsHeldTo: true,
+      outcome: { kind: "result", data: "done" },
     },
   },
 ] as const;
@@ -2616,6 +2627,67 @@ const SEARCH = { command: "grep -rn x ." };
 const repositoryMcpWithSecret = { ...repositoryMcp, env: { INDEX_TOKEN: SECRET } };
 
 /**
+ * The story of the index for agents as the developer pack recorded it (rust/W8.md P3b,
+ * `shell/ported.indexForAgents.test.ts`), which apps/shell's `ported/index_for_agents.rs` replays
+ * against the Rust pack: each `search.nudge` step is one tool call the pack was asked about, the
+ * spelling it was asked in, and the sentence it answered.
+ */
+interface RecordedNudge {
+  call: { pack?: string; args?: { server: { name: string; answers?: { symbol: string; area: string; reach: string[]; files: string } }; tool: string; input: { command?: string }; spelling: string } };
+  answer: { kind: string; needle: string | null; nudge: string } | null;
+}
+const INDEX_STORY = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../shell/tests/fixtures/ported-index-for-agents.json"), "utf8")) as { steps: RecordedNudge[] };
+
+/** A search of the whole checkout for a name the recorded index holds. */
+const INDEX_SEARCH = { command: "grep -rn transitionOrder ." };
+
+/** The step of the story that asked about `INDEX_SEARCH` in `spelling`, and what the pack said. */
+function recordedNudge(spelling: string): { server: { name: string; answers: { symbol: string; area: string; reach: string[]; files: string } }; said: string } {
+  const step = INDEX_STORY.steps.find((candidate) => candidate.call.pack === "search.nudge" && candidate.call.args?.spelling === spelling && candidate.call.args.tool === "Bash" && candidate.call.args.input.command === INDEX_SEARCH.command && candidate.answer !== null);
+  const server = step?.call.args?.server;
+  if (step?.answer == null || server?.answers === undefined) throw new Error(`ported-index-for-agents.json records no nudge for ${INDEX_SEARCH.command} in ${spelling}'s spelling`);
+  return { server: { name: server.name, answers: server.answers }, said: step.answer.nudge };
+}
+
+/**
+ * The index a checkout lends a turn, as the recorded story's provider named it: its server's
+ * name, its own tool names (read from the recording, since nothing outside the provider spells
+ * them), and an index that holds the one name `INDEX_SEARCH` is after.
+ */
+function indexedRepositoryMcp(spelling: string) {
+  const { server } = recordedNudge(spelling);
+  return {
+    name: server.name,
+    command: "/opt/eo/index-tool",
+    args: ["serve", "--mcp"],
+    env: {},
+    answers: server.answers,
+    knows: async (question: { of: string; name?: string }) => (question.of === "symbol" && question.name === "transitionOrder" ? [{ name: "transitionOrder", path: "src/order.ts" }] : []),
+  };
+}
+
+/**
+ * What the pack's nudge came to on a backend: what fired, whether the sentence names the index's
+ * tools in `spelling` (this backend's) and none in `other` (the other backend's), and whether it
+ * is the sentence the recorded story holds the Rust pack to for this spelling.
+ */
+function ownNudge(events: readonly AgentEvent[], spelling: string, other: string): unknown {
+  const { server, said } = recordedNudge(spelling);
+  const fired = events.find((event) => event.type === "search_interception");
+  const suggestion = fired?.type === "search_interception" ? fired.suggestion : "";
+  const named = [server.answers.symbol, server.answers.area, ...server.answers.reach];
+  const here = qualifyForSpelling(server.name, spelling);
+  const there = qualifyForSpelling(server.name, other);
+  return {
+    interception: fired?.type === "search_interception" ? { tool: fired.tool, kind: fired.kind, needle: fired.needle } : null,
+    namesTheIndexToolsAsThisBackendSpellsThem: named.every((tool) => suggestion.includes(here(tool))),
+    namesOneAsTheOtherBackendSpellsIt: named.some((tool) => suggestion.includes(there(tool))),
+    isTheSentenceTheRustPackIsHeldTo: suggestion === said,
+    outcome: outcomeOf(events),
+  };
+}
+
+/**
  * EO's administrative server as a host that mints a bearer per turn
  * (EO-444), and the record of what was minted and let go of.
  */
@@ -3299,6 +3371,23 @@ const CLAUDE: Record<CapabilityName, Proof> = {
       })();
     }) as never;
     return interception(await collect(createClaudeProvider({ runQuery, searchNudge: alwaysNudge }).start({ ...startOpts, repositoryMcp } as never)));
+  },
+
+  "the index's own nudge": async () => {
+    // The same CLI as above, and the developer pack's own judgement in place of the stub's: the
+    // adapter hands it the index's tool names and its own spelling of them.
+    const runQuery = ((params: { options?: Record<string, unknown> }) => {
+      const hook = (params.options?.["hooks"] as ClaudeHooks | undefined)?.PreToolUse?.[0]?.hooks[0];
+      return (async function* () {
+        yield sdk.init();
+        yield sdk.calls("call-1", "Bash", INDEX_SEARCH);
+        await hook?.({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: INDEX_SEARCH, tool_use_id: "call-1", session_id: "sess-1", transcript_path: "/tmp/t.jsonl", cwd: "/tmp/wt" });
+        yield sdk.answers("call-1", "");
+        yield sdk.says("done");
+        yield sdk.result();
+      })();
+    }) as never;
+    return ownNudge(await collect(createClaudeProvider({ runQuery, searchNudge: packSearchNudge }).start({ ...startOpts, repositoryMcp: indexedRepositoryMcp("claude") } as never)), "claude", "codex");
   },
 
   "secrets reaching servers": async () => {
@@ -5035,6 +5124,26 @@ const CODEX: Record<CapabilityName, Proof> = {
     return interception(events);
   },
 
+  "the index's own nudge": async () => {
+    // The same stub as above, and the developer pack's own judgement in place of the stub's.
+    const events = await codexTurn(
+      [
+        note.turnStarted(),
+        { fireHook: { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: INDEX_SEARCH, tool_use_id: "call-1" } },
+        shellCall("call-1"),
+        note.agentMessage("done"),
+        note.turnCompleted(),
+      ],
+      { repositoryMcp: indexedRepositoryMcp("codex") },
+      {
+        searchNudge: packSearchNudge,
+        searchHookCommandPath: "/opt/eo/hook.mjs",
+        searchHookTrust: async () => ({ key: "/<session-flags>/config.toml:pre_tool_use:0:0", hash: "sha256:abc123" }),
+      },
+    );
+    return ownNudge(events, "codex", "claude");
+  },
+
   "secrets reaching servers": async () => {
     const { fake, provider } = codexOver(
       { after: { "turn/start": [note.turnStarted(), note.agentMessage("ok"), note.turnCompleted()] } },
@@ -6169,7 +6278,7 @@ describe.each(CAPABILITIES)("$name: $what", (capability) => {
 });
 
 describe("the shared list", () => {
-  it("is the twelve capabilities EO-380 names and the ones EO-385, EO-387, EO-392, EO-395, EO-412, EO-421, EO-444, EO-468, EO-470, EO-477, EO-478, EO-479, EO-487, EO-488, EO-490, EO-493, EO-494, EO-534, EO-543, EO-578, EO-587, EO-597, EO-633, EO-700, EO-703, EO-716, EO-717, EO-718, EO-732, EO-738 (two), EO-797, EO-807, EO-820, EO-906, EO-918, EO-926, EO-934 and the streaming chat added, each once", () => {
+  it("is the twelve capabilities EO-380 names and the ones EO-385, EO-387, EO-392, EO-395, EO-412, EO-421, EO-444, EO-468, EO-470, EO-477, EO-478, EO-479, EO-487, EO-488, EO-490, EO-493, EO-494, EO-534, EO-543, EO-578, EO-587, EO-597, EO-633, EO-700, EO-703, EO-716, EO-717, EO-718, EO-732, EO-738 (two), EO-797, EO-807, EO-820, EO-906, EO-918, EO-926, EO-934, the streaming chat and rust/W8.md's P3b added, each once", () => {
     // Pinned so that taking one off the list is a decision somebody
     // made in this file rather than a line that went missing.
     expect(CAPABILITIES.map((capability) => capability.name)).toEqual([
@@ -6242,6 +6351,7 @@ describe("the shared list", () => {
       "a warm process's scope handed to its run",
       "a sign-in failure reported",
       "a suggested next message",
+      "the index's own nudge",
     ]);
   });
 

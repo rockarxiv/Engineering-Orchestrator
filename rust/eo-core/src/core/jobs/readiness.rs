@@ -214,6 +214,26 @@ impl SecretFiles {
             },
         })
     }
+
+    /// Whether `listAvailableNames(options)` lists `name` (W8 C7's import preflight): a shared
+    /// secret, or a reference whose variable EO's environment has, or a shared environment
+    /// variable with a value — the last even beside a secret that cannot be read.
+    pub fn available(&self, name: &str) -> bool {
+        if !is_name(name) {
+            return false;
+        }
+        if matches!(
+            self.any_entry(name, None),
+            Ok(Read::Value(_) | Read::Plain(_))
+        ) {
+            return true;
+        }
+        self.file("module-secrets", "variable-", name, ".json", "variable")
+            .ok()
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| json_field(&bytes, "value"))
+            .is_some_and(|value| matches!(value, Value::String(value) if !value.is_empty()))
+    }
 }
 
 /// `launchable(bin, { directories, cwd })`: what `ctx.exec`'s `spawn`, with no shell, would

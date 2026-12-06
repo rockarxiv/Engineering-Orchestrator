@@ -150,6 +150,12 @@ templatemerge-rs = { path = "../templatemerge-rs" }
 core-schemas-pipelineexport-rs = { path = "../core-schemas-pipelineexport-rs" }
 core-schemas-connectors-rs = { path = "../core-schemas-connectors-rs" }
 core-templatestatus-rs = { path = "../core-templatestatus-rs" }
+# W8 C7's import preflight (src/core/channels/transfer): the gated ports of the two scans it prints
+# (CORE.md rule 6): the renamed tools and context methods a document still names, and what in it
+# is one machine's. Their own dependencies (wasm-bindgen, serde, serde_json, eo-js) are already in
+# the lock.
+core-deprecations-rs = { path = "../core-deprecations-rs" }
+core-machinespecific-rs = { path = "../core-machinespecific-rs" }
 # W8 C6's gallery (src/core/channels/gallery): the gated port of `apps/desktop/src/main/gallery/`'s
 # pure half (CORE.md rule 6): a card's blanks, steps and role slots, the needs lines, the step
 # inputs a form fills and the first item's brief. Its own dependencies (wasm-bindgen 0.2, eo-js)

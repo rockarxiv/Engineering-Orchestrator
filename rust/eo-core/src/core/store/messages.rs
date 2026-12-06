@@ -252,6 +252,46 @@ pub fn get_message(store: &Store, id: &str) -> Outcome<Option<Value>> {
     })
 }
 
+/// `listMessagesChangedSince(db, recipientId, cursor, limit)` (EO-726): one person's messages
+/// changed strictly after the cursor, oldest change first: the record's half of `record:messages`,
+/// ordered by when each was sent or handled and then by id, as every list the record pages is.
+pub fn list_messages_changed_since(
+    store: &Store,
+    recipient_id: &str,
+    cursor: &Value,
+    limit: &Value,
+) -> Outcome<Value> {
+    let at = |key: &str| cursor.get(key).map_or(Sql::Null, bind);
+    store.read(|connection| {
+        messages_of(&all(
+            connection,
+            &format!(
+                "SELECT {COLUMNS} FROM messages WHERE (messages.recipient_id = ?1 AND \
+                 (coalesce(messages.handled_at, messages.created_at) > ?2 OR \
+                 (coalesce(messages.handled_at, messages.created_at) = ?2 AND messages.id > ?3))) \
+                 ORDER BY coalesce(messages.handled_at, messages.created_at), messages.id LIMIT ?4"
+            ),
+            &[bound(recipient_id), at("ts"), at("id"), bind(limit)],
+        )?)
+    })
+}
+
+/// `listOpenMessageIds(db, recipientId)`: every message of the person's still open.
+pub fn list_open_message_ids(store: &Store, recipient_id: &str) -> Outcome<Value> {
+    store.read(|connection| {
+        Ok(Value::Array(
+            all(
+                connection,
+                "SELECT id FROM messages WHERE (messages.recipient_id = ?1 AND messages.handled_at IS NULL)",
+                &[bound(recipient_id)],
+            )?
+            .iter()
+            .map(|row| js(&row[0]))
+            .collect(),
+        ))
+    })
+}
+
 /// `markMessageHandled(db, id, how, answer, now, by)`: an open message handled; `undefined`
 /// where it was not open.
 pub fn mark_message_handled(

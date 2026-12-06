@@ -163,6 +163,12 @@ impl Pack for DeveloperPack {
         })
     }
 
+    // ── rust/W8.md P3b: the broad-search nudge, asked of the index this pack lent ──
+
+    fn search_nudge(&self, node: &dyn Link, args: Value) -> Answered {
+        repository_intelligence::search_nudge(node, args)
+    }
+
     fn section_texts(&self, node: &dyn Link, args: Value) -> Answered {
         answering::native_or_node(node, "context", "sections", args, sections::section_texts)
     }

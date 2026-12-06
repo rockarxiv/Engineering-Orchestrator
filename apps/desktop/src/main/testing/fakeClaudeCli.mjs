@@ -30,8 +30,9 @@
  *                        once the harness releases it, with "$SESSION" replaced by the session
  *                        (`--resume`'s, or this process's own, as is a fork's). Three lines are directives:
  *                        `{ "$exit": code, "stderr"? }` ends the process;
- *                        `{ "$eo": { tool, arguments, id? } }` calls that tool on the `eo` MCP
- *                        server EO put in `--mcp-config`, as the real CLI would, and emits the
+ *                        `{ "$eo": { tool, arguments, id?, server? } }` calls that tool on the `eo` MCP
+ *                        server EO put in `--mcp-config` (or on the one `server` names, the
+ *                        repository index's `repo`), as the real CLI would, and emits the
  *                        assistant's tool use and the tool's result (a blocking comment's once
  *                        EO has interrupted the turn, as it does on one); `{ "$ignoreSigterm": true }`
  *                        makes only SIGKILL end it from then on. An `interrupt` control
@@ -271,12 +272,13 @@ async function stepped(scriptFile, stepDirectory) {
     step.idle();
   }
 
-  /** One tool call on EO's `eo` server, over the stdio launch EO put in `--mcp-config`. */
+  /** One tool call on EO's `eo` server (or the one `call.server` names), over the stdio launch EO put in `--mcp-config`. */
   async function callEo(call) {
     const id = call.id ?? "toolu_eo_1";
-    const name = `mcp__eo__${call.tool}`;
+    const server = call.server ?? "eo";
+    const name = `mcp__${server}__${call.tool}`;
     emit({ type: "assistant", message: { id: `msg_${id}`, type: "message", role: "assistant", model: "default", content: [{ type: "tool_use", id, name, input: call.arguments }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } }, parent_tool_use_id: null, session_id: session });
-    const outcome = await callStdioTool(mcpServer("eo"), call.tool, call.arguments);
+    const outcome = await callStdioTool(mcpServer(server), server, call.tool, call.arguments);
     // A blocking comment EO took ends the turn as it is posted (invariant 9): EO interrupts the
     // turn as soon as its bridge has written the comment, while the answer is still on its way
     // back here through the `eo` server. Which reaches this process first is a race between two
@@ -378,8 +380,8 @@ function mcpServer(name) {
 }
 
 /** initialize, initialized, tools/call, over newline-delimited JSON-RPC on the server's stdio; then it is ended. */
-function callStdioTool(server, tool, args) {
-  if (!server || typeof server.command !== "string") return Promise.resolve({ error: "EO configured no stdio server called eo" });
+function callStdioTool(server, called, tool, args) {
+  if (!server || typeof server.command !== "string") return Promise.resolve({ error: `EO configured no stdio server called ${called}` });
   return new Promise((resolve) => {
     const child = spawn(server.command, server.args ?? [], { env: { ...process.env, ...(server.env ?? {}) }, stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     const send = (message) => child.stdin.write(JSON.stringify(message) + "\n");

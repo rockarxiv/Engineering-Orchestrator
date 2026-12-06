@@ -53,7 +53,7 @@ const WATCH_COLUMNS: &str = "item_watches.id, item_watches.item_id, item_watches
      item_watches.consecutive_failures, item_watches.last_error, item_watches.posted_news_ids, item_watches.updated_at";
 
 /// `toDomain` (`itemWatchesRepo.ts`) of each row `from` answers.
-fn watches(
+pub(crate) fn watches(
     connection: &Connection,
     from: &str,
     parameters: &[Sql],

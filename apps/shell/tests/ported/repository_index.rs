@@ -5,14 +5,14 @@
 //! setConfig`, what the git kind's `lend` and `syncIndex` decide about an index, the index step's
 //! skips, and the indexer's half of a person's press — each step's answer and the rows it left
 //! held to the TypeScript's, with the feature off, on where EO has fetched nothing, and on a
-//! machine upstream publishes nothing for.
+//! machine upstream publishes nothing for. With a binary in the cache: `index_for_agents.rs`.
 
 use std::rc::Rc;
 use std::sync::Arc;
 
 use eo_pack_developer::answering::{require_agent, require_item};
 use eo_pack_developer::repository_intelligence::{
-    binary, channels, delivery, doors, fingerprint, index_step,
+    IndexStep, binary, channels, delivery, doors, fingerprint, index_step,
 };
 use eo_shell::core::store::{Announce, Recorder, Store};
 use eo_shell::ported::write::{Pusher, Writer};
@@ -109,6 +109,19 @@ fn the_repository_index_is_the_typescripts() {
     }
     binary::pretend_machine(Some(("linux", "x64")));
 
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime");
+    let now = || 1_750_000_000_000;
+    let lender = delivery::Delivery {
+        store: &store,
+        root: &intelligence,
+        supervise: None,
+        signal: None,
+        now: &now,
+    };
+
     let steps = recorded["steps"].as_array().expect("steps");
     assert!(steps.len() > 40, "{} steps", steps.len());
     for step in steps {
@@ -126,36 +139,35 @@ fn the_repository_index_is_the_typescripts() {
             .unwrap_or_else(|| panic!("{what}: no {channel}"))
         } else if let Some(args) = call.get("lend") {
             let (item, agent_name) = turn_of(&store, args);
-            delivery::lend(
-                &store,
-                &intelligence,
-                &delivery::Turn {
+            runtime
+                .block_on(lender.lend(&delivery::Turn {
                     item: &item,
                     agent_name: &agent_name,
                     worktree_path: text(&args["cwd"]),
-                },
-            )
-            .expect("lend")
-            .unwrap_or_else(|| panic!("{what}: handed to Node"))
+                }))
+                .expect("lend")
         } else if let Some(args) = call.get("syncIndex") {
             let (item, agent_name) = turn_of(&store, args);
-            delivery::sync_index(
-                &store,
-                &intelligence,
-                &delivery::Turn {
+            runtime
+                .block_on(lender.sync_index(&delivery::Turn {
                     item: &item,
                     agent_name: &agent_name,
                     worktree_path: text(&args["cwd"]),
-                },
-            )
-            .expect("syncIndex")
-            .unwrap_or_else(|| panic!("{what}: handed to Node"))
+                }))
+                .expect("syncIndex")
         } else if let Some(args) = call.get("indexStep") {
             let item = store
                 .read(|connection| Ok(require_item(connection, &args["itemId"])))
                 .expect("a read")
                 .expect("the item");
-            index_step(&store, &intelligence, &item)
+            let step = IndexStep {
+                root: &intelligence,
+                worktree_root: Some(&worktree_root),
+                signal: None,
+                now: &now,
+            };
+            runtime
+                .block_on(index_step(&store, &step, &json!({ "ensure": null }), &item))
                 .expect("the index step")
                 .unwrap_or_else(|| panic!("{what}: handed to Node"))
         } else if let Some(id) = call.get("prepare") {
@@ -166,11 +178,11 @@ fn the_repository_index_is_the_typescripts() {
                 doors::Prepared::Node => panic!("{what}: handed to Node"),
             }
         } else if let Some(args) = call.get("finish") {
-            match doors::finish(text(&args["id"]), args["refused"].as_str())
-                .unwrap_or_else(|| panic!("{what}: handed to Node"))
-            {
-                Ok(answer) => answer,
-                Err(thrown) => json!({ "thrown": thrown }),
+            match doors::finish(text(&args["id"]), args["refused"].as_str()) {
+                doors::Finished::Answer(Ok(answer)) => answer,
+                doors::Finished::Answer(Err(thrown)) => json!({ "thrown": thrown }),
+                doors::Finished::Node => panic!("{what}: handed to Node"),
+                doors::Finished::Held(_) => panic!("{what}: held with no binary"),
             }
         } else if let Some(machine) = call.get("machine") {
             binary::pretend_machine(Some((text(&machine["platform"]), text(&machine["arch"]))));
@@ -231,7 +243,11 @@ fn a_press_that_needs_the_binary_is_nodes_whole() {
             "problem": "EO is already working on that index. It will say what happened when it has finished.",
         }))
     );
-    assert_eq!(doors::finish(&ready, None), None, "Node holds the press");
+    assert_eq!(
+        doors::finish(&ready, None),
+        doors::Finished::Node,
+        "Node holds the press"
+    );
     // Finished, the press is no longer in flight, and a refusal from Node ends one too.
     assert_eq!(
         doors::prepare(&store, &intelligence, Some(&worktree_root), &ready).expect("prepare"),
@@ -240,19 +256,12 @@ fn a_press_that_needs_the_binary_is_nodes_whole() {
     doors::node_prepared(&ready, &Ok(json!({ "ok": false, "problem": "no" })));
     assert_eq!(
         doors::finish(&ready, Some("held")),
-        Some(Ok(json!({ "ok": false, "index": null, "problem": "held" })))
+        doors::Finished::Answer(Ok(json!({ "ok": false, "index": null, "problem": "held" })))
     );
 
-    // A binary in the cache: lending and syncing are Node's too (P3b's delivery).
-    let cached = binary::install_directory(&intelligence).join("codewiki");
-    std::fs::create_dir_all(cached.parent().expect("a directory")).expect("the cache");
-    std::fs::write(&cached, "#!/bin/sh\n").expect("a binary");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&cached, std::fs::Permissions::from_mode(0o755))
-            .expect("executable");
-    }
+    // So is the index step where EO has fetched nothing: the download is Node's
+    // (`binary/install.ts`). With the binary cached the step, the lend and the sync are the
+    // Rust's whole (rust/W8.md P3b), which `index_for_agents.rs` replays.
     let item = store
         .read(|connection| {
             connection.query_row("SELECT id FROM items WHERE key = 'SHOP-1'", [], |row| {
@@ -264,21 +273,21 @@ fn a_press_that_needs_the_binary_is_nodes_whole() {
         .read(|connection| Ok(require_item(connection, &json!(item))))
         .expect("a read")
         .expect("the item");
-    let turn = delivery::Turn {
-        item: &item,
-        agent_name: "Implementer",
-        worktree_path: &format!("{worktree_root}/SHOP-1"),
+    let now = || 1_750_000_000_000;
+    let step = IndexStep {
+        root: &intelligence,
+        worktree_root: Some(&worktree_root),
+        signal: None,
+        now: &now,
     };
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime");
     assert_eq!(
-        delivery::lend(&store, &intelligence, &turn).expect("lend"),
-        None
-    );
-    assert_eq!(
-        delivery::sync_index(&store, &intelligence, &turn).expect("syncIndex"),
-        None
-    );
-    assert_eq!(
-        index_step(&store, &intelligence, &item).expect("the step"),
+        runtime
+            .block_on(index_step(&store, &step, &json!({ "ensure": null }), &item))
+            .expect("the step"),
         None
     );
     binary::pretend_machine(None);

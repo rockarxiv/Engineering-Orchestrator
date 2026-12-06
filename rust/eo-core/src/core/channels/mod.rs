@@ -97,10 +97,12 @@ pub mod live;
 pub mod modules;
 pub mod moves;
 pub mod pipelines;
+pub mod record;
 pub mod record_work;
 pub mod records;
 pub mod removals;
 pub mod settings;
+pub mod transfer;
 
 use std::rc::Rc;
 
@@ -476,10 +478,51 @@ impl Channels {
                     }
                 }));
             }
+            // W8 C7: a pipeline exported and imported; a document only the backend can judge
+            // handed back whole.
+            _ if transfer::CHANNELS.contains(&channel) => {
+                let answering = transfer::answer_later(
+                    transfer::Transfer {
+                        store: Rc::clone(&self.store),
+                        machine: std::sync::Arc::clone(&self.machine),
+                        modules: Rc::clone(&self.modules),
+                        gallery: Rc::clone(&self.gallery),
+                    },
+                    channel,
+                    payload,
+                )?;
+                let writer = Rc::clone(&self.store);
+                let channel = channel.to_owned();
+                return Some(Box::pin(async move {
+                    match answering.await {
+                        gallery::Answered::Envelope(answer) => answer,
+                        gallery::Answered::HandBack(payload) => {
+                            writer
+                                .writer()
+                                .forward(crate::router::Request {
+                                    window: "main".to_owned(),
+                                    channel,
+                                    payload,
+                                })
+                                .await
+                        }
+                    }
+                }));
+            }
             // W8 C2: records, memory and files.
             // W8 C5: the module catalogue.
             _ if modules::CHANNELS.contains(&channel) => {
                 return modules::answer(&self.modules, channel, payload);
+            }
+            // W8 C9: the record answering a device.
+            _ if record::CHANNELS.contains(&channel) => {
+                let record = record::Record {
+                    store: Rc::clone(&self.store),
+                    supervisor: Rc::clone(&self.supervisor),
+                    doors: Rc::clone(&self.doors),
+                    pack: Rc::clone(&self.pack),
+                };
+                return record::answer(&record, channel, payload);
             }
             _ if records::CHANNELS.contains(&channel) => {
                 let records = records::Records {
@@ -657,9 +700,11 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .into_iter()
         .chain(identity::CHANNELS)
         .chain(records::CHANNELS)
+        .chain(record::CHANNELS)
         .chain(pipelines::CHANNELS)
         .chain(modules::CHANNELS)
         .chain(gallery::CHANNELS)
+        .chain(transfer::CHANNELS)
         .chain(packs)
     {
         let core = core.clone();

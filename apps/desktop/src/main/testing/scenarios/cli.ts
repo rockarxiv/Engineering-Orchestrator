@@ -101,6 +101,13 @@ export const claude = {
   eo(tool: string, args: Record<string, unknown>): ClaudeLine {
     return { $eo: { tool, arguments: args } };
   },
+  /**
+   * A tool call on another stdio server EO put in `--mcp-config` (`repo`, the repository index a
+   * checkout lends the run), made for real by the fake as `eo`'s are, and its answer.
+   */
+  tool(server: string, tool: string, args: Record<string, unknown>): ClaudeLine {
+    return { $eo: { server, tool, arguments: args } };
+  },
   /** The process ends here with `code`. */
   exit(code: number, stderr?: string): ClaudeLine {
     return { $exit: code, ...(stderr === undefined ? {} : { stderr }) };

@@ -83,12 +83,22 @@ pub async fn prepare(
     action: &str,
     signal: Option<&AbortSignal>,
 ) -> Result<Value, String> {
+    prepare_reporting(store, worktree_root, item, action, signal, None).await
+}
+
+/// The same, with `request.onProgress`: what a builtin step that prepares its own checkout
+/// reports as it goes (`prepareWorkspace(item, action, { onProgress: report })`, rust/W8.md P3b).
+pub async fn prepare_reporting(
+    store: &Store,
+    worktree_root: Option<&str>,
+    item: &Value,
+    action: &str,
+    signal: Option<&AbortSignal>,
+    progress: Option<&dyn Fn(&str)>,
+) -> Result<Value, String> {
     let key = item["key"].as_str().unwrap_or_default();
     let item_type = item["type"].as_str().unwrap_or_default();
-    let options = RunOptions {
-        signal,
-        progress: None,
-    };
+    let options = RunOptions { signal, progress };
     let mode = if action == INTERPRET_ACTION {
         "read".to_owned()
     } else {
@@ -214,6 +224,13 @@ pub async fn prepare(
             Ok(tip) if !tip.is_empty() => {
                 update_git(store, &item_id, &[("attachedAt", json!(tip))])
                     .map_err(|thrown| thrown.0)?;
+                if let Some(progress) = options.progress {
+                    progress(&format!(
+                        "\"{}\" is a branch named on this ticket, so only commits after {} count as this ticket's work.",
+                        worktree.branch,
+                        tip.chars().take(12).collect::<String>()
+                    ));
+                }
             }
             other => {
                 let why = match other {
@@ -235,7 +252,10 @@ pub async fn prepare(
             update_git(store, &item_id, &[("branch", json!(worktree.branch))])
                 .map_err(|thrown| thrown.0)?;
         }
-        if let (Some(_), true) = jira_state_of(item) {
+        if let (Some(jira_key), true) = jira_state_of(item) {
+            if let Some(progress) = options.progress {
+                progress(&format!("Told {jira_key} which branch the work is on."));
+            }
             enqueue_jira(
                 store,
                 &item_id,

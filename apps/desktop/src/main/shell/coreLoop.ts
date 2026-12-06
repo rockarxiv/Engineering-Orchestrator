@@ -103,10 +103,15 @@ const RUST_PACK_ANSWERS: ReadonlySet<string> = new Set([
   "items.deleteJiraIssue",
   // rust/W8.md C2: a comment's, the same way.
   "items.deleteJiraComment",
-  // rust/W8.md P3a: the index's switch. `kinds.lend`, `kinds.syncIndex`, the index step and
-  // `repositoryIndex.*` are answered there in part, and handed here whole where a binary is
-  // needed (P3b), so they stay answered here.
+  // rust/W8.md P3a: the index's switch. The index step and `repositoryIndex.*` are answered
+  // there in part, and handed here whole where a binary has to be fetched, so they stay
+  // answered here.
   "pack.intelligenceFingerprint",
+  // rust/W8.md P3b: what a dispatch lends an agent of the index, the sync at handover, and the
+  // broad-search nudge asked of the index the server was lent with.
+  "kinds.lend",
+  "kinds.syncIndex",
+  "search.nudge",
   // rust/W8.md P2b: the branch a pull request targets, as a module's item read asks it.
   "forge.targetBranch",
   "forge.needs",

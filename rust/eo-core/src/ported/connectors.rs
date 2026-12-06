@@ -2646,7 +2646,7 @@ fn weights(c: char, out: &mut Vec<[u32; 3]>) {
     out.push([primary, COMMON, tertiary]);
 }
 
-fn collate(a: &str, b: &str) -> Ordering {
+pub(crate) fn collate(a: &str, b: &str) -> Ordering {
     let plain = |s: &str| {
         s.bytes()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())

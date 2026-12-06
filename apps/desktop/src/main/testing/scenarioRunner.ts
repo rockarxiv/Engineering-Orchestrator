@@ -1127,6 +1127,24 @@ function forgeCalls(state: string, seen: number): ForgeCall[] {
   return calls;
 }
 
+/** The stand-in for the repository indexer's binary (`Scenario.indexer`). */
+const FAKE_INDEXER = join(REPOSITORY, "apps/desktop/src/main/testing/fakeCodeWiki.mjs");
+
+/**
+ * The fake indexer where EO keeps the one it downloads: `<userData>/repositoryIntelligence`, in
+ * the directory of the version the developer pack pins. Spelled here rather than asked of the
+ * pack, which the harness does not reach into: when the pin moves, EO finds nothing cached,
+ * asks the network for the new one, and the scenario fails on the refused request. A file of its
+ * own that runs the fake where it lives, as a managed runtime's stand-in is.
+ */
+function plantFakeIndexer(userData: string): void {
+  const directory = join(userData, "repositoryIntelligence", "codewiki@0.2.1");
+  mkdirSync(directory, { recursive: true });
+  const binary = join(directory, "codewiki");
+  writeFileSync(binary, `#!/usr/bin/env node\nimport(${JSON.stringify(pathToFileURL(FAKE_INDEXER).href)});\n`);
+  chmodSync(binary, 0o755);
+}
+
 /** The backend's home directory (`$SCENARIO_HOME`): a folder that exists, for a folder workspace to name. */
 let scenarioHome = "";
 
@@ -1580,6 +1598,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const forgeState = join(scratch, "forge");
   if (scenario.forge !== undefined) makeScenarioForge(forgeState, bin, scenario.forge);
   let forgeSeen = 0;
+  // The fake indexer in EO's cache (`Scenario.indexer`, rust/W8.md P3b).
+  if (scenario.indexer === true) plantFakeIndexer(userData);
   // Loaded once before anything runs: Node keeps it for the life of the worker, so the first
   // scenario does not spend a second compiling it at a moment the harness cannot see (a module
   // being evaluated holds no request open), and every scenario finds it the same way.

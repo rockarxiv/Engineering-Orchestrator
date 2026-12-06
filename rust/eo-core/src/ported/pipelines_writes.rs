@@ -125,7 +125,7 @@ const NOTHING_EDITED: &str =
 const NOT_HELD: &str = "This machine does not hold the version your organisation published, so there is nothing to put back. \
      It will arrive on the next sync — try again then.";
 /// `PIPELINE_NEEDS_PROJECT` (`ipc/pipelineHome.ts`).
-const PIPELINE_NEEDS_PROJECT: &str = "A pipeline belongs to a project, and there is no project to put this one on. Make a project first, then try again. Nothing was written.";
+pub(crate) const PIPELINE_NEEDS_PROJECT: &str = "A pipeline belongs to a project, and there is no project to put this one on. Make a project first, then try again. Nothing was written.";
 /// `WEBHOOK_UNATTENDED_NO_ENTRY` (`packages/core/src/webhookUnattended.ts`).
 const WEBHOOK_UNATTENDED_NO_ENTRY: &str = "No webhook job files onto this pipeline, so there is nothing to send on unread. Nothing was changed.";
 /// `ACTIVE_PROJECT_KEY` (`ipc/repositoryCommands.ts`) and `PREVIEW_PROJECT_KEY`
@@ -393,7 +393,10 @@ fn create_pipeline(connection: &Connection, now: i64, payload: &Create) -> Falli
 
 /// `pipelineHome`: the project a new pipeline goes on, or none where there is no project, it has
 /// gone, or it is the gallery's Preview.
-fn pipeline_home(connection: &Connection, project_id: Option<Sql>) -> Fallible<Option<Sql>> {
+pub(crate) fn pipeline_home(
+    connection: &Connection,
+    project_id: Option<Sql>,
+) -> Fallible<Option<Sql>> {
     let Some(project_id) = project_id else {
         return Ok(None);
     };

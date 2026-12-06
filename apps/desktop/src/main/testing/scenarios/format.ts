@@ -271,6 +271,13 @@ export interface Scenario {
    * Every call it took is observed (`Observation.forge`).
    */
   forge?: ForgeScript;
+  /**
+   * The fake indexer (testing/fakeCodeWiki.mjs) in EO's cache, where EO would have downloaded the
+   * real one (rust/W8.md P3b), for a scenario whose checkouts are indexed: EO finds a binary there
+   * and fetches nothing. Without it a scenario that switches the index on asks the network for
+   * one, which the harness refuses.
+   */
+  indexer?: boolean;
   steps: Step[];
 }
 
@@ -399,6 +406,7 @@ export const OPTIONAL_TABLES: Record<string, string[]> = {
   published_sections: ["section", "subject_id"],
   agent_skills: ["agent_id", "skill_id"],
   agent_mcp_servers: ["agent_id", "server_id"],
+  repository_indexes: ["id"],
 };
 
 /** The tables the harness observes, with their primary keys. */

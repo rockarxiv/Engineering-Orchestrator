@@ -5,21 +5,26 @@
 //! `prepare` answers here every refusal before the binary is needed — already in flight, no row,
 //! no checkout, a checkout gone from disk, the switch off — and a machine upstream publishes
 //! nothing for, whose reason is written to the row (`recordUnavailable`) and answered in EO's own
-//! words. A press that needs the binary (one cached, or one to download) is Node's whole: its
-//! `prepare` is handed on, and its `finish` with it, since the two share what `prepare` built.
-//! Either way the press is in flight here from `prepare` until `finish` answers, so a second
-//! press is turned away first, as the TypeScript turns it away.
+//! words. With the binary in EO's cache the press is held here (rust/W8.md P3b): `prepare`
+//! answers the item to claim, and `finish` does the work — a build, a sync, or a rebuild after
+//! writing down an interruption — and answers the row as it then stands. A press whose binary
+//! would have to be downloaded is Node's whole: its `prepare` is handed on, and its `finish`
+//! with it, since the two share what `prepare` built. Either way the press is in flight here
+//! from `prepare` until `finish` answers, so a second press is turned away first, as the
+//! TypeScript turns it away.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use eo_core::core::store::{Outcome, Store};
 use serde_json::{Value, json};
 
-use super::binary::Resolved;
+use super::binary::{self, Resolved};
+use super::codewiki::Provider;
 use super::rows;
-use super::service::{Service, Target, runtime};
+use super::rows::Patch;
+use super::service::{Indexer, Service, Target, runtime};
 use crate::workspace::dispatch_workspace::all_worktree_configs;
 use crate::workspace::state::get_item;
 use crate::workspace::worktrees::{default_worktree_root, worktree_path_for};
@@ -34,6 +39,16 @@ fn cannot_run() -> String {
     )
 }
 
+/// `FAILED[verb]`: EO's own sentence for a press that did not work, whatever the indexer said.
+fn failed(verb: &str) -> String {
+    let did = match verb {
+        "build" => "build",
+        "update" => "update",
+        _ => "rebuild",
+    };
+    format!("EO could not {did} the index for this checkout. {WHERE_THE_DETAIL_IS}")
+}
+
 /// `prepare`'s answer: a refusal or the item to claim, or the press handed to Node.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Prepared {
@@ -41,11 +56,29 @@ pub enum Prepared {
     Node,
 }
 
-/// The presses in flight, and those of them Node's pack holds.
+/// What `prepare` built for a press held here: the binary EO's cache holds, and the checkout.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Held {
+    pub executable: Resolved,
+    pub target: Target,
+}
+
+/// `finish`'s answer: the press is Node's, or answered at once, or held here with its work
+/// still to do ([`work`]).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Finished {
+    Node,
+    Answer(Result<Value, String>),
+    Held(Held),
+}
+
+/// The presses in flight, those of them Node's pack holds, and what the ones held here were
+/// prepared with.
 #[derive(Default)]
 struct Presses {
     in_flight: BTreeSet<String>,
     nodes: BTreeSet<String>,
+    held: BTreeMap<String, Held>,
 }
 
 thread_local! {
@@ -104,18 +137,32 @@ fn checks(store: &Store, root: &Path, worktree_root: Option<&str>, id: &str) -> 
             "Repository intelligence is switched off, so EO is not indexing anything. Turn it on above to use it.",
         )));
     };
-    // `ensureInstalled()`: a binary cached, or one to download, is Node's to use or to fetch.
+    let target = Target {
+        workspace_id: row["workspaceId"].as_str().unwrap_or_default().to_owned(),
+        item_id: row["itemId"].as_str().map(str::to_owned),
+        workspace_path,
+    };
+    // `ensureInstalled()`: a binary to download is Node's to fetch, and the press with it.
     let reason = match resolved {
         Resolved::Absent {
             reason,
             supported: false,
         } => reason,
-        _ => return Ok(Prepared::Node),
-    };
-    let target = Target {
-        workspace_id: row["workspaceId"].as_str().unwrap_or_default().to_owned(),
-        item_id: row["itemId"].as_str().map(str::to_owned),
-        workspace_path,
+        Resolved::Absent { .. } => return Ok(Prepared::Node),
+        // Cached: nothing to fetch, and what an earlier pin left behind is reclaimed. The claim
+        // comes last, and is the caller's: the item is answered rather than claimed here.
+        executable @ Resolved::Cached(_) => {
+            binary::prune_superseded_installs(root);
+            PRESSES.with(|presses| {
+                presses
+                    .borrow_mut()
+                    .held
+                    .insert(id.to_owned(), Held { executable, target });
+            });
+            return Ok(Prepared::Answer(
+                json!({ "ok": true, "itemId": row["itemId"] }),
+            ));
+        }
     };
     // Its own outcome deliberately unread: the table refuses `ready -> failed`, rightly, and the
     // person is told the true sentence below either way.
@@ -148,6 +195,8 @@ pub fn prepare(
             Ok(Prepared::Node) => {
                 presses.nodes.insert(id.to_owned());
             }
+            // Held here, in flight until its `finish`.
+            Ok(Prepared::Answer(_)) if presses.held.contains_key(id) => {}
             // A refusal (or a throw) ends the press here.
             _ => {
                 presses.in_flight.remove(id);
@@ -170,22 +219,101 @@ pub fn node_prepared(id: &str, answered: &Result<Value, String>) {
     }
 }
 
-/// `doors.finish(id, verb, refused)`: `None` where Node's pack holds the press (the caller hands
-/// the call on); otherwise the claim's refusal answered, or a press finished without being
-/// prepared, which throws. The press is no longer in flight once this answers.
-pub fn finish(id: &str, refused: Option<&str>) -> Option<Result<Value, String>> {
-    let node = PRESSES.with(|presses| {
+/// `doors.finish(id, verb, refused)`, as far as it answers without working: [`Finished::Node`]
+/// where Node's pack holds the press (the caller hands the call on); the claim's refusal
+/// answered, or a press finished without being prepared, which throws; or the press held here
+/// and its claim taken, whose work is [`work`]'s. The press is no longer in flight once this
+/// answers, except where it is still to be worked.
+pub fn finish(id: &str, refused: Option<&str>) -> Finished {
+    let (node, held) = PRESSES.with(|presses| {
         let mut presses = presses.borrow_mut();
-        presses.in_flight.remove(id);
-        presses.nodes.remove(id)
+        let held = presses.held.remove(id);
+        if refused.is_some() || held.is_none() {
+            presses.in_flight.remove(id);
+        }
+        (presses.nodes.remove(id), held)
     });
     if node {
-        return None;
+        return Finished::Node;
     }
-    Some(match refused {
-        Some(problem) => Ok(json!({ "ok": false, "index": null, "problem": problem })),
-        None => Err(format!(
-            "repository index {id} was finished without being prepared"
+    match (refused, held) {
+        (Some(problem), _) => Finished::Answer(Ok(
+            json!({ "ok": false, "index": null, "problem": problem }),
         )),
-    })
+        (None, Some(held)) => Finished::Held(held),
+        (None, None) => Finished::Answer(Err(format!(
+            "repository index {id} was finished without being prepared"
+        ))),
+    }
+}
+
+/// Ends a press when its work does, however that is: answered, thrown, or dropped part-way.
+struct InFlight<'a>(&'a str);
+
+impl Drop for InFlight<'_> {
+    fn drop(&mut self) {
+        PRESSES.with(|presses| {
+            presses.borrow_mut().in_flight.remove(self.0);
+        });
+    }
+}
+
+/// The work of a press held here, once its claim is held (`workOf(db, verb, id)` and the
+/// command's `finish`): a build, a sync, or — an interruption written down first, so a row no
+/// button could otherwise move is moved — a rebuild; then the row as it now stands, with EO's
+/// own sentence where it did not work. What the service throws is thrown.
+pub async fn work(
+    store: &Store,
+    worktree_root: Option<&str>,
+    held: Held,
+    id: &str,
+    verb: &str,
+) -> Result<Value, String> {
+    let _in_flight = InFlight(id);
+    let now = || store.now();
+    let indexer = Indexer {
+        store,
+        provider: Provider {
+            executable: held.executable,
+            signal: None,
+            now: &now,
+        },
+    };
+    let target = &held.target;
+    let outcome = match verb {
+        "build" => indexer.ensure_indexed(target).await,
+        "update" => indexer.sync(target).await,
+        _ => {
+            let row = store
+                .read(|connection| rows::get_by_id(connection, id))
+                .map_err(|thrown| thrown.0)?;
+            let interrupted = row
+                .as_ref()
+                .is_some_and(|row| row["status"] == "indexing" || row["status"] == "updating");
+            if interrupted {
+                let patch = Patch {
+                    error_message: Some(json!(
+                        "EO was interrupted while it was working on this index, so it never finished."
+                    )),
+                    ..Patch::default()
+                };
+                // Its own outcome unread, as the TypeScript leaves it: the rebuild says what
+                // became of the index.
+                let _ = indexer
+                    .set_status(target, "failed", &patch)
+                    .map_err(|thrown| thrown.0)?;
+            }
+            indexer.rebuild(target).await
+        }
+    }
+    .map_err(|thrown| thrown.0)?;
+    // Re-read rather than answered from the outcome, so a refusal answers with the row as it
+    // now stands: the service has already written `failed` and the reason onto it.
+    let view = super::channels::index_view(store, id, worktree_root).map_err(|thrown| thrown.0)?;
+    Ok(json!({
+        "ok": outcome.is_ok(),
+        "index": view,
+        // EO's sentence and deliberately not the outcome's reason, which the row keeps.
+        "problem": if outcome.is_ok() { Value::Null } else { json!(failed(verb)) },
+    }))
 }

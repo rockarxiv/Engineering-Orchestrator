@@ -659,6 +659,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-deprecations-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-domain-rs"
 version = "0.1.0"
 dependencies = [
@@ -750,6 +760,16 @@ dependencies = [
 
 [[package]]
 name = "core-live-output-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "core-machinespecific-rs"
 version = "0.1.0"
 dependencies = [
  "eo-js",
@@ -1401,6 +1421,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-packs-developer-repositoryintelligence-codewiki-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "regex",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "desktop-packs-developer-repositoryintelligence-rs"
 version = "0.1.0"
 dependencies = [
@@ -1714,12 +1745,14 @@ dependencies = [
  "base64 0.22.1",
  "cbc 0.1.2",
  "core-agent-capabilities-rs",
+ "core-deprecations-rs",
  "core-domain-rs",
  "core-entryrules-rs",
  "core-execution-rs",
  "core-itemtypeauthoring-rs",
  "core-limits-rs",
  "core-live-output-rs",
+ "core-machinespecific-rs",
  "core-memory-rs",
  "core-mentions-rs",
  "core-pipelineversions-rs",
@@ -1827,6 +1860,7 @@ dependencies = [
  "desktop-codespan-rs",
  "desktop-packs-developer-forge-rs",
  "desktop-packs-developer-jira-rs",
+ "desktop-packs-developer-repositoryintelligence-codewiki-rs",
  "desktop-packs-developer-repositoryintelligence-rs",
  "desktop-packs-developer-workspace-rs",
  "eo-core",

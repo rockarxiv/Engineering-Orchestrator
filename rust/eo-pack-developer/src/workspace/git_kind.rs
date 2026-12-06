@@ -161,22 +161,10 @@ impl GitKind<'_> {
         mark_planning_round_start(self.store, &item_id, &cwd)
             .await
             .map_err(thrown)?;
-        // The repository index's server or its sentence (P3a): answered in Rust where no binary
-        // is cached, else Node's delivery (P3b).
-        let lent = match crate::repository_intelligence::lend(self.store, &item, &agent, &cwd)
-            .map_err(thrown)?
-        {
-            Some(lent) => lent,
-            None => {
-                self.node
-                    .ask(
-                        "lend",
-                        json!({ "slug": args["slug"], "itemId": item_id, "agentId": agent_id, "workspace": workspace }),
-                        None,
-                    )
-                    .await?
-            }
-        };
+        // The repository index's server, wrapped, or its sentence (rust/W8.md P3a, P3b).
+        let lent = crate::repository_intelligence::lend(self.store, &item, &agent, &cwd)
+            .await
+            .map_err(thrown)?;
         let mut attached = Map::new();
         attached.insert(
             "mcpServers".into(),
@@ -260,8 +248,8 @@ impl GitKind<'_> {
         let Some(attached) = ATTACHMENTS.with(|table| table.take(id)) else {
             return Ok(json!({ "notice": null }));
         };
-        // The sync itself (P3a) where no binary is cached, with the item and agent as they now
-        // stand, as `kinds.syncIndex` reads them.
+        // The sync itself (rust/W8.md P3a, P3b), with the item and agent as they now stand, as
+        // `kinds.syncIndex` reads them.
         let item = self.require_item(&attached.item_id)?;
         let agent = self
             .store
@@ -270,19 +258,9 @@ impl GitKind<'_> {
             })
             .map_err(thrown)?
             .ok_or_else(|| format!("agent {} not found", attached.agent_id))?;
-        if let Some(synced) =
-            crate::repository_intelligence::sync_index(self.store, &item, &agent, &attached.cwd)
-                .map_err(thrown)?
-        {
-            return Ok(synced);
-        }
-        self.node
-            .ask(
-                "syncIndex",
-                json!({ "slug": attached.slug, "itemId": attached.item_id, "agentId": attached.agent_id, "cwd": attached.cwd }),
-                cancel,
-            )
+        crate::repository_intelligence::sync_index(self.store, &item, &agent, &attached.cwd, cancel)
             .await
+            .map_err(thrown)
     }
 
     /// `release({ what: "settled" | "collected" })`.
