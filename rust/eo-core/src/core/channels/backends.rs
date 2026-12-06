@@ -577,8 +577,33 @@ fn set_binding(writer: Arc<Writer>, machine: Arc<dyn Machine>, request: Request)
     })
 }
 
+/// `setAgentBinding(db, { agentId, provider, model })` from another door (W8 C6's
+/// `gallery:staffAssistant`): `{ bound, problem }`, or `None` where the organisation's policy is
+/// one this cannot read and the backend must answer.
+pub(crate) fn set_agent_binding(
+    transaction: &rusqlite::Connection,
+    agent_id: &str,
+    provider: &str,
+    model: Option<&str>,
+    now: i64,
+) -> rusqlite::Result<Option<Value>> {
+    let binding = Binding {
+        agent_id: agent_id.to_owned(),
+        provider: provider.to_owned(),
+        model: model.map(str::to_owned),
+    };
+    Ok(match bind(transaction, &binding, now)? {
+        Bound::Answer(answer) => Some(answer),
+        Bound::Back => None,
+    })
+}
+
 /// `setAgentBinding`.
-fn bind(transaction: &Transaction<'_>, binding: &Binding, now: i64) -> rusqlite::Result<Bound> {
+fn bind(
+    transaction: &rusqlite::Connection,
+    binding: &Binding,
+    now: i64,
+) -> rusqlite::Result<Bound> {
     let Some(found) = agent(transaction, &binding.agent_id)? else {
         return Ok(Bound::Answer(
             json!({ "bound": false, "problem": "EO has no agent with that id on this machine." }),

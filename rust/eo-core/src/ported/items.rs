@@ -4052,7 +4052,7 @@ fn jira_sync(data: Option<&Value>) -> bool {
 }
 
 /// `isJiraConnected(getJiraBinding(db, projectId))`: a binding naming a site and a project.
-fn jira_connected(connection: &Connection, project: Option<&str>) -> Read<bool> {
+pub(crate) fn jira_connected(connection: &Connection, project: Option<&str>) -> Read<bool> {
     let Some(project) = project else {
         return Ok(false);
     };

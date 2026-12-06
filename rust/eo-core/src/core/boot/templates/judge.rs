@@ -81,19 +81,29 @@ pub fn stored_graph_problems(
     )
 }
 
-/// What a writer other than a template update judges a graph with (W8 C8b: a trial's save):
-/// `None` everywhere is `storedGraphProblems`' own.
+/// What a writer other than a template update judges a graph with (W8 C4a: `pipeline:save`,
+/// `pipeline:validate`, and a trial's save): `None` everywhere is `storedGraphProblems`' own.
 #[derive(Default)]
 pub struct Judged {
     /// The roles' own definitions `validatePipeline` holds agent steps to, where the writer laid
     /// proposals over them (`registryWith`); `None` reads the installation's.
     pub role_actions: Option<Value>,
-    /// The projects whose pipelines a route may hand work to, where a person is editing (the
-    /// active project, `judgedFor: { editing }`); `None` judges for the projects it serves.
-    pub elsewhere_for: Option<Vec<Value>>,
+    /// The project a person is editing in (`judgedFor: { editing: true }`, the active project):
+    /// the one whose pipelines a route may hand work to, and, for a pipeline no project adopted,
+    /// whose item types its rules are held to and whose workspaces its steps may name. `None`
+    /// judges for every project the pipeline serves (`{ serving }`).
+    pub editing: Option<Value>,
     /// The entry rules it is written with, pinned (`validationInput`'s `entryRules`); `None`
     /// judges none.
     pub entry_rules: Option<Vec<Value>>,
+}
+
+/// A graph judged: `validationInput`'s input as the validator reads it (`outsideReachByStep`
+/// reads it too), the validator's problems, and `foreignWorkspaceProblems`.
+pub struct Judgement {
+    pub input: Value,
+    pub problems: Vec<Value>,
+    pub foreign: Vec<Value>,
 }
 
 /// `validatePipeline(validationInput(...))` and `foreignWorkspaceProblems`, as [`Judged`] says.
@@ -106,7 +116,35 @@ pub fn graph_problems(
     alongside: &Alongside,
     judged: &Judged,
 ) -> Outcome<Vec<Value>> {
-    let projects = projects_served_by_pipeline(store, pipeline_id)?;
+    let judgement = judge_graph(
+        store,
+        pipeline_id,
+        steps,
+        routes,
+        entry_step_id,
+        alongside,
+        judged,
+    )?;
+    let mut problems = judgement.problems;
+    problems.extend(judgement.foreign);
+    Ok(problems)
+}
+
+/// [`graph_problems`], with the validator's input kept.
+pub fn judge_graph(
+    store: &Store,
+    pipeline_id: &str,
+    steps: &[Value],
+    routes: &[Value],
+    entry_step_id: &Value,
+    alongside: &Alongside,
+    judged: &Judged,
+) -> Outcome<Judgement> {
+    // `judgedProjects(db, judgedFor)`.
+    let projects = match &judged.editing {
+        Some(active) => vec![active.clone()],
+        None => projects_served_by_pipeline(store, pipeline_id)?,
+    };
 
     let mut item_count = Map::new();
     let mut archived_count = Map::new();
@@ -181,7 +219,7 @@ pub fn graph_problems(
         .collect();
 
     let mut elsewhere: Vec<Value> = Vec::new();
-    for project in judged.elsewhere_for.as_ref().unwrap_or(&projects) {
+    for project in &projects {
         for step in list_steps_elsewhere(store, pipeline_id, project)? {
             if !elsewhere.iter().any(|held| held["id"] == step["id"]) {
                 elsewhere.push(step);
@@ -296,20 +334,20 @@ pub fn graph_problems(
     }
     input.insert("itemTypes".into(), json!({ "$map": item_types }));
 
-    let judged: eo_engine::pipeline_validation::ValidatePipelineInput =
-        serde_json::from_value(Value::Object(input)).map_err(|error| Thrown(error.to_string()))?;
-    let mut problems: Vec<Value> = eo_engine::pipeline_validation::validate_pipeline(&judged)
+    let input = Value::Object(input);
+    let read: eo_engine::pipeline_validation::ValidatePipelineInput =
+        serde_json::from_value(input.clone()).map_err(|error| Thrown(error.to_string()))?;
+    let problems: Vec<Value> = eo_engine::pipeline_validation::validate_pipeline(&read)
         .map_err(Thrown)?
         .into_iter()
         .map(|problem| serde_json::to_value(problem).unwrap_or(Value::Null))
         .collect();
-    problems.extend(foreign_workspace_problems(
-        store,
-        &adopted_by,
-        &projects,
-        steps,
-    )?);
-    Ok(problems)
+    let foreign = foreign_workspace_problems(store, &adopted_by, &projects, steps)?;
+    Ok(Judgement {
+        input,
+        problems,
+        foreign,
+    })
 }
 
 /// `stepModuleVersion(db, step)` for a step being judged.

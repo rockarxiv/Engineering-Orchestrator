@@ -182,7 +182,16 @@ const ANSWERED_BY_CASE: &[(&str, &str, usize, &str)] = &[
     ("ported-roles-architect.json", "a card's added and changed steps: what a new step sets for itself, and each setting an existing step changes, old → new", ANY, "getWorkspace"),
     ("ported-roles-architect.json", "a card's added and changed steps: what a new step sets for itself, and each setting an existing step changes, old → new", ANY, "pipelineHasWebhookEntry"),
     ("ported-roles-architect.json", "a card's pipeline-wide changes: where work enters, a rename, entry rules, the icon, a restore, new agents, runtimes and modules, actions new, the same and changed, and what is worth knowing", ANY, "pipelineHasWebhookEntry"),
-    ("ported-roles-architect.json", "a card for a pipeline the draft creates, and for one with no project of its own", ANY, "pipelineHasWebhookEntry"),
+    ("ported-roles-architect.json", "a card for a pipeline the draft creates, and for one with no project of its own", ANY, "pipelineHasWebhookEntry"),    // The module catalog's writes (W8 C5), which both chats' harnesses answer for every case so the
+    // rows stay the rows; held by `repo.rs`'s recording and by `modules.rs`' channels.
+    ("ported-roles-build.json", "*", ANY, "saveModule"),
+    ("ported-roles-build.json", "*", ANY, "putModuleTests"),
+    ("ported-roles-build.json", "*", ANY, "deleteModuleTest"),
+    ("ported-roles-assist-reply.json", "*", ANY, "saveModule"),
+    ("ported-roles-assist-reply.json", "*", ANY, "addModuleTests"),
+    ("ported-roles-assist-reply.json", "*", ANY, "putModuleTests"),
+    ("ported-roles-assist-reply.json", "*", ANY, "deleteModuleTest"),
+    ("ported-roles-assist-reply.json", "*", ANY, "moduleTestsWouldChange"),
 ];
 
 /// Every call of a case.

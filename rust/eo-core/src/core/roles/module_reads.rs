@@ -20,10 +20,10 @@ use crate::core::store::{Outcome, Store};
 use super::{field, text};
 
 /// The `modules` columns `toModule` reads, in its order.
-const MODULE_COLUMNS: &str = "id, slug, name, description, code, manifest, original_script, source, approved_at, created_at, updated_at, archived_at";
+pub(crate) const MODULE_COLUMNS: &str = "id, slug, name, description, code, manifest, original_script, source, approved_at, created_at, updated_at, archived_at";
 
 /// `toModule(row)`: a `modules` row as `CustomModule`.
-fn module_of(row: &[Sql]) -> rusqlite::Result<Value> {
+pub(crate) fn module_of(row: &[Sql]) -> rusqlite::Result<Value> {
     let mut module = Map::new();
     module.insert("id".into(), js(&row[0]));
     module.insert("slug".into(), js(&row[1]));
@@ -41,7 +41,7 @@ fn module_of(row: &[Sql]) -> rusqlite::Result<Value> {
 }
 
 /// `toCase(row)`: a `module_tests` row as `ModuleTestCase`.
-fn case_of(row: &[Sql]) -> Value {
+pub(crate) fn case_of(row: &[Sql]) -> Value {
     json!({
         "id": js(&row[0]),
         "moduleId": js(&row[1]),

@@ -45,7 +45,30 @@ pub enum Node {
         discriminator: String,
         options: Vec<Node>,
     },
+    /// `z.number()` with its checks in the schema's order (W8 C4a: the contract's payloads; a
+    /// pack's output schemas never carry one, so the recorder writes none).
+    Number(Vec<NumberCheck>),
+    /// `z.record(z.string(), value)`.
+    Record(Box<Node>),
+    /// `z.union(options)` with no discriminator: the first option with no issues.
+    AnyOf(Vec<Node>),
+    /// `z.unknown()`.
+    Unknown,
 }
+
+/// A number check, in the order the schema declares it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum NumberCheck {
+    /// `.int()`: a whole, safe integer; a fraction aborts what follows.
+    Int,
+    /// `.positive()`, `.gt(n)`.
+    Gt(f64),
+    /// `.nonnegative()`, `.min(n)`, `.gte(n)`.
+    Gte(f64),
+}
+
+/// `Number.MAX_SAFE_INTEGER`.
+const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
 
 /// The names every plain object inherits: `key in input` is true of them on any object.
 const OBJECT_PROTOTYPE: [&str; 12] = [
@@ -160,6 +183,7 @@ impl Node {
                 Rung::Optional
             }),
             Self::Nullable(inner) => inner.optin(),
+            Self::Unknown => Some(Rung::Optional),
             _ => None,
         }
     }
@@ -167,7 +191,7 @@ impl Node {
     /// `_zod.optout`.
     fn optout(&self) -> Option<Rung> {
         match self {
-            Self::Optional(_) => Some(Rung::Optional),
+            Self::Optional(_) | Self::Unknown => Some(Rung::Optional),
             Self::Nullable(inner) => inner.optout(),
             _ => None,
         }
@@ -192,6 +216,24 @@ pub fn parse(schema: &Node, input: &Value) -> Result<Result<Value, Vec<Issue>>, 
         Ok(Ok(payload.value.ok_or(Unread)?))
     } else {
         Ok(Err(payload.issues))
+    }
+}
+
+/// `schema.safeParse(payload)` for a channel's payload, where `None` is no payload at all: the
+/// parsed value, or the messages `handleIpcRequest` refuses it with, in zod's order.
+pub fn parse_payload(
+    schema: &Node,
+    payload: Option<&Value>,
+) -> Result<Result<Value, Vec<String>>, Unread> {
+    let parsed = run(schema, payload)?;
+    if parsed.issues.is_empty() {
+        Ok(Ok(parsed.value.unwrap_or(Value::Null)))
+    } else {
+        Ok(Err(parsed
+            .issues
+            .into_iter()
+            .map(|issue| issue.message)
+            .collect()))
     }
 }
 
@@ -396,6 +438,46 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
                 result
             }
         },
+        Node::Number(checks) => match input {
+            Some(Value::Number(number)) => {
+                let value = number.as_f64().unwrap_or(f64::NAN);
+                let mut payload = Payload::ok(input.cloned());
+                number_checks(checks, value, &mut payload);
+                payload
+            }
+            _ => Payload::with(input.cloned(), invalid_type("number", input)),
+        },
+        Node::Record(element) => match input {
+            Some(Value::Object(fields)) => {
+                let mut out = Map::new();
+                let mut issues = Vec::new();
+                for (key, item) in fields {
+                    let result = run(element, Some(item))?;
+                    issues.extend(result.issues.into_iter().map(|mut issue| {
+                        issue.path.insert(0, Value::from(key.as_str()));
+                        issue
+                    }));
+                    if let Some(value) = result.value {
+                        js_object_insert(&mut out, key.clone(), value);
+                    }
+                }
+                Payload {
+                    value: Some(Value::Object(out)),
+                    issues,
+                }
+            }
+            _ => Payload::with(input.cloned(), invalid_type("record", input)),
+        },
+        Node::AnyOf(options) => {
+            for option in options {
+                let result = run(option, input)?;
+                if result.issues.is_empty() {
+                    return Ok(result);
+                }
+            }
+            Payload::with(input.cloned(), issue("Invalid input".to_owned()))
+        }
+        Node::Unknown => Payload::ok(input.cloned()),
         Node::Union {
             discriminator,
             options,
@@ -434,6 +516,48 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
             _ => Payload::with(input.cloned(), invalid_type("object", input)),
         },
     })
+}
+
+/// `runChecks` for a number's checks: each in order, none after an aborting one (`.int()` on a
+/// fraction).
+fn number_checks(checks: &[NumberCheck], value: f64, payload: &mut Payload) {
+    let shown = eo_js::number_to_string;
+    for check in checks {
+        match *check {
+            NumberCheck::Int => {
+                if value.fract() != 0.0 {
+                    payload.issues.push(issue(
+                        "Invalid input: expected int, received number".to_owned(),
+                    ));
+                    return;
+                }
+                if value > MAX_SAFE {
+                    payload.issues.push(issue(format!(
+                        "Too big: expected int to be <={}",
+                        shown(MAX_SAFE)
+                    )));
+                } else if value < -MAX_SAFE {
+                    payload.issues.push(issue(format!(
+                        "Too small: expected int to be >={}",
+                        shown(-MAX_SAFE)
+                    )));
+                }
+            }
+            NumberCheck::Gt(bound) if value <= bound => {
+                payload.issues.push(issue(format!(
+                    "Too small: expected number to be >{}",
+                    shown(bound)
+                )));
+            }
+            NumberCheck::Gte(bound) if value < bound => {
+                payload.issues.push(issue(format!(
+                    "Too small: expected number to be >={}",
+                    shown(bound)
+                )));
+            }
+            _ => {}
+        }
+    }
 }
 
 /// `String(value)` for a literal.

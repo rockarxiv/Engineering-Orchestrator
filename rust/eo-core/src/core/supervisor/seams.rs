@@ -226,6 +226,11 @@ pub trait Builtins {
     fn watch_hold(&self) -> Value {
         Value::Null
     }
+    /// The module host module steps run on, where this core has one: what a module's tests run
+    /// on too (`moduleTests:run`, W8 C5).
+    fn module_host(&self) -> Option<crate::core::jobs::module_host::ModuleHost> {
+        None
+    }
 }
 
 impl Builtins for Unwired {

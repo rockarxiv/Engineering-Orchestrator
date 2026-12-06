@@ -3076,6 +3076,40 @@ fn create_job_in(connection: &Connection, now: i64, input: &CreateInput) -> Resu
     saved(connection, now, &job, pushes(), true)
 }
 
+/// `createJob(db, { projectId, name, trigger, pipelineId, template })` as the gallery's "Use this"
+/// makes its schedule (W8 C6): the job's id, the sentence refusing it, or `None` where the
+/// backend must answer.
+pub(crate) fn create_scheduled_job(
+    connection: &Connection,
+    now: i64,
+    project_id: &str,
+    name: &str,
+    trigger: Value,
+    pipeline_id: &str,
+    template: Value,
+) -> Result<Option<Result<String, String>>, String> {
+    let input = CreateInput {
+        project: Some(Value::from(project_id)),
+        name: name.to_owned(),
+        trigger,
+        pipeline: Some(Value::from(pipeline_id)),
+        template: Some(template),
+        budget: None,
+        max_items: None,
+        workspace: None,
+    };
+    let done = create_job_in(connection, now, &input).map_err(|fault| match fault {
+        Fault::Thrown(error) | Fault::Internal(error) => error,
+    })?;
+    Ok(match done {
+        Done::Forward => None,
+        Done::Answer { data, .. } => Some(match data["problem"].as_str() {
+            Some(problem) => Err(problem.to_owned()),
+            None => Ok(data["job"]["id"].as_str().unwrap_or_default().to_owned()),
+        }),
+    })
+}
+
 /// Whether `jobs:update` (or a regenerate, which saves through it) must be the backend's: a move
 /// to another place, a watch trigger, or an entry step that is retired.
 fn edit_is_the_backends(connection: &Connection, job_id: &str, edit: &Edit) -> Result<bool, Fault> {

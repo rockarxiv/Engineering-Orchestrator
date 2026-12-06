@@ -263,6 +263,13 @@ impl Writer {
     }
 }
 
+/// A writer mints as [`Writer::new_id`] does, for a write handed an [`Ids`] (W8 C4a).
+impl crate::core::ids::Ids for Writer {
+    fn new_id(&self) -> String {
+        Writer::new_id(self)
+    }
+}
+
 /// A fresh UUIDv7, as `uuidv7()` (packages/core/src/uuid.ts) makes one: the core's
 /// [`crate::core::ids::uuidv7`].
 pub fn new_id() -> String {

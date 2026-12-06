@@ -70,16 +70,6 @@ fn published_section_row(
     Ok(Some((column(0), column(1), document)))
 }
 
-/// `isDiverged(db, pipelineId)`.
-fn is_diverged(connection: &Connection, pipeline_id: &str) -> rusqlite::Result<bool> {
-    let row = first(
-        connection,
-        "SELECT diverged_at FROM pipelines WHERE pipelines.id = ?1",
-        &[bound(pipeline_id)],
-    )?;
-    Ok(matches!(row.as_deref(), Some([at]) if *at != rusqlite::types::Value::Null))
-}
-
 /// `skillHeldByTheRecord(db, skillId)` (EO-728): one of a project somebody moved, or one the
 /// record's published packs section carries.
 pub(crate) fn skill_held_by_the_record(
@@ -132,7 +122,11 @@ pub fn section_lock_for(store: &Store, channel: &str, payload: Option<&Value>) -
     let diverged_editable =
         core_suggestions_rs::port::editable_when_diverged(channel.to_owned()).map_err(Thrown)?;
     store.read(|connection| {
-        let mine = diverged_editable && is_diverged(connection, subject(payload, "pipelineId"))?;
+        let mine = diverged_editable
+            && crate::core::channels::pipelines::suggestions::is_diverged(
+                connection,
+                subject(payload, "pipelineId"),
+            )?;
         if channel == "skills:restoreVersion"
             && skill_held_by_the_record(connection, subject(payload, "id"))?
         {

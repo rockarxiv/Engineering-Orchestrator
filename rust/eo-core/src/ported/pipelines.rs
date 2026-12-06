@@ -243,7 +243,7 @@ fn check_module_id(payload: Option<&Value>) -> Result<String, Vec<String>> {
 }
 
 /// `z.object({ moduleId: z.string(), number: z.number().int().positive() })`.
-fn check_module_version(payload: Option<&Value>) -> Result<(String, f64), Vec<String>> {
+pub(crate) fn check_module_version(payload: Option<&Value>) -> Result<(String, f64), Vec<String>> {
     let map = object(payload)?;
     let mut issues = Vec::new();
     let module_id = string_field(map, "moduleId", &mut issues);
@@ -1306,7 +1306,7 @@ pub(crate) fn pipeline_step_views(
     step_views::list(connection, pipeline_id)
 }
 
-mod step_views {
+pub(crate) mod step_views {
     use std::collections::{HashMap, HashSet};
 
     use rusqlite::Connection;
@@ -2261,8 +2261,60 @@ mod step_views {
         }))
     }
 
+    /// `projectStaffing(db, { projectId })` (`projects:staffing`, W8 C4a): every agent step of the
+    /// project's pipelines, the agent it names and why that agent does not run its work, if it
+    /// does not.
+    pub(crate) fn project_staffing(connection: &Connection, project_id: &str) -> Read<Value> {
+        let agents = agents(connection)?;
+        let pipelines = crate::core::repo::pipelines::list_pipelines(
+            connection,
+            Some(&json!(project_id)),
+            false,
+        )
+        .map_err(|error| error.to_string())?;
+        let mut rows = Vec::new();
+        for pipeline in &pipelines {
+            let pipeline_id = pipeline["id"].as_str().unwrap_or_default();
+            for step in live_steps(connection, pipeline_id)? {
+                if !step.is("agent") {
+                    continue;
+                }
+                let agent = step_agent(&agents, &step);
+                let problem = step_agent_problem(&agents, &step, pipeline["projectId"].as_str())
+                    .or_else(|| {
+                        let agent = agent?;
+                        let elsewhere = !agent.project_id.is_null()
+                            && agent.project_id.as_str() != Some(project_id);
+                        elsewhere.then(|| {
+                            format!(
+                                "{} works for another project, so it does not run this project's work.",
+                                template(&agent.name)
+                            )
+                        })
+                    });
+                rows.push(json!({
+                    "stepId": step.id,
+                    "stepName": step.name,
+                    "pipelineId": pipeline["id"],
+                    "pipelineName": pipeline["name"],
+                    "version": null,
+                    "agent": agent.map(|agent| json!({
+                        "id": agent.id,
+                        "name": agent.name,
+                        "role": agent.role,
+                        "provider": agent.provider,
+                        "model": agent.model,
+                        "projectId": agent.project_id,
+                    })),
+                    "problem": problem,
+                }));
+            }
+        }
+        Ok(json!({ "steps": rows }))
+    }
+
     /// `versionAuthorName`.
-    fn version_author_name(connection: &Connection, author: &str) -> Read<Value> {
+    pub(crate) fn version_author_name(connection: &Connection, author: &str) -> Read<Value> {
         if let Some(named) = author.strip_prefix(MODULE_AUTHOR_PREFIX) {
             let (slug, version) = match named.rfind('@') {
                 None | Some(0) => (named, None),

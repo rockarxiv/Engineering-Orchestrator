@@ -954,6 +954,10 @@ pub fn channels_on(
             Some(record) => store_on(core, &writer).with_replicas(record.replicas()),
             None => store_on(core, &writer),
         };
+        // The gallery's signed-in backends asked of the core's runtimes (W8 C6).
+        let gallery = Rc::new(crate::core::channels::gallery::OnTheCore(Rc::downgrade(
+            core,
+        )));
         // S13a's deletes ask the pack the supervisor asks (`call pack.items.*`).
         match installed() {
             Some(supervisor) => {
@@ -961,16 +965,25 @@ pub fn channels_on(
                 // A version move on a record's copy told on the bus, a moved project's
                 // consolidations asked of its record (F1b).
                 let doors = Rc::new(crate::core::channels::entry::CoreDoors(Rc::downgrade(core)));
+                // The module catalogue's tests on the module host module steps run on (W8 C5).
+                let module_host = supervisor.seams.builtins.module_host();
                 crate::core::channels::Channels::new(store, supervisor)
                     .with_pack(pack)
                     .with_doors(doors)
                     .with_machine(Arc::clone(&machine))
+                    .with_module_host(
+                        module_host,
+                        Arc::clone(&core.timers),
+                        Some(Rc::downgrade(core)),
+                    )
+                    .with_gallery(gallery)
             }
             None => crate::core::channels::Channels::new(
                 store,
                 Rc::new(crate::core::channels::live::Unwired),
             )
-            .with_machine(Arc::clone(&machine)),
+            .with_machine(Arc::clone(&machine))
+            .with_gallery(gallery),
         }
     })
 }

@@ -219,15 +219,25 @@ impl SecretFiles {
 /// `launchable(bin, { directories, cwd })`: what `ctx.exec`'s `spawn`, with no shell, would
 /// find and could run, in libuv's order.
 pub fn launchable(bin: &str, directories: &[String], cwd: &Path) -> bool {
+    launchable_from(bin, directories, Some(cwd))
+}
+
+/// `launchable(bin, { directories, cwd })` where `cwd` may be absent, as `modules:readiness`
+/// asks it (W8 C5): a name is then looked for as written, and Windows does not look in a working
+/// directory first.
+pub fn launchable_from(bin: &str, directories: &[String], cwd: Option<&Path>) -> bool {
     let windows = eo_process::Platform::current() == eo_process::Platform::Win32;
     let named = if windows {
         bin.contains(['\\', '/'])
     } else {
         bin.contains('/')
     };
-    let from_cwd = |target: &str| cwd.join(target);
+    let from_cwd = |target: &str| match cwd {
+        Some(cwd) => cwd.join(target),
+        None => PathBuf::from(target),
+    };
     let mut searched: Vec<PathBuf> = Vec::new();
-    if windows {
+    if windows && let Some(cwd) = cwd {
         searched.push(cwd.to_path_buf());
     }
     searched.extend(directories.iter().map(|directory| from_cwd(directory)));
@@ -290,6 +300,18 @@ pub fn resolve_module_run_on_step(
     let directories = eo_process::search_path::search_directories(
         &eo_process::search_path::SearchPathOptions::default(),
     );
+    resolve_module_run_in(manifest, files, Some(cwd), step, &directories)
+}
+
+/// `resolveModuleRun(manifest, { secrets, step, organisation, cwd, binaries: { directories } })`
+/// with the directories given and `cwd` perhaps absent (`modules:readiness`, W8 C5).
+pub fn resolve_module_run_in(
+    manifest: &Value,
+    files: Option<&SecretFiles>,
+    cwd: Option<&Path>,
+    step: &StepScope,
+    directories: &[String],
+) -> Result<ResolvedRun, String> {
     let text_list = |key: &str| -> Vec<String> {
         manifest["needs"][key]
             .as_array()
@@ -305,7 +327,7 @@ pub fn resolve_module_run_on_step(
     let bin: Vec<(String, bool)> = text_list("bin")
         .into_iter()
         .map(|name| {
-            let found = launchable(&name, &directories, cwd);
+            let found = launchable_from(&name, directories, cwd);
             (name, found)
         })
         .collect();

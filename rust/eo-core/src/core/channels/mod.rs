@@ -90,9 +90,11 @@ pub mod conversations;
 pub mod current_view;
 pub mod decide;
 pub mod entry;
+pub mod gallery;
 pub mod identity;
 pub mod indexes;
 pub mod live;
+pub mod modules;
 pub mod moves;
 pub mod pipelines;
 pub mod record_work;
@@ -160,6 +162,10 @@ pub struct Channels {
     pack: Rc<dyn Pack>,
     /// The machine's dialogs and windows (W8 C2's files), asked as the shell answers them.
     machine: std::sync::Arc<dyn super::machine::Machine>,
+    /// The module catalogue's test runner and module host (W8 C5).
+    modules: Rc<modules::Modules>,
+    /// The gallery's seams and the cards it last listed (W8 C6).
+    gallery: Rc<gallery::Held>,
 }
 
 /// `handleIpcRequest`'s answer to a handler that threw, or to an answer that broke its own
@@ -237,12 +243,26 @@ fn consolidate_now_result(answer: Value) -> Outcome<Value> {
 
 impl Channels {
     pub fn new(store: Store, supervisor: Rc<dyn LiveSupervisor>) -> Self {
+        let store = Rc::new(store);
+        // No module host until one is given (`with_module_host`): every run says so.
+        let modules = Rc::new(modules::Modules {
+            store: Rc::clone(&store),
+            tests: modules::runner::ModuleTests::new(
+                Rc::clone(&store),
+                None,
+                std::sync::Arc::new(super::timers::TokioTimers),
+                None,
+            ),
+            host: None,
+        });
         Self {
-            store: Rc::new(store),
+            modules,
+            store,
             supervisor,
             doors: Rc::new(live::Unwired),
             pack: Rc::new(super::supervisor::seams::Unwired),
             machine: std::sync::Arc::new(super::machine::NoMachine),
+            gallery: Rc::new(gallery::Held::default()),
         }
     }
 
@@ -250,6 +270,41 @@ impl Channels {
     #[must_use]
     pub fn with_machine(mut self, machine: std::sync::Arc<dyn super::machine::Machine>) -> Self {
         self.machine = machine;
+        self
+    }
+
+    /// The same handlers, the module catalogue's tests run on `host` (W8 C5), on `timers`, the
+    /// core held busy while they run.
+    #[must_use]
+    pub fn with_module_host(
+        mut self,
+        host: Option<super::jobs::module_host::ModuleHost>,
+        timers: std::sync::Arc<dyn super::timers::Timers>,
+        core: Option<std::rc::Weak<Core>>,
+    ) -> Self {
+        let launcher = host.as_ref().map(|host| super::jobs::run_module::Launcher {
+            node: host.command().node.clone(),
+            host_path: host.command().host_path.clone(),
+            host_env: vec![("ELECTRON_RUN_AS_NODE".to_owned(), "1".to_owned())],
+            items: None,
+        });
+        self.modules = Rc::new(modules::Modules {
+            store: Rc::clone(&self.store),
+            tests: modules::runner::ModuleTests::new(
+                Rc::clone(&self.store),
+                launcher,
+                timers,
+                core,
+            ),
+            host,
+        });
+        self
+    }
+
+    /// The same handlers, the gallery asking the machine through `seams` (W8 C6).
+    #[must_use]
+    pub fn with_gallery(mut self, seams: Rc<dyn gallery::Seams>) -> Self {
+        self.gallery = Rc::new(gallery::Held::new(seams));
         self
     }
 
@@ -368,7 +423,12 @@ impl Channels {
             // W8 C4a: divergence and the published sections, on the core's store; a section
             // whose document is the backend's handed back to it whole.
             _ if pipelines::CHANNELS.contains(&channel) => {
-                return match pipelines::answer(&self.store, channel, payload)? {
+                return match pipelines::answer_with(
+                    &self.store,
+                    self.supervisor.as_ref(),
+                    channel,
+                    payload,
+                )? {
                     pipelines::Answered::Envelope(answer) => {
                         Some(Box::pin(std::future::ready(answer)) as LocalFuture<Value>)
                     }
@@ -387,7 +447,40 @@ impl Channels {
                 let identity = identity::Identity::installed(Rc::clone(&self.store))?;
                 return identity::answer(&identity, channel, payload);
             }
+            // W8 C6: the gallery; what it does not judge handed back to the backend whole.
+            _ if gallery::CHANNELS.contains(&channel) => {
+                let answering = gallery::answer_later(
+                    gallery::Gallery {
+                        store: Rc::clone(&self.store),
+                        pack: Rc::clone(&self.pack),
+                        held: Rc::clone(&self.gallery),
+                    },
+                    channel,
+                    payload,
+                )?;
+                let writer = Rc::clone(&self.store);
+                let channel = channel.to_owned();
+                return Some(Box::pin(async move {
+                    match answering.await {
+                        gallery::Answered::Envelope(answer) => answer,
+                        gallery::Answered::HandBack(payload) => {
+                            writer
+                                .writer()
+                                .forward(crate::router::Request {
+                                    window: "main".to_owned(),
+                                    channel,
+                                    payload,
+                                })
+                                .await
+                        }
+                    }
+                }));
+            }
             // W8 C2: records, memory and files.
+            // W8 C5: the module catalogue.
+            _ if modules::CHANNELS.contains(&channel) => {
+                return modules::answer(&self.modules, channel, payload);
+            }
             _ if records::CHANNELS.contains(&channel) => {
                 let records = records::Records {
                     store: Rc::clone(&self.store),
@@ -565,6 +658,8 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .chain(identity::CHANNELS)
         .chain(records::CHANNELS)
         .chain(pipelines::CHANNELS)
+        .chain(modules::CHANNELS)
+        .chain(gallery::CHANNELS)
         .chain(packs)
     {
         let core = core.clone();

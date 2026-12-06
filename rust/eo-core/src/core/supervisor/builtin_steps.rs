@@ -131,6 +131,9 @@ impl SupervisorBuiltins {
 }
 
 impl Builtins for SupervisorBuiltins {
+    fn module_host(&self) -> Option<ModuleHost> {
+        self.module_host.clone()
+    }
     fn run_builtin(&self, dispatch: Value) -> LocalFuture<()> {
         let supervisor = self.supervisor();
         let me = self.me();

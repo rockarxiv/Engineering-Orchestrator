@@ -145,7 +145,7 @@ pub(crate) fn project_of_scope(
 }
 
 /// `JSON.stringify(a) === JSON.stringify(b)`.
-fn same_json(a: &Value, b: &Value) -> bool {
+pub(crate) fn same_json(a: &Value, b: &Value) -> bool {
     js_stringify(a) == js_stringify(b)
 }
 
@@ -164,7 +164,7 @@ fn same_skill(a: &Value, b: &Value) -> bool {
 }
 
 /// `a === b` for two numbers or nulls.
-fn same_number(a: &Value, b: &Value) -> bool {
+pub(crate) fn same_number(a: &Value, b: &Value) -> bool {
     match (a.as_f64(), b.as_f64()) {
         (Some(a), Some(b)) => a == b,
         _ => a == b,
@@ -497,7 +497,7 @@ pub(crate) fn upsert_replica_module(
 }
 
 /// `liveTests(db, moduleId)`: the module's cases, as a version holds them.
-fn live_tests(connection: &Connection, module_id: &str) -> rusqlite::Result<Value> {
+pub(crate) fn live_tests(connection: &Connection, module_id: &str) -> rusqlite::Result<Value> {
     Ok(Value::Array(
         all(
             connection,
@@ -520,7 +520,10 @@ fn live_tests(connection: &Connection, module_id: &str) -> rusqlite::Result<Valu
 }
 
 /// `versionRows(db, moduleId)`: `(id, number, code, manifest, approved_at)`, oldest first.
-fn version_rows(connection: &Connection, module_id: &str) -> rusqlite::Result<Vec<Vec<Sql>>> {
+pub(crate) fn version_rows(
+    connection: &Connection,
+    module_id: &str,
+) -> rusqlite::Result<Vec<Vec<Sql>>> {
     all(
         connection,
         "SELECT id, number, code, manifest, approved_at FROM module_versions WHERE module_versions.module_id = ?1 \
@@ -531,7 +534,7 @@ fn version_rows(connection: &Connection, module_id: &str) -> rusqlite::Result<Ve
 
 /// `recordModuleVersion(db, moduleId, now)`: a new version where the code or manifest moved on,
 /// else the current version's approval brought up to the module's.
-fn record_module_version(
+pub(crate) fn record_module_version(
     db: &Store,
     connection: &Connection,
     module_id: &str,
@@ -598,7 +601,7 @@ fn record_module_version(
 }
 
 /// `moduleVersionsToKeep(db)`: the setting where it is a whole number of one or more, else 20.
-fn module_versions_to_keep(connection: &Connection) -> rusqlite::Result<f64> {
+pub(crate) fn module_versions_to_keep(connection: &Connection) -> rusqlite::Result<f64> {
     let stored = crate::core::repo::settings::get_setting(
         connection,
         MODULE_VERSIONS_TO_KEEP_KEY,
@@ -652,7 +655,7 @@ fn pinned_module_versions(connection: &Connection, module_id: &str) -> rusqlite:
 
 /// `pruneModuleVersions(db, moduleId, keep)`: the oldest versions beyond `keep` deleted, never
 /// the current one nor one something pins.
-fn prune_module_versions(
+pub(crate) fn prune_module_versions(
     connection: &Connection,
     module_id: &str,
     keep: f64,

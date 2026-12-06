@@ -29,6 +29,7 @@ pub mod comments;
 pub mod consolidations;
 pub mod items;
 pub mod memories;
+pub mod module_writes;
 pub mod modules;
 pub mod pipelines;
 pub mod projects;
@@ -207,6 +208,12 @@ pub const PORTED: &[&str] = &[
     "decideSkillProposal",
     "listDiscardedSkillProposals",
     "skillProposalDiscarded",
+    // The module catalog's writes (W8 C5)
+    "saveModule",
+    "addModuleTests",
+    "putModuleTests",
+    "deleteModuleTest",
+    "moduleTestsWouldChange",
 ];
 
 /// The names in [`PORTED`] that are the registry's rather than a repo file's (`registry.ts` and
@@ -319,14 +326,6 @@ pub const TABLES: &[(&str, &str)] = &[
     ),
     // Database functions left for a later slice.
     (
-        "saveModule",
-        "the module catalog's writes: a version filed, trial grants withdrawn (S6)",
-    ),
-    ("addModuleTests", "the module catalog's writes (S6)"),
-    ("putModuleTests", "the module catalog's writes (S6)"),
-    ("deleteModuleTest", "the module catalog's writes (S6)"),
-    ("moduleTestsWouldChange", "the module catalog's writes (S6)"),
-    (
         "getConsolidation",
         "the consolidations' repository: `repo::consolidations` answers it (S10c), kept a table for W7c's skill-proposal recordings",
     ),
@@ -408,6 +407,10 @@ pub const WRITES: &[&str] = &[
     "archiveUnusedSkills",
     "recordSkillProposal",
     "decideSkillProposal",
+    "saveModule",
+    "addModuleTests",
+    "putModuleTests",
+    "deleteModuleTest",
 ];
 
 /// Whether `function` writes.
@@ -471,6 +474,7 @@ pub fn answer(store: &Store, function: &str, args: &[Value]) -> Option<Outcome<V
             .or_else(|| attachments::answer(store, function, args))
             .or_else(|| watches::answer(store, function, args))
             .or_else(|| modules::answer(store, function, args))
+            .or_else(|| module_writes::answer(store, function, args))
             .or_else(|| trials::answer(store, function, args))
             .or_else(|| record::answer(store, function, args))
             .or_else(|| memories::answer(store, function, args))

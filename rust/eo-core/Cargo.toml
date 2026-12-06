@@ -134,6 +134,10 @@ regex = "1"
 # gated ports hold them (CORE.md rule 6).
 core-sections-rs = { path = "../core-sections-rs" }
 core-suggestions-rs = { path = "../core-suggestions-rs" }
+# W8 C4a's `pipeline:versions` (src/core/channels/pipelines/versions.rs): `diffVersions`, as the
+# gated port of `packages/core/src/pipelineVersions.ts` holds it (CORE.md rule 6). Its own
+# dependencies (wasm-bindgen, eo-js) are already in the lock.
+core-pipelineversions-rs = { path = "../core-pipelineversions-rs" }
 # W8 M1b's tool runs (src/core/mcp/tools.rs): what an MCP tool answers with, the narrowing
 # parameters, the boundary's old spelling and item keys, as the gated port of `mcpHost/` holds
 # them (`render.ts`, `narrow.ts`, `legacyNames.ts`, `itemKeys.ts`; CORE.md rule 6). Its own
@@ -146,6 +150,11 @@ templatemerge-rs = { path = "../templatemerge-rs" }
 core-schemas-pipelineexport-rs = { path = "../core-schemas-pipelineexport-rs" }
 core-schemas-connectors-rs = { path = "../core-schemas-connectors-rs" }
 core-templatestatus-rs = { path = "../core-templatestatus-rs" }
+# W8 C6's gallery (src/core/channels/gallery): the gated port of `apps/desktop/src/main/gallery/`'s
+# pure half (CORE.md rule 6): a card's blanks, steps and role slots, the needs lines, the step
+# inputs a form fills and the first item's brief. Its own dependencies (wasm-bindgen 0.2, eo-js)
+# are already in the lock.
+desktop-gallery-rs = { path = "../desktop-gallery-rs" }
 # W8 C8a's assistant view (src/core/roles/conversation_view.rs, src/core/channels/assist_view.rs):
 # the gated ports of what a conversation's view and its rooms call from @eo/core (CORE.md rule 6):
 # a running turn's steps and stored answer, a partial message glued back together, and which page

@@ -56,6 +56,7 @@ pub mod readiness;
 pub mod reads;
 pub mod rows;
 pub mod run_module;
+pub mod run_module_tests;
 pub mod run_now;
 pub mod schedule;
 pub mod versions;

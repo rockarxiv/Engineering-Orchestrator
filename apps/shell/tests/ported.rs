@@ -46,6 +46,8 @@ mod fence;
 mod forge;
 #[path = "ported/forge_watch.rs"]
 mod forge_watch;
+#[path = "ported/gallery.rs"]
+mod gallery;
 #[path = "ported/git_kind.rs"]
 mod git_kind;
 #[path = "ported/git_verify.rs"]
@@ -84,12 +86,16 @@ mod memory_duplicates;
 mod migrations;
 #[path = "ported/module_answers.rs"]
 mod module_answers;
+#[path = "ported/modules.rs"]
+mod modules;
 #[path = "ported/operations_writes.rs"]
 mod operations_writes;
 #[path = "ported/output_schemas.rs"]
 mod output_schemas;
 #[path = "ported/pack_contributions.rs"]
 mod pack_contributions;
+#[path = "ported/pipeline_save.rs"]
+mod pipeline_save;
 #[path = "ported/pipeline_sections.rs"]
 mod pipeline_sections;
 #[path = "ported/pipelines.rs"]

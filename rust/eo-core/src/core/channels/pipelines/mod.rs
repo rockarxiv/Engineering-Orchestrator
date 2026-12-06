@@ -14,13 +14,22 @@
 //! Each payload is checked as zod checks the contract's schema (`packages/core/src/ipc.ts`):
 //! unknown keys dropped, defaults filled in, every issue in zod 4's words and order.
 //!
+//! - `pipeline:versions` — [`versions`]; `projects:staffing` — `projectStaffing`, beside
+//!   `pipelineSteps:list`'s reading of who runs a step (`ported::pipelines::step_views`).
+//! - `pipeline:save`, `pipeline:validate` — [`save`], their payloads read by [`payload`]; a save
+//!   that wrote tells the engine and pushes `config:changed`, as its handler does, and a save
+//!   reaching what is still the backend's is handed back to it whole.
+//!
 //! Parity: `apps/desktop/src/main/shell/ported.pipelineSections.test.ts` records
 //! `apps/shell/tests/fixtures/ported-pipeline-sections.json` through the real handlers, and
 //! `ported.suggestionSettle.test.ts` records `suggestionDoors(db)` on the record's rows into
 //! `ported-suggestion-settle.json`; `apps/shell/tests/ported/pipeline_sections.rs` replays both.
 
+pub mod payload;
+pub mod save;
 pub mod sections;
 pub mod suggestions;
+pub mod versions;
 
 use serde_json::{Map, Value};
 
@@ -29,11 +38,15 @@ use crate::core::store::{Outcome, Store, Thrown};
 use crate::ported::{check_void, expected, object, ok, refused};
 
 /// The channels answered here.
-pub const CHANNELS: [&str; 4] = [
+pub const CHANNELS: [&str; 8] = [
     "pipelines:divergence",
     "sections:list",
     "sections:publishPreflight",
     "sections:publish",
+    "pipeline:save",
+    "pipeline:validate",
+    "pipeline:versions",
+    "projects:staffing",
 ];
 
 /// What a channel here answers: its envelope, or the request to hand back to the backend.
@@ -191,5 +204,93 @@ pub fn answer(store: &Store, channel: &str, payload: Option<&Value>) -> Option<A
             },
         },
         _ => return None,
+    })
+}
+
+/// `<userData>/module-secrets`, where the core's supervisor installed this machine's record; none
+/// where it did not (a replay), which keeps no secret files.
+fn module_secrets() -> Option<std::path::PathBuf> {
+    let record = crate::core::record::device_record::installed()?;
+    let session = record.session();
+    Some(
+        session
+            .organisation_secrets
+            .parent()?
+            .join("module-secrets"),
+    )
+}
+
+/// [`answer`], and the channels that write the graph or judge it, which tell the engine
+/// (`supervisor`).
+pub fn answer_with(
+    store: &Store,
+    supervisor: &dyn super::live::LiveSupervisor,
+    channel: &str,
+    payload: Option<&Value>,
+) -> Option<Answered> {
+    let parsed = match channel {
+        "pipeline:save" | "pipeline:validate" | "pipeline:versions" => {
+            payload::parse(channel, payload)?
+        }
+        "projects:staffing" => {
+            return Some(envelope(
+                channel,
+                one_string(payload, "projectId").map(|project_id| {
+                    store.read(|connection| {
+                        crate::ported::pipelines::step_views::project_staffing(
+                            connection,
+                            &project_id,
+                        )
+                        .map_err(crate::core::store::refuse)
+                    })
+                }),
+            ));
+        }
+        _ => return answer(store, channel, payload),
+    };
+    let input = match parsed {
+        Err(_) => return Some(Answered::HandBack),
+        Ok(Err(issues)) => return Some(envelope(channel, Err(issues))),
+        Ok(Ok(input)) => input,
+    };
+    if channel == "pipeline:versions" {
+        return Some(envelope(channel, Ok(versions::versions(store, &input))));
+    }
+    let active = match super::commands::active_project_id(store) {
+        Ok(active) => active,
+        Err(thrown) => return Some(envelope(channel, Ok(Err(thrown)))),
+    };
+    Some(match channel {
+        "pipeline:validate" => match save::validate_pipeline(store, &active, &input) {
+            Ok(None) => Answered::HandBack,
+            Ok(Some(answer)) => envelope(channel, Ok(Ok(answer))),
+            Err(thrown) => envelope(channel, Ok(Err(thrown))),
+        },
+        _ => {
+            let secrets = module_secrets();
+            let removed = |step_ids: Vec<String>| {
+                if let Some(root) = &secrets {
+                    save::clear_step_secrets(root, &step_ids);
+                }
+            };
+            match save::save_pipeline(
+                store,
+                &active,
+                &input,
+                &save::SaveOptions::default(),
+                Some(&removed),
+            ) {
+                Ok(save::Saved::HandBack(_)) => Answered::HandBack,
+                Ok(save::Saved::Answer(answer)) => {
+                    if answer["saved"] == Value::Bool(true) {
+                        // A new or re-owned step may be immediately dispatchable.
+                        supervisor.notify_state_change(None);
+                        store.push("config:changed", serde_json::json!({}));
+                    }
+                    envelope(channel, Ok(Ok(answer)))
+                }
+                Err(thrown) => envelope(channel, Ok(Err(thrown))),
+            }
+        }
     })
 }

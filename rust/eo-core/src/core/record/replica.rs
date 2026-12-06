@@ -600,14 +600,15 @@ fn store_replica_versions(connection: &Connection, pipeline: &Value) -> rusqlite
     Ok(())
 }
 
-/// `isDiverged(db, pipelineId)`: the organisation's publishes no longer reach this pipeline.
+/// `isDiverged(db, pipelineId)` ([`suggestions::is_diverged`]), for an id the record sent: one
+/// that is not text names no pipeline here.
+///
+/// [`suggestions::is_diverged`]: crate::core::channels::pipelines::suggestions::is_diverged
 fn is_diverged(connection: &Connection, pipeline_id: &Value) -> rusqlite::Result<bool> {
-    Ok(first(
-        connection,
-        "SELECT id FROM pipelines WHERE (pipelines.id = ?1 AND pipelines.diverged_at IS NOT NULL)",
-        &[bind(pipeline_id)],
-    )?
-    .is_some())
+    match pipeline_id.as_str() {
+        Some(id) => crate::core::channels::pipelines::suggestions::is_diverged(connection, id),
+        None => Ok(false),
+    }
 }
 
 /// `upsertReplicaPipeline(db, pipeline)`: a record-held project's graph, written in step with

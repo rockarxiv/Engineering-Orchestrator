@@ -459,7 +459,11 @@ fn qualified(entry: &Value) -> String {
 
 /// `insertItemType(db, projectId, entry)`: one type written exactly as the pack declares it,
 /// overrides included.
-fn insert_item_type(store: &Store, project_id: Option<&str>, entry: &Value) -> Outcome<()> {
+pub(crate) fn insert_item_type(
+    store: &Store,
+    project_id: Option<&str>,
+    entry: &Value,
+) -> Outcome<()> {
     let id = store.new_id();
     let now = store.now();
     let overrides = match &entry["actionOverrides"] {

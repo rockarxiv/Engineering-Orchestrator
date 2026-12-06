@@ -44,7 +44,7 @@ use crate::core::timers::Timers;
 pub const DEFAULT_MODULE_TIMEOUT_MS: f64 = 10.0 * 60.0 * 1000.0;
 
 /// `KILL_GRACE_MS`.
-const KILL_GRACE_MS: u64 = 5000;
+pub(super) const KILL_GRACE_MS: u64 = 5000;
 
 /// `MAX_RESULT_CHARS`, `MAX_PARTIAL_LINE_CHARS`.
 const MAX_RESULT_CHARS: usize = 1_000_000;
@@ -385,7 +385,7 @@ pub fn module_input_problems(manifest: &Value, configured: &Value) -> Vec<String
 }
 
 /// A random version-4 UUID (`randomUUID()`), from the operating system's random bytes.
-fn random_uuid() -> Result<String, String> {
+pub(super) fn random_uuid() -> Result<String, String> {
     let mut bytes = [0_u8; 16];
     eo_process::sys::random_bytes(&mut bytes).map_err(|error| error.to_string())?;
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -458,7 +458,7 @@ fn length16(text: &str) -> usize {
 }
 
 /// `text.slice(-limit)`, by UTF-16 units.
-fn tail16(text: String, limit: usize) -> String {
+pub(super) fn tail16(text: String, limit: usize) -> String {
     if text.len() <= limit {
         return text;
     }
@@ -796,7 +796,7 @@ fn parse_finding(entry: &Value) -> Option<Finding> {
 
 // ── The run ──────────────────────────────────────────────────────────
 
-enum Heard {
+pub(super) enum Heard {
     Stdout(Vec<u8>),
     Stderr(Vec<u8>),
     Transcript(Vec<u8>),
@@ -812,8 +812,11 @@ enum Heard {
 }
 
 /// Reads one descriptor to its end, telling `heard` each chunk as `wrap` makes it.
-fn drain<R>(mut reader: R, heard: mpsc::UnboundedSender<Heard>, wrap: Option<fn(Vec<u8>) -> Heard>)
-where
+pub(super) fn drain<R>(
+    mut reader: R,
+    heard: mpsc::UnboundedSender<Heard>,
+    wrap: Option<fn(Vec<u8>) -> Heard>,
+) where
     R: tokio::io::AsyncRead + Unpin + 'static,
 {
     tokio::task::spawn_local(async move {
@@ -1244,7 +1247,7 @@ impl Run<'_> {
 }
 
 /// `spawn`'s `error.message` for a launch that failed: `spawn <file> <CODE>`.
-fn spawn_message(program: &OsString, error: &std::io::Error) -> String {
+pub(super) fn spawn_message(program: &OsString, error: &std::io::Error) -> String {
     if error.kind() == std::io::ErrorKind::Unsupported {
         return error.to_string();
     }

@@ -57,6 +57,58 @@ pub struct Holding {
     pub step_id: String,
     pub step_name: String,
     pub count: i64,
+    /// How many of them are archived (`count(items.archivedAt)`).
+    pub archived: i64,
+}
+
+impl Holding {
+    /// `stepHoldsItemsMessage(hold)`.
+    pub fn message(&self) -> String {
+        let lead = if self.count == 1 {
+            format!(
+                "{} has 1 item on it. Move it before removing the step.",
+                self.step_name
+            )
+        } else {
+            format!(
+                "{} has {} items on it. Move them before removing the step.",
+                self.step_name, self.count
+            )
+        };
+        if self.archived == 0 {
+            return lead;
+        }
+        if self.archived == self.count {
+            return if self.count == 1 {
+                format!("{lead} It is archived — restore it first.")
+            } else {
+                format!("{lead} All of them are archived — restore them first.")
+            };
+        }
+        if self.archived == 1 {
+            format!("{lead} 1 of them is archived — restore it first.")
+        } else {
+            format!(
+                "{lead} {} of them are archived — restore them first.",
+                self.archived
+            )
+        }
+    }
+
+    /// The problem a save is refused with (`{ severity, stateId, message, holdsItems }`).
+    pub fn problem(&self) -> Value {
+        json!({
+            "severity": "error",
+            "stateId": self.step_id,
+            "message": self.message(),
+            "holdsItems": {
+                "stepId": self.step_id,
+                "stepName": self.step_name,
+                "count": self.count,
+                "archived": self.archived,
+            },
+        })
+    }
 }
 
 /// `ReplacePipelineGraphOptions` as a template update passes them. `None` is `undefined`.
@@ -183,6 +235,28 @@ pub fn replace_pipeline_graph(
     routes: &[Map<String, Value>],
     options: &GraphOptions,
 ) -> R<Result<Value, Vec<Holding>>> {
+    replace_pipeline_graph_filing(
+        connection,
+        writer,
+        pipeline_id,
+        steps,
+        routes,
+        options,
+        true,
+    )
+}
+
+/// [`replace_pipeline_graph`] with `fileVersion` said (W8 C4a): `false` is a diverged copy's
+/// save, which files no version (EO-331) and answers with the one the pipeline is on.
+pub fn replace_pipeline_graph_filing(
+    connection: &Connection,
+    writer: &Writer,
+    pipeline_id: &str,
+    steps: &[Map<String, Value>],
+    routes: &[Map<String, Value>],
+    options: &GraphOptions,
+    file_version: bool,
+) -> R<Result<Value, Vec<Holding>>> {
     let mut outgoing =
         ensure_current_version(connection, &Minted(writer), writer.now(), pipeline_id)?;
     let existing: Vec<(String, Sql, Sql)> = all(
@@ -226,7 +300,7 @@ pub fn replace_pipeline_graph(
         let holding: Vec<Holding> = all(
             connection,
             &format!(
-                "SELECT step_id, count(*) FROM items WHERE items.step_id IN {} GROUP BY items.step_id",
+                "SELECT step_id, count(*), count(archived_at) FROM items WHERE items.step_id IN {} GROUP BY items.step_id",
                 crate::core::store::sql::marks(1, removed.len())
             ),
             &params,
@@ -238,6 +312,10 @@ pub fn replace_pipeline_graph(
             };
             let count = match row[1] {
                 Sql::Integer(count) => count,
+                _ => 0,
+            };
+            let archived = match row[2] {
+                Sql::Integer(archived) => archived,
                 _ => 0,
             };
             if count == 0 {
@@ -252,6 +330,7 @@ pub fn replace_pipeline_graph(
                 step_id: step_id.clone(),
                 step_name,
                 count,
+                archived,
             })
         })
         .collect();
@@ -260,7 +339,9 @@ pub fn replace_pipeline_graph(
         }
     }
 
-    if let Some(caught_up) = catch_up_current_version(connection, writer, pipeline_id)? {
+    if file_version
+        && let Some(caught_up) = catch_up_current_version(connection, writer, pipeline_id)?
+    {
         outgoing = Some(caught_up);
     }
 
@@ -436,6 +517,9 @@ pub fn replace_pipeline_graph(
         rusqlite::params![pipeline_id, writer.now()],
     )?;
 
+    if !file_version && let Some(outgoing) = &outgoing {
+        return Ok(Ok(js(&outgoing.number)));
+    }
     let filed = create_version(
         connection,
         writer,
@@ -462,8 +546,11 @@ fn versions_to_keep(connection: &Connection) -> R<i64> {
         .map_or(DEFAULT_PIPELINE_VERSIONS_TO_KEEP, |count| count as i64))
 }
 
-/// `unreachableRetiredSteps(db, pipelineId)`.
-fn unreachable_retired_steps(connection: &Connection, retired: &[String]) -> R<Vec<String>> {
+/// `unreachableRetiredSteps(db, pipelineId)`, over the pipeline's retired steps.
+pub(crate) fn unreachable_retired_steps(
+    connection: &Connection,
+    retired: &[String],
+) -> R<Vec<String>> {
     if retired.is_empty() {
         return Ok(Vec::new());
     }

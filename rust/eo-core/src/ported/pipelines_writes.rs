@@ -103,7 +103,7 @@ use super::js;
 use super::store::Store;
 use super::write::{Writer, new_id};
 use super::{expected, object};
-use crate::core::ids::Uuidv7;
+use crate::core::ids::Ids;
 use crate::core::jobs::versions::{
     Snapshot, Version, create_pipeline_version, ensure_current_version, live_snapshot,
     stored_snapshot,
@@ -149,8 +149,9 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
             move |request: Request| -> Answer {
                 super::answer(&request, check_pipeline_id, |pipeline_id| {
                     let now = discard.now();
-                    let answer = discard
-                        .write(|transaction| discard_edits(transaction, now, &pipeline_id))?;
+                    let answer = discard.write(|transaction| {
+                        discard_edits(transaction, discard.as_ref(), now, &pipeline_id)
+                    })?;
                     // `announcePipeline`: every answer, refusals included.
                     discard.push("config:changed", json!({}));
                     // The response schema, after the writes and the push as in
@@ -916,7 +917,12 @@ fn broken(message: impl Into<String>) -> rusqlite::Error {
 
 // ── discardEditsCommand ─────────────────────────────────────────────
 
-fn discard_edits(connection: &Connection, now: i64, pipeline_id: &str) -> Fallible<Value> {
+fn discard_edits(
+    connection: &Connection,
+    ids: &dyn Ids,
+    now: i64,
+    pipeline_id: &str,
+) -> Fallible<Value> {
     let refuse =
         |problem: String| json!({ "discarded": false, "version": null, "problem": problem });
     let Some(diverged_from) = divergence(connection, pipeline_id)? else {
@@ -945,7 +951,8 @@ fn discard_edits(connection: &Connection, now: i64, pipeline_id: &str) -> Fallib
     let Some((version_id, number)) = version else {
         return Ok(refuse(NOT_HELD.to_owned()));
     };
-    if let Some(problem) = restore_version(connection, now, pipeline_id, &version_id, &number)? {
+    if let Some(problem) = restore_version(connection, ids, now, pipeline_id, &version_id, &number)?
+    {
         return Ok(refuse(problem));
     }
     // `clearDivergence`.
@@ -973,9 +980,12 @@ fn divergence(connection: &Connection, pipeline_id: &str) -> Fallible<Option<Sql
     })
 }
 
-/// `restoreVersion`: the version's document written back as the live graph, or why not.
+/// `restoreVersion`: the version's document written back as the live graph, or why not; the
+/// versions and routes it files minted from `ids` (the writer's, so a replay mints the
+/// recording's).
 pub(crate) fn restore_version(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     pipeline_id: &str,
     version_id: &Sql,
@@ -987,7 +997,7 @@ pub(crate) fn restore_version(
             "EO cannot read the document {label} froze, so there is nothing to roll back to."
         )));
     };
-    match replace_graph(connection, now, pipeline_id, &snapshot, version_id)? {
+    match replace_graph(connection, ids, now, pipeline_id, &snapshot, version_id)? {
         Ok(()) => Ok(None),
         Err(holding) => {
             let holding: Vec<String> = holding
@@ -1014,12 +1024,13 @@ type Holding = (String, String);
 /// the rows have them, and each module step pinned afresh (`stepModuleVersion`).
 fn replace_graph(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     pipeline_id: &str,
     snapshot: &Snapshot,
     republish: &Sql,
 ) -> Fallible<Result<(), Vec<Holding>>> {
-    let outgoing = ensure_current_version(connection, &Uuidv7, now, pipeline_id)?;
+    let outgoing = ensure_current_version(connection, ids, now, pipeline_id)?;
 
     let mut statement = connection
         .prepare("SELECT id, name, retired_version FROM pipeline_steps WHERE pipeline_id = ?1")?;
@@ -1074,7 +1085,7 @@ fn replace_graph(
         }
     }
 
-    let outgoing = catch_up_current_version(connection, now, pipeline_id)?.or(outgoing);
+    let outgoing = catch_up_current_version(connection, ids, now, pipeline_id)?.or(outgoing);
 
     connection.execute(
         "DELETE FROM step_routes WHERE pipeline_id = ?1",
@@ -1174,7 +1185,7 @@ fn replace_graph(
             "INSERT INTO step_routes (id, pipeline_id, from_step_id, result_key, label, tone, target, position, traversal_limit) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             rusqlite::params_from_iter([
-                Sql::Text(new_id()),
+                Sql::Text(ids.new_id()),
                 Sql::Text(pipeline_id.to_owned()),
                 field("fromStepId"),
                 field("resultKey"),
@@ -1269,17 +1280,18 @@ fn pin_entry_rules(connection: &Connection, rules: &[Value]) -> Fallible<Vec<Val
 // The versions' reads and writes (`ensureCurrentVersion`, `createPipelineVersion`, the
 // `PipelineGraphSnapshotSchema` parse) are `core::jobs::versions`', the one copy since the flip
 // (F1b): a job's firing, a move's entry and a pipeline save file a version alike. Its ids are
-// minted as the rest of this file mints them, from the process's UUIDv7s.
+// minted from the writer's ids (W8 C4a), so a replay mints the recording's.
 
 /// `catchUpCurrentVersion`: where the live graph says something the current version's document
 /// does not, the live graph filed as a version of its own and the items bound to the outgoing one
 /// bound to it.
 fn catch_up_current_version(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     pipeline_id: &str,
 ) -> Fallible<Option<Version>> {
-    let Some(current) = ensure_current_version(connection, &Uuidv7, now, pipeline_id)? else {
+    let Some(current) = ensure_current_version(connection, ids, now, pipeline_id)? else {
         return Ok(None);
     };
     let Some(stored) = stored_snapshot(connection, &current.id)? else {
@@ -1289,7 +1301,7 @@ fn catch_up_current_version(
     if same_graph(&stored, &live) {
         return Ok(Some(current));
     }
-    let caught_up = create_pipeline_version(connection, &Uuidv7, now, pipeline_id)?;
+    let caught_up = create_pipeline_version(connection, ids, now, pipeline_id)?;
     connection.execute(
         "UPDATE items SET pipeline_version_id = ?1, updated_at = ?2 WHERE pipeline_id = ?3 AND pipeline_version_id = ?4",
         (&caught_up.id, now, pipeline_id, &current.id),

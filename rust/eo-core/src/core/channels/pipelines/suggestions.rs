@@ -549,7 +549,7 @@ fn apply_document(
         },
         entry_rules: Some(entry_rules),
         created_by: by.map(str::to_owned),
-        release_notes: None,
+        ..GraphOptions::default()
     };
     let writer = std::sync::Arc::clone(store.writer());
     let replaced = store.write(|connection| {
@@ -599,7 +599,10 @@ pub fn divergence(store: &Store, pipeline_id: &str) -> Outcome<Value> {
 
 /// `divergence(db, pipelineId)?.versionId`: the version a diverged pipeline was made from (`""`
 /// where the row names none), or `None` where it has not diverged.
-fn diverged_from(connection: &Connection, pipeline_id: &str) -> rusqlite::Result<Option<String>> {
+pub(crate) fn diverged_from(
+    connection: &Connection,
+    pipeline_id: &str,
+) -> rusqlite::Result<Option<String>> {
     let Some(row) = first(
         connection,
         "SELECT diverged_from_version_id, diverged_at FROM pipelines WHERE pipelines.id = ?1",

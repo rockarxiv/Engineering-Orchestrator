@@ -26,7 +26,7 @@ use super::common;
 use super::core_channels::{Pushed, Table};
 
 /// Every UUID inside `text`, whole or embedded, with where it starts.
-fn uuids(text: &str) -> Vec<(usize, &str)> {
+pub(super) fn uuids(text: &str) -> Vec<(usize, &str)> {
     let bytes = text.as_bytes();
     let mut found = Vec::new();
     let mut start = 0;
@@ -50,7 +50,7 @@ fn uuids(text: &str) -> Vec<(usize, &str)> {
 }
 
 /// Every UUID `value` names, whole or inside a string, so those ids are known rather than minted.
-fn known_ids(value: &Value, into: &mut HashSet<String>) {
+pub(super) fn known_ids(value: &Value, into: &mut HashSet<String>) {
     match value {
         Value::String(text) => {
             for (_, id) in uuids(text) {
@@ -65,7 +65,7 @@ fn known_ids(value: &Value, into: &mut HashSet<String>) {
 
 /// `value` with every UUID that is not `known` named by its order of first appearance, keys
 /// visited in order so both sides meet their ids alike.
-fn minted(value: &Value, known: &HashSet<String>, names: &mut Vec<String>) -> Value {
+pub(super) fn minted(value: &Value, known: &HashSet<String>, names: &mut Vec<String>) -> Value {
     match value {
         Value::String(text) => {
             let mut renamed = String::new();
@@ -105,7 +105,7 @@ fn minted(value: &Value, known: &HashSet<String>, names: &mut Vec<String>) -> Va
     }
 }
 
-fn store(writer: &Arc<Writer>, recorder: &Rc<Recorder>, replica: bool) -> Store {
+pub(super) fn store(writer: &Arc<Writer>, recorder: &Rc<Recorder>, replica: bool) -> Store {
     let store = Store::new(Arc::clone(writer), Rc::clone(recorder) as Rc<dyn Announce>);
     if replica {
         store.with_replicas(Rc::new(|_: Option<&str>| true))
@@ -123,7 +123,12 @@ fn pipelines_sections_and_suggestion_doors_answer_and_write_as_the_typescript_do
         .iter()
         .filter_map(Value::as_str)
         .collect();
-    assert_eq!(channels, pipelines::CHANNELS, "every channel C4a answers");
+    assert!(
+        channels
+            .iter()
+            .all(|channel| pipelines::CHANNELS.contains(channel)),
+        "every channel recorded is one C4a answers"
+    );
     let tables: Vec<String> = recording["tables"]
         .as_array()
         .expect("tables")

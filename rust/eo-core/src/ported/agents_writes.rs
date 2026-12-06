@@ -3139,7 +3139,7 @@ fn read_definition(
 
 /// `getActionDefinition`.
 fn definition_by(
-    transaction: &Transaction<'_>,
+    transaction: &rusqlite::Connection,
     role: &str,
     action: &str,
 ) -> rusqlite::Result<Option<DefinitionRow>> {
@@ -3172,7 +3172,7 @@ fn definition_view(definition: &DefinitionRow) -> Option<Value> {
 
 /// `setActionLearningReview`: the pair's setting inserted or changed.
 fn set_learning_review(
-    transaction: &Transaction<'_>,
+    transaction: &rusqlite::Connection,
     role: &str,
     action: &str,
     learning_review: bool,
@@ -3185,6 +3185,104 @@ fn set_learning_review(
         rusqlite::params![new_id(), role, action, learning_review, now],
     )?;
     Ok(())
+}
+
+// ── A role's definitions as an import adopts them (W8 C6) ──────────────
+
+/// What became of one definition a document carries (`adoptExportedActions`,
+/// `adoptCarriedSchemas`, `actionDefinitionAdoption.ts`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Adoption {
+    /// Written: this installation had no definition of the pair.
+    Defined,
+    /// This installation's own definition, the same as the document's.
+    Same,
+    /// This installation's own definition, kept although the document's differs.
+    Kept,
+    /// What `readActionDefinitionDraft` refused it for.
+    Refused(Vec<String>),
+}
+
+/// One definition a document carries: `{ role, action, description, results, fields,
+/// learningReview? }`.
+pub(crate) struct Carried<'a> {
+    pub role: &'a str,
+    pub action: &'a str,
+    pub description: &'a str,
+    /// `(key, label, meaning)`.
+    pub results: Vec<(String, String, String)>,
+    pub fields: Map<String, Value>,
+    pub learning_review: Option<bool>,
+}
+
+impl Carried<'_> {
+    fn draft(&self) -> RoleActionSave {
+        RoleActionSave {
+            role: self.role.to_owned(),
+            action: self.action.to_owned(),
+            description: self.description.to_owned(),
+            results: Some(self.results.clone()),
+            fields: self.fields.clone(),
+            learning_review: self.learning_review,
+        }
+    }
+
+    /// Whether this installation can judge the definition without ajv: [`fields_compile_surely`].
+    pub(crate) fn judged_here(&self) -> bool {
+        fields_compile_surely(&self.fields)
+    }
+
+    /// `readActionDefinitionDraft(draft)`'s problems, none where it reads.
+    pub(crate) fn problems(&self) -> Vec<String> {
+        read_definition_draft(&self.draft(), &self.results)
+            .err()
+            .unwrap_or_default()
+    }
+}
+
+/// `adoptExportedActions`' and `adoptCarriedSchemas`' one definition: written where this
+/// installation has none of the pair (`saveActionDefinition`, its learning review with it), and
+/// otherwise this installation's own kept, compared with the document's only where `compare`
+/// (`adoptExportedActions` compares; `adoptCarriedSchemas` keeps whatever is there).
+pub(crate) fn adopt_definition(
+    connection: &rusqlite::Connection,
+    carried: &Carried<'_>,
+    compare: bool,
+    now: i64,
+) -> rusqlite::Result<Adoption> {
+    let draft = carried.draft();
+    let read = match read_definition_draft(&draft, &carried.results) {
+        Ok(read) => read,
+        Err(problems) => return Ok(Adoption::Refused(problems)),
+    };
+    if let Some(existing) = definition_by(connection, &read.role, &read.action)? {
+        if !compare {
+            return Ok(Adoption::Kept);
+        }
+        let same = matches!(&existing.description, Sql::Text(text) if *text == read.description)
+            && existing.results == read.results
+            && existing.fields == read.fields;
+        return Ok(if same { Adoption::Same } else { Adoption::Kept });
+    }
+    let results_text = js_stringify(&Value::Array(read.results.clone()));
+    let fields_text = js_stringify(&Value::Object(read.fields.clone()));
+    connection.execute(
+        "INSERT INTO action_definitions (id, role, action, description, results, fields, \
+         created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+        rusqlite::params![
+            new_id(),
+            read.role,
+            read.action,
+            read.description,
+            results_text,
+            fields_text,
+            now
+        ],
+    )?;
+    if let Some(learning_review) = read.learning_review {
+        set_learning_review(connection, &read.role, &read.action, learning_review, now)?;
+    }
+    Ok(Adoption::Defined)
 }
 
 /// What `registryForProject(db, null)` reads that can throw: every definition's JSON columns,
@@ -3245,6 +3343,60 @@ fn own_definition_usable(
         return Ok(Some(false));
     }
     Ok(answer_compiles_surely(&definition.results, &definition.fields).then_some(true))
+}
+
+/// `saveActionDefinition(db, draft)` inside a publish's own transaction (W8 C4a: a `pipeline:save`
+/// carrying definitions, EO-426): the problems it is refused for, or the row written and the
+/// pair's learning review set. `None` where the draft is not one zod's parse leaves.
+pub(crate) fn save_proposed_definition(
+    connection: &rusqlite::Connection,
+    ids: &dyn crate::core::ids::Ids,
+    draft: &Value,
+    now: i64,
+) -> rusqlite::Result<Option<Result<(), Vec<String>>>> {
+    let Some((save, results)) = proposed_draft(draft) else {
+        return Ok(None);
+    };
+    let read = match read_definition_draft(&save, &results) {
+        Ok(read) => read,
+        Err(problems) => return Ok(Some(Err(problems))),
+    };
+    let results_text = js_stringify(&Value::Array(read.results.clone()));
+    let fields_text = js_stringify(&Value::Object(read.fields.clone()));
+    match definition_by(connection, &read.role, &read.action)? {
+        Some(existing) => {
+            connection.execute(
+                "UPDATE action_definitions SET description = ?1, results = ?2, fields = ?3, \
+                 updated_at = ?4 WHERE id = ?5",
+                rusqlite::params![
+                    read.description,
+                    results_text,
+                    fields_text,
+                    now,
+                    existing.id
+                ],
+            )?;
+        }
+        None => {
+            connection.execute(
+                "INSERT INTO action_definitions (id, role, action, description, results, fields, \
+                 created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+                rusqlite::params![
+                    ids.new_id(),
+                    read.role,
+                    read.action,
+                    read.description,
+                    results_text,
+                    fields_text,
+                    now
+                ],
+            )?;
+        }
+    }
+    if let Some(learning_review) = read.learning_review {
+        set_learning_review(connection, &read.role, &read.action, learning_review, now)?;
+    }
+    Ok(Some(Ok(())))
 }
 
 /// `saveRoleActionCommand`.

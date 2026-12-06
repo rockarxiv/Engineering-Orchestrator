@@ -95,6 +95,11 @@
     "moduleForkedFrom",
     "listModuleVersions",
     "moduleInLiveUse",
+    "saveModule",
+    "addModuleTests",
+    "putModuleTests",
+    "moduleTestsWouldChange",
+    "deleteModuleTest",
     "resolveModuleChangeProposal",
     "drawReferencedModuleChange",
     "upsertReplicaMessage",
@@ -146,6 +151,7 @@
     "modules",
     "module_tests",
     "module_versions",
+    "module_trial_grants",
     "module_change_proposals",
     "trial_rounds",
     "trial_outcomes",
@@ -195,6 +201,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -359,6 +366,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -693,6 +701,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -1179,6 +1188,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -1924,6 +1934,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -3718,6 +3729,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -4237,6 +4249,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -5747,6 +5760,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -6153,6 +6167,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -6875,6 +6890,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -6913,6 +6929,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -6989,6 +7006,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -7414,6 +7432,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -8347,6 +8366,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -8846,6 +8866,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -9705,6 +9726,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -10478,6 +10500,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -12204,6 +12227,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -12725,6 +12749,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -13642,6 +13667,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -14078,6 +14104,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -14727,6 +14754,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -15242,6 +15270,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -15905,6 +15934,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -16352,6 +16382,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [
           {
@@ -17357,6 +17388,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [
           {
@@ -17916,6 +17948,7 @@
             "created_at": 2
           }
         ],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -18533,6 +18566,1176 @@
             "created_at": 2
           }
         ],
+        "module_trial_grants": [],
+        "module_change_proposals": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": [],
+        "messages": [],
+        "memories": []
+      }
+    },
+    {
+      "what": "the module catalog's writes (W8 C5): saved new, refused, saved over an approval and a trial grant; cases added, replaced, weighed and deleted",
+      "tables": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Owen",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a2",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 1,
+            "created_at": 10,
+            "updated_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000082",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/notes\"}",
+            "position": 0,
+            "created_at": 12,
+            "updated_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000083",
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "kind": "none",
+            "config": "{\"anything\":[1]}",
+            "position": 0,
+            "created_at": 13,
+            "updated_at": 13
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-00000000005b",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000009001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "go",
+            "label": "Go",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "Done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 0,
+            "traversal_limit": 2
+          }
+        ],
+        "pipeline_versions": [],
+        "items": [],
+        "item_extensions": [],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [],
+        "comment_mentions": [],
+        "attachments": [],
+        "jira_attachment_links": [],
+        "outbox": [],
+        "runs": [],
+        "run_events": [],
+        "side_calls": [],
+        "item_watches": [],
+        "jobs": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "slug": "check",
+            "name": "Check",
+            "description": "Checks",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 5,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007002",
+            "slug": "gone",
+            "name": "Gone",
+            "description": "Archived",
+            "code": "export default 2",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": 3,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007003",
+            "slug": "kept",
+            "name": "Kept",
+            "description": "Approved",
+            "code": "export default 3",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 6,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000007101",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "green",
+            "source": "t1",
+            "created_at": 2,
+            "updated_at": 2
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007103",
+            "module_id": "01900000-0000-7000-8000-000000007003",
+            "description": "kept",
+            "source": "t3",
+            "created_at": 2,
+            "updated_at": 2
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000007201",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "number": 1,
+            "name": "Check",
+            "description": "Checks",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "tests": "[]",
+            "approved_at": 5,
+            "created_at": 1
+          }
+        ],
+        "module_trial_grants": [
+          {
+            "id": "01900000-0000-7000-8000-000000007301",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "trial_pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "granted_by": "01900000-0000-7000-8000-0000000000a1",
+            "granted_at": 4,
+            "needs": "{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":true,\"attach\":false,\"create\":false}",
+            "withdrawn_at": null
+          }
+        ],
+        "module_change_proposals": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": [],
+        "messages": [],
+        "memories": []
+      },
+      "calls": [
+        {
+          "args": [
+            {
+              "slug": "fresh",
+              "name": "Fresh",
+              "description": "New",
+              "code": "export default 4",
+              "manifest": {
+                "name": "Fresh",
+                "inputs": {},
+                "results": []
+              },
+              "originalScript": null,
+              "source": "architect"
+            }
+          ],
+          "fn": "saveModule",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "module": {
+              "id": "0000ffff-0000-7000-8000-000000000001",
+              "slug": "fresh",
+              "name": "Fresh",
+              "description": "New",
+              "code": "export default 4",
+              "manifest": {
+                "name": "Fresh",
+                "inputs": {},
+                "results": []
+              },
+              "originalScript": null,
+              "source": "architect",
+              "approvedAt": null,
+              "createdAt": 1780000000000,
+              "updatedAt": 1780000000000,
+              "archivedAt": null
+            }
+          }
+        },
+        {
+          "args": [
+            {
+              "slug": "check",
+              "name": "Clash",
+              "description": "Taken",
+              "code": "x",
+              "manifest": {
+                "name": "Clash",
+                "inputs": {},
+                "results": []
+              },
+              "originalScript": null
+            }
+          ],
+          "fn": "saveModule",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "Another module already uses the slug \"check\"."
+          }
+        },
+        {
+          "args": [
+            {
+              "id": "01900000-0000-7000-8000-000000000fff",
+              "slug": "nowhere",
+              "name": "Nowhere",
+              "description": "None",
+              "code": "x",
+              "manifest": {
+                "name": "Nowhere",
+                "inputs": {},
+                "results": []
+              },
+              "originalScript": null
+            }
+          ],
+          "fn": "saveModule",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": false,
+            "reason": "No module 01900000-0000-7000-8000-000000000fff."
+          }
+        },
+        {
+          "args": [
+            {
+              "id": "01900000-0000-7000-8000-000000007001",
+              "slug": "check",
+              "name": "Check",
+              "description": "Checks",
+              "code": "export default 11",
+              "manifest": {
+                "name": "Check",
+                "description": "Checks",
+                "inputs": {},
+                "needs": {
+                  "bin": [],
+                  "env": [],
+                  "network": true,
+                  "item": false,
+                  "comment": false,
+                  "attach": false,
+                  "create": false
+                },
+                "results": [
+                  "done"
+                ]
+              },
+              "originalScript": null,
+              "source": "user"
+            },
+            1780000000001
+          ],
+          "fn": "saveModule",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "ok": true,
+            "module": {
+              "id": "01900000-0000-7000-8000-000000007001",
+              "slug": "check",
+              "name": "Check",
+              "description": "Checks",
+              "code": "export default 11",
+              "manifest": {
+                "name": "Check",
+                "description": "Checks",
+                "inputs": {},
+                "needs": {
+                  "bin": [],
+                  "env": [],
+                  "network": true,
+                  "item": false,
+                  "comment": false,
+                  "attach": false,
+                  "create": false
+                },
+                "results": [
+                  "done"
+                ]
+              },
+              "originalScript": null,
+              "source": "user",
+              "approvedAt": null,
+              "createdAt": 1,
+              "updatedAt": 1780000000001,
+              "archivedAt": null
+            },
+            "withdrawnTrialGrants": [
+              {
+                "id": "01900000-0000-7000-8000-000000007301",
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "trialPipelineId": "01900000-0000-7000-8000-000000000051",
+                "grantedBy": "01900000-0000-7000-8000-0000000000a1",
+                "grantedAt": 4,
+                "needs": {
+                  "bin": [],
+                  "env": [],
+                  "network": false,
+                  "item": false,
+                  "comment": true,
+                  "attach": false,
+                  "create": false
+                },
+                "withdrawnAt": 1780000000001
+              }
+            ]
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007001",
+            [
+              {
+                "description": "green",
+                "source": "t1"
+              },
+              {
+                "description": "blue",
+                "source": "b"
+              }
+            ]
+          ],
+          "fn": "addModuleTests",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "ok": true,
+              "test": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "description": "blue",
+                "source": "b",
+                "createdAt": 1780000000000,
+                "updatedAt": 1780000000000
+              },
+              "approvalWithdrawn": false
+            }
+          ]
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007001",
+            [
+              {
+                "description": "green",
+                "source": "t1"
+              }
+            ],
+            {
+              "skipExisting": false,
+              "now": 1780000000002
+            }
+          ],
+          "fn": "addModuleTests",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "ok": true,
+              "test": {
+                "id": "0000ffff-0000-7000-8000-000000000003",
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "description": "green",
+                "source": "t1",
+                "createdAt": 1780000000002,
+                "updatedAt": 1780000000002
+              },
+              "approvalWithdrawn": false
+            }
+          ]
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007002",
+            [
+              {
+                "description": "gone",
+                "source": "g"
+              }
+            ]
+          ],
+          "fn": "addModuleTests",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "ok": false,
+              "reason": "That module has been deleted."
+            }
+          ]
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007001",
+            [
+              {
+                "description": "blue",
+                "source": "b"
+              }
+            ]
+          ],
+          "fn": "moduleTestsWouldChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": false
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007001",
+            [
+              {
+                "description": "blue",
+                "source": "b2"
+              }
+            ]
+          ],
+          "fn": "moduleTestsWouldChange",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": true
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007001",
+            [
+              {
+                "description": "blue",
+                "source": "b2"
+              },
+              {
+                "description": "red",
+                "source": "r"
+              }
+            ],
+            1780000000003
+          ],
+          "fn": "putModuleTests",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "ok": true,
+              "test": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "description": "blue",
+                "source": "b2",
+                "createdAt": 1780000000000,
+                "updatedAt": 1780000000003
+              },
+              "approvalWithdrawn": false
+            },
+            {
+              "ok": true,
+              "test": {
+                "id": "0000ffff-0000-7000-8000-000000000004",
+                "moduleId": "01900000-0000-7000-8000-000000007001",
+                "description": "red",
+                "source": "r",
+                "createdAt": 1780000000003,
+                "updatedAt": 1780000000003
+              },
+              "approvalWithdrawn": false
+            }
+          ]
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007002",
+            [
+              {
+                "description": "gone",
+                "source": "g"
+              }
+            ]
+          ],
+          "fn": "putModuleTests",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": [
+            {
+              "ok": false,
+              "reason": "That module has been deleted."
+            }
+          ]
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000007103",
+            1780000000004
+          ],
+          "fn": "deleteModuleTest",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": {
+            "moduleId": "01900000-0000-7000-8000-000000007003",
+            "approvalWithdrawn": true
+          }
+        },
+        {
+          "args": [
+            "01900000-0000-7000-8000-000000000fff"
+          ],
+          "fn": "deleteModuleTest",
+          "now": 1780000000000,
+          "fired": [],
+          "returned": null
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ada",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Owen",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a2",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": 5,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000081",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\"}",
+            "position": 1,
+            "created_at": 10,
+            "updated_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000082",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/notes\"}",
+            "position": 0,
+            "created_at": 12,
+            "updated_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000083",
+            "project_id": "01900000-0000-7000-8000-000000000092",
+            "kind": "none",
+            "config": "{\"anything\":[1]}",
+            "position": 0,
+            "created_at": 13,
+            "updated_at": 13
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-00000000005b",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Step 61",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Step 62",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Step 63",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000009001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "go",
+            "label": "Go",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000009002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "Done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 0,
+            "traversal_limit": 2
+          }
+        ],
+        "pipeline_versions": [],
+        "items": [],
+        "item_extensions": [],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [],
+        "comment_mentions": [],
+        "attachments": [],
+        "jira_attachment_links": [],
+        "outbox": [],
+        "runs": [],
+        "run_events": [],
+        "side_calls": [],
+        "item_watches": [],
+        "jobs": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "slug": "check",
+            "name": "Check",
+            "description": "Checks",
+            "code": "export default 11",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":true,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 1780000000001,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007002",
+            "slug": "gone",
+            "name": "Gone",
+            "description": "Archived",
+            "code": "export default 2",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": 3,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007003",
+            "slug": "kept",
+            "name": "Kept",
+            "description": "Approved",
+            "code": "export default 3",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 1780000000004,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "slug": "fresh",
+            "name": "Fresh",
+            "description": "New",
+            "code": "export default 4",
+            "manifest": "{\"name\":\"Fresh\",\"inputs\":{},\"results\":[]}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 1780000000000,
+            "updated_at": 1780000000000,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000007101",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "green",
+            "source": "t1",
+            "created_at": 2,
+            "updated_at": 2
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "blue",
+            "source": "b2",
+            "created_at": 1780000000000,
+            "updated_at": 1780000000003
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "green",
+            "source": "t1",
+            "created_at": 1780000000002,
+            "updated_at": 1780000000002
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "red",
+            "source": "r",
+            "created_at": 1780000000003,
+            "updated_at": 1780000000003
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000007201",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "number": 1,
+            "name": "Check",
+            "description": "Checks",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "tests": "[{\"id\":\"01900000-0000-7000-8000-000000007101\",\"description\":\"green\",\"source\":\"t1\",\"createdAt\":2,\"updatedAt\":2}]",
+            "approved_at": 5,
+            "created_at": 1
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "module_id": "0000ffff-0000-7000-8000-000000000001",
+            "number": 1,
+            "name": "Fresh",
+            "description": "New",
+            "code": "export default 4",
+            "manifest": "{\"name\":\"Fresh\",\"inputs\":{},\"results\":[]}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 1780000000000
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000006",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "number": 2,
+            "name": "Check",
+            "description": "Checks",
+            "code": "export default 11",
+            "manifest": "{\"name\":\"Check\",\"description\":\"Checks\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":true,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "tests": "[{\"id\":\"01900000-0000-7000-8000-000000007101\",\"description\":\"green\",\"source\":\"t1\",\"createdAt\":2,\"updatedAt\":2}]",
+            "approved_at": null,
+            "created_at": 1780000000001
+          }
+        ],
+        "module_trial_grants": [
+          {
+            "id": "01900000-0000-7000-8000-000000007301",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "trial_pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "granted_by": "01900000-0000-7000-8000-0000000000a1",
+            "granted_at": 4,
+            "needs": "{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":true,\"attach\":false,\"create\":false}",
+            "withdrawn_at": 1780000000001
+          }
+        ],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -18992,6 +20195,7 @@
           }
         ],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [
           {
             "id": "01900000-0000-7000-8000-000000007501",
@@ -19902,6 +21106,7 @@
           }
         ],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [
           {
             "id": "01900000-0000-7000-8000-000000007501",
@@ -20289,6 +21494,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -20867,6 +22073,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -21374,6 +22581,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],
@@ -23052,6 +24260,7 @@
         "modules": [],
         "module_tests": [],
         "module_versions": [],
+        "module_trial_grants": [],
         "module_change_proposals": [],
         "trial_rounds": [],
         "trial_outcomes": [],

@@ -372,6 +372,7 @@ pub fn publish(store: &Store, payload: &Publish) -> Outcome<Published> {
             let restored = store.write(|connection| {
                 crate::ported::pipelines_writes::restore_version(
                     connection,
+                    store.writer().as_ref(),
                     at,
                     pipeline_id,
                     version_id,

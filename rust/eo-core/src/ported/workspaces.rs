@@ -980,7 +980,7 @@ fn stat(path: &str) -> Option<std::fs::Metadata> {
 }
 
 /// `folderPathProblem`.
-fn folder_path_problem(path: &str) -> Option<String> {
+pub(crate) fn folder_path_problem(path: &str) -> Option<String> {
     if js_trim(path).is_empty() {
         return Some("A folder workspace needs a path, and this one is empty.".into());
     }
@@ -996,7 +996,7 @@ fn folder_path_problem(path: &str) -> Option<String> {
 }
 
 /// `repositoryReadProblem`.
-fn repository_read_problem(repo_path: &str) -> Option<String> {
+pub(crate) fn repository_read_problem(repo_path: &str) -> Option<String> {
     if js_trim(repo_path).is_empty() {
         return Some("A repository workspace needs a path, and this one is empty.".into());
     }
@@ -1099,7 +1099,7 @@ fn normalize(path: &str) -> String {
 }
 
 /// `repositoryPathProblem`: `None` when git recognises the path.
-async fn repository_path_problem(repo_path: &str) -> Option<String> {
+pub(crate) async fn repository_path_problem(repo_path: &str) -> Option<String> {
     if is_git_repo(repo_path).await {
         return None;
     }
@@ -1848,7 +1848,7 @@ fn create_repository_rows(c: &Connection, now: i64, input: &NewRepository) -> Ou
 }
 
 /// `takenKeyPrefixes`.
-fn taken_key_prefixes(c: &Connection) -> Out<HashSet<String>> {
+pub(crate) fn taken_key_prefixes(c: &Connection) -> Out<HashSet<String>> {
     let mut statement = c.prepare_cached("SELECT key_prefix FROM projects")?;
     let prefixes: Vec<Sql> = statement
         .query_map([], |row| row.get(0))?
@@ -1893,7 +1893,7 @@ fn suggest_key_prefix(c: &Connection, name: &str) -> Out<String> {
 }
 
 /// `addWorkspaceToProject`: appended one past the highest position the project holds.
-fn add_workspace_to_project(
+pub(crate) fn add_workspace_to_project(
     c: &Connection,
     now: i64,
     project_id: &str,
@@ -1968,7 +1968,7 @@ fn create_project(
 
 /// `copyItemTypesToProject`: each installation type the project lacks, its spec shape and
 /// action overrides as `toDomain` parsed them.
-fn copy_item_types(c: &Connection, now: i64, project_id: &str) -> Out<()> {
+pub(crate) fn copy_item_types(c: &Connection, now: i64, project_id: &str) -> Out<()> {
     let mut statement = c.prepare_cached(
         "SELECT pack_slug, slug, label, plural, container, spec_shape, action_overrides \
          FROM item_types WHERE project_id IS NULL ORDER BY created_at ASC, slug ASC",
@@ -2184,7 +2184,7 @@ fn action_overrides(raw: &Value) -> Option<Map<String, Value>> {
 /// `settleSeededPipelines`: with this the one project of this machine's own, each shared
 /// pipeline (but those that stay shared) is archived when it holds nothing and adopted by it
 /// otherwise.
-fn settle_seeded_pipelines(c: &Connection, now: i64, project_id: &str) -> Out<()> {
+pub(crate) fn settle_seeded_pipelines(c: &Connection, now: i64, project_id: &str) -> Out<()> {
     let preview = preview_project_id(c)?;
     let owners: Vec<Project> = projects(c)?
         .into_iter()

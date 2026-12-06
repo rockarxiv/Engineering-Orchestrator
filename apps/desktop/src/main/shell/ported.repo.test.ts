@@ -34,8 +34,8 @@ import {
   supersedeProblem,
 } from "../db/repos/memoriesRepo.js";
 import { lastDeliveredAt } from "../db/repos/memoryUseRepo.js";
-import { getModule, moduleForkedFrom } from "../db/repos/modulesRepo.js";
-import { listModuleTests } from "../db/repos/moduleTestsRepo.js";
+import { getModule, moduleForkedFrom, saveModule } from "../db/repos/modulesRepo.js";
+import { addModuleTests, deleteModuleTest, listModuleTests, moduleTestsWouldChange, putModuleTests } from "../db/repos/moduleTestsRepo.js";
 import { moduleInLiveUse } from "../db/repos/moduleTrialGrantsRepo.js";
 import { listModuleVersions } from "../db/repos/moduleVersionsRepo.js";
 import { changeBaseOf } from "../roles/moduleChange.js";
@@ -200,6 +200,7 @@ const TABLES = [
   "modules",
   "module_tests",
   "module_versions",
+  "module_trial_grants",
   "module_change_proposals",
   "trial_rounds",
   "trial_outcomes",
@@ -842,6 +843,39 @@ const CASES: Case[] = [
     ],
   },
   {
+    what: "the module catalog's writes (W8 C5): saved new, refused, saved over an approval and a trial grant; cases added, replaced, weighed and deleted",
+    arrange: (put) => {
+      base(put);
+      const needs = { bin: [], env: [], network: false, item: false, comment: false, attach: false, create: false };
+      const manifest = { name: "Check", description: "Checks", inputs: {}, needs, results: ["done"] };
+      put("modules", { id: MODULE(1), slug: "check", name: "Check", description: "Checks", code: "export default 1", manifest, source: "user", approved_at: 5, created_at: 1, updated_at: 2 });
+      put("modules", { id: MODULE(2), slug: "gone", name: "Gone", description: "Archived", code: "export default 2", manifest, source: "user", created_at: 1, updated_at: 2, archived_at: 3 });
+      put("modules", { id: MODULE(3), slug: "kept", name: "Kept", description: "Approved", code: "export default 3", manifest, source: "user", approved_at: 6, created_at: 1, updated_at: 2 });
+      put("module_tests", { id: id(0x7101), module_id: MODULE(1), description: "green", source: "t1", created_at: 2, updated_at: 2 });
+      put("module_tests", { id: id(0x7103), module_id: MODULE(3), description: "kept", source: "t3", created_at: 2, updated_at: 2 });
+      put("module_versions", { id: id(0x7201), module_id: MODULE(1), number: 1, name: "Check", description: "Checks", code: "export default 1", manifest, tests: "[]", created_at: 1, approved_at: 5 });
+      put("module_trial_grants", { id: id(0x7301), module_id: MODULE(1), trial_pipeline_id: PIPE, granted_by: PERSON, granted_at: 4, needs: { ...needs, comment: true } });
+    },
+    calls: [
+      { fn: "saveModule", args: [{ slug: "fresh", name: "Fresh", description: "New", code: "export default 4", manifest: { name: "Fresh", inputs: {}, results: [] }, originalScript: null, source: "architect" }] },
+      { fn: "saveModule", args: [{ slug: "check", name: "Clash", description: "Taken", code: "x", manifest: { name: "Clash", inputs: {}, results: [] }, originalScript: null }] },
+      { fn: "saveModule", args: [{ id: MISSING, slug: "nowhere", name: "Nowhere", description: "None", code: "x", manifest: { name: "Nowhere", inputs: {}, results: [] }, originalScript: null }] },
+      {
+        fn: "saveModule",
+        args: [{ id: MODULE(1), slug: "check", name: "Check", description: "Checks", code: "export default 11", manifest: { name: "Check", description: "Checks", inputs: {}, needs: { bin: [], env: [], network: true, item: false, comment: false, attach: false, create: false }, results: ["done"] }, originalScript: null, source: "user" }, NOW + 1],
+      },
+      { fn: "addModuleTests", args: [MODULE(1), [{ description: "green", source: "t1" }, { description: "blue", source: "b" }]] },
+      { fn: "addModuleTests", args: [MODULE(1), [{ description: "green", source: "t1" }], { skipExisting: false, now: NOW + 2 }] },
+      { fn: "addModuleTests", args: [MODULE(2), [{ description: "gone", source: "g" }]] },
+      { fn: "moduleTestsWouldChange", args: [MODULE(1), [{ description: "blue", source: "b" }]] },
+      { fn: "moduleTestsWouldChange", args: [MODULE(1), [{ description: "blue", source: "b2" }]] },
+      { fn: "putModuleTests", args: [MODULE(1), [{ description: "blue", source: "b2" }, { description: "red", source: "r" }], NOW + 3] },
+      { fn: "putModuleTests", args: [MODULE(2), [{ description: "gone", source: "g" }]] },
+      { fn: "deleteModuleTest", args: [id(0x7103), NOW + 4] },
+      { fn: "deleteModuleTest", args: [MISSING] },
+    ],
+  },
+  {
     what: "a frozen module-change proposal read back for the conversation and run that may use it, and the card drawn from it (S6)",
     arrange: (put) => {
       base(put);
@@ -1108,6 +1142,11 @@ function functions(db: Db): Record<string, (...args: never[]) => unknown> {
     moduleForkedFrom: (moduleId: string) => moduleForkedFrom(db, moduleId),
     listModuleVersions: (moduleId: string) => listModuleVersions(db, moduleId),
     moduleInLiveUse: (moduleId: string) => moduleInLiveUse(db, moduleId),
+    saveModule: (...args: [never, number?]) => (args.length === 1 ? saveModule(db, args[0]) : saveModule(db, args[0], args[1])),
+    addModuleTests: (...args: [string, never, never?]) => (args.length === 2 ? addModuleTests(db, args[0], args[1]) : addModuleTests(db, args[0], args[1], args[2])),
+    putModuleTests: (...args: [string, never, number?]) => (args.length === 2 ? putModuleTests(db, args[0], args[1]) : putModuleTests(db, args[0], args[1], args[2])),
+    moduleTestsWouldChange: (moduleId: string, cases: never) => moduleTestsWouldChange(db, moduleId, cases),
+    deleteModuleTest: (...args: [string, number?]) => (args.length === 1 ? deleteModuleTest(db, args[0]) : deleteModuleTest(db, args[0], args[1])),
     resolveModuleChangeProposal: (proposalId: string, expected: never) => resolveModuleChangeProposal(db, proposalId, expected),
     drawReferencedModuleChange: (proposalId: string, expected: never) => drawReferencedModuleChange(db, proposalId, expected),
     upsertReplicaMessage: (message: never) => upsertReplicaMessage(db, message),

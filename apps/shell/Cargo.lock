@@ -780,6 +780,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-pipelineversions-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-planusage-rs"
 version = "0.1.0"
 dependencies = [
@@ -1335,6 +1345,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "desktop-gallery-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "desktop-mcphost-rs"
 version = "0.1.0"
 dependencies = [
@@ -1702,6 +1722,7 @@ dependencies = [
  "core-live-output-rs",
  "core-memory-rs",
  "core-mentions-rs",
+ "core-pipelineversions-rs",
  "core-planusage-rs",
  "core-quota-rs",
  "core-registry-core-rs",
@@ -1736,6 +1757,7 @@ dependencies = [
  "dag-rs",
  "desktop-agentattachments-rs",
  "desktop-codespan-rs",
+ "desktop-gallery-rs",
  "desktop-mcphost-rs",
  "desktop-memory-rs",
  "desktop-roles-conversationsteps-rs",
