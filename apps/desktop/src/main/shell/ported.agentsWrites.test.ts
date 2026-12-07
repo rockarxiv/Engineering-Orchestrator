@@ -869,6 +869,16 @@ function moreCases(db: Db): [string, () => void, [string, unknown?][]][] {
         ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { properties: { result: { type: "string" }, summary: true }, required: ["summary", "extra"] } }],
         ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { required: ["result"] } }],
       ]],
+    // ajv's own reading, by the core's judge (W8 LD-3).
+    ["fields ajv compiles beyond plain keywords", () => {}, [
+        ["roleActions:save", { role: "qa", action: "shape", results: [{ key: "done" }], fields: { properties: { code: { type: "string", pattern: "^[A-Z]{2,}-\\d+$", format: "uri" }, kind: { anyOf: [{ const: "a" }, { type: "integer", multipleOf: 2 }] }, list: { type: "array", items: { $ref: "#/$defs/entry" }, uniqueItems: true } }, $defs: { entry: { type: "object", additionalProperties: false, properties: { n: { type: "number", exclusiveMinimum: 0 } } } }, required: ["code"] } }],
+      ]],
+    ["fields ajv refuses to compile", () => {}, [
+        ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { properties: { a: { type: "strin" } } } }],
+        ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { properties: { a: { enum: [] }, result: true } } }],
+        ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { properties: { a: { $ref: "#/$defs/none" } } } }],
+        ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { type: "array", minItems: -1 } }],
+      ]],
     ["learning review settings alone", () => {
         definition(m(100), "qa", "check", RESULTS, JSON.stringify({ properties: { n: { type: "string" } } }));
         definition(m(103), "qa", "empty", "[]");

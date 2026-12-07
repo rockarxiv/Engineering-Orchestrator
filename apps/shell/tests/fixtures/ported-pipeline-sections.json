@@ -12,6 +12,11 @@
     "projects",
     "item_types",
     "agents",
+    "mcp_servers",
+    "skills",
+    "skill_versions",
+    "agent_mcp_servers",
+    "agent_skills",
     "modules",
     "module_tests",
     "module_versions",
@@ -133,6 +138,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -1092,6 +1102,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -1890,6 +1905,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -2766,6 +2786,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -3634,6 +3659,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -4662,6 +4692,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -5368,6 +5403,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -5932,6 +5972,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -6488,6 +6533,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -7098,6 +7148,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -7700,6 +7755,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -8314,6 +8374,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -8931,6 +8996,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -11230,6 +11300,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -11925,6 +12000,1724 @@
       }
     },
     {
+      "what": "the agents and packs sections, published with the installation's agents and its skills (W8 LD-3)",
+      "tables": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ari",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Dana",
+            "email": null,
+            "created_at": 3,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "devices": [
+          {
+            "id": "laptop-1",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Laptop",
+            "token_hash": "hash",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desk-2",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Desk",
+            "token_hash": "hash-2",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "old-3",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Old",
+            "token_hash": "hash-3",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": 9,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "orphan-4",
+            "person_id": "01900000-0000-7000-8000-0000000000af",
+            "name": "Orphan",
+            "token_hash": "hash-4",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"size\":{\"type\":\"string\"}},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "eo",
+            "slug": "pipeline_change",
+            "label": "Pipeline change",
+            "plural": "Pipeline changes",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{\"allowedTools\":[\"Read\",\"mcp__slack__post\"],\"x\":{\"b\":1,\"a\":2}}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Shop reviewer",
+            "role": "reviewer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Review it.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "updated_at": 0,
+            "revision": 4,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e3",
+            "name": "Gone",
+            "role": "qa",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Was here.",
+            "config": "{}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": 5,
+            "deleted_at": 6,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 2,
+            "record_stamp": null
+          }
+        ],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "name": "slack",
+            "transport": "stdio",
+            "command": "slack",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "skills": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "slug": "tidy",
+            "name": "Tidy",
+            "description": "When to tidy.",
+            "body": "# Tidy",
+            "files": "[{\"path\":\"a.md\",\"content\":\"A\"}]",
+            "disable_model_invocation": 0,
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "scope": "global",
+            "scope_id": null,
+            "project_id": null,
+            "local_changed_at": 2500,
+            "created_by": "agent",
+            "locked": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000b2",
+            "slug": "aa-old",
+            "name": "Old",
+            "description": "When.",
+            "body": "# Old",
+            "files": "[]",
+            "disable_model_invocation": 1,
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": 3000,
+            "scope": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "local_changed_at": 2000,
+            "created_by": "person",
+            "locked": 0
+          }
+        ],
+        "skill_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000b11",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "action": "created",
+            "description": "When to tidy.",
+            "body": "# Tidy v1",
+            "files": "[]",
+            "author_kind": "person",
+            "author_id": null,
+            "restored_from": null,
+            "created_at": 1000,
+            "report": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000b12",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "action": "patched",
+            "description": "When to tidy.",
+            "body": "# Tidy",
+            "files": "[]",
+            "author_kind": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "restored_from": null,
+            "created_at": 2000,
+            "report": "{\"kind\":\"consolidation\",\"evidence\":[],\"itemKeys\":[\"SHOP-1\"],\"diff\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000b13",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "action": "patched",
+            "description": "When.",
+            "body": "# Tidy?",
+            "files": "[]",
+            "author_kind": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "restored_from": null,
+            "created_at": 2000,
+            "report": "{\"kind\":\"unused\",\"runsWithoutLoad\":3}"
+          }
+        ],
+        "agent_mcp_servers": [
+          {
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "server_id": "01900000-0000-7000-8000-0000000000c1",
+            "created_at": 3000
+          }
+        ],
+        "agent_skills": [
+          {
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "skill_id": "01900000-0000-7000-8000-0000000000b2",
+            "created_at": 3000
+          },
+          {
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "created_at": 3001
+          }
+        ],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "lint",
+            "name": "Lint",
+            "description": "Lints.",
+            "code": "export default 2",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 30,
+            "created_at": 10,
+            "updated_at": 20,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "slug": "aa-old",
+            "name": "Old",
+            "description": "Gone.",
+            "code": "export default 0",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": 3,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "Two",
+            "source": "s2",
+            "created_at": 2,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "One",
+            "source": "s1",
+            "created_at": 1,
+            "updated_at": 5
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000003001",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Lint",
+            "description": "Lints.",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "tests": "[{\"id\":\"01900000-0000-7000-8000-000000004001\",\"description\":\"Old\",\"source\":\"s0\",\"createdAt\":1,\"updatedAt\":1,\"extra\":true}]",
+            "approved_at": 11,
+            "created_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003002",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 2,
+            "name": "Lint",
+            "description": "Lints.",
+            "code": "export default 2",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "tests": "[]",
+            "approved_at": 30,
+            "created_at": 20
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000001",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "To do, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\"}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": "Build, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Lint",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-0000000000d1",
+            "instructions_summary": "Lint, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": 60000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Done, here.",
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 4,
+            "name": "Chat",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Chat, here.",
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "start",
+            "label": "start",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000063",
+            "result_key": "done",
+            "label": "done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000064",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 1,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To do\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"To do, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000062\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Build\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\",\"entryAction\":null,\"instructionsSummary\":\"Build, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000063\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":2,\"name\":\"Lint\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":\"Lint, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":60000,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000064\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Done, here.\",\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000065\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":4,\"name\":\"Chat\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Chat, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":true,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"01900000-0000-7000-8000-000000005001\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"start\",\"label\":\"start\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000062\",\"position\":1,\"traversalLimit\":null},{\"id\":\"01900000-0000-7000-8000-000000005002\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000062\",\"resultKey\":\"done\",\"label\":\"done\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000063\",\"position\":2,\"traversalLimit\":null},{\"id\":\"01900000-0000-7000-8000-000000005003\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000063\",\"resultKey\":\"done\",\"label\":\"done\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000064\",\"position\":3,\"traversalLimit\":null}]",
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "created_at": 1749999999000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "published_sections": [],
+        "items": [],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": []
+      },
+      "calls": [
+        {
+          "channel": "sections:publishPreflight",
+          "payload": {
+            "section": "agents"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "confirmation": "Nothing is in flight. Every desktop takes this version.",
+              "items": 0,
+              "devices": 2,
+              "finishOn": null,
+              "problem": null
+            }
+          },
+          "effects": [],
+          "pushes": []
+        },
+        {
+          "channel": "sections:publish",
+          "payload": {
+            "section": "agents",
+            "actingDeviceId": "laptop-1"
+          },
+          "now": 1750000000003,
+          "result": {
+            "ok": true,
+            "data": {
+              "published": [
+                {
+                  "section": "agents",
+                  "subjectId": "",
+                  "versionId": null,
+                  "versionNumber": null,
+                  "publishedAt": 1750000000003,
+                  "publishedBy": "01900000-0000-7000-8000-0000000000a2",
+                  "publishedByName": "Dana",
+                  "document": {
+                    "agents": [
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000e1",
+                        "name": "Builder",
+                        "role": "implementer",
+                        "instructions": "Build it.",
+                        "config": {
+                          "allowedTools": [
+                            "Read",
+                            "mcp__slack__post"
+                          ],
+                          "x": {
+                            "b": 1,
+                            "a": 2
+                          }
+                        },
+                        "enabled": true,
+                        "archivedAt": null,
+                        "deletedAt": null,
+                        "recommendedProvider": "claude",
+                        "recommendedModel": "m",
+                        "mcpServerIds": [
+                          "01900000-0000-7000-8000-0000000000c1"
+                        ],
+                        "skillIds": [
+                          "01900000-0000-7000-8000-0000000000b2",
+                          "01900000-0000-7000-8000-0000000000b1"
+                        ],
+                        "revision": 3
+                      },
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000e3",
+                        "name": "Gone",
+                        "role": "qa",
+                        "instructions": "Was here.",
+                        "config": {},
+                        "enabled": false,
+                        "archivedAt": 5,
+                        "deletedAt": 6,
+                        "recommendedProvider": "claude",
+                        "recommendedModel": null,
+                        "mcpServerIds": [],
+                        "skillIds": [],
+                        "revision": 2
+                      }
+                    ],
+                    "skills": [],
+                    "modules": []
+                  }
+                }
+              ],
+              "confirmation": "Nothing is in flight. Every desktop takes this version.",
+              "problem": null
+            }
+          },
+          "effects": [],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ]
+        },
+        {
+          "channel": "sections:publish",
+          "payload": {
+            "section": "packs"
+          },
+          "now": 1750000000004,
+          "result": {
+            "ok": true,
+            "data": {
+              "published": [
+                {
+                  "section": "packs",
+                  "subjectId": "",
+                  "versionId": null,
+                  "versionNumber": null,
+                  "publishedAt": 1750000000004,
+                  "publishedBy": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "publishedByName": "You",
+                  "document": {
+                    "agents": [],
+                    "skills": [
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000b2",
+                        "slug": "aa-old",
+                        "name": "Old",
+                        "description": "When.",
+                        "body": "# Old",
+                        "files": [],
+                        "disableModelInvocation": true,
+                        "enabled": false,
+                        "scope": {
+                          "kind": "project",
+                          "projectId": "01900000-0000-7000-8000-000000000091"
+                        },
+                        "createdAt": 1000,
+                        "updatedAt": 2000,
+                        "archivedAt": 3000,
+                        "createdBy": "person",
+                        "locked": false,
+                        "versions": []
+                      },
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000b1",
+                        "slug": "tidy",
+                        "name": "Tidy",
+                        "description": "When to tidy.",
+                        "body": "# Tidy",
+                        "files": [
+                          {
+                            "path": "a.md",
+                            "content": "A"
+                          }
+                        ],
+                        "disableModelInvocation": false,
+                        "enabled": true,
+                        "scope": {
+                          "kind": "global"
+                        },
+                        "createdAt": 1000,
+                        "updatedAt": 2000,
+                        "archivedAt": null,
+                        "createdBy": "agent",
+                        "locked": true,
+                        "versions": [
+                          {
+                            "id": "01900000-0000-7000-8000-000000000b12",
+                            "skillId": "01900000-0000-7000-8000-0000000000b1",
+                            "action": "edit",
+                            "description": "When to tidy.",
+                            "body": "# Tidy",
+                            "files": [],
+                            "author": {
+                              "kind": "agent",
+                              "agentId": "01900000-0000-7000-8000-0000000000e1"
+                            },
+                            "restoredFrom": null,
+                            "report": {
+                              "kind": "consolidation",
+                              "evidence": [],
+                              "itemKeys": [
+                                "SHOP-1"
+                              ],
+                              "diff": null
+                            },
+                            "createdAt": 2000
+                          },
+                          {
+                            "id": "01900000-0000-7000-8000-000000000b13",
+                            "skillId": "01900000-0000-7000-8000-0000000000b1",
+                            "action": "edit",
+                            "description": "When.",
+                            "body": "# Tidy?",
+                            "files": [],
+                            "author": {
+                              "kind": "agent",
+                              "agentId": "01900000-0000-7000-8000-0000000000e1"
+                            },
+                            "restoredFrom": null,
+                            "report": {
+                              "kind": "unused",
+                              "runsWithoutLoad": 3
+                            },
+                            "createdAt": 2000
+                          }
+                        ]
+                      }
+                    ],
+                    "modules": []
+                  }
+                }
+              ],
+              "confirmation": "Nothing is in flight. Every desktop takes this version.",
+              "problem": null
+            }
+          },
+          "effects": [],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ]
+        },
+        {
+          "sql": "UPDATE agents SET enabled = 0, revision = 4 WHERE id = '01900000-0000-7000-8000-0000000000e1'"
+        },
+        {
+          "channel": "sections:publish",
+          "payload": {
+            "section": "agents",
+            "pipelineId": "01900000-0000-7000-8000-000000000051"
+          },
+          "now": 1750000000005,
+          "result": {
+            "ok": true,
+            "data": {
+              "published": [],
+              "confirmation": "",
+              "problem": "The agents section has no versions to roll back to. Publish it without naming one."
+            }
+          },
+          "effects": [],
+          "pushes": []
+        },
+        {
+          "channel": "sections:publish",
+          "payload": {
+            "section": "agents"
+          },
+          "now": 1750000000006,
+          "result": {
+            "ok": true,
+            "data": {
+              "published": [
+                {
+                  "section": "agents",
+                  "subjectId": "",
+                  "versionId": null,
+                  "versionNumber": null,
+                  "publishedAt": 1750000000006,
+                  "publishedBy": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "publishedByName": "You",
+                  "document": {
+                    "agents": [
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000e1",
+                        "name": "Builder",
+                        "role": "implementer",
+                        "instructions": "Build it.",
+                        "config": {
+                          "allowedTools": [
+                            "Read",
+                            "mcp__slack__post"
+                          ],
+                          "x": {
+                            "b": 1,
+                            "a": 2
+                          }
+                        },
+                        "enabled": false,
+                        "archivedAt": null,
+                        "deletedAt": null,
+                        "recommendedProvider": "claude",
+                        "recommendedModel": "m",
+                        "mcpServerIds": [
+                          "01900000-0000-7000-8000-0000000000c1"
+                        ],
+                        "skillIds": [
+                          "01900000-0000-7000-8000-0000000000b2",
+                          "01900000-0000-7000-8000-0000000000b1"
+                        ],
+                        "revision": 4
+                      },
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000e3",
+                        "name": "Gone",
+                        "role": "qa",
+                        "instructions": "Was here.",
+                        "config": {},
+                        "enabled": false,
+                        "archivedAt": 5,
+                        "deletedAt": 6,
+                        "recommendedProvider": "claude",
+                        "recommendedModel": null,
+                        "mcpServerIds": [],
+                        "skillIds": [],
+                        "revision": 2
+                      }
+                    ],
+                    "skills": [],
+                    "modules": []
+                  }
+                }
+              ],
+              "confirmation": "Nothing is in flight. Every desktop takes this version.",
+              "problem": null
+            }
+          },
+          "effects": [],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ]
+        },
+        {
+          "channel": "sections:list",
+          "now": 1750000000007,
+          "result": {
+            "ok": true,
+            "data": {
+              "published": [
+                {
+                  "section": "agents",
+                  "subjectId": "",
+                  "versionId": null,
+                  "versionNumber": null,
+                  "publishedAt": 1750000000006,
+                  "publishedBy": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "publishedByName": "You",
+                  "document": {
+                    "agents": [
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000e1",
+                        "name": "Builder",
+                        "role": "implementer",
+                        "instructions": "Build it.",
+                        "config": {
+                          "allowedTools": [
+                            "Read",
+                            "mcp__slack__post"
+                          ],
+                          "x": {
+                            "b": 1,
+                            "a": 2
+                          }
+                        },
+                        "enabled": false,
+                        "archivedAt": null,
+                        "deletedAt": null,
+                        "recommendedProvider": "claude",
+                        "recommendedModel": "m",
+                        "mcpServerIds": [
+                          "01900000-0000-7000-8000-0000000000c1"
+                        ],
+                        "skillIds": [
+                          "01900000-0000-7000-8000-0000000000b2",
+                          "01900000-0000-7000-8000-0000000000b1"
+                        ],
+                        "revision": 4
+                      },
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000e3",
+                        "name": "Gone",
+                        "role": "qa",
+                        "instructions": "Was here.",
+                        "config": {},
+                        "enabled": false,
+                        "archivedAt": 5,
+                        "deletedAt": 6,
+                        "recommendedProvider": "claude",
+                        "recommendedModel": null,
+                        "mcpServerIds": [],
+                        "skillIds": [],
+                        "revision": 2
+                      }
+                    ],
+                    "skills": [],
+                    "modules": []
+                  }
+                },
+                {
+                  "section": "packs",
+                  "subjectId": "",
+                  "versionId": null,
+                  "versionNumber": null,
+                  "publishedAt": 1750000000004,
+                  "publishedBy": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "publishedByName": "You",
+                  "document": {
+                    "agents": [],
+                    "skills": [
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000b2",
+                        "slug": "aa-old",
+                        "name": "Old",
+                        "description": "When.",
+                        "body": "# Old",
+                        "files": [],
+                        "disableModelInvocation": true,
+                        "enabled": false,
+                        "scope": {
+                          "kind": "project",
+                          "projectId": "01900000-0000-7000-8000-000000000091"
+                        },
+                        "createdAt": 1000,
+                        "updatedAt": 2000,
+                        "archivedAt": 3000,
+                        "createdBy": "person",
+                        "locked": false,
+                        "versions": []
+                      },
+                      {
+                        "id": "01900000-0000-7000-8000-0000000000b1",
+                        "slug": "tidy",
+                        "name": "Tidy",
+                        "description": "When to tidy.",
+                        "body": "# Tidy",
+                        "files": [
+                          {
+                            "path": "a.md",
+                            "content": "A"
+                          }
+                        ],
+                        "disableModelInvocation": false,
+                        "enabled": true,
+                        "scope": {
+                          "kind": "global"
+                        },
+                        "createdAt": 1000,
+                        "updatedAt": 2000,
+                        "archivedAt": null,
+                        "createdBy": "agent",
+                        "locked": true,
+                        "versions": [
+                          {
+                            "id": "01900000-0000-7000-8000-000000000b12",
+                            "skillId": "01900000-0000-7000-8000-0000000000b1",
+                            "action": "edit",
+                            "description": "When to tidy.",
+                            "body": "# Tidy",
+                            "files": [],
+                            "author": {
+                              "kind": "agent",
+                              "agentId": "01900000-0000-7000-8000-0000000000e1"
+                            },
+                            "restoredFrom": null,
+                            "report": {
+                              "kind": "consolidation",
+                              "evidence": [],
+                              "itemKeys": [
+                                "SHOP-1"
+                              ],
+                              "diff": null
+                            },
+                            "createdAt": 2000
+                          },
+                          {
+                            "id": "01900000-0000-7000-8000-000000000b13",
+                            "skillId": "01900000-0000-7000-8000-0000000000b1",
+                            "action": "edit",
+                            "description": "When.",
+                            "body": "# Tidy?",
+                            "files": [],
+                            "author": {
+                              "kind": "agent",
+                              "agentId": "01900000-0000-7000-8000-0000000000e1"
+                            },
+                            "restoredFrom": null,
+                            "report": {
+                              "kind": "unused",
+                              "runsWithoutLoad": 3
+                            },
+                            "createdAt": 2000
+                          }
+                        ]
+                      }
+                    ],
+                    "modules": []
+                  }
+                }
+              ],
+              "locked": [],
+              "lockText": "Steps, routes and prompts are managed by your organisation. Your sign-ins, local folders and personal secrets are yours."
+            }
+          },
+          "effects": [],
+          "pushes": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ari",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Dana",
+            "email": null,
+            "created_at": 3,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "devices": [
+          {
+            "id": "laptop-1",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Laptop",
+            "token_hash": "hash",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desk-2",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Desk",
+            "token_hash": "hash-2",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "old-3",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Old",
+            "token_hash": "hash-3",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": 9,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "orphan-4",
+            "person_id": "01900000-0000-7000-8000-0000000000af",
+            "name": "Orphan",
+            "token_hash": "hash-4",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"size\":{\"type\":\"string\"}},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "eo",
+            "slug": "pipeline_change",
+            "label": "Pipeline change",
+            "plural": "Pipeline changes",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{\"allowedTools\":[\"Read\",\"mcp__slack__post\"],\"x\":{\"b\":1,\"a\":2}}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 4,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Shop reviewer",
+            "role": "reviewer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Review it.",
+            "config": "{\"allowedTools\":[\"Read\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "updated_at": 1750000000006,
+            "revision": 4,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e3",
+            "name": "Gone",
+            "role": "qa",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Was here.",
+            "config": "{}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": 5,
+            "deleted_at": 6,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 2,
+            "record_stamp": null
+          }
+        ],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "name": "slack",
+            "transport": "stdio",
+            "command": "slack",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "skills": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "slug": "tidy",
+            "name": "Tidy",
+            "description": "When to tidy.",
+            "body": "# Tidy",
+            "files": "[{\"path\":\"a.md\",\"content\":\"A\"}]",
+            "disable_model_invocation": 0,
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "scope": "global",
+            "scope_id": null,
+            "project_id": null,
+            "local_changed_at": 2500,
+            "created_by": "agent",
+            "locked": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000b2",
+            "slug": "aa-old",
+            "name": "Old",
+            "description": "When.",
+            "body": "# Old",
+            "files": "[]",
+            "disable_model_invocation": 1,
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": 3000,
+            "scope": "project",
+            "scope_id": "01900000-0000-7000-8000-000000000091",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "local_changed_at": 2000,
+            "created_by": "person",
+            "locked": 0
+          }
+        ],
+        "skill_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000b11",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "action": "created",
+            "description": "When to tidy.",
+            "body": "# Tidy v1",
+            "files": "[]",
+            "author_kind": "person",
+            "author_id": null,
+            "restored_from": null,
+            "created_at": 1000,
+            "report": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000b12",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "action": "patched",
+            "description": "When to tidy.",
+            "body": "# Tidy",
+            "files": "[]",
+            "author_kind": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "restored_from": null,
+            "created_at": 2000,
+            "report": "{\"kind\":\"consolidation\",\"evidence\":[],\"itemKeys\":[\"SHOP-1\"],\"diff\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000b13",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "action": "patched",
+            "description": "When.",
+            "body": "# Tidy?",
+            "files": "[]",
+            "author_kind": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "restored_from": null,
+            "created_at": 2000,
+            "report": "{\"kind\":\"unused\",\"runsWithoutLoad\":3}"
+          }
+        ],
+        "agent_mcp_servers": [
+          {
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "server_id": "01900000-0000-7000-8000-0000000000c1",
+            "created_at": 3000
+          }
+        ],
+        "agent_skills": [
+          {
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "skill_id": "01900000-0000-7000-8000-0000000000b2",
+            "created_at": 3000
+          },
+          {
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "skill_id": "01900000-0000-7000-8000-0000000000b1",
+            "created_at": 3001
+          }
+        ],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "lint",
+            "name": "Lint",
+            "description": "Lints.",
+            "code": "export default 2",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 30,
+            "created_at": 10,
+            "updated_at": 20,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "slug": "aa-old",
+            "name": "Old",
+            "description": "Gone.",
+            "code": "export default 0",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 1,
+            "updated_at": 2,
+            "archived_at": 3,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000004002",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "Two",
+            "source": "s2",
+            "created_at": 2,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "One",
+            "source": "s1",
+            "created_at": 1,
+            "updated_at": 5
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000003001",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Lint",
+            "description": "Lints.",
+            "code": "export default 1",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "tests": "[{\"id\":\"01900000-0000-7000-8000-000000004001\",\"description\":\"Old\",\"source\":\"s0\",\"createdAt\":1,\"updatedAt\":1,\"extra\":true}]",
+            "approved_at": 11,
+            "created_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000003002",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 2,
+            "name": "Lint",
+            "description": "Lints.",
+            "code": "export default 2",
+            "manifest": "{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"done\"]}",
+            "tests": "[]",
+            "approved_at": 30,
+            "created_at": 20
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000001",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "To do, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\"}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": "Build, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Lint",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-0000000000d1",
+            "instructions_summary": "Lint, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": 60000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Done, here.",
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 4,
+            "name": "Chat",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Chat, here.",
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{\"level\":\"strict\"}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "start",
+            "label": "start",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000063",
+            "result_key": "done",
+            "label": "done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000064",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 1,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To do\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"To do, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000062\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Build\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\",\"entryAction\":null,\"instructionsSummary\":\"Build, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000063\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":2,\"name\":\"Lint\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":\"Lint, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":60000,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000064\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Done, here.\",\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000065\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":4,\"name\":\"Chat\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Chat, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{\"level\":\"strict\"},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":true,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"01900000-0000-7000-8000-000000005001\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"start\",\"label\":\"start\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000062\",\"position\":1,\"traversalLimit\":null},{\"id\":\"01900000-0000-7000-8000-000000005002\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000062\",\"resultKey\":\"done\",\"label\":\"done\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000063\",\"position\":2,\"traversalLimit\":null},{\"id\":\"01900000-0000-7000-8000-000000005003\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000063\",\"resultKey\":\"done\",\"label\":\"done\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000064\",\"position\":3,\"traversalLimit\":null}]",
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "created_at": 1749999999000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "published_sections": [
+          {
+            "section": "agents",
+            "subject_id": "",
+            "version_id": null,
+            "version_number": null,
+            "published_at": 1750000000006,
+            "published_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "published_by_name": "You",
+            "document": "{\"agents\":[{\"id\":\"01900000-0000-7000-8000-0000000000e1\",\"name\":\"Builder\",\"role\":\"implementer\",\"instructions\":\"Build it.\",\"config\":{\"allowedTools\":[\"Read\",\"mcp__slack__post\"],\"x\":{\"b\":1,\"a\":2}},\"enabled\":false,\"archivedAt\":null,\"deletedAt\":null,\"recommendedProvider\":\"claude\",\"recommendedModel\":\"m\",\"mcpServerIds\":[\"01900000-0000-7000-8000-0000000000c1\"],\"skillIds\":[\"01900000-0000-7000-8000-0000000000b2\",\"01900000-0000-7000-8000-0000000000b1\"],\"revision\":4},{\"id\":\"01900000-0000-7000-8000-0000000000e3\",\"name\":\"Gone\",\"role\":\"qa\",\"instructions\":\"Was here.\",\"config\":{},\"enabled\":false,\"archivedAt\":5,\"deletedAt\":6,\"recommendedProvider\":\"claude\",\"recommendedModel\":null,\"mcpServerIds\":[],\"skillIds\":[],\"revision\":2}],\"skills\":[],\"modules\":[]}"
+          },
+          {
+            "section": "packs",
+            "subject_id": "",
+            "version_id": null,
+            "version_number": null,
+            "published_at": 1750000000004,
+            "published_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "published_by_name": "You",
+            "document": "{\"agents\":[],\"skills\":[{\"id\":\"01900000-0000-7000-8000-0000000000b2\",\"slug\":\"aa-old\",\"name\":\"Old\",\"description\":\"When.\",\"body\":\"# Old\",\"files\":[],\"disableModelInvocation\":true,\"enabled\":false,\"scope\":{\"kind\":\"project\",\"projectId\":\"01900000-0000-7000-8000-000000000091\"},\"createdAt\":1000,\"updatedAt\":2000,\"archivedAt\":3000,\"createdBy\":\"person\",\"locked\":false,\"versions\":[]},{\"id\":\"01900000-0000-7000-8000-0000000000b1\",\"slug\":\"tidy\",\"name\":\"Tidy\",\"description\":\"When to tidy.\",\"body\":\"# Tidy\",\"files\":[{\"path\":\"a.md\",\"content\":\"A\"}],\"disableModelInvocation\":false,\"enabled\":true,\"scope\":{\"kind\":\"global\"},\"createdAt\":1000,\"updatedAt\":2000,\"archivedAt\":null,\"createdBy\":\"agent\",\"locked\":true,\"versions\":[{\"id\":\"01900000-0000-7000-8000-000000000b12\",\"skillId\":\"01900000-0000-7000-8000-0000000000b1\",\"action\":\"edit\",\"description\":\"When to tidy.\",\"body\":\"# Tidy\",\"files\":[],\"author\":{\"kind\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\"},\"restoredFrom\":null,\"report\":{\"kind\":\"consolidation\",\"evidence\":[],\"itemKeys\":[\"SHOP-1\"],\"diff\":null},\"createdAt\":2000},{\"id\":\"01900000-0000-7000-8000-000000000b13\",\"skillId\":\"01900000-0000-7000-8000-0000000000b1\",\"action\":\"edit\",\"description\":\"When.\",\"body\":\"# Tidy?\",\"files\":[],\"author\":{\"kind\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\"},\"restoredFrom\":null,\"report\":{\"kind\":\"unused\",\"runsWithoutLoad\":3},\"createdAt\":2000}]}],\"modules\":[]}"
+          }
+        ],
+        "items": [],
+        "comments": [],
+        "comment_mentions": [],
+        "outbox": []
+      }
+    },
+    {
       "what": "sections: what each refuses, the connectors published with nothing to carry, policy sent elsewhere",
       "tables": {
         "app_settings": [],
@@ -12072,6 +13865,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -13744,6 +15542,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -14276,6 +16079,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -14964,6 +16772,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -15475,6 +17288,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",
@@ -15977,6 +17795,11 @@
             "record_stamp": null
           }
         ],
+        "mcp_servers": [],
+        "skills": [],
+        "skill_versions": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
         "modules": [
           {
             "id": "01900000-0000-7000-8000-0000000000d1",

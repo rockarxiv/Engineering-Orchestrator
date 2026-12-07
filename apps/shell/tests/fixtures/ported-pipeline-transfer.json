@@ -9998,6 +9998,158 @@
         {
           "channel": "pipelines:import",
           "payload": {
+            "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"schemasByAction\":{\"audit\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"strin\"}}}}}]}"
+          },
+          "signedIn": [
+            "claude"
+          ],
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "imported": false,
+              "pipelineId": null,
+              "unapprovedModules": [],
+              "keptDefinitions": [],
+              "problem": "The builder role's schema for \"audit\" is not a JSON Schema EO can read: schema is invalid: data/properties/code/type must be equal to one of the allowed values, data/properties/code/type must be array, data/properties/code/type must match a schema in anyOf"
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "machineAsked": [],
+          "written": {}
+        },
+        {
+          "channel": "pipelines:importPreflight",
+          "payload": {
+            "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"schemasByAction\":{\"audit\":{\"$ref\":\"#/$defs/none\"}}}]}"
+          },
+          "signedIn": [
+            "claude"
+          ],
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "preflight": {
+                "pipelineName": "Small",
+                "missingBinaries": [],
+                "missingSecrets": [],
+                "wantsNetwork": [],
+                "readsItems": [],
+                "postsComments": [],
+                "attachesFiles": [],
+                "createsItems": [],
+                "collisions": [],
+                "roleSlots": [],
+                "connectors": [],
+                "capabilities": [],
+                "refusal": "The builder role's schema for \"audit\" is not a JSON Schema EO can read: can't resolve reference #/$defs/none from id #",
+                "itemTypes": [],
+                "oldNames": [],
+                "machineSpecific": [],
+                "moduleCount": 0
+              },
+              "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"schemasByAction\":{\"audit\":{\"$ref\":\"#/$defs/none\"}}}]}",
+              "problem": null
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "machineAsked": [],
+          "written": {}
+        },
+        {
+          "channel": "pipelines:import",
+          "payload": {
+            "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"schemasByAction\":{\"audit\":{\"type\":\"object\",\"properties\":{\"result\":{\"enum\":[\"Bad key\"]}}}}}]}"
+          },
+          "signedIn": [
+            "claude"
+          ],
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "imported": false,
+              "pipelineId": null,
+              "unapprovedModules": [],
+              "keptDefinitions": [],
+              "problem": "The builder role's \"audit\" action cannot be defined from its schema: The result key \"Bad key\" must be lowercase letters, digits and underscores only."
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "machineAsked": [],
+          "written": {}
+        },
+        {
+          "channel": "pipelines:import",
+          "payload": {
+            "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"actions\":[{\"action\":\"build\",\"results\":[{\"key\":\"built\",\"label\":\"Built\",\"meaning\":\"\"}],\"fields\":{\"properties\":{\"code\":{\"pattern\":3}}}}]}]}"
+          },
+          "signedIn": [
+            "claude"
+          ],
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "imported": false,
+              "pipelineId": null,
+              "unapprovedModules": [],
+              "keptDefinitions": [],
+              "problem": "The builder role's \"build\" action cannot be defined: The fields are not a JSON Schema EO can read: schema is invalid: data/properties/code/pattern must be string"
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "machineAsked": [],
+          "written": {}
+        },
+        {
+          "channel": "pipelines:importPreflight",
+          "payload": {
+            "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"actions\":[{\"action\":\"build\",\"results\":[{\"key\":\"built\",\"label\":\"Built\",\"meaning\":\"\"}],\"fields\":{\"properties\":{\"code\":{\"enum\":[]}}}}]}]}"
+          },
+          "signedIn": [
+            "claude"
+          ],
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "preflight": {
+                "pipelineName": "Small",
+                "missingBinaries": [],
+                "missingSecrets": [],
+                "wantsNetwork": [],
+                "readsItems": [],
+                "postsComments": [],
+                "attachesFiles": [],
+                "createsItems": [],
+                "collisions": [],
+                "roleSlots": [],
+                "connectors": [],
+                "capabilities": [],
+                "refusal": "The builder role's \"build\" action cannot be defined: The fields are not a JSON Schema EO can read: enum must have non-empty array",
+                "itemTypes": [],
+                "oldNames": [],
+                "machineSpecific": [],
+                "moduleCount": 0
+              },
+              "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"actions\":[{\"action\":\"build\",\"results\":[{\"key\":\"built\",\"label\":\"Built\",\"meaning\":\"\"}],\"fields\":{\"properties\":{\"code\":{\"enum\":[]}}}}]}]}",
+              "problem": null
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "machineAsked": [],
+          "written": {}
+        },
+        {
+          "channel": "pipelines:import",
+          "payload": {
             "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"only\",\"position\":1,\"name\":\"Again\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false}],\"routes\":[]}"
           },
           "signedIn": [
@@ -10454,6 +10606,35 @@
         {
           "channel": "pipelines:import",
           "payload": {
+            "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[],\"roles\":[{\"slug\":\"builder\",\"prompt\":\"Be the builder.\",\"schemasByAction\":{\"audit\":{\"type\":\"object\",\"properties\":{\"result\":{\"enum\":[\"clean\",\"dirty\"]},\"code\":{\"type\":\"string\",\"pattern\":\"^[A-Z]+-\\\\d+$\"}},\"required\":[\"result\",\"code\"]}},\"actions\":[{\"action\":\"build\",\"results\":[{\"key\":\"built\",\"label\":\"Built\",\"meaning\":\"\"}],\"fields\":{\"properties\":{\"tags\":{\"type\":\"array\",\"items\":{\"anyOf\":[{\"type\":\"string\",\"minLength\":1},{\"type\":\"integer\"}]},\"uniqueItems\":true}}}}]}]}"
+          },
+          "signedIn": [
+            "claude"
+          ],
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "imported": true,
+              "pipelineId": "0000ffff-0000-7000-8000-000000000001",
+              "unapprovedModules": [],
+              "keptDefinitions": [],
+              "problem": null
+            }
+          },
+          "effects": [],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "machineAsked": [],
+          "written": {}
+        },
+        {
+          "channel": "pipelines:import",
+          "payload": {
             "document": "{\"eoPipelineExport\":17,\"pipeline\":{\"name\":\"Small\",\"entryStepId\":\"only\"},\"steps\":[{\"id\":\"only\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"ownerRole\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[]}",
             "projectId": "01900000-0000-7000-8000-0000000000df"
           },
@@ -10595,7 +10776,7 @@
             "ok": true,
             "data": {
               "imported": true,
-              "pipelineId": "0000ffff-0000-7000-8000-000000000001",
+              "pipelineId": "0000ffff-0000-7000-8000-000000000002",
               "unapprovedModules": [],
               "keptDefinitions": [],
               "problem": null
@@ -10679,8 +10860,47 @@
           }
         ],
         "item_types": [],
-        "agents": [],
-        "action_definitions": [],
+        "agents": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "name": "Builder",
+            "role": "builder",
+            "provider": "",
+            "model": null,
+            "instructions": "Be the builder.",
+            "config": "{\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1750000000000,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "action_definitions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "role": "builder",
+            "action": "build",
+            "description": "",
+            "results": "[{\"key\":\"built\",\"label\":\"Built\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"tags\":{\"type\":\"array\",\"items\":{\"anyOf\":[{\"type\":\"string\",\"minLength\":1},{\"type\":\"integer\"}]},\"uniqueItems\":true}}}",
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "role": "builder",
+            "action": "audit",
+            "description": "",
+            "results": "[{\"key\":\"clean\",\"label\":\"Clean\",\"meaning\":\"\"},{\"key\":\"dirty\",\"label\":\"Dirty\",\"meaning\":\"\"}]",
+            "fields": "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"pattern\":\"^[A-Z]+-\\\\d+$\"}},\"required\":[\"code\"]}",
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000
+          }
+        ],
         "action_settings": [],
         "connector_bindings": [],
         "mcp_servers": [],
@@ -10692,6 +10912,36 @@
         "pipelines": [
           {
             "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Small",
+            "icon": null,
+            "position": 1750000000000,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "entry_step_id": "0000ffff-0000-7000-8000-000000000006",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000007",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
             "project_id": "01900000-0000-7000-8000-000000000092",
             "name": "Small",
             "icon": null,
@@ -10699,9 +10949,9 @@
             "archived_at": null,
             "created_at": 1750000000000,
             "updated_at": 1750000000000,
-            "entry_step_id": "0000ffff-0000-7000-8000-000000000002",
+            "entry_step_id": "0000ffff-0000-7000-8000-000000000008",
             "preview_item": null,
-            "current_version_id": "0000ffff-0000-7000-8000-000000000003",
+            "current_version_id": "0000ffff-0000-7000-8000-000000000009",
             "diverged_from_version_id": null,
             "diverged_at": null,
             "webhook_unattended": 0,
@@ -10723,8 +10973,34 @@
         ],
         "pipeline_steps": [
           {
-            "id": "0000ffff-0000-7000-8000-000000000002",
+            "id": "0000ffff-0000-7000-8000-000000000006",
             "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "position": 0,
+            "name": "Only",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000008",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000002",
             "position": 0,
             "name": "Only",
             "type": "user",
@@ -10752,7 +11028,7 @@
         "step_routes": [],
         "pipeline_versions": [
           {
-            "id": "0000ffff-0000-7000-8000-000000000004",
+            "id": "0000ffff-0000-7000-8000-000000000010",
             "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
             "number": 1,
             "steps": "[]",
@@ -10764,12 +11040,36 @@
             "release_notes": null
           },
           {
-            "id": "0000ffff-0000-7000-8000-000000000003",
+            "id": "0000ffff-0000-7000-8000-000000000007",
             "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
             "number": 2,
-            "steps": "[{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "steps": "[{\"id\":\"0000ffff-0000-7000-8000-000000000006\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
             "routes": "[]",
-            "entry_step_id": "0000ffff-0000-7000-8000-000000000002",
+            "entry_step_id": "0000ffff-0000-7000-8000-000000000006",
+            "created_at": 1750000000000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000011",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000002",
+            "number": 1,
+            "steps": "[]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1750000000000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000009",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000002",
+            "number": 2,
+            "steps": "[{\"id\":\"0000ffff-0000-7000-8000-000000000008\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000002\",\"position\":0,\"name\":\"Only\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[]",
+            "entry_step_id": "0000ffff-0000-7000-8000-000000000008",
             "created_at": 1750000000000,
             "created_by": null,
             "entry_rules": "[]",

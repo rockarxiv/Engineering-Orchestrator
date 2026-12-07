@@ -33,8 +33,8 @@ use crate::core::store::{Outcome, Store};
 use crate::core::supervisor::seams::{LocalFuture, Pack};
 use crate::ported::{check_void, ok, refused};
 
-/// The channels answered here. Not yet `items:brief`, whose renderers are the pack's (rust/CORE.md,
-/// "Where W8 stands (C2)").
+/// The channels answered here. `items:brief`, whose renderers are the pack's, is
+/// `super::item_brief`'s (rust/W8.md LD-1).
 pub const CHANNELS: [&str; 26] = [
     "items:earlierComments",
     "items:waitSteps",

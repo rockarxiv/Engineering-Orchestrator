@@ -50,6 +50,9 @@ pub mod demo;
 // replying on one, the two builtins answered here.
 pub mod forge;
 
+// rust/W8.md LD-1: the decisions the pack briefs itself (`briefs.ts`), asked by `items:brief`.
+pub mod briefs;
+
 /// The developer pack, as the composition root installs it.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DeveloperPack;
@@ -98,6 +101,23 @@ impl Pack for DeveloperPack {
 
     fn brief_renderers(&self) -> &'static [&'static str] {
         &registry::BRIEF_RENDERERS
+    }
+
+    fn render_brief(
+        &self,
+        renderer: &str,
+        store: std::rc::Rc<eo_core::core::store::Store>,
+        context: Value,
+    ) -> eo_core::core::supervisor::seams::LocalFuture<briefs::Rendered> {
+        match renderer {
+            briefs::APPROVE_PLAN => {
+                Box::pin(std::future::ready(briefs::approve_plan(&store, &context)))
+            }
+            briefs::DONE_PULL_REQUEST => Box::pin(briefs::done_pull_request(store, context)),
+            other => Box::pin(std::future::ready(Err(format!(
+                "Pack::render_brief: the developer pack has no brief renderer {other}"
+            )))),
+        }
     }
 
     fn dispatch_gate(&self) -> bool {

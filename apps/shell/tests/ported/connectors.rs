@@ -330,9 +330,9 @@ async fn the_mcp_servers_and_connectors_answer_write_and_leave_files_as_the_type
     );
 }
 
-/// A request whose answer turns on what this cannot vouch for — a URL WHATWG's parser alone can
-/// judge, in a row or in the organisation's policy — is handed to the backend unchanged, and
-/// nothing is written first.
+/// A request whose answer turns on what this cannot vouch for — a URL whose host UTS 46 decides
+/// (not ASCII, or an `xn--` label: `url_parse.rs`, W8 LD-3), in a row or in the organisation's
+/// policy — is handed to the backend unchanged, and nothing is written first.
 #[tokio::test]
 async fn what_this_cannot_vouch_for_is_handed_back_unwritten() {
     let path = common::migrated_file();
@@ -403,7 +403,7 @@ async fn what_this_cannot_vouch_for_is_handed_back_unwritten() {
         "01900000-0000-7000-8000-000000000001",
         "idn",
         "sse",
-        Some("http://user@example.com/sse"),
+        Some("http://xn--bcher-kva.example/sse"),
     );
     assert_eq!(
         ask("mcpServers:list", json!({})).await,
@@ -438,7 +438,7 @@ async fn what_this_cannot_vouch_for_is_handed_back_unwritten() {
     let policy = json!({ "mcpServers": [{
         "id": "01900000-0000-7000-8000-000000000002",
         "name": "mine",
-        "config": { "transport": "http", "url": "https://[::1]/mcp", "headers": {}, "auth": { "kind": "none" } },
+        "config": { "transport": "http", "url": "https://bücher.example/mcp", "headers": {}, "auth": { "kind": "none" } },
     }] });
     connection
         .execute(

@@ -31,6 +31,7 @@ use serde_json::{Value, json};
 
 use super::seams::{LocalFuture, Pack};
 use super::side_call_slots::AbortSignal;
+use crate::core::output_schemas::ajv;
 use crate::core::store::Store;
 use crate::ported::registry;
 
@@ -81,18 +82,14 @@ impl CorePack {
             .map_or(Value::Null, Value::String))),
             "reusesThreadPerItem" => read(&|connection| reuses_thread_per_item(connection, args)),
             "definedActionFor" => read(&|connection| {
-                let Some(item) = item(connection, &args["itemId"])? else {
-                    return Ok(None);
-                };
+                let item = required_item(connection, args)?;
                 Ok(
                     defined_action_for(connection, &item, args["role"].as_str(), args)?
                         .map(Value::Bool),
                 )
             }),
             "packMeaningInForce" => read(&|connection| {
-                let Some(item) = item(connection, &args["itemId"])? else {
-                    return Ok(None);
-                };
+                let item = required_item(connection, args)?;
                 // A preview's agent is not its own role's (EO-313): `previewAt === null ? role : null`.
                 let role = if item.preview {
                     None
@@ -103,31 +100,17 @@ impl CorePack {
                     .map(|defined| Value::Bool(!defined)))
             }),
             "actionLearningReviewed" => read(&|connection| {
-                let Some(item) = item(connection, &args["itemId"])? else {
-                    return Ok(None);
-                };
+                let item = required_item(connection, args)?;
                 action_learning_reviewed(connection, &item, args)
             }),
             // What an action's run is asked to produce, and whether it did (rust/W8.md R4).
-            "outputSchemaFor" | "validateActionResult" => {
-                read(&|connection| crate::core::output_schemas::answer(connection, method, args))
-            }
+            "outputSchemaFor" | "validateActionResult" => read(&|connection| {
+                required_item(connection, args)?;
+                crate::core::output_schemas::answer(connection, method, args)
+            }),
             "proposedActionsProblem" => read(&|connection| {
-                if item(connection, &args["itemId"])?.is_none() {
-                    return Ok(None);
-                }
-                // `ProposedActionsSchema.safeParse(reply.actions ?? [])`: nothing proposed is no
-                // problem, and neither is a reply that is not an object or a list that is not one.
-                let value = &args["value"];
-                if !value.is_object() {
-                    return Ok(Some(Value::Null));
-                }
-                match value.get("actions") {
-                    None | Some(Value::Null) => Ok(Some(Value::Null)),
-                    Some(Value::Array(actions)) if actions.is_empty() => Ok(Some(Value::Null)),
-                    Some(Value::Array(_)) => Ok(None),
-                    Some(_) => Ok(Some(Value::Null)),
-                }
+                required_item(connection, args)?;
+                proposed_actions_problem(&args["value"])
             }),
             _ => None,
         }
@@ -212,6 +195,181 @@ struct Subject {
     preview: bool,
     /// On a trial whose proposed actions are laid over the installation's.
     proposals: bool,
+}
+
+/// `String(value)` of an argument, `undefined` where it was not sent.
+fn js_string_of(args: &Value, key: &str) -> String {
+    args.get(key)
+        .map_or_else(|| "undefined".to_owned(), js_string)
+}
+
+/// `requireItem(db, itemId)`: the item, or the TypeScript's throw (`shell/coreLoop.ts`), which
+/// the core says itself now that nothing else is there to (rust/W8.md LD-1).
+fn required_item(connection: &rusqlite::Connection, args: &Value) -> Result<Subject, String> {
+    item(connection, &args["itemId"])?
+        .ok_or_else(|| format!("item {} not found", js_string_of(args, "itemId")))
+}
+
+/// `proposedActionsProblem(registryForItem(db, item), reply)`: what this installation's save
+/// would refuse of the action definitions an assistant draft proposes, or `null` where it would
+/// write every one, or where nothing parses as `ProposedActionsSchema` (rust/W8.md LD-1).
+///
+/// What the schema leaves to the registry (`withProposedActions`) is whether a role's action is
+/// one its pack ships (`readActionDefinitionDraft`'s `shipsAction`), and whether the answer
+/// document the definition makes compiles (`compiledSchemaFor`), which the core's one JSON
+/// Schema judge says (`output_schemas::ajv`). `None` where the judge cannot (a field named after
+/// one of `Object.prototype`'s, say): the call is Node's.
+fn proposed_actions_problem(reply: &Value) -> Result<Option<Value>, String> {
+    if !reply.is_object() {
+        return Ok(Some(Value::Null));
+    }
+    let actions = match reply.get("actions") {
+        None | Some(Value::Null) => return Ok(Some(Value::Null)),
+        Some(actions) => actions,
+    };
+    let Some(parsed) = proposed_actions(actions) else {
+        return Ok(Some(Value::Null));
+    };
+    let mut problems = Vec::new();
+    for proposed in parsed {
+        let draft = core_schemas_actiondefinition_rs::port::proposed_action_draft(proposed)?;
+        let draft_role = js_string(&draft["role"]);
+        let action = js_string(&draft["action"]);
+        let role = crate::ported::js_trim(&draft_role);
+        if !role.is_empty() && registry::role_ships_action(role, &action) {
+            problems.push(format!(
+                "- {draft_role}'s \"{action}\": The {role} role's \"{action}\" action cannot be redefined: it ships with the role, and the pack that ships it decides its shape."
+            ));
+            continue;
+        }
+        match crate::ported::knowledge::answer_compiles(&draft)? {
+            ajv::Compiled::Compiles => {}
+            ajv::Compiled::Throws(_) => problems.push(format!(
+                "- {role}'s \"{action}\": The fields are not a JSON Schema EO can read."
+            )),
+            ajv::Compiled::Unknown(_) => return Ok(None),
+        }
+    }
+    if problems.is_empty() {
+        return Ok(Some(Value::Null));
+    }
+    let mut lines = vec![
+        "An action definition in `actions` cannot be saved on this installation, so the draft was not offered:".to_owned(),
+    ];
+    lines.extend(problems);
+    lines.push("Nothing was written. Fix or remove that entry — a step can simply name an action that already exists — and return the draft again.".to_owned());
+    Ok(Some(Value::String(lines.join("\n"))))
+}
+
+/// `ACTION_KEY_PATTERN`: `/^[a-z0-9_]+$/`.
+fn action_key(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+}
+
+/// `RESERVED_ANSWER_FIELDS`.
+// recorded-literal: the constant RESERVED_ANSWER_FIELDS from @eo/core
+const RESERVED_ANSWER_FIELDS: [&str; 2] = ["result", "summary"];
+
+/// `z.string()` with a default where absent.
+fn text_or(fields: &serde_json::Map<String, Value>, key: &str, default: &str) -> Option<Value> {
+    match fields.get(key) {
+        None => Some(json!(default)),
+        Some(Value::String(text)) => Some(json!(text)),
+        Some(_) => None,
+    }
+}
+
+/// `ProposedActionsSchema.safeParse(actions)`, as far as whether it succeeds and what it parses
+/// to: each entry's shape with its defaults (`ProposedActionShape`, unknown keys dropped), its
+/// refinement (each field named, once, and nothing `readActionDefinitionDraft` refuses short of
+/// the registry), and each role's action proposed once. `None` where zod would refuse it.
+fn proposed_actions(actions: &Value) -> Option<Vec<Value>> {
+    let mut parsed = Vec::new();
+    let mut pairs = std::collections::HashSet::new();
+    for entry in actions.as_array()? {
+        let fields_of = entry.as_object()?;
+        let role = fields_of.get("role")?.as_str()?;
+        let action = fields_of.get("action")?.as_str()?;
+        let description = text_or(fields_of, "description", "")?;
+        let mut results = Vec::new();
+        for result in fields_of.get("results")?.as_array()? {
+            let result = result.as_object()?;
+            results.push(json!({
+                "key": result.get("key")?.as_str()?,
+                "label": text_or(result, "label", "")?,
+                "meaning": text_or(result, "meaning", "")?,
+            }));
+        }
+        let mut fields = Vec::new();
+        let listed = match fields_of.get("fields") {
+            None => Vec::new(),
+            Some(Value::Array(listed)) => listed.clone(),
+            Some(_) => return None,
+        };
+        for field in &listed {
+            let field = field.as_object()?;
+            let kind = field.get("type")?.as_str()?;
+            if !["string", "number", "integer", "boolean", "string_list"].contains(&kind) {
+                return None;
+            }
+            let required = match field.get("required") {
+                None => false,
+                Some(Value::Bool(flag)) => *flag,
+                Some(_) => return None,
+            };
+            fields.push(json!({
+                "name": field.get("name")?.as_str()?,
+                "type": kind,
+                "required": required,
+                "description": text_or(field, "description", "")?,
+            }));
+        }
+        // The refinement: each field named, once; then the draft's own rules.
+        let mut names = std::collections::HashSet::new();
+        for field in &fields {
+            let name = field["name"].as_str().unwrap_or_default();
+            if crate::ported::js_trim(name).is_empty() || !names.insert(name.to_owned()) {
+                return None;
+            }
+            if RESERVED_ANSWER_FIELDS.contains(&name) {
+                return None;
+            }
+        }
+        let trimmed = crate::ported::js_trim(role);
+        if trimmed.is_empty() || !action_key(action) {
+            return None;
+        }
+        if core_schemas_actiondefinition_rs::port::is_undispatched_action(action.to_owned())
+            .unwrap_or(false)
+        {
+            return None;
+        }
+        if results.is_empty() {
+            return None;
+        }
+        let mut keys = std::collections::HashSet::new();
+        for result in &results {
+            let key = result["key"].as_str().unwrap_or_default();
+            if !action_key(key) || !keys.insert(key.to_owned()) {
+                return None;
+            }
+        }
+        // `ProposedActionsSchema`'s own: each role's action once.
+        if !pairs.insert(format!("{trimmed} {action}")) {
+            return None;
+        }
+        parsed.push(json!({
+            "role": role,
+            "action": action,
+            "description": description,
+            "results": results,
+            "fields": fields,
+        }));
+    }
+    Some(parsed)
 }
 
 /// The item asked about, or `None` where it is not there (Node's `requireItem` says so).
@@ -347,8 +505,10 @@ fn reuses_thread_per_item(
     connection: &rusqlite::Connection,
     args: &Value,
 ) -> Result<Option<Value>, String> {
+    // `requireAgent(db, agentId)`: `getAgent(db, String(agentId))`, or its throw.
+    let missing = || format!("agent {} not found", js_string_of(args, "agentId"));
     let Some(id) = args["agentId"].as_str() else {
-        return Ok(None);
+        return Err(missing());
     };
     let row = connection
         .query_row(
@@ -359,7 +519,7 @@ fn reuses_thread_per_item(
         .optional()
         .map_err(|error| error.to_string())?;
     let Some((role, config)) = row else {
-        return Ok(None);
+        return Err(missing());
     };
     if let Some(role) = registry::role(&role) {
         return Ok(Some(Value::Bool(match role.thread_reuse {
@@ -376,4 +536,36 @@ fn reuses_thread_per_item(
     Ok(Some(Value::Bool(
         config["reuseThreadPerItem"] == Value::Bool(true),
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn proposing(field: &str) -> Value {
+        json!({ "actions": [{
+            "role": "implementer",
+            "action": "audit",
+            "results": [{ "key": "done" }],
+            "fields": [{ "name": field, "type": "string" }],
+        }] })
+    }
+
+    /// A definition the judge reads, and nothing shipped redefined: nothing to say.
+    #[test]
+    fn a_definition_the_judge_reads_is_no_problem() {
+        assert_eq!(
+            proposed_actions_problem(&proposing("notes")),
+            Ok(Some(Value::Null))
+        );
+    }
+
+    /// A field named after one of `Object.prototype`'s is past what the judge reads: Node's.
+    #[test]
+    fn what_the_judge_cannot_read_is_nodes() {
+        assert_eq!(
+            proposed_actions_problem(&proposing("constructor")),
+            Ok(None)
+        );
+    }
 }

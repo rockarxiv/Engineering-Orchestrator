@@ -77,7 +77,7 @@ pub(crate) fn last_six(id: &str) -> String {
 
 /// `PublishedAgentSchema.parse(value)` (and `RecordAgentSchema`'s, which adds the project): the
 /// defaults filled and unknown fields dropped, `None` where it does not parse.
-fn published_agent(value: &Value) -> Option<Value> {
+pub(crate) fn published_agent(value: &Value) -> Option<Value> {
     let fields = value.as_object()?;
     let present = |key: &str| fields.get(key).filter(|found| !is_undefined(found));
     let text = |key: &str| present(key).and_then(Value::as_str).map(str::to_owned);

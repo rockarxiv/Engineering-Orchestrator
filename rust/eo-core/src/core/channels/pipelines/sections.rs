@@ -8,10 +8,11 @@
 //!   section published per live pipeline at the version it is on (`ensureCurrentVersion`), or
 //!   rolled back to an older one first (`restoreVersion`, the same strand refusal a save meets),
 //!   with the modules its `module` steps run as the row's document (`sectionDocument`); the
-//!   connectors section with no document. The agents and packs sections, whose documents are the
-//!   installation's agents with their tool surfaces and its skills with their reported versions,
-//!   are refused here where the backend would refuse them, and otherwise handed back to the
-//!   backend to write ([`Published::HandBack`]).
+//!   connectors section with no document; the agents section with the installation's agents and
+//!   their tool surfaces (its projects' own agents offered again on the sync), and the packs
+//!   section with its skills and their reported versions (W8 LD-3). An agent whose stored config
+//!   `PublishedAgentSchema` would refuse (not an object) is the backend's to throw over
+//!   ([`Published::HandBack`]).
 //!
 //! The graph a rollback writes is the version's own frozen document (invariant 7); nothing here
 //! moves an item (invariant 1: work in flight finishes on the version it entered on).
@@ -325,12 +326,6 @@ pub fn publish(store: &Store, payload: &Publish) -> Outcome<Published> {
         Err(problem) => return Ok(Published::Answer(refuse_with(&problem))),
         Ok(resolved) => resolved,
     };
-    // Refused here as the backend refuses them; written there: their documents (the
-    // installation's agents with their tool surfaces, its skills with their reported versions)
-    // are the backend's.
-    if payload.section == "agents" || payload.section == "packs" {
-        return Ok(Published::HandBack);
-    }
     let at = store.now();
     let person = caller.person.unwrap_or(Value::Null);
     let by = |key: &str| person.get(key).cloned().unwrap_or(Value::Null);
@@ -342,17 +337,36 @@ pub fn publish(store: &Store, payload: &Publish) -> Outcome<Published> {
         )));
     }
     if payload.section != "pipelines" {
-        // The connectors section: nothing of its own to carry (`sectionDocument` answers null).
+        // What the section is as it stands, frozen into the row: the connectors section has
+        // nothing of its own to carry (`sectionDocument` answers null).
+        let document = match payload.section.as_str() {
+            "agents" => match store.read(agents_document)? {
+                Some(document) => document,
+                None => return Ok(Published::HandBack),
+            },
+            "packs" => store.read(packs_document)?,
+            _ => Value::Null,
+        };
         let row = publish_section(
             store,
             &json!({
                 "section": payload.section,
                 "publishedAt": at,
-                "document": null,
+                "document": document,
                 "publishedBy": published_by,
                 "publishedByName": published_by_name,
             }),
         )?;
+        // The projects' own agents are not in the document — they travel with their project — so
+        // publishing agents offers them again on the sync (`touchProjectAgents`).
+        if payload.section == "agents" {
+            store.write(|connection| {
+                connection.execute(
+                    "UPDATE agents SET updated_at = ?1 WHERE agents.project_id IS NOT NULL",
+                    [at],
+                )
+            })?;
+        }
         return Ok(Published::Answer(json!({
             "published": [row],
             "confirmation": confirmation(&counted)?,
@@ -485,6 +499,69 @@ pub fn pipelines_document(store: &Store) -> Outcome<Value> {
         }
         Ok(json!({ "agents": [], "skills": [], "modules": modules }))
     })
+}
+
+/// `sectionDocument(db, "agents")`: the installation's agents (not a project's), each as
+/// `publishedAgent` writes it and `PublishedAgentSchema` reads it. `None` where that parse would
+/// throw.
+fn agents_document(connection: &Connection) -> rusqlite::Result<Option<Value>> {
+    let mut agents = Vec::new();
+    for agent in crate::core::repo::agents::list_agents(connection)? {
+        if !agent["projectId"].is_null() {
+            continue;
+        }
+        let id = agent["id"].as_str().unwrap_or_default();
+        let attached = crate::core::record::configuration::get_agent_attachments(connection, id)?;
+        // `revisionOf(db, id)`.
+        let revision = first(
+            connection,
+            "SELECT revision FROM agents WHERE agents.id = ?1",
+            &[bound(id)],
+        )?
+        .map_or(Value::Null, |row| js(&row[0]));
+        let published = json!({
+            "id": agent["id"],
+            "name": agent["name"],
+            "role": agent["role"],
+            "instructions": agent["instructions"],
+            "config": agent["config"],
+            "enabled": agent["enabled"],
+            "archivedAt": agent["archivedAt"],
+            "deletedAt": agent["deletedAt"],
+            "recommendedProvider": agent["provider"],
+            "recommendedModel": agent["model"],
+            "mcpServerIds": attached["mcpServerIds"],
+            "skillIds": attached["skillIds"],
+            "revision": if revision.is_null() { json!(0) } else { revision },
+        });
+        match crate::core::record::configuration::published_agent(&published) {
+            Some(published) => agents.push(published),
+            None => return Ok(None),
+        }
+    }
+    Ok(Some(
+        json!({ "agents": agents, "skills": [], "modules": [] }),
+    ))
+}
+
+/// `sectionDocument(db, "packs")`: every skill, archived ones included, each as `skillCopyOf`
+/// writes it — with its reported versions, oldest first.
+fn packs_document(connection: &Connection) -> rusqlite::Result<Value> {
+    let mut skills = Vec::new();
+    for mut skill in crate::core::repo::skills::list_skills(connection, true)? {
+        let id = skill["id"].as_str().unwrap_or_default().to_owned();
+        let mut versions: Vec<Value> =
+            crate::core::repo::skills::list_skill_versions(connection, &id)?
+                .into_iter()
+                .filter(|version| !version["report"].is_null())
+                .collect();
+        versions.reverse();
+        if let Value::Object(fields) = &mut skill {
+            fields.insert("versions".into(), Value::Array(versions));
+        }
+        skills.push(skill);
+    }
+    Ok(json!({ "agents": [], "skills": skills, "modules": [] }))
 }
 
 /// `liveTests(db, moduleId)`: a module's cases now, oldest first, as a version keeps them.

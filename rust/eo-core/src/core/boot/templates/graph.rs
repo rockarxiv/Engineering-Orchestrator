@@ -136,7 +136,7 @@ fn default_module_version(connection: &Connection, module_id: &str) -> R<Value> 
 }
 
 /// `stepModuleVersion(db, step)`.
-fn step_module_version(connection: &Connection, step: &Map<String, Value>) -> R<Value> {
+pub(crate) fn step_module_version(connection: &Connection, step: &Map<String, Value>) -> R<Value> {
     let kind = step.get("type").and_then(Value::as_str).unwrap_or("agent");
     let Some(Value::String(module)) = step.get("entryAction") else {
         return Ok(Value::Null);

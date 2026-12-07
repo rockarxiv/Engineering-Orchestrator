@@ -75,9 +75,12 @@ async fn registry_get_answers_as_the_typescript_backend_does() {
     .await;
 }
 
-/// `assist:list` against `ported-knowledge-assist.json`. A case marked `handedBack` is one whose
-/// answer turns on what the Rust does not judge (a lone `pipelineKeepMine` card beside a draft,
-/// a title cut through a character): its request must reach the backend, unchanged.
+/// `assist:list` against `ported-knowledge-assist.json`. A case marked `handedBack` was recorded
+/// as the text the TypeScript answered, since it is one the Rust once handed back. Since W8 LD-1
+/// only a title cut through a character is (its lone surrogate is what the answer cannot carry):
+/// its request must reach the backend, unchanged, and where no backend is spawned it is answered
+/// with U+FFFD in the surrogate's place. A lone `pipelineKeepMine` card beside a draft is judged
+/// here, and answered as the TypeScript answered it.
 #[tokio::test]
 async fn assist_list_answers_as_the_typescript_backend_does() {
     use eo_shell::router::{Answer, Fallback};
@@ -120,8 +123,40 @@ async fn assist_list_answers_as_the_typescript_backend_does() {
                 .await;
             let forwarded = fallback.0.lock().map(|it| it.len()).unwrap_or_default();
             if case["handedBack"] == true {
-                handed_back += 1;
-                assert_eq!(forwarded, 1, "{} was answered: {answer}", case["what"]);
+                let text = call["resultText"].as_str().expect("the answer's text");
+                let (lossy, cut) = without_lone_surrogates(text);
+                let expected: Value = serde_json::from_str(&lossy).expect("JSON");
+                if cut {
+                    handed_back += 1;
+                    assert_eq!(forwarded, 1, "{} was answered: {answer}", case["what"]);
+                    let connection = migrated();
+                    load(&connection, &case["tables"]);
+                    let alone = ported::knowledge::register_without_backend(
+                        Router::default(),
+                        Arc::new(Store::from_connection(connection).expect("a store")),
+                    );
+                    let nowhere = Recorded(Mutex::new(Vec::new()));
+                    let answered = alone
+                        .dispatch(
+                            Request {
+                                window: "main".into(),
+                                channel: channel.into(),
+                                payload: call.get("payload").cloned(),
+                            },
+                            &nowhere,
+                        )
+                        .await;
+                    assert_eq!(
+                        nowhere.0.lock().map(|it| it.len()).unwrap_or_default(),
+                        0,
+                        "{} was handed back with no backend",
+                        case["what"]
+                    );
+                    assert_eq!(answered, expected, "{} with no backend", case["what"]);
+                    continue;
+                }
+                assert_eq!(forwarded, 0, "{} was handed back", case["what"]);
+                assert_eq!(answer, expected, "{}", case["what"]);
                 continue;
             }
             assert_eq!(forwarded, 0, "{} was handed back", case["what"]);
@@ -141,9 +176,8 @@ async fn assist_list_answers_as_the_typescript_backend_does() {
 }
 
 /// The parse verdicts `assist:list` turns on, held to what `AssistOutputSchema` and
-/// `DiscussionOutputSchema` answer for each result in `ported-knowledge-assist-corpus.json`. A
-/// verdict the Rust gives is the schema's; one it does not give (`Unsure`) is a result it hands
-/// back, and those are only ever a lone `pipelineKeepMine` card beside a draft.
+/// `DiscussionOutputSchema` answer for each result in `ported-knowledge-assist-corpus.json`:
+/// every verdict the schema's, a lone `pipelineKeepMine` card beside a draft among them (W8 LD-1).
 #[test]
 fn the_parse_verdicts_are_the_schemas_own() {
     use eo_shell::ported::knowledge::assist_results::{
@@ -153,24 +187,14 @@ fn the_parse_verdicts_are_the_schemas_own() {
     let recorded = fixture("ported-knowledge-assist-corpus.json");
     let corpus = recorded["corpus"].as_array().expect("corpus");
     assert!(corpus.len() > 5000, "a corpus of {} results", corpus.len());
-    let (mut unsure, mut with_cards, mut with_proposals) = (0, 0, 0);
+    let (mut with_cards, mut with_proposals) = (0, 0);
     for entry in corpus {
         let value = &entry["value"];
         let cards = entry["assistCards"].as_u64();
-        match assist_output_cards(value) {
-            CardsVerdict::Count(count) => {
-                let expected = usize::try_from(cards.unwrap_or(0)).expect("a count");
-                assert_eq!(count, expected, "AssistOutputSchema's cards of {value}");
-                with_cards += usize::from(count > 0);
-            }
-            CardsVerdict::Unsure => {
-                unsure += 1;
-                assert!(
-                    value.get("draft").is_some(),
-                    "unsure of a result with no draft: {value}"
-                );
-            }
-        }
+        let CardsVerdict::Count(count) = assist_output_cards(value);
+        let expected = usize::try_from(cards.unwrap_or(0)).expect("a count");
+        assert_eq!(count, expected, "AssistOutputSchema's cards of {value}");
+        with_cards += usize::from(count > 0);
         let proposals = entry["discussionProposals"].as_u64();
         let slots = value
             .get("proposals")
@@ -190,5 +214,42 @@ fn the_parse_verdicts_are_the_schemas_own() {
         with_cards > 300 && with_proposals > 300,
         "a corpus that parses too rarely"
     );
-    assert!(unsure < corpus.len() / 50, "{unsure} results not judged");
+}
+
+/// JSON text with each lone surrogate escape (`\\ud83d` with no low half after it) written
+/// U+FFFD, and whether there was one.
+fn without_lone_surrogates(text: &str) -> (String, bool) {
+    let mut out = String::with_capacity(text.len());
+    let mut cut = false;
+    let mut rest = text;
+    while let Some(at) = rest.find("\\u") {
+        out.push_str(&rest[..at]);
+        let escape = &rest[at..];
+        let unit = escape
+            .get(2..6)
+            .and_then(|hex| u16::from_str_radix(hex, 16).ok());
+        match unit {
+            Some(0xD800..=0xDBFF)
+                if escape
+                    .get(6..12)
+                    .and_then(|next| next.strip_prefix("\\u"))
+                    .and_then(|hex| u16::from_str_radix(hex, 16).ok())
+                    .is_some_and(|low| (0xDC00..=0xDFFF).contains(&low)) =>
+            {
+                out.push_str(&escape[..12]);
+                rest = &escape[12..];
+            }
+            Some(0xD800..=0xDFFF) => {
+                out.push_str("\\ufffd");
+                cut = true;
+                rest = &escape[6..];
+            }
+            _ => {
+                out.push_str(&escape[..2]);
+                rest = &escape[2..];
+            }
+        }
+    }
+    out.push_str(rest);
+    (out, cut)
 }

@@ -37,6 +37,9 @@ const INTAKE_ACTION: &str = "intake";
 const REFINE_ACTION: &str = "refine";
 /// The assistant's action (`ASSIST_ACTION`), whose schema the core reads through its own port.
 const ASSIST_ACTION: &str = "assist";
+/// A module's scenario chat's action (`SCENARIO_ACTION`), whose results `roles::scenario_output`
+/// reads.
+const SCENARIO_ACTION: &str = "scenario";
 const JSON_SCHEMA_DIALECT: &str = "https://json-schema.org/draft/2020-12/schema";
 
 /// One thing wrong with a result (`SchemaIssue`): where, from the root down, and what.
@@ -363,6 +366,15 @@ fn validate_action_result(
                         message: issue["message"].as_str().unwrap_or_default().to_owned(),
                     })
                     .collect())
+            }
+        }
+        // A module's scenario chat's: its refinements and regexes, read as
+        // `roles::scenario_output` reads them (rust/W8.md LD-1). A result it refuses is worded by
+        // zod's issues, which that reading does not keep, so Node words it.
+        Schema::Pack(schema) if schema.zod.is_none() && resolved.named == SCENARIO_ACTION => {
+            match crate::core::roles::scenario_output::scenario_output(&fenced()?) {
+                Some(value) => Ok(value),
+                None => return Ok(None),
             }
         }
         Schema::Pack(schema) => {

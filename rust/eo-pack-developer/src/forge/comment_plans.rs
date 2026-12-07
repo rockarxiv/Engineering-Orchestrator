@@ -23,7 +23,7 @@ const WATCH_PULL_REQUEST_ACTION: &str = "watch_pull_request";
 
 /// `commentsAwaitingPlan(db, itemId)`: each id the watch's newest answer handed to planning, with
 /// the newest news any check posted under it.
-fn awaiting(
+pub(crate) fn awaiting(
     store: &Store,
     item_id: &str,
     runs: &[Value],
@@ -57,7 +57,7 @@ fn awaiting(
 
 /// `currentPlan(db, itemId)`: the round's newest succeeded plan since the watch's newest answer,
 /// its run and its answer as parsed. None where its answer is not a plan.
-fn current_plan(runs: &[Value]) -> Option<(&Value, Value)> {
+pub(crate) fn current_plan(runs: &[Value]) -> Option<(&Value, Value)> {
     let after = watch_answers(runs).last().map(|run| id_of(run));
     let run = runs.iter().rfind(|candidate| {
         candidate["action"] == PLAN_COMMENT_RESPONSE_ACTION

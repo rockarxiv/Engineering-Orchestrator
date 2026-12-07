@@ -864,7 +864,11 @@ impl Puller<'_> {
 
     /// `syncJiraAttachments`: files Jira no longer has taken off, files it has that EO does not
     /// brought on.
-    async fn sync_attachments(&self, bound: &Bound, item: &Item) -> Result<FilesPulled, String> {
+    pub(crate) async fn sync_attachments(
+        &self,
+        bound: &Bound,
+        item: &Item,
+    ) -> Result<FilesPulled, String> {
         let mut result = FilesPulled::default();
         let Some(key) = item.jira.key.clone().filter(|key| !key.is_empty()) else {
             return Ok(result);
@@ -1139,11 +1143,11 @@ impl Puller<'_> {
 
 /// `AttachmentPullResult`.
 #[derive(Debug, Default)]
-struct FilesPulled {
+pub(crate) struct FilesPulled {
     added: usize,
     removed: usize,
     skipped: usize,
-    problems: Vec<String>,
+    pub(crate) problems: Vec<String>,
 }
 
 /// `setJiraState`: the row written, or removed when it says nothing a default would not.

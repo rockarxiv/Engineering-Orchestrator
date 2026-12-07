@@ -56,11 +56,11 @@
 //!   with no `results`, the pair's learning review setting alone (`saveLearningReviewSetting`,
 //!   which asks `actionFactsFor` of the registry in force); `learningReview` as
 //!   `actionLearningReviewed` answers it. Two of its questions are ajv's, and a request that turns
-//!   on one this cannot vouch for is handed back to the backend whole once the door's lock has
-//!   passed it ([`Writer::forward`]): whether a draft's `fields` compile (`fieldProblems`), answered here
-//!   only for a grammar of plain keywords ajv certainly compiles; and, for a setting alone on a
-//!   pair that only the role's own stored definition makes an action, whether that definition's
-//!   answer document compiles (`compiledSchemaFor`).
+//!   on one the core's judge does not read (`output_schemas::ajv`'s `Compiled::Unknown`, W8 LD-3)
+//!   is handed back to the backend whole once the door's lock has passed it
+//!   ([`Writer::forward`]): whether a draft's `fields` compile (`fieldProblems`, ajv's refusal
+//!   quoted); and, for a setting alone on a pair that only the role's own stored definition
+//!   makes an action, whether that definition's answer document compiles (`compiledSchemaFor`).
 //! - `roleActions:delete` — `deleteRoleActionCommand`: refused while a step uses the definition
 //!   (`actionUses`' walk for the one pair: live pipelines' agent steps by their agent's kind, and
 //!   every older version unfinished work is on, `olderVersionsInUse`), else the row and its
@@ -115,6 +115,7 @@ use super::registry;
 use super::store::Store;
 use super::write::Writer;
 use super::{expected, js, js_trim, object};
+use crate::core::output_schemas::ajv;
 use crate::router::{Answer, Request, Router};
 
 pub const CHANNELS: [&str; 12] = [
@@ -2801,143 +2802,23 @@ fn is_action_key(text: &str) -> bool {
 const UNDISPATCHED: [&str; 5] = ["respond", "interpret", "assist", "scenario", "clarify"];
 /// `RESERVED_ANSWER_FIELDS`.
 const RESERVED_FIELDS: [&str; 2] = ["result", "summary"];
-/// The types a JSON Schema's `type` may name.
-const SCHEMA_TYPES: [&str; 7] = [
-    "string", "number", "integer", "boolean", "array", "object", "null",
-];
-
-/// A `type` keyword ajv takes: one type, or a list of distinct ones.
-fn schema_type(value: &Value) -> bool {
-    match value {
-        Value::String(kind) => SCHEMA_TYPES.contains(&kind.as_str()),
-        Value::Array(kinds) => {
-            !kinds.is_empty()
-                && kinds.iter().enumerate().all(|(at, kind)| {
-                    kind.as_str()
-                        .is_some_and(|kind| SCHEMA_TYPES.contains(&kind))
-                        && !kinds[..at].contains(kind)
-                })
-        }
-        _ => false,
-    }
+/// Whether the core's judge reads `jsonSchemaOutputSchema(fields)` — the compile `fieldProblems`
+/// makes — either way. Where it does not ([`ajv::Compiled::Unknown`]), the request is the
+/// backend's.
+fn fields_judged(fields: &Map<String, Value>) -> bool {
+    !matches!(
+        ajv::compile(&Value::Object(fields.clone())),
+        ajv::Compiled::Unknown(_)
+    )
 }
 
-/// A list of distinct names (`required`).
-fn distinct_names(value: &Value) -> bool {
-    value.as_array().is_some_and(|names| {
-        names
-            .iter()
-            .enumerate()
-            .all(|(at, name)| name.is_string() && !names[..at].contains(name))
-    })
-}
-
-/// A whole number of at least zero.
-fn count_keyword(value: &Value) -> bool {
-    value
-        .as_f64()
-        .is_some_and(|number| number >= 0.0 && number.fract() == 0.0)
-}
-
-/// One property's schema, in the grammar of plain keywords ajv certainly compiles (strict mode
-/// off, so an `x-` annotation is ignored). Anything outside it — a `pattern`, a `format`, a `$ref`
-/// — is the backend's to compile.
-fn plain_schema(value: &Value) -> bool {
-    let Some(schema) = value.as_object() else {
-        return value.is_boolean();
-    };
-    schema
-        .iter()
-        .all(|(keyword, value)| match keyword.as_str() {
-            "type" => schema_type(value),
-            "description" | "title" => value.is_string(),
-            "enum" => value.as_array().is_some_and(|values| {
-                !values.is_empty()
-                    && values
-                        .iter()
-                        .enumerate()
-                        .all(|(at, entry)| !values[..at].contains(entry))
-            }),
-            "items" | "additionalProperties" => plain_schema(value),
-            "properties" => value
-                .as_object()
-                .is_some_and(|properties| properties.values().all(plain_schema)),
-            "required" => distinct_names(value),
-            "minLength" | "maxLength" | "minItems" | "maxItems" | "minProperties"
-            | "maxProperties" => count_keyword(value),
-            "minimum" | "maximum" => value.is_number(),
-            "default" => true,
-            "examples" => value.is_array(),
-            other => other.starts_with("x-"),
-        })
-}
-
-/// The keywords a definition's `fields` (an object's schema) may hold at its root, and still
-/// certainly compile.
-fn plain_root_keyword(keyword: &str, value: &Value) -> bool {
-    match keyword {
-        "properties" => value
-            .as_object()
-            .is_some_and(|properties| properties.values().all(plain_schema)),
-        "description" | "title" => value.is_string(),
-        "additionalProperties" => plain_schema(value),
-        "minProperties" | "maxProperties" => count_keyword(value),
-        other => other.starts_with("x-"),
-    }
-}
-
-/// Whether `jsonSchemaOutputSchema(fields)` certainly compiles: the `fieldProblems` check a save
-/// makes with ajv. Where this cannot vouch for it, the request is the backend's.
-fn fields_compile_surely(fields: &Map<String, Value>) -> bool {
-    fields
-        .iter()
-        .all(|(keyword, value)| match keyword.as_str() {
-            "type" => schema_type(value),
-            "required" => distinct_names(value),
-            other => plain_root_keyword(other, value),
-        })
-}
-
-/// Whether `compiledSchemaFor` certainly compiles a stored definition's answer document
-/// (`actionAnswerDocument`): its keys and its `required` distinct, and every field plain.
-fn answer_compiles_surely(results: &[Value], fields: &Map<String, Value>) -> bool {
-    let keys: Vec<&Value> = results.iter().map(|result| &result["key"]).collect();
-    if keys
-        .iter()
-        .enumerate()
-        .any(|(at, key)| keys[..at].contains(key))
-    {
-        return false;
-    }
-    fields
-        .iter()
-        .all(|(keyword, value)| match keyword.as_str() {
-            "$schema" => false,
-            // `type` is the document's own, written last.
-            "type" => true,
-            // Ignored where it is not a list, and the reserved names left out.
-            "required" => {
-                let names: Vec<&str> = value
-                    .as_array()
-                    .map(|names| {
-                        names
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .filter(|name| !RESERVED_FIELDS.contains(name))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                !names
-                    .iter()
-                    .enumerate()
-                    .any(|(at, name)| names[..at].contains(name))
-            }
-            // Ignored where it is not an object.
-            "properties" => value
-                .as_object()
-                .is_none_or(|properties| properties.values().all(plain_schema)),
-            other => plain_root_keyword(other, value),
-        })
+/// `compiledSchemaFor` of a definition's results and fields, as the core's judge reads the answer
+/// document `actionAnswerDocument` makes of them.
+fn answer_compiles(
+    results: &[Value],
+    fields: &Map<String, Value>,
+) -> Result<ajv::Compiled, String> {
+    super::knowledge::answer_compiles(&json!({ "results": results, "fields": fields }))
 }
 
 /// `labelFromKey`: `gaps_found` as "Gaps found".
@@ -2977,7 +2858,8 @@ struct ReadDefinition {
     learning_review: Option<bool>,
 }
 
-/// `fieldProblems`, short of ajv's own refusal, which [`fields_compile_surely`] rules out first.
+/// `fieldProblems`, ajv's own refusal read by the core's judge: a caller holds the fields to
+/// [`fields_judged`] first.
 fn field_problems(fields: &Map<String, Value>) -> Vec<String> {
     let mut problems = Vec::new();
     if fields
@@ -3015,6 +2897,12 @@ fn field_problems(fields: &Map<String, Value>) -> Vec<String> {
                 "A field may not be named \"{reserved}\": every answer already has one, and EO writes it."
             ));
         }
+    }
+    // ajv decides what a valid JSON Schema is: the core's judge, in its words.
+    if let ajv::Compiled::Throws(message) = ajv::compile(&Value::Object(fields.clone())) {
+        problems.push(format!(
+            "The fields are not a JSON Schema EO can read: {message}"
+        ));
     }
     problems
 }
@@ -3249,9 +3137,9 @@ impl Carried<'_> {
         }
     }
 
-    /// Whether this installation can judge the definition without ajv: [`fields_compile_surely`].
+    /// Whether the core's judge reads the definition's fields: [`fields_judged`].
     pub(crate) fn judged_here(&self) -> bool {
-        fields_compile_surely(&self.fields)
+        fields_judged(&self.fields)
     }
 
     /// `readActionDefinitionDraft(draft)`'s problems, none where it reads.
@@ -3357,7 +3245,7 @@ fn learning_review_setting(
 
 /// Whether the role's own stored definition of the action is one `definedActions` keeps — rows
 /// with results, an action a step dispatches, not a pack's own role on its own action — and, if
-/// so, whether its answer document certainly compiles (`None` where only ajv can say).
+/// so, whether its answer document compiles (`None` where the core's judge does not read it).
 fn own_definition_usable(
     transaction: &Transaction<'_>,
     role: &str,
@@ -3372,7 +3260,15 @@ fn own_definition_usable(
     {
         return Ok(Some(false));
     }
-    Ok(answer_compiles_surely(&definition.results, &definition.fields).then_some(true))
+    Ok(
+        match answer_compiles(&definition.results, &definition.fields)
+            .map_err(|error| rusqlite::Error::ToSqlConversionFailure(error.into()))?
+        {
+            ajv::Compiled::Compiles => Some(true),
+            ajv::Compiled::Throws(_) => Some(false),
+            ajv::Compiled::Unknown(_) => None,
+        },
+    )
 }
 
 /// `saveActionDefinition(db, draft)` inside a publish's own transaction (W8 C4a: a `pipeline:save`
@@ -3441,9 +3337,9 @@ fn save_role_action(writer: &Writer, payload: RoleActionSave) -> Handled {
     match &payload.results {
         None => save_learning_review_setting(writer, &payload),
         Some(results) => {
-            // `fieldProblems` asks ajv whether the fields compile; where this cannot vouch that
-            // they do, the backend's ajv answers.
-            if !fields_compile_surely(&payload.fields) {
+            // `fieldProblems` asks ajv whether the fields compile; where the core's judge does
+            // not read them, the backend's ajv answers.
+            if !fields_judged(&payload.fields) {
                 return Handled::Back;
             }
             Handled::Written(save_definition(writer, &payload, results))
@@ -4584,9 +4480,9 @@ type ByRole = Vec<(String, Vec<(String, Value)>)>;
 /// (`testing/proposedActionsRecorder.ts`' `registryAnswer`): `ok`, the `problems` or the
 /// `definitions`, and the `roleActions` `validatePipeline` holds an agent step's routes to — the
 /// proposals laid over the installation's where every one may be written, the installation's
-/// alone where not. `None` where the answer turns on what ajv would compile and this cannot vouch
-/// for it (an installation's definition or a proposal outside the grammar
-/// [`answer_compiles_surely`] holds to), or on a draft zod would refuse: the backend answers those.
+/// alone where not. `None` where the answer turns on what ajv would compile and the core's judge
+/// does not read it ([`ajv::Compiled::Unknown`], an installation's definition or a proposal), or
+/// on a draft zod would refuse: the backend answers those.
 pub(crate) fn with_proposed_actions(
     connection: &rusqlite::Connection,
     proposed: &[Value],
@@ -4613,6 +4509,9 @@ pub(crate) fn with_proposed_actions(
         let Some((save, results)) = proposed_draft(draft) else {
             return Ok(None);
         };
+        if !fields_judged(&save.fields) {
+            return Ok(None);
+        }
         let read = match read_definition_draft(&save, &results) {
             Ok(read) => read,
             Err(refused) => {
@@ -4624,8 +4523,16 @@ pub(crate) fn with_proposed_actions(
                 continue;
             }
         };
-        if !answer_compiles_surely(&read.results, &read.fields) {
-            return Ok(None);
+        match answer_compiles(&read.results, &read.fields)? {
+            ajv::Compiled::Compiles => {}
+            ajv::Compiled::Throws(_) => {
+                problems.push(format!(
+                    "{}'s \"{}\": The fields are not a JSON Schema EO can read.",
+                    read.role, read.action
+                ));
+                continue;
+            }
+            ajv::Compiled::Unknown(_) => return Ok(None),
         }
         let view = json!({
             "description": read.description,

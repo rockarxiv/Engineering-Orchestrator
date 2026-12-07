@@ -30,6 +30,7 @@ pub mod runs;
 pub mod secrets;
 pub mod settings;
 pub mod store;
+pub mod url_parse;
 pub mod workspaces;
 pub mod write;
 

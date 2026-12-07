@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import type { Db } from "../db/client.js";
+import { CHANGE_PUSH_WINDOW_MS } from "../changeAnnouncers.js";
 import { itemWorkDoors } from "../ipc/deleteItemCommand.js";
 import { createOsCryptStore, linuxBasicKey } from "../secrets/osCrypt.js";
 import { startFakeJira, type FakeJira } from "../testing/fakeJira.js";
@@ -14,17 +15,18 @@ import type { JiraRequest, JiraRoute } from "../testing/scenarios/format.js";
  * (`ported-jira.json`): one story told to the TypeScript backend over the shell's link, against
  * the fake Jira the scenarios serve (`testing/fakeJira.ts`) — sites saved, refused and listed,
  * a repository connected, tested, configured and disconnected, the picker's search and preview, a
- * pull asked for by hand, the outbox's depth, and `items.deleteJiraIssue` — each step's answer
- * beside the requests Jira received, the pushes the handler sent and what it left: the rows and
+ * pull asked for by hand, the outbox's depth, `jira:import` (W8 LD-2: refused, with nowhere to
+ * land, planned, with its children, as written, already here) and `items.deleteJiraIssue` — each
+ * step's answer beside the requests Jira received, the pushes the handler sent and what it left: the rows and
  * the token files under `<userData>/credentials`.
  *
  * The fake's address is `$JIRA` in the recording, and the replay serves the same routes on its
  * own. The keychain is Linux's with its basic key, available, so a token is really stored and
- * read back on both sides. `jira:import` is not here: it is still Node's (rust/CORE.md, "Where W8
- * stands (P4)").
+ * read back on both sides.
  *
- * What a pulled comment makes the engine push (`onCommentPosted`'s `items:changed`) is the
- * listener's, not the handler's, so the pull's pushes are not held (`pushes: null`).
+ * What a pulled or imported comment makes the engine push (`onCommentPosted`'s `items:changed`) is
+ * the listener's, not the handler's, so the pushes of a pull and of an import that posts are not
+ * held (`pushes: null`); an import that finds its issue already here holds the handler's.
  */
 vi.mock("electron", () => {
   throw new Error("The shell's backend loaded Electron.");
@@ -41,7 +43,24 @@ const TYPE = id(0x71);
 const ITEM = (n: number): string => id(0x1000 + n);
 
 /** The tables the story arranges and reads. */
-const TABLES = ["projects", "workspaces", "item_types", "items", "item_extensions", "comments", "jira_comment_links", "connector_bindings", "jira_connections", "outbox", "attachments"];
+const TABLES = [
+  "projects",
+  "workspaces",
+  "item_types",
+  "items",
+  "item_extensions",
+  "comments",
+  "jira_comment_links",
+  "connector_bindings",
+  "jira_connections",
+  "outbox",
+  "attachments",
+  "step_routes",
+  "pipeline_versions",
+  "pipeline_steps",
+  "pipelines",
+  "key_counters",
+];
 
 /** What each step left, by query. */
 const QUERIES: Record<string, string> = {
@@ -52,6 +71,9 @@ const QUERIES: Record<string, string> = {
   comments: `SELECT id, item_id AS itemId, author_type AS authorType, kind, body FROM comments ORDER BY rowid`,
   links: `SELECT comment_id AS commentId, jira_comment_id AS jiraCommentId FROM jira_comment_links ORDER BY rowid`,
   outbox: `SELECT item_id AS itemId, workspace_id AS workspaceId, channel, kind, attempts FROM outbox ORDER BY rowid`,
+  placed: `SELECT key, type_id AS typeId, parent_id AS parentId, project_id AS projectId, workspace_id AS workspaceId, pipeline_id AS pipelineId,
+    step_id AS stepId, pipeline_version_id AS versionId, created_by AS createdBy, created_at AS createdAt FROM items ORDER BY key`,
+  versions: `SELECT id, pipeline_id AS pipelineId, number, entry_step_id AS entryStepId, created_at AS createdAt FROM pipeline_versions ORDER BY rowid`,
 };
 
 const ADF = (text: string): unknown => ({ type: "doc", version: 1, content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
@@ -77,6 +99,39 @@ const DC_STORY = {
   key: "ACME-8",
   fields: { summary: "Refund a payment", description: "Full and partial.", issuetype: { name: "Story" }, status: { name: "Open" }, parent: { key: "ACME-7" }, updated: "2025-06-15T12:00:00.000+0000" },
 };
+
+/** An issue on the Data Center site, as `jira:import` reads it (W8 LD-2). */
+const dcIssue = (n: number, summary: string, description: string | null, type: string, parent?: string): unknown => ({
+  id: String(20000 + n),
+  key: `ACME-${n}`,
+  fields: { summary, description, issuetype: { name: type }, status: { name: "Open" }, ...(parent ? { parent: { key: parent } } : {}), updated: "2025-06-15T12:00:00.000+0000" },
+});
+
+/** Data Center's issue read, children search and attachment listing for `ACME-<n>`; no listing route where `attachments` is null. */
+function dcImportRoutes(n: number, issue: unknown, children: unknown[], attachments: unknown[] | null): JiraRoute[] {
+  const key = `ACME-${n}`;
+  return [
+    { method: "GET", path: `/rest/api/2/issue/${key}?fields=summary,description,issuetype,status,parent,updated`, json: issue },
+    {
+      method: "GET",
+      path: `/rest/api/2/search?jql=%28%22Epic+Link%22+%3D+%22${key}%22+OR+parent+%3D+%22${key}%22%29+ORDER+BY+created+ASC&maxResults=100&fields=summary%2Cdescription%2Cissuetype%2Cstatus%2Cparent%2Cupdated`,
+      json: { issues: children },
+    },
+    ...(attachments === null ? [] : [{ method: "GET", path: `/rest/api/2/issue/${key}?fields=attachment`, json: { fields: { attachment: attachments } } }]),
+  ];
+}
+
+/** The issues `jira:import` brings in: an epic to plan, one with children, one written, one bare. */
+const IMPORT_ROUTES: JiraRoute[] = [
+  ...dcImportRoutes(30, dcIssue(30, "Reports", "  Plan the reports.\n", "Epic"), [dcIssue(31, "Daily totals", "Per day.", "Story", "ACME-30")], [
+    { id: "900", filename: "huge.mov", mimeType: "video/quicktime", size: 999_999_999, content: "$FAKE_JIRA/secure/attachment/900/huge.mov", created: "2025-06-15T12:00:00.000+0000" },
+  ]),
+  ...dcImportRoutes(33, dcIssue(33, "Exports", "Everything out.", "Epic"), [dcIssue(34, "As CSV", "Comma separated.", "Story", "ACME-33"), dcIssue(35, "As JSON", null, "Story", "ACME-33")], []),
+  { method: "GET", path: "/rest/api/2/issue/ACME-35?fields=attachment", json: { fields: { attachment: [] } } },
+  ...dcImportRoutes(40, dcIssue(40, "Print a receipt", "On paper.", "Task"), [], []),
+  ...dcImportRoutes(50, dcIssue(50, "Audit", null, "Epic"), [], []),
+  ...dcImportRoutes(2, dcIssue(2, "Password reset", null, "Story"), [], []),
+];
 
 /** Data Center's reads, whose paths carry their query as `URLSearchParams` writes it. */
 const DC_ROUTES: JiraRoute[] = [
@@ -131,6 +186,7 @@ const ROUTES: JiraRoute[] = [
   { method: "GET", path: "/rest/api/2/project/ACME", json: { id: "1", key: "ACME", name: "Acme API" } },
   { method: "GET", path: "/rest/api/2/project/ACME/statuses", json: [{ statuses: [{ name: "Open" }, { name: "Closed" }] }] },
   ...DC_ROUTES,
+  ...IMPORT_ROUTES,
 ];
 
 /** A step's call: a channel, the item-delete door, or a row change made beside the channels. */
@@ -193,6 +249,7 @@ function arrange(db: Db): void {
   }
   db.run(sql`INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES (${ITEM(1)}, 'jira', '{"key":"ACME-1","id":"10001","sync":true,"pullPending":false}', 20)`);
   db.run(sql`INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES (${ITEM(2)}, 'jira', '{"key":"ACME-2","id":"10002","sync":false,"pullPending":false}', 20)`);
+  db.run(sql`INSERT INTO key_counters (prefix, next_value) VALUES ('SHOP', 3)`);
 }
 
 describe("the developer pack's Jira channels, recorded for the pack (rust/W8.md P4)", () => {
@@ -235,6 +292,9 @@ describe("the developer pack's Jira channels, recorded for the pack (rust/W8.md 
         vi.useRealTimers();
       }
       const requests: JiraRequest[] = jira.take();
+      // The listener's pushes are coalesced over `CHANGE_PUSH_WINDOW_MS` of real time: waited out
+      // here, so none lands in a later step's.
+      if (options.pushes === false) await new Promise((resolve) => setTimeout(resolve, CHANGE_PUSH_WINDOW_MS + 100));
       const pushes = options.pushes === false ? null : backend.takePushes();
       const left = Object.fromEntries(Object.entries(QUERIES).map(([name, query]) => [name, db.all(sql.raw(query))]));
       steps.push(normalised({ what, call, answer, requests, pushes, left: { ...left, credentials: files() } }));
@@ -316,6 +376,31 @@ describe("the developer pack's Jira channels, recorded for the pack (rust/W8.md 
     await step("an item whose sync is off, pulled", { channel: "jira:pull", payload: { itemId: ITEM(2) } });
     await step("an item not mirrored, pulled", { channel: "jira:pull", payload: { itemId: ITEM(3) } });
     await step("an item that is not there, pulled", { channel: "jira:pull", payload: { itemId: ITEM(9) } });
+
+    // `jira:import` (W8 LD-2), through the Data Center site the Ops repository is connected to.
+    await step("an import refused by its schema", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: 7, mode: "all" } });
+    await step("an import from a repository on no project", { channel: "jira:import", payload: { repositoryId: LOOSE_WORKSPACE, key: "ACME-30", mode: "plan" } });
+    await step("an issue Jira does not have, imported", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-404", mode: "plan" } });
+    await step("an import with no pipeline to land on", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-40", mode: "asWritten" } });
+    await step("a pipeline with an entry step", {
+      sql: `INSERT INTO pipelines (id, name, project_id, entry_step_id, position, created_at, updated_at) VALUES ('${id(0x5001)}', 'Delivery', '${PROJECT}', '${id(0x5101)}', 0, 40, 40)`,
+    });
+    await step("its steps", {
+      sql: `INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, is_terminal) VALUES ('${id(0x5101)}', '${id(0x5001)}', 0, 'To do', 'user', 0), ('${id(0x5102)}', '${id(0x5001)}', 1, 'Done', 'user', 1)`,
+    });
+    await step("an import with no container type", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-50", mode: "plan" } });
+    await step("the container type", {
+      sql: `INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, action_overrides, created_at) VALUES ('${id(0x72)}', '${PROJECT}', 'developer', 'feature', 'Feature', 'Features', 1, '[]', '{}', 1)`,
+    });
+    await step("an epic imported to be planned", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-30", mode: "plan", targetProjectId: WORKSPACE } }, { pushes: false });
+    await step("the same epic imported again", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-30", mode: "children" } });
+    await step("an epic imported with its children", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-33", mode: "children" } }, { pushes: false });
+    await step("an issue imported as written, to a repository on no project", {
+      channel: "jira:import",
+      payload: { repositoryId: OPS_WORKSPACE, key: "ACME-40", mode: "asWritten", targetProjectId: LOOSE_WORKSPACE },
+    }, { pushes: false });
+    await step("an epic with no description imported", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-50", mode: "plan", targetProjectId: WORKSPACE } }, { pushes: false });
+    await step("an issue whose item has sync off, imported again", { channel: "jira:import", payload: { repositoryId: OPS_WORKSPACE, key: "ACME-2", mode: "asWritten" } });
 
     await step("an issue deleted for its item", { items: "deleteJiraIssue", args: { projectId: PROJECT, jiraKey: "ACME-1" } });
     await step("an issue Jira will not delete", { items: "deleteJiraIssue", args: { projectId: PROJECT, jiraKey: "ACME-9" } });

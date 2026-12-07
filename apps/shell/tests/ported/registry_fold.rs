@@ -82,8 +82,9 @@ const NATIVE: [&str; 9] = [
     "validateActionResult",
 ];
 
-/// What the core answers always, with nothing it could not vouch for.
-const ALWAYS: [&str; 2] = ["builtin", "dispatchRefusal"];
+/// What the core answers always, with nothing it could not vouch for (`proposedActionsProblem`
+/// since rust/W8.md LD-1).
+const ALWAYS: [&str; 3] = ["builtin", "dispatchRefusal", "proposedActionsProblem"];
 
 #[test]
 fn the_registry_answers_as_the_typescript_backend_did() {
@@ -135,6 +136,22 @@ fn the_registry_answers_as_the_typescript_backend_did() {
                     "{what}: handed on changed"
                 );
                 assert!(!ALWAYS.contains(&method), "{what}: {method} was handed on");
+                // An item or agent that is not there is the core's to say since LD-1, as is a
+                // scenario chat's result that parses.
+                assert!(
+                    !case
+                        .get("thrown")
+                        .and_then(Value::as_str)
+                        .is_some_and(|thrown| thrown.ends_with(" not found")),
+                    "{what}: what is not there was handed on"
+                );
+                assert!(
+                    !(rust_pack
+                        && method == "validateActionResult"
+                        && case["args"]["action"] == "scenario"
+                        && case["answer"]["ok"] == Value::Bool(true)),
+                    "{what}: a scenario result that parses was handed on"
+                );
                 entry.1 += 1;
             } else {
                 assert!(handed.is_empty(), "{what}: answered and handed on");

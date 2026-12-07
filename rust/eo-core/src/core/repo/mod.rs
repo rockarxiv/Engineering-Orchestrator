@@ -27,6 +27,7 @@ pub mod agents;
 pub mod attachments;
 pub mod comments;
 pub mod consolidations;
+pub mod graph_writes;
 pub mod items;
 pub mod memories;
 pub mod module_writes;

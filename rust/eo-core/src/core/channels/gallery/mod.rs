@@ -13,7 +13,7 @@
 //! nobody). `suggestions:detail` is answered here too, its needs being the gallery's lines.
 //!
 //! Handed back to the backend whole, where this does not judge it: what the import itself hands
-//! back (a schema no installed pack ships, a definition whose fields this cannot vouch compile);
+//! back (a schema or a definition's fields the core's judge does not read, W8 LD-3);
 //! a desktop signed in to an organisation, whose people are its record's; a binding the
 //! organisation's policy cannot be read for; a job whose creation is the backend's; and
 //! `gallery:openFirstItemChat` where the core does not hold the assistant's room, whose chat view

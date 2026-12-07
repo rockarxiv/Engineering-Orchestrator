@@ -12,8 +12,8 @@
 //! [`import::import_pipeline`] too.
 //!
 //! Handed back to the backend whole, where this does not judge the document: a role carrying a
-//! schema that is not an installed pack's own for that role and action, or a definition whose
-//! fields this cannot vouch compile (ajv decides both), and a document the schema's port cannot
+//! schema, or a definition whose fields, the core's judge does not read (`output_schemas::ajv`'s
+//! `Compiled::Unknown`, W8 LD-3: ajv decides both), and a document the schema's port cannot
 //! read. A preflight that already asked the person for a file hands back the text it read, so the
 //! picker is not shown twice. An export is handed back where a role's shipped schema is one the
 //! core does not hold as data, rather than written without it.

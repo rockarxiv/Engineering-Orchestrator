@@ -128,6 +128,9 @@ pub struct AssistView {
     drafts: Rc<dyn Drafts>,
     deltas: RefCell<AssistDeltas>,
     caches: Caches,
+    /// What the cards' channels dispatch into and read files through (`assist_cards`, LD-1):
+    /// the core's own router where the host installs the view; none until set.
+    card_doors: RefCell<Option<Rc<dyn super::assist_cards::CardDoors>>>,
 }
 
 /// `handleIpcRequest`'s answer to a handler that threw, in the packaged build's words.
@@ -160,7 +163,18 @@ impl AssistView {
             drafts,
             deltas: RefCell::new(AssistDeltas::new()),
             caches: Caches::default(),
+            card_doors: RefCell::new(None),
         }
+    }
+
+    /// The doors `assist:card` and `assist:applyCard` reach through (`AssistCardDoors`).
+    pub fn set_card_doors(&self, doors: Rc<dyn super::assist_cards::CardDoors>) {
+        *self.card_doors.borrow_mut() = Some(doors);
+    }
+
+    /// The cards' doors, once set.
+    pub(super) fn card_doors(&self) -> Option<Rc<dyn super::assist_cards::CardDoors>> {
+        self.card_doors.borrow().clone()
     }
 
     /// `conversationView(db, conversation, kind, page?)` over this view's store and caches.
@@ -567,6 +581,9 @@ impl AssistView {
         }
         if super::assist_approve::CHANNELS.contains(&channel) {
             return super::assist_approve::answer(self, channel, payload);
+        }
+        if super::assist_cards::CHANNELS.contains(&channel) {
+            return super::assist_cards::answer(self, channel, payload);
         }
         let channel = channel.to_owned();
         if channel == "view:current" {
@@ -1201,6 +1218,7 @@ impl Subsystem for AssistView {
                     && !super::assist_answers::CHANNELS.contains(&channel)
                     && !super::assist_publish::CHANNELS.contains(&channel)
                     && !super::assist_approve::CHANNELS.contains(&channel)
+                    && !super::assist_cards::CHANNELS.contains(&channel)
                 {
                     let missing = no_such_method(&format!("core.{NAME}.answer {channel}"));
                     return Some(Box::pin(std::future::ready(Err(missing))));
@@ -1220,8 +1238,12 @@ impl Subsystem for AssistView {
 }
 
 /// How the host installs it with no backend: on the actor, with the store and the supervisor
-/// the core made there, after them.
-pub fn install(writer: Arc<Writer>, has_window: HasWindow) -> (String, Install) {
+/// the core made there, after them, and the core's own router for the cards to dispatch into.
+pub fn install(
+    writer: Arc<Writer>,
+    has_window: HasWindow,
+    routed: Arc<crate::core::mcp::Routed>,
+) -> (String, Install) {
     (
         NAME.to_owned(),
         Box::new(move |core: &Rc<Core>| {
@@ -1238,6 +1260,7 @@ pub fn install(writer: Arc<Writer>, has_window: HasWindow) -> (String, Install) 
                 supervisor,
                 Rc::new(SupervisorDrafts),
             ));
+            view.set_card_doors(Rc::new(super::assist_cards::RouterDoors(routed)));
             INSTALLED.with(|installed| *installed.borrow_mut() = Some(Rc::clone(&view)));
             view as Rc<dyn Subsystem>
         }),
@@ -1285,6 +1308,7 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .chain(super::assist_answers::CHANNELS)
         .chain(super::assist_publish::CHANNELS)
         .chain(super::assist_approve::CHANNELS)
+        .chain(super::assist_cards::CHANNELS)
     {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {

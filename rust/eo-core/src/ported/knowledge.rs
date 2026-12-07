@@ -26,9 +26,10 @@
 //!   by their agent's kind, and every older version unfinished work is still on,
 //!   `olderVersionsInUse`). Recorded in `ported-knowledge-registry.json` ([`REGISTRY_CHANNELS`]).
 //!   The TypeScript compiles each definition with ajv and drops one that does not compile
-//!   (`compiledSchemaFor`); where a definition's fields go beyond the plain keywords this can
-//!   vouch for (a `pattern`, a `format`, a `$schema`, `oneOf`, a repeated `required` name), the
-//!   request is handed back to the backend (`Router::with_partial`).
+//!   (`compiledSchemaFor`), here with the core's judge (`output_schemas::ajv`, W8 LD-3); where
+//!   the judge does not read a definition's answer document (a draft-07 `$schema`, an `$id`, a
+//!   pattern JavaScript and `regex` read apart, …), the request is handed back to the backend
+//!   (`Router::with_partial`).
 //!
 //! - `assist:list` — `listAssist` (`ipc/assistCommands.ts`), recorded on its own in
 //!   `ported-knowledge-assist.json` ([`ASSIST_CHANNELS`]): the chats of the active project as
@@ -88,6 +89,7 @@ use serde_json::{Map, Value, json};
 use super::items::{self, Step};
 use super::registry;
 use super::store::{Store, fold_case};
+use crate::core::output_schemas::ajv;
 use crate::router::{Answer, Request, Router};
 
 pub const CHANNELS: [&str; 3] = ["guards:get", "memory:list", "memory:search"];
@@ -119,7 +121,7 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
             })
         })
         .with_partial("assist:list", move |request: &Request| {
-            assist::answer(&assist_store, request)
+            assist::answer(&assist_store, request, false)
         })
         .with_partial("registry:get", move |request: &Request| {
             if request.payload.is_some() {
@@ -131,6 +133,14 @@ pub fn register(router: Router, store: Arc<Store>) -> Router {
                 Ok(Err(error)) | Err(error) => Some(answer(request, |_| Ok(()), |()| Err(error))),
             }
         })
+}
+
+/// `assist:list` where no backend is spawned (W8 LD-1): answered whole, a title cut through a
+/// character keeping U+FFFD, since there is nothing to hand it back to.
+pub fn register_without_backend(router: Router, store: Arc<Store>) -> Router {
+    router.with_partial("assist:list", move |request: &Request| {
+        assist::answer(&store, request, true)
+    })
 }
 
 /// A read's answer: `Some` the response, `None` a response that fails its own schema.
@@ -1577,13 +1587,12 @@ type RoleActions = Vec<(String, Vec<Value>)>;
 
 /// `UNDISPATCHED_ACTIONS` (`packages/core/src/schemas/actionDefinition.ts`).
 const UNDISPATCHED_ACTIONS: [&str; 5] = ["respond", "interpret", "assist", "scenario", "clarify"];
-/// `RESERVED_ANSWER_FIELDS`: the generated schema's own properties.
-const RESERVED_ANSWER_FIELDS: [&str; 2] = ["result", "summary"];
 
 /// `definedActions(db)` short of the schemas, as `roleActionFactsOf` and `toActionViews` write
 /// it: each role's own definitions, by role and then action, skipping a row with no results, an
-/// action EO runs for itself, and a pack's own role on its own action. `None` where a row's
-/// fields are not ones this can tell ajv compiles (see [`compiles_surely`]).
+/// action EO runs for itself, a pack's own role on its own action, and one whose answer document
+/// does not compile (`compiledSchemaFor` answers null). `None` where whether it compiles is not
+/// read here ([`ajv::Compiled::Unknown`]).
 pub(crate) fn defined_actions(
     connection: &rusqlite::Connection,
 ) -> Result<Option<RoleActions>, String> {
@@ -1608,9 +1617,6 @@ pub(crate) fn defined_actions(
         {
             continue;
         }
-        if !compiles_surely(&results, &fields) {
-            return Ok(None);
-        }
         let view = json!({
             "action": action,
             "description": description,
@@ -1618,6 +1624,11 @@ pub(crate) fn defined_actions(
             "packShipped": false,
             "fields": fields,
         });
+        match answer_compiles(&view)? {
+            ajv::Compiled::Compiles => {}
+            ajv::Compiled::Throws(_) => continue,
+            ajv::Compiled::Unknown(_) => return Ok(None),
+        }
         match by_role.iter_mut().find(|(held, _)| *held == role) {
             Some((_, actions)) => match actions.iter_mut().find(|(name, _)| *name == action) {
                 Some(held) => held.1 = view,
@@ -1659,104 +1670,12 @@ fn stored_results(value: &Value) -> Vec<Value> {
     parsed
 }
 
-/// Whether ajv certainly compiles the answer document `actionAnswerDocument` makes of this
-/// definition (`compiledSchemaFor` drops one that throws). What the save writes is held to a
-/// small grammar here — a JSON Schema object of plain keywords, `x-` annotations, and no
-/// keyword whose value ajv would reject — and anything outside it (a `pattern`, a `format`, a
-/// `$schema` of its own, `oneOf`, a repeated `required` name or result key) is left for the
-/// backend, which compiles it.
-fn compiles_surely(results: &[Value], fields: &Map<String, Value>) -> bool {
-    let keys: Vec<&str> = results
-        .iter()
-        .filter_map(|result| result["key"].as_str())
-        .collect();
-    if keys
-        .iter()
-        .enumerate()
-        .any(|(at, key)| keys[..at].contains(key))
-    {
-        return false;
-    }
-    for (keyword, value) in fields {
-        let fine = match keyword.as_str() {
-            "properties" => value
-                .as_object()
-                .is_none_or(|properties| properties.values().all(plain_schema)),
-            "required" => {
-                let names: Vec<&str> = value
-                    .as_array()
-                    .map(|names| {
-                        names
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .filter(|name| !RESERVED_ANSWER_FIELDS.contains(name))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                !names
-                    .iter()
-                    .enumerate()
-                    .any(|(at, name)| names[..at].contains(name))
-            }
-            "type" => true,
-            "description" | "title" => value.is_string(),
-            "additionalProperties" => value.is_boolean() || plain_schema(value),
-            other => other.starts_with("x-"),
-        };
-        if !fine {
-            return false;
-        }
-    }
-    true
-}
-
-/// One property's schema, in the grammar [`compiles_surely`] vouches for.
-fn plain_schema(value: &Value) -> bool {
-    const TYPES: [&str; 7] = [
-        "string", "number", "integer", "boolean", "array", "object", "null",
-    ];
-    let Some(schema) = value.as_object() else {
-        return value.is_boolean();
-    };
-    schema
-        .iter()
-        .all(|(keyword, value)| match keyword.as_str() {
-            "type" => match value {
-                Value::String(kind) => TYPES.contains(&kind.as_str()),
-                Value::Array(kinds) => {
-                    !kinds.is_empty()
-                        && kinds.iter().enumerate().all(|(at, kind)| {
-                            kind.as_str().is_some_and(|kind| TYPES.contains(&kind))
-                                && !kinds[..at].contains(kind)
-                        })
-                }
-                _ => false,
-            },
-            "description" | "title" => value.is_string(),
-            "enum" => value.as_array().is_some_and(|values| {
-                !values.is_empty()
-                    && values
-                        .iter()
-                        .enumerate()
-                        .all(|(at, entry)| !values[..at].contains(entry))
-            }),
-            "items" | "additionalProperties" => plain_schema(value),
-            "properties" => value
-                .as_object()
-                .is_some_and(|properties| properties.values().all(plain_schema)),
-            "required" => value.as_array().is_some_and(|names| {
-                names
-                    .iter()
-                    .enumerate()
-                    .all(|(at, name)| name.is_string() && !names[..at].contains(name))
-            }),
-            "minLength" | "maxLength" | "minItems" | "maxItems" => value
-                .as_f64()
-                .is_some_and(|number| number >= 0.0 && number.fract() == 0.0),
-            "minimum" | "maximum" => value.is_number(),
-            "default" | "examples" => true,
-            other => other.starts_with("x-"),
-        })
+/// `compiledSchemaFor(definition)`: whether the answer document `actionAnswerDocument` makes of
+/// a definition compiles, as the core's judge reads it.
+pub(crate) fn answer_compiles(definition: &Value) -> Result<ajv::Compiled, String> {
+    let document =
+        core_schemas_actiondefinition_rs::port::action_answer_document(definition.clone())?;
+    Ok(ajv::compile(&document))
 }
 
 /// `actionUses(db)`: every agent step in a live pipeline (`listPipelines`, every project), and
@@ -1961,19 +1880,21 @@ mod assist {
     /// What the handler came to.
     enum Listed {
         Answer(Value),
-        /// A chat whose state turns on a stored result this cannot vouch for, or a title the
-        /// answer cannot carry: the backend answers it.
+        /// A title cut through a character, which the answer cannot carry (a lone surrogate):
+        /// the backend answers it.
         HandBack,
     }
 
-    /// `handleIpcRequest` around `listAssist`. `None` hands the request back, unchanged.
-    pub(super) fn answer(store: &Store, request: &Request) -> Option<Answer> {
+    /// `handleIpcRequest` around `listAssist`. `None` hands the request back, unchanged. With
+    /// `lossy`, where no backend could be handed it (W8 LD-1), a title cut through a character
+    /// keeps U+FFFD where the TypeScript keeps a lone surrogate, and nothing is handed back.
+    pub(super) fn answer(store: &Store, request: &Request, lossy: bool) -> Option<Answer> {
         let channel = &request.channel;
         if let Err(issues) = super::super::check_void(request.payload.as_ref()) {
             return Some(super::super::ready(super::super::refused(channel, issues)));
         }
         let read = store
-            .read(|connection| Ok(list(connection)))
+            .read(|connection| Ok(list(connection, lossy)))
             .and_then(|it| it);
         Some(super::super::ready(match read {
             Ok(Listed::HandBack) => return None,
@@ -2175,7 +2096,7 @@ mod assist {
     /// The title a row in the list is named by: the opening's first non-blank line, cut to
     /// `TITLE_LENGTH` code units. `None` where the cut would split a character in two, which the
     /// answer's JSON cannot carry here.
-    fn title_of(body: &str) -> Option<String> {
+    fn title_of(body: &str, lossy: bool) -> Option<String> {
         let line = body
             .split('\n')
             .find(|candidate| !js_trim(candidate).is_empty())
@@ -2187,7 +2108,11 @@ mod assist {
         if units.len() <= TITLE_LENGTH {
             return Some(line.to_owned());
         }
-        let cut = String::from_utf16(&units[..TITLE_LENGTH - 1]).ok()?;
+        let cut = if lossy {
+            String::from_utf16_lossy(&units[..TITLE_LENGTH - 1])
+        } else {
+            String::from_utf16(&units[..TITLE_LENGTH - 1]).ok()?
+        };
         let kept = cut.trim_end_matches(|c: char| super::is_js_space(c));
         Some(format!("{kept}…"))
     }
@@ -2330,8 +2255,8 @@ mod assist {
         None
     }
 
-    /// Whether one proposal is spent (`approvableIds`' `spent`), or `None` where that turns on a
-    /// stored result this cannot vouch for.
+    /// Whether one proposal is spent (`approvableIds`' `spent`). Always answered since W8 LD-1,
+    /// which judges a lone `pipelineKeepMine` beside drafts by the whole schema.
     fn spent(
         thread: &mut Thread<'_>,
         index: usize,
@@ -2355,11 +2280,8 @@ mod assist {
                 .agent_comments(&run)
                 .last()
                 .is_some_and(|last| last.id == id);
-            count = match assist_output_cards(&value) {
-                CardsVerdict::Count(count) => count,
-                CardsVerdict::Unsure if last => return Ok(None),
-                CardsVerdict::Unsure => 0,
-            };
+            let CardsVerdict::Count(drawn_cards) = assist_output_cards(&value);
+            count = drawn_cards;
             if count > 0 && last {
                 if count == 1 {
                     drawn.push(0);
@@ -2496,7 +2418,7 @@ mod assist {
     // ── The list ────────────────────────────────────────────────────
 
     /// `listAssist`.
-    fn list(connection: &Connection) -> Read<Listed> {
+    fn list(connection: &Connection, lossy: bool) -> Read<Listed> {
         let working: HashSet<Value> = items::all(
             connection,
             "SELECT item_id, result, verification, checks, dispatched_in FROM runs WHERE status IN ('queued', 'running')",
@@ -2511,7 +2433,7 @@ mod assist {
         })
         .collect::<Read<_>>()?;
         let active = items::active_project_id(connection)?;
-        let threads = match threads(connection, active.as_deref())? {
+        let threads = match threads(connection, active.as_deref(), lossy)? {
             Some(threads) => threads,
             None => return Ok(Listed::HandBack),
         };
@@ -2548,6 +2470,7 @@ mod assist {
     fn threads(
         connection: &Connection,
         project: Option<&str>,
+        lossy: bool,
     ) -> Read<Option<Vec<(Chat, String, f64, bool)>>> {
         let shelved: HashSet<String> = items::all(
             connection,
@@ -2672,7 +2595,7 @@ mod assist {
             let title = match from_person.or(opener) {
                 None if chat.archived => continue,
                 None => EMPTY_TITLE.to_owned(),
-                Some(first) => match title_of(&first.body) {
+                Some(first) => match title_of(&first.body, lossy) {
                     Some(title) => title,
                     None => return Ok(None),
                 },
@@ -2715,9 +2638,6 @@ pub mod assist_results {
     pub enum CardsVerdict {
         /// The parse's `cards.length`, or 0 where it fails.
         Count(usize),
-        /// A result whose verdict turns on a whole pipeline draft beside a lone
-        /// `pipelineKeepMine` card: not judged here.
-        Unsure,
     }
 
     /// `(output?.cards ?? []).length` of `AssistOutputSchema.safeParse(value)`.
@@ -2756,11 +2676,16 @@ pub mod assist_results {
         if fields.contains_key("draft") {
             let keep =
                 cards.len() == 1 && cards[0].get("kind") == Some(&Value::from(KEEP_PIPELINE));
-            return if keep {
-                CardsVerdict::Unsure
-            } else {
-                CardsVerdict::Count(0)
-            };
+            if !keep {
+                return CardsVerdict::Count(0);
+            }
+            // A lone `pipelineKeepMine` beside drafts: the whole schema, drafts and all, through
+            // its gated port (W8 LD-1).
+            return CardsVerdict::Count(
+                crate::core::roles::assist_output::assist_output(&value)
+                    .and_then(|output| output["cards"].as_array().map(Vec::len))
+                    .unwrap_or(0),
+            );
         }
         if empty("alternatives") && empty("actions") && null("trial") {
             CardsVerdict::Count(cards.len())

@@ -526,9 +526,9 @@ impl Pusher for Backend {
     }
 }
 
-/// A role carrying a schema that is not an installed pack's own: ajv decides whether EO can read
-/// it, so the check and the import are the backend's whole, with nothing written here and the
-/// person asked for a file no more than once.
+/// A role carrying a schema the core's judge does not read (a draft-07 document, W8 LD-3): ajv
+/// decides whether EO can read it, so the check and the import are the backend's whole, with
+/// nothing written here and the person asked for a file no more than once.
 #[test]
 fn a_document_only_the_backend_can_judge_is_handed_back() {
     let scratch = std::env::temp_dir().join(format!("eo-c7-handed-{}", std::process::id()));
@@ -545,6 +545,7 @@ fn a_document_only_the_backend_can_judge_is_handed_back() {
         .expect("an export the recording holds");
     let mut document: Value = serde_json::from_str(exported).expect("the exported document");
     document["roles"][0]["schemasByAction"]["made_up"] = json!({
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": { "result": { "enum": ["done"] } },
         "required": ["result"],

@@ -702,3 +702,89 @@ The person asked for the recommended defaults:
   **Follow-ups.**
   - The recorder for the first item's chat cannot reach "That project has no pipeline to file work on.", because the shared Delivery and Discussions pipelines are always listed.
   - `ported.gallery.test.ts`'s header still says the channel is handed back. That stays true where the room is not installed.
+- **Where W8 stands (LD-2, in part).** A suggested pipeline change and a Jira issue brought in are the Rust side's: `pipelines:suggest` and `suggestions:create` are the core's where it owns `core`, and `jira:import` is the developer pack's under `pack-developer`, so none of the three reaches Node, and the MCP tool `pipeline_suggest` reaches the core through the router as every routed channel does.
+
+  **What moved.**
+  - `core/channels/pipelines/suggesting.rs` ports `suggestPipelineChange` and `createPipelineSuggestion` (`CHANNELS`, answered later in `channels::answer_later`):
+    - `pipelines:suggest`: the pipeline exported by C7's `export_pipeline` (an export it cannot judge is handed back), marked diverged where a published section holds it, sent with its `basedOn` version to the organisation as the device record's `suggestions:create`, and answered with the record's `problem` or whether it filed one; `config:changed` after.
+    - `suggestions:create`: the document parsed by C7's `parse_export`, the acting caller (`acting_caller`), the project it lands on (the pipeline's, then the window's, then the first), the "Pipeline changes" pipeline found or made with its two steps, two routes and entry in one write, the Admins group found or made and set as the review step's owner, the `eo:pipeline_change` type made where it is missing, the item filed through `createItem` and the document posted as its output comment; `items:changed` after.
+    - What the organisation is asked is a trait (`Organisation`), the device record's in the host (`SignedIn`) and a script in the replay.
+    - `core/repo/graph_writes.rs` is the plain writers the suggestion's pipeline needs: `createStep`, `createRoute`, `setEntryStep` and the step owner, without the save path's judgement.
+  - `jira:import` (`jira/channels.rs`, `jira/import.rs`): `importJiraIssue` and `importIssue`. The issue and its children are read again; the items land on the window's project (`commands::active_project_id`, now `pub`); a container on no pipeline, or a story on the first entry step, is written through the core's `createItem`, whose parent and Jira state P4 thought missing were already there. The description is posted as a person's comment with its `description:` marker, the engine's note is posted, and in `children` mode the children become stories under it, all in one transaction (`Store::begin`/`end`). Each item's files are then brought in by the pull's own `sync_attachments` (now `pub(crate)`), a silenced item said rather than skipped; the not-connected note is posted where the target repository's project has no binding; the supervisor is nudged (`effect stateChanged`); and `items:changed` is pushed where there is an item.
+
+  **Recorded.**
+  - `ported.suggesting.test.ts` → `tests/ported/suggesting.rs` (13 cases).
+  - `ported.jira.test.ts` grows twelve steps for `jira:import` through the Data Center site: refused, no project, no such issue, nowhere to land, no container type, planned, already here, with children (one file listing missing), as written to a repository on no project, no description, and an item whose sync is off. It now holds pipelines and key counters, and two queries, `placed` and `versions`. A step whose pushes are the listener's now waits out `CHANGE_PUSH_WINDOW_MS`, so a coalesced push cannot land in a later step. `tests/ported/jira.rs` replays it unchanged.
+
+  Both recorders are stable across two runs. Both ratchets stay empty. `jira-pull-mirrors` passes in `ts`, `m8`, `core`, `m10` and `rust`.
+
+  **The names Node was asked by name.** `isReplica`, `isProjectReplica` and `sectionLock` (`ipc/shellAnswers.ts`) need nothing more: the core's door has answered them since M1a (`door::Answering::answer_with`). An `m10` part, 71 scenarios with `EO_SCENARIO_DUMP`, asks Node none of them. What it does ask is the assistant's (`assist.*`), `items:brief` and `view:current`, which are LD-1's and LD-3's.
+
+  **Still Node's, and why.**
+  - `connectors:connectOAuth`: a loopback listener, the person's browser (`openExternal`, which `ported/connectors.rs`' router has no `Machine` for) and the provider's token endpoint. Not reached.
+  - `mcp:detectClients` and `mcp:registerWith`: `mcpHost/clients.ts` runs the person's own `claude` and `codex` CLIs on the login shell's PATH, merges Claude Desktop's file and reads the alias use. Not reached.
+  - The hand-backs listed for LD-2 (`jobs:*` on a `runsOn` change, `agents:setBinding`/`agents:save`'s Back, `providers:capabilities`' live models, `items:claim`/`items:assign` for a person with no row, `items:moveToVersion` before `planVersionMove`'s files, `items:update`'s pack fields, `workspaces:create/update` where the TypeScript throws), the remaining process `new_id()` mints and `items_writes`' private `step_refusal_line`. Not reached.
+  - `mcpDispatch` for a stamped call stays the fallback in `core/mcp/tools.rs`. A call to a channel the core answers no longer reaches it; one handed back still does.
+
+  **Follow-ups.**
+  - `importNote` says "Its 1 existing child were left in Jira". The grammar is the TypeScript's, recorded as it is.
+- **Where W8 stands (LD-3, in part).** A schema is judged as ajv judges it wherever EO judges one, so the save path, a pipeline's transfer and a role's actions no longer hand a schema to Node because the core could not read it. The agents and packs sections are published by the core. Whether a connector's URL parses is the URL Standard's answer. One judge serves every caller, so LD-1's `registry.*` can call it too.
+
+  **What moved.**
+  - `core/output_schemas/ajv/` replaces `ajv.rs` with `jsonSchemaOutputSchema`'s judge: Ajv2020, `allErrors`, `strict: false`, no formats.
+    - `compile` answers `Compiles`, `Throws(message)` with ajv's own words, or `Unknown(reason)`. `validate` gives the issues.
+    - A document is checked against the bundled 2020-12 meta-schemas (`ajv/meta/*.json`), and the judge itself runs that check.
+    - `ajv/pattern.rs` reads a `pattern` as JavaScript's `u`-flag regex does. A pattern it cannot translate is `Unknown`, and so is one it can see is invalid.
+    - `Unknown` is kept for what the judge does not model: draft-07 and 2019-09, `$id` and anchors, `$dynamicRef`, `unevaluated*`, a property named after one of `Object.prototype`'s, a same-value `$ref` cycle, and a `$ref` to a json-schema.org meta-schema. A `$ref` to anything else outside the document throws as ajv does ("can't resolve reference … from id #").
+  - `ported/agents_writes.rs` drops its plain grammar for the judge:
+    - `fieldProblems` appends ajv's message to "The fields are not a JSON Schema EO can read:".
+    - `withProposedActions` refuses a field set that throws, in the TypeScript's words.
+    - `saveRoleAction` and `ownDefinitionUsable` hand back only on `Unknown`.
+  - `ported/knowledge.rs`' `defined_actions` judges each definition's answer document (`answer_compiles`, through `action_answer_document`). One that throws is skipped, as `compiledSchemaFor` skips it, and one the judge cannot read hands the whole read back. This covers `pipeline:save`, `pipeline:validate`, `pipeline:versions`, `moveStepItems` and `roleActions:inspect`.
+  - `core/channels/transfer/import.rs` judges what an imported pipeline carries, which covers `pipelines:import` and `importPreflight`:
+    - every carried schema (`unreadableSchema`'s words where one throws)
+    - every carried definition (`carriedSchemaRefusal`'s words)
+    - every exported action
+    `Unjudged` is left only where the judge says `Unknown`.
+  - `core/channels/pipelines/sections.rs` publishes the agents and packs sections natively:
+    - `agents_document`: the global agents, their attachments and revision, each read through `record::configuration::published_agent`, which is now `pub(crate)`. One that does not parse is still `Published::HandBack`.
+    - `packs_document`: the skills, with their reported versions oldest first.
+    - `touchProjectAgents` is the one `UPDATE` it writes.
+  - `ported/url_parse.rs` is `URL.canParse` without the `url` crate:
+    - JavaScript's trim, then the C0-and-space strip and the tab/newline removal.
+    - The scheme, then the special schemes' authority: the last `@`, the host, a port of 65535 or less.
+    - The host parser: IPv6, percent-decoding, forbidden code points, and the IPv4 parser where the host ends in a number.
+    - The opaque host for other schemes, and `file`'s own rules.
+    - `None` only for a host UTS 46 would have to map: one that is not ASCII, or a label starting `xn--`.
+    `ported/connectors.rs`' `url_parses` is that, so `Policy::Unknown` now comes only from such a host.
+
+  **Recorded.**
+  - `ported.ajvJudge.test.ts` → `tests/ported/ajv_judge.rs` (126 cases, each recorded from Node's ajv).
+  - `ported.urlParses.test.ts` → `tests/ported/url_parses.rs` (3568 URLs from Node's `URL.canParse`).
+  - New cases in `ported.agentsWrites`, `ported.pipelineSave`, `ported.pipelineTransfer` and `ported.pipelineSections`. The sections recorder now holds MCP servers, skills and their versions, and the agents/packs publish.
+  - The replays' hand-back cases now use what the judge leaves `Unknown`: a lookbehind pattern, draft-07, `$id`, `unevaluatedProperties`, a section config `[1]`, and IDN URLs.
+
+  Every recorder is stable across two runs. Both ratchets stay empty. `org-publishes-section`, `gallery-use-and-staff` and `gallery-adopts-delivery` pass in `ts`, `m8` and `core`.
+
+  **Still Node's, and why.**
+  - The gallery on a desktop signed in to an organisation: its people are the record's, and `list_people` through the record was not reached.
+  - `engine.*` and `context.buildTurnContext` before start, when signed in to a record (`recordSideCall`'s outbound row), and under `EO_COMPOSITION_NODE=1`; `modules.runContext` for a pack-claimed action (`module_answers.rs`). Not reached.
+  - `pipelines:export`'s `Unjudged` where a pack's schema is not held as data. The judge does not touch it.
+  - The output_schemas recorder has no judged-definition cases. Adding them needs a scenario capture.
+
+  **Follow-ups.**
+  - `spec_issues.rs` could use the judge in place of its own reading. It is LD-1's.
+  - A UTS 46 mapping would close `url_parse.rs`' last `None`. It would need the IDNA tables, which no crate in the tree has.
+
+- **Where W8 stands (LD-1, in part).** The assistant's cards, the decision's brief and what the screen is told of a ported write are the core's; `assist:list` hands nothing back that it can judge; and `registry.*` answers what is not there itself. **The bug.** A write the ported router makes (`Writer::effect`) reached the backend's listeners and not the core's own subscribers, so where no backend runs the screen was never told a `stateChanged` it would have been told by Node. `Answering::heard_write` (`door.rs`) now tells the core's bus too, from the host's and the shell's pushers, and skips the nudge where a backend is behind it. The `output-announced-and-briefed` scenario sets an item's output and reads its brief on either side of the write. **What moved.**
+  - `assist:card` and `assist:applyCard` (`core/channels/assist_cards.rs`): `readAssistCardCommand` and `applyAssistCardCommand`, every card kind and every `carryOut*` sentence word for word, answered by the assist view where no backend is spawned. A card's own channels are dispatched through the core's router (`CardDoors`, `RouterDoors` over `mcp::Routed`), and an attachment is read through the same seam; a door the view was not given answers that EO's backend is not running.
+  - `items:brief` (`core/channels/item_brief.rs`): `getItemBrief`, held where the core owns `core` with `pack-developer`, since only then are the renderers Rust's. A pack's renderers are the new `Pack::render_brief` (by renderer id, given the store and `DecisionBriefContext`; the default refuses, naming the method, and the brief says so ahead of the default). The developer pack's `briefs.rs` ports `approvePlanBrief` (with `readCommentNews`, `commentsAwaitingPlan` and `currentPlan`) and `donePullRequestBrief`, which asks the forge through `watch::read_pull_request_within`, each call under the brief's 20s and the whole reading under one more.
+  - `registry.*` where the core answered `None`: a missing item or agent is the TypeScript's throw (`item … not found`, `agent … not found`); `proposedActionsProblem` is answered whole (`ProposedActionsSchema` read natively, a shipped action refused in the TypeScript's words, and each definition's answer document compiled by LD-3's one JSON Schema judge, `output_schemas::ajv`, where what the judge cannot read stays Node's); a scenario chat's result that parses is vouched for (`roles::scenario_output`).
+  - `assist:list`: a lone `pipelineKeepMine` card beside drafts is judged by `AssistOutputSchema`'s gated port, so `CardsVerdict::Unsure` is gone. A title cut through a character is still handed back where a backend can carry its lone surrogate; where none is spawned, `knowledge::register_without_backend` answers it with U+FFFD in the surrogate's place, as W7b's seed comments do.
+
+  **Recorded.** `ported.assistCards.test.ts` → `tests/ported/assist_cards.rs` (11 cases, 137 calls, every card kind); `ported.itemBrief.test.ts` → `tests/ported/item_brief.rs` (26 cases with the stub `gh` and `glab`); `ported.registryFold.test.ts` grows 25 cases for what the core now answers, held by `registry_fold.rs`; `ported.outputSchemas.test.ts`'s item that is not there is no longer marked `node`, and `output_schemas.rs` holds it to the TypeScript's throw; `tests/ported/knowledge.rs` holds the keep-mine case to the TypeScript's recorded answer and the cut title to its answer with no backend. Every recorder is stable across two runs. Both ratchets stay empty. All 71 scenarios pass in `rust`, `m10`, `core` and `m8`, and 72 in `ts`.
+
+  **Still Node's, and why.**
+  - `assist.proposedTrialProblem` where a backend is spawned: the core's own (`trials::design::proposed_trial_problem`) answers it only where it answers Approve design, and no recording holds the two to the TypeScript's yet. Not reached.
+  - `registry.validateActionResult` for a scenario result that fails (zod's issue wording), a document ajv does not vouch for (LD-3's judge), and a pack schema's `Unread` parts.
+  - `items:brief` where the core owns `core` without `pack-developer`: the renderers are Node's pack's there, so the channel is too.

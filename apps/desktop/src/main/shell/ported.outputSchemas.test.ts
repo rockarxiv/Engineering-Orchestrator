@@ -336,8 +336,9 @@ function madeHere(kept: Asked[]): Asked[] {
     schema("a definition outside the grammar", "lint", "implementer", patterned, true),
     result("a definition outside the grammar", "lint", "implementer", { result: "pass", summary: "x" }, patterned, true),
     result("assist's preprocess", "assist", "system", { message: "Hi." }, base.tables, true),
-    schema("an item that is not there", "implement", "implementer", missing, true),
-    result("an item that is not there", "implement", "implementer", implemented, missing, true),
+    // The core says the TypeScript's own throw (`requireItem`, rust/W8.md LD-1).
+    schema("an item that is not there", "implement", "implementer", missing),
+    result("an item that is not there", "implement", "implementer", implemented, missing),
     ...(trial === undefined ? [] : [schema("a trial proposing actions", "implement", "implementer", trial, true), result("a trial proposing actions", "implement", "implementer", implemented, trial, true)]),
   ];
 }

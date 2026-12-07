@@ -234,7 +234,10 @@ pub fn get_group(connection: &Connection, id: &str) -> rusqlite::Result<Option<V
 }
 
 /// `findGroupByName(db, name)`.
-fn find_group_by_name(connection: &Connection, name: &str) -> rusqlite::Result<Option<Value>> {
+pub(crate) fn find_group_by_name(
+    connection: &Connection,
+    name: &str,
+) -> rusqlite::Result<Option<Value>> {
     let wanted = js_trim(name).to_lowercase();
     Ok(
         groups_where(connection, "WHERE lower(groups.name) = ?1", &[&wanted])?
@@ -244,7 +247,7 @@ fn find_group_by_name(connection: &Connection, name: &str) -> rusqlite::Result<O
 }
 
 /// `saveGroup(db, input)`: the row and its membership in one transaction.
-fn save_group(
+pub(crate) fn save_group(
     store: &Store,
     id: Option<&str>,
     name: &str,

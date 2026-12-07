@@ -3,7 +3,7 @@
 //! ([`crate::core::channels::transfer::import`]), one implementation for the gallery and for
 //! `pipelines:import`, and so is what it judges: a template carrying modules, entry rules or briefs
 //! is written here as a dropped-in file is (W8 LB-2), and only what the import itself hands back
-//! (a schema no installed pack ships, a definition whose fields this cannot vouch compile) is the
+//! (a schema or a definition's fields the core's judge does not read, W8 LD-3) is the
 //! backend's.
 
 use serde_json::{Map, Value};

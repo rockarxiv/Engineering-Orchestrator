@@ -11691,6 +11691,1285 @@
       }
     },
     {
+      "what": "a publish carrying definitions whose fields only ajv reads: one refused in its words, one written (W8 LD-3)",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 1
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ari",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Reviewers",
+            "created_at": 3
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"size\":{\"type\":\"string\"}},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000001",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "To do, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\",\"requiresComment\":false}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": "Build, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Review",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Review, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Done, here.",
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 4,
+            "name": "Chat",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Chat, here.",
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "start",
+            "label": "start",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": 3
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000063",
+            "result_key": "approve",
+            "label": "approve",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000064",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 1,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To do\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"To do, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000062\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Build\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\",\"entryAction\":null,\"instructionsSummary\":\"Build, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000063\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":2,\"name\":\"Review\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Review, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":\"01900000-0000-7000-8000-0000000000a1\",\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000064\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Done, here.\",\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000065\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":4,\"name\":\"Chat\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Chat, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":true,\"ownerPersonId\":\"01900000-0000-7000-8000-0000000000a1\",\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"01900000-0000-7000-8000-000000005001\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"start\",\"label\":\"start\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000062\",\"position\":1,\"traversalLimit\":3},{\"id\":\"01900000-0000-7000-8000-000000005002\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000062\",\"resultKey\":\"done\",\"label\":\"done\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000063\",\"position\":2,\"traversalLimit\":null},{\"id\":\"01900000-0000-7000-8000-000000005003\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000063\",\"resultKey\":\"approve\",\"label\":\"approve\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000064\",\"position\":3,\"traversalLimit\":null}]",
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "created_at": 1749999999000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "published_sections": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "pipeline:validate",
+          "payload": {
+            "pipelineId": "01900000-0000-7000-8000-000000000051",
+            "steps": [
+              {
+                "id": "01900000-0000-7000-8000-000000000061",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 0,
+                "name": "To do",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "To do, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "start",
+                    "label": "Start",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000062",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 1,
+                "name": "Build",
+                "type": "agent",
+                "agentId": "01900000-0000-7000-8000-0000000000e1",
+                "entryAction": null,
+                "instructionsSummary": "Build, here.",
+                "isTerminal": false,
+                "planMode": false
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000063",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 2,
+                "name": "Review",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Review, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "approve",
+                    "label": "Approve",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000064",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 3,
+                "name": "Done",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Done, here.",
+                "isTerminal": true,
+                "planMode": false
+              }
+            ],
+            "routes": [
+              {
+                "id": "01900000-0000-7000-8000-000000005001",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000061",
+                "resultKey": "start",
+                "label": "start",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000062",
+                "position": 1
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005002",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000062",
+                "resultKey": "done",
+                "label": "done",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000063",
+                "position": 2
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005003",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000063",
+                "resultKey": "approve",
+                "label": "approve",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000064",
+                "position": 3
+              }
+            ],
+            "entryStepId": "01900000-0000-7000-8000-000000000061",
+            "actions": [
+              {
+                "role": "implementer",
+                "action": "polish",
+                "description": "Polish it.",
+                "results": [
+                  {
+                    "key": "done",
+                    "label": "Done",
+                    "meaning": "It shines."
+                  }
+                ],
+                "fields": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[a-z]+$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "code"
+                  ]
+                }
+              }
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "problems": [
+                {
+                  "severity": "error",
+                  "stateId": null,
+                  "message": "The action definition cannot be saved — implementer's \"polish\": The fields are not a JSON Schema EO can read: schema is invalid: data/required must NOT have duplicate items (items ## 1 and 0 are identical)"
+                },
+                {
+                  "severity": "warning",
+                  "stateId": "01900000-0000-7000-8000-000000000062",
+                  "message": "\"Build\" has an agent but no entry action, so the engine will not know what to ask for."
+                }
+              ],
+              "outsideReach": {}
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "engine": []
+        },
+        {
+          "channel": "pipeline:save",
+          "payload": {
+            "pipelineId": "01900000-0000-7000-8000-000000000051",
+            "steps": [
+              {
+                "id": "01900000-0000-7000-8000-000000000061",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 0,
+                "name": "To do",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "To do, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "start",
+                    "label": "Start",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000062",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 1,
+                "name": "Build",
+                "type": "agent",
+                "agentId": "01900000-0000-7000-8000-0000000000e1",
+                "entryAction": null,
+                "instructionsSummary": "Build, here.",
+                "isTerminal": false,
+                "planMode": false
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000063",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 2,
+                "name": "Review",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Review, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "approve",
+                    "label": "Approve",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000064",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 3,
+                "name": "Done",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Done, here.",
+                "isTerminal": true,
+                "planMode": false
+              }
+            ],
+            "routes": [
+              {
+                "id": "01900000-0000-7000-8000-000000005001",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000061",
+                "resultKey": "start",
+                "label": "start",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000062",
+                "position": 1
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005002",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000062",
+                "resultKey": "done",
+                "label": "done",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000063",
+                "position": 2
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005003",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000063",
+                "resultKey": "approve",
+                "label": "approve",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000064",
+                "position": 3
+              }
+            ],
+            "entryStepId": "01900000-0000-7000-8000-000000000061",
+            "actions": [
+              {
+                "role": "implementer",
+                "action": "polish",
+                "description": "Polish it.",
+                "results": [
+                  {
+                    "key": "done",
+                    "label": "Done",
+                    "meaning": "It shines."
+                  }
+                ],
+                "fields": {
+                  "properties": {
+                    "n": {
+                      "minimum": "one"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "problems": [
+                {
+                  "severity": "error",
+                  "stateId": null,
+                  "message": "The action definition cannot be saved — implementer's \"polish\": The fields are not a JSON Schema EO can read: schema is invalid: data/properties/n/minimum must be number"
+                },
+                {
+                  "severity": "warning",
+                  "stateId": "01900000-0000-7000-8000-000000000062",
+                  "message": "\"Build\" has an agent but no entry action, so the engine will not know what to ask for."
+                }
+              ],
+              "version": null,
+              "watchTurnedOff": []
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "engine": []
+        },
+        {
+          "channel": "pipeline:validate",
+          "payload": {
+            "pipelineId": "01900000-0000-7000-8000-000000000051",
+            "steps": [
+              {
+                "id": "01900000-0000-7000-8000-000000000061",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 0,
+                "name": "To do",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "To do, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "start",
+                    "label": "Start",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000062",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 1,
+                "name": "Build",
+                "type": "agent",
+                "agentId": "01900000-0000-7000-8000-0000000000e1",
+                "entryAction": null,
+                "instructionsSummary": "Build, here.",
+                "isTerminal": false,
+                "planMode": false
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000063",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 2,
+                "name": "Review",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Review, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "approve",
+                    "label": "Approve",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000064",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 3,
+                "name": "Done",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Done, here.",
+                "isTerminal": true,
+                "planMode": false
+              }
+            ],
+            "routes": [
+              {
+                "id": "01900000-0000-7000-8000-000000005001",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000061",
+                "resultKey": "start",
+                "label": "start",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000062",
+                "position": 1
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005002",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000062",
+                "resultKey": "done",
+                "label": "done",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000063",
+                "position": 2
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005003",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000063",
+                "resultKey": "approve",
+                "label": "approve",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000064",
+                "position": 3
+              }
+            ],
+            "entryStepId": "01900000-0000-7000-8000-000000000061",
+            "actions": [
+              {
+                "role": "implementer",
+                "action": "polish",
+                "description": "Polish it.",
+                "results": [
+                  {
+                    "key": "done",
+                    "label": "Done",
+                    "meaning": "It shines."
+                  }
+                ],
+                "fields": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[a-z]+$"
+                    },
+                    "kind": {
+                      "oneOf": [
+                        {
+                          "const": 1
+                        },
+                        {
+                          "const": 2
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "problems": [
+                {
+                  "severity": "warning",
+                  "stateId": "01900000-0000-7000-8000-000000000062",
+                  "message": "\"Build\" has an agent but no entry action, so the engine will not know what to ask for."
+                }
+              ],
+              "outsideReach": {}
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "engine": []
+        },
+        {
+          "channel": "pipeline:save",
+          "payload": {
+            "pipelineId": "01900000-0000-7000-8000-000000000051",
+            "steps": [
+              {
+                "id": "01900000-0000-7000-8000-000000000061",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 0,
+                "name": "To do",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "To do, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "start",
+                    "label": "Start",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000062",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 1,
+                "name": "Build",
+                "type": "agent",
+                "agentId": "01900000-0000-7000-8000-0000000000e1",
+                "entryAction": "polish",
+                "instructionsSummary": "Build, here.",
+                "isTerminal": false,
+                "planMode": false
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000063",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 2,
+                "name": "Review",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Review, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "approve",
+                    "label": "Approve",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000064",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 3,
+                "name": "Done",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Done, here.",
+                "isTerminal": true,
+                "planMode": false
+              }
+            ],
+            "routes": [
+              {
+                "id": "01900000-0000-7000-8000-000000005001",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000061",
+                "resultKey": "start",
+                "label": "start",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000062",
+                "position": 1
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005002",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000062",
+                "resultKey": "done",
+                "label": "done",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000063",
+                "position": 2
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005003",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000063",
+                "resultKey": "approve",
+                "label": "approve",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000064",
+                "position": 3
+              }
+            ],
+            "entryStepId": "01900000-0000-7000-8000-000000000061",
+            "actions": [
+              {
+                "role": "implementer",
+                "action": "polish",
+                "description": "Polish it.",
+                "results": [
+                  {
+                    "key": "done",
+                    "label": "Done",
+                    "meaning": "It shines."
+                  }
+                ],
+                "fields": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[a-z]+$"
+                    },
+                    "kind": {
+                      "oneOf": [
+                        {
+                          "const": 1
+                        },
+                        {
+                          "const": 2
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "now": 1750000000016,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "problems": [],
+              "version": 2,
+              "watchTurnedOff": []
+            }
+          },
+          "effects": [],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "engine": [
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            }
+          ]
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 1
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Ari",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Reviewers",
+            "created_at": 3
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000092",
+            "name": "Ops",
+            "key_prefix": "OPS",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"size\":{\"type\":\"string\"}},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "action_definitions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "role": "implementer",
+            "action": "polish",
+            "description": "Polish it.",
+            "results": "[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"It shines.\"}]",
+            "fields": "{\"properties\":{\"code\":{\"type\":\"string\",\"pattern\":\"^[a-z]+$\"},\"kind\":{\"oneOf\":[{\"const\":1},{\"const\":2}]}}}",
+            "created_at": 1750000000016,
+            "updated_at": 1750000000016
+          }
+        ],
+        "action_settings": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1750000000016,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000003",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "To do, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\",\"requiresComment\":false}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": "polish",
+            "instructions_summary": "Build, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Review",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Review, here.",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Done, here.",
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 4,
+            "name": "Chat",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": "Chat, here.",
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": "01900000-0000-7000-8000-0000000000a1",
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "start",
+            "label": "start",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000062",
+            "position": 1,
+            "traversal_limit": 3
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000062",
+            "result_key": "done",
+            "label": "done",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000063",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000006",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000063",
+            "result_key": "approve",
+            "label": "approve",
+            "tone": "info",
+            "target": "01900000-0000-7000-8000-000000000064",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 1,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To do\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"To do, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000062\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Build\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\",\"entryAction\":null,\"instructionsSummary\":\"Build, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000063\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":2,\"name\":\"Review\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Review, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":\"01900000-0000-7000-8000-0000000000a1\",\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000064\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Done, here.\",\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000065\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":4,\"name\":\"Chat\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Chat, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":true,\"ownerPersonId\":\"01900000-0000-7000-8000-0000000000a1\",\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"01900000-0000-7000-8000-000000005001\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"start\",\"label\":\"start\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000062\",\"position\":1,\"traversalLimit\":3},{\"id\":\"01900000-0000-7000-8000-000000005002\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000062\",\"resultKey\":\"done\",\"label\":\"done\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000063\",\"position\":2,\"traversalLimit\":null},{\"id\":\"01900000-0000-7000-8000-000000005003\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000063\",\"resultKey\":\"approve\",\"label\":\"approve\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000064\",\"position\":3,\"traversalLimit\":null}]",
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "created_at": 1749999999000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 2,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To do\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"To do, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"start\",\"label\":\"Start\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000062\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Build\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\",\"entryAction\":\"polish\",\"instructionsSummary\":\"Build, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000063\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":2,\"name\":\"Review\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Review, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":\"01900000-0000-7000-8000-0000000000a1\",\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000064\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Done, here.\",\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000065\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":4,\"name\":\"Chat\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":\"Chat, here.\",\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":true,\"ownerPersonId\":\"01900000-0000-7000-8000-0000000000a1\",\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"0000ffff-0000-7000-8000-000000000004\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"start\",\"label\":\"start\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000062\",\"position\":1,\"traversalLimit\":3},{\"id\":\"0000ffff-0000-7000-8000-000000000005\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000062\",\"resultKey\":\"done\",\"label\":\"done\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000063\",\"position\":2,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000006\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000063\",\"resultKey\":\"approve\",\"label\":\"approve\",\"tone\":\"info\",\"target\":\"01900000-0000-7000-8000-000000000064\",\"position\":3,\"traversalLimit\":null}]",
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "created_at": 1750000000016,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "published_sections": [],
+        "items": []
+      }
+    },
+    {
       "what": "a desktop whose agents section the record publishes refuses a publish carrying definitions",
       "replica": true,
       "tables": {

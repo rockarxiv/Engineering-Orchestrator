@@ -73,6 +73,11 @@ const TABLES = [
   "projects",
   "item_types",
   "agents",
+  "mcp_servers",
+  "skills",
+  "skill_versions",
+  "agent_mcp_servers",
+  "agent_skills",
   "modules",
   "module_tests",
   "module_versions",
@@ -159,6 +164,36 @@ function rows(db: Db) {
         sql`INSERT INTO modules (id, slug, name, description, code, manifest, source, created_at, updated_at, archived_at)
             VALUES (${OLD_MODULE}, 'aa-old', 'Old', 'Gone.', 'export default 0', ${MANIFEST}, 'architect', 1, 2, 3)`,
       );
+    },
+    /**
+     * The installation's tool surface for the agents and packs sections (W8 LD-3): a project's own
+     * agent and a deleted one beside the global, an MCP server and two skills attached, a skill's
+     * reported and unreported versions, and an archived skill.
+     */
+    toolSurface(): void {
+      run(
+        sql`INSERT INTO agents (id, name, role, provider, model, instructions, config, enabled, archived_at, deleted_at, project_id, revision, updated_at)
+            VALUES (${id(0xe2)}, 'Shop reviewer', 'reviewer', 'codex', NULL, 'Review it.', '{"allowedTools":["Read"]}', 1, NULL, NULL, ${PROJECT}, 4, 0),
+                   (${id(0xe3)}, 'Gone', 'qa', 'claude', NULL, 'Was here.', '{}', 0, 5, 6, NULL, 2, 0)`,
+      );
+      run(sql`UPDATE agents SET revision = 3, config = '{"allowedTools":["Read","mcp__slack__post"],"x":{"b":1,"a":2}}' WHERE id = ${AGENT}`);
+      run(
+        sql`INSERT INTO mcp_servers (id, name, description, transport, command, args, url, headers, auth_kind, bearer_token_env_name, env_names, enabled, created_at, updated_at, archived_at, connector)
+            VALUES (${id(0xc1)}, 'slack', '', 'stdio', 'slack', '[]', NULL, '{}', 'header', NULL, '[]', 1, 1000, 2000, NULL, NULL)`,
+      );
+      run(
+        sql`INSERT INTO skills (id, slug, name, description, body, files, disable_model_invocation, enabled, scope, scope_id, project_id, created_at, updated_at, local_changed_at, archived_at, created_by, locked)
+            VALUES (${id(0xb1)}, 'tidy', 'Tidy', 'When to tidy.', '# Tidy', '[{"path":"a.md","content":"A"}]', 0, 1, 'global', NULL, NULL, 1000, 2000, 2500, NULL, 'agent', 1),
+                   (${id(0xb2)}, 'aa-old', 'Old', 'When.', '# Old', '[]', 1, 0, 'project', ${PROJECT}, ${PROJECT}, 1000, 2000, 2000, 3000, 'person', 0)`,
+      );
+      run(
+        sql`INSERT INTO skill_versions (id, skill_id, action, description, body, files, author_kind, author_id, restored_from, report, created_at)
+            VALUES (${id(0xb11)}, ${id(0xb1)}, 'created', 'When to tidy.', '# Tidy v1', '[]', 'person', NULL, NULL, NULL, 1000),
+                   (${id(0xb12)}, ${id(0xb1)}, 'patched', 'When to tidy.', '# Tidy', '[]', 'agent', ${AGENT}, NULL, '{"kind":"consolidation","evidence":[],"itemKeys":["SHOP-1"],"diff":null}', 2000),
+                   (${id(0xb13)}, ${id(0xb1)}, 'patched', 'When.', '# Tidy?', '[]', 'agent', ${AGENT}, NULL, '{"kind":"unused","runsWithoutLoad":3}', 2000)`,
+      );
+      run(sql`INSERT INTO agent_mcp_servers (agent_id, server_id, created_at) VALUES (${AGENT}, ${id(0xc1)}, 3000)`);
+      run(sql`INSERT INTO agent_skills (agent_id, skill_id, created_at) VALUES (${AGENT}, ${id(0xb2)}, 3000), (${AGENT}, ${id(0xb1)}, 3001)`);
     },
     /** "Delivery": To do → Build (an implementer) → Lint (a module) → Done, and an off-board chat step; filed as v1. */
     delivery(): void {
@@ -450,6 +485,25 @@ const CASES: Case[] = [
       { sql: `UPDATE items SET step_id = '${S_NEW}' WHERE id = '${ITEM(1)}'` },
       { channel: "sections:publish", payload: { section: "pipelines", pipelineId: PIPE, versionNumber: 1, actingDeviceId: "nobody-9" }, now: NOW + 40 },
       { channel: "sections:list", now: NOW + 50 },
+    ],
+  },
+  {
+    what: "the agents and packs sections, published with the installation's agents and its skills (W8 LD-3)",
+    arrange: (r) => {
+      r.people();
+      r.devices();
+      r.catalogue();
+      r.delivery();
+      r.toolSurface();
+    },
+    calls: [
+      { channel: "sections:publishPreflight", payload: { section: "agents" } },
+      { channel: "sections:publish", payload: { section: "agents", actingDeviceId: DEVICE }, now: NOW + 3 },
+      { channel: "sections:publish", payload: { section: "packs" }, now: NOW + 4 },
+      { sql: `UPDATE agents SET enabled = 0, revision = 4 WHERE id = '${AGENT}'` },
+      { channel: "sections:publish", payload: { section: "agents", pipelineId: PIPE }, now: NOW + 5 },
+      { channel: "sections:publish", payload: { section: "agents" }, now: NOW + 6 },
+      { channel: "sections:list", now: NOW + 7 },
     ],
   },
   {

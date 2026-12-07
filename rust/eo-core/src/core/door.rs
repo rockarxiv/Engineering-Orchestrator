@@ -271,6 +271,26 @@ impl Answering {
         let core = self.0.get()?;
         Some(core.call(&format!("core.{NAME}.{question}"), args.clone()))
     }
+
+    /// What a ported write announced ([`Writer::effect`]: `notifyCommentPosted`,
+    /// `notifyAssignmentAsked`, …), told to the core's own subscribers once the core owns `core`
+    /// (rust/W8.md, LD-1). A ported write hands its effect to the backend, which applies it to
+    /// its listeners and, relaying, tells the core nothing back; but under `core` the listeners
+    /// that make the item's push (`announceItem`), queue the write for the record and wake the
+    /// trial loop are the core's bus subscribers, so without this the screen missed the push the
+    /// TypeScript's comment listener made, and a claim on a replica never reached the record.
+    /// The one effect the backend does pass back is the engine's nudge (`stateChanged`, which it
+    /// applies through the core's own `notifyStateChange`), so with a backend that one is not told
+    /// twice. With no backend nothing else hears any of it.
+    pub fn heard_write(&self, effect: &Value, backend: bool) {
+        let Some(core) = self.0.get() else {
+            return;
+        };
+        if backend && effect.get("kind").and_then(Value::as_str) == Some("stateChanged") {
+            return;
+        }
+        core.heard(effect.clone());
+    }
 }
 
 /// The router's door, asking the section lock as a ported write asks it ([`Writer::section_lock`]):

@@ -190,11 +190,13 @@ fn objects(value: Option<&Value>) -> Vec<Json> {
 struct Asking<'a> {
     cwd: &'a str,
     signal: Option<&'a AbortSignal>,
+    /// The runner's own timeout for each call (`createCliRunner(timeoutMs)`).
+    timeout_ms: u64,
 }
 
 /// `ask(input, cli, args)`.
 async fn ask(input: &Asking<'_>, cli: &str, args: &[String]) -> Result<Value, Unread> {
-    let result = cli::run_cli(cli, args, input.cwd, input.signal).await;
+    let result = cli::run_cli_within(cli, args, input.cwd, input.signal, input.timeout_ms).await;
     if !result.ok {
         return Err(failure(cli, &result));
     }
@@ -210,7 +212,7 @@ async fn ask(input: &Asking<'_>, cli: &str, args: &[String]) -> Result<Value, Un
 
 /// `askViewer(input, cli, args, field)`.
 async fn ask_viewer(input: &Asking<'_>, cli: &str, args: &[String], key: &str) -> Option<String> {
-    let result = cli::run_cli(cli, args, input.cwd, input.signal).await;
+    let result = cli::run_cli_within(cli, args, input.cwd, input.signal, input.timeout_ms).await;
     if !result.ok {
         return None;
     }
@@ -471,7 +473,23 @@ pub async fn read_pull_request(
     cwd: &str,
     signal: Option<&AbortSignal>,
 ) -> Result<Snapshot, Unread> {
-    let input = Asking { cwd, signal };
+    read_pull_request_within(address, url, cwd, signal, cli::CLI_TIMEOUT_MS).await
+}
+
+/// [`read_pull_request`] through `createCliRunner(timeoutMs)`: each call to the forge timed out
+/// after `timeout_ms` (the Done brief's 20s, `briefs.ts`).
+pub async fn read_pull_request_within(
+    address: &PullRequestAddress,
+    url: &str,
+    cwd: &str,
+    signal: Option<&AbortSignal>,
+    timeout_ms: u64,
+) -> Result<Snapshot, Unread> {
+    let input = Asking {
+        cwd,
+        signal,
+        timeout_ms,
+    };
     match address {
         PullRequestAddress::GitHub { .. } => read_github(&input, address, url).await,
         PullRequestAddress::GitLab { .. } => read_gitlab(&input, address, url).await,

@@ -77,7 +77,8 @@
 //!   the organisation's record (the outbox, the network) wherever the backend was given one.
 //! - `pipeline:moveStepItems` moves each item through `recordFor(db).applyTransition`, the
 //!   record's transition path (invariant 1), with a Jira push and an assignee on arrival.
-//! - `pipelines:suggest` sends the pipeline to the organisation server (`managed.client()`).
+//! - `pipelines:suggest` sends the pipeline to the organisation server (`managed.client()`). The
+//!   core answers it where it owns `core` since W8 LD-2 (`core/channels/pipelines/suggesting.rs`).
 //! - `steps:setOwner` adopts a person or group this machine does not have yet by asking the
 //!   organisation's list (`fromTheList`, the network).
 //! - `moduleTests:save` and `moduleTests:delete` write the case and then `runner.schedule` the

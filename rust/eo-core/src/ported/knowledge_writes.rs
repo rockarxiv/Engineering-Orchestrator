@@ -60,7 +60,8 @@
 //!   (`assist:card` also reads attachment files, `assist:draft` asks the record).
 //! - `suggestions:create` — the export document is held to the whole pipeline document schema
 //!   (`parseExport`), and the suggestion is filed with `createItem` and `postOutputComment`,
-//!   which notifies the backend's comment listeners and may queue outbox work.
+//!   which notifies the backend's comment listeners and may queue outbox work. The core answers
+//!   it where it owns `core` since W8 LD-2 (`core/channels/pipelines/suggesting.rs`).
 //! - `gallery:preview`, `gallery:use`, `gallery:needs`, `gallery:staffRole`,
 //!   `gallery:staffAssistant`, `gallery:openFirstItemChat` — each is given the gallery context
 //!   first, which asks every installed backend's CLI whether it is signed in

@@ -14,10 +14,14 @@ mod common;
 mod agents;
 #[path = "ported/agents_writes.rs"]
 mod agents_writes;
+#[path = "ported/ajv_judge.rs"]
+mod ajv_judge;
 #[path = "ported/assist_answers.rs"]
 mod assist_answers;
 #[path = "ported/assist_approve.rs"]
 mod assist_approve;
+#[path = "ported/assist_cards.rs"]
+mod assist_cards;
 #[path = "ported/assist_channels.rs"]
 mod assist_channels;
 #[path = "ported/assist_presses.rs"]
@@ -68,6 +72,8 @@ mod held_updates;
 mod identity;
 #[path = "ported/index_for_agents.rs"]
 mod index_for_agents;
+#[path = "ported/item_brief.rs"]
+mod item_brief;
 #[path = "ported/items.rs"]
 mod items;
 #[path = "ported/items_update_jira.rs"]
@@ -186,6 +192,8 @@ mod side_calls;
 mod skills_repo;
 #[path = "ported/store.rs"]
 mod store;
+#[path = "ported/suggesting.rs"]
+mod suggesting;
 #[path = "ported/supervisor_parts.rs"]
 mod supervisor_parts;
 #[path = "ported/supervisor_state.rs"]
@@ -198,6 +206,8 @@ mod templates;
 mod trial_loop;
 #[path = "ported/trials.rs"]
 mod trials;
+#[path = "ported/url_parses.rs"]
+mod url_parses;
 #[path = "ported/workspaces.rs"]
 mod workspaces;
 #[path = "ported/write_bridge.rs"]

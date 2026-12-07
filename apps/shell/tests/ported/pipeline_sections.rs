@@ -264,11 +264,18 @@ fn pipelines_sections_and_suggestion_doors_answer_and_write_as_the_typescript_do
     assert!(calls_made > 80, "a recording of {calls_made} calls");
 }
 
-/// The agents and packs sections are the backend's to publish: their documents are the
-/// installation's agents with their tool surfaces and its skills with their reported versions.
+/// The agents section, where an agent's stored config is not an object: `PublishedAgentSchema`
+/// would throw over it in the backend, so the publish is the backend's (W8 LD-3). Every other
+/// agents and packs publish is answered here, and recorded.
 #[test]
-fn publishing_the_agents_or_the_packs_section_is_handed_back_to_the_backend() {
+fn an_agents_section_the_schema_would_refuse_is_handed_back_to_the_backend() {
     let connection = common::migrated();
+    connection
+        .execute_batch(
+            "INSERT INTO agents (id, name, role, provider, instructions, config) \
+             VALUES ('01970000-0000-7000-8000-00000000a001', 'Odd', 'qa', 'claude', 'Work.', '[1]');",
+        )
+        .expect("an agent");
     let writer = Arc::new(
         Writer::from_connection(
             connection,
@@ -278,17 +285,21 @@ fn publishing_the_agents_or_the_packs_section_is_handed_back_to_the_backend() {
         .expect("a writer"),
     );
     let store = store(&writer, &Rc::new(Recorder::default()), false);
-    for section in ["agents", "packs"] {
-        let answered = pipelines::answer(
-            &store,
-            "sections:publish",
-            Some(&json!({ "section": section })),
-        );
-        assert!(
-            matches!(answered, Some(Answered::HandBack)),
-            "the {section} section is handed back"
-        );
-    }
+    let answered = pipelines::answer(
+        &store,
+        "sections:publish",
+        Some(&json!({ "section": "agents" })),
+    );
+    assert!(
+        matches!(answered, Some(Answered::HandBack)),
+        "the agents section is handed back"
+    );
+    let packs = pipelines::answer(
+        &store,
+        "sections:publish",
+        Some(&json!({ "section": "packs" })),
+    );
+    assert!(matches!(packs, Some(Answered::Envelope(answer)) if answer["ok"] == json!(true)));
     // A payload the contract refuses is refused here, whichever section it names.
     let refused = pipelines::answer(
         &store,

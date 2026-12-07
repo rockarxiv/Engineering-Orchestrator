@@ -8,10 +8,11 @@
 //! role's own definition read by ajv; a composed intake and decomposition.
 //!
 //! A case the recorder marks `node` is one the core must hand on — a scenario chat's refinements,
-//! a decomposition's graph, a definition outside what the core reads, a trial proposing actions,
-//! an item that is not there — and it must reach Node unchanged. Every other case must be answered
-//! here, as the TypeScript answered it, down to the order of its keys: a provider is handed the
-//! schema as text, and a result goes on to be written.
+//! a decomposition's graph, a definition outside what the core reads, a trial proposing actions —
+//! and it must reach Node unchanged. Every other case must be answered here, as the TypeScript
+//! answered it, down to the order of its keys (a provider is handed the schema as text, and a
+//! result goes on to be written), or refused in its words where it threw (an item that is not
+//! there).
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -45,6 +46,11 @@ impl Pack for Node {
             .push((kind.to_owned(), method.to_owned(), args));
         Box::pin(std::future::ready(Ok(json!(HANDED_ON))))
     }
+}
+
+/// A recorded string.
+fn text_of(value: &Value) -> String {
+    value.as_str().expect("a string").to_owned()
 }
 
 /// Nothing is pushed or asked while a schema is read.
@@ -118,7 +124,11 @@ fn schemas_and_results_are_answered_as_the_typescript_backend_did() {
                 continue;
             }
             assert!(handed.is_empty(), "{what}: handed on");
-            assert!(case.get("thrown").is_none(), "{what}: Node threw");
+            // What the TypeScript throws (an item that is not there), the core says itself.
+            if let Some(thrown) = case.get("thrown") {
+                assert_eq!(answered, Err(text_of(thrown)), "{what}: the throw");
+                continue;
+            }
             let answered = answered.unwrap_or_else(|error| panic!("{what}: {error}"));
             assert_eq!(answered, case["answer"], "{what}");
             // Down to the key order: serde_json keeps it (`preserve_order`).

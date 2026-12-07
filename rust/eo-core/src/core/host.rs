@@ -540,7 +540,10 @@ impl ported::write::Pusher for Pusher {
         self.0.pushed(channel, payload);
     }
 
+    /// To the backend's listeners (or the harness's `effect`), and to the core's own subscribers
+    /// once it owns `core` (`Answering::heard_write`).
     fn effect(&self, effect: Value) {
+        self.0.door.heard_write(&effect, self.0.backend);
         self.0.effect(effect);
     }
 
@@ -915,6 +918,7 @@ impl Host {
                             .get()
                             .is_some_and(|platform| lock(&platform.windows).main)
                     }),
+                    Arc::clone(&routed),
                 ));
             }
             // And every way out of it: the shell's `closeRequested` is the core's to answer
@@ -974,6 +978,8 @@ impl Host {
         let door = Arc::new(super::door::Locks(Arc::clone(&writer)));
         // W8 C4b's channels read the role prompts and write through the same writer.
         let backends = (Arc::clone(&writer), prompts.clone());
+        // W8 LD-1: the assistant's list where no backend is spawned reads the same store.
+        let listing = Arc::clone(&store);
         let mut router = ported::router(
             Arc::clone(&platform) as Arc<dyn ported::platform::Platform>,
             store,
@@ -1004,6 +1010,8 @@ impl Host {
         // C8a's channels, the core's where no backend is spawned.
         if !options.backend {
             router = super::channels::assist_view::register(router, &options.owns, &core);
+            // W8 LD-1: the assistant's list, never handed back where nothing could take it.
+            router = ported::knowledge::register_without_backend(router, listing);
         }
         router = super::channels::backends::register(
             router,

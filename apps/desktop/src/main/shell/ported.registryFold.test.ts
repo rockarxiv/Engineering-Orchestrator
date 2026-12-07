@@ -81,7 +81,7 @@ function gathered(file: string): Omit<Case, "what" | "answer" | "thrown">[] {
       }
     }
   }
-  return [...kept, ...madeHere(kept)];
+  return [...kept, ...madeHere(kept), ...answeredWithNoBackend(kept)];
 }
 
 /**
@@ -141,6 +141,49 @@ function madeHere(kept: Omit<Case, "what" | "answer" | "thrown">[]): Omit<Case, 
   ];
 }
 
+/**
+ * What the core used to hand to Node and answers itself since rust/W8.md LD-1, made here on the
+ * rows of a call the scenarios made: an item or agent that is not there (`requireItem`'s and
+ * `requireAgent`'s throws), an assistant draft proposing actions (well formed, one a pack ships,
+ * and ones the schema refuses), and a module's scenario chat's result.
+ */
+function answeredWithNoBackend(kept: Omit<Case, "what" | "answer" | "thrown">[]): Omit<Case, "what" | "answer" | "thrown">[] {
+  const base = kept.find((call) => call.method === "definedActionFor" && (call.tables.items ?? []).length === 1);
+  if (base === undefined) return [];
+  const item = base.tables.items![0] as Record<string, unknown>;
+  const tables = base.tables;
+  const missing = "01900000-0000-7000-8000-000000000fff";
+  const asked = (method: string, args: Record<string, unknown>) => ({ method, args, tables });
+  const proposing = (actions: unknown) => asked("proposedActionsProblem", { itemId: item.id, value: { message: "Here is the draft.", actions } });
+  const action = (role: string, named: string, extra: Record<string, unknown> = {}) => ({ role, action: named, results: [{ key: "pass" }], ...extra });
+  const scenario = (raw: unknown) => asked("validateActionResult", { itemId: item.id, action: "scenario", role: "system", raw });
+  return [
+    ...["definedActionFor", "packMeaningInForce", "actionLearningReviewed", "outputSchemaFor", "validateActionResult"].map((method) =>
+      asked(method, { itemId: missing, role: "implementer", action: "implement", raw: { outcome: {} } }),
+    ),
+    asked("proposedActionsProblem", { itemId: missing, value: { actions: [] } }),
+    asked("definedActionFor", { role: "implementer", action: "implement" }),
+    asked("reusesThreadPerItem", { action: "implement" }),
+    proposing([action("implementer", "qa", { description: "Checks it.", fields: [{ name: "notes", type: "string" }] })]),
+    proposing([action(" implementer ", "implement"), action("reviewer", "review"), action("implementer", "lint")]),
+    proposing([action("implementer", "qa"), action("implementer ", "qa")]),
+    proposing([action("implementer", "qa", { fields: [{ name: "summary", type: "string" }] })]),
+    proposing([action("implementer", "qa", { fields: [{ name: "notes", type: "date" }] })]),
+    proposing([action("implementer", "qa", { fields: [{ name: " ", type: "string" }] })]),
+    proposing([action("implementer", "assist")]),
+    proposing([action("implementer", "Q A")]),
+    proposing([action("", "qa")]),
+    proposing([{ role: "implementer", action: "qa", results: [] }]),
+    proposing([{ role: "implementer", action: "qa", results: [{ key: "pass" }, { key: "pass" }] }]),
+    proposing([action("implementer", "qa", { description: null })]),
+    proposing("not a list"),
+    proposing([action("reviewer", "review", { fields: [{ name: "notes", type: "string_list", required: true, description: " Why. " }] })]),
+    scenario({ outcome: { message: "The case is written.", testId: "case-1" } }),
+    scenario('```json\n{"message": "Two questions first.", "questions": [{"id": "q1", "question": "Which input?", "why": "It decides the case.", "options": ["a", "b"]}]}\n```'),
+    scenario({ outcome: { message: "", testId: null } }),
+  ];
+}
+
 /** Replaces every row of each recorded table, as apps/shell's `common::load` does. */
 function load(db: Db, tables: Record<string, unknown[]>): void {
   db.run(sql.raw("PRAGMA foreign_keys = OFF"));
@@ -165,12 +208,15 @@ describe("the registry the core answers", () => {
   it("answers as the TypeScript backend's packAnswers does", () => {
     const capture = process.env.EO_REGISTRY_CAPTURE_FILE;
     const fixture = join(FIXTURES, FIXTURE);
-    const asked =
+    const recorded =
       capture !== undefined && capture !== "" && process.env.EO_UPDATE_PORTED === "1"
         ? gathered(capture)
         : existsSync(fixture)
           ? (JSON.parse(readFileSync(fixture, "utf8")) as { cases: Case[] }).cases.map(({ method, args, tables }) => ({ method, args, tables }))
           : [];
+    // LD-1's cases, made on the recording's own rows where it was gathered before they were.
+    const held = new Set(recorded.map((call) => JSON.stringify([call.method, call.args, call.tables])));
+    const asked = [...recorded, ...answeredWithNoBackend(recorded).filter((call) => !held.has(JSON.stringify([call.method, call.args, call.tables])))];
     const { db } = handle;
     const packs = defaultPacks({ db });
     const folded = foldPacks(packs);

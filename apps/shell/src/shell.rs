@@ -936,7 +936,10 @@ impl ported::write::Pusher for BackendPusher {
         });
     }
 
+    /// To the backend's listeners, and to the core's own subscribers once it owns `core`
+    /// (`Answering::heard_write`, rust/W8.md LD-1).
     fn effect(&self, effect: Value) {
+        self.0.door.heard_write(&effect, true);
         self.0.send(&ToBackend::Effect { effect });
     }
 

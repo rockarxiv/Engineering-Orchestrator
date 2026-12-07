@@ -30,6 +30,7 @@ pub mod payload;
 pub mod save;
 pub mod sections;
 pub mod step_items;
+pub mod suggesting;
 pub mod suggestions;
 pub mod versions;
 

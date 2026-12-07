@@ -3,7 +3,8 @@
 //! contract's request schemas as zod parses them, the handlers, the pushes `handlers.ts` makes
 //! after them, and the `IpcResult` envelope.
 //!
-//! `jira:import` is not here: it creates items, which is still Node's (`import.rs`).
+//! `jira:import` (W8 LD-2) re-reads the issue, writes the items through `import.rs`'s
+//! `importIssue`, brings each one's files in as the pull does, and nudges the supervisor.
 //!
 //! The token is written here and never read back out to a caller: `credentialsConfigured` says
 //! whether one is stored, and nothing in an answer carries one.
@@ -24,7 +25,7 @@ use super::credentials::Credentials;
 use super::import;
 
 /// The channels.
-pub const CHANNELS: [&str; 15] = [
+pub const CHANNELS: [&str; 16] = [
     "jiraConnections:list",
     "jiraConnections:save",
     "jiraConnections:remove",
@@ -39,6 +40,7 @@ pub const CHANNELS: [&str; 15] = [
     "jira:outbox",
     "jira:search",
     "jira:preview",
+    "jira:import",
     "jira:pull",
 ];
 
@@ -729,6 +731,139 @@ async fn pull(context: &Context<'_>, item_id: &str) -> Answer {
     }))
 }
 
+/// The `jira:import` request.
+struct Import {
+    repository_id: String,
+    key: String,
+    mode: import::Mode,
+    target_project_id: Option<String>,
+}
+
+/// `importJiraIssue`: the issue read again and imported to the window's project, each item's
+/// files brought in, the note where the repository it lands on is not connected, and the
+/// supervisor nudged; anything thrown on the way is the answer's `problem`.
+async fn import_issue(context: &Context<'_>, input: &Import) -> Answer {
+    let refused = |problem: String| json!({ "itemId": null, "storyCount": 0, "alreadyImported": false, "problem": problem });
+    let bound = match bound_for(context, &input.repository_id)? {
+        Ok(bound) => bound,
+        Err(reason) => return Ok(refused(reason)),
+    };
+    Ok(match imported(context, &bound, input).await {
+        Ok(answer) => answer,
+        Err(problem) => refused(problem),
+    })
+}
+
+/// The `try` of `importJiraIssue`.
+async fn imported(context: &Context<'_>, bound: &bound::Bound, input: &Import) -> Answer {
+    let (issue, children) = import::read(&context.http, &bound.connection, &input.key)
+        .await
+        .map_err(|error| error.message)?;
+    let target = input
+        .target_project_id
+        .clone()
+        .unwrap_or_else(|| input.repository_id.clone());
+    let project_id = eo_core::core::channels::commands::active_project_id(context.store)
+        .map_err(|thrown| thrown.0)?;
+    let result = import::import_issue(
+        context.store,
+        &issue,
+        &children,
+        input.mode,
+        &target,
+        &project_id,
+    )?;
+
+    // Committed before any file is fetched: a flaky or oversized file cannot roll the item back,
+    // and its problem is said while its siblings stay attached.
+    let mut problems: Vec<String> = Vec::new();
+    let home =
+        eo_core::pack::home().ok_or("the developer pack's Jira has no user data directory here")?;
+    let attachments = home.user_data.join("attachments");
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let writer = context.writer;
+    let owe = |owed: Owed| {
+        for effect in owed.effects {
+            writer.effect(effect);
+        }
+        if let Some(item) = owed.changed {
+            writer.push("items:changed", json!({ "itemId": item }));
+        }
+    };
+    let puller = super::pull::Puller {
+        store: super::Rows::Writer(writer),
+        writer,
+        http: &context.http,
+        credentials: &context.credentials,
+        attachments: &attachments,
+        cwd: &cwd,
+        owe: &owe,
+    };
+    let targets = std::iter::once((&result.item_id, Some(&issue))).chain(
+        result
+            .story_ids
+            .iter()
+            .enumerate()
+            .map(|(index, id)| (id, children.get(index))),
+    );
+    for (item_id, issue) in targets {
+        let item = writer.read(|connection| super::pull::get_item(connection, item_id))?;
+        let (Some(item), Some(issue)) = (item, issue) else {
+            continue;
+        };
+        // An item already imported may since have had its sync switched off (EO-122): its files
+        // are left alone, and that is said rather than skipped in silence.
+        if !item.jira.sync {
+            problems.push(format!(
+                "{}: {} has Jira sync switched off, so its files were left alone.",
+                issue.key_text(),
+                item.key
+            ));
+            continue;
+        }
+        match puller.sync_attachments(bound, &item).await {
+            Ok(pulled) => problems.extend(pulled.problems),
+            Err(error) => problems.push(format!("{}: {error}", issue.key_text())),
+        }
+    }
+
+    // A repository on another project answers to that project's binding, which may be none: the
+    // item keeps its key and link, but its status will not travel back, and the thread says so.
+    let connected = match project_for(writer, &target)? {
+        Ok(project) => match binding(writer, &project)? {
+            Some(binding) => bound::is_bound(&binding),
+            None => false,
+        },
+        Err(_) => false,
+    };
+    if !result.already_imported && !connected {
+        eo_core::core::store::comments::post_comment(
+            context.store,
+            &json!({
+                "itemId": result.item_id,
+                "author": { "type": "engine" },
+                "kind": "note",
+                "body": format!(
+                    "{} stays linked, but this repository is not connected to Jira, so EO will not mirror the status back. Connect it in Settings if you want that.",
+                    input.key
+                ),
+            }),
+        )
+        .map_err(|thrown| thrown.0)?;
+    }
+
+    // Imported stories are dispatchable at once, and waiting out the tick would make a
+    // deliberate action feel broken.
+    writer.effect(json!({ "kind": "stateChanged", "promptly": false }));
+
+    Ok(json!({
+        "itemId": result.item_id,
+        "storyCount": result.story_ids.len(),
+        "alreadyImported": result.already_imported,
+        "problem": if problems.is_empty() { Value::Null } else { json!(problems.join("\n")) },
+    }))
+}
+
 // ── The requests, as the contract's zod schemas parse them ─────────
 
 /// One request object's fields, and the issues found reading them, in the schema's order.
@@ -857,6 +992,23 @@ fn two(
     let a = fields.string(first, None, false);
     let b = fields.string(second, None, false);
     fields.done(a.zip(b))
+}
+
+fn import_input(payload: Option<&Value>) -> Result<Import, Vec<String>> {
+    let mut fields = Fields::of(payload)?;
+    let repository_id = fields.string("repositoryId", None, false);
+    let key = fields.string("key", None, false);
+    let mode = fields.option("mode", &import::Mode::OPTIONS);
+    let target_project_id = fields.optional("targetProjectId");
+    let parsed = (|| {
+        Some(Import {
+            repository_id: repository_id?,
+            key: key?,
+            mode: import::Mode::of(&mode?)?,
+            target_project_id: target_project_id?,
+        })
+    })();
+    fields.done(parsed)
 }
 
 fn save_input(payload: Option<&Value>) -> Result<Save, Vec<String>> {
@@ -1016,6 +1168,16 @@ pub async fn answer(store: &Store, channel: &str, payload: Option<&Value>) -> Op
         "jira:preview" => {
             let (repository, key) = parsed!(two(payload, "repositoryId", "key"));
             preview(&context, &repository, &key).await
+        }
+        "jira:import" => {
+            let input = parsed!(import_input(payload));
+            let answered = import_issue(&context, &input).await;
+            if let Ok(result) = &answered
+                && let Some(item) = result["itemId"].as_str()
+            {
+                store.push("items:changed", json!({ "itemId": item }));
+            }
+            answered
         }
         "jira:pull" => pull(&context, &parsed!(one(payload, "itemId"))).await,
         _ => return None,

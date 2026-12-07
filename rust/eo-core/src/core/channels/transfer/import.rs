@@ -8,8 +8,9 @@
 //! One implementation: `pipelines:import` and the gallery's "Use this" and Preview both write
 //! through [`import_pipeline`].
 //!
-//! What only the backend can judge is not judged here: a role's schema that is not an installed
-//! pack's own (ajv compiles it), and a definition whose fields this cannot vouch compile.
+//! A role's carried schemas and its definitions' fields are compiled by the core's judge
+//! (`output_schemas::ajv`, W8 LD-3), as `unreadableSchema` compiles them with ajv. What the judge
+//! does not read ([`ajv::Compiled::Unknown`]: a draft-07 document, an `$id`, …) is the backend's:
 //! [`judged_here`] says so before anything is read or written, and the channel is handed back
 //! whole.
 
@@ -19,10 +20,11 @@ use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 
 use super::document::ADMIN_GRANT_REFUSAL;
-use super::export::{RECOMMENDATION_KEY, is_sentinel, qualified, schemas_by_action_for};
+use super::export::{RECOMMENDATION_KEY, is_sentinel, qualified};
 use super::preflight::{chosen_agents, document_boards, document_steps, kind_candidates};
 use crate::core::boot::templates::graph::{GraphOptions, create_pipeline, replace_pipeline_graph};
 use crate::core::boot::templates::origins::record_pipeline_origin;
+use crate::core::output_schemas::ajv;
 use crate::core::repo::agents::list_agents;
 use crate::core::repo::module_writes::{add_module_tests, list_modules, module_row, save_module};
 use crate::core::store::{Outcome, Store, Thrown};
@@ -94,21 +96,37 @@ fn carried_schemas(role: &Value) -> Outcome<Vec<CarriedSchema>> {
     Ok(carried)
 }
 
-/// Whether the import can be judged and written here: every schema a role carries is the one
-/// an installed pack ships for that role and action (so `jsonSchemaOutputSchema` has compiled it
-/// already and nothing is defined from it), and every definition's fields are ones this can
-/// vouch compile. `false` hands the channel back.
+/// Whether the import can be judged and written here: every schema a role carries, and every
+/// definition's fields, whether carried as `actions` or made from a carried schema
+/// (`actionShapeFromSchema`), read by the core's judge either way. `false` hands the channel back.
 pub fn judged_here(document: &Value) -> bool {
     list(&document["roles"]).iter().all(|role| {
-        let slug = text(&role["slug"]);
-        let shipped = schemas_by_action_for(slug).unwrap_or(Value::Null);
-        role["schemasByAction"].as_object().is_none_or(|schemas| {
-            schemas.iter().all(|(action, schema)| {
-                crate::ported::registry::role_ships_action(slug, action)
-                    && shipped.get(action) == Some(schema)
+        let schemas_read = role["schemasByAction"].as_object().is_none_or(|schemas| {
+            schemas
+                .values()
+                .all(|schema| !matches!(ajv::compile(schema), ajv::Compiled::Unknown(_)))
+        });
+        schemas_read
+            && carried_schemas(role).is_ok_and(|carried| {
+                carried
+                    .iter()
+                    .all(|schema| carried_definition(role, schema).judged_here())
             })
-        }) && exported_actions(role).iter().all(Carried::judged_here)
+            && exported_actions(role).iter().all(Carried::judged_here)
     })
+}
+
+/// `draftFor(role, action, document)`: a carried schema as the definition the save is handed.
+fn carried_definition<'a>(role: &'a Value, schema: &'a CarriedSchema) -> Carried<'a> {
+    let (action, fields, results) = schema;
+    Carried {
+        role: text(&role["slug"]),
+        action,
+        description: "",
+        results: results.clone(),
+        fields: fields.clone(),
+        learning_review: None,
+    }
 }
 
 /// `referenceProblem(document)`.
@@ -276,8 +294,10 @@ fn entry_rules_problem(
     Ok(None)
 }
 
-/// `packRefusal(document)`, for a document [`judged_here`] holds: the admin grant, and each
-/// role's definitions as `exportedActionRefusal` reads them, a pair once in the whole file.
+/// `packRefusal(document)`, for a document [`judged_here`] holds: the admin grant, then each
+/// role's carried schemas compiled (`unreadableSchema`, ajv's sentence quoted), the definitions
+/// made of them (`carriedSchemaRefusal`), and its definitions as `exportedActionRefusal` reads
+/// them, a pair once in the whole file.
 pub fn pack_refusal(document: &Value) -> Outcome<Option<String>> {
     let asking =
         core_schemas_pipelineexport_rs::port::role_asking_for_admin_grant(document.clone())
@@ -288,6 +308,23 @@ pub fn pack_refusal(document: &Value) -> Outcome<Option<String>> {
     let mut seen: HashSet<(String, String)> = HashSet::new();
     for role in list(&document["roles"]) {
         let slug = text(&role["slug"]);
+        for (action, schema) in role["schemasByAction"].as_object().into_iter().flatten() {
+            if let ajv::Compiled::Throws(message) = ajv::compile(schema) {
+                return Ok(Some(format!(
+                    "The {slug} role's schema for \"{action}\" is not a JSON Schema EO can read: {message}"
+                )));
+            }
+        }
+        for schema in carried_schemas(role)? {
+            let problems = carried_definition(role, &schema).problems();
+            if !problems.is_empty() {
+                return Ok(Some(format!(
+                    "The {slug} role's \"{}\" action cannot be defined from its schema: {}",
+                    schema.0,
+                    problems.join(" ")
+                )));
+            }
+        }
         for carried in exported_actions(role) {
             let pair = (
                 crate::ported::js_trim(slug).to_owned(),

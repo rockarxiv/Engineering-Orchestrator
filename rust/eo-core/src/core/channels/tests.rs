@@ -27,15 +27,16 @@ fn under_core_every_channel_of_this_part_is_held() {
     let (core, _inbox) = actor::channel();
     let router = register(Router::default(), &RustOwns::of([OWNER]), &core);
     // The core's own channels and W8's: C1's identity, C2's records, C9's record, C4a's pipelines,
-    // LA-2's held updates, C5's modules, C6's gallery, C7's transfer, LA-1's making and LB-1's
-    // projects. A part added to `register` is added here.
-    let parts: [&[&str]; 11] = [
+    // LA-2's held updates and LD-2's suggesting, C5's modules, C6's gallery, C7's transfer,
+    // LA-1's making and LB-1's projects. A part added to `register` is added here.
+    let parts: [&[&str]; 12] = [
         &CHANNELS,
         &identity::CHANNELS,
         &records::CHANNELS,
         &record::CHANNELS,
         &pipelines::CHANNELS,
         &pipelines::HELD_CHANNELS,
+        &pipelines::suggesting::CHANNELS,
         &modules::CHANNELS,
         &gallery::CHANNELS,
         &transfer::CHANNELS,

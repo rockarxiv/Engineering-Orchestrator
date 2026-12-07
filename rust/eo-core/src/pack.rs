@@ -121,6 +121,25 @@ pub trait Pack: Send + Sync {
         &[]
     }
 
+    /// One of [`Pack::brief_renderers`]' `render` (`DecisionBriefRenderer`, EO-828, rust/W8.md
+    /// LD-1), asked by `items:brief` (`core::channels::item_brief`) with the renderer's id, the
+    /// store and `DecisionBriefContext` (`{ item, step, templateStepId, cameFrom }`): the parts it
+    /// computes, `None` for a decision that is not its own, or the message of what it threw,
+    /// which the brief says. A pack that names a renderer answers for it; the default says it
+    /// does not, naming this method, so the brief says so rather than going quiet.
+    fn render_brief(
+        &self,
+        renderer: &str,
+        _store: std::rc::Rc<crate::core::store::Store>,
+        _context: Value,
+    ) -> LocalFuture<Result<Option<Vec<Value>>, String>> {
+        let message = format!(
+            "Pack::render_brief: the {} pack names the brief renderer {renderer} and does not render it",
+            self.id()
+        );
+        Box::pin(std::future::ready(Err(message)))
+    }
+
     /// Whether the pack supplies `dispatchGate` (`PACK_HOOKS`), the one hook a pack may supply.
     fn dispatch_gate(&self) -> bool {
         false

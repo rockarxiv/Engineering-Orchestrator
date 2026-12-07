@@ -379,6 +379,19 @@ const CASES: Case[] = [
     ],
   },
   {
+    what: "a publish carrying definitions whose fields only ajv reads: one refused in its words, one written (W8 LD-3)",
+    arrange: (r) => {
+      r.catalogue();
+      r.delivery();
+    },
+    calls: [
+      { channel: "pipeline:validate", payload: { ...graph(), actions: [{ ...ACTION, fields: { properties: { code: { type: "string", pattern: "^[a-z]+$" } }, required: ["code", "code"] } }] } },
+      { channel: "pipeline:save", payload: { ...graph(), actions: [{ ...ACTION, fields: { properties: { n: { minimum: "one" } } } }] } },
+      { channel: "pipeline:validate", payload: { ...graph(), actions: [{ ...ACTION, fields: { properties: { code: { type: "string", pattern: "^[a-z]+$" }, kind: { oneOf: [{ const: 1 }, { const: 2 }] } } } }] } },
+      { channel: "pipeline:save", payload: { ...graph((drawn) => (drawn.steps[1] = { ...STEPS.build, entryAction: "polish" })), actions: [{ ...ACTION, fields: { properties: { code: { type: "string", pattern: "^[a-z]+$" }, kind: { oneOf: [{ const: 1 }, { const: 2 }] } } } }] }, now: NOW + 16 },
+    ],
+  },
+  {
     what: "a desktop whose agents section the record publishes refuses a publish carrying definitions",
     replica: true,
     arrange: (r) => {

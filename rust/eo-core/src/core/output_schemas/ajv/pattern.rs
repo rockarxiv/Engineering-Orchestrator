@@ -1,0 +1,446 @@
+//! A JSON Schema `pattern` as ajv compiles it (`new RegExp(pattern, "u")`, `unicodeRegExp`), read
+//! as the `regex` crate's: the part of JavaScript's Unicode-mode grammar whose meaning the two
+//! share, translated where JavaScript and `regex` spell or mean it differently.
+//!
+//! JavaScript's `.` stops at four line terminators, `\s` is its own whitespace, `\d`, `\w` and
+//! `\b` are ASCII under `u` without `i`; each is written out for `regex`, which reads them as
+//! Unicode. A class's contents are escaped where `regex` gives a character a meaning JavaScript
+//! does not (`[`, `&&`, `--`, `~~`). What JavaScript can mean and `regex` cannot (a lookaround, a
+//! back-reference, `\B`, a property escape), and anything JavaScript refuses to compile — whose
+//! refusal is V8's sentence, not read here — is `None`: the document is then not one the core can
+//! vouch for.
+
+use regex::Regex;
+
+/// JavaScript's `WhiteSpace` and `LineTerminator`, as a class's contents.
+const SPACE: &str = "\\t\\n\\x{B}\\x{C}\\r \\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}\\x{FEFF}";
+const DIGIT: &str = "0-9";
+const WORD: &str = "0-9A-Za-z_";
+
+/// The pattern compiled as `regex` reads its JavaScript meaning, or `None` where that is not
+/// certain (see the module).
+pub fn compile(pattern: &str) -> Option<Regex> {
+    let translated = translate(pattern)?;
+    regex::RegexBuilder::new(&translated)
+        .size_limit(1 << 22)
+        .build()
+        .ok()
+}
+
+/// `regex`'s spelling of the JavaScript pattern, or `None`.
+pub fn translate(pattern: &str) -> Option<String> {
+    let chars: Vec<char> = pattern.chars().collect();
+    let mut reader = Reader {
+        chars: &chars,
+        at: 0,
+        out: String::new(),
+        names: Vec::new(),
+    };
+    reader.disjunction()?;
+    (reader.at == chars.len()).then_some(reader.out)
+}
+
+struct Reader<'a> {
+    chars: &'a [char],
+    at: usize,
+    out: String,
+    names: Vec<String>,
+}
+
+/// What an atom was, which says whether a quantifier may follow it.
+enum Atom {
+    Quantifiable,
+    Assertion,
+}
+
+impl Reader<'_> {
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.at).copied()
+    }
+
+    fn peek_at(&self, offset: usize) -> Option<char> {
+        self.chars.get(self.at + offset).copied()
+    }
+
+    fn disjunction(&mut self) -> Option<()> {
+        self.alternative()?;
+        while self.peek() == Some('|') {
+            self.at += 1;
+            self.out.push('|');
+            self.alternative()?;
+        }
+        Some(())
+    }
+
+    fn alternative(&mut self) -> Option<()> {
+        while let Some(c) = self.peek() {
+            if c == '|' || c == ')' {
+                break;
+            }
+            let atom = self.term()?;
+            if self.quantifier()? && matches!(atom, Atom::Assertion) {
+                return None;
+            }
+        }
+        Some(())
+    }
+
+    /// A quantifier after an atom, written through; `Some(false)` where there is none.
+    fn quantifier(&mut self) -> Option<bool> {
+        match self.peek() {
+            Some(c @ ('*' | '+' | '?')) => {
+                self.at += 1;
+                self.out.push(c);
+            }
+            Some('{') => {
+                let (low, high) = self.braces()?;
+                if high.flatten().is_some_and(|high| high < low) {
+                    return None;
+                }
+                self.out.push('{');
+                self.out.push_str(&low.to_string());
+                match high {
+                    None => {}
+                    Some(None) => self.out.push(','),
+                    Some(Some(high)) => {
+                        self.out.push(',');
+                        self.out.push_str(&high.to_string());
+                    }
+                }
+                self.out.push('}');
+            }
+            _ => return Some(false),
+        }
+        if self.peek() == Some('?') {
+            self.at += 1;
+            self.out.push('?');
+        }
+        Some(true)
+    }
+
+    /// `{n}`, `{n,}` or `{n,m}`: the bounds, `None` for a brace that is not one (an error under
+    /// `u`). The second is `None` for `{n}`, `Some(None)` for `{n,}`.
+    #[allow(clippy::type_complexity)]
+    fn braces(&mut self) -> Option<(u64, Option<Option<u64>>)> {
+        self.at += 1;
+        let low = self.digits()?;
+        let high = if self.peek() == Some(',') {
+            self.at += 1;
+            if self.peek() == Some('}') {
+                Some(None)
+            } else {
+                Some(Some(self.digits()?))
+            }
+        } else {
+            None
+        };
+        if self.peek() != Some('}') {
+            return None;
+        }
+        self.at += 1;
+        Some((low, high))
+    }
+
+    fn digits(&mut self) -> Option<u64> {
+        let start = self.at;
+        while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+            self.at += 1;
+        }
+        if start == self.at || self.at - start > 6 {
+            return None;
+        }
+        self.chars[start..self.at]
+            .iter()
+            .collect::<String>()
+            .parse()
+            .ok()
+    }
+
+    fn term(&mut self) -> Option<Atom> {
+        let c = self.peek()?;
+        self.at += 1;
+        match c {
+            '^' => {
+                self.out.push('^');
+                Some(Atom::Assertion)
+            }
+            '$' => {
+                self.out.push('$');
+                Some(Atom::Assertion)
+            }
+            '.' => {
+                self.out.push_str("[^\\n\\r\\x{2028}\\x{2029}]");
+                Some(Atom::Quantifiable)
+            }
+            '(' => self.group(),
+            '[' => {
+                self.class()?;
+                Some(Atom::Quantifiable)
+            }
+            '\\' => self.escape(),
+            // A lone quantifier or bracket is a syntax error under `u`.
+            '*' | '+' | '?' | '{' | '}' | ']' | ')' | '|' => None,
+            literal => {
+                self.literal(literal);
+                Some(Atom::Quantifiable)
+            }
+        }
+    }
+
+    fn literal(&mut self, c: char) {
+        self.out
+            .push_str(&regex::escape(c.encode_utf8(&mut [0; 4])));
+    }
+
+    fn group(&mut self) -> Option<Atom> {
+        if self.peek() == Some('?') {
+            match (self.peek_at(1), self.peek_at(2)) {
+                (Some(':'), _) => {
+                    self.at += 2;
+                    self.out.push_str("(?:");
+                }
+                (Some('<'), Some(c)) if c != '=' && c != '!' => {
+                    self.at += 2;
+                    let start = self.at;
+                    while self.peek().is_some_and(|c| c != '>') {
+                        self.at += 1;
+                    }
+                    let name: String = self.chars[start..self.at].iter().collect();
+                    self.peek()?;
+                    self.at += 1;
+                    let mut letters = name.chars();
+                    let plain = letters
+                        .next()
+                        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                        && letters.all(|c| c.is_ascii_alphanumeric() || c == '_');
+                    if !plain || self.names.contains(&name) {
+                        return None;
+                    }
+                    self.out.push_str(&format!("(?<{name}>"));
+                    self.names.push(name);
+                }
+                // A lookahead or lookbehind: `regex` has none.
+                _ => return None,
+            }
+        } else {
+            self.out.push('(');
+        }
+        self.disjunction()?;
+        if self.peek() != Some(')') {
+            return None;
+        }
+        self.at += 1;
+        self.out.push(')');
+        Some(Atom::Quantifiable)
+    }
+
+    /// An escape outside a class.
+    fn escape(&mut self) -> Option<Atom> {
+        let c = self.peek()?;
+        self.at += 1;
+        match c {
+            'b' => {
+                self.out.push_str("(?-u:\\b)");
+                return Some(Atom::Assertion);
+            }
+            'd' => self.out.push_str(&format!("[{DIGIT}]")),
+            'D' => self.out.push_str(&format!("[^{DIGIT}]")),
+            'w' => self.out.push_str(&format!("[{WORD}]")),
+            'W' => self.out.push_str(&format!("[^{WORD}]")),
+            's' => self.out.push_str(&format!("[{SPACE}]")),
+            'S' => self.out.push_str(&format!("[^{SPACE}]")),
+            _ => {
+                self.at -= 1;
+                let c = self.character_escape(false)?;
+                self.literal(c);
+            }
+        }
+        Some(Atom::Quantifiable)
+    }
+
+    /// A `CharacterEscape` (or, in a class, `\b` and `\-`), the reader just past the backslash:
+    /// the character it stands for. `None` for anything else (a back-reference, `\B`, `\p`, `\k`,
+    /// an identity escape `u` refuses).
+    fn character_escape(&mut self, in_class: bool) -> Option<char> {
+        let c = self.peek()?;
+        self.at += 1;
+        Some(match c {
+            't' => '\t',
+            'n' => '\n',
+            'v' => '\u{B}',
+            'f' => '\u{C}',
+            'r' => '\r',
+            'b' if in_class => '\u{8}',
+            '-' if in_class => '-',
+            'c' => {
+                let letter = self.peek().filter(char::is_ascii_alphabetic)?;
+                self.at += 1;
+                char::from_u32(letter as u32 % 32)?
+            }
+            '0' if !self.peek().is_some_and(|c| c.is_ascii_digit()) => '\0',
+            'x' => {
+                let value = self.hex(2)?;
+                char::from_u32(value)?
+            }
+            'u' => {
+                if self.peek() == Some('{') {
+                    self.at += 1;
+                    let start = self.at;
+                    while self.peek().is_some_and(|c| c.is_ascii_hexdigit()) {
+                        self.at += 1;
+                    }
+                    if self.at == start || self.peek() != Some('}') {
+                        return None;
+                    }
+                    let digits: String = self.chars[start..self.at].iter().collect();
+                    self.at += 1;
+                    char::from_u32(u32::from_str_radix(&digits, 16).ok()?)?
+                } else {
+                    // A surrogate (alone or paired) is left to the backend: `regex` reads no
+                    // lone surrogate, and a pair is one character only under JavaScript's rules.
+                    char::from_u32(self.hex(4)?)?
+                }
+            }
+            '^' | '$' | '\\' | '.' | '*' | '+' | '?' | '(' | ')' | '[' | ']' | '{' | '}' | '|'
+            | '/' => c,
+            _ => return None,
+        })
+    }
+
+    fn hex(&mut self, count: usize) -> Option<u32> {
+        let digits: String = self.chars.get(self.at..self.at + count)?.iter().collect();
+        if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        self.at += count;
+        u32::from_str_radix(&digits, 16).ok()
+    }
+
+    /// A class, the reader just past its `[`, written as `regex` reads the same set.
+    fn class(&mut self) -> Option<()> {
+        let negated = self.peek() == Some('^');
+        if negated {
+            self.at += 1;
+        }
+        let mut items = String::new();
+        let mut empty = true;
+        loop {
+            let c = self.peek()?;
+            if c == ']' {
+                self.at += 1;
+                break;
+            }
+            let low = self.class_atom()?;
+            if self.peek() == Some('-') && self.peek_at(1).is_some_and(|c| c != ']') {
+                self.at += 1;
+                let high = self.class_atom()?;
+                let (ClassAtom::Char(low), ClassAtom::Char(high)) = (low, high) else {
+                    return None;
+                };
+                if high < low {
+                    return None;
+                }
+                items.push_str(&class_char(low));
+                items.push('-');
+                items.push_str(&class_char(high));
+            } else {
+                match low {
+                    ClassAtom::Char(c) => items.push_str(&class_char(c)),
+                    ClassAtom::Set(set) => items.push_str(&set),
+                }
+            }
+            empty = false;
+        }
+        match (empty, negated) {
+            // `[]` matches nothing, `[^]` anything.
+            (true, false) => self.out.push_str("[^\\x{0}-\\x{10FFFF}]"),
+            (true, true) => self.out.push_str("[\\x{0}-\\x{10FFFF}]"),
+            (false, _) => {
+                self.out.push('[');
+                if negated {
+                    self.out.push('^');
+                }
+                self.out.push_str(&items);
+                self.out.push(']');
+            }
+        }
+        Some(())
+    }
+
+    fn class_atom(&mut self) -> Option<ClassAtom> {
+        let c = self.peek()?;
+        self.at += 1;
+        if c != '\\' {
+            return Some(ClassAtom::Char(c));
+        }
+        let set = match self.peek()? {
+            'd' => DIGIT.to_owned(),
+            'w' => WORD.to_owned(),
+            's' => SPACE.to_owned(),
+            'D' => format!("[^{DIGIT}]"),
+            'W' => format!("[^{WORD}]"),
+            'S' => format!("[^{SPACE}]"),
+            _ => return self.character_escape(true).map(ClassAtom::Char),
+        };
+        self.at += 1;
+        Some(ClassAtom::Set(set))
+    }
+}
+
+enum ClassAtom {
+    Char(char),
+    /// A class escape (`\d`, `\W`, …), as `regex` writes its set inside a class.
+    Set(String),
+}
+
+/// One character inside a `regex` class: escaped where `regex` would read it otherwise.
+fn class_char(c: char) -> String {
+    match c {
+        '\\' | ']' | '[' | '-' | '^' | '&' | '~' => format!("\\{c}"),
+        c if c.is_control() || c.is_whitespace() => format!("\\x{{{:X}}}", c as u32),
+        c => c.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn matches(pattern: &str, text: &str) -> bool {
+        compile(pattern)
+            .unwrap_or_else(|| panic!("{pattern}"))
+            .is_match(text)
+    }
+
+    #[test]
+    fn javascripts_meaning_is_kept() {
+        assert!(matches("^\\S+$", "abc"));
+        assert!(!matches("^\\S+$", "a\u{A0}c"));
+        assert!(!matches("^\\d+$", "١٢"));
+        assert!(matches("^\\w+$", "a_1"));
+        assert!(!matches("^\\w+$", "é"));
+        assert!(!matches("^.$", "\u{2028}"));
+        assert!(matches("^.$", "😀"));
+        assert!(matches("[a&&b]", "&"));
+        assert!(matches("^[^]$", "\n"));
+        assert!(!matches("[]", "a"));
+        assert!(matches("^[\\d.-]+$", "1.2-3"));
+        assert!(matches("^[A-Za-z_][-A-Za-z0-9._]*$", "a-b.c"));
+        assert!(matches("^[^#]*#?$", "x#"));
+        assert!(matches("a{2,}", "baab"));
+        assert!(matches("\\bcat\\b", "a cat."));
+        assert!(matches("^(?<year>\\d{4})-\\d{2}$", "2026-12"));
+        assert!(matches("\\u{1F600}", "😀"));
+        assert!(matches("^\\/x$", "/x"));
+    }
+
+    #[test]
+    fn what_regex_cannot_mean_or_javascript_refuses_is_not_read() {
+        for pattern in [
+            "(?=a)", "(?!a)", "(?<=a)b", "(a)\\1", "\\k<a>", "\\B", "\\p{L}", "[", "a{2,1}", "{",
+            "a]", "*", "\\-", "\\a", "[\\d-z]", "[z-a]", "\\uD83D", "^*",
+        ] {
+            assert!(compile(pattern).is_none(), "{pattern}");
+        }
+    }
+}

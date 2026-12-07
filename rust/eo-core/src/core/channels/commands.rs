@@ -249,7 +249,7 @@ pub(crate) fn list_projects(store: &Store) -> Outcome<Vec<Value>> {
 
 /// `activeProjectId(db)`: the window's project, never an archived one; the oldest live one where
 /// the setting names none of them.
-pub(crate) fn active_project_id(store: &Store) -> Outcome<Value> {
+pub fn active_project_id(store: &Store) -> Outcome<Value> {
     let live: Vec<Value> = list_projects(store)?
         .into_iter()
         .filter(|project| field(project, "archivedAt").is_null())

@@ -76,7 +76,7 @@
 //! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
 //! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls (`work:submitItem`
 //! and `work:submitPlan` are the core's since rust/W8.md LA-1, [`making`]):
-//! `pipeline:save`, `jira:import`,
+//! `pipeline:save` (`jira:import` is the developer pack's since W8 LD-2),
 //! `gallery:openFirstItemChat`, `costs:getDaily`, `repositoryIntelligence:setConfig`; S12c's
 //! `sections:publish`; the rest of `assistCommands.ts` and `scenarioCommands.ts` (a trial's
 //! discard asked of the core). Still reaching the engine from Node: `repositoryIntelligence`'s
@@ -85,6 +85,7 @@
 
 pub mod assist_answers;
 pub mod assist_approve;
+pub mod assist_cards;
 pub mod assist_presses;
 pub mod assist_publish;
 pub mod assist_view;
@@ -99,6 +100,7 @@ pub mod entry;
 pub mod gallery;
 pub mod identity;
 pub mod indexes;
+pub mod item_brief;
 pub mod live;
 pub mod making;
 pub mod modules;
@@ -471,6 +473,34 @@ impl Channels {
                     }
                 }));
             }
+            // W8 LD-2: a suggested change, sent from a desktop and filed on the record; a document
+            // only the backend can judge handed back whole.
+            _ if pipelines::suggesting::CHANNELS.contains(&channel) => {
+                let answering = pipelines::suggesting::answer_later(
+                    Rc::clone(&self.store),
+                    Rc::new(pipelines::suggesting::SignedIn),
+                    channel,
+                    payload,
+                )?;
+                let writer = Rc::clone(&self.store);
+                let channel = channel.to_owned();
+                let payload = payload.cloned();
+                return Some(Box::pin(async move {
+                    match answering.await {
+                        pipelines::suggesting::Answered::Envelope(answer) => answer,
+                        pipelines::suggesting::Answered::HandBack => {
+                            writer
+                                .writer()
+                                .forward(crate::router::Request {
+                                    window: "main".to_owned(),
+                                    channel,
+                                    payload,
+                                })
+                                .await
+                        }
+                    }
+                }));
+            }
             // W8 C4a: divergence and the published sections, on the core's store; a section
             // whose document is the backend's handed back to it whole.
             _ if pipelines::CHANNELS.contains(&channel) => {
@@ -591,6 +621,11 @@ impl Channels {
                     pack: Rc::clone(&self.pack),
                 };
                 return record::answer(&record, channel, payload);
+            }
+            // W8 LD-1: the decision's brief, with the installed packs' renderers (registered only
+            // under `pack-developer`).
+            _ if item_brief::CHANNELS.contains(&channel) => {
+                return Some(item_brief::answer(Rc::clone(&self.store), payload));
             }
             _ if records::CHANNELS.contains(&channel) => {
                 let records = records::Records {
@@ -789,6 +824,8 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
             .flat_map(|pack| pack.channels().iter().copied())
             // And the core's channels with a pack's fields (W8 C3's `settings:get`).
             .chain(settings::CHANNELS)
+            // W8 LD-1's `items:brief`, whose renderers are the Rust packs' only here.
+            .chain(item_brief::CHANNELS)
             .collect()
     } else {
         Vec::new()
@@ -799,6 +836,7 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .chain(records::CHANNELS)
         .chain(record::CHANNELS)
         .chain(pipelines::CHANNELS)
+        .chain(pipelines::suggesting::CHANNELS)
         .chain(pipelines::HELD_CHANNELS)
         .chain(modules::CHANNELS)
         .chain(gallery::CHANNELS)

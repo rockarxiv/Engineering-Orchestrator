@@ -26793,6 +26793,359 @@
       }
     },
     {
+      "what": "fields ajv compiles beyond plain keywords",
+      "now": 1750000000000,
+      "tables": {
+        "skills": [],
+        "skill_versions": [],
+        "held_skill_copies": [],
+        "projects": [],
+        "workspaces": [],
+        "action_definitions": [],
+        "action_settings": [],
+        "item_types": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "shape",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2,}-\\d+$",
+                  "format": "uri"
+                },
+                "kind": {
+                  "anyOf": [
+                    {
+                      "const": "a"
+                    },
+                    {
+                      "type": "integer",
+                      "multipleOf": 2
+                    }
+                  ]
+                },
+                "list": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/entry"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "$defs": {
+                "entry": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "n": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              },
+              "required": [
+                "code"
+              ]
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "definition": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "role": "qa",
+                "action": "shape",
+                "description": "",
+                "results": [
+                  {
+                    "key": "done",
+                    "label": "Done",
+                    "meaning": ""
+                  }
+                ],
+                "fields": {
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2,}-\\d+$",
+                      "format": "uri"
+                    },
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "const": "a"
+                        },
+                        {
+                          "type": "integer",
+                          "multipleOf": 2
+                        }
+                      ]
+                    },
+                    "list": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/entry"
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "$defs": {
+                    "entry": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "n": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              "problems": [],
+              "learningReview": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "skills": [],
+        "skill_versions": [],
+        "held_skill_copies": [],
+        "projects": [],
+        "workspaces": [],
+        "action_definitions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "role": "qa",
+            "action": "shape",
+            "description": "",
+            "results": "[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"code\":{\"type\":\"string\",\"pattern\":\"^[A-Z]{2,}-\\\\d+$\",\"format\":\"uri\"},\"kind\":{\"anyOf\":[{\"const\":\"a\"},{\"type\":\"integer\",\"multipleOf\":2}]},\"list\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/entry\"},\"uniqueItems\":true}},\"$defs\":{\"entry\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"n\":{\"type\":\"number\",\"exclusiveMinimum\":0}}}},\"required\":[\"code\"]}",
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000
+          }
+        ],
+        "action_settings": [],
+        "item_types": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      }
+    },
+    {
+      "what": "fields ajv refuses to compile",
+      "now": 1750000000000,
+      "tables": {
+        "skills": [],
+        "skill_versions": [],
+        "held_skill_copies": [],
+        "projects": [],
+        "workspaces": [],
+        "action_definitions": [],
+        "action_settings": [],
+        "item_types": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "check",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "properties": {
+                "a": {
+                  "type": "strin"
+                }
+              }
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "definition": null,
+              "problems": [
+                "The fields are not a JSON Schema EO can read: schema is invalid: data/properties/a/type must be equal to one of the allowed values, data/properties/a/type must be array, data/properties/a/type must match a schema in anyOf"
+              ]
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "check",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "properties": {
+                "a": {
+                  "enum": []
+                },
+                "result": true
+              }
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "definition": null,
+              "problems": [
+                "A field may not be named \"result\": every answer already has one, and EO writes it.",
+                "The fields are not a JSON Schema EO can read: enum must have non-empty array"
+              ]
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "check",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "properties": {
+                "a": {
+                  "$ref": "#/$defs/none"
+                }
+              }
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "definition": null,
+              "problems": [
+                "The fields are not a JSON Schema EO can read: can't resolve reference #/$defs/none from id #"
+              ]
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "check",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "type": "array",
+              "minItems": -1
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "definition": null,
+              "problems": [
+                "The fields must describe an object: \"type\" is either left out or \"object\".",
+                "The fields are not a JSON Schema EO can read: schema is invalid: data/minItems must be >= 0"
+              ]
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "skills": [],
+        "skill_versions": [],
+        "held_skill_copies": [],
+        "projects": [],
+        "workspaces": [],
+        "action_definitions": [],
+        "action_settings": [],
+        "item_types": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      }
+    },
+    {
       "what": "learning review settings alone",
       "now": 1750000000000,
       "tables": {

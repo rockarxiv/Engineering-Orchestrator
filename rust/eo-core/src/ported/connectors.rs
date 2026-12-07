@@ -48,12 +48,10 @@
 //! `McpServerViewSchema` on its way out, and a row it cannot read fails the whole answer
 //! (`Error: Handler for "…" returned a response that fails its own schema`, the unpackaged
 //! backend's words) — a declared server with no command among them. That check is reproduced
-//! here, all but one part of it: `z.url()`, which is WHATWG's URL parser (`URL.canParse`). This
-//! answers it where it can be sure ([`url_parses`]: no scheme; an `http`, `https`, `ws`, `wss`
-//! or `ftp` URL with a plain host and a port it can read; any other scheme without an
-//! authority), and hands the request back to the backend unchanged where it cannot (an
-//! internationalised host, a userinfo, an IPv6 literal, …) — before anything is written, so the
-//! backend's answer is the whole answer. A published policy carrying a remote server whose URL
+//! here, `z.url()` included, which is WHATWG's URL parser (`URL.canParse`): the core's
+//! ([`url_parses`], `url_parse.rs`, W8 LD-3) answers every URL but one whose host UTS 46 decides
+//! (not ASCII, or an `xn--` label), and hands that request back to the backend unchanged —
+//! before anything is written, so the backend's answer is the whole answer. A published policy carrying a remote server whose URL
 //! this cannot vouch for is handed back the same way wherever it would decide the answer. So is
 //! a row a hand-edited database left with a BLOB or a non-finite number where drizzle reads
 //! text or a number, and a connector declaring a secret named for an `Object.prototype` property
@@ -1045,91 +1043,10 @@ fn js_key_order(fields: &Map<String, Value>) -> Vec<(&String, &Value)> {
 }
 
 /// `z.url()`: whether `URL.canParse` accepts the trimmed text — `Some(true)`, `Some(false)`, or
-/// `None` where this cannot be sure without WHATWG's whole parser.
-///
-/// Sure of: a C0 control nowhere (the parser strips some and keeps others); no scheme at all
-/// (`^[A-Za-z][A-Za-z0-9+.-]*:` not matched), which fails; a non-special scheme without an
-/// authority, whose path never fails; and a special scheme but `file` written `scheme://`, whose
-/// authority is a plain host (ASCII letters, digits and hyphens in non-empty dot-separated labels,
-/// none an `xn--` label, and not ending in a number unless it is a dotted quad of plain decimal
-/// octets) and an optional port of digits, which parses when the port is at most 65535 — and
-/// fails, whatever the host, when the port is not digits or is larger.
+/// `None` where the answer turns on UTS 46 (a host that is not ASCII, or an `xn--` label), which
+/// the core does not carry ([`super::url_parse`]).
 fn url_parses(text: &str) -> Option<bool> {
-    let url = js_trim(text);
-    if url.chars().any(|c| c < ' ' || c == '\u{7f}') {
-        return None;
-    }
-    let scheme_end = url
-        .find(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)))
-        .unwrap_or(url.len());
-    if !url.starts_with(|c: char| c.is_ascii_alphabetic()) || !url[scheme_end..].starts_with(':') {
-        return Some(false);
-    }
-    let scheme = url[..scheme_end].to_ascii_lowercase();
-    let rest = &url[scheme_end + 1..];
-    match scheme.as_str() {
-        "http" | "https" | "ws" | "wss" | "ftp" => {
-            let after = rest.strip_prefix("//")?;
-            if after.starts_with(['/', '\\']) {
-                return None;
-            }
-            let end = after.find(['/', '?', '#', '\\']).unwrap_or(after.len());
-            let authority = &after[..end];
-            if authority.contains(['@', '[']) {
-                return None;
-            }
-            let (host, port) = match authority.find(':') {
-                Some(at) => (&authority[..at], Some(&authority[at + 1..])),
-                None => (authority, None),
-            };
-            if let Some(port) = port {
-                if !port.bytes().all(|byte| byte.is_ascii_digit()) {
-                    return Some(false);
-                }
-                let significant = port.trim_start_matches('0');
-                if significant.len() > 5 || significant.parse::<u32>().unwrap_or(0) > 65_535 {
-                    return Some(false);
-                }
-            }
-            if host.is_empty() {
-                return Some(false);
-            }
-            plain_host(host).then_some(true)
-        }
-        "file" => None,
-        _ => (!rest.starts_with("//")).then_some(true),
-    }
-}
-
-/// A host WHATWG's domain parsing certainly accepts (see [`url_parses`]).
-fn plain_host(host: &str) -> bool {
-    let host = host.strip_suffix('.').unwrap_or(host);
-    let labels: Vec<&str> = host.split('.').collect();
-    let plain = labels.iter().all(|label| {
-        !label.is_empty()
-            && label
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-            && !label.to_ascii_lowercase().starts_with("xn--")
-    });
-    if !plain {
-        return false;
-    }
-    let last = labels.last().copied().unwrap_or("");
-    let numeric = last.bytes().all(|b| b.is_ascii_digit())
-        || (last.len() >= 2
-            && last[..2].eq_ignore_ascii_case("0x")
-            && last[2..].bytes().all(|b| b.is_ascii_hexdigit()));
-    if !numeric {
-        return true;
-    }
-    labels.len() == 4
-        && labels.iter().all(|label| {
-            label.len() <= 3
-                && label.bytes().all(|b| b.is_ascii_digit())
-                && (*label == "0" || !label.starts_with('0'))
-                && label.parse::<u16>().is_ok_and(|octet| octet <= 255)
-        })
+    super::url_parse::can_parse(text)
 }
 
 // ── Connectors ──────────────────────────────────────────────────────
@@ -2690,38 +2607,17 @@ mod tests {
     #[test]
     fn vouches_for_a_url_only_where_it_is_sure() {
         for (url, parses) in [
-            ("https://mcp.example.com/sse", Some(true)),
             (" https://mcp.example.com ", Some(true)),
             ("HTTP://Example.COM.:8080?x#y", Some(true)),
-            ("http://127.0.0.1:3000", Some(true)),
-            ("http://10.0.0.1:/x", Some(true)),
-            ("https://example.com:65535", Some(true)),
-            ("https://example.com:00080", Some(true)),
-            ("mailto:someone@example.com", Some(true)),
-            ("foo:", Some(true)),
-            ("foo:/path", Some(true)),
+            ("http://user@example.com", Some(true)),
+            ("http://[::1]/", Some(true)),
+            ("http:example.com", Some(true)),
             ("", Some(false)),
-            ("not a url", Some(false)),
-            ("1http://x", Some(false)),
-            ("example.com", Some(false)),
             ("https://example.com:65536", Some(false)),
-            ("http://example.com:http/sse", Some(false)),
-            ("http://bücher.example:99999", Some(false)),
-            ("http://", Some(false)),
-            ("http://:80", Some(false)),
+            ("http://256.1.1.1", Some(false)),
+            ("http://exa mple.com", Some(false)),
             ("http://bücher.example", None),
             ("http://xn--bcher-kva.example", None),
-            ("http://user@example.com", None),
-            ("http://[::1]/", None),
-            ("http://1.2.3", None),
-            ("http://a.0x", None),
-            ("http://256.1.1.1", None),
-            ("http://exa mple.com", None),
-            ("http:example.com", None),
-            ("http:///example.com", None),
-            ("file:///tmp/x", None),
-            ("foo://host", None),
-            ("https://exa\tmple.com", None),
         ] {
             assert_eq!(url_parses(url), parses, "{url:?}");
         }

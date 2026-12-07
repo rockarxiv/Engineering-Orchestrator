@@ -2,9 +2,9 @@
 //! against the TypeScript backend's (`ported-jira.json`, recorded by
 //! apps/desktop/src/main/shell/ported.jira.test.ts): one story — sites saved, refused, listed and
 //! removed, a repository connected, tested, configured and disconnected, the picker's search and
-//! preview, a pull asked for by hand, the outbox's depth and `items.deleteJiraIssue` — each step's
-//! answer, the requests Jira received, the pushes and what it left (the rows and the token files)
-//! held to the TypeScript's.
+//! preview, a pull asked for by hand, the outbox's depth, `jira:import` (W8 LD-2) and
+//! `items.deleteJiraIssue` — each step's answer, the requests Jira received, the pushes and what
+//! it left (the rows and the token files) held to the TypeScript's.
 //!
 //! The fake Jira is served here as `testing/fakeJira.ts` serves it: the recording's routes, the
 //! first one with answers left answering, anything else a 404 in Jira's own shape. Ids either side

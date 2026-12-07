@@ -691,6 +691,12 @@ const CASES: Case[] = [
       preflighted(small({ roles: [role("builder", { actions: [{ action: "build", results: [] }] })] })),
       imported(small({ roles: [role("builder", { actions: [{ action: "build", results: [{ key: "built", label: "Built", meaning: "" }] }] }), role(" builder", { actions: [{ action: "build", results: [{ key: "built", label: "Built", meaning: "" }] }] })] })),
       imported(small({ roles: [role("builder", { actions: [{ action: "build", results: [{ key: "built", label: "Built", meaning: "" }], fields: { properties: { result: { type: "string" } } } }] })] })),
+      // A carried schema and a definition's fields, compiled by the core's judge (W8 LD-3).
+      imported(small({ roles: [role("builder", { schemasByAction: { audit: { type: "object", properties: { code: { type: "strin" } } } } })] })),
+      preflighted(small({ roles: [role("builder", { schemasByAction: { audit: { $ref: "#/$defs/none" } } })] })),
+      imported(small({ roles: [role("builder", { schemasByAction: { audit: { type: "object", properties: { result: { enum: ["Bad key"] } } } } })] })),
+      imported(small({ roles: [role("builder", { actions: [{ action: "build", results: [{ key: "built", label: "Built", meaning: "" }], fields: { properties: { code: { pattern: 3 } } } }] })] })),
+      preflighted(small({ roles: [role("builder", { actions: [{ action: "build", results: [{ key: "built", label: "Built", meaning: "" }], fields: { properties: { code: { enum: [] } } } }] })] })),
       imported(small({ steps: [step("only", 0, "Only", "user"), step("only", 1, "Again", "user")] })),
       imported(small({ boards: [{ key: "a", pipeline: { name: "A", entryStepId: null }, steps: [], routes: [] }, { key: "a", pipeline: { name: "B", entryStepId: null }, steps: [], routes: [] }] })),
       imported(small({ pipeline: { name: "Small", entryStepId: "elsewhere" } })),
@@ -710,6 +716,16 @@ const CASES: Case[] = [
       imported(small({ modules: [{ ...gateModule(), version: 0 }] })),
       imported(small({ itemTypes: [{ packSlug: "acme", slug: "case", label: "Case", plural: "Cases", container: false, specShape: { properties: { summary: { type: "date" } } } }] })),
       imported(small({ previewItem: { title: "", type: "acme:case" } })),
+      imported(
+        small({
+          roles: [
+            role("builder", {
+              schemasByAction: { audit: { type: "object", properties: { result: { enum: ["clean", "dirty"] }, code: { type: "string", pattern: "^[A-Z]+-\\d+$" } }, required: ["result", "code"] } },
+              actions: [{ action: "build", results: [{ key: "built", label: "Built", meaning: "" }], fields: { properties: { tags: { type: "array", items: { anyOf: [{ type: "string", minLength: 1 }, { type: "integer" }] }, uniqueItems: true } } } }],
+            }),
+          ],
+        }),
+      ),
       imported(small(), { projectId: NOWHERE }),
       imported(small(), { into: { projectId: PREVIEW } }),
       imported(small(), { projectId: PREVIEW }),

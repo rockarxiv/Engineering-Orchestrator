@@ -1,0 +1,1658 @@
+//! The core's JSON Schema judge: a document read as `jsonSchemaOutputSchema` reads it — `ajv@8.20.0`'s
+//! `Ajv2020` with `allErrors: true, strict: false` and no formats (`packages/core/src/schemas/
+//! outputSchema.ts`) — whether it compiles, in ajv's own words where it does not, and what it
+//! says of a value, in ajv's order and words (W8 LD-3).
+//!
+//! **One judge.** Every place the core asks what ajv would — an action definition's fields on a
+//! save (`fieldProblems`), the answer document a definition makes (`compiledSchemaFor`), a pack's
+//! or a document's carried schema (`unreadableSchema`), a composed decomposition and a result held
+//! to any of them — asks [`compile`] and [`validate`] here, so the core holds one reading of JSON
+//! Schema, as the TypeScript holds one ajv.
+//!
+//! **Compiling** is what ajv does in `compile`: the dialect `validatorFor` reads (an edition EO
+//! does not read refused in EO's words), the document checked against 2020-12's meta-schema — the
+//! meta-schema itself, as ajv bundles it (`meta/`), read by this same judge, so a document that is
+//! not JSON Schema is refused with ajv's `schema is invalid: data/… …` sentence — and then what
+//! ajv's code generation throws: `nullable` without `type`, the retired `id`, an empty `enum`, a
+//! `$ref` that names nothing.
+//!
+//! **Validating** follows ajv's generated code: a type it cannot leave to a group first; then the
+//! keywords for any value (`$ref`, `const`, `enum`, `not`, `anyOf`, `oneOf`, `allOf`, `if`), and
+//! each type's group in turn (a number's, a string's, an array's, an object's), each only on a
+//! value of that type, a single `type` whose group the document uses reported in that group's
+//! place; `anyOf` and `oneOf` dropping their branches' errors when they pass, `not` and `if`
+//! keeping none of their own. Object keys are read in JavaScript's order. A string's length is
+//! its code points (`ucs2length`). A `pattern` is a JavaScript regular expression with `u`, read
+//! through [`pattern`].
+//!
+//! **What is not read here** is [`Compiled::Unknown`], and whoever asked leaves the call to the
+//! backend as before: a document in draft-07 or 2019-09, `$id` and anchors (which move a
+//! reference's base), `$dynamicRef` and `$recursiveRef`, `unevaluatedProperties` and
+//! `unevaluatedItems`, `$async`, a `$ref` that is not a plain pointer into the document, a
+//! `pattern` JavaScript and `regex` do not read alike or that JavaScript refuses (V8's sentence),
+//! a property named after one of `Object.prototype`'s, and references that return to the same
+//! value without reading further (which JavaScript overflows its stack on).
+
+pub mod pattern;
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::sync::OnceLock;
+
+use serde_json::{Map, Value};
+
+use super::{Issue, js_equal, js_keys, js_number};
+
+/// The dialect a document with none is read in, and the one read here.
+pub const DIALECT: &str = "https://json-schema.org/draft/2020-12/schema";
+
+/// `DIALECTS`' keys, in the order `validatorFor`'s refusal lists them.
+const SUPPORTED: [&str; 3] = [
+    "https://json-schema.org/draft/2020-12/schema",
+    "https://json-schema.org/draft/2019-09/schema",
+    "http://json-schema.org/draft-07/schema",
+];
+
+/// What `jsonSchemaOutputSchema(document)` comes to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Compiled {
+    /// It compiles: [`validate`] reads values against it.
+    Compiles,
+    /// It throws, with this `error.message`.
+    Throws(String),
+    /// What it comes to turns on something not read here (named): the backend's to answer.
+    Unknown(&'static str),
+}
+
+/// Whether the document compiles and every keyword it uses is read here.
+pub fn vouches(document: &Value) -> bool {
+    compile(document) == Compiled::Compiles
+}
+
+/// `jsonSchemaOutputSchema(document)`: whether it compiles, and ajv's message where it throws.
+pub fn compile(document: &Value) -> Compiled {
+    // `validatorFor(document)`: a `$schema` that is not a string is no declaration at all.
+    let declared = match document.get("$schema") {
+        Some(Value::String(dialect)) => dialect.as_str(),
+        _ => DIALECT,
+    };
+    let edition = declared.strip_suffix('#').unwrap_or(declared);
+    if edition != DIALECT {
+        if SUPPORTED.contains(&edition) {
+            return Compiled::Unknown("a document in draft-07 or 2019-09");
+        }
+        return Compiled::Throws(format!(
+            "This JSON Schema document declares the dialect \"{declared}\", which EO cannot read. Supported: {}.",
+            SUPPORTED.join(", ")
+        ));
+    }
+    let keywords = match document {
+        Value::Bool(_) => return Compiled::Compiles,
+        Value::Object(keywords) => keywords,
+        // `dialectOf(null)` reads `null["$schema"]`.
+        Value::Null => {
+            return Compiled::Throws("Cannot read properties of null (reading '$schema')".into());
+        }
+        // A list is an object to `typeof`: the meta-schema refuses it.
+        Value::Array(_) => {
+            return Compiled::Throws(format!(
+                "schema is invalid: {}",
+                errors_text(&Scope::meta().judge(document))
+            ));
+        }
+        _ => return Compiled::Throws("schema must be object or boolean".into()),
+    };
+    if let Some(reason) = unread(document) {
+        return Compiled::Unknown(reason);
+    }
+    // `validateSchema`.
+    if keywords
+        .get("$schema")
+        .is_some_and(|dialect| !dialect.is_string())
+    {
+        return Compiled::Throws("$schema must be a string".into());
+    }
+    let faults = Scope::meta().judge(document);
+    if !faults.is_empty() {
+        return Compiled::Throws(format!("schema is invalid: {}", errors_text(&faults)));
+    }
+    let scope = Scope::document(document);
+    let mut walk = Walk {
+        scope: &scope,
+        compiled: HashSet::new(),
+        edges: HashMap::new(),
+        visits: 0,
+    };
+    walk.compiled.insert(std::ptr::from_ref(document));
+    if let Err(stop) = walk.schema(0, document) {
+        return stop;
+    }
+    if walk.returns_to_itself() {
+        return Compiled::Unknown("a reference that returns to the same value");
+    }
+    Compiled::Compiles
+}
+
+/// `validate(data)` with `allErrors`: every error, as `issueFromAjv` reads it (a missing
+/// property at the property). The document is one [`compile`] answers `Compiles` for.
+pub fn validate(document: &Value, data: &Value) -> Vec<Issue> {
+    Scope::document(document)
+        .judge(data)
+        .into_iter()
+        .map(|fault| {
+            let mut path: Vec<Value> = fault.path.into_iter().map(Value::String).collect();
+            if let Some(missing) = fault.missing {
+                path.push(Value::String(missing));
+            }
+            Issue {
+                path,
+                message: fault.message,
+            }
+        })
+        .collect()
+}
+
+/// The keywords ajv's `Ajv2020` gives code (`RULES.all`), in the order its code generation
+/// reaches them: the group for any value, then a number's, a string's, an array's and an
+/// object's, then the post group.
+const UNTYPED: [&str; 18] = [
+    "$dynamicAnchor",
+    "$dynamicRef",
+    "$recursiveAnchor",
+    "$recursiveRef",
+    "$comment",
+    "id",
+    "$ref",
+    "type",
+    "nullable",
+    "const",
+    "enum",
+    "not",
+    "anyOf",
+    "oneOf",
+    "allOf",
+    "if",
+    "then",
+    "else",
+];
+const NUMBER: [&str; 6] = [
+    "maximum",
+    "minimum",
+    "exclusiveMaximum",
+    "exclusiveMinimum",
+    "multipleOf",
+    "format",
+];
+const STRING: [&str; 4] = ["maxLength", "minLength", "pattern", "format"];
+const ARRAY: [&str; 8] = [
+    "maxItems",
+    "minItems",
+    "prefixItems",
+    "items",
+    "contains",
+    "uniqueItems",
+    "maxContains",
+    "minContains",
+];
+const OBJECT: [&str; 10] = [
+    "maxProperties",
+    "minProperties",
+    "required",
+    "propertyNames",
+    "additionalProperties",
+    "dependencies",
+    "properties",
+    "patternProperties",
+    "dependentRequired",
+    "dependentSchemas",
+];
+const POST: [&str; 2] = ["unevaluatedProperties", "unevaluatedItems"];
+
+/// Keywords whose reading is not ported: any of them anywhere is [`Compiled::Unknown`].
+const UNREAD: [(&str, &str); 9] = [
+    ("$id", "an $id"),
+    ("$anchor", "an $anchor"),
+    ("$dynamicAnchor", "a $dynamicAnchor"),
+    ("$dynamicRef", "a $dynamicRef"),
+    ("$recursiveAnchor", "a $recursiveAnchor"),
+    ("$recursiveRef", "a $recursiveRef"),
+    ("unevaluatedProperties", "unevaluatedProperties"),
+    ("unevaluatedItems", "unevaluatedItems"),
+    ("$async", "$async"),
+];
+
+/// The names every plain object inherits: `data[name] !== undefined` is true of them on any
+/// object.
+const OBJECT_PROTOTYPE: [&str; 12] = [
+    "constructor",
+    "__proto__",
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "toString",
+    "valueOf",
+];
+
+/// A `$ref` to a whole document on the web that is not one of the meta-schemas ajv registers
+/// (`https://json-schema.org/…`): `http(s)://`, plain characters, no fragment. Nothing else is
+/// registered under a URI, so ajv cannot resolve it.
+fn elsewhere(reference: &str) -> bool {
+    let lower = reference.to_ascii_lowercase();
+    (lower.starts_with("https://") || lower.starts_with("http://"))
+        && !lower.contains("json-schema.org")
+        && reference
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-._~/:".contains(c))
+}
+
+/// A number's bound: its keyword, how ajv says it, and when a value fails it.
+type Limit = (&'static str, &'static str, fn(f64, f64) -> bool);
+
+/// `RULES.all[keyword]`.
+fn is_rule(keyword: &str) -> bool {
+    UNTYPED.contains(&keyword)
+        || NUMBER.contains(&keyword)
+        || STRING.contains(&keyword)
+        || ARRAY.contains(&keyword)
+        || OBJECT.contains(&keyword)
+        || POST.contains(&keyword)
+}
+
+/// `schemaHasRules`.
+fn has_rules(keywords: &Map<String, Value>) -> bool {
+    keywords.keys().any(|keyword| is_rule(keyword))
+}
+
+/// `schemaHasRulesButRef`.
+fn has_rules_but_ref(keywords: &Map<String, Value>) -> bool {
+    keywords
+        .keys()
+        .any(|keyword| keyword != "$ref" && is_rule(keyword))
+}
+
+/// `alwaysValidSchema`.
+fn always_valid(schema: &Value) -> bool {
+    match schema {
+        Value::Bool(value) => *value,
+        Value::Object(keywords) => keywords.is_empty() || !has_rules(keywords),
+        _ => false,
+    }
+}
+
+/// `data[name] !== undefined` on an object.
+fn present(object: &Map<String, Value>, name: &str) -> bool {
+    object.contains_key(name) || OBJECT_PROTOTYPE.contains(&name)
+}
+
+/// `allSchemaProperties`: a map's keys in JavaScript's order, `__proto__` left out.
+fn schema_properties(map: Option<&Value>) -> Vec<&str> {
+    match map {
+        Some(Value::Object(map)) => js_keys(map)
+            .into_iter()
+            .filter(|name| *name != "__proto__")
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The first keyword the judge does not read, anywhere a schema could be (data under `const`,
+/// `enum`, `default` and `examples` aside).
+fn unread(value: &Value) -> Option<&'static str> {
+    match value {
+        Value::Array(values) => values.iter().find_map(unread),
+        Value::Object(fields) => fields.iter().find_map(|(key, child)| {
+            if let Some((_, reason)) = UNREAD.iter().find(|(keyword, _)| keyword == key) {
+                return Some(*reason);
+            }
+            if matches!(key.as_str(), "const" | "enum" | "default" | "examples") {
+                return None;
+            }
+            unread(child)
+        }),
+        _ => None,
+    }
+}
+
+/// The types `type` names (`getJSONTypes`): one, a list, or none.
+fn declared_types(keywords: &Map<String, Value>) -> Vec<&str> {
+    match keywords.get("type") {
+        Some(Value::String(kind)) => vec![kind.as_str()],
+        Some(Value::Array(kinds)) => kinds.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `checkDataType`.
+fn is_type(kind: &str, data: &Value) -> bool {
+    match kind {
+        "string" => data.is_string(),
+        "number" => data.is_number(),
+        "integer" => data.as_f64().is_some_and(|number| number.fract() == 0.0),
+        "boolean" => data.is_boolean(),
+        "array" => data.is_array(),
+        "object" => data.is_object(),
+        "null" => data.is_null(),
+        _ => false,
+    }
+}
+
+/// The groups ajv's rules fall in (`RULES.rules`), by the type each checks.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Group {
+    Number,
+    String,
+    Array,
+    Object,
+}
+
+impl Group {
+    const ALL: [Group; 4] = [Group::Number, Group::String, Group::Array, Group::Object];
+
+    fn of(kind: &str) -> Option<Self> {
+        match kind {
+            "number" => Some(Self::Number),
+            "string" => Some(Self::String),
+            "array" => Some(Self::Array),
+            "object" => Some(Self::Object),
+            _ => None,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+            Self::Object => "object",
+        }
+    }
+
+    fn keywords(self) -> &'static [&'static str] {
+        match self {
+            Self::Number => &NUMBER,
+            Self::String => &STRING,
+            Self::Array => &ARRAY,
+            Self::Object => &OBJECT,
+        }
+    }
+
+    /// `shouldUseGroup`.
+    fn used(self, keywords: &Map<String, Value>) -> bool {
+        self.keywords().iter().any(|k| keywords.contains_key(*k))
+    }
+}
+
+/// One of ajv's errors: where (the instance path's segments), what, and a `required` error's
+/// missing property, which `issueFromAjv` puts at the end of the path.
+#[derive(Debug, Clone)]
+struct Fault {
+    path: Vec<String>,
+    message: String,
+    missing: Option<String>,
+}
+
+/// `ajv.errorsText(errors)`: `data` and each error's instance path before its message.
+fn errors_text(faults: &[Fault]) -> String {
+    faults
+        .iter()
+        .map(|fault| {
+            let pointer: String = fault
+                .path
+                .iter()
+                .map(|part| format!("/{}", part.replace('~', "~0").replace('/', "~1")))
+                .collect();
+            format!("data{pointer} {}", fault.message)
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The 2020-12 meta-schema and its vocabularies, as ajv bundles them, by `$id`; the first is the
+/// one `$dynamicRef: "#meta"` names.
+fn meta_documents() -> &'static [(String, Value)] {
+    static META: OnceLock<Vec<(String, Value)>> = OnceLock::new();
+    META.get_or_init(|| {
+        [
+            include_str!("meta/schema.json"),
+            include_str!("meta/core.json"),
+            include_str!("meta/applicator.json"),
+            include_str!("meta/unevaluated.json"),
+            include_str!("meta/validation.json"),
+            include_str!("meta/meta-data.json"),
+            include_str!("meta/format-annotation.json"),
+            include_str!("meta/content.json"),
+        ]
+        .into_iter()
+        .map(|text| {
+            let document: Value = serde_json::from_str(text).expect("a bundled meta-schema");
+            let id = document["$id"].as_str().unwrap_or_default().to_owned();
+            (id, document)
+        })
+        .collect()
+    })
+}
+
+/// A compiled pattern, by its source; `None` where [`pattern`] cannot read it.
+fn regex(source: &str) -> Option<regex::Regex> {
+    thread_local! {
+        static COMPILED: RefCell<HashMap<String, Option<regex::Regex>>> = RefCell::new(HashMap::new());
+    }
+    COMPILED.with(|compiled| {
+        let mut compiled = compiled.borrow_mut();
+        if let Some(held) = compiled.get(source) {
+            return held.clone();
+        }
+        if compiled.len() >= 512 {
+            compiled.clear();
+        }
+        let made = pattern::compile(source);
+        compiled.insert(source.to_owned(), made.clone());
+        made
+    })
+}
+
+/// Where a JSON pointer in a reference lands (`getJsonPointer`).
+enum Pointed<'a> {
+    Found(usize, &'a Value),
+    /// Nothing there: ajv throws its `MissingRefError`.
+    Missing,
+    /// Somewhere JavaScript's property reads go that this does not follow.
+    Unread,
+}
+
+/// The documents a reference may land in, by base URI.
+struct Scope<'a> {
+    documents: Vec<(&'a str, &'a Value)>,
+}
+
+impl<'a> Scope<'a> {
+    fn meta() -> Scope<'static> {
+        Scope {
+            documents: meta_documents()
+                .iter()
+                .map(|(id, document)| (id.as_str(), document))
+                .collect(),
+        }
+    }
+
+    fn document(document: &'a Value) -> Scope<'a> {
+        Scope {
+            documents: vec![("", document)],
+        }
+    }
+
+    /// Every error the first document reports for `data`.
+    fn judge(&self, data: &Value) -> Vec<Fault> {
+        let mut faults = Vec::new();
+        let mut path = Vec::new();
+        self.check(0, self.documents[0].1, data, &mut path, &mut faults, 0);
+        faults
+    }
+
+    /// `$ref` from a schema in document `doc`: the document and schema it names.
+    fn resolve(&self, doc: usize, reference: &str) -> Pointed<'a> {
+        let (address, fragment) = reference.split_once('#').unwrap_or((reference, ""));
+        let target = if address.is_empty() {
+            doc
+        } else {
+            let base = self.documents[doc].0;
+            let resolved = match base.rfind('/') {
+                Some(at) => format!("{}{address}", &base[..=at]),
+                None => address.to_owned(),
+            };
+            match self.documents.iter().position(|(id, _)| *id == resolved) {
+                Some(found) => found,
+                None => return Pointed::Missing,
+            }
+        };
+        let root = self.documents[target].1;
+        if fragment.is_empty() || fragment == "/" {
+            return Pointed::Found(target, root);
+        }
+        let Some(pointer) = fragment.strip_prefix('/') else {
+            return Pointed::Unread;
+        };
+        let mut at = root;
+        for part in pointer.split('/') {
+            let part = part.replace("~1", "/").replace("~0", "~");
+            at = match at {
+                Value::Bool(_) => return Pointed::Missing,
+                Value::Object(fields) => match fields.get(&part) {
+                    Some(next) => next,
+                    None if OBJECT_PROTOTYPE.contains(&part.as_str()) => return Pointed::Unread,
+                    None => return Pointed::Missing,
+                },
+                Value::Array(items) => {
+                    match part.parse::<usize>().ok().filter(|n| n.to_string() == part) {
+                        Some(index) => match items.get(index) {
+                            Some(next) => next,
+                            None => return Pointed::Missing,
+                        },
+                        None => return Pointed::Unread,
+                    }
+                }
+                _ => return Pointed::Unread,
+            };
+        }
+        match at {
+            Value::Object(_) | Value::Bool(_) => Pointed::Found(target, at),
+            _ => Pointed::Unread,
+        }
+    }
+
+    /// Whether `schema` passes `data`, its errors (if any) added to `out`.
+    fn sub(
+        &self,
+        doc: usize,
+        schema: &Value,
+        data: &Value,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) -> bool {
+        let before = out.len();
+        self.check(doc, schema, data, path, out, depth + 1);
+        out.len() == before
+    }
+
+    /// The same, at `data`'s child `part`.
+    #[allow(clippy::too_many_arguments)]
+    fn child(
+        &self,
+        doc: usize,
+        schema: &Value,
+        data: &Value,
+        part: &str,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) -> bool {
+        path.push(part.to_owned());
+        let valid = self.sub(doc, schema, data, path, out, depth);
+        path.pop();
+        valid
+    }
+
+    fn fault(path: &[String], out: &mut Vec<Fault>, message: impl Into<String>) {
+        out.push(Fault {
+            path: path.to_vec(),
+            message: message.into(),
+            missing: None,
+        });
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn check(
+        &self,
+        doc: usize,
+        schema: &Value,
+        data: &Value,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        if depth > 4096 {
+            return;
+        }
+        let keywords = match schema {
+            Value::Bool(true) => return,
+            Value::Bool(false) => {
+                Self::fault(path, out, "boolean schema is false");
+                return;
+            }
+            Value::Object(keywords) => keywords,
+            _ => return,
+        };
+        if !has_rules(keywords) {
+            return;
+        }
+        // `getSchemaTypes` and `coerceAndCheckDataType`.
+        let declared = declared_types(keywords);
+        let mut types = declared.clone();
+        if !types.contains(&"null") && keywords.get("nullable") == Some(&Value::Bool(true)) {
+            types.push("null");
+        }
+        let grouped = match types.as_slice() {
+            [kind] => Group::of(kind).filter(|group| group.used(keywords)),
+            _ => None,
+        };
+        let type_error = || match keywords.get("type") {
+            Some(Value::String(kind)) => format!("must be {kind}"),
+            _ => format!("must be {}", declared.join(",")),
+        };
+        if !types.is_empty() && grouped.is_none() && !types.iter().any(|kind| is_type(kind, data)) {
+            Self::fault(path, out, type_error());
+        }
+        if keywords.contains_key("$ref") && !has_rules_but_ref(keywords) {
+            self.reference(doc, &keywords["$ref"], data, path, out, depth);
+            return;
+        }
+
+        // The keywords for any value.
+        if keywords.contains_key("$dynamicRef") {
+            // Only the meta-schema's own `#meta`, which names its root.
+            self.sub(0, self.documents[0].1, data, path, out, depth);
+        }
+        if let Some(reference) = keywords.get("$ref") {
+            self.reference(doc, reference, data, path, out, depth);
+        }
+        if let Some(constant) = keywords.get("const")
+            && !js_equal(constant, data)
+        {
+            Self::fault(path, out, "must be equal to constant");
+        }
+        if let Some(Value::Array(allowed)) = keywords.get("enum")
+            && !allowed.iter().any(|value| js_equal(value, data))
+        {
+            Self::fault(path, out, "must be equal to one of the allowed values");
+        }
+        if let Some(not) = keywords.get("not")
+            && (always_valid(not) || self.sub(doc, not, data, path, &mut Vec::new(), depth))
+        {
+            Self::fault(path, out, "must NOT be valid");
+        }
+        if let Some(Value::Array(branches)) = keywords.get("anyOf") {
+            let before = out.len();
+            let mut valid = false;
+            for branch in branches {
+                if self.sub(doc, branch, data, path, out, depth) {
+                    valid = true;
+                    break;
+                }
+            }
+            if valid {
+                out.truncate(before);
+            } else {
+                Self::fault(path, out, "must match a schema in anyOf");
+            }
+        }
+        if let Some(Value::Array(branches)) = keywords.get("oneOf") {
+            let before = out.len();
+            let mut valid = false;
+            for (index, branch) in branches.iter().enumerate() {
+                let passes = always_valid(branch) || self.sub(doc, branch, data, path, out, depth);
+                if index > 0 && passes && valid {
+                    valid = false;
+                    break;
+                }
+                if passes {
+                    valid = true;
+                }
+            }
+            if valid {
+                out.truncate(before);
+            } else {
+                Self::fault(path, out, "must match exactly one schema in oneOf");
+            }
+        }
+        if let Some(Value::Array(branches)) = keywords.get("allOf") {
+            for branch in branches {
+                if !always_valid(branch) {
+                    self.sub(doc, branch, data, path, out, depth);
+                }
+            }
+        }
+        if let Some(condition) = keywords.get("if") {
+            let clause = |name: &'static str| {
+                keywords
+                    .get(name)
+                    .filter(|clause| !always_valid(clause))
+                    .map(|clause| (name, clause))
+            };
+            let (then, otherwise) = (clause("then"), clause("else"));
+            if then.is_some() || otherwise.is_some() {
+                let holds = self.sub(doc, condition, data, path, &mut Vec::new(), depth);
+                if let Some((name, clause)) = if holds { then } else { otherwise }
+                    && !self.sub(doc, clause, data, path, out, depth)
+                {
+                    Self::fault(path, out, format!("must match \"{name}\" schema"));
+                }
+            }
+        }
+
+        for group in Group::ALL {
+            if !group.used(keywords) {
+                continue;
+            }
+            let holds = match group {
+                Group::Object => data.is_object(),
+                _ => is_type(group.name(), data),
+            };
+            if !holds {
+                if grouped == Some(group) {
+                    Self::fault(path, out, type_error());
+                }
+                continue;
+            }
+            match group {
+                Group::Number => Self::number(keywords, data, path, out),
+                Group::String => Self::string(keywords, data, path, out),
+                Group::Array => self.array(doc, keywords, data, path, out, depth),
+                Group::Object => self.object(doc, keywords, data, path, out, depth),
+            }
+        }
+    }
+
+    fn reference(
+        &self,
+        doc: usize,
+        reference: &Value,
+        data: &Value,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        if let Some(reference) = reference.as_str()
+            && let Pointed::Found(target, schema) = self.resolve(doc, reference)
+        {
+            self.sub(target, schema, data, path, out, depth);
+        }
+    }
+
+    fn number(keywords: &Map<String, Value>, data: &Value, path: &[String], out: &mut Vec<Fault>) {
+        let value = data.as_f64().unwrap_or(f64::NAN);
+        let bound = |keyword: &str| keywords.get(keyword).and_then(Value::as_f64);
+        let limits: [Limit; 4] = [
+            ("maximum", "<=", |value, limit| value > limit),
+            ("minimum", ">=", |value, limit| value < limit),
+            ("exclusiveMaximum", "<", |value, limit| value >= limit),
+            ("exclusiveMinimum", ">", |value, limit| value <= limit),
+        ];
+        for (keyword, shown, fails) in limits {
+            if let Some(limit) = bound(keyword)
+                && (fails(value, limit) || value.is_nan())
+            {
+                Self::fault(
+                    path,
+                    out,
+                    format!("must be {shown} {}", js_number(&keywords[keyword])),
+                );
+            }
+        }
+        if let Some(divisor) = bound("multipleOf")
+            && (divisor == 0.0 || !whole(value / divisor))
+        {
+            Self::fault(
+                path,
+                out,
+                format!("must be multiple of {}", js_number(&keywords["multipleOf"])),
+            );
+        }
+    }
+
+    fn string(keywords: &Map<String, Value>, data: &Value, path: &[String], out: &mut Vec<Fault>) {
+        let text = data.as_str().unwrap_or_default();
+        let length = text.chars().count() as f64;
+        for (keyword, comparison) in [("maxLength", "more"), ("minLength", "fewer")] {
+            let Some(limit) = keywords.get(keyword).and_then(Value::as_f64) else {
+                continue;
+            };
+            let fails = if keyword == "maxLength" {
+                length > limit
+            } else {
+                length < limit
+            };
+            if fails {
+                Self::fault(
+                    path,
+                    out,
+                    format!(
+                        "must NOT have {comparison} than {} characters",
+                        js_number(&keywords[keyword])
+                    ),
+                );
+            }
+        }
+        if let Some(Value::String(source)) = keywords.get("pattern")
+            && regex(source).is_some_and(|pattern| !pattern.is_match(text))
+        {
+            Self::fault(path, out, format!("must match pattern \"{source}\""));
+        }
+    }
+
+    fn array(
+        &self,
+        doc: usize,
+        keywords: &Map<String, Value>,
+        data: &Value,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        let items = data.as_array().map(Vec::as_slice).unwrap_or_default();
+        let count = items.len() as f64;
+        for (keyword, comparison) in [("maxItems", "more"), ("minItems", "fewer")] {
+            let Some(limit) = keywords.get(keyword).and_then(Value::as_f64) else {
+                continue;
+            };
+            let fails = if keyword == "maxItems" {
+                count > limit
+            } else {
+                count < limit
+            };
+            if fails {
+                Self::fault(
+                    path,
+                    out,
+                    format!(
+                        "must NOT have {comparison} than {} items",
+                        js_number(&keywords[keyword])
+                    ),
+                );
+            }
+        }
+        let prefix = keywords.get("prefixItems").and_then(Value::as_array);
+        if let Some(prefix) = prefix {
+            for (index, (schema, item)) in prefix.iter().zip(items).enumerate() {
+                if !always_valid(schema) {
+                    self.child(doc, schema, item, &index.to_string(), path, out, depth);
+                }
+            }
+        }
+        if let Some(each) = keywords.get("items")
+            && !always_valid(each)
+        {
+            match prefix {
+                // `validateAdditionalItems`: past the tuple.
+                Some(prefix) => {
+                    if each == &Value::Bool(false) {
+                        if items.len() > prefix.len() {
+                            Self::fault(
+                                path,
+                                out,
+                                format!("must NOT have more than {} items", prefix.len()),
+                            );
+                        }
+                    } else if each.is_object() {
+                        for (index, item) in items.iter().enumerate().skip(prefix.len()) {
+                            self.child(doc, each, item, &index.to_string(), path, out, depth);
+                        }
+                    }
+                }
+                None => {
+                    for (index, item) in items.iter().enumerate() {
+                        self.child(doc, each, item, &index.to_string(), path, out, depth);
+                    }
+                }
+            }
+        }
+        if let Some(contains) = keywords.get("contains") {
+            self.contains(doc, keywords, contains, items, path, out, depth);
+        }
+        if keywords.get("uniqueItems") == Some(&Value::Bool(true)) {
+            Self::unique(keywords, items, path, out);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn contains(
+        &self,
+        doc: usize,
+        keywords: &Map<String, Value>,
+        contains: &Value,
+        items: &[Value],
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        let min = keywords
+            .get("minContains")
+            .and_then(Value::as_f64)
+            .unwrap_or(1.0);
+        let max = keywords.get("maxContains").and_then(Value::as_f64);
+        let message = match max {
+            None => format!(
+                "must contain at least {} valid item(s)",
+                eo_js::number_to_string(min)
+            ),
+            Some(max) => format!(
+                "must contain at least {} and no more than {} valid item(s)",
+                eo_js::number_to_string(min),
+                eo_js::number_to_string(max)
+            ),
+        };
+        if max.is_none() && min == 0.0 {
+            return;
+        }
+        if max.is_some_and(|max| min > max) {
+            Self::fault(path, out, message);
+            return;
+        }
+        let len = items.len() as f64;
+        if always_valid(contains) {
+            if !(len >= min && max.is_none_or(|max| len <= max)) {
+                Self::fault(path, out, message);
+            }
+            return;
+        }
+        let before = out.len();
+        let mut valid;
+        if max.is_none() && min == 1.0 {
+            valid = false;
+            for (index, item) in items.iter().enumerate() {
+                if self.child(doc, contains, item, &index.to_string(), path, out, depth) {
+                    valid = true;
+                    break;
+                }
+            }
+        } else {
+            valid = min == 0.0;
+            if min != 0.0 || (max.is_some() && !items.is_empty()) {
+                let mut count = 0.0;
+                for (index, item) in items.iter().enumerate() {
+                    if !self.child(doc, contains, item, &index.to_string(), path, out, depth) {
+                        continue;
+                    }
+                    count += 1.0;
+                    match max {
+                        None => {
+                            if count >= min {
+                                valid = true;
+                                break;
+                            }
+                        }
+                        Some(max) => {
+                            if count > max {
+                                valid = false;
+                                break;
+                            }
+                            if min == 1.0 || count >= min {
+                                valid = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if valid {
+            out.truncate(before);
+        } else {
+            Self::fault(path, out, message);
+        }
+    }
+
+    /// `uniqueItems: true`: the first pair found, as ajv's loops find it — keyed by value where
+    /// `items` names only scalar types, compared deeply otherwise.
+    fn unique(
+        keywords: &Map<String, Value>,
+        items: &[Value],
+        path: &[String],
+        out: &mut Vec<Fault>,
+    ) {
+        if items.len() < 2 {
+            return;
+        }
+        let item_types: Vec<&str> = match keywords.get("items") {
+            Some(Value::Object(each)) => {
+                let mut types = declared_types(each);
+                if !types.contains(&"null") && each.get("nullable") == Some(&Value::Bool(true)) {
+                    types.push("null");
+                }
+                types
+            }
+            _ => Vec::new(),
+        };
+        let scalar =
+            !item_types.is_empty() && !item_types.iter().any(|t| *t == "object" || *t == "array");
+        let pair = if scalar {
+            let mut indices: HashMap<String, usize> = HashMap::new();
+            let mut found = None;
+            for i in (0..items.len()).rev() {
+                let item = &items[i];
+                if !item_types.iter().any(|kind| is_type(kind, item)) {
+                    continue;
+                }
+                let mut key = match item {
+                    Value::String(text) => text.clone(),
+                    Value::Number(_) => js_number(item),
+                    other => other.to_string(),
+                };
+                if item_types.len() > 1 && item.is_string() {
+                    key.push('_');
+                }
+                if let Some(j) = indices.get(&key) {
+                    found = Some((i, *j));
+                    break;
+                }
+                indices.insert(key, i);
+            }
+            found
+        } else {
+            let mut found = None;
+            'outer: for i in (0..items.len()).rev() {
+                for j in (0..i).rev() {
+                    if js_equal(&items[i], &items[j]) {
+                        found = Some((i, j));
+                        break 'outer;
+                    }
+                }
+            }
+            found
+        };
+        if let Some((i, j)) = pair {
+            Self::fault(
+                path,
+                out,
+                format!("must NOT have duplicate items (items ## {j} and {i} are identical)"),
+            );
+        }
+    }
+
+    fn object(
+        &self,
+        doc: usize,
+        keywords: &Map<String, Value>,
+        data: &Value,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        let Some(fields) = data.as_object() else {
+            return;
+        };
+        let count = fields.len() as f64;
+        for (keyword, comparison) in [("maxProperties", "more"), ("minProperties", "fewer")] {
+            let Some(limit) = keywords.get(keyword).and_then(Value::as_f64) else {
+                continue;
+            };
+            let fails = if keyword == "maxProperties" {
+                count > limit
+            } else {
+                count < limit
+            };
+            if fails {
+                Self::fault(
+                    path,
+                    out,
+                    format!(
+                        "must NOT have {comparison} than {} properties",
+                        js_number(&keywords[keyword])
+                    ),
+                );
+            }
+        }
+        if let Some(Value::Array(required)) = keywords.get("required") {
+            for name in required.iter().filter_map(Value::as_str) {
+                if !present(fields, name) {
+                    out.push(Fault {
+                        path: path.clone(),
+                        message: format!("must have required property '{name}'"),
+                        missing: Some(name.to_owned()),
+                    });
+                }
+            }
+        }
+        if let Some(names) = keywords.get("propertyNames")
+            && !always_valid(names)
+        {
+            for key in js_keys(fields) {
+                let name = Value::String(key.to_owned());
+                if !self.sub(doc, names, &name, path, out, depth) {
+                    Self::fault(path, out, "property name must be valid");
+                }
+            }
+        }
+        let properties = schema_properties(keywords.get("properties"));
+        let patterns = schema_properties(keywords.get("patternProperties"));
+        if let Some(additional) = keywords.get("additionalProperties")
+            && !always_valid(additional)
+        {
+            let declared = keywords.get("properties").and_then(Value::as_object);
+            for key in js_keys(fields) {
+                let defined = if properties.len() > 8 {
+                    declared.is_some_and(|declared| declared.contains_key(key))
+                } else {
+                    properties.contains(&key)
+                };
+                if defined
+                    || patterns
+                        .iter()
+                        .any(|source| regex(source).is_some_and(|pattern| pattern.is_match(key)))
+                {
+                    continue;
+                }
+                if additional == &Value::Bool(false) {
+                    Self::fault(path, out, "must NOT have additional properties");
+                } else if additional.is_object() {
+                    self.child(doc, additional, &fields[key], key, path, out, depth);
+                }
+            }
+        }
+        if let Some(Value::Object(dependencies)) = keywords.get("dependencies") {
+            let entries: Vec<(&str, &Value)> = js_keys(dependencies)
+                .into_iter()
+                .filter(|key| *key != "__proto__")
+                .map(|key| (key, &dependencies[key]))
+                .collect();
+            let (names, schemas): (Vec<_>, Vec<_>) =
+                entries.into_iter().partition(|(_, value)| value.is_array());
+            Self::property_dependencies(&names, fields, path, out);
+            self.schema_dependencies(doc, &schemas, data, fields, path, out, depth);
+        }
+        if let Some(Value::Object(schemas)) = keywords.get("properties") {
+            for name in &properties {
+                let schema = &schemas[*name];
+                if !always_valid(schema)
+                    && let Some(value) = fields.get(*name)
+                {
+                    self.child(doc, schema, value, name, path, out, depth);
+                }
+            }
+        }
+        if let Some(Value::Object(schemas)) = keywords.get("patternProperties") {
+            for source in &patterns {
+                let schema = &schemas[*source];
+                if always_valid(schema) {
+                    continue;
+                }
+                let Some(pattern) = regex(source) else {
+                    continue;
+                };
+                for key in js_keys(fields) {
+                    if pattern.is_match(key) {
+                        self.child(doc, schema, &fields[key], key, path, out, depth);
+                    }
+                }
+            }
+        }
+        if let Some(Value::Object(dependencies)) = keywords.get("dependentRequired") {
+            let entries: Vec<(&str, &Value)> = js_keys(dependencies)
+                .into_iter()
+                .map(|key| (key, &dependencies[key]))
+                .collect();
+            Self::property_dependencies(&entries, fields, path, out);
+        }
+        if let Some(Value::Object(dependencies)) = keywords.get("dependentSchemas") {
+            let entries: Vec<(&str, &Value)> = js_keys(dependencies)
+                .into_iter()
+                .map(|key| (key, &dependencies[key]))
+                .collect();
+            self.schema_dependencies(doc, &entries, data, fields, path, out, depth);
+        }
+    }
+
+    /// `validatePropertyDeps`.
+    fn property_dependencies(
+        entries: &[(&str, &Value)],
+        fields: &Map<String, Value>,
+        path: &[String],
+        out: &mut Vec<Fault>,
+    ) {
+        for (property, names) in entries {
+            let names: Vec<&str> = names
+                .as_array()
+                .map(|names| names.iter().filter_map(Value::as_str).collect())
+                .unwrap_or_default();
+            if names.is_empty() || !present(fields, property) {
+                continue;
+            }
+            let which = if names.len() == 1 {
+                "property"
+            } else {
+                "properties"
+            };
+            for name in &names {
+                if !present(fields, name) {
+                    Self::fault(
+                        path,
+                        out,
+                        format!(
+                            "must have {which} {} when property {property} is present",
+                            names.join(", ")
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    /// `validateSchemaDeps`.
+    #[allow(clippy::too_many_arguments)]
+    fn schema_dependencies(
+        &self,
+        doc: usize,
+        entries: &[(&str, &Value)],
+        data: &Value,
+        fields: &Map<String, Value>,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        for (property, schema) in entries {
+            if !always_valid(schema) && present(fields, property) {
+                self.sub(doc, schema, data, path, out, depth);
+            }
+        }
+    }
+}
+
+/// `res !== parseInt(res)`, as `multipleOf` asks it: `parseInt` reads the number's string.
+fn whole(value: f64) -> bool {
+    let text = eo_js::number_to_string(value);
+    let trimmed = text.trim_start_matches(['-', '+']);
+    let digits: String = trimmed.chars().take_while(char::is_ascii_digit).collect();
+    if digits.is_empty() {
+        return false;
+    }
+    let parsed: f64 = digits.parse().unwrap_or(f64::NAN);
+    let parsed = if text.starts_with('-') {
+        -parsed
+    } else {
+        parsed
+    };
+    parsed == value
+}
+
+/// What ajv's code generation reaches, in its order: what it throws, and what is not read here.
+struct Walk<'s, 'a> {
+    scope: &'s Scope<'a>,
+    /// The reference targets compiled already (ajv compiles each once).
+    compiled: HashSet<*const Value>,
+    /// Each schema's subschemas applied to the same value (`$ref`, `not`, `anyOf`, `oneOf`,
+    /// `allOf`, `if`, `then`, `else`, the dependencies' schemas).
+    edges: HashMap<*const Value, Vec<*const Value>>,
+    visits: usize,
+}
+
+impl<'a> Walk<'_, 'a> {
+    fn edge(&mut self, from: &Value, to: &Value) {
+        self.edges
+            .entry(std::ptr::from_ref(from))
+            .or_default()
+            .push(std::ptr::from_ref(to));
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn schema(&mut self, doc: usize, schema: &'a Value) -> Result<(), Compiled> {
+        self.visits += 1;
+        if self.visits > 20_000 {
+            return Err(Compiled::Unknown("a document too large to walk"));
+        }
+        let Value::Object(keywords) = schema else {
+            return Ok(());
+        };
+        if !has_rules(keywords) {
+            return Ok(());
+        }
+        // `getSchemaTypes`.
+        let types = declared_types(keywords);
+        if types.contains(&"null") {
+            if keywords.get("nullable") == Some(&Value::Bool(false)) {
+                return Err(Compiled::Throws(
+                    "type: null contradicts nullable: false".into(),
+                ));
+            }
+        } else if types.is_empty() && keywords.contains_key("nullable") {
+            return Err(Compiled::Throws(
+                "\"nullable\" cannot be used without \"type\"".into(),
+            ));
+        }
+        if keywords.contains_key("$ref") && !has_rules_but_ref(keywords) {
+            return self.reference(doc, schema, &keywords["$ref"]);
+        }
+        let order = UNTYPED
+            .iter()
+            .chain(&NUMBER)
+            .chain(&STRING)
+            .chain(&ARRAY)
+            .chain(&OBJECT)
+            .chain(&POST);
+        let mut seen: HashSet<&str> = HashSet::new();
+        for keyword in order {
+            let Some(value) = keywords.get(*keyword) else {
+                continue;
+            };
+            if !seen.insert(keyword) {
+                continue;
+            }
+            match *keyword {
+                "id" => {
+                    return Err(Compiled::Throws(
+                        "NOT SUPPORTED: keyword \"id\", use \"$id\" for schema ID".into(),
+                    ));
+                }
+                "$ref" => self.reference(doc, schema, value)?,
+                "nullable" if !value.is_boolean() => {
+                    return Err(Compiled::Throws(
+                        "nullable value must be [\"boolean\"]".into(),
+                    ));
+                }
+                "enum" if value.as_array().is_some_and(Vec::is_empty) => {
+                    return Err(Compiled::Throws("enum must have non-empty array".into()));
+                }
+                "not" => {
+                    if !always_valid(value) {
+                        self.edge(schema, value);
+                        self.schema(doc, value)?;
+                    }
+                }
+                "anyOf" | "oneOf" | "allOf" => {
+                    for branch in value.as_array().into_iter().flatten() {
+                        if *keyword != "anyOf" && always_valid(branch) {
+                            continue;
+                        }
+                        self.edge(schema, branch);
+                        self.schema(doc, branch)?;
+                    }
+                }
+                "if" => {
+                    let clause = |name: &str| keywords.get(name).filter(|c| !always_valid(c));
+                    let (then, otherwise) = (clause("then"), clause("else"));
+                    if then.is_some() || otherwise.is_some() {
+                        for part in [Some(value), then, otherwise].into_iter().flatten() {
+                            self.edge(schema, part);
+                            self.schema(doc, part)?;
+                        }
+                    }
+                }
+                "pattern" => {
+                    if value.as_str().and_then(regex).is_none() {
+                        return Err(Compiled::Unknown("a pattern not read here"));
+                    }
+                }
+                "prefixItems" => {
+                    for each in value.as_array().into_iter().flatten() {
+                        if !always_valid(each) {
+                            self.schema(doc, each)?;
+                        }
+                    }
+                }
+                "items" | "propertyNames" => {
+                    if !always_valid(value) {
+                        self.schema(doc, value)?;
+                    }
+                }
+                "contains" => {
+                    let min = keywords
+                        .get("minContains")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(1.0);
+                    let max = keywords.get("maxContains").and_then(Value::as_f64);
+                    let skipped = (max.is_none() && min == 0.0)
+                        || max.is_some_and(|max| min > max)
+                        || always_valid(value);
+                    if !skipped {
+                        self.schema(doc, value)?;
+                    }
+                }
+                "additionalProperties" => {
+                    if !always_valid(value) {
+                        self.patterns(keywords)?;
+                        if value.is_object() {
+                            self.schema(doc, value)?;
+                        }
+                    }
+                }
+                "dependencies" | "dependentSchemas" => {
+                    if let Value::Object(map) = value {
+                        for name in js_keys(map) {
+                            let dependency = &map[name];
+                            if (*keyword == "dependencies" && name == "__proto__")
+                                || dependency.is_array()
+                                || always_valid(dependency)
+                            {
+                                continue;
+                            }
+                            self.edge(schema, dependency);
+                            self.schema(doc, dependency)?;
+                        }
+                    }
+                }
+                "properties" => {
+                    for name in schema_properties(Some(value)) {
+                        let property = &value[name];
+                        if always_valid(property) {
+                            continue;
+                        }
+                        if OBJECT_PROTOTYPE.contains(&name) {
+                            return Err(Compiled::Unknown(
+                                "a property named as Object.prototype's are",
+                            ));
+                        }
+                        self.schema(doc, property)?;
+                    }
+                }
+                "patternProperties" => {
+                    self.patterns(keywords)?;
+                    for name in schema_properties(Some(value)) {
+                        let property = &value[name];
+                        if !always_valid(property) {
+                            self.schema(doc, property)?;
+                        }
+                    }
+                }
+                "unevaluatedProperties"
+                | "unevaluatedItems"
+                | "$dynamicRef"
+                | "$dynamicAnchor"
+                | "$recursiveRef"
+                | "$recursiveAnchor" => {
+                    return Err(Compiled::Unknown("a keyword not read here"));
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// `usePattern` for each of `patternProperties`' names.
+    fn patterns(&mut self, keywords: &Map<String, Value>) -> Result<(), Compiled> {
+        for source in schema_properties(keywords.get("patternProperties")) {
+            if regex(source).is_none() {
+                return Err(Compiled::Unknown("a pattern not read here"));
+            }
+        }
+        Ok(())
+    }
+
+    fn reference(&mut self, doc: usize, from: &Value, reference: &Value) -> Result<(), Compiled> {
+        let Some(reference) = reference.as_str() else {
+            return Err(Compiled::Unknown("a $ref that is not a string"));
+        };
+        let plain = reference.starts_with('#')
+            && reference[1..]
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "_.~$/-".contains(c));
+        if elsewhere(reference) {
+            // Nothing outside the document is registered but the meta-schemas.
+            return Err(Compiled::Throws(format!(
+                "can't resolve reference {reference} from id #"
+            )));
+        }
+        if !plain || (reference.len() > 1 && !reference[1..].starts_with('/')) {
+            return Err(Compiled::Unknown(
+                "a $ref that is not a pointer into the document",
+            ));
+        }
+        match self.scope.resolve(doc, reference) {
+            Pointed::Found(target, schema) => {
+                self.edge(from, schema);
+                if self.compiled.insert(std::ptr::from_ref(schema)) {
+                    self.schema(target, schema)?;
+                }
+                Ok(())
+            }
+            Pointed::Missing => Err(Compiled::Throws(format!(
+                "can't resolve reference {reference} from id #"
+            ))),
+            Pointed::Unread => Err(Compiled::Unknown("a $ref this does not follow")),
+        }
+    }
+
+    /// Whether some schema reaches itself through subschemas applied to the same value.
+    fn returns_to_itself(&self) -> bool {
+        #[derive(Clone, Copy, PartialEq)]
+        enum Mark {
+            Open,
+            Done,
+        }
+        fn visit(
+            node: *const Value,
+            edges: &HashMap<*const Value, Vec<*const Value>>,
+            marks: &mut HashMap<*const Value, Mark>,
+        ) -> bool {
+            match marks.get(&node) {
+                Some(Mark::Open) => return true,
+                Some(Mark::Done) => return false,
+                None => {}
+            }
+            marks.insert(node, Mark::Open);
+            for next in edges.get(&node).into_iter().flatten() {
+                if visit(*next, edges, marks) {
+                    return true;
+                }
+            }
+            marks.insert(node, Mark::Done);
+            false
+        }
+        let mut marks = HashMap::new();
+        self.edges
+            .keys()
+            .any(|node| visit(*node, &self.edges, &mut marks))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn errors(document: Value, data: Value) -> Vec<(String, String)> {
+        assert_eq!(compile(&document), Compiled::Compiles, "{document}");
+        validate(&document, &data)
+            .into_iter()
+            .map(|issue| {
+                (
+                    issue
+                        .path
+                        .iter()
+                        .map(|part| part.as_str().unwrap_or_default().to_owned())
+                        .collect::<Vec<_>>()
+                        .join("."),
+                    issue.message,
+                )
+            })
+            .collect()
+    }
+
+    fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
+        list.iter()
+            .map(|(path, message)| ((*path).to_owned(), (*message).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn keywords_are_checked_by_group_as_ajv_compiles_them() {
+        assert_eq!(
+            errors(json!({ "type": "string", "enum": ["a"] }), json!(3)),
+            pairs(&[
+                ("", "must be string"),
+                ("", "must be equal to one of the allowed values")
+            ])
+        );
+        assert_eq!(
+            errors(json!({ "type": "string", "minLength": 1 }), json!(3)),
+            pairs(&[("", "must be string")])
+        );
+        assert_eq!(
+            errors(
+                json!({ "type": "object", "properties": { "a": { "type": "string" }, "b": { "type": "integer", "minimum": 0 } }, "required": ["a", "b", "c"], "additionalProperties": false }),
+                json!({ "a": 1, "b": -1.5, "d": 2 })
+            ),
+            pairs(&[
+                ("c", "must have required property 'c'"),
+                ("", "must NOT have additional properties"),
+                ("a", "must be string"),
+                ("b", "must be integer"),
+                ("b", "must be >= 0"),
+            ])
+        );
+        assert_eq!(
+            errors(
+                json!({ "anyOf": [{ "type": "object", "properties": { "t": { "type": "string", "const": "x" } }, "required": ["t"] }, { "type": "object", "properties": { "t": { "type": "string", "const": "y" } }, "required": ["t"] }] }),
+                json!({ "t": "z" })
+            ),
+            pairs(&[
+                ("t", "must be equal to constant"),
+                ("t", "must be equal to constant"),
+                ("", "must match a schema in anyOf"),
+            ])
+        );
+        assert_eq!(
+            errors(
+                json!({ "type": ["string", "null"], "minLength": 2 }),
+                json!(3)
+            ),
+            pairs(&[("", "must be string,null")])
+        );
+        assert_eq!(
+            errors(
+                json!({ "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^\\S+$" } }),
+                json!(["a b", 3])
+            ),
+            pairs(&[
+                ("0", "must match pattern \"^\\S+$\""),
+                ("1", "must be string")
+            ])
+        );
+    }
+
+    #[test]
+    fn strings_are_measured_in_code_points() {
+        assert!(errors(json!({ "type": "string", "maxLength": 1 }), json!("😀")).is_empty());
+        assert_eq!(
+            errors(json!({ "type": "string", "minLength": 2 }), json!("😀")),
+            pairs(&[("", "must NOT have fewer than 2 characters")])
+        );
+    }
+
+    #[test]
+    fn a_document_that_is_not_json_schema_is_refused_in_ajvs_words() {
+        assert_eq!(
+            compile(&json!({ "type": "strin" })),
+            Compiled::Throws("schema is invalid: data/type must be equal to one of the allowed values, data/type must be array, data/type must match a schema in anyOf".into())
+        );
+        assert_eq!(
+            compile(&json!({ "required": ["a", "a"] })),
+            Compiled::Throws("schema is invalid: data/required must NOT have duplicate items (items ## 1 and 0 are identical)".into())
+        );
+        assert_eq!(
+            compile(&json!({ "enum": [] })),
+            Compiled::Throws("enum must have non-empty array".into())
+        );
+        assert_eq!(
+            compile(&json!({ "$ref": "#/$defs/nothing" })),
+            Compiled::Throws("can't resolve reference #/$defs/nothing from id #".into())
+        );
+        assert!(matches!(
+            compile(&json!({ "$schema": "urn:other" })),
+            Compiled::Throws(message) if message.starts_with("This JSON Schema document declares the dialect \"urn:other\"")
+        ));
+    }
+
+    #[test]
+    fn a_document_outside_what_is_read_here_is_not_vouched_for() {
+        assert!(!vouches(&json!({ "type": "string", "pattern": "(?=a)" })));
+        assert!(!vouches(
+            &json!({ "properties": { "toString": { "type": "string" } } })
+        ));
+        assert!(!vouches(
+            &json!({ "$schema": "http://json-schema.org/draft-07/schema#" })
+        ));
+        assert!(!vouches(
+            &json!({ "$defs": { "a": { "$ref": "#/$defs/a" } }, "$ref": "#/$defs/a", "type": "object" })
+        ));
+        assert!(vouches(&json!({ "type": "string", "format": "email" })));
+        assert!(vouches(
+            &json!({ "type": "object", "x-eo-criteria": true, "default": {} })
+        ));
+        assert!(vouches(
+            &json!({ "$defs": { "node": { "type": "object", "properties": { "next": { "$ref": "#/$defs/node" } } } }, "$ref": "#/$defs/node" })
+        ));
+    }
+}
