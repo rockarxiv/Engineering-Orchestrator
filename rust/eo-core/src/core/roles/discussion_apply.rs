@@ -226,7 +226,7 @@ fn js_whitespace(c: char) -> bool {
 }
 
 /// `referenceProblem(value)` (`@eo/core`'s `itemExtensions.ts`, EO-739).
-fn reference_problem(value: &str) -> Option<String> {
+pub(crate) fn reference_problem(value: &str) -> Option<String> {
     let text = crate::ported::js_trim(value);
     if text.is_empty() {
         return None;
@@ -522,7 +522,7 @@ fn note_jira_submission(store: &Store, item: &Value) -> Outcome<()> {
 }
 
 /// `missingSpecFields(shape, spec)` from the issues `specIssues` found.
-fn missing_spec_fields(shape: &Value, issues: &[Value]) -> Outcome<Vec<Value>> {
+pub(crate) fn missing_spec_fields(shape: &Value, issues: &[Value]) -> Outcome<Vec<Value>> {
     let named: Vec<String> = issues
         .iter()
         .map(|issue| {

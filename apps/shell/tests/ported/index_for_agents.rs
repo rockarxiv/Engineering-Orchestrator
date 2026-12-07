@@ -336,6 +336,7 @@ fn the_index_agents_are_given_is_the_typescripts() {
                 {
                     doors::Prepared::Answer(answer) => answer,
                     doors::Prepared::Node => panic!("{what}: handed to Node"),
+                    doors::Prepared::Fetch(_) => panic!("{what}: fetched"),
                 }
             }
             Some("repositoryIndex.finish") => {

@@ -1,0 +1,142 @@
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { chromium, type Browser, type Page } from "playwright";
+import { AGENT_CLIS, shellBinary, tauriEnvironment, userDataFor, webview2Arguments } from "./environment.js";
+import { freePort, REPOSITORY } from "./linux.js";
+
+/**
+ * The Windows Tauri target: WebView2 started with Chromium's debugging port
+ * open (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`), and Playwright attached to
+ * it over CDP, so a spec gets Playwright's own `Page` and every assertion is
+ * Playwright's. What has no CDP equivalent is the Electron main process,
+ * which `TauriWindowsApp.evaluate` refuses by name.
+ *
+ * Written and typechecked on Linux; it has not run on Windows yet (rust/W8.md E1).
+ */
+
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+/** The address WebView2 serves a Tauri app's pages from on Windows. */
+export const WINDOWS_ORIGIN = "http://tauri.localhost";
+
+/** Whether `url` is the main window's page rather than the canvas, the debug window or a blank one. */
+export function isMainWindowUrl(url: string): boolean {
+  if (!url.startsWith(WINDOWS_ORIGIN) && !url.startsWith("tauri://localhost") && !url.startsWith("https://tauri.localhost")) return false;
+  return !/[?&]window=/.test(url);
+}
+
+function holdsAgentCli(directory: string): boolean {
+  return AGENT_CLIS.some((name) => ["", ".exe", ".cmd", ".ps1"].some((suffix) => existsSync(path.join(directory, `${name}${suffix}`))));
+}
+
+export class TauriWindowsApp {
+  readonly kind = "tauri";
+  private closed = false;
+
+  constructor(
+    private readonly child: ChildProcess,
+    private readonly browser: Browser,
+    private readonly page: Page,
+    private readonly scratch: string,
+  ) {}
+
+  process(): ChildProcess {
+    return this.child;
+  }
+
+  async firstWindow(): Promise<Page> {
+    return this.page;
+  }
+
+  windows(): Page[] {
+    return this.closed ? [] : [this.page];
+  }
+
+  evaluate(): never {
+    throw new Error("app.evaluate reaches Electron's main process, which the Tauri build does not have: this spec is Electron-only (support/electronOnly.ts)");
+  }
+
+  /** The window's close button, as a person presses it; then the process tree, if it is still there. */
+  async close(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
+    await this.page
+      .evaluate(() => {
+        const host = document.querySelector("[data-eo-window-controls]");
+        (host?.shadowRoot?.querySelector('[data-action="close"]') as HTMLElement | null | undefined)?.click();
+      })
+      .catch(() => {});
+    const exited = new Promise<boolean>((done) => {
+      if (this.child.exitCode !== null) done(true);
+      else this.child.once("exit", () => done(true));
+    });
+    const gone = await Promise.race([exited, sleep(20_000).then(() => false)]);
+    if (!gone && this.child.pid !== undefined) spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], { stdio: "ignore" });
+    await this.browser.close().catch(() => {});
+    rmSync(this.scratch, { recursive: true, force: true });
+  }
+}
+
+export async function launchTauriWindows(env: NodeJS.ProcessEnv): Promise<{ app: TauriWindowsApp; window: Page }> {
+  const home = env["HOME"] ?? env["USERPROFILE"];
+  if (home === undefined) throw new Error("launchApp needs a home (homeEnv) under the Tauri target");
+  const binary = shellBinary(process.env, REPOSITORY, "win32");
+  if (!existsSync(binary)) throw new Error(`no Tauri shell at ${binary}: build it with \`cargo build --bin eo-shell\` in apps/shell`);
+  const backend = path.join(REPOSITORY, "apps", "desktop", "out", "shell", "index.js");
+  const scratch = mkdtempSync(path.join(tmpdir(), "eo-e2e-tauri-"));
+  // Windows takes no symlink without a privilege, and WebView2 needs no `node` beside it: the
+  // shell is told where Node is, and the search path keeps this machine's own.
+  const bin = path.join(scratch, "bin");
+  mkdirSync(bin, { recursive: true });
+  const userData = userDataFor(home);
+  mkdirSync(userData, { recursive: true });
+  const port = await freePort();
+  const environment = tauriEnvironment({
+    env: {
+      ...env,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: webview2Arguments(port, env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]),
+      // WebView2's own profile, under the launch's home, as Electron's userData is.
+      WEBVIEW2_USER_DATA_FOLDER: path.join(home, "webview2"),
+    },
+    platform: "win32",
+    userData,
+    node: process.execPath,
+    backend,
+    bin,
+    marker: randomUUID(),
+    holdsAgentCli,
+  });
+  const child = spawn(binary, [], { env: environment, stdio: "ignore" });
+  try {
+    const endpoint = `http://127.0.0.1:${port}`;
+    const started = Date.now();
+    for (;;) {
+      if (child.exitCode !== null) throw new Error(`the shell exited with ${child.exitCode} before WebView2 opened its debugging port`);
+      const answered = await fetch(`${endpoint}/json/version`).then((response) => response.ok).catch(() => false);
+      if (answered) break;
+      if (Date.now() - started > 60_000) throw new Error(`WebView2 did not open its debugging port (${port}) in 60s`);
+      await sleep(250);
+    }
+    const browser = await chromium.connectOverCDP(endpoint);
+    let page: Page | undefined;
+    while (page === undefined) {
+      page = browser
+        .contexts()
+        .flatMap((context) => context.pages())
+        .find((candidate) => isMainWindowUrl(candidate.url()));
+      if (page !== undefined) break;
+      if (Date.now() - started > 60_000) throw new Error("no main window appeared over CDP in 60s");
+      await sleep(250);
+    }
+    await page.waitForLoadState("domcontentloaded");
+    await page.waitForFunction(() => (document.getElementById("root")?.childElementCount ?? 0) > 0, undefined, { timeout: 60_000 });
+    return { app: new TauriWindowsApp(child, browser, page, scratch), window: page };
+  } catch (error) {
+    if (child.pid !== undefined) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    rmSync(scratch, { recursive: true, force: true });
+    throw error;
+  }
+}

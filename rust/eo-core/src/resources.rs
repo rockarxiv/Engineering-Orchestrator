@@ -194,17 +194,29 @@ pub fn eo_mcp_server_script() -> PathBuf {
     )
 }
 
-/// `resources.codexSearchHookCommand`: the binary in a bundle; the TypeScript's script in
-/// development, where every configuration of the scenarios runs the same command.
+/// `resources.codexSearchHookCommand`: the binary (`eo-codex-hook`) in a bundle, and in
+/// development wherever a build of it sits beside the provider host this launch starts
+/// (`provider_host_binary`, which skips a Cargo output directory beside this binary): the
+/// provider host's crate builds both. Otherwise the TypeScript's script. Only a launch with no Node
+/// names it from here (boot's `supervisor_start_options`, rust/W8.md L1b); a backend names its own
+/// script, so a launch with Node runs the command it always has.
 pub fn codex_search_hook_command() -> PathBuf {
-    bundle().map_or_else(
-        || {
+    if let Some(bundle) = bundle() {
+        return bundle.codex_search_hook_command();
+    }
+    crate::core::supervisor::install::provider_host_binary()
+        .and_then(|host| codex_hook_beside(&host, Layout::current()))
+        .unwrap_or_else(|| {
             crate::core::boot::migrate::development_source_main()
                 .join("providers")
                 .join("codexSearchHookCommand.mjs")
-        },
-        |bundle| bundle.codex_search_hook_command(),
-    )
+        })
+}
+
+/// `eo-codex-hook` beside the provider host at `host`, where a build of their crate left it.
+pub fn codex_hook_beside(host: &Path, layout: Layout) -> Option<PathBuf> {
+    let hook = host.parent()?.join(layout.exe("eo-codex-hook"));
+    hook.is_file().then_some(hook)
 }
 
 #[cfg(test)]
@@ -297,6 +309,26 @@ mod tests {
         assert_eq!(packaged(), None);
         assert!(migrations_dir().ends_with("apps/desktop/src/main/db/migrations"));
         assert!(gallery_dir().ends_with("resources/gallery"));
-        assert!(codex_search_hook_command().ends_with("providers/codexSearchHookCommand.mjs"));
+        let hook = codex_search_hook_command();
+        assert!(
+            hook.ends_with("providers/codexSearchHookCommand.mjs")
+                || hook.ends_with("eo-provider-host/target/release/eo-codex-hook"),
+            "{hook:?}"
+        );
+    }
+
+    #[test]
+    fn the_codex_hook_is_the_build_beside_the_provider_host_where_there_is_one() {
+        let root = scratch("hook");
+        make(&root);
+        let host = root.join("eo-provider-host");
+        assert_eq!(codex_hook_beside(&host, Layout::Linux), None);
+        std::fs::write(root.join("eo-codex-hook"), b"").expect("a file");
+        assert_eq!(
+            codex_hook_beside(&host, Layout::Linux),
+            Some(root.join("eo-codex-hook"))
+        );
+        assert_eq!(codex_hook_beside(&host, Layout::Windows), None);
+        let _ = std::fs::remove_dir_all(root);
     }
 }

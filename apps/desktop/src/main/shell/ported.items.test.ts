@@ -872,9 +872,9 @@ describe("the item reads the shell answers in Rust", () => {
 /**
  * `items:list` and `items:listArchived`, which waited for the registry
  * (rust/eo-core/src/ported/registry.rs): every card's dispatch hold is the developer pack's gate.
- * A board the Rust hands back to the backend — a card a job filed, a card watching its step, an
- * item declaring `touches` — is not recorded here; items.rs says why, and apps/shell's tests hold
- * the hand-back.
+ * A board the Rust hands back where a backend runs — a card a job filed, a card watching its
+ * step, an item declaring `touches` — is recorded below, in `ported-items-beyond.json`, as the
+ * core answers it where none was spawned; apps/shell's tests hold the hand-back.
  */
 const BOARD_TABLES = [
   "app_settings",
@@ -1302,9 +1302,9 @@ describe("an item's key, which the shell resolves in Rust", () => {
 
 /**
  * `items:get` and `items:getSections`, the item page whole or in parts. A request the Rust hands
- * back to the backend — an item a job filed, an item watching its step, an item declaring
- * `touches`, a Jira binding with transition fields — is not recorded here; items.rs says why, and
- * apps/shell's tests hold the hand-back.
+ * back where a backend runs — an item a job filed, an item watching its step, an item declaring
+ * `touches` — is recorded below, in `ported-items-beyond.json`, with a Jira binding whose
+ * transitions ask for fields; apps/shell's tests hold the hand-back.
  */
 const DETAIL_TABLES = [
   ...BOARD_TABLES,
@@ -1607,5 +1607,125 @@ describe("the item page, which the shell answers in Rust", () => {
     }
     cases.push({ what: "the contracts' refusals", tables: snapshot(db, DETAIL_TABLES), calls: refusals });
     holdTo("ported-items-detail.json", { cases });
+  });
+});
+
+/**
+ * The board and the item page past their own rows, as the core answers them where no backend
+ * was spawned (W8 LF-1, `ported::items::register_without_backend`): cards declaring `touches`, one
+ * held behind another; cards a scheduled job and a watch job filed; cards on a step that keeps
+ * checking, with the watch of their stay and a stale one; and a Jira binding whose transitions ask
+ * for fields. apps/shell's `tests/ported/items.rs` replays `ported-items-beyond.json` there; where
+ * a backend runs, the Rust still hands these to it.
+ */
+const BEYOND_TABLES = [...DETAIL_TABLES, "job_events"];
+const BEYOND_SCHEDULED = id(0xe01);
+const BEYOND_WATCHING = id(0xe02);
+const BEYOND_DELETED = id(0xe03);
+
+function beyondRows(db: Db) {
+  const run = (statement: ReturnType<typeof sql>): void => {
+    db.run(statement);
+  };
+  return {
+    job(jobId: string, name: string, trigger: unknown, deletedAt: number | null = null): void {
+      run(sql`INSERT INTO jobs (id, project_id, name, trigger, pipeline_id, owner_id, created_at, updated_at, deleted_at)
+        VALUES (${jobId}, ${P1}, ${name}, ${JSON.stringify(trigger)}, ${B_PIPE}, ${LOCAL}, 1, 1, ${deletedAt})`);
+    },
+    occurrence(occurrenceId: string, jobId: string, itemId: string, status: string, dueAt: number): void {
+      run(sql`INSERT INTO job_occurrences (id, job_id, due_at, fired_at, status, item_id) VALUES (${occurrenceId}, ${jobId}, ${dueAt}, ${status === "fired" ? dueAt + 1 : null}, ${status}, ${itemId})`);
+    },
+    finding(eventId: string, jobId: string, itemId: string, key: string, outcome = "created"): void {
+      run(sql`INSERT INTO job_events (id, job_id, received_at, event_key, payload, outcome, item_id) VALUES (${eventId}, ${jobId}, 5, ${key}, ${"{}"}, ${outcome}, ${itemId})`);
+    },
+    watchStep(stepId: string, everyMinutes: number, giveUpHours: number | null): void {
+      run(sql`UPDATE pipeline_steps SET watch_every_minutes = ${everyMinutes}, watch_give_up_hours = ${giveUpHours} WHERE id = ${stepId}`);
+    },
+    watch(watchId: string, itemId: string, stepId: string, initiationId: string | null, fields: { lastCheckedAt?: number; checks?: number; failures?: number; lastError?: string } = {}): void {
+      run(sql`INSERT INTO item_watches (id, item_id, step_id, initiation_id, started_at, last_checked_at, next_check_at, checks, consecutive_failures, last_error)
+        VALUES (${watchId}, ${itemId}, ${stepId}, ${initiationId}, 1000, ${fields.lastCheckedAt ?? null}, 2000, ${fields.checks ?? 0}, ${fields.failures ?? 0}, ${fields.lastError ?? null})`);
+    },
+  };
+}
+
+/** Every item page `beyondFull` adds something to. */
+const BEYOND_ITEMS = [30, 31, 32, 33, 34, 35, 36, 37, 38, 19].map(D);
+
+/** The item page's every kind, and the cards that go beyond their own rows. */
+function beyondFull(r: ReturnType<typeof detailRows>, b: ReturnType<typeof beyondRows>): void {
+  detailFull(r);
+  // Two cards touching one path in one repository, one of them running; one touching elsewhere.
+  r.item(D(30), { stepId: B_BUILD, workspaceId: B_GIT, title: "Running and touching", spec: { touches: ["src/a.ts"] }, createdAt: 40 });
+  r.fullRun(D_RUN(30), D(30), { agentId: B_AGENT, status: "running", stepId: B_BUILD, startedAt: 41 });
+  r.item(D(31), { stepId: B_BUILD, workspaceId: B_GIT, title: "Waiting to touch", spec: { touches: ["src/"] }, createdAt: 42 });
+  r.item(D(32), { stepId: B_BUILD, workspaceId: B_GIT, title: "Touching elsewhere", spec: { touches: ["docs/x.md"] }, createdAt: 43 });
+  // Filed by a scheduled job (twice skipped before), by a watch for a finding, and by a job since deleted.
+  b.job(BEYOND_SCHEDULED, "Nightly", { kind: "schedule", schedule: { kind: "cron", expression: "0 3 * * *" }, timeZone: "UTC", catchUpWithinMinutes: 180 });
+  b.job(BEYOND_WATCHING, "Shop watch", { kind: "watch", moduleId: D_MODULE, inputs: {}, everyMinutes: 5, waitWhileOpen: false });
+  b.job(BEYOND_DELETED, "Gone job", { kind: "manual" }, 50);
+  r.item(D(33), { stepId: B_BUILD, title: "Filed at night" });
+  b.occurrence(id(0xe11), BEYOND_SCHEDULED, D(33), "skipped", 300);
+  b.occurrence(id(0xe12), BEYOND_SCHEDULED, D(33), "fired", 200);
+  r.fullRun(D_RUN(33), D(33), { agentId: B_AGENT, costCents: 2.25, startedAt: 210, endedAt: 220 });
+  r.item(D(34), { stepId: B_REVIEW, title: "A finding" });
+  b.occurrence(id(0xe13), BEYOND_WATCHING, D(34), "fired", 400);
+  b.finding(id(0xe21), BEYOND_WATCHING, D(34), "order-42");
+  b.finding(id(0xe22), BEYOND_WATCHING, D(34), "order-43", "duplicate");
+  r.item(D(37), { stepId: B_DONE, title: "Filed by a deleted job", archivedAt: 600 });
+  b.occurrence(id(0xe14), BEYOND_DELETED, D(37), "fired", 500);
+  // A step that keeps checking: the watch of each stay, one counting failures, one left from an older stay.
+  b.watchStep(B_TEAM, 5, 2);
+  b.watch(id(0xe31), D(19), B_TEAM, `initial:${D(19)}:${B_TEAM}`);
+  r.item(D(35), { stepId: B_TEAM, title: "Watched after a move" });
+  r.move(D_MOVE(35), D(35), B_BUILD, B_TEAM, 700);
+  b.watch(id(0xe32), D(35), B_TEAM, D_MOVE(35), { lastCheckedAt: 1500, checks: 3, failures: 1, lastError: "Timed out" });
+  r.item(D(36), { stepId: B_TEAM, title: "A stale watch" });
+  r.move(D_MOVE(36), D(36), B_BUILD, B_TEAM, 710);
+  b.watch(id(0xe33), D(36), B_TEAM, "an-older-stay");
+  r.item(D(38), { stepId: B_APPROVE, title: "Watched elsewhere" });
+  b.watch(id(0xe34), D(38), B_TEAM, `initial:${D(38)}:${B_TEAM}`);
+}
+
+describe("the board and the item page past their own rows, which the core answers", () => {
+  it("answer as the TypeScript backend answers", async () => {
+    const db = backend.db;
+    const r = detailRows(db);
+    const b = beyondRows(db);
+    const transitionFields = {
+      Done: { requires: [{ id: "f1", name: "Resolution", schemaType: "option", allowedValues: [{ id: "1", value: "Fixed" }] }], values: { f1: { id: "1" } } },
+      Closed: { requires: [], values: {} },
+    };
+    const states: [string, () => void, string[]][] = [
+      ["cards past their own rows", () => beyondFull(r, b), BEYOND_ITEMS],
+      ["the same, the watch never giving up", () => {
+        beyondFull(r, b);
+        b.watchStep(B_TEAM, 1, null);
+      }, [D(19), D(35)]],
+      ["the running card finished", () => {
+        beyondFull(r, b);
+        db.run(sql`UPDATE runs SET status = 'succeeded' WHERE id = ${D_RUN(30)}`);
+      }, [D(31)]],
+      ["a Jira binding whose transitions ask for fields", () => {
+        detailFull(r);
+        r.jiraBinding({ connectionId: B_JIRA, projectKey: "PRJ", transitionFields });
+      }, [D(2), D(11)]],
+    ];
+    const cases: RecordedCase[] = [];
+    for (const [what, arrange, items] of states) {
+      clearTables(db, BEYOND_TABLES);
+      arrange();
+      const calls: RecordedCall[] = [];
+      calls.push(await call(backend, "items:list", undefined));
+      calls.push(await call(backend, "items:list", { stepId: B_TEAM }));
+      calls.push(await call(backend, "items:list", { keys: ["B-d31", "B-d33"] }));
+      calls.push(await call(backend, "items:listArchived", undefined));
+      for (const itemId of items) {
+        calls.push(await call(backend, "items:get", { itemId }));
+        calls.push(await call(backend, "items:getSections", { itemId }));
+        calls.push(await call(backend, "items:getSections", { itemId, include: ["ticket"] }));
+      }
+      cases.push({ what, tables: snapshot(db, BEYOND_TABLES), calls });
+    }
+    holdTo("ported-items-beyond.json", { cases });
   });
 });

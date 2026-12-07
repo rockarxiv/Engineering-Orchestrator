@@ -15,8 +15,10 @@ path = "src/lib.rs"
 name = "eo-shell"
 path = "src/main.rs"
 
-# The core without windows, for the scenario harness's `mixed:<owns>` configuration
-# (rust/CORE.md §3.1, LINK.md "The core host"). Never shipped.
+# The core without windows, for the scenario harness's `mixed:<owns>` and `rust` configurations
+# (rust/CORE.md §3.1, LINK.md "The core host"). The shell does not start it: a launch with no
+# Node runs the core in the shell's own process (rust/W8.md L1). Tauri bundles every binary
+# target of this package, so a bundle carries it too (N1), where nothing runs it.
 [[bin]]
 name = "eo-core-host"
 path = "src/bin/eo-core-host.rs"

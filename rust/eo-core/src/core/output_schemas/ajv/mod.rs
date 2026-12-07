@@ -71,6 +71,23 @@ pub fn vouches(document: &Value) -> bool {
 
 /// `jsonSchemaOutputSchema(document)`: whether it compiles, and ajv's message where it throws.
 pub fn compile(document: &Value) -> Compiled {
+    judge_compile(document, false)
+}
+
+/// Whether `ajv.compile(document)` throws, and nothing more: the question `compiledSchemaFor`,
+/// `fieldProblems` and the registry's listing ask (W8 LF-1). It answers where [`compile`] cannot
+/// only because reading a *value* against the document turns on what is not read here, and
+/// compiling does not: `unevaluatedProperties` and `unevaluatedItems` (applicators `Ajv2020`
+/// compiles as any other), a property named as `Object.prototype`'s are, references that return
+/// to the same value (which overflow JavaScript's stack when a value is read, not when the
+/// document is compiled), and a `pattern` JavaScript compiles whose meaning `regex` does not share
+/// (a lookaround, a back-reference, `\B`, a property escape: [`pattern::compiles`]). A
+/// [`Compiled::Compiles`] here is no licence to [`validate`]: that still asks [`vouches`].
+pub fn compiles(document: &Value) -> Compiled {
+    judge_compile(document, true)
+}
+
+fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
     // `validatorFor(document)`: a `$schema` that is not a string is no declaration at all.
     let declared = match document.get("$schema") {
         Some(Value::String(dialect)) => dialect.as_str(),
@@ -102,7 +119,7 @@ pub fn compile(document: &Value) -> Compiled {
         }
         _ => return Compiled::Throws("schema must be object or boolean".into()),
     };
-    if let Some(reason) = unread(document) {
+    if let Some(reason) = unread(document, compiling_only) {
         return Compiled::Unknown(reason);
     }
     // `validateSchema`.
@@ -122,12 +139,13 @@ pub fn compile(document: &Value) -> Compiled {
         compiled: HashSet::new(),
         edges: HashMap::new(),
         visits: 0,
+        compiling_only,
     };
     walk.compiled.insert(std::ptr::from_ref(document));
     if let Err(stop) = walk.schema(0, document) {
         return stop;
     }
-    if walk.returns_to_itself() {
+    if !compiling_only && walk.returns_to_itself() {
         return Compiled::Unknown("a reference that returns to the same value");
     }
     Compiled::Compiles
@@ -221,6 +239,10 @@ const UNREAD: [(&str, &str); 9] = [
     ("$async", "$async"),
 ];
 
+/// Of [`UNREAD`], the applicators [`compiles`] walks as any other, since only reading a value
+/// against them is not ported.
+const COMPILED_ALIKE: [&str; 2] = ["unevaluatedProperties", "unevaluatedItems"];
+
 /// The names every plain object inherits: `data[name] !== undefined` is true of them on any
 /// object.
 const OBJECT_PROTOTYPE: [&str; 12] = [
@@ -302,17 +324,21 @@ fn schema_properties(map: Option<&Value>) -> Vec<&str> {
 
 /// The first keyword the judge does not read, anywhere a schema could be (data under `const`,
 /// `enum`, `default` and `examples` aside).
-fn unread(value: &Value) -> Option<&'static str> {
+fn unread(value: &Value, compiling_only: bool) -> Option<&'static str> {
     match value {
-        Value::Array(values) => values.iter().find_map(unread),
+        Value::Array(values) => values
+            .iter()
+            .find_map(|value| unread(value, compiling_only)),
         Value::Object(fields) => fields.iter().find_map(|(key, child)| {
-            if let Some((_, reason)) = UNREAD.iter().find(|(keyword, _)| keyword == key) {
+            if let Some((_, reason)) = UNREAD.iter().find(|(keyword, _)| {
+                keyword == key && !(compiling_only && COMPILED_ALIKE.contains(keyword))
+            }) {
                 return Some(*reason);
             }
             if matches!(key.as_str(), "const" | "enum" | "default" | "examples") {
                 return None;
             }
-            unread(child)
+            unread(child, compiling_only)
         }),
         _ => None,
     }
@@ -1257,6 +1283,8 @@ struct Walk<'s, 'a> {
     /// `allOf`, `if`, `then`, `else`, the dependencies' schemas).
     edges: HashMap<*const Value, Vec<*const Value>>,
     visits: usize,
+    /// [`compiles`]' question: whether compiling throws, not how a value is read.
+    compiling_only: bool,
 }
 
 impl<'a> Walk<'_, 'a> {
@@ -1351,7 +1379,10 @@ impl<'a> Walk<'_, 'a> {
                     }
                 }
                 "pattern" => {
-                    if value.as_str().and_then(regex).is_none() {
+                    if !value
+                        .as_str()
+                        .is_some_and(|source| self.pattern_compiles(source))
+                    {
                         return Err(Compiled::Unknown("a pattern not read here"));
                     }
                 }
@@ -1409,7 +1440,7 @@ impl<'a> Walk<'_, 'a> {
                         if always_valid(property) {
                             continue;
                         }
-                        if OBJECT_PROTOTYPE.contains(&name) {
+                        if OBJECT_PROTOTYPE.contains(&name) && !self.compiling_only {
                             return Err(Compiled::Unknown(
                                 "a property named as Object.prototype's are",
                             ));
@@ -1424,6 +1455,11 @@ impl<'a> Walk<'_, 'a> {
                         if !always_valid(property) {
                             self.schema(doc, property)?;
                         }
+                    }
+                }
+                "unevaluatedProperties" | "unevaluatedItems" if self.compiling_only => {
+                    if !always_valid(value) {
+                        self.schema(doc, value)?;
                     }
                 }
                 "unevaluatedProperties"
@@ -1443,11 +1479,16 @@ impl<'a> Walk<'_, 'a> {
     /// `usePattern` for each of `patternProperties`' names.
     fn patterns(&mut self, keywords: &Map<String, Value>) -> Result<(), Compiled> {
         for source in schema_properties(keywords.get("patternProperties")) {
-            if regex(source).is_none() {
+            if !self.pattern_compiles(source) {
                 return Err(Compiled::Unknown("a pattern not read here"));
             }
         }
         Ok(())
+    }
+
+    /// Whether the pattern is one this reads, or, for [`compiles`], one JavaScript compiles.
+    fn pattern_compiles(&self, source: &str) -> bool {
+        regex(source).is_some() || (self.compiling_only && pattern::compiles(source))
     }
 
     fn reference(&mut self, doc: usize, from: &Value, reference: &Value) -> Result<(), Compiled> {

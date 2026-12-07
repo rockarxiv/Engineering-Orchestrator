@@ -17,6 +17,10 @@
 //! `ported-git-verify.json` (`ported.gitVerify.test.ts`) against scratch repositories and a
 //! scratch remote.
 //!
+//! LF-3's `create_worktree` builtin step (`create_worktree_step`), the shipped Delivery pipeline's
+//! first, is the kind's own `prepare` run as `builtins.ts`' `createWorktree` runs it; held by the
+//! end of `ported-git-kind.json`'s story.
+//!
 //! What a checkout asks of the pack's other parts that are still Node's goes over the pack link as
 //! a `kinds.*` call of its own ([`Forward`]): what a turn is lent besides its fence and its
 //! sandbox (`kinds.lend`: the repository index's server, P3a), and the index's sync at handover
@@ -25,6 +29,7 @@
 pub mod borrowed;
 pub mod branch_prefix;
 pub mod channels;
+pub mod create_worktree_step;
 pub mod dispatch_workspace;
 pub mod excludes;
 pub mod git;

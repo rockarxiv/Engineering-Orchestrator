@@ -742,6 +742,9 @@ describe("the workspaces and repositories the shell answers in Rust", () => {
           ["workspaces:update", { id: W(21) }],
           ["workspaces:update", { id: W(21), config: null }],
           ["workspaces:update", { id: W(21), config: "ab" }],
+          // A character outside the Basic Multilingual Plane spreads into two lone surrogates,
+          // which a folder's schema drops with every other index key (W8 LF-2).
+          ["workspaces:update", { id: W(21), config: "a🔑b" }],
           ["workspaces:update", { id: W(30), config: { size: 3, "1": "x" } }],
           ["workspaces:update", { id: W(30), config: "hé" }],
           ["workspaces:update", { id: W(30), config: ["p", "q"] }],

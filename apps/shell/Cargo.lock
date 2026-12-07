@@ -779,6 +779,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-mcpconnect-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-memory-rs"
 version = "0.1.0"
 dependencies = [
@@ -1773,6 +1783,7 @@ dependencies = [
  "core-limits-rs",
  "core-live-output-rs",
  "core-machinespecific-rs",
+ "core-mcpconnect-rs",
  "core-memory-rs",
  "core-mentions-rs",
  "core-pipelineversions-rs",

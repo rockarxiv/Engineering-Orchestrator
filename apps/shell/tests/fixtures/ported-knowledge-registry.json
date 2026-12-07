@@ -2488,6 +2488,599 @@
       ]
     },
     {
+      "what": "definitions beyond the plain keywords",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [],
+        "action_definitions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000210",
+            "role": "qa",
+            "action": "strict",
+            "description": "What qa does on strict.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"notes\":{\"type\":\"string\"}},\"unevaluatedProperties\":false}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000211",
+            "role": "qa",
+            "action": "listed",
+            "description": "What qa does on listed.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"list\":{\"type\":\"array\",\"prefixItems\":[{\"type\":\"string\"}],\"unevaluatedItems\":{\"type\":\"number\"}}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000212",
+            "role": "qa",
+            "action": "lookahead",
+            "description": "What qa does on lookahead.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"code\":{\"type\":\"string\",\"pattern\":\"^(?=.*\\\\d)(?!x)[A-Z0-9-]+$\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000213",
+            "role": "qa",
+            "action": "letters",
+            "description": "What qa does on letters.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"name\":{\"type\":\"string\",\"pattern\":\"^\\\\p{L}[\\\\p{L}\\\\p{N} ]*$\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000214",
+            "role": "qa",
+            "action": "repeated",
+            "description": "What qa does on repeated.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"pair\":{\"type\":\"string\",\"pattern\":\"^(?<a>x)\\\\k<a>(y)\\\\2\\\\B$\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000215",
+            "role": "qa",
+            "action": "builder",
+            "description": "What qa does on builder.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"constructor\":{\"type\":\"string\"},\"toString\":{\"type\":\"number\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000216",
+            "role": "qa",
+            "action": "loop",
+            "description": "What qa does on loop.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"node\":{\"$ref\":\"#/$defs/node\"}},\"$defs\":{\"node\":{\"allOf\":[{\"$ref\":\"#/$defs/node\"}],\"type\":\"object\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000217",
+            "role": "qa",
+            "action": "strict_broken",
+            "description": "What qa does on strict_broken.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"n\":{\"enum\":[]}},\"unevaluatedProperties\":false}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000218",
+            "role": "qa",
+            "action": "lost_reference",
+            "description": "What qa does on lost_reference.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"n\":{\"type\":\"string\"}},\"unevaluatedProperties\":{\"$ref\":\"#/$defs/nowhere\"}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000219",
+            "role": "qa",
+            "action": "keyed",
+            "description": "What qa does on keyed.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{},\"patternProperties\":{\"^(?!_)\\\\p{Lu}\":{\"type\":\"string\"}},\"unevaluatedProperties\":false}",
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [
+                {
+                  "role": "qa",
+                  "actions": [
+                    {
+                      "action": "builder",
+                      "description": "What qa does on builder.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "constructor": {
+                            "type": "string"
+                          },
+                          "toString": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "keyed",
+                      "description": "What qa does on keyed.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {},
+                        "patternProperties": {
+                          "^(?!_)\\p{Lu}": {
+                            "type": "string"
+                          }
+                        },
+                        "unevaluatedProperties": false
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "letters",
+                      "description": "What qa does on letters.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "pattern": "^\\p{L}[\\p{L}\\p{N} ]*$"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "listed",
+                      "description": "What qa does on listed.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "list": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "string"
+                              }
+                            ],
+                            "unevaluatedItems": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "lookahead",
+                      "description": "What qa does on lookahead.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "pattern": "^(?=.*\\d)(?!x)[A-Z0-9-]+$"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "loop",
+                      "description": "What qa does on loop.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "node": {
+                            "$ref": "#/$defs/node"
+                          }
+                        },
+                        "$defs": {
+                          "node": {
+                            "allOf": [
+                              {
+                                "$ref": "#/$defs/node"
+                              }
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "repeated",
+                      "description": "What qa does on repeated.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "pair": {
+                            "type": "string",
+                            "pattern": "^(?<a>x)\\k<a>(y)\\2\\B$"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "strict",
+                      "description": "What qa does on strict.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "notes": {
+                            "type": "string"
+                          }
+                        },
+                        "unevaluatedProperties": false
+                      },
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "what": "what people set on the actions",
       "tables": {
         "app_settings": [],

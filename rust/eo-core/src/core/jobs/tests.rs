@@ -1170,3 +1170,51 @@ fn a_finding_naming_an_existing_branch_is_judged_as_create_item_judges_it() {
         ]
     );
 }
+
+#[test]
+fn run_it_now_on_a_skip_fires_that_occurrence_once_with_its_own_due_time() {
+    let harness = Harness::new(NINE_BERLIN + 4 * HOUR_MS, no_host());
+    harness.schedule_job(NINE_BERLIN - 30 * MINUTE_MS, "Report", 60);
+    block_on(harness.jobs.run_job_tick());
+    let offered = harness.rows("SELECT id FROM messages");
+    let offer = offered[0][0].as_str().expect("the offer").to_owned();
+    let answered = |answer: &str, job: &str| {
+        json!({
+            "id": offer,
+            "source": "job_skipped",
+            "jobId": job,
+            "handledHow": "answered",
+            "answer": answer,
+        })
+    };
+    // "Leave it" is an answer that does nothing; so is a message naming another job.
+    assert_eq!(
+        block_on(harness.jobs.answer_skip(&answered("Leave it", JOB))),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        block_on(harness.jobs.answer_skip(&answered("Run it now", "another"))),
+        Ok(Value::Null)
+    );
+    assert!(harness.rows("SELECT id FROM items").is_empty());
+    // "Run it now" fires the occurrence the message offered, at its own due time.
+    let fired = block_on(harness.jobs.answer_skip(&answered("Run it now", JOB))).expect("fired");
+    assert_eq!(fired["fired"], json!(true));
+    assert_eq!(fired["problem"], Value::Null);
+    let item = fired["itemId"].as_str().expect("an item").to_owned();
+    assert_eq!(
+        harness.rows("SELECT id FROM items"),
+        vec![vec![json!(item)]]
+    );
+    assert_eq!(
+        harness.rows("SELECT status, due_at, item_id FROM job_occurrences WHERE status = 'fired'"),
+        vec![vec![json!("fired"), json!(NINE_BERLIN), json!(item)]]
+    );
+    assert!(harness.pushes().contains(&"items:changed".to_owned()));
+    // Answered again from a second screen: an occurrence fires once.
+    assert_eq!(
+        block_on(harness.jobs.answer_skip(&answered("Run it now", JOB))),
+        Ok(Value::Null)
+    );
+    assert_eq!(harness.rows("SELECT id FROM items").len(), 1);
+}

@@ -100,6 +100,16 @@ const ALLOWLIST: &[Allowed] = &[
         lines: &["Some(id @ (\"claude\" | \"codex\")) => Some(id.to_owned()),"],
     },
     Allowed {
+        file: "rust/eo-core/src/core/mcp/clients.rs",
+        why: "Not an agent backend, as `mcpHost/clients.ts` is not (its TypeScript allowlist entry): these are the *clients* EO's own MCP server can be registered with — Claude Code, Codex, Claude Desktop — where a person's own tool connects to EO, each with its own `mcp add`. The id happens to be spelled the same.",
+        lines: &[
+            "if id == \"claude-code\" || id == \"codex\" {",
+            "if id == \"claude-code\" || id == \"codex\" {",
+            "\"codex\" => \"Codex\",",
+            "} else if normalised.contains(\"codex\") {",
+        ],
+    },
+    Allowed {
         file: "rust/eo-core/src/core/roles/conversation_view.rs",
         why: "The two backends store reasoning effort under different config keys (`effort`, `reasoningEffort`), each the name its own SDK uses (`conversationView.ts`). Both have the setting; this reads it from where it was saved.",
         lines: &["let effort_key = if provider == \"claude\" {"],

@@ -48,7 +48,8 @@
 //! `projectWorkspaceList` makes inside the command's `try`, caught and answered as a problem),
 //! and a `workspaces:update` whose patch is a string holding a character outside the Basic
 //! Multilingual Plane (spread into the configuration as lone surrogates, which JSON here cannot
-//! hold). Nothing has been written when either is handed back.
+//! hold) on a kind whose schema keeps them; on git and folder, whose schemas drop them, it is
+//! answered here (W8 LF-2). Nothing has been written when either is handed back.
 //!
 //! What the TypeScript throws outside those (a JSON column that is not JSON, a configuration or
 //! a Jira binding its schema refuses, a view the response schema refuses, a patch that is not an
@@ -892,6 +893,12 @@ pub(crate) fn parse_config(kind: &Sql, raw: &Value) -> Option<Map<String, Value>
     }
 }
 
+/// Whether `parseWorkspaceConfig` keeps the keys a kind's configuration does not name: every kind
+/// but git and folder, whose schemas strip them.
+fn keeps_unknown(kind: &Sql) -> bool {
+    !matches!(kind, Sql::Text(kind) if kind == GIT_WORKTREE_KIND || kind == FOLDER_KIND)
+}
+
 /// `configProblem(kind, config)`: what is wrong with a configuration before anything is
 /// written, or `None` for "go ahead".
 fn config_problem(kind: &str, config: &Value) -> Option<String> {
@@ -947,9 +954,16 @@ fn normalise_reviewers(entries: Option<&Value>) -> Result<Vec<String>, String> {
 }
 
 /// `{ ...target, ...source }` for what `source` may be: an object's own keys, an array's or a
-/// string's indices, and nothing at all for anything else. `None` for a string whose spread
-/// would hold a lone surrogate.
-fn spread(target: &Map<String, Value>, source: &Value) -> Option<Map<String, Value>> {
+/// string's indices (JavaScript's, one per UTF-16 code unit), and nothing at all for anything
+/// else. A character outside the Basic Multilingual Plane spreads into two lone surrogates, which
+/// JSON here cannot hold: where the kind's schema keeps keys it does not name (`keeps_unknown`)
+/// that is `None`; where it drops them (git, folder: [`parse_config`]), each half stands as `null`
+/// until it is dropped, since nothing reads an index key on the way (W8 LF-2).
+fn spread(
+    target: &Map<String, Value>,
+    source: &Value,
+    keeps_unknown: bool,
+) -> Option<Map<String, Value>> {
     let mut merged = target.clone();
     match source {
         Value::Object(fields) => {
@@ -963,11 +977,13 @@ fn spread(target: &Map<String, Value>, source: &Value) -> Option<Map<String, Val
             }
         }
         Value::String(text) => {
-            if text.chars().any(|c| u32::from(c) > 0xFFFF) {
+            if keeps_unknown && text.chars().any(|c| u32::from(c) > 0xFFFF) {
                 return None;
             }
-            for (index, c) in text.chars().enumerate() {
-                merged.insert(index.to_string(), Value::String(c.to_string()));
+            for (index, unit) in text.encode_utf16().enumerate() {
+                let value = char::from_u32(u32::from(unit))
+                    .map_or(Value::Null, |c| Value::String(c.to_string()));
+                merged.insert(index.to_string(), value);
             }
         }
         Value::Null | Value::Bool(_) | Value::Number(_) => {}
@@ -2450,7 +2466,7 @@ fn update_workspace_start(c: &Connection, now: i64, id: &str, patch: &Value) -> 
     } else {
         patch.clone()
     };
-    let Some(merged) = spread(&workspace.config, &patch) else {
+    let Some(merged) = spread(&workspace.config, &patch, keeps_unknown(&workspace.kind)) else {
         return Ok(Started::Done(Done::HandBack));
     };
     let kind = text(&workspace.kind, "workspaces.kind")?;
@@ -2496,7 +2512,7 @@ fn update_workspace_row(c: &Connection, now: i64, id: &str, patch: &Value) -> Ou
     let Some(current) = read_workspace(c, id)? else {
         return internal(format!("no workspace with id {id}"));
     };
-    let Some(merged) = spread(&current.config, patch) else {
+    let Some(merged) = spread(&current.config, patch, keeps_unknown(&current.kind)) else {
         return internal("a patch spread into lone surrogates");
     };
     let Some(config) = parse_config(&current.kind, &Value::Object(merged)) else {

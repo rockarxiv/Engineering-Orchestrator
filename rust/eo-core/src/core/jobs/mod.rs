@@ -44,6 +44,7 @@
 //!   pack's ([`forge`], [`entry`]), reached here by the git kind's slug rather than through a
 //!   registry of kinds, which W5 brings.
 
+pub mod answer_skip;
 pub mod branch;
 pub mod context;
 pub mod entry;
@@ -552,6 +553,12 @@ impl Subsystem for Jobs {
                 Some(Box::pin(
                     async move { Ok(run_now::answer(jobs, payload).await) },
                 ))
+            }
+            // "Run it now" on a skip's message, where no backend is spawned (rust/W8.md LF-2).
+            "answerSkip" => {
+                let jobs = self.me.upgrade()?;
+                let message = args.get("message").cloned().unwrap_or(Value::Null);
+                Some(Box::pin(async move { jobs.answer_skip(&message).await }))
             }
             // A ported save's question (rust/W8.md LE-1, `Writer::reach`).
             "placementRefusal" => {

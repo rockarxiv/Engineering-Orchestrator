@@ -146,3 +146,69 @@ dbus-send --session --dest=org.freedesktop.secrets --print-reply \
 Both `collection/session` and `collection/login` should be listed. If
 only `session` is, the spec will hang. `collection/login`'s `Locked`
 property must be `false`.
+
+## Against the Tauri build
+
+`EO_E2E_TARGET=tauri` runs the suite against the Tauri shell
+(`apps/shell`) instead of Electron (rust/W8.md E1, `support/target.ts`).
+Electron stays the default, and nothing about it changes. The specs
+that cannot run there are named in `support/electronOnly.ts`, each with
+its reason, and `playwright.config.ts` leaves them out.
+`tauriTarget.spec.ts` holds every other spec to importing `expect` from
+`support/expect.ts`, which is Playwright's own under Electron.
+
+**Linux** drives the debug build through `tauri-driver` and
+WebKitWebDriver, because Playwright cannot attach to WebKitGTK. The
+window a spec gets is a thin adapter (`support/tauri/page.ts`) over
+plain WebDriver calls. It implements the part of Playwright's `Page` and
+`Locator` the routed specs use: roles, accessible names, text and labels
+resolved in the page by `support/tauri/inPage.ts`, actions that wait
+and are strict, and clicks through WebDriver's pointer.
+`tauriAdapter.spec.ts` checks that its assertions can fail.
+
+```bash
+cargo install tauri-driver --locked        # once; and webkit2gtk-driver from apt
+cd apps/desktop && pnpm build && pnpm build:shell
+(cd ../shell && cargo build --bin eo-shell) # the renderer is compiled into it
+EO_E2E_TARGET=tauri xvfb-run -a dbus-run-session -- pnpm exec playwright test
+```
+
+Each launch gets its own home, its own `userData` (`EO_SHELL_USER_DATA`
+at `<home>/.config/Electron`, so `seedItem` finds `eo.db`), its own
+`tauri-driver` and its own D-Bus session bus. The shell's
+single-instance lock is a bus name per data directory on Linux, as
+Electron's lock is per `userData` (rust/W8.md LF-3), so two launches on
+two homes would not collide on a shared bus either; the bus of its own
+keeps anything else a launch leaves on the bus from reaching the next.
+On macOS and Windows the plugin keys its lock by the app identifier
+alone, so there two shells on two data directories still cannot run
+side by side.
+
+Two more things the target does to every launch:
+
+- It removes from `PATH` any directory that holds a `claude` or `codex`,
+  and it drops `SHELL`. No spec can reach a real agent CLI this way.
+- A spec that needs a turn uses EO's `fake` provider, as it does under
+  Electron.
+
+Set `EO_E2E_TAURI_BINARY` to drive another build, and
+`EO_E2E_DRIVER_LOG=1` to see the drivers' output.
+
+**Which backend.** Until L1 the shell spawns the Node backend. Since
+L1, a launch with no kill switch spawns none, and since LF-3 every
+routed spec passes that way, which is how CI runs them. Any kill switch
+gives the launch its Node backend back. The specs pass `EO_RUST_OFF`
+through, so `EO_RUST_OFF=dag-rs`, which turns off nothing the core
+owns, runs the suite against the Node-backed shell.
+
+**Windows** opens WebView2's Chromium debugging port
+(`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`) and attaches Playwright over
+CDP (`support/tauri/windows.ts`). Specs get Playwright's own `Page`
+there. It has been written and typechecked, but has not yet run on
+Windows.
+
+**macOS** has no driver for WKWebView. `EO_E2E_TARGET=tauri` there runs
+only `tauriLaunch.spec.ts`, which checks three things: the shell starts,
+its window appears in the system's window list, and a quit Apple event
+ends it and everything it started. This has also been written but not
+yet run.

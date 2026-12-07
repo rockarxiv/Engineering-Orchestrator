@@ -21300,6 +21300,41 @@
         {
           "channel": "workspaces:update",
           "payload": {
+            "id": "01900000-0000-7000-8000-000000000a15",
+            "config": "a🔑b"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "workspace": {
+                "id": "01900000-0000-7000-8000-000000000a15",
+                "projectId": "01900000-0000-7000-8000-000000000092",
+                "kind": "folder",
+                "label": "<root>/drive/reports",
+                "summary": "<root>/drive/reports · a subfolder per ticket",
+                "problem": null,
+                "position": 5,
+                "itemCount": 1,
+                "config": {
+                  "path": "<root>/drive/reports",
+                  "perItemSubfolder": true
+                }
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "workspaces:update",
+          "payload": {
             "id": "01900000-0000-7000-8000-000000000a1e",
             "config": {
               "1": "x",

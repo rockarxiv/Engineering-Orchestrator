@@ -551,6 +551,14 @@ jobs:
         working-directory: apps/shell
         run: cargo build --locked --bin eo-core-host
 
+      # What a launch with no Node hands its agents in place of Node and a script (rust/W8.md
+      # L1b): the `eo` server and the supervisor as release builds, where the core host and the
+      # harness find them. `eo-codex-hook` came with the provider host above.
+      - name: Build the MCP server and supervisor for the `rust` scenarios
+        run: |
+          pnpm rust:mcp
+          pnpm rust:mcp-supervisor
+
       # --retry=2: on a hosted runner the harness's quiescence check (three unchanged 5ms
       # rounds) can read a step before EO has ended a fake it is about to end, so a different
       # scenario differs on each run, the TypeScript backend against its own recording among
@@ -572,6 +580,15 @@ jobs:
 
       - name: End-to-end, fake backend then the real one
         run: apps/shell/e2e/run.sh
+
+      # The Playwright suite against the Tauri build run.sh just built (rust/W8.md E1): the
+      # specs routed through Linux's WebDriver adapter, without those support/electronOnly.ts
+      # names (apps/desktop/e2e/README.md, "Against the Tauri build"). Each launch starts its own
+      # session bus. No kill switch: each launch is L1's, with no Node backend (rust/W8.md LF-3).
+      - name: End-to-end, the suite against the Tauri build
+        env:
+          EO_E2E_TARGET: tauri
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- pnpm --filter @eo/desktop exec playwright test
 
   # The same suite on macOS (EO-646): the real app started there, its
   # window and dock lifecycle, real paths, and the keychain behind

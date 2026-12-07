@@ -9,7 +9,8 @@
 //! through [`import_pipeline`].
 //!
 //! A role's carried schemas and its definitions' fields are compiled by the core's judge
-//! (`output_schemas::ajv`, W8 LD-3), as `unreadableSchema` compiles them with ajv. What the judge
+//! (`output_schemas::ajv`, W8 LD-3), as `unreadableSchema` compiles them with ajv: its compile-only
+//! verdict (`ajv::compiles`, W8 LF-2), since nothing here reads a value against them. What the judge
 //! does not read ([`ajv::Compiled::Unknown`]: a draft-07 document, an `$id`, …) is the backend's:
 //! [`judged_here`] says so before anything is read or written, and the channel is handed back
 //! whole.
@@ -104,7 +105,7 @@ pub fn judged_here(document: &Value) -> bool {
         let schemas_read = role["schemasByAction"].as_object().is_none_or(|schemas| {
             schemas
                 .values()
-                .all(|schema| !matches!(ajv::compile(schema), ajv::Compiled::Unknown(_)))
+                .all(|schema| !matches!(ajv::compiles(schema), ajv::Compiled::Unknown(_)))
         });
         schemas_read
             && carried_schemas(role).is_ok_and(|carried| {
@@ -309,7 +310,7 @@ pub fn pack_refusal(document: &Value) -> Outcome<Option<String>> {
     for role in list(&document["roles"]) {
         let slug = text(&role["slug"]);
         for (action, schema) in role["schemasByAction"].as_object().into_iter().flatten() {
-            if let ajv::Compiled::Throws(message) = ajv::compile(schema) {
+            if let ajv::Compiled::Throws(message) = ajv::compiles(schema) {
                 return Ok(Some(format!(
                     "The {slug} role's schema for \"{action}\" is not a JSON Schema EO can read: {message}"
                 )));

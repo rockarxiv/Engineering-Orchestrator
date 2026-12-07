@@ -63,6 +63,7 @@ pub mod reach;
 pub mod record;
 pub mod repo;
 pub mod roles;
+pub mod routes;
 pub mod runtimes;
 pub mod store;
 pub mod supervisor;

@@ -50,7 +50,7 @@ fn acting_of(input: &Value) -> Acting {
 }
 
 /// `PathsFromSchema` as zod handed it.
-fn paths_from_of(input: &Value) -> Option<PathsFrom> {
+pub(crate) fn paths_from_of(input: &Value) -> Option<PathsFrom> {
     let grant = input.get("pathsFrom")?;
     match grant.get("kind").and_then(Value::as_str) {
         Some("anywhere") => Some(PathsFrom::Anywhere),
@@ -90,7 +90,7 @@ fn acting_person_id(store: &Store, acting: &Acting) -> Outcome<Value> {
 
 /// `checkItemUploads(from, lists, storage)`: the grant, somewhere to keep them, the count across
 /// every list, and each path, every reason said at once.
-fn check_item_uploads<'a>(
+pub(crate) fn check_item_uploads<'a>(
     from: Option<&'a PathsFrom>,
     lists: &[Vec<String>],
     files: Option<&Rc<RunFileStore>>,
@@ -132,7 +132,7 @@ fn check_item_uploads<'a>(
 }
 
 /// `storeItemUploads(granted, lists)`: each list stored, or everything stored taken back.
-fn store_item_uploads(
+pub(crate) fn store_item_uploads(
     store: &Store,
     files: &RunFileStore,
     from: &PathsFrom,
@@ -157,7 +157,7 @@ fn store_item_uploads(
 
 /// `addItemAttachments(db, itemId, records)`: on the item, on no comment, queued for the record
 /// where the item is this database's own, and told on the bus.
-fn add_item_attachments(
+pub(crate) fn add_item_attachments(
     store: &Store,
     ours: bool,
     item_id: &str,

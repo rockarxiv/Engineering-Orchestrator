@@ -77,8 +77,22 @@ pub fn bridge_config(label: &str, colours: (&str, &str)) -> serde_json::Value {
     })
 }
 
+/// What `window.eo.versions` holds under the shell (rust/W8.md LF-3), where Electron's preload hands
+/// the page `process.versions`, which names Electron and the Chromium it embeds: this shell's
+/// framework and the engine its pages run in, Tauri's version and the platform webview's (WebKitGTK,
+/// WKWebView's WebKit, WebView2). There is no Electron, Chromium or Node here to name.
+pub fn versions() -> serde_json::Value {
+    let mut versions = json!({ "tauri": tauri::VERSION });
+    if let Ok(webview) = tauri::webview_version() {
+        versions["webview"] = json!(webview);
+    }
+    versions
+}
+
 pub fn bridge_script(label: &str, colours: (&str, &str)) -> String {
-    let config = crate::link::js_literal(&bridge_config(label, colours));
+    let mut config = bridge_config(label, colours);
+    config["versions"] = versions();
+    let config = crate::link::js_literal(&config);
     include_str!("bridge.js").replacen("__EO_SHELL_CONFIG__", &config, 1)
 }
 
@@ -344,6 +358,19 @@ mod tests {
     fn the_bridge_script_carries_its_config() {
         let script = bridge_script(DEBUG, DEFAULT_TITLE_BAR);
         assert!(!script.contains("__EO_SHELL_CONFIG__"));
-        assert!(script.contains(r#"{"window":"debug","chrome":null}"#));
+        assert!(script.contains(r#"{"window":"debug","chrome":null,"versions":{"tauri":"#));
+    }
+
+    #[test]
+    fn the_page_is_told_the_shells_versions() {
+        let versions = versions();
+        assert_eq!(versions["tauri"], tauri::VERSION);
+        assert!(
+            versions
+                .as_object()
+                .expect("an object")
+                .values()
+                .all(|version| version.as_str().is_some_and(|text| !text.is_empty()))
+        );
     }
 }

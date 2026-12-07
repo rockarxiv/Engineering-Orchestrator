@@ -101,6 +101,7 @@ pub mod gallery;
 pub mod identity;
 pub mod indexes;
 pub mod item_brief;
+pub mod item_update;
 pub mod live;
 pub mod making;
 pub mod modules;
@@ -444,6 +445,34 @@ impl Channels {
                     }
                 })
             }),
+            // W8 LF-2: `items:update` whole, where `routes.rs` sends it here (no backend is
+            // spawned); a pack's field the pack cannot read handed back whole.
+            item_update::CHANNEL => {
+                let editing = item_update::Editing {
+                    store: Rc::clone(&self.store),
+                    files: self.supervisor.attachments(),
+                    record: Rc::new(item_update::InstalledRecord),
+                    packs: crate::pack::installed().iter().map(AsRef::as_ref).collect(),
+                };
+                let answering = item_update::answer_later(editing, payload);
+                let writer = Rc::clone(&self.store);
+                let payload = payload.cloned();
+                return Some(Box::pin(async move {
+                    match answering.await {
+                        item_update::Answered::Envelope(answer) => answer,
+                        item_update::Answered::HandBack => {
+                            writer
+                                .writer()
+                                .forward(crate::router::Request {
+                                    window: "main".to_owned(),
+                                    channel: item_update::CHANNEL.to_owned(),
+                                    payload,
+                                })
+                                .await
+                        }
+                    }
+                }));
+            }
             // W8 LA-2: a pipeline's held template update and origin, on whichever record holds
             // them; a payload the reader cannot follow handed back whole.
             _ if pipelines::HELD_CHANNELS.contains(&channel) => {

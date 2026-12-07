@@ -618,6 +618,144 @@ fn job_by_id(connection: &Connection, id: &str) -> Result<Option<Job>, Fault> {
     found.into_iter().next().map(to_job).transpose()
 }
 
+/// `ItemOrigin`: which job filed an item, from the occurrence that fired it (`originOfItem`,
+/// `originIndex` in `jobs/origin.ts`), for the board and the item page where the core answers
+/// them whole (rust/W8.md LF-1). `None` where the job is gone.
+fn origin_of(
+    connection: &Connection,
+    jobs: &mut std::collections::HashMap<String, Option<Job>>,
+    occurrence: &[Sql],
+    finding_keys: &std::collections::HashMap<String, Value>,
+) -> Result<Option<Value>, Fault> {
+    let (Sql::Text(occurrence_id), Sql::Text(job_id), Sql::Text(item_id)) =
+        (&occurrence[0], &occurrence[1], &occurrence[2])
+    else {
+        return Ok(None);
+    };
+    if !jobs.contains_key(job_id) {
+        let job = job_by_id(connection, job_id)?;
+        jobs.insert(job_id.clone(), job);
+    }
+    let Some(Some(job)) = jobs.get(job_id) else {
+        return Ok(None);
+    };
+    let kind = job.kind().to_owned();
+    let finding_key = if kind == "watch" {
+        finding_keys.get(item_id).cloned().unwrap_or(Value::Null)
+    } else {
+        Value::Null
+    };
+    Ok(Some(json!({
+        "jobId": job.view["id"],
+        "jobName": job.view["name"],
+        "trigger": kind,
+        "occurrenceId": occurrence_id,
+        "firedAt": js_value(occurrence[3].clone()),
+        "costCents": js::number(cost_cents(connection, &Sql::Text(item_id.clone()))?),
+        "findingKey": finding_key,
+    })))
+}
+
+/// `eventKeysForItems(db, itemIds)`: the key of the finding each item was `created` for.
+fn finding_keys(
+    connection: &Connection,
+    item_ids: &[String],
+) -> Result<std::collections::HashMap<String, Value>, Fault> {
+    let mut keys = std::collections::HashMap::new();
+    if item_ids.is_empty() {
+        return Ok(keys);
+    }
+    let marks = vec!["?"; item_ids.len()].join(", ");
+    let parameters: Vec<Sql> = item_ids.iter().map(|id| Sql::Text(id.clone())).collect();
+    for row in rows(
+        connection,
+        &format!(
+            "SELECT item_id, event_key FROM job_events WHERE (outcome = 'created' AND item_id IN ({marks}))"
+        ),
+        &parameters,
+    )
+    .map_err(sql)?
+    {
+        if let Sql::Text(item_id) = &row[0] {
+            keys.insert(item_id.clone(), js_value(row[1].clone()));
+        }
+    }
+    Ok(keys)
+}
+
+/// `originIndex(db, itemIds)`: the origin of each item a job filed, by item id, the earliest fired
+/// occurrence first.
+pub(crate) fn origin_index(
+    connection: &Connection,
+    item_ids: &[String],
+) -> Result<std::collections::HashMap<String, Value>, String> {
+    let mut origins = std::collections::HashMap::new();
+    if item_ids.is_empty() {
+        return Ok(origins);
+    }
+    let found = (|| -> Result<(), Fault> {
+        let keys = finding_keys(connection, item_ids)?;
+        let marks = vec!["?"; item_ids.len()].join(", ");
+        let parameters: Vec<Sql> = item_ids.iter().map(|id| Sql::Text(id.clone())).collect();
+        let mut jobs = std::collections::HashMap::new();
+        for occurrence in rows(
+            connection,
+            &format!(
+                "SELECT id, job_id, item_id, fired_at FROM job_occurrences \
+                 WHERE (item_id IN ({marks}) AND status = 'fired') ORDER BY due_at, id"
+            ),
+            &parameters,
+        )
+        .map_err(sql)?
+        {
+            let Sql::Text(item_id) = &occurrence[2] else {
+                continue;
+            };
+            if origins.contains_key(item_id) {
+                continue;
+            }
+            if let Some(origin) = origin_of(connection, &mut jobs, &occurrence, &keys)? {
+                origins.insert(item_id.clone(), origin);
+            }
+        }
+        Ok(())
+    })();
+    found.map_err(fault_text)?;
+    Ok(origins)
+}
+
+/// `originOfItem(db, itemId)`: the item's origin, or `null`.
+pub(crate) fn origin_of_item(connection: &Connection, item_id: &str) -> Result<Value, String> {
+    let found = (|| -> Result<Value, Fault> {
+        let Some(occurrence) = rows(
+            connection,
+            "SELECT id, job_id, item_id, fired_at FROM job_occurrences \
+             WHERE (item_id = ?1 AND status = 'fired') ORDER BY due_at, id LIMIT 1",
+            &[Sql::Text(item_id.to_owned())],
+        )
+        .map_err(sql)?
+        .into_iter()
+        .next() else {
+            return Ok(Value::Null);
+        };
+        let keys = finding_keys(connection, &[item_id.to_owned()])?;
+        Ok(origin_of(
+            connection,
+            &mut std::collections::HashMap::new(),
+            &occurrence,
+            &keys,
+        )?
+        .unwrap_or(Value::Null))
+    })();
+    found.map_err(fault_text)
+}
+
+fn fault_text(fault: Fault) -> String {
+    match fault {
+        Fault::Thrown(said) | Fault::Internal(said) => said,
+    }
+}
+
 /// `activeProjectId`: the stored project when it is open, else the oldest open one.
 fn active_project_id(connection: &Connection) -> Result<Option<String>, Fault> {
     let open: Vec<Sql> = rows(

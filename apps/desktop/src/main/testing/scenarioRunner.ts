@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { request as httpRequest } from "node:http";
 import { connect as tcpConnect, createServer as createTcpServer, type Server as TcpServer, type Socket } from "node:net";
 import { createInterface } from "node:readline";
@@ -21,12 +21,15 @@ import type { ShellHello } from "../shell/link.js";
 import { running } from "./escapingDescendants.js";
 import { startFakeJira, type FakeJira } from "./fakeJira.js";
 import { startFakeRegistry, type FakeRegistry } from "./fakeRegistry.js";
+import { asNodeLaunchArgv, asNodeLaunchText, type BinaryLaunches } from "./nodeLaunches.js";
 import { sourceTreeResources } from "./platform.js";
 import { mintScenarioId, resetSharedIds, serveIds, sharedIds } from "./scenarioIds.mjs";
 import { removeScratch } from "./scratch.js";
 import { checkTimeline } from "./scenarios/oracles.js";
 import { JIRA_TABLES, OBSERVED_TABLES, OPTIONAL_TABLES, type ForgeCall, type ForgeScript, type Observation, type ProcessObservation, type McpStep, type QuitChoice, type RecordServerStep, type Row, type Scenario, type Step, type TableDelta, type Timeline } from "./scenarios/format.js";
 import { rustProviderHostPath } from "../providers/rustProvider.js";
+import { rustMcpServerPath } from "../mcp/eoServerRust.js";
+import { rustMcpSupervisorPath } from "../mcp/superviseStdioServerRust.js";
 import type { RunningServer } from "../server/start.js";
 
 /**
@@ -76,7 +79,10 @@ import type { RunningServer } from "../server/start.js";
  *   is observed on its side, as its `push` and `effect` lines (rust/W8.md, H1). A line it still
  *   writes for a backend is a failure naming what it asked for, answered so nothing waits on it;
  *   and a start that opens no window is one too, after which the scenario runs on, so each run
- *   says what fails first behind the window.
+ *   says what fails first behind the window. A launch with a kill switch set (`start`'s
+ *   `rustOff`) is a launch with Node, as the Tauri shell's is (rust/W8.md, L1): the backend beside
+ *   a core host told what the switch returns to it. While a launch runs without one, the process
+ *   table under the core host holds no Node but `node moduleHost.mjs` and the harness's fakes.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -186,15 +192,54 @@ function processState(pid: number): string {
   }
 }
 
+/** Node, by the binary it runs: this process's, or one called `node`. */
+const NODE_BINARY = realpathSync(process.execPath);
+
+/**
+ * Every Node process under `root`, at any depth, with the script it runs (its first argument
+ * that is not a flag), read from `/proc`. What it reads of a pid it has found to be Node is
+ * kept in `known`, as a process's binary changes only on an exec.
+ */
+function nodeDescendants(root: number, known: Map<number, string | null>): { pid: number; script: string }[] {
+  const found: { pid: number; script: string }[] = [];
+  const queue = [...childProcesses(root).keys()];
+  const visited = new Set<number>();
+  for (let pid = queue.shift(); pid !== undefined; pid = queue.shift()) {
+    if (visited.has(pid)) continue;
+    visited.add(pid);
+    queue.push(...childProcesses(pid).keys());
+    let script = known.get(pid);
+    if (script === undefined) {
+      try {
+        const binary = readlinkSync(`/proc/${pid}/exe`);
+        if (binary !== NODE_BINARY && !/^node(\d+)?$/.test(basename(binary))) continue;
+        const argv = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").filter(Boolean);
+        // No command line yet: a process mid-`execve` into Node, whose executable is set before
+        // its arguments are (or one on its way out). Not cached, so the next pass reads what it runs.
+        if (argv.length === 0) continue;
+        script = argv.slice(1).find((argument) => !argument.startsWith("-")) ?? argv.join(" ");
+      } catch {
+        // Gone, or not readable: nothing to say of it.
+        continue;
+      }
+      known.set(pid, script);
+    }
+    if (script !== null) found.push({ pid, script });
+  }
+  return found;
+}
+
 // ─── Normalisation ───
 
 /**
  * Makes an observation the same on every run and every machine: ids become `<id#n>` by first
  * appearance (inside strings too), the scratch directory `<data>`, this repository `<repo>`,
  * Node `<node>`, loopback ports `<port#n>`, bearers and long random tokens `<token#n>`, the
- * SDK's request ids `<request#n>`. Pids are dropped where they are read.
+ * SDK's request ids `<request#n>`. Pids are dropped where they are read. In `rust`, `launches`
+ * names the binaries a launch with no Node hands its agents in place of Node and a script, and
+ * each is read as that launch with Node hands it (`nodeLaunches.ts`, rust/W8.md L1b).
  */
-export function normaliser(paths: { scratch: string; repository: string; node: string }): (value: unknown) => unknown {
+export function normaliser(paths: { scratch: string; repository: string; node: string; launches?: BinaryLaunches }): (value: unknown) => unknown {
   const ids = new Map<string, string>();
   const ports = new Map<string, string>();
   const tokens = new Map<string, string>();
@@ -216,7 +261,7 @@ export function normaliser(paths: { scratch: string; repository: string; node: s
     [paths.node, "<node>"],
   ];
   const text = (value: string, key: string | null): string => {
-    let out = value;
+    let out = paths.launches === undefined ? value : asNodeLaunchText(value, paths.launches);
     for (const [from, to] of replacements) if (from !== "") out = out.split(from).join(to);
     // A directory EO made with `mkdtemp` in its temporary directory (the scratch, `TMPDIR`): a
     // side call's working directory, say. Its last six characters are random every run.
@@ -234,7 +279,11 @@ export function normaliser(paths: { scratch: string; repository: string; node: s
   };
   const walk = (value: unknown, key: string | null): unknown => {
     if (typeof value === "string") return text(value, key);
-    if (Array.isArray(value)) return value.map((entry) => walk(entry, null));
+    if (Array.isArray(value)) {
+      const launches = paths.launches;
+      const entries = launches !== undefined && value.every((entry) => typeof entry === "string") ? asNodeLaunchArgv(value as string[], launches) : value;
+      return entries.map((entry) => walk(entry, null));
+    }
     if (value !== null && typeof value === "object") {
       const out: Record<string, unknown> = {};
       for (const [name, entry] of Object.entries(value)) {
@@ -295,6 +344,38 @@ export function ownsOf(configuration: Configuration): string[] | null {
  * the scenario's own environment replaces this one's while it runs.
  */
 const PACKAGED_CORE_HOST = process.env.EO_CORE_HOST_PACKAGED === "1";
+
+/**
+ * `rust`: the binaries a launch with no Node hands its agents in place of Node and a script
+ * (rust/W8.md L1b) — `eo-mcp-server` for `eoServer.mjs`, `eo-mcp-supervisor` for
+ * `superviseStdioServer.mjs`, and `eo-codex-hook`, built beside the provider host, for
+ * `codexSearchHookCommand.mjs` — as the core host finds them: the source tree's release builds.
+ * Missing, the scenario stops here naming the build, rather than failing on the Node the core
+ * would run in its place.
+ */
+function nodeFreeLaunches(name: string, providerHost: string | null): BinaryLaunches {
+  const resources = sourceTreeResources();
+  const eoServer = rustMcpServerPath({}, undefined);
+  const supervisor = rustMcpSupervisorPath({}, undefined);
+  const hook = providerHost === null ? null : join(dirname(providerHost), process.platform === "win32" ? "eo-codex-hook.exe" : "eo-codex-hook");
+  const missing = [
+    ...(eoServer === null ? ["rust/eo-mcp-server (pnpm rust:mcp)"] : []),
+    ...(supervisor === null ? ["rust/eo-mcp-supervisor (pnpm rust:mcp-supervisor)"] : []),
+    ...(hook === null || !existsSync(hook) ? ["eo-codex-hook beside rust/eo-provider-host (pnpm rust:provider-host)"] : []),
+  ];
+  if (eoServer === null || supervisor === null || missing.length > 0) throw new Error(`${name}: \`rust\` needs the release builds a launch with no Node hands its agents: ${missing.join(", ")}`);
+  return { node: process.execPath, eoServer: { binary: eoServer, script: resources.eoMcpServer }, supervisor: { binary: supervisor, script: resources.mcpServerSupervisor } };
+}
+
+/**
+ * The environment of a launch with no Node: the harness's less its kill switches. `EO_RUST=off`
+ * is there for the TypeScript backend the other configurations run, and a launch with any switch
+ * set spawns Node (`owns::launch`, rust/W8.md L1), so the shell's own environment never holds one;
+ * given it, the core host would choose Node and the scripts where the shell chooses the binaries.
+ */
+function withoutKillSwitches(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => name !== "EO_RUST" && name !== "EO_RUST_OFF"));
+}
 
 /**
  * `eo-core-host`, built: `EO_CORE_HOST` when set, otherwise apps/shell's, brought up to date.
@@ -364,6 +445,8 @@ export interface CoreHostOptions {
   rustOff?: string;
   /** False in `rust`: no backend at the other end (`--no-backend`). */
   backend?: boolean;
+  /** Its environment, where not this process's. */
+  env?: NodeJS.ProcessEnv;
 }
 
 export function startCoreHost(options: CoreHostOptions): CoreHost {
@@ -388,6 +471,7 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
   const child = spawn(options.binary, args, {
     stdio: ["pipe", "pipe", "inherit"],
     windowsHide: true,
+    ...(options.env === undefined ? {} : { env: options.env }),
   });
   let gone = false;
   let ending = false;
@@ -1567,9 +1651,10 @@ let heldBy: symbol | null = null;
 export async function runScenario(scenario: Scenario, options: RunOptions = {}): Promise<ScenarioRun> {
   const owns = ownsOf(options.configuration ?? "ts");
   const coreHost = options.coreHost;
-  // `rust`: no Node backend at all. Otherwise, a core that owns `core` owns the loop.
+  // `rust`: no Node backend at all, unless a launch sets a kill switch (`start`'s `rustOff`).
+  // A core that owns `core` owns the loop, so a backend beside it must not start its own.
   const headless = options.configuration === "rust";
-  const coreOwned = !headless && owns?.includes("core") === true;
+  const coreOwned = owns?.includes("core") === true;
   if (owns !== null && coreHost === undefined) throw new Error(`${scenario.name}: ${String(options.configuration)} needs eo-core-host (buildCoreHost)`);
   const scratch = mkdtempSync(join(MACHINE_TMP, "eo-scenario-"));
   const userData = join(scratch, "EO");
@@ -1624,12 +1709,18 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   // before this machine's environment is put aside, and named to the backend on globalThis.
   const rustClaude = !headless && owns?.includes("provider-claude") === true;
   const rustProviders = rustClaude || (!headless && owns?.includes("provider-codex") === true);
-  const providerHost = rustProviders ? rustProviderHostPath() : null;
+  // In `rust` the core host starts its own, and the backend of a launch with a kill switch set
+  // starts one where the switch leaves the providers Rust's (`EO_RUST_OFF=core` does, rust/W8.md,
+  // L1): named, so it is the one this harness knows and asks whether it is quiet. One started by
+  // this worker's earlier backends lives as long as the worker (one host per Node process): known,
+  // so it is not taken for work.
+  const providerHost = rustProviders || headless ? rustProviderHostPath() : null;
   if (rustProviders && providerHost === null) throw new Error(`${scenario.name}: ${String(options.configuration)} needs rust/eo-provider-host (pnpm rust:provider-host, or EO_PROVIDER_HOST)`);
   (globalThis as { __EO_PROVIDER_HOST__?: string | undefined }).__EO_PROVIDER_HOST__ = providerHost ?? undefined;
-  // In `rust` no backend starts one, but this worker's earlier backends may have, and it lives as
-  // long as the worker (one host per Node process): known, so it is not taken for work.
-  providerHostBinary = providerHost ?? (headless ? rustProviderHostPath() : null);
+  providerHostBinary = providerHost;
+  // `rust`: what a launch with no Node hands its agents, read as the launch with Node hands it, so
+  // the recording holds it to the same servers (rust/W8.md L1b). A bundle's host names its own.
+  const launches = headless && !PACKAGED_CORE_HOST ? nodeFreeLaunches(scenario.name, providerHost) : undefined;
 
   // A machine of its own: nothing of this one's environment reaches the backend or its children.
   // No SHELL, so EO asks no login shell for a PATH (process/searchPath.ts) and the agents' PATH
@@ -1723,7 +1814,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   resetScenarioIds();
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate"], now: scenario.start });
 
-  const normalise = normaliser({ scratch, repository: REPOSITORY, node: process.execPath });
+  const normalise = normaliser({ scratch, repository: REPOSITORY, node: process.execPath, ...(launches === undefined ? {} : { launches }) });
   const traffic: Traffic = { pushes: [], effects: [], calls: [], lines: 0, deferred: 0, node: [] };
   const fakes = new Map<string, FakeProcess>();
   const before = new Map<string, Map<string, Row>>();
@@ -1744,6 +1835,10 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   const mcpSessions = new Map<string, string>();
   let backend: Backend | null = null;
   let host: CoreHost | null = null;
+  /** Whether this launch spawned no Node backend: `rust`, with no kill switch set (rust/W8.md, L1). */
+  let nodeFree = false;
+  /** What the process table under a Node-free launch's core host was found to run (`nodeDescendants`). */
+  const nodeSeen = new Map<number, string | null>();
   const hostProblems: string[] = [];
   const orphans: Backend[] = [];
   const dbPath = join(userData, "eo.db");
@@ -1864,6 +1959,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       discoverFakes();
       const now = fingerprint(side.db, traffic, stepDir, fakes, core, jira, registry);
       now.text += `|providers:${providers.text}`;
+      if (nodeFree && core !== null) strayNode(core.host.pid);
       // The record server's writes, in this process: its database moving is work going on.
       if (record !== null) now.text += `|record:${String(record.side.db.get<{ data_version: number }>(sql`PRAGMA data_version`)?.data_version ?? 0)}`;
       // A request on its way to the record server, or its answer on its way back, is work: time
@@ -1928,8 +2024,27 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     }
   }
 
+  /**
+   * `rust`: a failure for each Node under a Node-free launch's core host that is neither
+   * `node moduleHost.mjs`, which is how a module runs (rust/W8.md, L1), nor one of this harness's
+   * own: a fake CLI or step from this directory, or a script in the scenario's scratch directory
+   * (a managed runtime standing in for a CLI, the stub forge).
+   */
+  function strayNode(root: number): void {
+    const scratchReal = realpathSync(scratch);
+    for (const { script } of nodeDescendants(root, nodeSeen)) {
+      if (basename(script) === "moduleHost.mjs") continue;
+      if ([here, scratch, scratchReal].some((allowed) => script.startsWith(allowed + "/"))) continue;
+      const stray = `\`rust\`: Node ran ${script.replace(REPOSITORY, "<repo>")} beside the core, where a launch with no kill switch set runs only \`node moduleHost.mjs\` (rust/W8.md, L1)`;
+      if (!failures.includes(stray)) failures.push(stray);
+    }
+  }
+
   async function start(rustOff?: string): Promise<void> {
     const ready = { opened: false };
+    // `rust`: a launch spawns no Node unless a kill switch is set, when it is the launch with
+    // Node it was before the lift (rust/W8.md, L1).
+    nodeFree = headless && rustOff === undefined;
     // `rust`: a launch while the last one's core host still runs, which a quit nothing performed
     // would leave. The core performs its own quit since D1, and the harness closes the host on
     // it, so this is a guard: a failure that names it, and that host ended here, so it is not
@@ -1951,12 +2066,13 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         // A core host run from a bundle finds its own (rust/W8.md N1).
         ...(PACKAGED_CORE_HOST ? {} : { prompts: resources.prompts, node: process.execPath, moduleHost: resources.moduleHost }),
         ...(registry === null ? {} : { npmRegistry: registry.url }),
-        // In `rust` there is no backend to give the loop back to: every launch is the core's.
-        ...(rustOff === undefined || headless ? {} : { rustOff }),
-        ...(headless ? { backend: false } : {}),
+        ...(rustOff === undefined ? {} : { rustOff }),
+        ...(nodeFree ? { backend: false } : {}),
+        // The shell's environment, which holds no kill switch (rust/W8.md L1b).
+        ...(nodeFree && launches !== undefined ? { env: withoutKillSwitches(process.env) } : {}),
       });
     }
-    if (headless && host !== null) {
+    if (nodeFree && host !== null) {
       // The core is the backend: it boots itself and opens the window (rust/W8.md, B1). If it
       // does not, the start is over once it has gone quiet without opening one.
       backend = headlessCore(host, traffic, ready, person, keychain, userData, failures);

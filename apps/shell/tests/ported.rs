@@ -76,6 +76,8 @@ mod index_for_agents;
 mod item_brief;
 #[path = "ported/items.rs"]
 mod items;
+#[path = "ported/items_update.rs"]
+mod items_update;
 #[path = "ported/items_update_jira.rs"]
 mod items_update_jira;
 #[path = "ported/items_writes.rs"]
@@ -100,6 +102,8 @@ mod knowledge_writes;
 mod making;
 #[path = "ported/mcp.rs"]
 mod mcp;
+#[path = "ported/mcp_clients.rs"]
+mod mcp_clients;
 #[path = "ported/mcp_tools.rs"]
 mod mcp_tools;
 #[path = "ported/memory.rs"]
@@ -180,6 +184,8 @@ mod run_result_key;
 mod runs;
 #[path = "ported/runtimes.rs"]
 mod runtimes;
+#[path = "ported/scenario_output.rs"]
+mod scenario_output;
 #[path = "ported/secrets.rs"]
 mod secrets;
 #[path = "ported/section_document.rs"]

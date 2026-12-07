@@ -6,8 +6,9 @@
 //!   kept under `<userData>/mcp` with the keychain `hello` names. Its listener, its sessions and
 //!   the slots reserved for them, the reconcile queue that starts, stops and rebinds it, and the
 //!   problem it reports are here; the router answers `mcp:getStatus`, `mcp:setConfig` and
-//!   `mcp:regenerateToken` ([`register`]), and the backend starts it where `startMain` reconciled
-//!   its own (`core.mcp.reconcile`).
+//!   `mcp:regenerateToken` ([`register`]), with `mcp:detectClients` and `mcp:registerWith`,
+//!   which run the person's own MCP clients ([`clients`], rust/W8.md LF-1), and the backend
+//!   starts it where `startMain` reconciled its own (`core.mcp.reconcile`).
 //! - **The administrative host** (`mcpHost/admin.ts`): the whole catalogue, ungated, on an
 //!   ephemeral loopback port, for the system agent. It answers a bearer only while a lease names
 //!   it. A lease is made by one call, `core.mcp.adminLease`, which the backend makes from
@@ -24,6 +25,7 @@
 
 pub mod alias_use;
 pub mod catalog;
+pub mod clients;
 pub mod http;
 pub mod runs;
 pub mod session;
@@ -54,8 +56,15 @@ use token::Tokens;
 /// The subsystem's name: `core.mcp.*`, and what `rustOwns` names.
 pub const NAME: &str = "mcp";
 
-/// The channels answered here while Rust owns `mcp`.
-pub const CHANNELS: [&str; 3] = ["mcp:getStatus", "mcp:setConfig", "mcp:regenerateToken"];
+/// The channels answered here while Rust owns `mcp`: the server's three, and the two that run
+/// this machine's MCP clients ([`clients`], rust/W8.md LF-1).
+pub const CHANNELS: [&str; 5] = [
+    "mcp:getStatus",
+    "mcp:setConfig",
+    "mcp:regenerateToken",
+    "mcp:detectClients",
+    "mcp:registerWith",
+];
 
 /// `MCP_ENABLED_KEY`, `MCP_PORT_KEY`, `MCP_DANGEROUS_KEY`, `DEFAULT_PORT`.
 const ENABLED_KEY: &str = "mcp.enabled";
@@ -478,6 +487,43 @@ impl Inner {
         self.reconcile().await
     }
 
+    /// `currentRegistration(context)`: where the server listens and its token, or `None` while
+    /// there is nothing for a client to join.
+    fn registration(&self) -> Option<clients::Registration> {
+        let status = self.status_with_token();
+        let port = status["listeningPort"].as_u64()?;
+        let token = status["token"].as_str()?;
+        Some(clients::Registration {
+            url: format!("http://127.0.0.1:{port}/mcp"),
+            token: token.to_owned(),
+        })
+    }
+
+    /// `mcp:detectClients` (`detectMcpClients`).
+    async fn detect_clients(&self) -> Value {
+        let alias_use = match self.deps.store.setting(alias_use::ALIAS_USE_KEY) {
+            Ok(stored) => stored,
+            Err(error) => {
+                eprintln!("[eo-core] which names the MCP clients call could not be read: {error}");
+                None
+            }
+        };
+        let registration = self.registration();
+        clients::detect_answer(
+            &clients::context(),
+            registration.as_ref(),
+            alias_use.as_ref(),
+        )
+        .await
+    }
+
+    /// `mcp:registerWith` (`registerMcpWith`).
+    async fn register_with(&self, payload: &Value) -> Value {
+        let id = payload["id"].as_str().unwrap_or_default().to_owned();
+        let registration = self.registration();
+        clients::register_answer(&clients::context(), &id, registration.as_ref()).await
+    }
+
     /// `mcp:regenerateToken`.
     async fn regenerate_token(&self) -> Value {
         if let Err(reason) = self.tokens.mint() {
@@ -634,6 +680,8 @@ impl Subsystem for Mcp {
             "getStatus" => Box::pin(std::future::ready(Ok(inner.status_with_token()))),
             "setConfig" => Box::pin(async move { Ok(inner.set_config(args).await) }),
             "regenerateToken" => Box::pin(async move { Ok(inner.regenerate_token().await) }),
+            "detectClients" => Box::pin(async move { Ok(inner.detect_clients().await) }),
+            "registerWith" => Box::pin(async move { Ok(inner.register_with(&args).await) }),
             // The quit's: started, not waited for (`void mcpHost.stop()`).
             "stop" => {
                 tokio::task::spawn_local(async move { inner.stop().await });
@@ -713,10 +761,16 @@ fn void(payload: Option<&Value>) -> Result<Value, Vec<String>> {
 
 /// The channels this subsystem answers, on the router, reaching the core through `core`.
 pub fn register(router: Router, core: &CoreHandle) -> Router {
-    let routes: [(&str, Check, &str); 3] = [
+    let routes: [(&str, Check, &str); 5] = [
         ("mcp:getStatus", void, "getStatus"),
         ("mcp:setConfig", check_set_config, "setConfig"),
         ("mcp:regenerateToken", void, "regenerateToken"),
+        ("mcp:detectClients", void, "detectClients"),
+        (
+            "mcp:registerWith",
+            clients::check_register_with,
+            "registerWith",
+        ),
     ];
     let mut router = router;
     for (channel, check, method) in routes {

@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use eo_pack_developer::answering::{require_agent, require_item};
 use eo_pack_developer::repository_intelligence::{
-    IndexStep, binary, channels, delivery, doors, fingerprint, index_step,
+    IndexStep, binary, channels, delivery, doors, fingerprint, index_step, install,
 };
 use eo_shell::core::store::{Announce, Recorder, Store};
 use eo_shell::ported::write::{Pusher, Writer};
@@ -176,6 +176,7 @@ fn the_repository_index_is_the_typescripts() {
             {
                 doors::Prepared::Answer(answer) => answer,
                 doors::Prepared::Node => panic!("{what}: handed to Node"),
+                doors::Prepared::Fetch(_) => panic!("{what}: fetched"),
             }
         } else if let Some(args) = call.get("finish") {
             match doors::finish(text(&args["id"]), args["refused"].as_str()) {
@@ -206,18 +207,183 @@ fn the_repository_index_is_the_typescripts() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A press that needs the binary is Node's whole, and in flight until its `finish`: a second
-/// press is turned away here meanwhile, and the `finish` is handed on with it.
-#[test]
-fn a_press_that_needs_the_binary_is_nodes_whole() {
-    let root = format!("{}-press", scratch_root());
-    let _ = std::fs::remove_dir_all(&root);
+/// `crc32` as gzip's trailer carries it.
+fn crc32(bytes: &[u8]) -> u32 {
+    let mut crc = 0xffff_ffff_u32;
+    for byte in bytes {
+        crc ^= u32::from(*byte);
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xedb8_8320 & mask);
+        }
+    }
+    !crc
+}
+
+/// A gzip of `data` in stored deflate blocks: what `gunzipSync` reads, with no compressor.
+fn gzip(data: &[u8]) -> Vec<u8> {
+    let mut out = vec![0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff];
+    let mut chunks = data.chunks(0xffff).peekable();
+    if chunks.peek().is_none() {
+        out.extend([1, 0, 0, 0xff, 0xff]);
+    }
+    while let Some(chunk) = chunks.next() {
+        let last = u8::from(chunks.peek().is_none());
+        let length = u16::try_from(chunk.len()).expect("a stored block");
+        out.push(last);
+        out.extend(length.to_le_bytes());
+        out.extend((!length).to_le_bytes());
+        out.extend(chunk);
+    }
+    out.extend(crc32(data).to_le_bytes());
+    out.extend(u32::try_from(data.len()).expect("a size").to_le_bytes());
+    out
+}
+
+/// A ustar archive of regular files: each a path, its contents and its mode.
+fn tar(entries: &[(&str, &[u8], u32)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (path, contents, mode) in entries {
+        let mut header = [0_u8; 512];
+        header[..path.len()].copy_from_slice(path.as_bytes());
+        let octal = |field: &mut [u8], value: usize| {
+            let text = format!("{value:0width$o}\0", width = field.len() - 1);
+            field.copy_from_slice(text.as_bytes());
+        };
+        octal(&mut header[100..108], *mode as usize);
+        octal(&mut header[108..116], 0);
+        octal(&mut header[116..124], 0);
+        octal(&mut header[124..136], contents.len());
+        octal(&mut header[136..148], 0);
+        header[156] = b'0';
+        header[257..263].copy_from_slice(b"ustar\0");
+        header[263..265].copy_from_slice(b"00");
+        header[148..156].copy_from_slice(b"        ");
+        let sum: u32 = header.iter().map(|byte| u32::from(*byte)).sum();
+        header[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+        out.extend(header);
+        out.extend(*contents);
+        out.resize(out.len().div_ceil(512) * 512, 0);
+    }
+    out.resize(out.len() + 1024, 0);
+    out
+}
+
+/// `sha256sum`'s digest of `bytes`, from the system's own tool (no hashing crate here).
+#[cfg(unix)]
+fn sha256_hex(bytes: &[u8]) -> String {
+    use std::io::Write;
+    let tools: [(&str, &[&str]); 2] = [("sha256sum", &[]), ("shasum", &["-a", "256"])];
+    for (tool, args) in tools {
+        let Ok(mut child) = std::process::Command::new(tool)
+            .args(args)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+        else {
+            continue;
+        };
+        child
+            .stdin
+            .take()
+            .expect("stdin")
+            .write_all(bytes)
+            .expect("the bytes");
+        let output = child.wait_with_output().expect("the digest");
+        let text = String::from_utf8_lossy(&output.stdout).into_owned();
+        return text
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+    }
+    panic!("no sha256sum or shasum on this machine")
+}
+
+/// The release a fake upstream publishes: a path's status and body, everything else 404.
+#[derive(Clone, Default)]
+struct Release {
+    answers: Vec<(String, u16, Vec<u8>)>,
+    asked: Arc<std::sync::Mutex<Vec<String>>>,
+}
+
+const ASSET: &str = "codewiki-x86_64-unknown-linux-gnu.tar.gz";
+
+impl Release {
+    fn publishing(checksum: (u16, Vec<u8>), archive: (u16, Vec<u8>)) -> Self {
+        let at = format!("/0xsyncroot/codewiki/releases/download/v0.2.1/{ASSET}");
+        Self {
+            answers: vec![
+                (format!("{at}.sha256"), checksum.0, checksum.1),
+                (at, archive.0, archive.1),
+            ],
+            asked: Arc::default(),
+        }
+    }
+
+    /// Served on loopback, on the runtime the test drives: its base URL.
+    fn serve(&self, runtime: &tokio::runtime::Runtime) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = runtime
+            .block_on(tokio::net::TcpListener::bind(("127.0.0.1", 0)))
+            .expect("a port");
+        let base = format!(
+            "http://127.0.0.1:{}",
+            listener.local_addr().expect("an address").port()
+        );
+        let release = self.clone();
+        runtime.spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let release = release.clone();
+                tokio::spawn(async move {
+                    let mut received = Vec::new();
+                    let mut chunk = [0_u8; 4096];
+                    while !received.windows(4).any(|window| window == b"\r\n\r\n") {
+                        match stream.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(read) => received.extend_from_slice(&chunk[..read]),
+                        }
+                    }
+                    let head = String::from_utf8_lossy(&received).into_owned();
+                    let path = head.split(' ').nth(1).unwrap_or_default().to_owned();
+                    release.asked.lock().expect("asked").push(path.clone());
+                    let (status, body) = release
+                        .answers
+                        .iter()
+                        .find(|(at, _, _)| *at == path)
+                        .map_or((404, b"Not Found".to_vec()), |(_, status, body)| {
+                            (*status, body.clone())
+                        });
+                    let head = format!(
+                        "HTTP/1.1 {status} Answered\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(head.as_bytes()).await;
+                    let _ = stream.write_all(&body).await;
+                    let _ = stream.shutdown().await;
+                });
+            }
+        });
+        base
+    }
+
+    fn asked(&self) -> Vec<String> {
+        self.asked.lock().expect("asked").clone()
+    }
+}
+
+/// The recording's database and checkouts with the switch on, on a supported machine whose cache
+/// holds nothing: the store, its writer, the cache root and the checkouts' root.
+fn switched_on(root: &str) -> (Store, Arc<Writer>, std::path::PathBuf, String) {
+    let _ = std::fs::remove_dir_all(root);
     let recorded = common::fixture("ported-repository-index.json");
     let recorded: Value =
-        serde_json::from_str(&recorded.to_string().replace("$ROOT", &root)).expect("JSON");
-    let (store, _writer) = store_with(&recorded["tables"]);
+        serde_json::from_str(&recorded.to_string().replace("$ROOT", root)).expect("JSON");
+    let (store, writer) = store_with(&recorded["tables"]);
     let worktree_root = text(&recorded["worktreeRoot"]).to_owned();
-    std::fs::create_dir_all(format!("{worktree_root}/SHOP-1")).expect("a checkout");
+    for key in ["SHOP-1", "SHOP-3", "SHOP-4", "SHOP-5"] {
+        std::fs::create_dir_all(format!("{worktree_root}/{key}")).expect("a checkout");
+    }
     let intelligence = std::path::PathBuf::from(text(&recorded["intelligenceRoot"]));
     store
         .write(|connection| {
@@ -227,69 +393,301 @@ fn a_press_that_needs_the_binary_is_nodes_whole() {
             )
         })
         .expect("the switch on");
-    let ready =
-        text(&recorded["steps"][1]["answer"]["data"]["repositories"][0]["indexes"][0]["id"])
-            .to_owned();
     binary::pretend_machine(Some(("linux", "x64")));
+    (store, writer, intelligence, worktree_root)
+}
 
-    // EO has fetched nothing yet: the download is Node's.
-    let first = doors::prepare(&store, &intelligence, Some(&worktree_root), &ready);
-    assert_eq!(first.expect("prepare"), doors::Prepared::Node);
-    let again = doors::prepare(&store, &intelligence, Some(&worktree_root), &ready);
+fn runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime")
+}
+
+/// The index EO had never built (SHOP-5's), which a failed fetch writes `failed`.
+const NEVER_BUILT: &str = "0198b000-0000-7000-8000-000000000025";
+
+fn row(writer: &Writer, id: &str) -> (String, Option<String>) {
+    writer
+        .read(|connection| {
+            connection.query_row(
+                "SELECT status, error_message FROM repository_indexes WHERE id = ?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+        })
+        .expect("the row")
+}
+
+/// A press whose binary EO has not fetched yet fetches it natively (rust/W8.md LF-1): the
+/// published checksum first, then the archive, verified and unpacked into place; the press is then
+/// held, in flight until its `finish`, with the item answered for the core to claim.
+#[cfg(unix)]
+#[test]
+fn a_press_fetches_the_binary_it_needs() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = format!("{}-fetch", scratch_root());
+    let (store, _writer, intelligence, worktree_root) = switched_on(&root);
+    let archive = gzip(&tar(&[("codewiki", b"#!/bin/sh\nexit 0\n", 0o644)]));
+    let release = Release::publishing(
+        (
+            200,
+            format!("{}  {ASSET}\n", sha256_hex(&archive).to_uppercase()).into_bytes(),
+        ),
+        (200, archive),
+    );
+    let runtime = runtime();
+    install::pretend_releases(Some(&release.serve(&runtime)));
+
+    let Ok(doors::Prepared::Fetch(fetching)) =
+        doors::prepare(&store, &intelligence, Some(&worktree_root), NEVER_BUILT)
+    else {
+        panic!("a press with nothing cached fetches first");
+    };
+    // In flight while it fetches.
     assert_eq!(
-        again.expect("prepare"),
+        doors::prepare(&store, &intelligence, Some(&worktree_root), NEVER_BUILT).expect("prepare"),
         doors::Prepared::Answer(json!({
             "ok": false,
             "problem": "EO is already working on that index. It will say what happened when it has finished.",
         }))
     );
+    let answer = runtime
+        .block_on(doors::fetch_and_hold(
+            &store,
+            &intelligence,
+            NEVER_BUILT,
+            fetching,
+        ))
+        .expect("the fetch");
     assert_eq!(
-        doors::finish(&ready, None),
-        doors::Finished::Node,
-        "Node holds the press"
+        answer,
+        json!({ "ok": true, "itemId": "0198b000-0000-7000-8000-000000000019" })
     );
-    // Finished, the press is no longer in flight, and a refusal from Node ends one too.
     assert_eq!(
-        doors::prepare(&store, &intelligence, Some(&worktree_root), &ready).expect("prepare"),
-        doors::Prepared::Node
+        release.asked(),
+        [
+            format!("/0xsyncroot/codewiki/releases/download/v0.2.1/{ASSET}.sha256"),
+            format!("/0xsyncroot/codewiki/releases/download/v0.2.1/{ASSET}"),
+        ]
     );
-    doors::node_prepared(&ready, &Ok(json!({ "ok": false, "problem": "no" })));
+    let installed = binary::install_directory(&intelligence).join("codewiki");
+    let mode = std::fs::metadata(&installed)
+        .expect("the binary installed")
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o755, "made executable");
+    assert!(
+        !std::path::Path::new(&format!(
+            "{}.partial",
+            binary::install_directory(&intelligence).to_string_lossy()
+        ))
+        .exists(),
+        "nothing left half-installed"
+    );
+    assert!(matches!(
+        binary::resolve(&intelligence),
+        binary::Resolved::Cached(_)
+    ));
+    // Held now: still in flight, and a claim refused ends it with nothing done.
+    assert!(matches!(
+        doors::prepare(&store, &intelligence, Some(&worktree_root), NEVER_BUILT),
+        Ok(doors::Prepared::Answer(ref refused)) if refused["ok"] == false
+    ));
     assert_eq!(
-        doors::finish(&ready, Some("held")),
-        doors::Finished::Answer(Ok(json!({ "ok": false, "index": null, "problem": "held" })))
+        doors::finish(NEVER_BUILT, Some("Something else holds that ticket.")),
+        doors::Finished::Answer(Ok(json!({
+            "ok": false,
+            "index": null,
+            "problem": "Something else holds that ticket.",
+        })))
     );
-
-    // So is the index step where EO has fetched nothing: the download is Node's
-    // (`binary/install.ts`). With the binary cached the step, the lend and the sync are the
-    // Rust's whole (rust/W8.md P3b), which `index_for_agents.rs` replays.
-    let item = store
-        .read(|connection| {
-            connection.query_row("SELECT id FROM items WHERE key = 'SHOP-1'", [], |row| {
-                row.get::<_, String>(0)
-            })
-        })
-        .expect("the item");
-    let item = store
-        .read(|connection| Ok(require_item(connection, &json!(item))))
-        .expect("a read")
-        .expect("the item");
-    let now = || 1_750_000_000_000;
-    let step = IndexStep {
-        root: &intelligence,
-        worktree_root: Some(&worktree_root),
-        signal: None,
-        now: &now,
+    // With the binary cached, the next press is held at once, as `index_for_agents.rs` replays.
+    let Ok(doors::Prepared::Answer(held)) =
+        doors::prepare(&store, &intelligence, Some(&worktree_root), NEVER_BUILT)
+    else {
+        panic!("the cached binary is used");
     };
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .expect("a runtime");
-    assert_eq!(
-        runtime
-            .block_on(index_step(&store, &step, &json!({ "ensure": null }), &item))
-            .expect("the step"),
-        None
-    );
+    assert_eq!(held["ok"], true);
+    let _ = doors::finish(NEVER_BUILT, Some("done"));
+    install::pretend_releases(None);
     binary::pretend_machine(None);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Every way a fetch can fail ends the press with the reason on the row and EO's sentence
+/// answered, installs nothing, and leaves the next press free to try again; the index step says
+/// the same in the comment's words.
+#[cfg(unix)]
+#[test]
+fn a_fetch_that_fails_is_written_down_and_refused() {
+    let root = format!("{}-unfetched", scratch_root());
+    let good = gzip(&tar(&[("codewiki", b"#!/bin/sh\n", 0o755)]));
+    let digest = |bytes: &[u8]| {
+        (
+            200,
+            format!("{}  {ASSET}\n", sha256_hex(bytes)).into_bytes(),
+        )
+    };
+    let unsafe_archive = gzip(&tar(&[("../codewiki", b"#!/bin/sh\n", 0o755)]));
+    let elsewhere = gzip(&tar(&[("bin/codewiki", b"#!/bin/sh\n", 0o755)]));
+    let failures = [
+        (
+            "no checksum published",
+            Release::publishing((404, b"Not Found".to_vec()), (200, good.clone())),
+            format!(
+                "Installing CodeWiki failed — `the published checksum for {ASSET} answered HTTP 404`"
+            ),
+        ),
+        (
+            "a checksum that is not a digest",
+            Release::publishing((200, b"<html>moved</html>".to_vec()), (200, good.clone())),
+            format!(
+                "Installing CodeWiki failed — `the published checksum for {ASSET} was not a SHA-256 digest, so the download cannot be verified`"
+            ),
+        ),
+        (
+            "the archive refused",
+            Release::publishing(digest(&good), (503, Vec::new())),
+            "Downloading CodeWiki failed: HTTP 503.".to_owned(),
+        ),
+        (
+            "an archive that does not match",
+            Release::publishing(digest(b"something else"), (200, good.clone())),
+            "The CodeWiki download did not match the SHA-256 checksum published beside it, so EO discarded it. Nothing was installed. This is worth reporting.".to_owned(),
+        ),
+        (
+            "an archive reaching outside",
+            Release::publishing(digest(&unsafe_archive), (200, unsafe_archive.clone())),
+            "The CodeWiki archive contained an unsafe path (`../codewiki`); nothing was installed."
+                .to_owned(),
+        ),
+        (
+            "an archive without the binary at its root",
+            Release::publishing(digest(&elsewhere), (200, elsewhere.clone())),
+            "The CodeWiki archive did not contain codewiki. EO will not guess at which file to run."
+                .to_owned(),
+        ),
+    ];
+    for (what, release, reason) in failures {
+        let (store, writer, intelligence, worktree_root) = switched_on(&root);
+        let runtime = runtime();
+        install::pretend_releases(Some(&release.serve(&runtime)));
+
+        let Ok(doors::Prepared::Fetch(fetching)) =
+            doors::prepare(&store, &intelligence, Some(&worktree_root), NEVER_BUILT)
+        else {
+            panic!("{what}: a press with nothing cached fetches first");
+        };
+        let answer = runtime
+            .block_on(doors::fetch_and_hold(
+                &store,
+                &intelligence,
+                NEVER_BUILT,
+                fetching,
+            ))
+            .expect("the fetch");
+        assert_eq!(
+            answer,
+            json!({
+                "ok": false,
+                "problem": "EO could not run the indexer on this machine, so it could not touch this index. What the indexer said about it is on this index under Advanced.",
+            }),
+            "{what}: the answer"
+        );
+        assert_eq!(
+            row(&writer, NEVER_BUILT),
+            ("failed".to_owned(), Some(reason.clone())),
+            "{what}: the row"
+        );
+        assert!(
+            !binary::install_directory(&intelligence).exists(),
+            "{what}: nothing installed"
+        );
+        let leftovers: Vec<_> = std::fs::read_dir(&intelligence)
+            .map(|entries| entries.flatten().map(|entry| entry.file_name()).collect())
+            .unwrap_or_default();
+        assert!(leftovers.is_empty(), "{what}: left {leftovers:?}");
+        // The press is over: the next one tries again rather than being turned away.
+        assert!(
+            matches!(
+                doors::prepare(&store, &intelligence, Some(&worktree_root), NEVER_BUILT),
+                Ok(doors::Prepared::Fetch(_))
+            ),
+            "{what}: free to try again"
+        );
+        let _ = doors::finish(NEVER_BUILT, Some("done"));
+
+        // The index step: the same reason recorded, and said in a comment's words. Its checkout
+        // is cut from a repository, so there is one, and the press's stand-in is gone.
+        let shop = format!("{root}/shop");
+        std::fs::create_dir_all(&shop).expect("the repository");
+        for args in [
+            &["init", "-q", "-b", "main"][..],
+            &[
+                "-c",
+                "user.name=EO",
+                "-c",
+                "user.email=eo@example.invalid",
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "start",
+            ][..],
+        ] {
+            let status = std::process::Command::new("git")
+                .args(args)
+                .current_dir(&shop)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .status()
+                .expect("git");
+            assert!(status.success(), "git {args:?}");
+        }
+        std::fs::remove_dir_all(format!("{worktree_root}/SHOP-5")).expect("the stand-in");
+        let item = store
+            .read(|connection| {
+                Ok(require_item(
+                    connection,
+                    &json!("0198b000-0000-7000-8000-000000000019"),
+                ))
+            })
+            .expect("a read")
+            .expect("the item");
+        let now = || 1_750_000_000_000;
+        let step = IndexStep {
+            root: &intelligence,
+            worktree_root: Some(&worktree_root),
+            signal: None,
+            now: &now,
+        };
+        // `ensure` set: the step's run row is still the step's to make, so none is updated.
+        let answered = runtime
+            .block_on(index_step(&store, &step, &json!({ "ensure": true }), &item))
+            .expect("the index step")
+            .unwrap_or_else(|| panic!("{what}: handed to Node"));
+        assert_eq!(answered["outcome"]["ok"], false, "{what}: {answered}");
+        assert!(
+            answered["lines"]
+                .as_array()
+                .expect("lines")
+                .contains(&json!(
+                    "Downloading CodeWiki 0.2.1, which EO has not fetched on this machine yet."
+                )),
+            "{what}: {answered}"
+        );
+        assert!(
+            !text(&answered["outcome"]["reason"]).is_empty(),
+            "{what}: {answered}"
+        );
+        assert_eq!(
+            row(&writer, NEVER_BUILT),
+            ("failed".to_owned(), Some(reason.clone())),
+            "{what}: the row after the step"
+        );
+        install::pretend_releases(None);
+        binary::pretend_machine(None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

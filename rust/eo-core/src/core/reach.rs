@@ -6,6 +6,10 @@
 //! - `jobs.kickWatch` — the watch intake's kick after a watch job is resumed, where the core runs it.
 //! - `openExternal` — the person's browser opened on a URL (`platform.openExternal`), for a
 //!   connector's sign-in: the machine's, where the core owns the backend's half.
+//! - `supervisor.handleRecordMessage` — a press on a message copied from the organisation's record
+//!   (`deviceRecord.handleMessage`), sent there by the core's device record, where the core runs
+//!   the supervisor that installs it; asked only where no backend was spawned
+//!   (`ported::items_writes::register_without_backend`, W8 LF-1).
 
 use std::sync::Arc;
 
@@ -34,6 +38,7 @@ impl crate::ported::write::Reach for CoreReach {
                 self.owns.has(super::jobs::NAME) && self.owns.has(super::runtimes::NAME)
             }
             "openExternal" => true,
+            "supervisor.handleRecordMessage" => true,
             _ => false,
         }
     }

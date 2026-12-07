@@ -2,9 +2,7 @@
 //! `install.ts`'s paths and its prune; A-08: EO fetches, it does not bundle): which build EO knows
 //! how to fetch for this machine, where the fetched one is cached, and whether it is there.
 //!
-//! Fetching it is not here: a machine with no binary on a platform upstream publishes one for is
-//! handed to Node's pack whole, which downloads it (`installCodeWiki`), and so is everything that
-//! runs one (`codewiki/`, rust/W8.md P3b).
+//! Fetching it is [`super::install`]'s (rust/W8.md LF-1); running one is `codewiki/`'s (P3b).
 
 use std::path::{Path, PathBuf};
 
@@ -112,12 +110,17 @@ pub fn pretend_machine(machine: Option<(&str, &str)>) {
     });
 }
 
+/// `process.platform` and `process.arch`, or what [`pretend_machine`] said on this thread.
+pub fn machine() -> (String, String) {
+    MACHINE
+        .with(|held| held.borrow().clone())
+        .unwrap_or_else(|| (node_platform().to_owned(), node_arch().to_owned()))
+}
+
 /// `resolveCodeWiki({ root })` on this machine: no configured path (nothing configures one).
 pub fn resolve(root: &Path) -> Resolved {
-    match MACHINE.with(|held| held.borrow().clone()) {
-        Some((platform, arch)) => resolve_for(root, &platform, &arch),
-        None => resolve_for(root, node_platform(), node_arch()),
-    }
+    let (platform, arch) = machine();
+    resolve_for(root, &platform, &arch)
 }
 
 /// [`resolve`] for a given platform and architecture.

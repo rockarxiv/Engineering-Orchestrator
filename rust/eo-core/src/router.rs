@@ -102,9 +102,61 @@ pub trait Door: Send + Sync {
     fn section_lock(&self, channel: &str, payload: Option<&Value>) -> Locked;
 }
 
-/// What answers a channel no Rust handler holds: the TypeScript backend, over the link.
+/// What answers a channel no Rust handler holds: the TypeScript backend, over the link, or,
+/// where no backend is spawned, the refusal ([`Refusal`]).
 pub trait Fallback: Send + Sync {
     fn forward(&self, request: Request) -> Answer;
+
+    /// What a [`PartialHandler`] handed back for this request: forwarded as an unheld channel is,
+    /// unless the fallback says otherwise.
+    fn declined(&self, request: Request) -> Answer {
+        self.forward(request)
+    }
+}
+
+/// The fallback where no Node backend is spawned (rust/W8.md, L1): nothing is forwarded, since
+/// nothing is there to answer, and the window is told so in the contract's error shape
+/// (`{ ok: false, error: { message } }`), in words that name the channel. A launch with a kill
+/// switch set spawns the backend and forwards as before.
+pub struct Refusal;
+
+impl Fallback for Refusal {
+    fn forward(&self, request: Request) -> Answer {
+        let refused = not_answered(&request.channel);
+        Box::pin(std::future::ready(refused))
+    }
+
+    fn declined(&self, request: Request) -> Answer {
+        let refused = declined_here(&request.channel);
+        Box::pin(std::future::ready(refused))
+    }
+}
+
+/// How to bring the backend back, for a person reading a refusal.
+const BRING_NODE_BACK: &str = "Starting EO with EO_RUST=off brings that backend back to answer it.";
+
+/// A channel nothing holds, where no backend is spawned: with no pack installed it is the
+/// missing pack's (as `missingPackRefusal` says of a step), and otherwise one this launch has no
+/// answer for.
+pub fn not_answered(channel: &str) -> Value {
+    let message = if crate::pack::installed().is_empty() {
+        format!(
+            "No pack is installed, so nothing answers \"{channel}\". EO's core knows how to schedule work, dispatch it and record what happened; a pack's own screens and what they ask for come from the pack. Install one and this works from here."
+        )
+    } else {
+        format!(
+            "EO could not answer \"{channel}\": this launch runs without EO's Node backend, and nothing in it answers that request, so nothing was done. {BRING_NODE_BACK}"
+        )
+    };
+    serde_json::json!({ "ok": false, "error": { "message": message } })
+}
+
+/// A request a channel's handler hands back, where no backend is spawned to take it.
+pub fn declined_here(channel: &str) -> Value {
+    let message = format!(
+        "EO could not answer this \"{channel}\" request: it is one only EO's Node backend answers, and this launch runs without it, so nothing was done. {BRING_NODE_BACK}"
+    );
+    serde_json::json!({ "ok": false, "error": { "message": message } })
 }
 
 /// A channel answered in Rust for some requests and by the backend for the rest: `None` hands
@@ -235,7 +287,7 @@ impl Router {
             // backend answers behind its own door.
             Some(Entry::Partial(handler)) => match handler.handle(&request) {
                 Some(answer) => answer,
-                None => return fallback.forward(unchanged.unwrap_or(request)),
+                None => return fallback.declined(unchanged.unwrap_or(request)),
             },
             None => return fallback.forward(request),
         };
@@ -321,6 +373,44 @@ mod tests {
         assert_eq!(
             fallback.0.lock().expect("lock").as_slice(),
             &[request("items:list", Some(json!({ "a": 1 })))]
+        );
+    }
+
+    #[test]
+    fn where_no_backend_is_spawned_what_is_not_answered_here_is_refused_by_name() {
+        let router = Router::default().with("shell:ping", ping).with_partial(
+            "shell:maybe",
+            |request: &Request| {
+                (request.payload == Some(json!("here"))).then(|| ping(request.clone()))
+            },
+        );
+        // A channel nothing holds: with no pack installed (this crate composes none), the
+        // missing pack's refusal, naming it.
+        let unheld = block_on(router.dispatch(request("jira:connect", None), &Refusal));
+        assert_eq!(unheld["ok"], false);
+        let message = unheld["error"]["message"].as_str().expect("a message");
+        assert!(
+            message.starts_with("No pack is installed, so nothing answers \"jira:connect\"."),
+            "{message}"
+        );
+        assert_eq!(unheld, not_answered("jira:connect"));
+        // What a partial handler hands back is refused in its own words, naming the channel.
+        let declined = block_on(router.dispatch(request("shell:maybe", None), &Refusal));
+        assert_eq!(declined, declined_here("shell:maybe"));
+        assert!(
+            declined["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("\"shell:maybe\"")
+                    && message.contains("EO_RUST=off"))
+        );
+        // And what is answered here is answered as before.
+        let answered =
+            block_on(router.dispatch(request("shell:maybe", Some(json!("here"))), &Refusal));
+        assert_eq!(answered["data"]["answeredBy"], "rust");
+        // The error is the contract's shape, with nothing beside the message.
+        assert_eq!(
+            declined["error"].as_object().map(|error| error.len()),
+            Some(1)
         );
     }
 

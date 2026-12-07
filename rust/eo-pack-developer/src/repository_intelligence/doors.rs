@@ -8,10 +8,12 @@
 //! words. With the binary in EO's cache the press is held here (rust/W8.md P3b): `prepare`
 //! answers the item to claim, and `finish` does the work — a build, a sync, or a rebuild after
 //! writing down an interruption — and answers the row as it then stands. A press whose binary
-//! would have to be downloaded is Node's whole: its `prepare` is handed on, and its `finish`
-//! with it, since the two share what `prepare` built. Either way the press is in flight here
-//! from `prepare` until `finish` answers, so a second press is turned away first, as the
-//! TypeScript turns it away.
+//! is not in the cache yet fetches it first ([`fetch_and_hold`], rust/W8.md LF-1), and where it
+//! cannot be fetched writes the reason onto the row and answers in EO's words, as a machine
+//! upstream publishes nothing for does. The press is in flight here from `prepare` until
+//! `finish` answers, so a second press is turned away first, as the TypeScript turns it away.
+//! [`Prepared::Node`] and [`Finished::Node`] remain for a press Node's pack was handed, which
+//! nothing hands it any longer.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -49,11 +51,21 @@ fn failed(verb: &str) -> String {
     format!("EO could not {did} the index for this checkout. {WHERE_THE_DETAIL_IS}")
 }
 
-/// `prepare`'s answer: a refusal or the item to claim, or the press handed to Node.
+/// `prepare`'s answer: a refusal or the item to claim, the binary to fetch before the press is
+/// held ([`fetch_and_hold`]), or the press handed to Node.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Prepared {
     Answer(Value),
+    Fetch(Fetching),
     Node,
+}
+
+/// What a press whose binary is still to be fetched was prepared with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fetching {
+    pub target: Target,
+    /// The row's item, which the press answers for the core to claim.
+    pub item_id: Value,
 }
 
 /// What `prepare` built for a press held here: the binary EO's cache holds, and the checkout.
@@ -142,13 +154,18 @@ fn checks(store: &Store, root: &Path, worktree_root: Option<&str>, id: &str) -> 
         item_id: row["itemId"].as_str().map(str::to_owned),
         workspace_path,
     };
-    // `ensureInstalled()`: a binary to download is Node's to fetch, and the press with it.
+    // `ensureInstalled()`: a binary to download is fetched before the press is held.
     let reason = match resolved {
         Resolved::Absent {
             reason,
             supported: false,
         } => reason,
-        Resolved::Absent { .. } => return Ok(Prepared::Node),
+        Resolved::Absent { .. } => {
+            return Ok(Prepared::Fetch(Fetching {
+                target,
+                item_id: row["itemId"].clone(),
+            }));
+        }
         // Cached: nothing to fetch, and what an earlier pin left behind is reclaimed. The claim
         // comes last, and is the caller's: the item is answered rather than claimed here.
         executable @ Resolved::Cached(_) => {
@@ -195,6 +212,8 @@ pub fn prepare(
             Ok(Prepared::Node) => {
                 presses.nodes.insert(id.to_owned());
             }
+            // In flight while the binary is fetched, then held or ended by `fetch_and_hold`.
+            Ok(Prepared::Fetch(_)) => {}
             // Held here, in flight until its `finish`.
             Ok(Prepared::Answer(_)) if presses.held.contains_key(id) => {}
             // A refusal (or a throw) ends the press here.
@@ -204,6 +223,49 @@ pub fn prepare(
         }
     });
     checked
+}
+
+/// `ensureInstalled()` for a press whose binary is not in EO's cache: fetched, and the press held
+/// here with the item to claim answered; or the reason written onto the row, the press ended,
+/// and `CANNOT_RUN` answered, as for a machine upstream publishes nothing for.
+pub async fn fetch_and_hold(
+    store: &Store,
+    root: &Path,
+    id: &str,
+    fetching: Fetching,
+) -> Result<Value, String> {
+    let fetched = super::install::ensure_installed(root, None, &|_| {}).await;
+    let end = || {
+        PRESSES.with(|presses| {
+            presses.borrow_mut().in_flight.remove(id);
+        });
+    };
+    match fetched {
+        Ok(executable) => {
+            PRESSES.with(|presses| {
+                presses.borrow_mut().held.insert(
+                    id.to_owned(),
+                    Held {
+                        executable,
+                        target: fetching.target,
+                    },
+                );
+            });
+            Ok(json!({ "ok": true, "itemId": fetching.item_id }))
+        }
+        Err(reason) => {
+            end();
+            // Its own outcome is not checked: `ready -> failed` is refused, and rightly
+            // (`repositoryIntelligenceCommands.ts`, `prepare`).
+            let _ = Service {
+                store,
+                unavailable: &reason,
+            }
+            .record_unavailable(&fetching.target, &reason)
+            .map_err(|thrown| thrown.0)?;
+            Ok(refusal(&cannot_run()))
+        }
+    }
 }
 
 /// What Node's pack answered a press handed to it: a refusal or a throw ends the press, as it

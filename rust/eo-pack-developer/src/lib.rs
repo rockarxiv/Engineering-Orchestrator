@@ -294,6 +294,14 @@ impl Pack for DeveloperPack {
         if args["action"] == repository_intelligence::INDEX_REPOSITORY_ACTION {
             return repository_intelligence::run_index_step(node, args, cancel);
         }
+        // rust/W8.md LF-3: the worktree step, the shipped Delivery pipeline's first.
+        if args["action"] == workspace::create_worktree_step::CREATE_WORKTREE_ACTION
+            && let Some(store) = eo_core::pack::supervisor_store()
+        {
+            return Box::pin(async move {
+                workspace::create_worktree_step::run(&store, None, &args, cancel.as_ref()).await
+            });
+        }
         if forge::builtins::answers(&args)
             && let Some(store) = eo_core::pack::supervisor_store()
         {

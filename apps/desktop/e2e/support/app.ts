@@ -1,6 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { target } from "./target.js";
+import { launchTauriLinux, TauriLinuxApp } from "./tauri/linux.js";
+import { launchTauriWindows, TauriWindowsApp } from "./tauri/windows.js";
 
 /** The built main process every spec launches. `pnpm e2e` builds it first. */
 const mainEntry = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), "out/main/index.js");
@@ -28,6 +31,7 @@ export function homeEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.Pro
  * fresh installation still lands on first run.
  */
 export async function launchApp(env: NodeJS.ProcessEnv): Promise<{ app: ElectronApplication; window: Page }> {
+  if (target === "tauri") return launchTauri(env);
   // Only the variables that are set: Electron takes strings, and an
   // inherited variable that is unset is not one.
   const strings = Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined));
@@ -75,6 +79,11 @@ export async function launchApp(env: NodeJS.ProcessEnv): Promise<{ app: Electron
  * there would be swallowing the thing it asserts.
  */
 export async function closeApp(app: ElectronApplication): Promise<void> {
+  const tauri = tauriApp(app);
+  if (tauri !== null) {
+    await tauri.close();
+    return;
+  }
   // Swallowed, both of them, and only here: by this point the spec's
   // assertions have all run, and the two ways these throw are an app
   // that has already gone — which is what a spec that closed its own
@@ -209,6 +218,40 @@ export async function skipFirstRun(window: Page): Promise<void> {
  * changes nothing.
  */
 export async function sizeWindow(app: ElectronApplication, page: Page, width: number, height: number): Promise<void> {
+  if (tauriApp(app) !== null) {
+    // The real window, resized until its viewport is the size: nothing pins a webview's viewport.
+    await page.setViewportSize({ width, height });
+    return;
+  }
   await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]?.setContentSize(size.width, size.height), { width, height });
   await page.setViewportSize({ width, height });
+}
+
+/**
+ * The Tauri build, under `EO_E2E_TARGET=tauri` (rust/W8.md E1; `target.ts`).
+ *
+ * Handed back as the types every spec already names, so a spec routed
+ * through the target reads the same under both. On Windows they are
+ * Playwright's own `Page` over CDP; on Linux the window is the adapter
+ * (`tauri/page.ts`), which answers the part of `Page` the routed specs use,
+ * and the app answers `process`, `firstWindow`, `windows` and `close` —
+ * `evaluate`, Electron's main process, has no Tauri equivalent and says so.
+ * macOS has no driver at all: only `tauriLaunch.spec.ts` runs there.
+ */
+async function launchTauri(env: NodeJS.ProcessEnv): Promise<{ app: ElectronApplication; window: Page }> {
+  if (process.platform === "linux") {
+    const { app, window } = await launchTauriLinux(env);
+    return { app: app as unknown as ElectronApplication, window: window as unknown as Page };
+  }
+  if (process.platform === "win32") {
+    const { app, window } = await launchTauriWindows(env);
+    return { app: app as unknown as ElectronApplication, window };
+  }
+  throw new Error(`no driver reaches the Tauri build's webview on ${process.platform}: only tauriLaunch.spec.ts runs there`);
+}
+
+/** The app as a Tauri launch, or null for Electron's. */
+function tauriApp(app: ElectronApplication): TauriLinuxApp | TauriWindowsApp | null {
+  const candidate: unknown = app;
+  return candidate instanceof TauriLinuxApp || candidate instanceof TauriWindowsApp ? candidate : null;
 }

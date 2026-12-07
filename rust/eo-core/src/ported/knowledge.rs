@@ -1675,7 +1675,7 @@ fn stored_results(value: &Value) -> Vec<Value> {
 pub(crate) fn answer_compiles(definition: &Value) -> Result<ajv::Compiled, String> {
     let document =
         core_schemas_actiondefinition_rs::port::action_answer_document(definition.clone())?;
-    Ok(ajv::compile(&document))
+    Ok(ajv::compiles(&document))
 }
 
 /// `actionUses(db)`: every agent step in a live pipeline (`listPipelines`, every project), and

@@ -17,8 +17,8 @@
 //! a role's definition outside the grammar the core can tell ajv compiles, the installation's
 //! (`knowledge::defined_actions`) or one a trial proposes (laid over them,
 //! `registry_answers::item_definitions`), a composed document with a keyword not read here, a
-//! pack's schema with a part zod reads that is not read here (a refinement, a transform, a regex:
-//! a scenario chat's), and a decomposition's result, whose children's graph is checked by
+//! pack's schema with a part zod reads that is not read here (a refinement, a transform, a regex;
+//! a scenario chat's is read by `roles::scenario_output`, LF-1), and a decomposition's result, whose children's graph is checked by
 //! `validateRefineGraph`, which the core has not ported. The assistant's is read through
 //! `core-schemas-assist-rs`' port of `AssistOutputSchema.safeParse` (W8 C8a).
 
@@ -330,6 +330,24 @@ fn output_schema_for(resolved: &Resolved) -> Option<Value> {
     })
 }
 
+/// `validateResultAgainst(zodOutputSchema(ScenarioOutputSchema), "scenario", raw)`: what
+/// `registry.validateActionResult` answers for a module scenario chat's result, by the same path
+/// (`apps/shell/tests/ported/scenario_output.rs` holds it to the TypeScript's).
+pub fn validate_scenario_result(raw: &Value) -> Result<Option<Value>, String> {
+    // Only its name and that the core reads no zod of it matter on this path.
+    static SCENARIO: std::sync::LazyLock<PackSchema> = std::sync::LazyLock::new(|| PackSchema {
+        action: SCENARIO_ACTION.to_owned(),
+        document: Value::Null,
+        may_be_absent: false,
+        zod: None,
+    });
+    let resolved = Resolved {
+        schema: Schema::Pack(&SCENARIO),
+        named: SCENARIO_ACTION.to_owned(),
+    };
+    validate_action_result(&resolved, SCENARIO_ACTION, raw)
+}
+
 /// `validateActionResult` and, for a decomposition, its graph: `{ ok: true, value }` or
 /// `{ ok: false, error }`, or `None` where Node reads the result.
 fn validate_action_result(
@@ -380,13 +398,18 @@ fn validate_action_result(
             }
         }
         // A module's scenario chat's: its refinements and regexes, read as
-        // `roles::scenario_output` reads them (rust/W8.md LD-1). A result it refuses is worded by
-        // zod's issues, which that reading does not keep, so Node words it.
+        // `roles::scenario_output` reads them (rust/W8.md LD-1), a result it refuses in zod's
+        // issues and words (LF-1).
         Schema::Pack(schema) if schema.zod.is_none() && resolved.named == SCENARIO_ACTION => {
-            match crate::core::roles::scenario_output::scenario_output(&fenced()?) {
-                Some(value) => Ok(value),
-                None => return Ok(None),
-            }
+            crate::core::roles::scenario_output::parse(&fenced()?).map_err(|issues| {
+                issues
+                    .into_iter()
+                    .map(|issue| Issue {
+                        path: issue.path.into_iter().map(Value::String).collect(),
+                        message: issue.message,
+                    })
+                    .collect()
+            })
         }
         Schema::Pack(schema) => {
             let Some(node) = &schema.zod else {

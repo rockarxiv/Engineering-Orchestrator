@@ -473,7 +473,7 @@ pub async fn save(store: Rc<Store>, machine: Arc<dyn Machine>, id: String) -> Ou
 }
 
 /// `removeManaged(attachment)`: the stored bytes of a file EO keeps.
-fn remove_managed(attachment: &Value) {
+pub(crate) fn remove_managed(attachment: &Value) {
     if attachment["managed"] == true
         && let Some(path) = attachment["path"].as_str()
     {
@@ -510,7 +510,7 @@ fn refused_edit(store: &Store, channel: &str, item: &Value, acting: &Acting) -> 
 
 /// `groupStepOf(db, item) !== null`: the item stands on a person's step that waits on a group
 /// this database has a row for.
-fn waits_on_a_group(store: &Store, item: &Value) -> Outcome<bool> {
+pub(crate) fn waits_on_a_group(store: &Store, item: &Value) -> Outcome<bool> {
     let Some(step) = crate::core::roles::reads::step_for_item(store, item)? else {
         return Ok(false);
     };

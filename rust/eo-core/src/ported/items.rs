@@ -34,15 +34,17 @@
 //!   developer pack installs (`installedGateRefusal`), ported in `super::registry`. Recorded in
 //!   `ported-items-board.json` ([`BOARD_CHANNELS`]).
 //!
-//!   Three boards are handed back to the backend unchanged (`Router::with_partial`), decided from
-//!   the rows before anything is answered: one with a card on a step that keeps checking and a
-//!   watch row for its stay (`currentWatchViews`: the view's `checking` is the supervisor's
-//!   `checksInFlight`, held in the backend's memory); one with a card a job filed (`originIndex`
-//!   reads the job through `JobTriggerSchema`, which `jobs.rs` holds and this group does not);
-//!   and one where a listed item declares `touches` (the overlap hold, `touchesHoldsOf`, the
-//!   engine's ring-breaking over every item in flight, whose bucket is the installed
-//!   `capacityKeyOf` — ported in `super::registry`, but the hold around it is not). A Jira binding
-//!   with transition fields is handed back too, since its schema is not reproduced here.
+//!   Where a backend runs, three boards are handed back to it unchanged
+//!   (`Router::with_partial`, [`register`]), decided from the rows before anything is answered:
+//!   one with a card on a step that keeps checking and a watch row for its stay
+//!   (`currentWatchViews`: the view's `checking` is the supervisor's `checksInFlight`, held in the
+//!   backend's memory); one with a card a job filed (`originIndex`); and one where a listed item
+//!   declares `touches` (the overlap hold, `touchesHoldsOf`). Where none was spawned the core
+//!   answers all three itself ([`register_without_backend`], W8 LF-1, recorded in
+//!   `ported-items-beyond.json`): the origin from `super::jobs::origin_index`, the watch from the
+//!   core supervisor's `current_watch_views` with `checking` from its own checks in flight
+//!   (`ChecksInFlight::running`), and the overlap hold from its `touches_holds_of` over the
+//!   registry's `capacityKeyOf`, worded by `touchesHoldLine`.
 //!
 //! - `items:get` and `items:getSections` — `getItemDetail` and `getItemSections`, every section
 //!   the TypeScript builds, recorded in `ported-items-detail.json` ([`DETAIL_CHANNELS`]):
@@ -60,13 +62,15 @@
 //!   `dependsOnSection`. Nothing in any of these writes: the attachments' sync state is read off
 //!   `attachments`, `jira_attachment_links` and `outbox`, and nothing is queued.
 //!
-//!   Requests whose `ticket` part needs what this does not hold are handed back to the backend
-//!   unchanged (`Router::with_partial`), decided from the rows before anything is answered: an
-//!   item on a step that keeps checking with a watch row for it (`itemWatchView`: `watch.checking`
-//!   is the supervisor's `checksInFlight`, in the backend's memory); an item a job filed
-//!   (`originOfItem` reads the job through `JobTriggerSchema`); an item whose board summary the
-//!   board itself hands back (`touches`); and an item on a project whose Jira binding this cannot
-//!   vouch for (transition fields). A call that leaves the `ticket` part out is answered.
+//!   Where a backend runs, requests whose `ticket` part needs what the board hands back are
+//!   handed back too: an item on a step that keeps checking with a watch row for it
+//!   (`itemWatchView`), an item a job filed (`originOfItem`), and an item whose board summary the
+//!   board itself hands back (`touches`). Where none was spawned the core answers them
+//!   ([`register_without_backend`]): `super::jobs::origin_of_item` and the core supervisor's
+//!   `item_watch_view`. A Jira binding whose transition fields `JiraTransitionFieldConfigSchema`
+//!   accepts is read as any other; one it refuses is data no writer in EO stores, handed back
+//!   where a backend runs and refused in words where none does. A call that leaves the `ticket`
+//!   part out is answered.
 //!
 //! - `items:resolveKey` — `resolveItemKey` (`ipc/domainQueries.ts`): an item's key, trimmed and
 //!   upper-cased, as its id, or the sentence saying why there is none; what the MCP host asks for
@@ -96,6 +100,7 @@ use serde_json::{Map, Value, json};
 
 use super::received;
 use super::store::Store;
+use super::write::Writer;
 use crate::router::{Answer, Request, Router};
 
 pub const CHANNELS: [&str; 2] = ["inbox:list", "costs:getForItem"];
@@ -1824,6 +1829,172 @@ pub(crate) fn daily_cost(connection: &Connection, date: &str, start: f64, end: f
     }))
 }
 
+// ── Where no backend is spawned (rust/W8.md LF-1) ─────────────────
+
+/// The board and the item page where no Node backend is spawned (`routes.rs`, rust/W8.md L1),
+/// answered whole: what [`register`] hands back is the core's own here (rust/W8.md LF-1) — the
+/// job that filed a card (`originIndex`, `originOfItem`), the watch on a step that keeps checking
+/// (`currentWatchViews`, `itemWatchView`, whose `checking` is the core's own supervisor's,
+/// [`ChecksInFlight::running`]), the overlap hold of an item that declares `touches`
+/// (`touchesHoldsOf` over `installedCapacityKeyOf`, the core's [`touches_holds_of`]) and a Jira
+/// binding with transition fields. Read over `writer`'s connection where the core's own ports read
+/// (`core::repo`). Only a binding `JiraBindingConfigSchema` refuses, where the TypeScript throws,
+/// is still handed back, to be refused by name.
+///
+/// [`ChecksInFlight::running`]: crate::core::supervisor::watches::ChecksInFlight::running
+/// [`touches_holds_of`]: crate::core::supervisor::build_tick_input::touches_holds_of
+pub fn register_without_backend(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Router {
+    let reads = CoreReads(writer);
+    let (board, archive, page, sections) = (
+        (Arc::clone(&store), reads.clone()),
+        (Arc::clone(&store), reads.clone()),
+        (Arc::clone(&store), reads.clone()),
+        (store, reads),
+    );
+    router
+        .with_partial("items:get", move |request: &Request| {
+            page.1.during(|| detail_answer(&page.0, request, false))
+        })
+        .with_partial("items:getSections", move |request: &Request| {
+            sections
+                .1
+                .during(|| detail_answer(&sections.0, request, true))
+        })
+        .with_partial("items:list", move |request: &Request| {
+            board.1.during(|| board_answer(&board.0, request, false))
+        })
+        .with_partial("items:listArchived", move |request: &Request| {
+            archive.1.during(|| board_answer(&archive.0, request, true))
+        })
+}
+
+/// The writer the core's own ports read through, for the length of one answer.
+#[derive(Clone)]
+pub struct CoreReads(Arc<Writer>);
+
+thread_local! {
+    static CORE_READS: std::cell::RefCell<Option<Arc<Writer>>> = const { std::cell::RefCell::new(None) };
+}
+
+impl CoreReads {
+    /// `work` with the core's reads in reach, and out of reach again after it, however it ends.
+    fn during<T>(&self, work: impl FnOnce() -> T) -> T {
+        struct Restore(Option<Arc<Writer>>);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                let before = self.0.take();
+                CORE_READS.with(|held| *held.borrow_mut() = before);
+            }
+        }
+        let before = CORE_READS.with(|held| held.borrow_mut().replace(Arc::clone(&self.0)));
+        let _restore = Restore(before);
+        work()
+    }
+
+    /// The writer, where an answer is being made with the core's reads in reach.
+    fn current() -> Option<Arc<Writer>> {
+        CORE_READS.with(|held| held.borrow().clone())
+    }
+}
+
+/// What `core::repo` does not answer, asked by a port these reads call: never, as the core's own
+/// supervisor asks the same names of the same rows; a throw naming it if it ever is.
+struct Unanswered;
+
+impl crate::core::unported::Unported for Unanswered {
+    fn call(&self, function: &str, _: Vec<Value>) -> crate::core::store::Outcome<Value> {
+        Err(crate::core::store::Thrown(format!(
+            "{function} is not answered where the board is read"
+        )))
+    }
+}
+
+/// What a board's cards carry beyond the rows, read as the core's own supervisor reads it.
+#[derive(Default)]
+struct Beyond {
+    origins: HashMap<String, Value>,
+    watches: HashMap<String, Value>,
+    holds: HashMap<String, Value>,
+}
+
+/// The core's store over `writer`, for a port that reads through one.
+fn core_store(writer: &Arc<Writer>) -> crate::core::store::Store {
+    crate::core::store::Store::new(
+        Arc::clone(writer),
+        std::rc::Rc::new(crate::core::store::Recorder::default()),
+    )
+}
+
+/// `installedCapacityKeyOf(db)(item)`, for an item as `getItem` reads it.
+fn capacity_of(connection: &Connection, item: &Value) -> Read<Value> {
+    let text = |key: &str| item.get(key).and_then(Value::as_str);
+    let step = crate::core::repo::versions::step_for_item(connection, item)
+        .map_err(|error| error.to_string())?;
+    let subject = super::registry::Subject {
+        id: text("id").unwrap_or_default(),
+        type_id: text("typeId").unwrap_or_default(),
+        spec: item.get("spec").filter(|spec| !spec.is_null()),
+        container: item.get("container") == Some(&Value::Bool(true)),
+        preview: item.get("previewAt").is_some_and(|at| !at.is_null()),
+        workspace_id: text("workspaceId"),
+        project_id: text("projectId"),
+    };
+    let at = step.as_ref().map(|step| super::registry::SubjectStep {
+        entry_action: step.get("entryAction").and_then(Value::as_str),
+        workspace_id: step.get("workspaceId").and_then(Value::as_str),
+        off_board: step.get("offBoard") == Some(&Value::Bool(true)),
+    });
+    Ok(
+        super::registry::capacity_key_of(connection, &subject, at.as_ref())?
+            .map_or(Value::Null, Value::String),
+    )
+}
+
+/// `originIndex`, `currentWatchViews` and `touchesHoldsOf` over the listed cards, by item id.
+fn beyond_the_rows(writer: &Arc<Writer>, connection: &Connection, ids: &[String]) -> Read<Beyond> {
+    use crate::core::supervisor::{asked::JsMap, build_tick_input, watches};
+    let origins = super::jobs::origin_index(connection, ids)?;
+    let store = core_store(writer);
+    let unported = crate::core::repo::StoreUnported::new(&store, &Unanswered);
+    let deps = crate::core::unported::Deps::new(&store, &unported);
+    let thrown = |crate::core::store::Thrown(said)| said;
+    let items: Vec<Value> = store
+        .read(|connection| {
+            let mut items = Vec::with_capacity(ids.len());
+            for id in ids {
+                if let Some(item) = crate::core::store::items::get_item(connection, id)? {
+                    items.push(item);
+                }
+            }
+            Ok(items)
+        })
+        .map_err(thrown)?;
+    let step_of = |item: &Value| -> crate::core::store::Outcome<Option<Value>> {
+        store.read(|connection| crate::core::repo::versions::step_for_item(connection, item))
+    };
+    let views =
+        watches::current_watch_views(deps, &watches::ChecksInFlight::running(), &items, &step_of)
+            .map_err(thrown)?;
+    let capacity = |item: &Value| -> crate::core::store::Outcome<Value> {
+        writer
+            .read(|connection| Ok(capacity_of(connection, item)))
+            .and_then(|read| read)
+            .map_err(crate::core::store::Thrown)
+    };
+    let holds =
+        build_tick_input::touches_holds_of(deps, &items, Some(&capacity)).map_err(thrown)?;
+    let by_id = |map: &JsMap| -> HashMap<String, Value> {
+        map.iter()
+            .filter_map(|(key, value)| Some((key.as_str()?.to_owned(), value.clone())))
+            .collect()
+    };
+    Ok(Beyond {
+        origins,
+        watches: by_id(&JsMap::of(&views)),
+        holds: by_id(&holds),
+    })
+}
+
 // ── The board: items:list and items:listArchived ───────────────────
 
 /// What a board read answers when part of its answer is something this does not hold: the
@@ -2627,8 +2798,7 @@ fn jira_url(connection: &Connection, card: &Card) -> Read<Value> {
 }
 
 /// `getJiraBinding(db, projectId)?.config`: the project's binding, where it has one. A binding
-/// `JiraBindingConfigSchema` would refuse makes the TypeScript throw; one this cannot vouch for
-/// (transition fields, whose schema is not reproduced here) is handed back.
+/// `JiraBindingConfigSchema` would refuse makes the TypeScript throw, and is handed back.
 fn jira_binding(connection: &Connection, project: &str) -> Read<Option<Map<String, Value>>> {
     let Some(mut binding) = all(
         connection,
@@ -2667,12 +2837,44 @@ fn jira_binding(connection: &Connection, project: &str) -> Read<Option<Map<Strin
             Some(Value::Object(entries)) => entries.values().all(Value::is_string),
             Some(_) => false,
         }
-        && empty_or_null("transitionFields")
+        && (empty_or_null("transitionFields") || transition_fields(config.get("transitionFields")))
         && matches!(config.get("createByDefault"), None | Some(Value::Bool(_)));
     if !plain {
         return Err(HAND_BACK.into());
     }
     Ok(Some(config))
+}
+
+/// `z.record(z.string(), JiraTransitionFieldConfigSchema)` accepts it (J-05, rust/W8.md LF-1):
+/// each entry `{ requires: [{ id, name, schemaType, allowedValues: [{ id, value }] }], values }`,
+/// every name a string.
+fn transition_fields(value: Option<&Value>) -> bool {
+    let strings = |entry: &Value, keys: &[&str]| {
+        entry.is_object()
+            && keys
+                .iter()
+                .all(|key| entry.get(*key).is_some_and(Value::is_string))
+    };
+    let Some(Value::Object(entries)) = value else {
+        return false;
+    };
+    entries.values().all(|entry| {
+        entry.get("values").is_some_and(Value::is_object)
+            && entry
+                .get("requires")
+                .and_then(Value::as_array)
+                .is_some_and(|requires| {
+                    requires.iter().all(|field| {
+                        strings(field, &["id", "name", "schemaType"])
+                            && field
+                                .get("allowedValues")
+                                .and_then(Value::as_array)
+                                .is_some_and(|allowed| {
+                                    allowed.iter().all(|value| strings(value, &["id", "value"]))
+                                })
+                    })
+                })
+    })
 }
 
 /// `needsAttention(db, itemId)`: an open mention of the person who holds the item, on an item
@@ -2919,14 +3121,23 @@ fn summarise(connection: &Connection, rows: &[Card], stories: Option<&[Card]>) -
         .map(|card| Sql::Text(card.id.clone()))
         .collect();
 
-    // What only the backend can answer is handed back to it: a card filed by a job (`origin`,
+    // Where no backend is spawned the core reads the rest itself (rust/W8.md LF-1). Elsewhere,
+    // what only the backend can answer is handed back to it: a card filed by a job (`origin`,
     // whose trigger is read through `JobTriggerSchema`), a card on a step that keeps checking
     // (`watch.checking` is the supervisor's `checksInFlight`, held in memory), and a board with
     // an item that declares `touches` (the overlap hold, `touchesHoldsOf`).
-    if cards.iter().any(|card| declares_touches(card)) {
+    let core = CoreReads::current();
+    let beyond = match &core {
+        Some(writer) => {
+            let listed: Vec<String> = cards.iter().map(|card| card.id.clone()).collect();
+            beyond_the_rows(writer, connection, &listed)?
+        }
+        None => Beyond::default(),
+    };
+    if core.is_none() && cards.iter().any(|card| declares_touches(card)) {
         return Err(HAND_BACK.into());
     }
-    if !ids.is_empty() {
+    if core.is_none() && !ids.is_empty() {
         let fired = all(
             connection,
             &format!(
@@ -2946,7 +3157,7 @@ fn summarise(connection: &Connection, rows: &[Card], stories: Option<&[Card]>) -
         let step = card.step_id.as_ref()?;
         bound.get(&card.id).or_else(|| live.get(step)).cloned()
     };
-    if !ids.is_empty() {
+    if core.is_none() && !ids.is_empty() {
         let watched: Vec<&Card> = cards
             .iter()
             .copied()
@@ -3201,7 +3412,14 @@ fn summarise(connection: &Connection, rows: &[Card], stories: Option<&[Card]>) -
                     }) => json!(format!(
                         "Waits for {dependency_key} to open its pull request"
                     )),
-                    None => Value::Null,
+                    // `touchesHoldLine(overlap)`, where the overlap hold keeps it back.
+                    None => match beyond.holds.get(&card.id) {
+                        Some(hold) => json!(
+                            crate::core::supervisor::dispatch_blockers::touches_hold_line(hold)
+                                .map_err(|crate::core::store::Thrown(said)| said)?
+                        ),
+                        None => Value::Null,
+                    },
                 }
             }
             _ => Value::Null,
@@ -3259,14 +3477,14 @@ fn summarise(connection: &Connection, rows: &[Card], stories: Option<&[Card]>) -
             "updatedAt": card.updated_at,
             "stepEnteredAt": entered.get(&card.id).cloned().unwrap_or_else(|| card.created_at.clone()),
             "heldAt": card.held_at,
-            "origin": null,
+            "origin": beyond.origins.get(&card.id).cloned().unwrap_or(Value::Null),
             "needsAttention": needs_attention(connection, &card.id)?,
             "atTerminalStep": finished.contains(&card.id),
             "openDependencyCount": open.len(),
             "openDependencyGates": gates,
             "dispatchHold": dispatch_hold,
             "latestRunStatus": latest.as_ref().map(|(status, _)| status.clone()),
-            "watch": null,
+            "watch": beyond.watches.get(&card.id).cloned().unwrap_or(Value::Null),
             "assigneeName": assignee_name,
             "assigneePerson": assignee_person,
             "claimable": claimable,
@@ -4134,13 +4352,53 @@ fn present(text: Option<&String>) -> bool {
     text.is_some_and(|text| !text.is_empty())
 }
 
+/// `itemWatchView(db, item, stepOf(item))`, read as the core's own supervisor reads it.
+fn item_watch(writer: &Arc<Writer>, item_id: &str) -> Read<Value> {
+    use crate::core::supervisor::watches;
+    let store = core_store(writer);
+    let unported = crate::core::repo::StoreUnported::new(&store, &Unanswered);
+    let deps = crate::core::unported::Deps::new(&store, &unported);
+    let thrown = |crate::core::store::Thrown(said)| said;
+    let found = store
+        .read(|connection| {
+            let Some(item) = crate::core::store::items::get_item(connection, item_id)? else {
+                return Ok(None);
+            };
+            let step = crate::core::repo::versions::step_for_item(connection, &item)?;
+            Ok(Some((item, step)))
+        })
+        .map_err(thrown)?;
+    let Some((item, step)) = found else {
+        return Ok(Value::Null);
+    };
+    watches::item_watch_view(
+        deps,
+        &watches::ChecksInFlight::running(),
+        &item,
+        step.as_ref(),
+    )
+    .map_err(thrown)
+}
+
 /// `ownFieldsSection`.
 fn own_fields(connection: &Connection, context: &DetailContext) -> Read<OwnFields> {
     let card = &context.card;
     let step = context.step.as_ref();
-    if filed_by_a_job(connection, &card.id)? || may_be_watching(connection, &card.id, step)? {
+    // `originOfItem` and `itemWatchView`: the core's own reads where no backend is spawned
+    // (rust/W8.md LF-1), else the backend's.
+    let core = CoreReads::current();
+    if core.is_none()
+        && (filed_by_a_job(connection, &card.id)? || may_be_watching(connection, &card.id, step)?)
+    {
         return Err(HAND_BACK.into());
     }
+    let (origin, watch) = match &core {
+        None => (Value::Null, Value::Null),
+        Some(writer) => (
+            super::jobs::origin_of_item(connection, &card.id)?,
+            item_watch(writer, &card.id)?,
+        ),
+    };
     let summary = summary_of(connection, card)?;
 
     // The type the row points at: its pack and word, and the field holding its criteria.
@@ -4273,10 +4531,10 @@ fn own_fields(connection: &Connection, context: &DetailContext) -> Read<OwnField
         "contentRefusal".into(),
         content_refusal(connection, card, step)?,
     );
-    item.insert("origin".into(), Value::Null);
+    item.insert("origin".into(), origin);
     Ok(OwnFields {
         item: Value::Object(item),
-        watch: Value::Null,
+        watch,
         attachment_sync: json!({ "pending": pushed, "error": push_error }),
     })
 }

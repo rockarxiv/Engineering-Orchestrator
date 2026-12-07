@@ -442,6 +442,17 @@ impl CoreDeviceRecord {
             .await
     }
 
+    /// `remote.handleMessage(request)` (EO-726, W8 LF-1): a press on a message copied from the
+    /// organisation's record (`isRecordCopy`), sent to the record, the copy written back or
+    /// forgotten as the record answers.
+    pub async fn handle_message(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .handle_message(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
     /// `remote.updateConflict(request)` (EO-534, W8 LA-2): a held template update on a pipeline
     /// the organisation's record holds, read there.
     pub async fn update_conflict(&self, request: &Value) -> Outcome<Value> {

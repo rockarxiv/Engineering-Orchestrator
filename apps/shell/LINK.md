@@ -6,7 +6,9 @@ backend is Rust (`rust/MIGRATION.md`, phase 3), EO's TypeScript backend runs bes
 plain Node process: `apps/desktop/out/shell/index.js`, built from
 `apps/desktop/src/main/shell/index.ts`. It runs the same `startMain` the Electron app runs, on a
 third `Platform` (`apps/desktop/src/main/platform/shell.ts`), and that `Platform` reaches the
-shell through this link.
+shell through this link. Since `rust/W8.md`'s L1 it runs only where a kill switch is set
+(`EO_RUST=off`, `EO_RUST_OFF=…`, `<userData>/rust-off`): a launch without one spawns no backend,
+the Rust core answers the windows alone, and nothing in this document is spoken.
 
 ## The process
 
@@ -261,6 +263,8 @@ are the harness's own lines, `{ "t": "harness", "op": … }`:
 { "t": "harness", "op": "reply", "id": 3, "value": null }   // answers a `call` below (or "error")
 { "t": "harness", "op": "called", "method": "openUserInterface", "args": {} } // a Platform call the harness answered itself
 { "t": "harness", "op": "event", "event": { "name": "wake" } } // a shell event: wake, state, closeRequested, notificationClicked
+                                                            // (--no-backend: a wake and the network are the core's supervisor's,
+                                                            //  core.supervisor.noteWake / .online, as the Node-free shell's are)
 { "t": "harness", "op": "time", "now": 1793610001000 }     // virtual wall time moves to `now`; nothing fires yet
 { "t": "harness", "op": "sleep", "ms": 7200000 }           // the machine slept: wall time jumps, timers do not
 { "t": "harness", "op": "quiet", "id": 9 }                 // fires timers due now, then asks the core

@@ -638,12 +638,13 @@ mod tests {
         );
     }
 
-    /// A field named after one of `Object.prototype`'s is past what the judge reads: Node's.
+    /// A field named after one of `Object.prototype`'s, which the judge reads since W8 LF-1
+    /// (`ajv::compiles`): no problem, and no longer Node's to answer.
     #[test]
-    fn what_the_judge_cannot_read_is_nodes() {
+    fn a_field_named_after_an_object_prototype_key_is_read() {
         assert_eq!(
             proposed_actions_problem(&proposing("constructor")),
-            Ok(None)
+            Ok(Some(Value::Null))
         );
     }
 }

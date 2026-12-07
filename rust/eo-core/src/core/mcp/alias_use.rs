@@ -18,7 +18,7 @@ pub const ALIAS_USE_KEY: &str = "mcp.aliasUse";
 const MAX_CLIENTS: usize = 8;
 
 /// `readAll(db)`: the entries a reader can use, from what the setting holds.
-fn alias_entries(stored: Option<&Value>) -> Vec<Value> {
+pub(super) fn alias_entries(stored: Option<&Value>) -> Vec<Value> {
     let Some(Value::Array(entries)) = stored else {
         return Vec::new();
     };

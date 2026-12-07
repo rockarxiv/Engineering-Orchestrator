@@ -2,7 +2,8 @@
 //!
 //! The unchanged renderer in native windows, and EO's TypeScript backend beside them as a Node
 //! process, joined by the link (LINK.md). A window's contract call goes through the [`router`]
-//! of ported channels first and over the link otherwise.
+//! of ported channels first and over the link otherwise. Since W8's L1 a launch that owns every
+//! subsystem, with no kill switch set, spawns no backend: the core answers the windows alone.
 //!
 //! The core, the ported channels, the router and the link are `eo-core`'s (rust/eo-core, W8 K1),
 //! re-exported here under the names they had when they were modules of this crate. This crate
@@ -54,32 +55,43 @@ pub fn compose() {
 pub fn run() {
     let _backstop = eo_process::ExitBackstop::new();
     compose();
+    let context = tauri::generate_context!();
+    let instance = paths::current_instance_name(&context.config().identifier);
     let built = tauri::Builder::default()
         // First, so a second launch is turned away before anything else starts: it shows the
-        // window that is already open, as Electron's `second-instance` does.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(shell) = Shell::get(app) {
-                shell.show_main();
-            }
-        }))
+        // window that is already open, as Electron's `second-instance` does. One per data
+        // directory, as Electron's lock is per `userData` (rust/W8.md LF-3): on Linux the D-Bus
+        // name is keyed by it. The plugin keys macOS's socket and Windows' mutex by the app's
+        // identifier alone and offers nothing else, so there two data directories still share one.
+        .plugin(
+            tauri_plugin_single_instance::Builder::new()
+                .callback(|app, _args, _cwd| {
+                    if let Some(shell) = Shell::get(app) {
+                        shell.show_main();
+                    }
+                })
+                .dbus_id(instance)
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![shell::eo_invoke, shell::eo_chrome])
         .setup(|app| {
-            // A backend that cannot start is said in a dialog, once the event loop can draw
-            // one, rather than only in a terminal a person who opened the app does not have.
-            if let Err(message) = shell::start(app.handle()) {
+            // A backend that cannot start, or a database the core will not migrate where no
+            // backend is spawned (rust/W8.md, L1), is said in a dialog, once the event loop can
+            // draw one, rather than only in a terminal a person who opened the app does not have.
+            if let Err(shell::Stopped { title, message }) = shell::start(app.handle()) {
                 eprintln!("[eo-shell] {message}");
                 let app = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
-                    dialogs::error_box(app.clone(), "EO could not start".into(), message).await;
+                    dialogs::error_box(app.clone(), title, message).await;
                     app.exit(1);
                 });
             }
             Ok(())
         })
-        .build(tauri::generate_context!());
+        .build(context);
     match built {
         Ok(app) => app.run(|app, event| {
             if let Some(shell) = Shell::get(app) {

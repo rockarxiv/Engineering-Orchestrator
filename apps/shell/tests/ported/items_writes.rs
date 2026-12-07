@@ -379,6 +379,132 @@ async fn a_message_the_record_holds_or_whose_answer_sets_something_off_is_handed
     let _ = std::fs::remove_file(&path);
 }
 
+/// A press on a message copied from the organisation's record, where no backend was spawned and
+/// the core's device record sends it there (W8 LF-1, `register_without_backend` over `register`,
+/// as `routes.rs` composes them): asked of the core through the writer's reach
+/// as `handleMessage` is asked (`{ messageId, how, answer, actingDeviceId, by }`, the person the
+/// handler), the record's message or its problem answered as the handler's, and nothing written
+/// here, which is the device record's to write.
+#[tokio::test]
+async fn a_message_the_record_holds_is_sent_to_the_record_by_the_core_where_it_holds_the_sign_in() {
+    use std::sync::Mutex;
+
+    struct Record(Mutex<Vec<(String, Value)>>);
+    impl eo_shell::ported::write::Reach for Record {
+        fn answers(&self, method: &str) -> bool {
+            method == "supervisor.handleRecordMessage"
+        }
+        fn ask(&self, method: &str, args: Value) -> eo_shell::ported::write::Asked {
+            self.0
+                .lock()
+                .expect("asked")
+                .push((method.to_owned(), args.clone()));
+            Box::pin(std::future::ready(match args["answer"].as_str() {
+                Some("Unreachable") => Err("the record went away".to_owned()),
+                Some("No") => {
+                    Ok(json!({ "ok": false, "problem": "That message was already answered." }))
+                }
+                _ => Ok(
+                    json!({ "ok": true, "message": { "id": args["messageId"], "handledHow": args["how"] } }),
+                ),
+            }))
+        }
+    }
+
+    let path = common::migrated_file();
+    {
+        let connection = rusqlite::Connection::open(&path).expect("the file");
+        connection
+            .execute_batch(
+                "PRAGMA foreign_keys = OFF;
+                 DELETE FROM messages;
+                 INSERT OR IGNORE INTO people (id, name, created_at, is_admin) VALUES ('01a0a0af-6d78-73d8-9954-953391d30f68', 'you', 1, 0);
+                 INSERT INTO messages (id, recipient_id, source, body, options, created_at, from_record) VALUES
+                   ('m-record', '01a0a0af-6d78-73d8-9954-953391d30f68', 'job_skipped', 'b', '[\"Yes\",\"No\"]', 1, 1);",
+            )
+            .expect("messages");
+    }
+    let pushes = Arc::new(common::Pushes::default());
+    let writer = Arc::new(Writer::new(
+        path.clone(),
+        Arc::new(common::Frozen(5)),
+        Arc::clone(&pushes) as Arc<dyn Pusher>,
+    ));
+    let record = Arc::new(Record(Mutex::default()));
+    writer.on_reach(Arc::clone(&record) as Arc<dyn eo_shell::ported::write::Reach>);
+    let store = Arc::new(Store::new(path.clone()));
+    let router = ported::items_writes::register_without_backend(
+        ported::items_writes::register(Router::default(), Arc::clone(&store), Arc::clone(&writer)),
+        store,
+        writer,
+    );
+    for (request, answer) in [
+        (
+            ask("messages:dismiss", json!({ "messageId": "m-record" })),
+            json!({ "ok": true, "data": { "message": { "id": "m-record", "handledHow": "dismissed" }, "problem": null } }),
+        ),
+        (
+            ask(
+                "messages:answer",
+                json!({ "messageId": "m-record", "answer": "Yes", "actingDeviceId": "d-1", "actingAgentId": "a" }),
+            ),
+            json!({ "ok": true, "data": { "message": { "id": "m-record", "handledHow": "answered" }, "problem": null } }),
+        ),
+        (
+            ask(
+                "messages:answer",
+                json!({ "messageId": "m-record", "answer": "No" }),
+            ),
+            json!({ "ok": true, "data": { "message": null, "problem": "That message was already answered." } }),
+        ),
+    ] {
+        let answered = router.dispatch(request.clone(), &common::Unreachable).await;
+        assert_eq!(answered, answer, "{request:?}");
+    }
+    let failed = router
+        .dispatch(
+            ask(
+                "messages:answer",
+                json!({ "messageId": "m-record", "answer": "Unreachable" }),
+            ),
+            &common::Unreachable,
+        )
+        .await;
+    assert_eq!(failed["ok"], false, "{failed}");
+    assert_eq!(
+        record.0.lock().expect("asked").as_slice(),
+        &[
+            (
+                "supervisor.handleRecordMessage".to_owned(),
+                json!({ "messageId": "m-record", "how": "dismissed", "answer": null, "by": { "kind": "person" } }),
+            ),
+            (
+                "supervisor.handleRecordMessage".to_owned(),
+                json!({ "messageId": "m-record", "how": "answered", "answer": "Yes", "actingDeviceId": "d-1", "by": { "kind": "person" } }),
+            ),
+            (
+                "supervisor.handleRecordMessage".to_owned(),
+                json!({ "messageId": "m-record", "how": "answered", "answer": "No", "by": { "kind": "person" } }),
+            ),
+            (
+                "supervisor.handleRecordMessage".to_owned(),
+                json!({ "messageId": "m-record", "how": "answered", "answer": "Unreachable", "by": { "kind": "person" } }),
+            ),
+        ]
+    );
+    assert!(pushes.0.lock().expect("pushes").is_empty());
+    let handled: Option<i64> = rusqlite::Connection::open(&path)
+        .expect("the file")
+        .query_row(
+            "SELECT handled_at FROM messages WHERE id = 'm-record'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("the message");
+    assert_eq!(handled, None, "the copy is the device record's to write");
+    let _ = std::fs::remove_file(&path);
+}
+
 // ---------------------------------------------------------------------------------------------
 // What reaches the network or asks the engine about: handed back to the backend unchanged, before
 // anything is written. What the TypeScript throws on is answered in its words, and recorded

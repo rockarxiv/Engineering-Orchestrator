@@ -1,0 +1,79 @@
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+import { homeEnv } from "./support/app.js";
+import { target } from "./support/target.js";
+import { AGENT_CLIS, ownsAWindow, shellBinary, tauriEnvironment, userDataFor } from "./support/tauri/environment.js";
+import { REPOSITORY } from "./support/tauri/linux.js";
+import { processTree, quitApp, windowList } from "./support/tauri/macos.js";
+
+/**
+ * The Tauri build on macOS, where nothing can drive its webview (rust/W8.md
+ * E1, decided): it starts, its window opens, and it quits with nothing left
+ * running. Behaviour is Linux's and Windows' to prove — the renderer is the
+ * same code on all three.
+ *
+ * Only here: under `EO_E2E_TARGET=tauri` on macOS (`playwright.config.ts`
+ * runs nothing else there), and skipped everywhere else.
+ */
+
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+test("the Tauri build starts, opens its window, and quits leaving nothing running", async () => {
+  test.skip(target !== "tauri" || process.platform !== "darwin", "the macOS Tauri launch smoke test: EO_E2E_TARGET=tauri on macOS only");
+  test.setTimeout(120_000);
+
+  const scratch = mkdtempSync(path.join(tmpdir(), "eo e2e tauri launch "));
+  const home = path.join(scratch, "home");
+  const bin = path.join(scratch, "bin");
+  mkdirSync(home, { recursive: true });
+  mkdirSync(bin, { recursive: true });
+  const binary = shellBinary(process.env, REPOSITORY, "darwin");
+  expect(existsSync(binary), `a debug shell build at ${binary}`).toBe(true);
+
+  const env = tauriEnvironment({
+    env: homeEnv(home),
+    platform: "darwin",
+    userData: userDataFor(home),
+    node: process.execPath,
+    backend: path.join(REPOSITORY, "apps", "desktop", "out", "shell", "index.js"),
+    bin,
+    marker: "launch-smoke",
+    holdsAgentCli: (directory) => AGENT_CLIS.some((name) => existsSync(path.join(directory, name))),
+  });
+  const shell = spawn(binary, [], { env, stdio: "ignore" });
+  const exited = new Promise<number | null>((done) => shell.once("exit", (code) => done(code)));
+
+  try {
+    const pid = shell.pid;
+    expect(pid, "the shell started").toBeDefined();
+    await expect.poll(() => ownsAWindow(windowList(), pid!), { timeout: 60_000, message: "the shell's window is on screen" }).toBe(true);
+
+    // The backend started beside it: a launch that opened a window over a dead backend has not started.
+    await expect.poll(() => processTree(pid!).length, { timeout: 30_000, message: "the shell and its backend are running" }).toBeGreaterThan(1);
+    const running = processTree(pid!);
+
+    expect(quitApp(pid!), "the quit was sent").toBe(true);
+    const code = await Promise.race([exited, sleep(30_000).then(() => "still running" as const)]);
+    expect(code, "the shell quit when asked").toBe(0);
+    await expect
+      .poll(
+        () =>
+          running.filter((id) => {
+            try {
+              process.kill(id, 0);
+              return true;
+            } catch {
+              return false;
+            }
+          }),
+        { timeout: 15_000, message: "nothing the launch started is left running" },
+      )
+      .toEqual([]);
+  } finally {
+    if (shell.exitCode === null) shell.kill("SIGKILL");
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

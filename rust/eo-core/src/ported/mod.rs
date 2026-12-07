@@ -35,6 +35,11 @@ pub mod url_parse;
 pub mod workspaces;
 pub mod write;
 
+/// `JSON.stringify(value, null, 2)`, for a file EO writes for another program (W8 LF-1): here
+/// rather than reached through `agents_writes`, which a module that writes nothing to the
+/// database should not name (`core/mcp/tests.rs`).
+pub(crate) use agents_writes::js_pretty;
+
 use std::sync::Arc;
 
 use serde_json::{Value, json};

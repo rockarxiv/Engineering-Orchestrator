@@ -1,7 +1,7 @@
 //! The core boots (rust/W8.md, B1): what `startMain` does from opening the database to its
-//! housekeeping, where no backend is spawned — today `eo-core-host --no-backend`, the harness's
-//! `rust`, until L1 has the shell stop spawning Node. Wherever a backend runs, it migrates and
-//! starts everything as before, and nothing here runs.
+//! housekeeping, where no backend is spawned: the Tauri shell's launch with no kill switch set
+//! (rust/W8.md, L1) and `eo-core-host --no-backend`, the harness's `rust`. Wherever a backend
+//! runs, it migrates and starts everything as before, and nothing here runs.
 //!
 //! In `startMain`'s order, which is load-bearing:
 //!

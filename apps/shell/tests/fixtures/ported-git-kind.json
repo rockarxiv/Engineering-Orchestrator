@@ -92,7 +92,8 @@
     "settings": "SELECT key, value FROM app_settings WHERE key LIKE 'workspace.%' ORDER BY key",
     "outbox": "SELECT item_id AS itemId, channel, kind, payload FROM outbox ORDER BY rowid",
     "comments": "SELECT item_id AS itemId, author_type AS authorType, kind, body FROM comments ORDER BY rowid",
-    "indexes": "SELECT item_id AS itemId, index_path AS indexPath, status FROM repository_indexes ORDER BY rowid"
+    "indexes": "SELECT item_id AS itemId, index_path AS indexPath, status FROM repository_indexes ORDER BY rowid",
+    "runs": "SELECT id, item_id AS itemId, action, cwd, updated_at AS updatedAt FROM runs ORDER BY rowid"
   },
   "tables": {
     "agents": [
@@ -1089,7 +1090,8 @@
         "settings": [],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1153,7 +1155,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1217,7 +1220,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1281,7 +1285,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1370,7 +1375,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1459,7 +1465,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1544,7 +1551,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1617,7 +1625,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1677,7 +1686,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1735,7 +1745,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1805,7 +1816,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1881,7 +1893,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -1946,7 +1959,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2115,7 +2129,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2222,7 +2237,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2301,7 +2317,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2380,7 +2397,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2453,7 +2471,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2526,7 +2545,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2590,7 +2610,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2657,7 +2678,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2727,7 +2749,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2799,7 +2822,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2873,7 +2897,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -2948,7 +2973,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -3023,7 +3049,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -3099,7 +3126,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -3218,7 +3246,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -3297,7 +3326,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -3376,7 +3406,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -3446,7 +3477,8 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
       }
     },
     {
@@ -3519,7 +3551,1136 @@
         ],
         "outbox": [],
         "comments": [],
-        "indexes": []
+        "indexes": [],
+        "runs": []
+      }
+    },
+    {
+      "what": "a run of the worktree step for the first item",
+      "call": {
+        "sql": "INSERT INTO runs (id, item_id, action, step_id, status, started_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000f001', '0198b000-0000-7000-8000-000000000012', 'create_worktree', 'todo', 'running', 1700000000000, 1700000000000)"
+      },
+      "answer": null,
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the worktree step cuts the first item's checkout again, and tells the run",
+      "call": {
+        "builtin": {
+          "action": "create_worktree",
+          "itemId": "0198b000-0000-7000-8000-000000000012",
+          "runId": "00000000-0000-4000-8000-00000000f001",
+          "inputs": null,
+          "ensure": null
+        }
+      },
+      "answer": {
+        "outcome": {
+          "ok": true,
+          "result": "ready",
+          "detail": "Worktree ready at $ROOT/worktrees/SHOP-1"
+        },
+        "lines": [
+          "\"dana.smith/SHOP-1\" already exists, so its checkout is being put back at $ROOT/worktrees/SHOP-1 rather than started over.",
+          "Checked \"dana.smith/SHOP-1\" back out at $ROOT/worktrees/SHOP-1, keeping every commit already on it."
+        ],
+        "cwd": "$ROOT/worktrees/SHOP-1",
+        "ensured": false
+      },
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the worktree step once more, reattached",
+      "call": {
+        "builtin": {
+          "action": "create_worktree",
+          "itemId": "0198b000-0000-7000-8000-000000000012",
+          "runId": "00000000-0000-4000-8000-00000000f001",
+          "inputs": null,
+          "ensure": null
+        }
+      },
+      "answer": {
+        "outcome": {
+          "ok": true,
+          "result": "ready",
+          "detail": "Worktree ready at $ROOT/worktrees/SHOP-1"
+        },
+        "lines": [
+          "Reusing the worktree already at $ROOT/worktrees/SHOP-1 on \"dana.smith/SHOP-1\"."
+        ],
+        "cwd": "$ROOT/worktrees/SHOP-1",
+        "ensured": false
+      },
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the worktree step for a check's run the core has yet to make",
+      "call": {
+        "builtin": {
+          "action": "create_worktree",
+          "itemId": "0198b000-0000-7000-8000-000000000012",
+          "runId": "00000000-0000-4000-8000-00000000f002",
+          "inputs": null,
+          "ensure": {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "status": "running",
+            "startedAt": 1750000000000
+          }
+        }
+      },
+      "answer": {
+        "outcome": {
+          "ok": true,
+          "result": "ready",
+          "detail": "Worktree ready at $ROOT/worktrees/SHOP-1"
+        },
+        "lines": [
+          "Reusing the worktree already at $ROOT/worktrees/SHOP-1 on \"dana.smith/SHOP-1\"."
+        ],
+        "cwd": "$ROOT/worktrees/SHOP-1",
+        "ensured": false
+      },
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the worktree step for a run with no row",
+      "call": {
+        "builtin": {
+          "action": "create_worktree",
+          "itemId": "0198b000-0000-7000-8000-000000000012",
+          "runId": "00000000-0000-4000-8000-00000000f003",
+          "inputs": null,
+          "ensure": null
+        }
+      },
+      "answer": {
+        "outcome": {
+          "ok": false,
+          "reason": "Cannot read properties of undefined (reading 'id')"
+        },
+        "lines": [
+          "Reusing the worktree already at $ROOT/worktrees/SHOP-1 on \"dana.smith/SHOP-1\"."
+        ],
+        "cwd": "$ROOT/worktrees/SHOP-1",
+        "ensured": false
+      },
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the third item's repository gone from EO",
+      "call": {
+        "sql": "UPDATE items SET workspace_id = '00000000-0000-4000-8000-00000000f0a1' WHERE id = '0198b000-0000-7000-8000-000000000017'"
+      },
+      "answer": null,
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "a run of the worktree step for the third item",
+      "call": {
+        "sql": "INSERT INTO runs (id, item_id, action, step_id, status, started_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000f004', '0198b000-0000-7000-8000-000000000017', 'create_worktree', 'todo', 'running', 1700000000000, 1700000000000)"
+      },
+      "answer": null,
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f004",
+            "itemId": "0198b000-0000-7000-8000-000000000017",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the worktree step for an item whose repository is gone",
+      "call": {
+        "builtin": {
+          "action": "create_worktree",
+          "itemId": "0198b000-0000-7000-8000-000000000017",
+          "runId": "00000000-0000-4000-8000-00000000f004",
+          "inputs": null,
+          "ensure": null
+        }
+      },
+      "answer": {
+        "outcome": {
+          "ok": false,
+          "reason": "SHOP-3 is a story whose repository no longer exists in EO. Assign it to a repository before running create_worktree."
+        },
+        "lines": [],
+        "cwd": null,
+        "ensured": false
+      },
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f004",
+            "itemId": "0198b000-0000-7000-8000-000000000017",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "a folder in the project",
+      "call": {
+        "sql": "INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000f0a2', '0198b000-0000-7000-8000-000000000009', 'folder', '{\"name\":\"notes\",\"path\":\"$ROOT/notes\"}', 9, 1700000000000, 1700000000000)"
+      },
+      "answer": null,
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f004",
+            "itemId": "0198b000-0000-7000-8000-000000000017",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the fourth item moved onto the folder",
+      "call": {
+        "sql": "UPDATE items SET workspace_id = '00000000-0000-4000-8000-00000000f0a2' WHERE id = '0198b000-0000-7000-8000-000000000018'"
+      },
+      "answer": null,
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f004",
+            "itemId": "0198b000-0000-7000-8000-000000000017",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "a run of the worktree step for the fourth item",
+      "call": {
+        "sql": "INSERT INTO runs (id, item_id, action, step_id, status, started_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000f005', '0198b000-0000-7000-8000-000000000018', 'create_worktree', 'todo', 'running', 1700000000000, 1700000000000)"
+      },
+      "answer": null,
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f004",
+            "itemId": "0198b000-0000-7000-8000-000000000017",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f005",
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the worktree step for an item on a folder",
+      "call": {
+        "builtin": {
+          "action": "create_worktree",
+          "itemId": "0198b000-0000-7000-8000-000000000018",
+          "runId": "00000000-0000-4000-8000-00000000f005",
+          "inputs": null,
+          "ensure": null
+        }
+      },
+      "answer": {
+        "outcome": {
+          "ok": false,
+          "reason": "\"create_worktree\" cannot prepare a \"folder\" workspace: that kind is the core's, and a pack's function works in its own pack's."
+        },
+        "lines": [],
+        "cwd": null,
+        "ensured": false
+      },
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f004",
+            "itemId": "0198b000-0000-7000-8000-000000000017",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f005",
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the worktree step for an item nobody has",
+      "call": {
+        "builtin": {
+          "action": "create_worktree",
+          "itemId": "00000000-0000-4000-8000-00000000f0a3",
+          "runId": "00000000-0000-4000-8000-00000000f006",
+          "inputs": null,
+          "ensure": null
+        }
+      },
+      "answer": {
+        "thrown": "item 00000000-0000-4000-8000-00000000f0a3 not found"
+      },
+      "forwards": [],
+      "left": {
+        "worktrees": "worktree $ROOT/shop\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/main\n\nworktree $ROOT/worktrees/SHOP-1\nHEAD eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nbranch refs/heads/dana.smith/SHOP-1\n\n",
+        "branches": "refs/heads/dana.smith/SHOP-1 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-2 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/dana.smith/SHOP-4 eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/main eb526c6d2d7d29c1936aaa6e14d35f466fed4a07\nrefs/heads/release 35fbc95dfddc966ea7dce272ff8f0949ca110c84\n",
+        "exclude": "# git ls-files --others --exclude-from=.git/info/exclude\n# Lines that start with '#' are comments.\n# For a project mostly in C, the following would be a good set of\n# exclude patterns (uncomment them if you want to use them):\n# *.[oa]\n# *~\n# Added by EO for the directories it generates inside a checkout. Safe to delete.\n/.agent/\n/.codewiki/\n/.eo-attachments/\n",
+        "items": [
+          {
+            "key": "SHOP-1",
+            "stepId": "todo",
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-2",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-3",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          },
+          {
+            "key": "SHOP-4",
+            "stepId": null,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "extensions": [
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-1\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000016",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-2\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          },
+          {
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "extension": "git",
+            "data": "{\"branch\":\"dana.smith/SHOP-4\",\"pullRequest\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"reference\":null,\"reviewers\":null,\"stackedOn\":null,\"restacked\":false,\"pushedHead\":null}",
+            "updatedAt": 1750000000000
+          }
+        ],
+        "settings": [
+          {
+            "key": "workspace.branchPrefix",
+            "value": "{\"prefix\":\"dana.smith\"}"
+          }
+        ],
+        "outbox": [],
+        "comments": [],
+        "indexes": [],
+        "runs": [
+          {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "itemId": "0198b000-0000-7000-8000-000000000012",
+            "action": "create_worktree",
+            "cwd": "$ROOT/worktrees/SHOP-1",
+            "updatedAt": 1750000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f004",
+            "itemId": "0198b000-0000-7000-8000-000000000017",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          },
+          {
+            "id": "00000000-0000-4000-8000-00000000f005",
+            "itemId": "0198b000-0000-7000-8000-000000000018",
+            "action": "create_worktree",
+            "cwd": null,
+            "updatedAt": 1700000000000
+          }
+        ]
       }
     }
   ]

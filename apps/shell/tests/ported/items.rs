@@ -124,10 +124,10 @@ async fn the_board_hands_back_what_it_cannot_answer() {
     }
 }
 
-/// What the item page hands back to the backend rather than answering: the page of an item a job
-/// filed, of one watching its step, of one declaring `touches`, and of one on a project whose
-/// Jira binding has transition fields (items.rs says why). A part of the item that reads none of
-/// those is still answered.
+/// What the item page hands back to the backend rather than answering where one runs: the page of
+/// an item a job filed, of one watching its step, of one declaring `touches`, and of one on a
+/// project whose Jira binding has transition fields `JiraTransitionFieldConfigSchema` refuses
+/// (items.rs says why). A part of the item that reads none of those is still answered.
 #[tokio::test]
 async fn the_item_page_hands_back_what_it_cannot_answer() {
     use eo_shell::ported::store::Store;
@@ -218,5 +218,65 @@ async fn the_item_page_hands_back_what_it_cannot_answer() {
             );
             assert_eq!(answer["ok"], true, "{what}: {channel} {payload} {answer}");
         }
+    }
+}
+
+/// The board and the item page past their own rows, where no backend was spawned and the core
+/// answers them whole (W8 LF-1): cards declaring `touches`, filed by a job, on a step that keeps
+/// checking, and a Jira binding whose transitions ask for fields. A database file, since the core's
+/// reads beyond the rows go through the writer's connection as the shell's do.
+#[tokio::test]
+async fn the_board_and_the_item_page_past_their_own_rows_answer_as_the_typescript_backend_does() {
+    use eo_shell::ported::store::Store;
+    use eo_shell::ported::write::{Pusher, Writer};
+    use eo_shell::router::{Request, Router};
+    use std::sync::Arc;
+
+    let name = "ported-items-beyond.json";
+    let recorded = common::fixture(name);
+    let cases = recorded["cases"].as_array().expect("cases");
+    assert!(!cases.is_empty(), "{name} records nothing");
+    for case in cases {
+        let path = common::migrated_file();
+        {
+            let connection = rusqlite::Connection::open(&path).expect("the file");
+            connection
+                .execute_batch("PRAGMA foreign_keys = OFF;")
+                .expect("pragma");
+            common::load(&connection, &case["tables"]);
+        }
+        let writer = Arc::new(Writer::new(
+            path.clone(),
+            Arc::new(common::Frozen(0)),
+            Arc::new(common::Pushes::default()) as Arc<dyn Pusher>,
+        ));
+        let router = ported::items::register_without_backend(
+            Router::default(),
+            Arc::new(Store::new(path.clone())),
+            writer,
+        );
+        for call in case["calls"].as_array().expect("calls") {
+            let channel = call["channel"].as_str().expect("channel").to_owned();
+            let answer = router
+                .dispatch(
+                    Request {
+                        window: "main".into(),
+                        channel: channel.clone(),
+                        payload: call.get("payload").cloned(),
+                    },
+                    &common::Unreachable,
+                )
+                .await;
+            assert_eq!(
+                answer,
+                call["result"],
+                "{name}, {}: {channel} {}",
+                case["what"],
+                call.get("payload")
+                    .map(serde_json::Value::to_string)
+                    .unwrap_or_default()
+            );
+        }
+        let _ = std::fs::remove_file(&path);
     }
 }

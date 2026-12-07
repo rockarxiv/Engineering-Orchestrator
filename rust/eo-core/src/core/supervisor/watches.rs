@@ -323,15 +323,34 @@ pub fn owner_mention(deps: Deps<'_>, item: &Value) -> Outcome<Value> {
 #[derive(Default)]
 pub struct ChecksInFlight(RefCell<HashSet<String>>);
 
+/// Every check a supervisor in this process is running, mirrored from each [`ChecksInFlight`]: what
+/// the board and the item page read where the core answers them whole, with no backend whose
+/// memory would hold it (rust/W8.md LF-1, `ported::items`).
+static RUNNING: std::sync::Mutex<std::collections::BTreeSet<String>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
 impl ChecksInFlight {
     /// `markCheckInFlight(db, itemId, running)`.
     pub fn mark(&self, item_id: &str, running: bool) {
         let mut items = self.0.borrow_mut();
+        let mut mirrored = RUNNING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if running {
             items.insert(item_id.to_owned());
+            mirrored.insert(item_id.to_owned());
         } else {
             items.remove(item_id);
+            mirrored.remove(item_id);
         }
+    }
+
+    /// The checks every supervisor in this process is running now, as one set.
+    pub fn running() -> Self {
+        let mirrored = RUNNING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Self(RefCell::new(mirrored.iter().cloned().collect()))
     }
 
     fn is_in_flight(&self, item_id: &str) -> bool {

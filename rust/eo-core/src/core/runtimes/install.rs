@@ -32,7 +32,7 @@ struct Release {
 }
 
 /// An answer from the registry: its status and body, or why there was none (`fetch failed`).
-async fn fetch(url: &str) -> Result<(u16, Vec<u8>), String> {
+pub async fn fetch(url: &str) -> Result<(u16, Vec<u8>), String> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let client = reqwest::Client::builder()
         .no_proxy()
@@ -121,7 +121,7 @@ fn matches_integrity(bytes: &[u8], integrity: &str) -> bool {
 }
 
 /// `TarEntry`.
-pub(crate) struct TarEntry<'a> {
+pub struct TarEntry<'a> {
     pub path: String,
     pub contents: &'a [u8],
     pub mode: Option<i64>,
@@ -159,7 +159,7 @@ fn read_octal(header: &[u8], start: usize, length: usize) -> Option<i64> {
 }
 
 /// `extractTar(tar)`: every regular file, npm's `package/` stripped.
-pub(crate) fn extract_tar(tar: &[u8]) -> Vec<TarEntry<'_>> {
+pub fn extract_tar(tar: &[u8]) -> Vec<TarEntry<'_>> {
     const BLOCK: usize = 512;
     let mut entries = Vec::new();
     let mut offset = 0_usize;
@@ -203,7 +203,7 @@ pub(crate) fn extract_tar(tar: &[u8]) -> Vec<TarEntry<'_>> {
 }
 
 /// `isSafeEntryPath(path)`, the gated port (rust/desktop-runtimes-rs).
-fn is_safe_entry_path(path: &str) -> bool {
+pub fn is_safe_entry_path(path: &str) -> bool {
     desktop_runtimes_rs::port::is_safe_entry_path(path.to_owned()).unwrap_or(false)
 }
 

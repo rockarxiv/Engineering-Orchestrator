@@ -11,9 +11,10 @@ const APPROVED = { verdict: "approve", feedback: "Reads well." };
  * The kill switch across launches (rust/W7D.md, the flip, item 5, and "Crash and restart"): a
  * crash with the loop in one process and a relaunch with it in the other, both ways round, on
  * the same database. Under `mixed:…,core` the first and third launches are the core's loop and
- * the second is the TypeScript's, as `EO_RUST_OFF=core` decides it (`start`'s `rustOff`); in
- * every other configuration all three are that configuration's, and all are held to one
- * recording. Each relaunch carries the interrupted run on in its own thread, so no run is left
+ * the second is the TypeScript's, as `EO_RUST_OFF=core` decides it (`start`'s `rustOff`); under
+ * `rust` the first and third spawn no Node at all and the second is a launch with Node, as the
+ * Tauri shell's is with a kill switch set (rust/W8.md, L1); in every other configuration all
+ * three are that configuration's, and all are held to one recording. Each relaunch carries the interrupted run on in its own thread, so no run is left
  * orphaned, the item moves only where a result routes it, the event log is only appended to
  * (invariant 3, the harness's trigger) and no agent's process outlives the launch that ends it.
  */

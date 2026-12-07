@@ -74,7 +74,8 @@
 
   Object.defineProperty(window, '__EO_SHELL_PUSH__', { value: deliver })
   Object.defineProperty(window, 'eo', {
-    value: Object.freeze({ versions: Object.freeze({}), ipc: Object.freeze({ invoke, subscribe }) }),
+    // The shell's own versions (ui.rs `versions`), where Electron's preload hands over `process.versions`.
+    value: Object.freeze({ versions: Object.freeze({ ...(config.versions || {}) }), ipc: Object.freeze({ invoke, subscribe }) }),
     enumerable: true
   })
 

@@ -49,6 +49,22 @@ pub struct Link {
 }
 
 impl Link {
+    /// The link of a launch that spawns no backend (rust/W8.md, L1): nothing to write to and
+    /// nothing running, so every line sent is dropped, every invoke and ask is answered as the
+    /// shell answers them once a backend has gone, and the shell's exit waits on nothing.
+    pub fn without_backend() -> Self {
+        Self {
+            writer: Mutex::new(None),
+            pending: Mutex::new(HashMap::new()),
+            asked: Mutex::new(HashMap::new()),
+            next_id: AtomicU64::new(1),
+            kill: Mutex::new(None),
+            exited: AtomicBool::new(true),
+            heard: Mutex::new(None),
+            door: crate::core::door::Answering::default(),
+        }
+    }
+
     /// A comment the core heard of (`eo_core::Relay::comment_heard`).
     pub fn comment_heard(&self, comment_id: &str) {
         crate::core::bus::newest_comment(&mut lock(&self.heard), comment_id);

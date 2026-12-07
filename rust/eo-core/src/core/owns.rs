@@ -15,6 +15,12 @@
 //! - `<userData>/rust-off`: empty, every subsystem stays with Node; otherwise the names in it
 //!   (separated by commas or line breaks) do. Support can ask for this file where an
 //!   environment variable is out of reach.
+//!
+//! **Whether Node is spawned at all** (rust/W8.md, L1) is decided with it, once per launch
+//! ([`Launch`]): a launch that owns every subsystem and that no kill switch touched spawns no
+//! Node backend, and the core boots itself; any kill switch at all, even one naming only a
+//! WebAssembly port (`EO_RUST_OFF=dag-rs`) or nothing the core has, is a launch with Node as
+//! before L1, owning what the switches leave it.
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
@@ -28,30 +34,44 @@ pub struct OnByDefault {
     pub on: &'static [&'static str],
 }
 
+/// The three OSes, as Node's `process.platform` names them.
+pub const EVERYWHERE: &[&str] = &["linux", "darwin", "win32"];
+
 /// What Rust owns when nothing turns it off, wave by wave (CORE.md §2): W1 `jobs`, then W2
 /// `outbound`, `notifier` and `view`, then W3 `runtimes`, then W4 `mcp`, and so on.
+///
+/// Since W8's L1 every subsystem is on by default on Linux and macOS, so a launch there with no
+/// kill switch owns all of them and spawns no Node backend ([`Launch`]). Windows still leaves
+/// `jobs`, and the loop and the pack that drive it, to Node (see `jobs` below), so a Windows
+/// launch spawns the Node backend for those. Each entry below still says
+/// what proved it, and where: on Linux, through the scenario harness. Where an entry says it was
+/// held back from macOS or Windows, that is now what the person's comparison of this branch with
+/// the Electron build has to show, and a kill switch is the way back (rust/W8.md, "The lift").
 pub const DEFAULTS: &[OnByDefault] = &[
     // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`), on
     // Linux, where every scenario passes in the harness's `mixed:jobs` configuration and every
     // earlier one, the module host and every read a module makes of the board included
-    // (`watch-module-reads`). Not on Windows until `eo-process` can open a child's descriptors
-    // past stderr there; not on macOS until the harness has run there.
+    // (`watch-module-reads`). Still held from Windows: `eo-process` cannot open a child's
+    // descriptors past stderr there, so every module run the core started (a module step, a
+    // watch check, a module's tests) would fail. A Windows launch therefore leaves `jobs` to
+    // Node and, owning less than every subsystem, spawns the Node backend as before L1, until
+    // `eo-process` can. Not run on macOS by the harness.
     OnByDefault {
         subsystem: "jobs",
-        on: &["linux"],
+        on: &["linux", "darwin"],
     },
     // W2: the inbox's badge and notifications (`core::notifier`), on Linux, where every scenario
-    // passes in `mixed:jobs,notifier,view`, `notification-once` among them. Not on macOS or
-    // Windows until the harness has run there.
+    // passes in `mixed:jobs,notifier,view`, `notification-once` among them. Held from macOS and
+    // Windows until L1, as the harness has not run there.
     OnByDefault {
         subsystem: "notifier",
-        on: &["linux"],
+        on: EVERYWHERE,
     },
     // W2: the current view, the canvas's tabs and the updater's answers (`core::view`), on Linux,
     // for the same reason (`view-and-canvas`, and `ported-view.json` replayed).
     OnByDefault {
         subsystem: "view",
-        on: &["linux"],
+        on: EVERYWHERE,
     },
     // W2: the archive and message sweeps, the outbox drain with its Jira sender, and the Jira
     // pull with its kick (`core::outbound`), on Linux, where every scenario passes in
@@ -62,10 +82,11 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // `messages:changed`, each note's `commentPosted`) reach the backend's listeners and any
     // window a moment after `startMain`'s synchronous start returns, where the backend's went
     // out inside it and reached nobody outside the backend. No window is open then, and a person
-    // sees the same board either way. Not on macOS or Windows until the harness has run there.
+    // sees the same board either way. Held from macOS and Windows until L1, as the harness has
+    // not run there.
     OnByDefault {
         subsystem: "outbound",
-        on: &["linux"],
+        on: EVERYWHERE,
     },
     // W3: the runtime manager (`core::runtimes`): the auth cache, sign-ins and their children,
     // Claude's stored key, installs, enable and remove, and the reconciliation at launch, on Linux,
@@ -82,7 +103,7 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // having run there, as macOS does.
     OnByDefault {
         subsystem: "runtimes",
-        on: &["linux"],
+        on: EVERYWHERE,
     },
     // W4: EO's two MCP hosts (`core::mcp`): the outside clients' listener with its sessions, gate,
     // token and reconcile queue, and the administrative one with its per-turn leases, on Linux,
@@ -92,32 +113,33 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // is the TypeScript's. What is left is below a client's notice: Node's own HTTP framing (its
     // `Date` and `Keep-Alive` headers, its raw 400 for an unparseable request), the sentence for a
     // bind error other than a busy port, and zod's issues for malformed params beyond the
-    // wrong-type ones. Not on macOS or Windows until the harness has run there.
+    // wrong-type ones. Held from macOS and Windows until L1, as the harness has not run
+    // there.
     OnByDefault {
         subsystem: "mcp",
-        on: &["linux"],
+        on: EVERYWHERE,
     },
     // W6: Claude's adapter in the Rust provider host (`rust/eo-provider-host`), a child of the
     // backend, on Linux, where `providerParity.test.ts` proves every capability on it
     // (`claude-rust`) and every scenario passes in
     // `mixed:jobs,mcp,notifier,outbound,provider-claude,runtimes,view`. The one difference left is
     // the SDK's mark on the CLI (`CLAUDE_AGENT_SDK_VERSION`, the Rust SDK's own, as the
-    // production bridge already sends). Not on macOS until the harness has run there, and not
-    // on Windows, where the Rust SDK bridge is not on either. Codex's adapter
-    // (`provider-codex`) is still the backend's.
+    // production bridge already sends). Held from macOS until L1, as the harness has not run
+    // there, and from Windows, where the TypeScript's Rust SDK bridge is not on either. Codex's
+    // adapter (`provider-codex`) is still the backend's.
     OnByDefault {
         subsystem: "provider-claude",
-        on: &["linux"],
+        on: EVERYWHERE,
     },
     // W6: Codex's app-server client in the provider host (the JSON-RPC, the app-server's process
     // tree, the process-wide warm thread, sampling and the turn's translation), which the
     // TypeScript Codex adapter drives, on Linux, where `providerParity.test.ts` proves every
     // capability on it (`codex-rust`) and every scenario passes in
-    // `mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view`. Not on
-    // macOS or Windows, as `provider-claude` is not.
+    // `mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view`. Held from
+    // macOS and Windows until L1, as `provider-claude` was.
     OnByDefault {
         subsystem: "provider-codex",
-        on: &["linux"],
+        on: EVERYWHERE,
     },
     // W7d: the loop itself (`core`, rust/W7D.md's flip), on Linux, where every scenario passes
     // in `mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core`
@@ -126,11 +148,18 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // reaches (F2). It implies everything it drives ([`CORE_DRIVES`], all on by default here
     // already), and `EO_RUST_OFF=core` returns it to Node. An installation in organisation mode
     // is owned as any other since the core writes a note to the record's memory (W8 LB-3). The
-    // two-week soak the plan asks for is still to come. Not on macOS or Windows
-    // until the harness has run there.
+    // two-week soak the plan asks for is still to come. Held from Windows with `jobs`, which it
+    // drives: owning the loop there would bring the module launcher with it.
     OnByDefault {
         subsystem: CORE,
-        on: &["linux"],
+        on: &["linux", "darwin"],
+    },
+    // W8's switch for the developer pack in Rust (`pack-developer`), on since L1, where every
+    // scenario passes in the harness's `m10` and `rust` with the Rust pack answering what a pack
+    // contributes. It implies `core` ([`with_core_drives`]), so it is held from Windows with it.
+    OnByDefault {
+        subsystem: PACK_DEVELOPER,
+        on: &["linux", "darwin"],
     },
 ];
 
@@ -140,8 +169,8 @@ pub const PROVIDERS: &[&str] = &["provider-claude", "provider-codex"];
 
 /// The loop itself (rust/W7D.md): the supervisor, the device record, side calls, the write
 /// bridge and the assistant. The core installs its supervisor (S5) and the channels that reach
-/// it when it owns `core`, which [`DEFAULTS`] turns on on Linux (F2). Where it is owned it
-/// implies [`CORE_DRIVES`] ([`decide`]).
+/// it when it owns `core`, which [`DEFAULTS`] turns on on Linux since F2 and everywhere since
+/// L1. Where it is owned it implies [`CORE_DRIVES`] ([`decide`]).
 pub const CORE: &str = "core";
 
 /// What `core` will imply (rust/W7D.md): the subsystems the loop drives locally, so `core` is
@@ -159,8 +188,8 @@ pub const CORE_DRIVES: &[&str] = &[
 /// The developer pack in Rust (rust/W8.md, "The pack moves dark behind its own name"): where it is
 /// owned, the core asks the Rust pack (`eo_core::pack`) what a pack contributes, and the pack
 /// answers what it has ported and asks Node's for the rest; where it is not, every contribution
-/// is asked of Node's pack. Never on by default until W8's flip. It implies [`CORE`], whose
-/// supervisor is what asks; a kill switch that returns the loop to Node returns the pack with it.
+/// is asked of Node's pack. On by default since W8's L1. It implies [`CORE`], whose supervisor
+/// is what asks; a kill switch that returns the loop to Node returns the pack with it.
 pub const PACK_DEVELOPER: &str = "pack-developer";
 
 /// The file a kill switch can be written to, in the data directory.
@@ -203,6 +232,11 @@ struct Off {
 }
 
 impl Off {
+    /// Whether any kill switch was set at all, whatever it names.
+    fn any(&self) -> bool {
+        self.everything || !self.named.is_empty()
+    }
+
     fn read(env: &dyn Fn(&str) -> Option<OsString>, rust_off_file: Option<&str>) -> Self {
         let var = |name: &str| env(name).map(|value| value.to_string_lossy().into_owned());
         let mut off = Self {
@@ -303,6 +337,66 @@ pub fn with_rust_off(owns: &RustOwns, rust_off: &str) -> RustOwns {
     with_core_drives(kept, &off)
 }
 
+/// Every subsystem the core can own ([`DEFAULTS`]' subsystems, on any OS): what a launch that
+/// spawns no Node owns, all of it.
+pub fn every_subsystem() -> RustOwns {
+    RustOwns(
+        DEFAULTS
+            .iter()
+            .map(|default| default.subsystem.to_owned())
+            .collect(),
+    )
+}
+
+/// What a launch owns, and whether it spawns the Node backend beside the core (rust/W8.md, L1):
+/// decided once, before anything starts, and never changed while the app runs (rule 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Launch {
+    pub owns: RustOwns,
+    /// Whether a kill switch was set: `EO_RUST=off`, `EO_RUST_OFF` naming anything,
+    /// `EO_RUST_PROVIDERS=off`, or the `rust-off` file.
+    pub switched_off: bool,
+}
+
+impl Launch {
+    /// Whether the Node backend is spawned: wherever a kill switch was set, and wherever the core
+    /// does not own every subsystem, since only Node can answer for the rest. A launch that owns
+    /// everything with no switch set is Node-free: the core boots itself, and a channel it does
+    /// not answer is refused (`router::Refusal`), never forwarded.
+    pub fn spawns_node(&self) -> bool {
+        if self.switched_off {
+            return true;
+        }
+        let every = every_subsystem();
+        !every.0.iter().all(|subsystem| self.owns.has(subsystem))
+    }
+}
+
+/// [`decide`], and whether that launch spawns Node ([`Launch::spawns_node`]).
+pub fn decide_launch(
+    defaults: &[OnByDefault],
+    platform: &str,
+    env: &dyn Fn(&str) -> Option<OsString>,
+    rust_off_file: Option<&str>,
+) -> Launch {
+    Launch {
+        owns: decide(defaults, platform, env, rust_off_file),
+        switched_off: Off::read(env, rust_off_file).any(),
+    }
+}
+
+/// [`this_launch`], and whether it spawns Node: what the shell decides with, once, before it
+/// starts anything (rust/W8.md, L1).
+pub fn launch(user_data: &Path, platform: &str) -> Launch {
+    let file = rust_off_file(user_data);
+    decide_launch(
+        DEFAULTS,
+        platform,
+        &|name| std::env::var_os(name),
+        file.as_deref(),
+    )
+}
+
 /// The database a launch reads, in the data directory.
 pub const DATABASE_FILE: &str = "eo.db";
 
@@ -317,7 +411,13 @@ pub fn this_launch(user_data: &Path, platform: &str) -> RustOwns {
 
 /// [`this_launch`]: the defaults, the environment and the kill-switch file.
 fn by_defaults(user_data: &Path, platform: &str) -> RustOwns {
-    let file = match std::fs::read(user_data.join(RUST_OFF_FILE)) {
+    launch(user_data, platform).owns
+}
+
+/// The text of `<userData>/rust-off`, `None` where there is no such file, and empty (everything
+/// off) where it is there and cannot be read.
+fn rust_off_file(user_data: &Path) -> Option<String> {
+    match std::fs::read(user_data.join(RUST_OFF_FILE)) {
         Ok(bytes) => Some(String::from_utf8_lossy(&bytes).into_owned()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => {
@@ -326,13 +426,7 @@ fn by_defaults(user_data: &Path, platform: &str) -> RustOwns {
             );
             Some(String::new())
         }
-    };
-    decide(
-        DEFAULTS,
-        platform,
-        &|name| std::env::var_os(name),
-        file.as_deref(),
-    )
+    }
 }
 
 #[cfg(test)]
@@ -417,22 +511,32 @@ mod tests {
     }
 
     #[test]
-    fn the_core_s_subsystems_and_claude_s_adapter_are_rust_s_on_linux_alone_today() {
-        assert_eq!(
-            decide(DEFAULTS, "linux", &env(&[]), None).names(),
-            [
-                "core",
-                "jobs",
-                "mcp",
-                "notifier",
-                "outbound",
-                "provider-claude",
-                "provider-codex",
-                "runtimes",
-                "view"
-            ]
-        );
-        // The loop's kill switch returns the loop alone; what it drives stays Rust's.
+    fn every_subsystem_is_rust_s_on_every_os_since_the_lift() {
+        let every = [
+            "core",
+            "jobs",
+            "mcp",
+            "notifier",
+            "outbound",
+            "pack-developer",
+            "provider-claude",
+            "provider-codex",
+            "runtimes",
+            "view",
+        ];
+        assert_eq!(every_subsystem().names(), every);
+        for platform in ["linux", "darwin"] {
+            assert_eq!(decide(DEFAULTS, platform, &env(&[]), None).names(), every);
+        }
+        // Windows leaves the module launcher to Node until `eo-process` can open a child's
+        // descriptors past stderr there, and the loop and the pack with it.
+        let windows: Vec<&str> = every
+            .iter()
+            .copied()
+            .filter(|name| !["core", "jobs", "pack-developer"].contains(name))
+            .collect();
+        assert_eq!(decide(DEFAULTS, "win32", &env(&[]), None).names(), windows);
+        // The loop's kill switch returns the loop and the pack with it; what it drives stays Rust's.
         assert_eq!(
             decide(DEFAULTS, "linux", &env(&[("EO_RUST_OFF", "core")]), None).names(),
             [
@@ -446,9 +550,6 @@ mod tests {
                 "view"
             ]
         );
-        for platform in ["darwin", "win32"] {
-            assert!(decide(DEFAULTS, platform, &env(&[]), None).is_empty());
-        }
         assert_eq!(
             decide(
                 DEFAULTS,
@@ -465,7 +566,7 @@ mod tests {
         assert!(
             decide(
                 DEFAULTS,
-                "linux",
+                "darwin",
                 &env(&[(
                     "EO_RUST_OFF",
                     "jobs,mcp,outbound,notifier,provider-claude,provider-codex,runtimes,view"
@@ -474,7 +575,70 @@ mod tests {
             )
             .is_empty()
         );
-        assert!(decide(DEFAULTS, "linux", &env(&[("EO_RUST", "off")]), None).is_empty());
+        assert!(decide(DEFAULTS, "win32", &env(&[("EO_RUST", "off")]), None).is_empty());
+    }
+
+    #[test]
+    fn a_launch_spawns_node_only_where_a_kill_switch_is_set_or_something_is_left_to_it() {
+        // Nothing set: every subsystem is the core's, and no Node is spawned, on Linux and macOS.
+        for platform in ["linux", "darwin"] {
+            let launch = decide_launch(DEFAULTS, platform, &env(&[]), None);
+            assert_eq!(launch.owns, every_subsystem(), "{platform}");
+            assert!(!launch.spawns_node(), "{platform}");
+        }
+        // On Windows `jobs` is still Node's, so the launch spawns it for that.
+        let windows = decide_launch(DEFAULTS, "win32", &env(&[]), None);
+        assert!(!windows.owns.has("jobs") && !windows.owns.has(CORE));
+        assert!(windows.spawns_node());
+        // Every kill switch is a launch with Node, owning what the switch leaves.
+        let switched = [
+            decide_launch(DEFAULTS, "linux", &env(&[("EO_RUST", "off")]), None),
+            decide_launch(DEFAULTS, "linux", &env(&[("EO_RUST_OFF", "core")]), None),
+            decide_launch(
+                DEFAULTS,
+                "linux",
+                &env(&[("EO_RUST_PROVIDERS", "off")]),
+                None,
+            ),
+            decide_launch(DEFAULTS, "linux", &env(&[]), Some("")),
+            decide_launch(DEFAULTS, "linux", &env(&[]), Some("view")),
+        ];
+        for launch in &switched {
+            assert!(launch.spawns_node(), "{launch:?}");
+        }
+        assert!(switched[0].owns.is_empty());
+        assert!(!switched[1].owns.has(CORE) && switched[1].owns.has("jobs"));
+        assert!(switched[3].owns.is_empty());
+        // Even one naming nothing the core has, a WebAssembly port's: Node, owning everything.
+        let port = decide_launch(DEFAULTS, "linux", &env(&[("EO_RUST_OFF", "dag-rs")]), None);
+        assert_eq!(port.owns, every_subsystem());
+        assert!(port.spawns_node());
+        // An empty `EO_RUST_OFF` names nothing, and `EO_RUST=on` is no switch.
+        for set in [
+            ("EO_RUST_OFF", ""),
+            ("EO_RUST_OFF", " , "),
+            ("EO_RUST", "on"),
+        ] {
+            assert!(!decide_launch(DEFAULTS, "linux", &env(&[set]), None).spawns_node());
+        }
+        // A launch that owns less than everything leaves the rest to Node, switch or none.
+        assert!(decide_launch(TABLE, "linux", &env(&[]), None).spawns_node());
+    }
+
+    #[test]
+    fn the_launch_reads_the_file_in_the_data_directory() {
+        let scratch =
+            std::env::temp_dir().join(format!("eo-rust-off-launch-{}", std::process::id()));
+        std::fs::create_dir_all(&scratch).expect("a scratch directory");
+        let _ = std::fs::remove_file(scratch.join(RUST_OFF_FILE));
+        // The process's own environment may hold a switch (the scenario harness sets
+        // `EO_RUST=off`), so only the file's effect is asserted.
+        let before = launch(&scratch, "linux");
+        std::fs::write(scratch.join(RUST_OFF_FILE), "").expect("the file is written");
+        let after = launch(&scratch, "linux");
+        assert!(after.spawns_node() && after.owns.is_empty());
+        assert!(before.switched_off || !before.spawns_node());
+        let _ = std::fs::remove_dir_all(&scratch);
     }
 
     #[test]
@@ -564,12 +728,12 @@ mod tests {
             decide(table, "linux", &env(&[("EO_RUST_OFF", "core")]), None).names(),
             ["view"]
         );
-        // And `core` is a default on Linux alone (F2): the loop is Node's on every other OS.
+        // And `core` is a default on Linux and macOS since L1; Windows waits on `jobs`.
         let core = DEFAULTS
             .iter()
             .find(|default| default.subsystem == CORE)
             .expect("the loop is a default");
-        assert_eq!(core.on, ["linux"]);
+        assert_eq!(core.on, ["linux", "darwin"]);
     }
 
     /// A database at `name` in the temporary directory, made by `statements`, removed when

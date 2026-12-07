@@ -1611,9 +1611,11 @@ impl Supervisor {
 
     /// `currentWatchHold()` (EO-457): `null` while no watch holds the board.
     pub(crate) fn current_watch_hold(&self) -> Value {
-        // Online as far as the core can tell: it has no network monitor of its own (S8).
+        // Online unless the shell said otherwise: the core has no network monitor of its own
+        // (S8), and hears the shell's where no backend does (`core.supervisor.online`, L1b).
+        let online = !self.state.borrow().offline;
         let wake = self.seams.guards.last_wake_at().map(|at| at as f64);
-        super::watches::watch_hold(true, wake, self.now() as f64)
+        super::watches::watch_hold(online, wake, self.now() as f64)
     }
 
     /// `stepToWatch(item, stepId)`: the step this run is a check of, where that step keeps

@@ -95,14 +95,14 @@
 //!   (`mcpServers:setSecret`, `clearSecret`, `revealSecret`) to `secrets.rs`.
 //!   `connectors:connectOAuth` stays with the backend: it opens a browser and waits on the
 //!   network.
-//! - `mcp:setConfig`, `mcp:regenerateToken` and `mcp:registerWith`: EO's own MCP server, held in
-//!   the backend's memory (`resources.mcp`), its token, and other programs' configuration files
-//!   on disk.
+//! - `mcp:setConfig`, `mcp:regenerateToken` and `mcp:registerWith`: EO's own MCP server, its
+//!   token, and other programs' configuration files on disk, all the core's `mcp` subsystem's
+//!   (`crate::core::mcp`, `mcp:registerWith` in `crate::core::mcp::clients`, rust/W8.md LF-1).
 //! - Not writes, and none of them the database's alone: `providers:capabilities` (asks the
 //!   backend's CLI for live models), `providers:sandbox` (starts the sandbox once),
 //!   `cliTools:detect` and `cliTools:draft` (look at this machine's PATH and run `--help`), all
 //!   the core's under `core` (`crate::core::channels::backends`); `mcp:getStatus` and
-//!   `mcp:detectClients`.
+//!   `mcp:detectClients`, the core's `mcp` subsystem's.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -1572,6 +1572,50 @@ pub(crate) fn js_stringify(value: &Value) -> String {
     out
 }
 
+/// `JSON.stringify(value, null, 2)`: [`js_stringify`]'s order and numbers, laid out as
+/// JavaScript indents them (W8 LF-1: a file EO writes for another program).
+pub(crate) fn js_pretty(value: &Value) -> String {
+    let mut out = String::new();
+    write_js_pretty(value, &mut out, 0);
+    out
+}
+
+fn write_js_pretty(value: &Value, out: &mut String, depth: usize) {
+    let indent = |out: &mut String, depth: usize| {
+        out.push('\n');
+        out.push_str(&"  ".repeat(depth));
+    };
+    match value {
+        Value::Array(items) if !items.is_empty() => {
+            out.push('[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    out.push(',');
+                }
+                indent(out, depth + 1);
+                write_js_pretty(item, out, depth + 1);
+            }
+            indent(out, depth);
+            out.push(']');
+        }
+        Value::Object(fields) if !fields.is_empty() => {
+            out.push('{');
+            for (index, (key, item)) in js_keys(fields).into_iter().enumerate() {
+                if index > 0 {
+                    out.push(',');
+                }
+                indent(out, depth + 1);
+                out.push_str(&serde_json::to_string(key).unwrap_or_default());
+                out.push_str(": ");
+                write_js_pretty(item, out, depth + 1);
+            }
+            indent(out, depth);
+            out.push('}');
+        }
+        other => write_js(other, out),
+    }
+}
+
 fn write_js(value: &Value, out: &mut String) {
     match value {
         Value::Null => out.push_str("null"),
@@ -2808,7 +2852,7 @@ const RESERVED_FIELDS: [&str; 2] = ["result", "summary"];
 /// backend's.
 fn fields_judged(fields: &Map<String, Value>) -> bool {
     !matches!(
-        ajv::compile(&Value::Object(fields.clone())),
+        ajv::compiles(&Value::Object(fields.clone())),
         ajv::Compiled::Unknown(_)
     )
 }
@@ -2900,7 +2944,7 @@ fn field_problems(fields: &Map<String, Value>) -> Vec<String> {
         }
     }
     // ajv decides what a valid JSON Schema is: the core's judge, in its words.
-    if let ajv::Compiled::Throws(message) = ajv::compile(&Value::Object(fields.clone())) {
+    if let ajv::Compiled::Throws(message) = ajv::compiles(&Value::Object(fields.clone())) {
         problems.push(format!(
             "The fields are not a JSON Schema EO can read: {message}"
         ));

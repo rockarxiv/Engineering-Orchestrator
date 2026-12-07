@@ -151,6 +151,11 @@ core-pipelineversions-rs = { path = "../core-pipelineversions-rs" }
 # them (`render.ts`, `narrow.ts`, `legacyNames.ts`, `itemKeys.ts`; CORE.md rule 6). Its own
 # dependencies (wasm-bindgen 0.2.130, icu_normalizer 2.4.0) are already in the lock.
 desktop-mcphost-rs = { path = "../desktop-mcphost-rs" }
+# W8 LF-1's MCP clients (src/core/mcp/clients.rs): the commands that connect an outside client to
+# EO's MCP server, as the gated port of `packages/core/src/mcpConnect.ts` holds them (CORE.md rule
+# 6), so what EO runs and what it shows cannot drift (EO-601). Its own dependencies
+# (wasm-bindgen 0.2, eo-js, serde, serde_json) are already in the lock.
+core-mcpconnect-rs = { path = "../core-mcpconnect-rs" }
 # W8 B2's template passes at start (src/core/boot/templates): the gated ports of what they call
 # from @eo/core (CORE.md rule 6): the three-way merge, a pipeline export's boards and steps and
 # the admin grant it may not ask for, a connector's setup problems, and an update's author.

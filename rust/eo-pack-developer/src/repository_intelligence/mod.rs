@@ -11,13 +11,11 @@
 //! `desktop-packs-developer-repositoryintelligence-rs`), and nothing in the app calls it: it is
 //! the scripts' (`scripts/index-adoption.mjs`), so there is nothing of it to answer here.
 //!
-//! **Where the line is.** Running the indexer is here: a dispatch's `lend`, the handover's sync
-//! and the nudge are answered whole, with a binary cached or without one, and so is the index
-//! step and a person's press (see [`doors`]) wherever the cache holds the binary. What is still
-//! Node's is *fetching* it (`binary/install.ts`: the download, the checksum, the unpacking): the
-//! index step and a press on a machine whose cache is empty go to Node's pack whole, as the
-//! trait's default asked them. No call is answered half here and half
-//! there: each entry point decides first, before it writes anything.
+//! **Where the line is.** All of it is here: a dispatch's `lend`, the handover's sync and the
+//! nudge, the index step and a person's press (see [`doors`]), and, since rust/W8.md LF-1,
+//! fetching the binary where EO's cache holds none ([`install`]: the checksum, the download, the
+//! unpacking), so an empty cache is no longer a reason to ask Node's pack. Node's pack is asked
+//! only where no supervisor is installed on the thread (a replay).
 //!
 //! Held to the TypeScript by `apps/shell/tests/ported/repository_index.rs`, which replays
 //! `ported-repository-index.json` (`apps/desktop/src/main/shell/ported.repositoryIndex.test.ts`),
@@ -30,6 +28,7 @@ pub mod codewiki;
 pub mod delivery;
 pub mod doors;
 pub mod gate;
+pub mod install;
 pub mod nudge;
 pub mod rows;
 pub mod service;
@@ -90,8 +89,9 @@ pub struct IndexStep<'a> {
 /// and described, so the agents that follow can query it rather than rediscover it. Nothing here
 /// blocks the item: every way it can go wrong is `{ ok: false }` with a sentence.
 ///
-/// `None` where the cache holds no binary for this machine and the step would fetch one (or
-/// record that none is published), which is Node's whole: decided before anything is touched.
+/// The binary is fetched first where EO's cache holds none (`ensureInstalled()`), narrated in the
+/// step's lines; where it cannot be, the reason is written onto the index's row and the step
+/// fails with it. Always `Some` since rust/W8.md LF-1: nothing is left for Node's pack.
 pub async fn index_step(
     store: &Store,
     step: &IndexStep<'_>,
@@ -106,15 +106,12 @@ pub async fn index_step(
         )))
     };
     // The gate first, before anything else is touched.
-    let Some(executable) = service::runtime(store, step.root)? else {
+    if service::runtime(store, step.root)?.is_none() {
         return skipped("Repository intelligence is off, so nothing was indexed.");
-    };
+    }
     let Some(workspace_id) = item["workspaceId"].as_str() else {
         return skipped("This ticket has no repository, so there was nothing to index.");
     };
-    if matches!(executable, binary::Resolved::Absent { .. }) {
-        return Ok(None);
-    }
 
     let lines = std::cell::RefCell::new(Vec::<String>::new());
     let report = |text: &str| lines.borrow_mut().push(text.to_owned());
@@ -181,9 +178,25 @@ pub async fn index_step(
         workspace_path: cwd.clone(),
     };
 
-    // `ensureInstalled()` with the binary cached: nothing to fetch, and what an earlier pin
-    // left behind is reclaimed.
-    binary::prune_superseded_installs(step.root);
+    // `ensureInstalled()`: the cached binary (what an earlier pin left behind reclaimed), or one
+    // fetched now. Where there is none, the reason is recorded before routing on: no build was
+    // attempted, so nothing else would leave a row.
+    let executable = match install::ensure_installed(step.root, step.signal.as_ref(), &report).await
+    {
+        Ok(executable) => executable,
+        Err(reason) => {
+            let _ = service::Service {
+                store,
+                unavailable: &reason,
+            }
+            .record_unavailable(&target, &reason)?;
+            return failed(
+                &service::sayable(&reason, UNREADABLE_BUILD),
+                None,
+                Some(&cwd),
+            );
+        }
+    };
 
     report(&format!("Indexing {cwd}."));
     let indexer = service::Indexer {
@@ -229,10 +242,9 @@ fn answered(answer: Result<Value, String>) -> Answered {
     Box::pin(std::future::ready(answer))
 }
 
-/// `Pack::repository_index` (`repositoryIndex.prepare/finish`): answered here where the press
-/// needs no binary or EO's cache holds it, handed to Node's pack whole where one would be
-/// fetched (see [`doors`]). Node's pack as before where no supervisor is installed on this
-/// thread.
+/// `Pack::repository_index` (`repositoryIndex.prepare/finish`): answered here, the binary
+/// fetched first where EO's cache holds none (see [`doors`]). Node's pack as before where no
+/// supervisor is installed on this thread.
 pub fn repository_index(node: &dyn Link, method: &str, args: Value) -> Answered {
     let Some(store) = eo_core::pack::supervisor_store() else {
         return node.call("repositoryIndex", method, args, None);
@@ -241,6 +253,10 @@ pub fn repository_index(node: &dyn Link, method: &str, args: Value) -> Answered 
     match method {
         "prepare" => match doors::prepare(&store, &root_for(&store), None, &id) {
             Ok(doors::Prepared::Answer(answer)) => answered(Ok(answer)),
+            Ok(doors::Prepared::Fetch(fetching)) => Box::pin(async move {
+                let root = root_for(&store);
+                doors::fetch_and_hold(&store, &root, &id, fetching).await
+            }),
             Ok(doors::Prepared::Node) => {
                 let asked = node.call("repositoryIndex", "prepare", args, None);
                 Box::pin(async move {
@@ -263,8 +279,8 @@ pub fn repository_index(node: &dyn Link, method: &str, args: Value) -> Answered 
     }
 }
 
-/// `Pack::run_builtin` for `index_repository`: the step run here wherever the cache holds the
-/// binary (or nothing is to be touched), Node's whole where one would be fetched.
+/// `Pack::run_builtin` for `index_repository`: the step run here, the binary fetched first where
+/// EO's cache holds none.
 pub fn run_index_step(node: &dyn Link, args: Value, cancel: Option<AbortSignal>) -> Answered {
     let Some(store) = eo_core::pack::supervisor_store() else {
         return node.call("builtins", "run", args, cancel);

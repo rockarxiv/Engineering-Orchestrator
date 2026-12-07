@@ -80,8 +80,9 @@ pub(crate) fn env_var_os(env: Option<&Env>, name: &str) -> Option<std::ffi::OsSt
     }
 }
 
-/// `path.posix.join`: joined with `/`, `.` and `..` resolved, a trailing `/` kept.
-pub(crate) fn posix_join(parts: &[&str]) -> String {
+/// `path.posix.join`: joined with `/`, `.` and `..` resolved, a trailing `/` kept. Public for
+/// the core's MCP clients (rust/W8.md LF-1), which join a platform's paths on any machine.
+pub fn posix_join(parts: &[&str]) -> String {
     let joined = parts
         .iter()
         .filter(|part| !part.is_empty())

@@ -7,7 +7,9 @@
 //! releaseReferenceCheckouts` and `worktrees:list/release` — each step's answer and what it left
 //! (the repository's worktrees and branches, its `info/exclude`, and the rows) held to the
 //! TypeScript's. What the kind asks Node while those parts are Node's is answered as the
-//! TypeScript's kind answered it, and the arguments it asks with are held to the recording's.
+//! TypeScript's kind answered it, and the arguments it asks with are held to the recording's. The
+//! story ends with the `create_worktree` step as the core asks it of the pack (`builtins.run`,
+//! rust/W8.md LF-3).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -16,7 +18,7 @@ use std::sync::Arc;
 use eo_core::core::supervisor::side_call_slots::AbortSignal;
 use eo_core::pack::Answered;
 use eo_pack_developer::workspace::git_kind::{GitKind, capacity_key_of};
-use eo_pack_developer::workspace::{Forward, channels, git, item_work};
+use eo_pack_developer::workspace::{Forward, channels, create_worktree_step, git, item_work};
 use eo_shell::core::store::{Announce, Recorder, Store};
 use eo_shell::ported::write::{Pusher, Writer};
 use serde_json::{Value, json};
@@ -210,6 +212,10 @@ fn the_git_kinds_checkouts_are_the_typescripts() {
                 )
                 .await
                 .unwrap_or_else(|| panic!("{what}: no {channel}"))
+            } else if let Some(args) = call.get("builtin") {
+                create_worktree_step::run(&store, Some(&worktree_root), args, None)
+                    .await
+                    .unwrap_or_else(|thrown| json!({ "thrown": thrown }))
             } else if let Some(item) = call.get("capacityKeyOf") {
                 capacity_key_of(&store, item).expect("capacityKeyOf")
             } else if let Some(statement) = call.get("sql") {

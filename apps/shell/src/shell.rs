@@ -4,6 +4,13 @@
 //! with `hello`, and from then on does three things — answers the backend's lines (results,
 //! pushes, Platform calls, close decisions), carries windows' `invoke`s through the router to
 //! the backend, and reports what happens to the windows (`state`, `closeRequested`, `wake`).
+//!
+//! **A launch with no Node** (rust/W8.md, L1). Where this launch owns every subsystem and no kill
+//! switch is set (`owns::Launch::spawns_node`), no backend is spawned: the core migrates the
+//! database and boots itself (`core::boot`, B1) into these windows, its pushes go to them
+//! directly, the shell's `closeRequested` is the core's quit to decide (`core::quit`, D1), and a
+//! channel the core does not answer is refused by name (`router::Refusal`) rather than forwarded.
+//! Any kill switch is a launch with Node, exactly as before.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -21,7 +28,7 @@ use crate::dialogs::{self, Question};
 use crate::link::{self, Args, CloseKind, FromBackend, Hello, ToBackend, WindowState};
 use crate::paths::Os;
 use crate::ported;
-use crate::router::{Answer, Request, Router};
+use crate::router::{Answer, Fallback, Refusal, Request, Router};
 use crate::ui::{self, CANVAS, DEBUG, MAIN};
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -48,6 +55,8 @@ struct State {
     asked: HashMap<u64, CloseKind>,
     /// The overlay's colours, from the last `setTitleBarColours`.
     title_bar: Option<(String, String)>,
+    /// With no backend: the core's own `openUserInterface`s (its boot), waiting for the page.
+    own_load_waiters: Vec<tokio::sync::oneshot::Sender<Result<Value, String>>>,
     /// The canvas's and debug window's last normal bounds.
     normal: HashMap<String, Bounds>,
 }
@@ -55,7 +64,12 @@ struct State {
 /// Everything the shell holds, managed by Tauri.
 pub struct Shell {
     app: AppHandle,
+    /// The backend's link; with no backend (rust/W8.md, L1), [`Link::without_backend`].
     link: Arc<Link>,
+    /// Whether this launch spawned no Node backend (rust/W8.md, L1).
+    node_free: bool,
+    /// This shell, as the core's subsystems reach it (`core::machine`).
+    machine: Arc<ShellMachine>,
     /// The Rust core (rust/CORE.md): what the backend's `call core.*` reaches.
     core: CoreHandle,
     /// What the core owns this launch.
@@ -68,8 +82,30 @@ pub struct Shell {
     state: Mutex<State>,
 }
 
-/// Starts the backend and the shell around it. Called once, from `setup`.
-pub fn start(app: &AppHandle) -> Result<(), String> {
+/// Why the shell could not start: the error box's title and message.
+pub struct Stopped {
+    pub title: String,
+    pub message: String,
+}
+
+impl From<String> for Stopped {
+    fn from(message: String) -> Self {
+        Self {
+            title: "EO could not start".to_owned(),
+            message,
+        }
+    }
+}
+
+impl From<&str> for Stopped {
+    fn from(message: &str) -> Self {
+        Self::from(message.to_owned())
+    }
+}
+
+/// Starts the backend and the shell around it, or, where this launch spawns no Node (rust/W8.md,
+/// L1), the core on its own. Called once, from `setup`.
+pub fn start(app: &AppHandle) -> Result<(), Stopped> {
     let user_data = crate::paths::current_user_data_dir()
         .map(PathBuf::from)
         .ok_or("EO could not tell where its data directory is: there is no home directory")?;
@@ -80,13 +116,17 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     });
     let online = crate::monitor::online();
     let platform = Os::current().node_platform();
-    // Decided once, before the backend starts, and never changed while the app runs.
-    let rust_owns = eo_core::owns::this_launch(&user_data, platform);
+    // Decided once, before the backend starts, and never changed while the app runs: what the
+    // core owns, and whether a backend is spawned at all (rust/W8.md, L1).
+    let launch = eo_core::owns::launch(&user_data, platform);
+    let node_free = !launch.spawns_node();
+    let rust_owns = launch.owns;
     let hello = ToBackend::Hello(Box::new(Hello {
         user_data_path: user_data.to_string_lossy().into_owned(),
         version: app.package_info().version.to_string(),
-        // The backend is still the development build until L1, so not packaged; but in a bundle
-        // it reads the same resources the core does (`resources.ts`, rust/W8.md N1).
+        // A backend is spawned only where a kill switch is set (rust/W8.md, L1), and is treated
+        // as the development build, so not packaged; but in a bundle it reads the same
+        // resources the core does (`resources.ts`, rust/W8.md N1).
         is_packaged: false,
         resources_path: ::eo_core::resources::resources_path()
             .map(|path| path.to_string_lossy().into_owned()),
@@ -100,14 +140,27 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         rust_owns: rust_owns.names(),
     }));
 
+    // Where a module host's Node and `moduleHost.mjs` are found (`ModuleHostCommand::this_launch`)
+    // whether or not a backend is spawned.
     let command = backend::backend_command(&|name| std::env::var_os(name));
-    let Spawned { link, lines, exit } = backend::spawn(&command, &hello).map_err(|error| {
-        format!(
-            "EO could not start its backend ({} {}): {error}",
-            command.node.to_string_lossy(),
-            command.entry.display()
-        )
-    })?;
+    let (link, running) = if node_free {
+        eprintln!(
+            "[eo-shell] this launch owns every subsystem and no kill switch is set, so no Node backend is spawned (rust/W8.md, L1)"
+        );
+        // The core migrates the database before anything reads a table, or refuses to start
+        // in startMain's words (B1).
+        migrate_or_refuse(&user_data)?;
+        (Arc::new(Link::without_backend()), None)
+    } else {
+        let Spawned { link, lines, exit } = backend::spawn(&command, &hello).map_err(|error| {
+            format!(
+                "EO could not start its backend ({} {}): {error}",
+                command.node.to_string_lossy(),
+                command.entry.display()
+            )
+        })?;
+        (link, Some((lines, exit)))
+    };
 
     // One clock for the ported writes and the core, so both read the same `Date.now()`.
     let clock: Arc<dyn eo_core::Clock> = Arc::new(eo_core::SystemClock);
@@ -116,6 +169,14 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let mut subsystems = Vec::new();
     // The windows the core's subsystems open, close and raise: this shell, once it exists.
     let machine = Arc::new(ShellMachine(OnceLock::new()));
+    // Where a ported write's or a subsystem's push goes: the backend, which emits it as its own,
+    // or, with no backend, these windows (rust/W8.md, L1).
+    let pusher = || {
+        Arc::new(BackendPusher {
+            link: Arc::clone(&link),
+            windows: node_free.then(|| Arc::clone(&machine)),
+        })
+    };
     if rust_owns.has(eo_core::outbound::NAME) {
         // W2: the archive and message sweeps, the outbox drain and the Jira pull, each started when
         // the backend asks (`core.outbound.sweep`, `core.outbound.start`), and the pull's kick
@@ -124,12 +185,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         subsystems.extend(eo_core::outbound::install(eo_core::outbound::Config {
             store: Arc::new(ported::store::Store::new(database.clone())),
             writer: Arc::new(
-                ported::write::Writer::new(
-                    database,
-                    Arc::clone(&clock),
-                    Arc::new(BackendPusher(Arc::clone(&link))),
-                )
-                .with_ids(Arc::clone(&ids)),
+                ported::write::Writer::new(database, Arc::clone(&clock), pusher())
+                    .with_ids(Arc::clone(&ids)),
             ),
             interval: eo_core::outbound::DAILY,
             user_data: user_data.clone(),
@@ -140,14 +197,14 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         // W2: the inbox's badge and notifications.
         subsystems.push(eo_core::notifier::install(eo_core::notifier::Config {
             store: Arc::new(ported::store::Store::new(user_data.join("eo.db"))),
-            pusher: Arc::new(BackendPusher(Arc::clone(&link))),
+            pusher: pusher(),
             machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
         }));
     }
     if rust_owns.has(eo_core::view::NAME) {
         // W2: the current view, the canvas's tabs and the updater's answers.
         subsystems.push(eo_core::view::install(eo_core::view::Config {
-            pusher: Arc::new(BackendPusher(Arc::clone(&link))),
+            pusher: pusher(),
             machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
         }));
     }
@@ -157,12 +214,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         subsystems.push(eo_core::runtimes::install(eo_core::runtimes::Config {
             store: Arc::new(ported::store::Store::new(database.clone())),
             writer: Arc::new(
-                ported::write::Writer::new(
-                    database,
-                    Arc::clone(&clock),
-                    Arc::new(BackendPusher(Arc::clone(&link))),
-                )
-                .with_ids(Arc::clone(&ids)),
+                ported::write::Writer::new(database, Arc::clone(&clock), pusher())
+                    .with_ids(Arc::clone(&ids)),
             ),
             machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
             user_data: user_data.clone(),
@@ -179,12 +232,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         subsystems.push(eo_core::mcp::install(eo_core::mcp::Config {
             store: Arc::new(ported::store::Store::new(database.clone())),
             writer: Arc::new(
-                ported::write::Writer::new(
-                    database,
-                    Arc::clone(&clock),
-                    Arc::new(BackendPusher(Arc::clone(&link))),
-                )
-                .with_ids(Arc::clone(&ids)),
+                ported::write::Writer::new(database, Arc::clone(&clock), pusher())
+                    .with_ids(Arc::clone(&ids)),
             ),
             user_data: user_data.clone(),
             keychain: keychain.clone(),
@@ -199,12 +248,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         subsystems.push(eo_core::jobs::install(eo_core::jobs::Config {
             store: Arc::new(ported::store::Store::new(database.clone())),
             writer: Arc::new(
-                ported::write::Writer::new(
-                    database,
-                    Arc::clone(&clock),
-                    Arc::new(BackendPusher(Arc::clone(&link))),
-                )
-                .with_ids(Arc::clone(&ids)),
+                ported::write::Writer::new(database, Arc::clone(&clock), pusher())
+                    .with_ids(Arc::clone(&ids)),
             ),
             clock: Arc::clone(&clock),
             ids: Arc::clone(&ids),
@@ -227,18 +272,14 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         // `DEFAULTS` since F2, unless `EO_RUST_OFF=core` keeps it with Node (organisation mode
         // too since W8 LB-3).
         let writer = Arc::new(
-            ported::write::Writer::new(
-                user_data.join("eo.db"),
-                Arc::clone(&clock),
-                Arc::new(BackendPusher(Arc::clone(&link))),
-            )
-            .with_ids(Arc::clone(&ids)),
+            ported::write::Writer::new(user_data.join("eo.db"), Arc::clone(&clock), pusher())
+                .with_ids(Arc::clone(&ids)),
         );
         subsystems.push(eo_core::supervisor::install::install(
             eo_core::supervisor::install::Config {
                 user_data: user_data.clone(),
                 writer: Arc::clone(&writer),
-                pusher: Arc::new(BackendPusher(Arc::clone(&link))),
+                pusher: pusher(),
                 keychain: keychain.clone(),
                 provider_host: None,
                 // S8: a module step's host, the one a watch job's check runs on.
@@ -256,12 +297,47 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         // M1a: the door's asks, answered from the device record the supervisor made.
         subsystems.push(eo_core::door::install(writer));
     }
+    if node_free {
+        // With no backend the core boots itself (rust/W8.md, B1) — its own passes before the
+        // window, installed with the rest — renders the assistant's view (C8a), and decides
+        // every way out of EO (D1), each with the writer the router's writes go through.
+        let writer = Arc::new(
+            ported::write::Writer::new(
+                user_data.join(eo_core::owns::DATABASE_FILE),
+                Arc::clone(&clock),
+                pusher(),
+            )
+            .with_ids(Arc::clone(&ids)),
+        );
+        subsystems.push(eo_core::boot::install(eo_core::boot::Config {
+            user_data: user_data.clone(),
+            writer: Arc::clone(&writer),
+            pusher: pusher(),
+            prompts: prompts_dir(&command),
+            gallery: ::eo_core::resources::gallery_dir(),
+        }));
+        let windows = Arc::clone(&machine);
+        subsystems.push(eo_core::channels::assist_view::install(
+            Arc::clone(&writer),
+            Arc::new(move || {
+                windows
+                    .shell()
+                    .is_some_and(|shell| shell.window(MAIN).is_some())
+            }),
+            Arc::clone(&routed),
+        ));
+        subsystems.push(eo_core::quit::install(eo_core::quit::Config {
+            machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
+            writer,
+            owns: rust_owns.clone(),
+        }));
+    }
     let owns = rust_owns.clone();
     let core = eo_core::start(eo_core::Config {
         owns: rust_owns,
         clock: Arc::clone(&clock),
-        ids,
-        relay: Arc::new(BackendPusher(Arc::clone(&link))),
+        ids: Arc::clone(&ids),
+        relay: pusher(),
         subsystems,
     });
     // Under `core` the door's asks are the core's (rust/W8.md M1a).
@@ -271,12 +347,15 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
 
     let shell = Arc::new(Shell {
         app: app.clone(),
-        link,
+        link: Arc::clone(&link),
+        node_free,
+        machine: Arc::clone(&machine),
         core,
         owns,
-        // Not packaged yet: every shell runs the development build (`hello.is_packaged`).
+        // A backend is the development build (`hello.is_packaged`), so a launch with one is never
+        // packaged; one with none is, when it runs from a bundle.
         updates: eo_core::view::Updates {
-            packaged: false,
+            packaged: node_free && ::eo_core::resources::bundle().is_some(),
             manual: platform == "darwin",
         },
         router: OnceLock::new(),
@@ -290,8 +369,22 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let writer = Arc::new(ported::write::Writer::new(
         shell.user_data.join("eo.db"),
         clock,
-        Arc::new(BackendPusher(Arc::clone(&shell.link))),
+        pusher(),
     ));
+    // With no backend, a template update's choice of agent is answered by the core (B2).
+    if node_free {
+        writer.on_message_answered(
+            eo_core::boot::templates::agents::TEMPLATE_AGENT_CHOICE_SOURCE,
+            eo_core::boot::answer_hook(shell.core.clone()),
+        );
+        // And "Run it now" on a skip's message, where the core owns the scheduler (LF-2).
+        if shell.owns.has(eo_core::jobs::NAME) {
+            writer.on_message_answered(
+                eo_core::jobs::rows::source::SKIPPED,
+                eo_core::jobs::answer_skip::skip_answer_hook(shell.core.clone()),
+            );
+        }
+    }
     // Where the core runs the packs' loops, a ported write kicks them there (rust/W8.md C3).
     if shell.owns.has(eo_core::outbound::NAME) {
         writer.on_kick(eo_core::outbound::kicker(shell.core.clone()));
@@ -302,41 +395,18 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         owns: shell.owns.clone(),
         machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
     }));
-    let door = Arc::new(eo_core::door::Locks(Arc::clone(&writer)));
-    // The role prompts the backend reads (`usePromptsDir`): the bundle's, else where its entry
-    // finds them.
-    let prompts = ::eo_core::resources::bundle().map_or_else(
-        || ported::registry::development_prompts_dir(&command.entry),
-        |bundle| bundle.prompts(),
-    );
-    // W8 C4b's channels read them too, and write through the same writer.
-    let backends = (Arc::clone(&writer), prompts.clone());
-    let mut router = ported::router(
-        Arc::new(ShellPlatform(Arc::downgrade(&shell))),
-        Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
+    // The router, composed as `eo-core-host` composes it (rust/W8.md, L1).
+    let router = eo_core::routes::router(eo_core::routes::Routes {
+        platform: Arc::new(ShellPlatform(Arc::downgrade(&shell))),
+        store: Arc::new(ported::store::Store::new(shell.user_data.join("eo.db"))),
         writer,
         secrets,
-        prompts,
-    );
-    if shell.owns.has(eo_core::view::NAME) {
-        router = eo_core::view::register(router, &shell.core, shell.updates);
-    }
-    if shell.owns.has(eo_core::runtimes::NAME) {
-        router = eo_core::runtimes::register(router, &shell.core);
-    }
-    if shell.owns.has(eo_core::mcp::NAME) {
-        router = eo_core::mcp::register(router, &shell.core);
-    }
-    router = eo_core::channels::register(router, &shell.owns, &shell.core);
-    router = eo_core::channels::backends::register(
-        router,
-        &shell.owns,
-        &shell.core,
-        backends.0,
-        backends.1,
-    );
-    // `handleIpcRequest`'s section lock, before every lockable channel's handler (M1a).
-    router = router.with_door(door);
+        prompts: prompts_dir(&command),
+        owns: shell.owns.clone(),
+        core: shell.core.clone(),
+        updates: shell.updates,
+        backend: !node_free,
+    });
     let _ = routed.0.set(router.clone());
     let _ = shell.router.set(router);
     app.manage(Arc::clone(&shell));
@@ -362,25 +432,101 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         }
     });
 
+    // Where no backend hears the network or a wake, the core's supervisor does, as `startMain`
+    // hands the engine `platform.isOnline` and `platform.onWake` (rust/W8.md L1b).
+    let supervisor_hears = node_free && shell.owns.has(eo_core::owns::CORE);
+    if supervisor_hears && !online {
+        drop(
+            shell
+                .core
+                .call("core.supervisor.online", json!({ "online": false })),
+        );
+    }
     crate::monitor::watch(
         {
             let shell = Arc::clone(&shell);
             move |online| {
                 lock(&shell.state).online = online;
+                if supervisor_hears {
+                    drop(
+                        shell
+                            .core
+                            .call("core.supervisor.online", json!({ "online": online })),
+                    );
+                }
                 shell.report();
             }
         },
         {
             let shell = Arc::clone(&shell);
             move || {
-                shell.link.send(&ToBackend::Wake);
+                if supervisor_hears {
+                    drop(shell.core.call("core.supervisor.noteWake", json!({})));
+                } else {
+                    shell.link.send(&ToBackend::Wake);
+                }
             }
         },
     );
 
-    tauri::async_runtime::spawn(Arc::clone(&shell).read(lines));
-    tauri::async_runtime::spawn(Arc::clone(&shell).watch_exit(exit));
+    match running {
+        Some((lines, exit)) => {
+            tauri::async_runtime::spawn(Arc::clone(&shell).read(lines));
+            tauri::async_runtime::spawn(Arc::clone(&shell).watch_exit(exit));
+        }
+        // The rest of `startMain`, from the passes before the window to the housekeeping
+        // (rust/W8.md, B1), into these windows.
+        None => {
+            let supervisor = eo_core::boot::supervisor_start_options(
+                &shell.user_data,
+                std::env::home_dir().as_deref(),
+                eo_core::boot::demo_provider_delay_ms(),
+            );
+            let window = Arc::new(ShellWindow(Arc::clone(&shell)));
+            tauri::async_runtime::spawn(eo_core::boot::start(
+                shell.core.clone(),
+                window,
+                shell.owns.clone(),
+                supervisor,
+            ));
+        }
+    }
     Ok(())
+}
+
+/// The role prompts the backend reads (`usePromptsDir`), which the ported agent channels and the
+/// core's passes read too: the bundle's, else where the backend's entry finds them.
+fn prompts_dir(command: &backend::BackendCommand) -> PathBuf {
+    ::eo_core::resources::bundle().map_or_else(
+        || ported::registry::development_prompts_dir(&command.entry),
+        |bundle| bundle.prompts(),
+    )
+}
+
+/// Step 1 of a launch with no backend (rust/W8.md, B1): the database migrated before anything
+/// reads it, or the refusal `startMain` shows, its error box shown by `setup` before EO exits.
+fn migrate_or_refuse(user_data: &std::path::Path) -> Result<(), Stopped> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+        });
+    let _ = std::fs::create_dir_all(user_data);
+    match eo_core::boot::migrate_at_start(
+        &user_data.join(eo_core::owns::DATABASE_FILE),
+        &::eo_core::resources::migrations_dir(),
+        now,
+    ) {
+        Ok(()) => Ok(()),
+        Err(eo_core::boot::NotMigrated::Unopened(error)) => Err(Stopped::from(format!(
+            "EO could not open its database: {error}"
+        ))),
+        Err(eo_core::boot::NotMigrated::Refused(error)) => {
+            eprintln!("[eo] migration failed, refusing to start: {error}");
+            let (title, message) = eo_core::boot::refusal(&error);
+            Err(Stopped { title, message })
+        }
+    }
 }
 
 impl Shell {
@@ -388,15 +534,21 @@ impl Shell {
         app.try_state::<Arc<Self>>().map(|state| Arc::clone(&state))
     }
 
-    /// A window's contract call: ported channels in Rust, the rest to the backend.
+    /// A window's contract call: ported channels in Rust, the rest to the backend, or, with no
+    /// backend, refused by name (rust/W8.md, L1).
     pub fn invoke(&self, window: &str, channel: String, payload: Option<Value>) -> Answer {
+        let fallback: &dyn Fallback = if self.node_free {
+            &Refusal
+        } else {
+            &*self.link
+        };
         self.router.get_or_init(Router::default).dispatch(
             Request {
                 window: window.to_owned(),
                 channel,
                 payload,
             },
-            &*self.link,
+            fallback,
         )
     }
 
@@ -426,7 +578,10 @@ impl Shell {
                         eo_core::jobs::start_installed();
                     });
                     if self.owns.has(eo_core::view::NAME) {
-                        self.updates.started(&BackendPusher(Arc::clone(&self.link)));
+                        self.updates.started(&BackendPusher {
+                            link: Arc::clone(&self.link),
+                            windows: None,
+                        });
                     }
                 }
                 FromBackend::Result { id, result } => self.link.resolve(id, result),
@@ -598,6 +753,22 @@ impl Shell {
                 self.quit();
                 return None;
             }
+            // With no backend there is no exit to wait for: the core performed its quit after
+            // stopping what it runs (`core::quit`), so the shell goes now (rust/W8.md, L1).
+            "exit" if self.node_free => {
+                let code = args_
+                    .i64("code")
+                    .and_then(|code| i32::try_from(code).ok())
+                    .unwrap_or(0);
+                {
+                    let mut state = lock(&self.state);
+                    state.quitting = true;
+                    state.exit_code = Some(code);
+                }
+                self.close_everything();
+                self.app.exit(code);
+                return None;
+            }
             "exit" => {
                 let code = args_
                     .i64("code")
@@ -633,11 +804,17 @@ impl Shell {
     }
 
     fn main_page_loaded(&self, window: &WebviewWindow) {
-        let waiters = {
+        let (waiters, own) = {
             let mut state = lock(&self.state);
             state.main_loaded = true;
-            std::mem::take(&mut state.load_waiters)
+            (
+                std::mem::take(&mut state.load_waiters),
+                std::mem::take(&mut state.own_load_waiters),
+            )
         };
+        for waiting in own {
+            let _ = waiting.send(Ok(Value::Null));
+        }
         let colours = self.colours();
         let full_screen = window.is_fullscreen().unwrap_or(false);
         let maximized = window.is_maximized().unwrap_or(false);
@@ -751,9 +928,33 @@ impl Shell {
     // ─── Closing ───
 
     /// Asks the backend before closing the main window or quitting. False when there is
-    /// nobody to ask, and the close should simply go ahead.
-    fn ask_to_close(&self, kind: CloseKind) -> bool {
-        if lock(&self.state).quitting || !self.link.alive() {
+    /// nobody to ask, and the close should simply go ahead. With no backend the core's quit is
+    /// asked (`core.quit.requestClose`, rust/W8.md D1), as `eo-core-host` asks it.
+    fn ask_to_close(self: &Arc<Self>, kind: CloseKind) -> bool {
+        if lock(&self.state).quitting {
+            return false;
+        }
+        if self.node_free {
+            let answer = self.core.call(
+                &format!("core.{}.requestClose", eo_core::quit::NAME),
+                json!({}),
+            );
+            let shell = Arc::clone(self);
+            tauri::async_runtime::spawn(async move {
+                let prevented = match answer.await {
+                    Ok(decided) => decided["prevented"].as_bool().unwrap_or(false),
+                    Err(error) => {
+                        eprintln!("[eo-shell] the core did not decide the close: {error}");
+                        false
+                    }
+                };
+                if !prevented {
+                    shell.close_as_decided(kind);
+                }
+            });
+            return true;
+        }
+        if !self.link.alive() {
             return false;
         }
         let id = self.link.next_id();
@@ -774,6 +975,11 @@ impl Shell {
             // The backend calls `quit` itself when it is ready.
             return;
         }
+        self.close_as_decided(kind);
+    }
+
+    /// A close nobody prevented: the main window goes, or EO does.
+    fn close_as_decided(&self, kind: CloseKind) {
         match kind {
             CloseKind::Window => {
                 if let Some(window) = self.window(MAIN) {
@@ -785,10 +991,18 @@ impl Shell {
     }
 
     /// `quit`: every window closes without asking again, and the backend is told to stop; the
-    /// shell exits when it has.
+    /// shell exits when it has. With no backend, the shell exits now: the core's quit has
+    /// already stopped what it runs (rust/W8.md, L1).
     fn quit(&self) {
-        lock(&self.state).quitting = true;
+        let code = {
+            let mut state = lock(&self.state);
+            state.quitting = true;
+            state.exit_code.unwrap_or(0)
+        };
         self.close_everything();
+        if self.node_free {
+            self.app.exit(code);
+        }
     }
 
     fn close_everything(&self) {
@@ -900,7 +1114,7 @@ impl Shell {
     }
 
     /// For `eo_chrome`: the main window's controls and its drag region.
-    pub fn chrome_action(&self, window: &WebviewWindow, action: &str) -> Value {
+    pub fn chrome_action(self: &Arc<Self>, window: &WebviewWindow, action: &str) -> Value {
         if window.label() != MAIN {
             return Value::Null;
         }
@@ -933,51 +1147,139 @@ impl Shell {
     }
 }
 
-/// Hands a push a Rust write caused to the backend, which emits it as its own (LINK.md).
-struct BackendPusher(Arc<Link>);
+/// Hands a push a Rust write caused to the backend, which emits it as its own (LINK.md); with no
+/// backend (rust/W8.md, L1), to the windows, as the backend's own push reaches them.
+struct BackendPusher {
+    link: Arc<Link>,
+    /// With no backend: the shell, once it exists, whose windows hear the push.
+    windows: Option<Arc<ShellMachine>>,
+}
 
 impl ported::write::Pusher for BackendPusher {
     fn push(&self, channel: &str, payload: Value) {
-        self.0.send(&ToBackend::Pushed {
-            channel: channel.to_owned(),
-            payload,
-            heard: self.0.heard(),
-        });
+        let Some(windows) = &self.windows else {
+            self.link.send(&ToBackend::Pushed {
+                channel: channel.to_owned(),
+                payload,
+                heard: self.link.heard(),
+            });
+            return;
+        };
+        // Before the shell exists there is no window to tell.
+        let Some(shell) = windows.shell() else {
+            return;
+        };
+        // What `startMain`'s listeners did with a push, as `eo-core-host` does it with no
+        // backend: the assistant's watcher first (C8a), then the windows, then the inbox read
+        // again in the supervisor's window (B1).
+        if channel == "items:changed" {
+            eo_core::channels::assist_view::heard_push(&shell.core, channel, &payload);
+        }
+        shell.push(&format!("push:{channel}"), Some(&payload));
+        eo_core::boot::heard_push(&shell.core, &shell.owns, channel);
     }
 
     /// To the backend's listeners, and to the core's own subscribers once it owns `core`
-    /// (`Answering::heard_write`, rust/W8.md LD-1).
+    /// (`Answering::heard_write`, rust/W8.md LD-1); with no backend, to the core's alone.
     fn effect(&self, effect: Value) {
-        self.0.door.heard_write(&effect, true);
-        self.0.send(&ToBackend::Effect { effect });
+        self.link.door.heard_write(&effect, self.windows.is_none());
+        if self.windows.is_none() {
+            self.link.send(&ToBackend::Effect { effect });
+        }
     }
 
     fn ask(&self, question: &str, args: Value) -> ported::write::Asked {
-        if let Some(answered) = self.0.door.ask(question, &args) {
+        if let Some(answered) = self.link.door.ask(question, &args) {
             return answered;
         }
-        self.0.ask(question, args)
+        if self.windows.is_some() {
+            let refused = format!(
+                "EO's Node backend is not running in this launch, so \"{question}\" could not be asked"
+            );
+            return Box::pin(std::future::ready(Err(refused)));
+        }
+        self.link.ask(question, args)
     }
 
     fn forward(&self, request: Request) -> Answer {
-        self.0.invoke(request)
+        if self.windows.is_some() {
+            return Refusal.forward(request);
+        }
+        self.link.invoke(request)
     }
 }
 
 /// Where the core's announcements go while Node holds their listeners: the same `effect` line.
+/// With no backend no listener is Node's, so the core's bus tells its own and nothing is sent.
 impl eo_core::Relay for BackendPusher {
     fn effect(&self, effect: Value) {
-        self.0.send(&ToBackend::Effect { effect });
+        if self.windows.is_none() {
+            self.link.send(&ToBackend::Effect { effect });
+        }
     }
 
     fn comment_heard(&self, comment_id: &str) {
-        self.0.comment_heard(comment_id);
+        self.link.comment_heard(comment_id);
+    }
+}
+
+/// The windows the core boots into with no backend (rust/W8.md, B1 and L1): this shell's, as
+/// `eo-core-host`'s `HostWindow` plays them for the harness.
+struct ShellWindow(Arc<Shell>);
+
+impl eo_core::boot::Window for ShellWindow {
+    /// What the shell does when a backend says `ready`: the loops of what the core owns started,
+    /// and the updater's first answer.
+    fn served(&self) {
+        let shell = &self.0;
+        shell.core.run(|_| {
+            eo_core::jobs::start_installed();
+        });
+        if shell.owns.has(eo_core::view::NAME) {
+            shell.updates.started(&BackendPusher {
+                link: Arc::clone(&shell.link),
+                windows: shell.node_free.then(|| Arc::clone(&shell.machine)),
+            });
+        }
+    }
+
+    /// `openUserInterface`: the main window opened, answered once its page has loaded.
+    fn open_user_interface(&self) -> eo_core::boot::Boxed<Result<Value, String>> {
+        let shell = &self.0;
+        if let Err(error) = shell.open_main() {
+            let refused = format!("the main window could not be opened: {error}");
+            return Box::pin(std::future::ready(Err(refused)));
+        }
+        let (answer, answered) = tokio::sync::oneshot::channel();
+        {
+            let mut state = lock(&shell.state);
+            if state.main_loaded {
+                return Box::pin(std::future::ready(Ok(Value::Null)));
+            }
+            state.own_load_waiters.push(answer);
+        }
+        Box::pin(async move {
+            answered
+                .await
+                .unwrap_or_else(|_| Err("the main window went away before it loaded".to_owned()))
+        })
+    }
+
+    fn background(&self, work: eo_core::boot::Boxed<()>) {
+        tauri::async_runtime::spawn(work);
     }
 }
 
 /// The shell, as the core's subsystems ask things of the machine (`core::machine`): each call
 /// performed as the backend's would be. Set once the shell exists, which is after the core.
 struct ShellMachine(OnceLock<Weak<Shell>>);
+
+impl ShellMachine {
+    /// The shell, once it exists and while it does.
+    fn shell(&self) -> Option<Arc<Shell>> {
+        self.0.get().and_then(Weak::upgrade)
+    }
+}
 
 impl eo_core::machine::Machine for ShellMachine {
     fn perform(&self, method: &str, args: Value) {

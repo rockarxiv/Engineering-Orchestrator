@@ -12,6 +12,7 @@ import { itemWorkDoors, type HeldWorktree } from "../ipc/deleteItemCommand.js";
 import { listWorktreesCommand, releaseWorktreeCommand } from "../ipc/worktreeCommands.js";
 import type { PreparedWorkspace, WorkspaceAttachment } from "../supervisor/workspaceKind.js";
 import { holdTo } from "../testing/portedRecorder.js";
+import { moduleStepAnswers } from "./coreModuleSteps.js";
 
 /**
  * The git kind's checkouts (rust/W8.md P1a), recorded for apps/shell/tests/ported/git_kind.rs
@@ -28,6 +29,11 @@ import { holdTo } from "../testing/portedRecorder.js";
  * is the same number. What the Rust kind asks Node while those parts are Node's (`kinds.lend`,
  * `kinds.syncIndex`) is recorded per step as the TypeScript's own kind answers it, with the arguments
  * the Rust is to send; where a branch is cut from is the Rust's own since P1b.
+ *
+ * The story ends with the `create_worktree` step (rust/W8.md LF-3) as the core asks it of the pack
+ * (`builtins.run`, answered by `coreModuleSteps.ts`): the checkout cut again and reattached, the
+ * run's row told where it is unless the row is still the step's to make, an item whose repository
+ * is gone, an item on a workspace of the core's kind, and an item nobody has.
  */
 
 /** The environment every git in the story runs under, on both sides (`$ROOT` is the scratch root). */
@@ -68,6 +74,7 @@ const QUERIES: Record<string, string> = {
   outbox: `SELECT item_id AS itemId, channel, kind, payload FROM outbox ORDER BY rowid`,
   comments: `SELECT item_id AS itemId, author_type AS authorType, kind, body FROM comments ORDER BY rowid`,
   indexes: `SELECT item_id AS itemId, index_path AS indexPath, status FROM repository_indexes ORDER BY rowid`,
+  runs: `SELECT id, item_id AS itemId, action, cwd, updated_at AS updatedAt FROM runs ORDER BY rowid`,
 };
 
 /** A step's call: a `kinds.*` or `items.*` method, a channel, or a change made beside the kind. */
@@ -76,6 +83,7 @@ type Call =
   | { items: string; args: Record<string, unknown> }
   | { channel: string; payload: unknown }
   | { capacityKeyOf: Item }
+  | { builtin: Record<string, unknown> }
   | { sql: string }
   | { write: string; text: string };
 
@@ -116,6 +124,12 @@ function canonical<T>(value: T, realNow: number): T {
   };
   return pinned(JSON.parse(text)) as T;
 }
+
+/** The worktree step's runs, and the rows the story's end names that nothing has. */
+const STEP_RUNS = ["00000000-0000-4000-8000-00000000f001", "00000000-0000-4000-8000-00000000f002", "00000000-0000-4000-8000-00000000f003", "00000000-0000-4000-8000-00000000f004", "00000000-0000-4000-8000-00000000f005", "00000000-0000-4000-8000-00000000f006"] as const;
+const GONE_WORKSPACE = "00000000-0000-4000-8000-00000000f0a1";
+const FOLDER_WORKSPACE = "00000000-0000-4000-8000-00000000f0a2";
+const GONE_ITEM = "00000000-0000-4000-8000-00000000f0a3";
 
 const scratch: string[] = [];
 const savedEnv = { ...process.env };
@@ -160,7 +174,9 @@ describe("the git kind's checkouts, recorded for the core (rust/W8.md P1a)", () 
 
     const worktreeRoot = join(root, "worktrees");
     // The git kind as the composition root installs it (invariant 13), the repository index off.
-    const kind = installPacks({ db, eoMcpServerPath: "", runtimeRoot: "/nowhere", worktreeRoot }).installed.kinds.get(GIT_WORKTREE_KIND)!;
+    const { installed } = installPacks({ db, eoMcpServerPath: "", runtimeRoot: "/nowhere", worktreeRoot });
+    const kind = installed.kinds.get(GIT_WORKTREE_KIND)!;
+    const builtinRun = moduleStepAnswers({ db, installed })["builtins.run"]!;
     const doors = itemWorkDoors(db, undefined, worktreeRoot);
     const attachments = new Map<string, WorkspaceAttachment>();
     let nextAttachment = 1;
@@ -222,6 +238,10 @@ describe("the git kind's checkouts, recorded for the core (rust/W8.md P1a)", () 
         return { ok: true, data: await releaseWorktreeCommand(db, call.payload as never, worktreeRoot) };
       }
       if ("capacityKeyOf" in call) return kind.capacityKeyOf(fresh(call.capacityKeyOf));
+      // What the core's `call pack.builtins.run` is answered with, or what it is refused with.
+      if ("builtin" in call) {
+        return Promise.resolve(builtinRun(call.builtin, signal)).catch((error: unknown) => ({ thrown: error instanceof Error ? error.message : String(error) }));
+      }
       if ("sql" in call) {
         db.run(sql.raw(call.sql));
         return null;
@@ -327,6 +347,29 @@ describe("the git kind's checkouts, recorded for the core (rust/W8.md P1a)", () 
     await step("a reference checkout for the first item", { kinds: "referenceCheckout", args: { slug, item: first, repository: "shop", branch: "release" } });
     await step("the first item's reference checkouts released for its delete", { items: "releaseReferenceCheckouts", args: { item: { id: first.id, key: first.key } } });
     await step("every checkout, listed once more", { channel: "worktrees:list", payload: { repositoryId: workspace.id } });
+
+    // The worktree step (rust/W8.md LF-3), as the core asks the pack for it.
+    const worktreeStep = (item: { id: string }, runId: string, ensure: unknown = null): Call => ({
+      builtin: { action: "create_worktree", itemId: item.id, runId, inputs: null, ensure },
+    });
+    const runRow = (id: string, item: Item): Call => ({
+      sql: `INSERT INTO runs (id, item_id, action, step_id, status, started_at, updated_at) VALUES ('${id}', '${item.id}', 'create_worktree', 'todo', 'running', 1700000000000, 1700000000000)`,
+    });
+    await step("a run of the worktree step for the first item", runRow(STEP_RUNS[0], first));
+    await step("the worktree step cuts the first item's checkout again, and tells the run", worktreeStep(first, STEP_RUNS[0]));
+    await step("the worktree step once more, reattached", worktreeStep(first, STEP_RUNS[0]));
+    await step("the worktree step for a check's run the core has yet to make", worktreeStep(first, STEP_RUNS[1], { itemId: first.id, action: "create_worktree", status: "running", startedAt: 1_750_000_000_000 }));
+    await step("the worktree step for a run with no row", worktreeStep(first, STEP_RUNS[2]));
+    await step("the third item's repository gone from EO", { sql: `UPDATE items SET workspace_id = '${GONE_WORKSPACE}' WHERE id = '${third.id}'` });
+    await step("a run of the worktree step for the third item", runRow(STEP_RUNS[3], third));
+    await step("the worktree step for an item whose repository is gone", worktreeStep(third, STEP_RUNS[3]));
+    await step("a folder in the project", {
+      sql: `INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('${FOLDER_WORKSPACE}', '${projectId}', 'folder', '{"name":"notes","path":"${join(root, "notes")}"}', 9, 1700000000000, 1700000000000)`,
+    });
+    await step("the fourth item moved onto the folder", { sql: `UPDATE items SET workspace_id = '${FOLDER_WORKSPACE}' WHERE id = '${fourth.id}'` });
+    await step("a run of the worktree step for the fourth item", runRow(STEP_RUNS[4], fourth));
+    await step("the worktree step for an item on a folder", worktreeStep(fourth, STEP_RUNS[4]));
+    await step("the worktree step for an item nobody has", worktreeStep({ id: GONE_ITEM }, STEP_RUNS[5]));
 
     holdTo(
       "ported-git-kind.json",

@@ -40,6 +40,14 @@ mod status;
 #[cfg(test)]
 mod tests;
 
+/// What fetching a runtime is made of, for a pack that fetches a binary of its own the same way
+/// (the developer pack's index, `repositoryIntelligence/binary/install.ts`, rust/W8.md LF-1): a
+/// request as Node's `fetch` sends it, `gunzipSync`, and the one tar reader with its path check.
+pub mod download {
+    pub use super::inflate::{InflateError, gunzip};
+    pub use super::install::{TarEntry, extract_tar, fetch, is_safe_entry_path};
+}
+
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;

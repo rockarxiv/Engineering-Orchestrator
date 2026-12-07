@@ -29,22 +29,182 @@ pub fn compile(pattern: &str) -> Option<Regex> {
 
 /// `regex`'s spelling of the JavaScript pattern, or `None`.
 pub fn translate(pattern: &str) -> Option<String> {
+    read(pattern, None)
+}
+
+/// Whether `new RegExp(pattern, "u")` certainly compiles, which is all ajv's compile asks of a
+/// `pattern` (W8 LF-1, `ajv::compiles`): what [`translate`] reads, and besides it what JavaScript
+/// compiles and `regex` cannot mean — a lookaround (never quantified, as `u` requires), `\B`, a
+/// back-reference to a group the pattern has (by number or by name), and a property escape whose
+/// name is one of the General_Category values or the binary properties listed here. Anything else
+/// is `false`, which leaves the answer to the backend as before: a name not listed here is not one
+/// this can say V8 refuses.
+pub fn compiles(pattern: &str) -> bool {
+    let chars: Vec<char> = pattern.chars().collect();
+    let groups = groups_of(&chars);
+    read(pattern, Some(groups)).is_some()
+}
+
+fn read(pattern: &str, lenient: Option<Groups>) -> Option<String> {
     let chars: Vec<char> = pattern.chars().collect();
     let mut reader = Reader {
         chars: &chars,
         at: 0,
         out: String::new(),
         names: Vec::new(),
+        lenient,
     };
     reader.disjunction()?;
     (reader.at == chars.len()).then_some(reader.out)
 }
+
+/// A pattern's capturing groups, counted before it is read: what a back-reference may name.
+struct Groups {
+    count: usize,
+    names: Vec<String>,
+}
+
+/// The pattern's capturing groups: each `(` outside a class and not escaped that is not `(?:`
+/// or a lookaround, and the names of those spelled `(?<name>`.
+fn groups_of(chars: &[char]) -> Groups {
+    let mut groups = Groups {
+        count: 0,
+        names: Vec::new(),
+    };
+    let mut at = 0;
+    let mut in_class = false;
+    while at < chars.len() {
+        match chars[at] {
+            '\\' => at += 1,
+            '[' if !in_class => in_class = true,
+            ']' if in_class => in_class = false,
+            '(' if !in_class => match (chars.get(at + 1), chars.get(at + 2)) {
+                (Some('?'), Some('<')) if !matches!(chars.get(at + 3), Some('=' | '!')) => {
+                    groups.count += 1;
+                    let name: String = chars[at + 3..].iter().take_while(|c| **c != '>').collect();
+                    groups.names.push(name);
+                }
+                (Some('?'), _) => {}
+                _ => groups.count += 1,
+            },
+            _ => {}
+        }
+        at += 1;
+    }
+    groups
+}
+
+/// The property names a `\p{…}` may carry that V8 certainly reads under `u`: every
+/// General_Category value, long and short, and the binary properties most often written.
+const PROPERTIES: [&str; 98] = [
+    "L",
+    "Letter",
+    "LC",
+    "Cased_Letter",
+    "Lu",
+    "Uppercase_Letter",
+    "Ll",
+    "Lowercase_Letter",
+    "Lt",
+    "Titlecase_Letter",
+    "Lm",
+    "Modifier_Letter",
+    "Lo",
+    "Other_Letter",
+    "M",
+    "Mark",
+    "Combining_Mark",
+    "Mn",
+    "Nonspacing_Mark",
+    "Mc",
+    "Spacing_Mark",
+    "Me",
+    "Enclosing_Mark",
+    "N",
+    "Number",
+    "Nd",
+    "Decimal_Number",
+    "digit",
+    "Nl",
+    "Letter_Number",
+    "No",
+    "Other_Number",
+    "P",
+    "Punctuation",
+    "punct",
+    "Pc",
+    "Connector_Punctuation",
+    "Pd",
+    "Dash_Punctuation",
+    "Ps",
+    "Open_Punctuation",
+    "Pe",
+    "Close_Punctuation",
+    "Pi",
+    "Initial_Punctuation",
+    "Pf",
+    "Final_Punctuation",
+    "Po",
+    "Other_Punctuation",
+    "S",
+    "Symbol",
+    "Sm",
+    "Math_Symbol",
+    "Sc",
+    "Currency_Symbol",
+    "Sk",
+    "Modifier_Symbol",
+    "So",
+    "Other_Symbol",
+    "Z",
+    "Separator",
+    "Zs",
+    "Space_Separator",
+    "Zl",
+    "Line_Separator",
+    "Zp",
+    "Paragraph_Separator",
+    "C",
+    "Other",
+    "Cc",
+    "Control",
+    "cntrl",
+    "Cf",
+    "Format",
+    "Cs",
+    "Surrogate",
+    "Co",
+    "Private_Use",
+    "Cn",
+    "Unassigned",
+    "Alphabetic",
+    "Alpha",
+    "Lowercase",
+    "Lower",
+    "Uppercase",
+    "Upper",
+    "White_Space",
+    "space",
+    "ASCII",
+    "Any",
+    "Assigned",
+    "Emoji",
+    "Emoji_Presentation",
+    "Extended_Pictographic",
+    "Ideographic",
+    "Ideo",
+    "Math",
+    "Hex_Digit",
+];
 
 struct Reader<'a> {
     chars: &'a [char],
     at: usize,
     out: String,
     names: Vec<String>,
+    /// For [`compiles`]: the pattern's groups, and what JavaScript compiles that `regex` does not
+    /// mean is read as compiling.
+    lenient: Option<Groups>,
 }
 
 /// What an atom was, which says whether a quantifier may follow it.
@@ -219,6 +379,18 @@ impl Reader<'_> {
                     self.out.push_str(&format!("(?<{name}>"));
                     self.names.push(name);
                 }
+                // A lookahead or lookbehind: `regex` has none, and under `u` none is quantified.
+                (Some('=' | '!'), _) | (Some('<'), Some('=' | '!')) if self.lenient.is_some() => {
+                    self.at += if self.peek_at(1) == Some('<') { 3 } else { 2 };
+                    self.out.push_str("(?:");
+                    self.disjunction()?;
+                    if self.peek() != Some(')') {
+                        return None;
+                    }
+                    self.at += 1;
+                    self.out.push(')');
+                    return Some(Atom::Assertion);
+                }
                 // A lookahead or lookbehind: `regex` has none.
                 _ => return None,
             }
@@ -249,6 +421,33 @@ impl Reader<'_> {
             'W' => self.out.push_str(&format!("[^{WORD}]")),
             's' => self.out.push_str(&format!("[{SPACE}]")),
             'S' => self.out.push_str(&format!("[^{SPACE}]")),
+            'B' if self.lenient.is_some() => return Some(Atom::Assertion),
+            '1'..='9' if self.lenient.is_some() => {
+                let start = self.at - 1;
+                while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                    self.at += 1;
+                }
+                let number: usize = self.chars[start..self.at]
+                    .iter()
+                    .collect::<String>()
+                    .parse()
+                    .ok()?;
+                let count = self.lenient.as_ref().map_or(0, |groups| groups.count);
+                if number > count {
+                    return None;
+                }
+            }
+            'k' if self.lenient.is_some() => {
+                let name = self.braced('<', '>')?;
+                if !self
+                    .lenient
+                    .as_ref()
+                    .is_some_and(|groups| groups.names.contains(&name))
+                {
+                    return None;
+                }
+            }
+            'p' | 'P' if self.lenient.is_some() => self.property()?,
             _ => {
                 self.at -= 1;
                 let c = self.character_escape(false)?;
@@ -305,6 +504,34 @@ impl Reader<'_> {
             | '/' => c,
             _ => return None,
         })
+    }
+
+    /// `open`name`close`, the reader at `open`: the name.
+    fn braced(&mut self, open: char, close: char) -> Option<String> {
+        if self.peek() != Some(open) {
+            return None;
+        }
+        self.at += 1;
+        let start = self.at;
+        while self.peek().is_some_and(|c| c != close) {
+            self.at += 1;
+        }
+        self.peek()?;
+        let name = self.chars[start..self.at].iter().collect();
+        self.at += 1;
+        Some(name)
+    }
+
+    /// A property escape's `{name}` or `{General_Category=name}`, the reader past its `p`: `None`
+    /// for a name not listed in [`PROPERTIES`].
+    fn property(&mut self) -> Option<()> {
+        let name = self.braced('{', '}')?;
+        let value = match name.split_once('=') {
+            Some(("General_Category" | "gc", value)) => value,
+            Some(_) => return None,
+            None => name.as_str(),
+        };
+        PROPERTIES.contains(&value).then_some(())
     }
 
     fn hex(&mut self, count: usize) -> Option<u32> {
@@ -380,8 +607,17 @@ impl Reader<'_> {
             'D' => format!("[^{DIGIT}]"),
             'W' => format!("[^{WORD}]"),
             'S' => format!("[^{SPACE}]"),
+            'p' | 'P' if self.lenient.is_some() => {
+                self.at += 1;
+                self.property()?;
+                // A set, so no range may end on it, as JavaScript's `u` requires.
+                String::new()
+            }
             _ => return self.character_escape(true).map(ClassAtom::Char),
         };
+        if set.is_empty() {
+            return Some(ClassAtom::Set(set));
+        }
         self.at += 1;
         Some(ClassAtom::Set(set))
     }
@@ -441,6 +677,43 @@ mod tests {
             "a]", "*", "\\-", "\\a", "[\\d-z]", "[z-a]", "\\uD83D", "^*",
         ] {
             assert!(compile(pattern).is_none(), "{pattern}");
+        }
+    }
+
+    #[test]
+    fn what_javascript_compiles_and_regex_cannot_mean_still_compiles() {
+        for pattern in [
+            "(?=a)b",
+            "^(?!x).*$",
+            "(?<=a)b",
+            "(?<!a)b",
+            "(a)\\1",
+            "(?<y>a)\\k<y>",
+            "\\k<y>(?<y>a)",
+            "\\Bx",
+            "\\p{L}+",
+            "\\P{Lu}",
+            "[\\p{N}_]",
+            "\\p{General_Category=Letter}",
+            "^\\S+$",
+        ] {
+            assert!(compiles(pattern), "{pattern}");
+        }
+        for pattern in [
+            "(?=a)*",
+            "(a)\\2",
+            "\\k<z>(?<y>a)",
+            "\\p{Nonsense}",
+            "\\p{Script=Latin}",
+            "[\\p{L}-z]",
+            "[",
+            "a{2,1}",
+            "\\a",
+            "\\uD83D",
+            "\\p",
+            "\\p{L",
+        ] {
+            assert!(!compiles(pattern), "{pattern}");
         }
     }
 }

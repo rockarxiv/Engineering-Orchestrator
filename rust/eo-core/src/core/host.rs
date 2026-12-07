@@ -945,6 +945,13 @@ impl Host {
                 super::boot::templates::agents::TEMPLATE_AGENT_CHOICE_SOURCE,
                 super::boot::answer_hook(core.clone()),
             );
+            // And "Run it now" on a skip's message, where the core owns the scheduler (LF-2).
+            if options.owns.has(super::jobs::NAME) {
+                writer.on_message_answered(
+                    super::jobs::rows::source::SKIPPED,
+                    super::jobs::answer_skip::skip_answer_hook(core.clone()),
+                );
+            }
         }
         // Where the core runs the packs' loops, a ported write kicks them there (rust/W8.md C3,
         // `items:update` attaching a Jira key).
@@ -963,6 +970,16 @@ impl Host {
         }
         let supervisor_options = (!options.backend).then(|| {
             let _ = wire.booted.set((core.clone(), options.owns.clone()));
+            // The network as `hello` says it, which the backend's platform starts from
+            // (rust/W8.md L1b); the shell's `state` reports keep it after.
+            if options.owns.has(super::owns::CORE)
+                && hello.pointer("/window/online").and_then(Value::as_bool) == Some(false)
+            {
+                drop(core.call(
+                    &format!("core.{}.online", super::supervisor::install::NAME),
+                    json!({ "online": false }),
+                ));
+            }
             super::boot::supervisor_start_options(
                 &user_data,
                 std::env::var_os("HOME").map(PathBuf::from).as_deref(),
@@ -978,25 +995,6 @@ impl Host {
             windows: Mutex::default(),
         });
         let _ = platform_windows.set(Arc::clone(&platform));
-        let prompts = options
-            .prompts
-            .clone()
-            .unwrap_or_else(crate::resources::prompts_dir);
-        let door = Arc::new(super::door::Locks(Arc::clone(&writer)));
-        // W8 C4b's channels read the role prompts and write through the same writer.
-        let backends = (Arc::clone(&writer), prompts.clone());
-        // W8 LD-1: the assistant's list where no backend is spawned reads the same store.
-        let listing = Arc::clone(&store);
-        let mut router = ported::router(
-            Arc::clone(&platform) as Arc<dyn ported::platform::Platform>,
-            store,
-            writer,
-            Arc::new(ported::secrets::Secrets {
-                keychain: keychain(hello),
-                user_data,
-            }),
-            prompts,
-        );
         let updates = super::view::Updates {
             packaged: hello
                 .get("isPackaged")
@@ -1004,31 +1002,24 @@ impl Host {
                 .unwrap_or(false),
             manual: hello.get("platform").and_then(Value::as_str) == Some("darwin"),
         };
-        if options.owns.has(super::view::NAME) {
-            router = super::view::register(router, &core, updates);
-        }
-        if options.owns.has(super::runtimes::NAME) {
-            router = super::runtimes::register(router, &core);
-        }
-        if options.owns.has(super::mcp::NAME) {
-            router = super::mcp::register(router, &core);
-        }
-        router = super::channels::register(router, &options.owns, &core);
-        // C8a's channels, the core's where no backend is spawned.
-        if !options.backend {
-            router = super::channels::assist_view::register(router, &options.owns, &core);
-            // W8 LD-1: the assistant's list, never handed back where nothing could take it.
-            router = ported::knowledge::register_without_backend(router, listing);
-        }
-        router = super::channels::backends::register(
-            router,
-            &options.owns,
-            &core,
-            backends.0,
-            backends.1,
-        );
-        // `handleIpcRequest`'s section lock, before every lockable channel's handler (M1a).
-        router = router.with_door(door);
+        // The shell's router, composed as the shell composes it (rust/W8.md, L1).
+        let router = super::routes::router(super::routes::Routes {
+            platform: Arc::clone(&platform) as Arc<dyn ported::platform::Platform>,
+            store,
+            writer,
+            secrets: Arc::new(ported::secrets::Secrets {
+                keychain: keychain(hello),
+                user_data,
+            }),
+            prompts: options
+                .prompts
+                .clone()
+                .unwrap_or_else(crate::resources::prompts_dir),
+            owns: options.owns.clone(),
+            core: core.clone(),
+            updates,
+            backend: options.backend,
+        });
         let _ = routed.0.set(router.clone());
         wire.out.line(&hello_line(hello, &options.owns));
         let host = Self {
@@ -1241,12 +1232,29 @@ impl Host {
                     {
                         drop(self.core.call("core.notifier.clicked", json!({ "id": id })));
                     }
+                    // With no backend to hear it, a wake is the core's supervisor's
+                    // (`platform.onWake`, rust/W8.md L1b), as the shell's is.
+                    Some(ToBackend::Wake)
+                        if !self.wire.backend && self.owns.has(super::owns::CORE) =>
+                    {
+                        drop(self.core.call(
+                            &format!("core.{}.noteWake", super::supervisor::install::NAME),
+                            json!({}),
+                        ));
+                    }
                     Some(message) => {
                         if let ToBackend::State {
                             window,
                             main_window,
                         } = &message
                         {
+                            // And the network as the shell last said it (`platform.isOnline`).
+                            if !self.wire.backend && self.owns.has(super::owns::CORE) {
+                                drop(self.core.call(
+                                    &format!("core.{}.online", super::supervisor::install::NAME),
+                                    json!({ "online": window.online }),
+                                ));
+                            }
                             {
                                 let mut windows = lock(&self.platform.windows);
                                 windows.full_screen = window.full_screen;

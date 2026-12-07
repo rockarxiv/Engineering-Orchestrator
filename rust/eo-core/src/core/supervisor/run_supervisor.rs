@@ -166,6 +166,9 @@ pub(crate) struct State {
     /// Timers armed by `start`: a generation `stop` bumps, so a loop of an older one ends.
     pub generation: u64,
     pub debounce: Option<u64>,
+    /// The shell last said the network was gone (`isOnline()` false, EO-457): reported to the core
+    /// where no backend hears the shell's `state` (`core.supervisor.online`, rust/W8.md L1b).
+    pub offline: bool,
 }
 
 /// `createRunSupervisor(options)`.

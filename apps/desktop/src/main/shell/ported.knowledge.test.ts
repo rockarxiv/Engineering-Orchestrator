@@ -516,6 +516,21 @@ describe("registry:get, which the shell answers in Rust", () => {
         definition(r(18), "system", "intake", RESULTS);
         definition(r(19), "system", "triage", RESULTS, JSON.stringify({ properties: { size: { type: ["integer", "null"], minimum: 0, enum: [1, 2, null] }, tags: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 3 } } }));
       }],
+      // Beyond the core judge's plain keywords (W8 LF-1): what ajv compiles that the core reads
+      // no value against, still listed where it compiles and left out where it throws.
+      ["definitions beyond the plain keywords", () => {
+        const fields = (properties: Record<string, unknown>, rest: Record<string, unknown> = {}): string => JSON.stringify({ properties, ...rest });
+        definition(r(10), "qa", "strict", RESULTS, fields({ notes: { type: "string" } }, { unevaluatedProperties: false }));
+        definition(r(11), "qa", "listed", RESULTS, fields({ list: { type: "array", prefixItems: [{ type: "string" }], unevaluatedItems: { type: "number" } } }));
+        definition(r(12), "qa", "lookahead", RESULTS, fields({ code: { type: "string", pattern: "^(?=.*\\d)(?!x)[A-Z0-9-]+$" } }));
+        definition(r(13), "qa", "letters", RESULTS, fields({ name: { type: "string", pattern: "^\\p{L}[\\p{L}\\p{N} ]*$" } }));
+        definition(r(14), "qa", "repeated", RESULTS, fields({ pair: { type: "string", pattern: "^(?<a>x)\\k<a>(y)\\2\\B$" } }));
+        definition(r(15), "qa", "builder", RESULTS, fields({ constructor: { type: "string" }, toString: { type: "number" } }));
+        definition(r(16), "qa", "loop", RESULTS, fields({ node: { $ref: "#/$defs/node" } }, { $defs: { node: { allOf: [{ $ref: "#/$defs/node" }], type: "object" } } }));
+        definition(r(17), "qa", "strict_broken", RESULTS, fields({ n: { enum: [] } }, { unevaluatedProperties: false }));
+        definition(r(18), "qa", "lost_reference", RESULTS, fields({ n: { type: "string" } }, { unevaluatedProperties: { $ref: "#/$defs/nowhere" } }));
+        definition(r(19), "qa", "keyed", RESULTS, fields({}, { patternProperties: { "^(?!_)\\p{Lu}": { type: "string" } }, unevaluatedProperties: false }));
+      }],
       ["what people set on the actions", () => {
         learning(r(20), "reviewer", "review", 1);
         learning(r(21), "implementer", "implement", 0);

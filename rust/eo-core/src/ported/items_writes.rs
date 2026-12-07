@@ -31,14 +31,17 @@
 //!   (`Writer::ask`).
 //! - `messages:dismiss` and `messages:answer` — `handleMessage` on the device record
 //!   (`record/deviceRecord.ts`): a message copied from the organisation's record (`from_record`,
-//!   `isRecordCopy`) is answered there, over the network, so those requests are handed back to the
-//!   backend (`with_partial`), decided from the request and the database alone. So is an answer
+//!   `isRecordCopy`) is answered there, over the network: by the core's device record where no
+//!   backend was spawned ([`register_without_backend`]: `supervisor.handleRecordMessage` through
+//!   `Writer::reach`, W8 LF-1), and otherwise handed back to the backend (`with_partial`),
+//!   decided from the request and the database alone. So is an answer
 //!   to a message whose answering sets something off (`actOnAnswer`): a skipped job's
 //!   (`job_skipped`: "Run it now" fires the occurrence, `answerSkipMessage`) and a template
 //!   update's agent choice (`template_update_agent_choice`, the one handler `startMain` registers
 //!   with `onMessageAnswered`), unless the core set what it sets going on the writer
 //!   (`Writer::on_message_answered`, where no backend is spawned): then it is pressed here and the
-//!   handler waited for. Every other request is the local record's `handleMessageHere`
+//!   handler waited for (both are, where the core owns `jobs`: `core::boot::answer_hook` and, since
+//!   W8 LF-2, `core::jobs::answer_skip`). Every other request is the local record's `handleMessageHere`
 //!   (`messages/messages.ts`): `openMessageOf` (the message, the caller's recipients from
 //!   `messageRecipientsFor`, the refusals in their words), the answer checked against the
 //!   message's offered answers, `markMessageHandled` (`RETURNING` the row, read back by
@@ -91,6 +94,8 @@
 //!   whose issues are the backend's zod's. So is an edit on a replica (`refusedEditOnReplica`,
 //!   which judges the step's group and the record's hold, and may say so on the thread). On a
 //!   desktop with no local person it is `localPerson`'s throw, in its words (rust/W8.md LE-1).
+//!   Where no backend is spawned none of that is handed back: `routes.rs` puts the core's whole
+//!   `items:update` in front of this one (`core::channels::item_update`, rust/W8.md LF-2).
 //!
 //! [`post_comment`] writes what `postComment` writes for the comments a Rust caller posts: the
 //! row (a person's, or EO's own note, `author: { type: "engine" }`), the body's `@` tokens where
@@ -219,10 +224,26 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
             })
         })
         .with_partial("messages:dismiss", move |request: &Request| {
-            handle_message(&dismissing.0, &dismissing.1, request, How::Dismissed)
+            handle_message(&dismissing.0, &dismissing.1, request, How::Dismissed, false)
         })
         .with_partial("messages:answer", move |request: &Request| {
-            handle_message(&answering.0, &answering.1, request, How::Answered)
+            handle_message(&answering.0, &answering.1, request, How::Answered, false)
+        })
+}
+
+/// `messages:dismiss` and `messages:answer` where no Node backend is spawned (`routes.rs`, W8
+/// LF-1): a press on a message copied from the organisation's record is sent there by the core's
+/// device record (`supervisor.handleRecordMessage`, asked through [`Writer::reach`]) rather than
+/// handed back to a backend that is not there.
+pub fn register_without_backend(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Router {
+    let dismissing = (Arc::clone(&store), Arc::clone(&writer));
+    let answering = (store, writer);
+    router
+        .with_partial("messages:dismiss", move |request: &Request| {
+            handle_message(&dismissing.0, &dismissing.1, request, How::Dismissed, true)
+        })
+        .with_partial("messages:answer", move |request: &Request| {
+            handle_message(&answering.0, &answering.1, request, How::Answered, true)
         })
 }
 
@@ -2434,7 +2455,13 @@ pub async fn update_with(
 
 /// `messages:dismiss` and `messages:answer`: answered here unless the message is the
 /// organisation's record's, or answering it sets something off in the backend.
-fn handle_message(store: &Store, writer: &Writer, request: &Request, how: How) -> Option<Answer> {
+fn handle_message(
+    store: &Store,
+    writer: &Writer,
+    request: &Request,
+    how: How,
+    core_sends_copies: bool,
+) -> Option<Answer> {
     let payload = without_door_stamps(request.payload.as_ref());
     let press = match check_press(payload.as_ref(), how) {
         Ok(press) => press,
@@ -2460,8 +2487,42 @@ fn handle_message(store: &Store, writer: &Writer, request: &Request, how: How) -
             }
             _ => None,
         };
-        if copy {
+        if copy && !core_sends_copies {
             return None;
+        }
+        if copy {
+            // `isRecordCopy`: the organisation's record answers it, over the network. Where no
+            // backend was spawned the core's device record sends it (W8 LF-1); else the backend's.
+            let mut asked = Map::new();
+            asked.insert("messageId".into(), json!(press.message_id));
+            asked.insert("how".into(), json!(how.word()));
+            asked.insert(
+                "answer".into(),
+                press
+                    .answer
+                    .as_ref()
+                    .map_or(Value::Null, |answer| json!(answer)),
+            );
+            if let Some(acting) = payload
+                .as_ref()
+                .and_then(|fields| fields.get("actingDeviceId"))
+            {
+                asked.insert("actingDeviceId".into(), acting.clone());
+            }
+            asked.insert("by".into(), json!({ "kind": "person" }));
+            let sent = writer.reach("supervisor.handleRecordMessage", Value::Object(asked))?;
+            let channel = request.channel.clone();
+            return Some(Box::pin(async move {
+                match sent.await {
+                    Ok(handled) if handled["ok"] == true => {
+                        super::ok(json!({ "message": handled["message"], "problem": null }))
+                    }
+                    Ok(handled) => {
+                        super::ok(json!({ "message": null, "problem": handled["problem"] }))
+                    }
+                    Err(error) => internal_error(&channel, &error),
+                }
+            }));
         }
         if let Some(source) = source {
             // Where no backend is spawned, what the answer sets going is set here

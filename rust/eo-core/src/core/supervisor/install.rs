@@ -783,6 +783,17 @@ impl Subsystem for SupervisorSubsystem {
                     }
                 })
             }
+            // `deviceRecord.handleMessage` for a message copied from the organisation's record
+            // (`isRecordCopy`), which `ported::items_writes` asks through the writer's reach where
+            // the core's device record holds the sign-in (W8 LF-1).
+            "handleRecordMessage" => Box::pin(async move {
+                match crate::core::record::device_record::installed() {
+                    Some(record) if !record.is_the_record() => {
+                        record.handle_message(&args).await.map_err(|error| error.0)
+                    }
+                    _ => Err("this installation holds no organisation's record to ask".into()),
+                }
+            }),
             "scheduleRefresh" => {
                 (self.supervisor.inbox_changed)();
                 ready(Ok(Value::Null))
@@ -791,6 +802,21 @@ impl Subsystem for SupervisorSubsystem {
                 self.supervisor.notify_state_change(
                     args.get("promptly").and_then(Value::as_bool) == Some(true),
                 );
+                ready(Ok(Value::Null))
+            }
+            // The shell's `wake` and `state` where no backend hears them (rust/W8.md L1b), as
+            // `startMain` hands the supervisor `platform.onWake` and `platform.isOnline`: a wake
+            // is heard from `start()` to `stop()` (`noteWake`), and the network as last reported.
+            "noteWake" => {
+                if !self.supervisor.state.borrow().stopped {
+                    self.guards
+                        .note_wake(&self.supervisor, self.supervisor.now());
+                }
+                ready(Ok(Value::Null))
+            }
+            "online" => {
+                self.supervisor.state.borrow_mut().offline =
+                    args.get("online").and_then(Value::as_bool) == Some(false);
                 ready(Ok(Value::Null))
             }
             "status" => ready(Ok(json!({

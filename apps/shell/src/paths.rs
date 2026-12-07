@@ -112,10 +112,66 @@ pub fn current_user_data_dir() -> Option<String> {
     )
 }
 
+/// The name the single-instance lock holds for the data directory `user_data` (Electron's lock is
+/// per `userData`, `ProcessSingleton`'s socket inside it): the app's `identifier` with the
+/// directory's FNV-1a digest as one more D-Bus name element, so two shells on two data directories
+/// run side by side and a second on the same one finds the first. The directory is read as it is
+/// spelled, less trailing separators; [`current_instance_name`] resolves it first where it exists.
+pub fn instance_name(identifier: &str, user_data: &str) -> String {
+    let spelled = user_data.trim_end_matches(['/', '\\']);
+    let spelled = if spelled.is_empty() {
+        user_data
+    } else {
+        spelled
+    };
+    // FNV-1a, 64 bits: the same digest on every build and every platform.
+    let digest = spelled
+        .bytes()
+        .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+        });
+    format!("{identifier}.u{digest:016x}")
+}
+
+/// [`instance_name`] for this process's `userData`, the directory resolved through its links where
+/// it exists; the identifier alone where there is no data directory to key it by.
+pub fn current_instance_name(identifier: &str) -> String {
+    match current_user_data_dir() {
+        Some(user_data) => {
+            let resolved = std::fs::canonicalize(&user_data)
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or(user_data);
+            instance_name(identifier, &resolved)
+        }
+        None => identifier.to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    #[test]
+    fn the_instance_lock_is_one_per_data_directory() {
+        let one = instance_name("dev.eo.desktop", "/home/me/.config/EO");
+        assert_eq!(one, instance_name("dev.eo.desktop", "/home/me/.config/EO/"));
+        assert_ne!(
+            one,
+            instance_name("dev.eo.desktop", "/tmp/eo e2e/home/.config/Electron")
+        );
+        // The same digest on every build: a shell of another version finds this one.
+        assert_eq!(one, "dev.eo.desktop.ue3914f32b0b125ec");
+        // A D-Bus name element: letters, digits and underscores, not led by a digit.
+        let element = one.rsplit('.').next().expect("an element");
+        assert!(element.starts_with('u') && element.len() == 17);
+        assert!(element.chars().all(|c| c.is_ascii_alphanumeric()));
+        // The root keeps its separator.
+        assert_ne!(
+            instance_name("dev.eo.desktop", "/"),
+            instance_name("dev.eo.desktop", "")
+        );
+    }
 
     fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
         let map: HashMap<String, String> = pairs
