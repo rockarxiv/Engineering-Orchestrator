@@ -373,6 +373,8 @@ apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the secon
 apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the third ticket's checkout is taken away", { remove: checkout(third) });
 apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the third ticket's checkout, where the indexer will fall over", { mkdir: checkout(third) });
 apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the third ticket's index is left saying it is being built", { sql: `UPDATE repository_indexes SET status = 'indexing' WHERE id = ${indexOf(third)}` });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: for (const name of ["zeta.txt", "beta.txt", "1-notes.txt", "Alpha.md"]) await step(`${name} is taken out of the third ticket's directory`, { remove: join(checkout(third), name) });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: for (const name of ["zeta.txt", "beta.txt", "1-notes.txt", "Alpha.md"]) await step(`the third ticket's directory holds ${name}`, { write: join(checkout(third), name), text: "\n" });
 apps/desktop/src/main/shell/ported.items.test.ts: { include: ["ticket"] },
 apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: "ticket" },
 apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: ["nope", "ticket", 5] },

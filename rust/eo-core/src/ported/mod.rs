@@ -12,6 +12,7 @@
 
 pub mod agents;
 pub mod agents_writes;
+pub mod connector_oauth;
 pub mod connectors;
 pub mod items;
 pub mod items_writes;

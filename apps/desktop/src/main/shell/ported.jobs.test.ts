@@ -468,10 +468,11 @@ describe("the jobs the shell answers in Rust", () => {
  * TypeScript backend writes, answers and pushes them, for the writes in
  * rust/eo-core/src/ported/jobs.rs (`ported-jobs-writes.json`).
  *
- * What the shell hands back to the backend unchanged is not recorded: a save naming where the
- * job runs (it spawns each backend's CLI), a watch job's save or resume (the module catalogue and
- * the watch intake loop), a save on a pipeline whose entry step is retired, and every one on a
- * desktop that is an organisation's replica. apps/shell's own tests hold those hand-backs.
+ * A save naming where the job runs (it spawns each backend's CLI), a watch job's save or resume
+ * (the module catalogue and the watch intake loop), a save on a pipeline whose entry step is
+ * retired, and a replica's saves are recorded apart, with the core's answers for the placement
+ * and the kick (ported.jobsBeyond.test.ts, rust/W8.md LE-1); apps/shell's own tests hold what a
+ * writer the core has not reached still hands back.
  *
  * The ids a write mints are renamed in the order they appear (`steadied`), and so is a webhook
  * secret `jobs:regenerateSecret` mints (32 random bytes in hex): each is held to being 64 hex
@@ -705,6 +706,12 @@ describe("the jobs writes the shell makes in Rust", () => {
           ["jobs:create", { name: "a", trigger: { kind: "webhook", path: "abc", secret: "x".repeat(32), mapping: { spec: { b: 1, "2": true } } } }],
           ["jobs:create", { name: "a", trigger: { kind: "webhook", path: "abc", secret: "😀".repeat(16) } }],
           ["jobs:create", { name: "a", trigger: { kind: "from-discussion" } }],
+          ["jobs:create", { name: "a", trigger: { kind: "watch" } }],
+          ["jobs:create", { name: "a", trigger: { kind: "watch", moduleId: "", inputs: [], everyMinutes: 0.5, waitWhileOpen: "x" } }],
+          ["jobs:create", { name: "a", trigger: { kind: "watch", moduleId: 5, inputs: null, everyMinutes: 0, waitWhileOpen: null } }],
+          ["jobs:create", { name: "a", trigger: { kind: "watch", moduleId: "m", inputs: { b: 1, "2": [] }, everyMinutes: 1e300 } }],
+          ["jobs:create", { name: "a", trigger: manual, runsOn: "moon" }],
+          ["jobs:create", { name: "a", trigger: manual, runsOn: null }],
           ["jobs:create", { name: "a", trigger: manual, projectId: 5, pipelineId: 5, template: { type: "", title: 5, body: 1 }, budgetPerOccurrenceCents: -1.5, maxItemsPerHour: 0, workspaceId: 1 }],
           ["jobs:create", { name: "a", trigger: manual, template: 5, budgetPerOccurrenceCents: "1", maxItemsPerHour: 1.5 }],
           ["jobs:create", { name: "a", trigger: manual, template: {}, budgetPerOccurrenceCents: 1e300, maxItemsPerHour: -1e300 }],

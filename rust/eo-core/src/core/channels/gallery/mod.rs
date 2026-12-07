@@ -12,10 +12,13 @@
 //! (`pipelineAlreadyHere`, `adoptPipeline`, `adoptTemplateBoards`, the boards it lacks made by
 //! nobody). `suggestions:detail` is answered here too, its needs being the gallery's lines.
 //!
+//! On a desktop signed in to an organisation, a role slot is given to one of its people, off the
+//! list its record answers (or the last one it gave), and a colleague this database has no row
+//! for is written under the record's own id with the install (W8 LE-2).
+//!
 //! Handed back to the backend whole, where this does not judge it: what the import itself hands
-//! back (a schema or a definition's fields the core's judge does not read, W8 LD-3);
-//! a desktop signed in to an organisation, whose people are its record's; a binding the
-//! organisation's policy cannot be read for; a job whose creation is the backend's; and
+//! back (a schema or a definition's fields the core's judge does not read, W8 LD-3); a binding
+//! the organisation's policy cannot be read for; a job whose creation is the backend's; and
 //! `gallery:openFirstItemChat` where the core does not hold the assistant's room, whose chat view
 //! it is (answered here where it does, W8 LC-1). A token the backend never
 //! listed would be refused there as republished, so a bundled template's token, which names the
@@ -30,7 +33,7 @@ pub mod using;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Map, Value, json};
 
 use self::needs::{
@@ -81,6 +84,24 @@ pub trait Seams {
     fn directory(&self) -> Outcome<PathBuf>;
     /// `fetchedTemplates`' request: the index's JSON, or none for any failure.
     fn fetch_index(&self, url: String) -> LocalFuture<Option<Value>>;
+    /// `listPeopleCommand(db, { managed })` where `context.managed?.client()` is not null: the
+    /// organisation's list as the record this desktop is signed in to answers `people:list`
+    /// (`{ people, groups, fromServer }`), or `None` where it is signed in to none. The device
+    /// record the core's supervisor installed on this thread, by default (W8 LE-2).
+    fn organisation_people(&self, store: &Rc<Store>) -> LocalFuture<Outcome<Option<Value>>> {
+        let store = Rc::clone(store);
+        Box::pin(async move {
+            if !organisation(&store)? {
+                return Ok(None);
+            }
+            let Some(identity) = crate::core::channels::identity::Identity::installed(store) else {
+                return Ok(None);
+            };
+            crate::core::channels::identity::people::list_people_command(&identity)
+                .await
+                .map(Some)
+        })
+    }
 }
 
 /// No seams: each fails naming what it was asked.
@@ -123,7 +144,7 @@ impl Seams for OnTheCore {
         })
     }
     fn directory(&self) -> Outcome<PathBuf> {
-        Ok(crate::core::boot::migrate::development_source_main().join("../../resources/gallery"))
+        Ok(crate::resources::gallery_dir())
     }
     fn fetch_index(&self, url: String) -> LocalFuture<Option<Value>> {
         Box::pin(templates::fetch_index(url))
@@ -499,6 +520,18 @@ fn missing(named: &Named) -> String {
     }
 }
 
+/// Said when a chosen colleague cannot be named because the organisation could not be asked
+/// (`ORGANISATION_UNREACHABLE`). Nothing is created.
+const ORGANISATION_UNREACHABLE: &str = "EO could not reach your organisation just now, so it cannot say who you chose for a role. Nothing was created; try again in a moment.";
+
+/// `rolePeople`'s answer.
+struct RolePeople {
+    solo: bool,
+    people: Vec<Value>,
+    organisation: bool,
+    reached: bool,
+}
+
 /// Whether this desktop is signed in to an organisation (`context.managed?.client() != null`).
 fn organisation(store: &Rc<Store>) -> Outcome<bool> {
     let Some(record) = crate::core::record::device_record::installed() else {
@@ -618,13 +651,35 @@ impl Gallery {
             .find(|template| template.slug == named.slug))
     }
 
-    /// `gallery:list`.
-    async fn list(&self) -> Outcome<Option<Value>> {
-        if organisation(&self.store)? {
-            return Ok(None);
+    /// `rolePeople(db, context)`: who a role slot may be given to. On a desktop signed in to an
+    /// organisation, its list (the last one it gave, where it could not be asked, and never solo);
+    /// otherwise this machine's rows, and none in solo mode.
+    async fn role_people(&self) -> Outcome<RolePeople> {
+        if let Some(list) = self.held.seams.organisation_people(&self.store).await? {
+            if list["fromServer"] == true {
+                let people = list["people"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|person| json!({ "id": person["id"], "name": person["name"] }))
+                    .collect();
+                return Ok(RolePeople {
+                    solo: false,
+                    people,
+                    organisation: true,
+                    reached: true,
+                });
+            }
+            let people = self.store.read(|connection| {
+                crate::core::channels::identity::people::remembered_organisation_people(connection)
+            })?;
+            return Ok(RolePeople {
+                solo: false,
+                people,
+                organisation: true,
+                reached: false,
+            });
         }
-        let templates = self.listed().await?;
-        self.held.session.remember(&templates);
         let solo = self.solo()?;
         let people = if solo {
             Vec::new()
@@ -638,6 +693,19 @@ impl Gallery {
                 rows.collect::<rusqlite::Result<Vec<Value>>>()
             })?
         };
+        Ok(RolePeople {
+            solo,
+            people,
+            organisation: false,
+            reached: true,
+        })
+    }
+
+    /// `gallery:list`.
+    async fn list(&self) -> Outcome<Option<Value>> {
+        let templates = self.listed().await?;
+        self.held.session.remember(&templates);
+        let RolePeople { solo, people, .. } = self.role_people().await?;
         let mut cards = Vec::new();
         for template in &templates {
             cards.push(self.card_of(template, solo)?);
@@ -746,15 +814,42 @@ impl Gallery {
         let Some(template) = self.find(&input.named).await? else {
             return refused(missing(&input.named));
         };
-        // A colleague off the organisation's list is its record's to name.
-        if organisation(&self.store)? {
-            return Ok(None);
-        }
         let mut role_slots = input.role_slots.clone();
-        if self.solo()? {
+        // Colleagues to write a row for, with the install and rolled back with any refusal of it.
+        let mut colleagues: Vec<Value> = Vec::new();
+        let who = self.role_people().await?;
+        if who.solo {
             for slot in using::gallery_role_slots(&template.document)? {
                 if let Some(step) = slot["stepId"].as_str() {
                     role_slots.insert(step.to_owned(), json!(LOCAL_PERSON_ID));
+                }
+            }
+        } else if who.organisation {
+            // A colleague off the organisation's list may be nobody this database has a row for
+            // yet: written under the record's own id, as `knowAssignee` writes an assignee. One
+            // neither list names, while the organisation cannot be asked, is refused here.
+            for person_id in role_slots.values() {
+                let person_id = eo_js::Js::of(person_id).to_js_string();
+                if crate::ported::js_trim(&person_id).is_empty()
+                    || self
+                        .store
+                        .read(|connection| {
+                            connection
+                                .query_row(
+                                    "SELECT 1 FROM people WHERE id = ?1",
+                                    [&person_id],
+                                    |_| Ok(()),
+                                )
+                                .optional()
+                        })?
+                        .is_some()
+                {
+                    continue;
+                }
+                match who.people.iter().find(|person| person["id"] == person_id) {
+                    Some(colleague) => colleagues.push(colleague.clone()),
+                    None if !who.reached => return refused(ORGANISATION_UNREACHABLE.into()),
+                    None => {}
                 }
             }
         }
@@ -804,18 +899,39 @@ impl Gallery {
             }
         }
         let signed_in = self.held.seams.signed_in().await?;
-        let used = using::use_template(
-            &self.store,
-            &UseInput {
-                template: &template,
-                answers: &input.answers,
-                role_slots: &role_slots,
-                project_name: input.project_name.as_deref(),
-                project_id: target.as_deref(),
-                signed_in: &signed_in,
-                agents: &input.agents,
-            },
-        )?;
+        // The colleagues' rows and the install in one transaction (EO-767): the rows first, since
+        // the install checks every role slot names a person, and a refusal takes them back too.
+        let now = self.store.now();
+        self.store.begin()?;
+        let used = self
+            .store
+            .write(|connection| {
+                for colleague in &colleagues {
+                    crate::core::record::replica::ensure_person(
+                        connection,
+                        &colleague["id"],
+                        &colleague["name"],
+                        now,
+                    )?;
+                }
+                Ok(())
+            })
+            .and_then(|()| {
+                using::use_template(
+                    &self.store,
+                    &UseInput {
+                        template: &template,
+                        answers: &input.answers,
+                        role_slots: &role_slots,
+                        project_name: input.project_name.as_deref(),
+                        project_id: target.as_deref(),
+                        signed_in: &signed_in,
+                        agents: &input.agents,
+                    },
+                )
+            });
+        self.store.end(matches!(used, Ok(Used::Done { .. })))?;
+        let used = used?;
         let (project_id, pipeline_id, job_id) = match used {
             Used::Back => return Ok(None),
             Used::Refused(reason) => return refused(reason),

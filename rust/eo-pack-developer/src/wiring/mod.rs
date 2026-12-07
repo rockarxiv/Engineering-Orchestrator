@@ -99,15 +99,45 @@ fn verdict_key(verdict: &str) -> &'static str {
     }
 }
 
-/// `resultKeyFor(db, contributed, action, parsedResult, item, ownFunctions, routed)`: which of
-/// the step's declared results this run produced, or `null` (no route, a person is asked).
-/// `routed` is the step routed from, for an `implement`.
+/// `resultKeyFor(db, contributed, action, parsedResult, item, ownFunctions, routed)`, as
+/// `resolveNextState` asks it: `routed` is the step routed from, for an `implement`, whose run is
+/// the newest implementation on that step.
 fn result_key_for(
     deps: Deps<'_>,
     action: &str,
     parsed: &Value,
     item: &Value,
     routed: Option<&str>,
+) -> Result<Value, String> {
+    read(deps.store, |connection| {
+        let run = match routed {
+            Some(step_id) => unchanged::routed_implement_run(
+                connection,
+                text(item, "id").unwrap_or_default(),
+                step_id,
+            )?,
+            None => None,
+        };
+        result_key_on(
+            connection,
+            action,
+            parsed,
+            item,
+            routed.map(|step_id| (run.as_ref(), step_id)),
+        )
+    })
+}
+
+/// `resultKeyFor(db, contributed, action, parsedResult, item, ownFunctions, routed)` on an open
+/// connection: which of the step's declared results this run produced, or `null` (no route, a
+/// person is asked). `routed` is the run whose result this is and the step it is routed from,
+/// where the caller knows them; absent, an implementation reports `done`.
+fn result_key_on(
+    connection: &Connection,
+    action: &str,
+    parsed: &Value,
+    item: &Value,
+    routed: Option<(Option<&Value>, &str)>,
 ) -> Result<Value, String> {
     if action == INTERPRET_ACTION {
         return Ok(Value::Null);
@@ -134,9 +164,7 @@ fn result_key_for(
     if action == ASSIST_ACTION || action == SCENARIO_ACTION {
         return Ok(Value::Null);
     }
-    if let Some(override_) = read(deps.store, |connection| {
-        action_override_for(connection, item, action)
-    })? {
+    if let Some(override_) = action_override_for(connection, item, action)? {
         return Ok(override_.get("resultKey").cloned().unwrap_or(Value::Null));
     }
     if action == INTAKE_ACTION {
@@ -144,7 +172,8 @@ fn result_key_for(
         if let Some(slug) = outputs::intake_type(parsed) {
             let project = item.get("projectId").cloned().unwrap_or(Value::Null);
             let container = matches!(
-                intake::resolve_item_type(deps.store, &project, slug, None).map_err(thrown)?,
+                intake::resolve_item_type_on(connection, &project, slug, None)
+                    .map_err(|error| error.to_string())?,
                 Ok(found) if found.container
             );
             if !container {
@@ -154,17 +183,52 @@ fn result_key_for(
         return Ok(json!("done"));
     }
     if action == "implement"
-        && let Some(step_id) = routed
+        && let Some((run, step_id)) = routed
     {
-        let item_id = text(item, "id").unwrap_or_default();
-        return read(deps.store, |connection| {
-            let run = unchanged::routed_implement_run(connection, item_id, step_id)?;
-            Ok(json!(
-                unchanged::implement_outcome(connection, item, run.as_ref(), step_id)?.result
-            ))
-        });
+        return Ok(json!(
+            unchanged::implement_outcome(connection, item, run, step_id)?.result
+        ));
     }
     Ok(json!("done"))
+}
+
+/// `createRunResultKey(db)(run, item)` (EO-710): which declared result a finished run produced, as
+/// this pack reads its answer, for a module reading an item's runs and the run that moved it
+/// (rust/W8.md LE-2). `None` is "no opinion": an action the pack does not claim, one whose role
+/// leaves the pack's meaning out of force, and one whose meaning the core cannot vouch for
+/// (`pack_meaning_in_force` answering none: a definition the judge cannot read), where the module is handed the key the run reported.
+pub fn run_result_key(
+    connection: &Connection,
+    run: &Value,
+    item: &Value,
+) -> Result<Option<Value>, String> {
+    let action = text(run, "action").unwrap_or_default();
+    if !claimed(action) {
+        return Ok(None);
+    }
+    let role = match text(run, "agentId") {
+        None => None,
+        Some(agent) => eo_core::core::repo::agents::get_agent(connection, agent)
+            .map_err(|error| error.to_string())?
+            .and_then(|agent| text(&agent, "role").map(str::to_owned)),
+    };
+    let meaning = pack_meaning_in_force(
+        connection,
+        text(item, "id").unwrap_or_default(),
+        role.as_deref(),
+        action,
+    )?;
+    if meaning != Some(true) {
+        return Ok(None);
+    }
+    // `parsedResultOf(run.result)`.
+    let result = run.get("result").unwrap_or(&Value::Null);
+    let parsed = match result {
+        Value::Object(fields) if fields.contains_key("parsed") => &fields["parsed"],
+        other => other,
+    };
+    let routed = text(run, "stepId").map(|step_id| (Some(run), step_id));
+    result_key_on(connection, action, parsed, item, routed).map(Some)
 }
 
 /// The role a call names: a string, else none (`(role as string | null) ?? null`).

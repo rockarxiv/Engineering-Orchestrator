@@ -55,12 +55,26 @@ pub fn resolve_item_type(
     slug: &str,
     pack: Option<&str>,
 ) -> Outcome<Result<ItemType, String>> {
-    store.read(|connection| {
+    store.read(|connection| resolve_item_type_on(connection, project_id, slug, pack))
+}
+
+/// [`resolve_item_type`] on a connection already open (rust/W8.md LE-2: a module's read of a
+/// run's result key, which reads on the store its own caller holds).
+pub fn resolve_item_type_on(
+    connection: &rusqlite::Connection,
+    project_id: &Value,
+    slug: &str,
+    pack: Option<&str>,
+) -> rusqlite::Result<Result<ItemType, String>> {
+    {
         let (scoped, mut parameters) = scope(project_id);
         let mut condition = scoped.to_owned();
         if let Some(pack) = pack {
             parameters.push(bound(pack));
-            condition = format!("{condition} AND item_types.pack_slug = ?{}", parameters.len());
+            condition = format!(
+                "{condition} AND item_types.pack_slug = ?{}",
+                parameters.len()
+            );
         }
         parameters.push(bound(slug));
         let at = parameters.len();
@@ -75,7 +89,10 @@ pub fn resolve_item_type(
         .map(|row| type_of(row))
         .collect::<rusqlite::Result<Vec<_>>>()?;
         if matches.len() == 1 {
-            return Ok(Ok(matches.into_iter().next().unwrap_or_else(|| unreachable!())));
+            return Ok(Ok(matches
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| unreachable!())));
         }
         if matches.len() > 1 {
             let spellings = matches
@@ -110,7 +127,7 @@ pub fn resolve_item_type(
         Ok(Err(format!(
             "There is no {asked} item type here — {alternatives}"
         )))
-    })
+    }
 }
 
 /// `updateItem(db, id, { spec, typeId? })`: the patch, and `updatedAt` now.

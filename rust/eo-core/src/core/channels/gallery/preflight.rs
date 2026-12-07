@@ -28,8 +28,7 @@ pub fn preflight(
     project_id: Option<&str>,
     signed_in: Option<&[String]>,
 ) -> Outcome<Value> {
-    let prompts =
-        crate::ported::registry::development_prompts_dir(&crate::backend::development_entry());
+    let prompts = crate::resources::prompts_dir();
     let secrets = modules
         .host
         .as_ref()

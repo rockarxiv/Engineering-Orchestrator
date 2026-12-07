@@ -9,9 +9,10 @@
 //! newest verdict the step before it gave. A renderer that fails is said on the brief, ahead of
 //! the default (invariant 8).
 //!
-//! Answered on the actor where the core owns `core` with the developer pack's switch
-//! (`pack-developer`): the renderers are the installed Rust packs' then. Without the switch they
-//! are Node's pack's, and so is the channel. Parity: `ported.itemBrief.test.ts` records
+//! Answered on the actor wherever the core owns `core`. The renderers are asked of the pack the
+//! supervisor asks (`call pack.briefs.render`): the installed Rust packs' where the core owns the
+//! developer pack's switch (`pack-developer`), Node's packs' (`packRenderedBrief`) where it does
+//! not (rust/W8.md LE-2); the thread and the default are read here either way. Parity: `ported.itemBrief.test.ts` records
 //! `ported-item-brief.json` through the TypeScript's handler with the developer pack's renderers,
 //! and `apps/shell/tests/ported/item_brief.rs` replays it.
 
@@ -42,17 +43,101 @@ fn internal_error(error: &str) -> Value {
     json!({ "ok": false, "error": { "message": "Internal error" } })
 }
 
-/// The channel's answer to `payload` (`{ itemId: z.string() }`), in the envelope.
+/// The channel's answer to `payload` (`{ itemId: z.string() }`), in the envelope, with the
+/// installed Rust packs' renderers.
 pub fn answer(store: Rc<Store>, payload: Option<&Value>) -> LocalFuture<Value> {
+    answer_with(store, payload, None)
+}
+
+/// The channel's answer to `payload`, its renderers the installed Rust packs' (`node` none) or
+/// what `node` answers `call pack.briefs.render` with: Node's packs', where the core answers the
+/// channel without owning the developer pack (rust/W8.md LE-2).
+pub fn answer_with(
+    store: Rc<Store>,
+    payload: Option<&Value>,
+    node: Option<Rc<dyn crate::core::supervisor::seams::Pack>>,
+) -> LocalFuture<Value> {
     match super::records::files::one_string(payload, "itemId") {
         Err(issues) => Box::pin(std::future::ready(refused(CHANNELS[0], issues))),
         Ok(item_id) => Box::pin(async move {
-            match item_brief(&store, &item_id).await {
+            let renderers = match &node {
+                None => Renderers::Installed,
+                Some(node) => Renderers::Asked(node.as_ref()),
+            };
+            match item_brief_with(&store, &item_id, renderers).await {
                 Ok(brief) => ok(brief),
                 Err(Thrown(error)) => internal_error(&error),
             }
         }),
     }
+}
+
+/// Whose renderers compute a brief for a step that declares none.
+pub enum Renderers<'a> {
+    /// The installed Rust packs', in pack order.
+    Installed,
+    /// Node's packs', asked as `call pack.briefs.render` (`packRenderedBrief`).
+    Asked(&'a dyn crate::core::supervisor::seams::Pack),
+}
+
+/// `packRenderedBrief(db, itemId)` over the installed Rust packs' renderers: what the core's
+/// composition answers `call pack.briefs.render` with where it owns the developer pack
+/// (`CorePack`), the item's thread read again for its context. Nothing where the item or its step
+/// is not there.
+pub async fn rendered_for(store: &Rc<Store>, item_id: &str) -> Outcome<Value> {
+    let nothing = json!({ "parts": null, "problems": [] });
+    let Some(item) =
+        store.read(|connection| crate::core::store::items::get_item(connection, item_id))?
+    else {
+        return Ok(nothing);
+    };
+    let Some(step) = store.read(|connection| repo::versions::step_for_item(connection, &item))?
+    else {
+        return Ok(nothing);
+    };
+    if crate::pack::installed()
+        .iter()
+        .all(|pack| pack.brief_renderers().is_empty())
+    {
+        return Ok(nothing);
+    }
+    let context = Thread::read(store, item)?.brief_context(store, &step)?;
+    Ok(rendered_installed(store, &context).await)
+}
+
+/// `renderedBrief(context, renderers)` over the installed Rust packs' renderers: the first that
+/// answers with parts (`parts`, else null), and a part for each that failed before it
+/// (`problems`).
+pub async fn rendered_installed(store: &Rc<Store>, context: &Value) -> Value {
+    let mut problems = Vec::new();
+    let renderers: Vec<(&dyn crate::pack::Pack, &'static str)> = crate::pack::installed()
+        .iter()
+        .flat_map(|pack| {
+            pack.brief_renderers()
+                .iter()
+                .map(move |id| (pack.as_ref(), *id))
+        })
+        .collect();
+    for (pack, id) in renderers {
+        match pack
+            .render_brief(id, Rc::clone(store), context.clone())
+            .await
+        {
+            Ok(Some(parts)) if !parts.is_empty() => {
+                return json!({ "parts": parts, "problems": problems });
+            }
+            Ok(_) => {}
+            // Said on the brief rather than swallowed (invariant 8): the person gets the
+            // default, and why it is not what this step usually shows.
+            Err(message) => problems.push(part(
+                "computed",
+                "This step's own brief could not be worked out",
+                Some(&format!("{id}: {message}")),
+                None,
+            )),
+        }
+    }
+    json!({ "parts": null, "problems": problems })
 }
 
 /// `part(show, heading, body, comment?)`: an `ItemBriefPart`.
@@ -73,6 +158,15 @@ pub fn part(
 
 /// `getItemBrief(db, { itemId }, packBriefs())`.
 pub async fn item_brief(store: &Rc<Store>, item_id: &str) -> Outcome<Value> {
+    item_brief_with(store, item_id, Renderers::Installed).await
+}
+
+/// [`item_brief`], with the renderers `renderers` names.
+pub async fn item_brief_with(
+    store: &Rc<Store>,
+    item_id: &str,
+    renderers: Renderers<'_>,
+) -> Outcome<Value> {
     let Some(item) =
         store.read(|connection| crate::core::store::items::get_item(connection, item_id))?
     else {
@@ -94,39 +188,31 @@ pub async fn item_brief(store: &Rc<Store>, item_id: &str) -> Outcome<Value> {
 
     // What a pack computes for a step it recognises (EO-828), in place of the default; the first
     // to answer is shown. Never on a step that declares its own, which returned above.
-    let mut problems = Vec::new();
-    let renderers: Vec<(&dyn crate::pack::Pack, &'static str)> = crate::pack::installed()
-        .iter()
-        .flat_map(|pack| {
-            pack.brief_renderers()
+    let rendered = match renderers {
+        Renderers::Installed => {
+            let any = crate::pack::installed()
                 .iter()
-                .map(move |id| (pack.as_ref(), *id))
-        })
-        .collect();
-    if !renderers.is_empty() {
-        let context = thread.brief_context(store, &step)?;
-        for (pack, id) in renderers {
-            match pack
-                .render_brief(id, Rc::clone(store), context.clone())
-                .await
-            {
-                Ok(Some(parts)) if !parts.is_empty() => {
-                    return Ok(json!({ "declared": false, "parts": parts }));
-                }
-                Ok(_) => {}
-                // Said on the brief rather than swallowed (invariant 8): the person gets the
-                // default, and why it is not what this step usually shows.
-                Err(message) => problems.push(part(
-                    "computed",
-                    "This step's own brief could not be worked out",
-                    Some(&format!("{id}: {message}")),
-                    None,
-                )),
+                .any(|pack| !pack.brief_renderers().is_empty());
+            if any {
+                let context = thread.brief_context(store, &step)?;
+                rendered_installed(store, &context).await
+            } else {
+                json!({ "parts": null, "problems": [] })
             }
         }
+        Renderers::Asked(node) => node
+            .call("briefs", "render", json!({ "itemId": item_id }), None)
+            .await
+            .map_err(Thrown)?,
+    };
+    if let Some(parts) = rendered["parts"]
+        .as_array()
+        .filter(|parts| !parts.is_empty())
+    {
+        return Ok(json!({ "declared": false, "parts": parts }));
     }
 
-    let mut parts = problems;
+    let mut parts = rendered["problems"].as_array().cloned().unwrap_or_default();
     if let Some(summary) = step.get("instructionsSummary").and_then(Value::as_str)
         && !crate::ported::js_trim(summary).is_empty()
     {

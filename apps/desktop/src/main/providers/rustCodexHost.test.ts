@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_CLAUDE_SMALL_MODEL } from "@eo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchClaudeModels } from "./capabilities.js";
 import { claudeUsageAnswer } from "./claudeUsage.js";
 import { chooseCodexHome, sweepCodexHomes, type CodexHomeChoice } from "./codexHome.js";
 import { fetchCodexModels } from "./codexModels.js";
@@ -14,8 +15,8 @@ import { defaultAgentModel, defaultSmallModel } from "./smallModels.js";
 /**
  * What the provider host answers about Codex outside a turn (rust/CORE.md W6, PROTOCOL.md "Codex
  * outside a turn"), held to what the TypeScript answers from the same CLI and the same files: the
- * models it lists and the defaults priced from them, the plan usage both backends read, and a
- * Codex home made ready and swept. The four backends' parity proofs (`providerParity.test.ts`)
+ * models it lists and the defaults priced from them, Claude's live models, the plan usage both
+ * backends read, and a Codex home made ready and swept. The four backends' parity proofs (`providerParity.test.ts`)
  * hold the turns; these hold what no turn asks.
  */
 
@@ -118,6 +119,25 @@ describe.skipIf(!HOST || process.platform === "win32")("Codex outside a turn, in
     expect(await host().ask("planUsage", { backend: "claude", executablePath: FAKE_CLAUDE })).toEqual(claudeUsageAnswer(answer));
     vi.stubEnv("EO_FAKE_CLAUDE_USAGE", JSON.stringify({ rate_limits_available: false }));
     expect(await host().ask("planUsage", { backend: "claude", executablePath: FAKE_CLAUDE })).toEqual(claudeUsageAnswer({ rate_limits_available: false }));
+  }, 60_000);
+
+  it("lists Claude's models from the CLI's `initialize` answer, as `fetchClaudeModels` lists them", async () => {
+    vi.stubEnv("FAKE_CLAUDE_LOG", join(directory("eo-fake-claude-"), "log.jsonl"));
+    const { query } = await import("@anthropic-ai/claude-agent-sdk");
+    const models = [
+      { value: "default", displayName: "Default", description: "The default model", supportsEffort: true, supportedEffortLevels: ["low", "high"] },
+      { value: "other", displayName: "", description: "" },
+      { value: "third", supportsEffort: null, supportedEffortLevels: null },
+    ];
+    vi.stubEnv("FAKE_CLAUDE_MODELS", JSON.stringify(models));
+    const listed = await fetchClaudeModels(query, FAKE_CLAUDE);
+    expect(listed.ok).toBe(true);
+    expect(await host().ask("claudeModels", { executablePath: FAKE_CLAUDE })).toEqual(listed);
+    // An unauthenticated CLI answers with an empty list: a failure to answer, said the same way.
+    vi.stubEnv("FAKE_CLAUDE_MODELS", "[]");
+    const none = await fetchClaudeModels(query, FAKE_CLAUDE);
+    expect(none.ok).toBe(false);
+    expect(await host().ask("claudeModels", { executablePath: FAKE_CLAUDE })).toEqual(none);
   }, 60_000);
 
   it("makes a Codex home ready as the TypeScript makes one: the sign-in and sessions linked, and what a turn left cleared", async () => {

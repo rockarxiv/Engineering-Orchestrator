@@ -19143,6 +19143,1020 @@
       ]
     },
     {
+      "what": "a sign-in refused before a browser opens: no keychain to keep its token in",
+      "now": 1760000000000,
+      "keychain": {
+        "scheme": "linux",
+        "v10": "/WIf5aK0AlOd+hR8qScneA==",
+        "v11": null,
+        "backend": "basic_text",
+        "available": false
+      },
+      "tables": {
+        "app_settings": [],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[\"-y\",\"@modelcontextprotocol/server-github\"]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"GITHUB_TOKEN\",\"GITHUB_HOST\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "  reads your repositories  ",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "name": "linear",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": " https://mcp.linear.app/mcp ",
+            "headers": "{\"1\":\"first\",\"X-Team\":\"eng\"}",
+            "env_names": "[\"LINEAR_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "bearer",
+            "bearer_token_env_name": "LINEAR_TOKEN",
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "name": "slack",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "https://slack.example:8443/sse?x=1",
+            "headers": "{}",
+            "env_names": "[\"SLACK_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Slack\",\"kind\":\"token\",\"secretNames\":[\"SLACK_TOKEN\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "name": "old",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": 5000,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Old\",\"kind\":\"token\",\"secretNames\":[\"OLD_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "name": "off-server",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "http://127.0.0.1:3000",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "basic",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000066",
+            "name": "zendesk",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "reads and replies to your tickets",
+            "connector": "{\"label\":\"zendesk helpdesk\",\"kind\":\"none\",\"secretNames\":[],\"oauth\":null,\"extra\":\"dropped\"}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000067",
+            "name": "notion",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://mcp.notion.com/mcp",
+            "headers": "{}",
+            "env_names": "[\"NOTION_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Notion\",\"kind\":\"oauth\",\"secretNames\":[\"NOTION_TOKEN\"],\"oauth\":{\"authorizeUrl\":\"https://api.notion.com/v1/oauth/authorize\",\"tokenUrl\":\"https://api.notion.com/v1/oauth/token\",\"clientId\":\"eo\",\"scopes\":[\"read\"],\"tokenSecretName\":\"NOTION_TOKEN\"},\"sideEffects\":true}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000068",
+            "name": "repo",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"My repo\",\"kind\":\"token\",\"secretNames\":[\"REPO_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000069",
+            "name": "pair",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"PAIR_A\",\"PAIR_B\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Pair\",\"kind\":\"token\",\"secretNames\":[\"PAIR_A\",\"PAIR_B\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000006a",
+            "name": "plain",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Broken\",\"kind\":\"smoke\"}"
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "files": [],
+      "calls": [
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-000000000067"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "This machine has no OS keychain available, so EO cannot hold an MCP server's secrets safely. On Linux that usually means no keyring is running (gnome-keyring or kwallet)."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-000000000099"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "That server no longer exists."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"connectors:connectOAuth\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": 5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"connectors:connectOAuth\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[\"-y\",\"@modelcontextprotocol/server-github\"]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"GITHUB_TOKEN\",\"GITHUB_HOST\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "  reads your repositories  ",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "name": "linear",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": " https://mcp.linear.app/mcp ",
+            "headers": "{\"1\":\"first\",\"X-Team\":\"eng\"}",
+            "env_names": "[\"LINEAR_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "bearer",
+            "bearer_token_env_name": "LINEAR_TOKEN",
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "name": "slack",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "https://slack.example:8443/sse?x=1",
+            "headers": "{}",
+            "env_names": "[\"SLACK_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Slack\",\"kind\":\"token\",\"secretNames\":[\"SLACK_TOKEN\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "name": "old",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": 5000,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Old\",\"kind\":\"token\",\"secretNames\":[\"OLD_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "name": "off-server",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "http://127.0.0.1:3000",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "basic",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000066",
+            "name": "zendesk",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "reads and replies to your tickets",
+            "connector": "{\"label\":\"zendesk helpdesk\",\"kind\":\"none\",\"secretNames\":[],\"oauth\":null,\"extra\":\"dropped\"}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000067",
+            "name": "notion",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://mcp.notion.com/mcp",
+            "headers": "{}",
+            "env_names": "[\"NOTION_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Notion\",\"kind\":\"oauth\",\"secretNames\":[\"NOTION_TOKEN\"],\"oauth\":{\"authorizeUrl\":\"https://api.notion.com/v1/oauth/authorize\",\"tokenUrl\":\"https://api.notion.com/v1/oauth/token\",\"clientId\":\"eo\",\"scopes\":[\"read\"],\"tokenSecretName\":\"NOTION_TOKEN\"},\"sideEffects\":true}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000068",
+            "name": "repo",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"My repo\",\"kind\":\"token\",\"secretNames\":[\"REPO_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000069",
+            "name": "pair",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"PAIR_A\",\"PAIR_B\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Pair\",\"kind\":\"token\",\"secretNames\":[\"PAIR_A\",\"PAIR_B\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000006a",
+            "name": "plain",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Broken\",\"kind\":\"smoke\"}"
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "filesAfter": []
+    },
+    {
+      "what": "a sign-in refused before a browser opens: not a connector, not one signed in to, or one asking for more",
+      "now": 1760000000000,
+      "keychain": {
+        "scheme": "linux",
+        "v10": "/WIf5aK0AlOd+hR8qScneA==",
+        "v11": "CBZzgcXsV2/xHXT78cPg6w==",
+        "backend": "gnome_libsecret",
+        "available": true
+      },
+      "tables": {
+        "app_settings": [],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[\"-y\",\"@modelcontextprotocol/server-github\"]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"GITHUB_TOKEN\",\"GITHUB_HOST\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "  reads your repositories  ",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "name": "linear",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": " https://mcp.linear.app/mcp ",
+            "headers": "{\"1\":\"first\",\"X-Team\":\"eng\"}",
+            "env_names": "[\"LINEAR_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "bearer",
+            "bearer_token_env_name": "LINEAR_TOKEN",
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "name": "slack",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "https://slack.example:8443/sse?x=1",
+            "headers": "{}",
+            "env_names": "[\"SLACK_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Slack\",\"kind\":\"token\",\"secretNames\":[\"SLACK_TOKEN\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "name": "old",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": 5000,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Old\",\"kind\":\"token\",\"secretNames\":[\"OLD_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "name": "off-server",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "http://127.0.0.1:3000",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "basic",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000066",
+            "name": "zendesk",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "reads and replies to your tickets",
+            "connector": "{\"label\":\"zendesk helpdesk\",\"kind\":\"none\",\"secretNames\":[],\"oauth\":null,\"extra\":\"dropped\"}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000067",
+            "name": "notion",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://mcp.notion.com/mcp",
+            "headers": "{}",
+            "env_names": "[\"NOTION_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Notion\",\"kind\":\"oauth\",\"secretNames\":[\"NOTION_TOKEN\"],\"oauth\":{\"authorizeUrl\":\"https://api.notion.com/v1/oauth/authorize\",\"tokenUrl\":\"https://api.notion.com/v1/oauth/token\",\"clientId\":\"eo\",\"scopes\":[\"read\"],\"tokenSecretName\":\"NOTION_TOKEN\"},\"sideEffects\":true}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000068",
+            "name": "repo",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"My repo\",\"kind\":\"token\",\"secretNames\":[\"REPO_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000069",
+            "name": "pair",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"PAIR_A\",\"PAIR_B\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Pair\",\"kind\":\"token\",\"secretNames\":[\"PAIR_A\",\"PAIR_B\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000006a",
+            "name": "plain",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Broken\",\"kind\":\"smoke\"}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "notion-twice",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Twice\",\"kind\":\"oauth\",\"secretNames\":[\"NOTION_TOKEN\",\"WORKSPACE\",\"REGION\"],\"oauth\":{\"authorizeUrl\":\"https://api.notion.com/v1/oauth/authorize\",\"tokenUrl\":\"https://api.notion.com/v1/oauth/token\",\"clientId\":\"eo\",\"scopes\":[\"read\"],\"tokenSecretName\":\"NOTION_TOKEN\"},\"sideEffects\":true}"
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "files": [],
+      "calls": [
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-000000000099"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "That server no longer exists."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-000000000061"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "\"github\" is not a connector, so there is nothing to connect."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-000000000063"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "\"Slack\" is not connected by signing in."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-00000000006a"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "\"plain\" is not a connector, so there is nothing to connect."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-000000000066"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "\"zendesk helpdesk\" is not connected by signing in."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "connectors:connectOAuth",
+          "payload": {
+            "serverId": "01900000-0000-7000-8000-0000000000e1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "connected": false,
+              "problem": "\"Twice\" signs in with OAuth, which stores one value, but also asks for WORKSPACE, REGION — so signing in could not connect it. Whoever wrote this connector has to declare it differently."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[\"-y\",\"@modelcontextprotocol/server-github\"]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"GITHUB_TOKEN\",\"GITHUB_HOST\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "  reads your repositories  ",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "name": "linear",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": " https://mcp.linear.app/mcp ",
+            "headers": "{\"1\":\"first\",\"X-Team\":\"eng\"}",
+            "env_names": "[\"LINEAR_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "bearer",
+            "bearer_token_env_name": "LINEAR_TOKEN",
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "name": "slack",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "https://slack.example:8443/sse?x=1",
+            "headers": "{}",
+            "env_names": "[\"SLACK_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Slack\",\"kind\":\"token\",\"secretNames\":[\"SLACK_TOKEN\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "name": "old",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": 5000,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Old\",\"kind\":\"token\",\"secretNames\":[\"OLD_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000065",
+            "name": "off-server",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "http://127.0.0.1:3000",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "basic",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000066",
+            "name": "zendesk",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "reads and replies to your tickets",
+            "connector": "{\"label\":\"zendesk helpdesk\",\"kind\":\"none\",\"secretNames\":[],\"oauth\":null,\"extra\":\"dropped\"}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000067",
+            "name": "notion",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://mcp.notion.com/mcp",
+            "headers": "{}",
+            "env_names": "[\"NOTION_TOKEN\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Notion\",\"kind\":\"oauth\",\"secretNames\":[\"NOTION_TOKEN\"],\"oauth\":{\"authorizeUrl\":\"https://api.notion.com/v1/oauth/authorize\",\"tokenUrl\":\"https://api.notion.com/v1/oauth/token\",\"clientId\":\"eo\",\"scopes\":[\"read\"],\"tokenSecretName\":\"NOTION_TOKEN\"},\"sideEffects\":true}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000068",
+            "name": "repo",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"My repo\",\"kind\":\"token\",\"secretNames\":[\"REPO_TOKEN\"]}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000069",
+            "name": "pair",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[\"PAIR_A\",\"PAIR_B\"]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Pair\",\"kind\":\"token\",\"secretNames\":[\"PAIR_A\",\"PAIR_B\"],\"oauth\":null}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000006a",
+            "name": "plain",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Broken\",\"kind\":\"smoke\"}"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "notion-twice",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": "{\"label\":\"Twice\",\"kind\":\"oauth\",\"secretNames\":[\"NOTION_TOKEN\",\"WORKSPACE\",\"REGION\"],\"oauth\":{\"authorizeUrl\":\"https://api.notion.com/v1/oauth/authorize\",\"tokenUrl\":\"https://api.notion.com/v1/oauth/token\",\"clientId\":\"eo\",\"scopes\":[\"read\"],\"tokenSecretName\":\"NOTION_TOKEN\"},\"sideEffects\":true}"
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "filesAfter": []
+    },
+    {
       "what": "a pair needing both values, the other one missing",
       "now": 1760000000000,
       "keychain": {

@@ -6,11 +6,10 @@
 //! A module's new item (`moduleCreations.ts`, EO-433) is the core's since rust/W8.md LA-1
 //! (`channels::making::creation`, `module_steps`' `StepWrites::create`).
 //!
-//! Still the backend's, asked as before (`call pack.modules.*`, `shell/coreModuleSteps.ts`):
-//! - `ctx.run.cameFrom.result` where the run that moved the item there ran an action a pack claims
-//!   (a builtin of its, or one its roles' schemas answer): which declared result that run produced
-//!   is the pack's reading of its answer (`createRunResultKey`, P5), so that context is the
-//!   backend's to build until then.
+//! `ctx.run.cameFrom.result` where the run that moved the item there ran an action a pack claims
+//! (a builtin of its, or one its roles' schemas answer) is the pack's reading of its answer
+//! (`createRunResultKey`), asked of the installed pack in Rust (`crate::pack::run_result_key`,
+//! rust/W8.md LE-2), so no context is the backend's to build.
 
 use std::path::PathBuf;
 
@@ -148,37 +147,15 @@ pub fn trial_grant_refusal(store: &Store, module: &Value, item: &Value) -> Outco
     )))
 }
 
-/// Whether a pack claims `action` (`claimedActions`): a builtin of its, or an action one of its
-/// roles declares a schema for. Which result such a run produced is the pack's reading.
-fn pack_claims(action: &str) -> bool {
-    use crate::ported::registry;
-    (registry::builtin(action).is_some() && !registry::is_core_builtin(action))
-        || registry::roles()
-            .iter()
-            .any(|role| role.schemas.contains(&action))
-}
-
-/// `reportedRunResultKey(run)`: the `result` the run answered with, or null.
-fn reported_result_key(result: &Value) -> Value {
-    let parsed = match result.get("parsed") {
-        Some(parsed) if result.is_object() => parsed,
-        _ => result,
-    };
-    match parsed.get("result") {
-        Some(Value::String(key)) => Value::String(key.clone()),
-        _ => Value::Null,
-    }
-}
-
 /// `launcher.items.context({ item, runId, workspace })` (EO-711): `moduleRunContext` over the item
-/// read again once the forge is guessed, or `None` where it is the backend's to build (the move
-/// into the step was a pack-claimed action's run, whose result key is the pack's).
+/// read again once the forge is guessed, the run that moved it there read as the installed pack
+/// reads its result (`resultKey`, rust/W8.md LE-2).
 pub async fn module_run_context(
     supervisor: &Supervisor,
     item_id: &str,
     run_id: &str,
     workspace: &Value,
-) -> Outcome<Option<Value>> {
+) -> Outcome<Value> {
     let workspace_id = opt_text(workspace, "workspaceId").map(str::to_owned);
     let row = match &workspace_id {
         None => None,
@@ -228,12 +205,10 @@ pub async fn module_run_context(
         Some(run_id) => supervisor.get_run(run_id)?,
     };
     let result = match &routed_by {
-        Some(run) if !run["result"].is_null() => {
-            if pack_claims(text(run, "action")) {
-                return Ok(None);
-            }
-            reported_result_key(&run["result"])
-        }
+        Some(run) if !run["result"].is_null() => supervisor
+            .store
+            .read(|connection| Ok(crate::pack::run_result_key(connection, run, &item)))?
+            .map_err(Thrown)?,
         _ => Value::Null,
     };
     let watch = match &step {
@@ -303,7 +278,7 @@ pub async fn module_run_context(
             },
         })
     });
-    Ok(Some(json!({
+    Ok(json!({
         "run": {
             "step": step.as_ref().map_or(Value::Null, |step| json!({ "id": step["id"], "name": step["name"] })),
             "pipeline": pipeline,
@@ -319,7 +294,7 @@ pub async fn module_run_context(
             "git": git,
         },
         "project": project,
-    })))
+    }))
 }
 
 /// `attribute(context, target, body)`: how a module signs what it says, above what it said.
@@ -469,23 +444,9 @@ impl crate::core::jobs::entry::ExistingSeams for EntrySeams {
         workspace: Value,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + 'a>> {
         Box::pin(async move {
-            match module_run_context(&self.0, item_id, "", &workspace)
+            module_run_context(&self.0, item_id, "", &workspace)
                 .await
-                .map_err(|Thrown(error)| error)?
-            {
-                Some(context) => Ok(context),
-                // The move into the step was a pack-claimed action's run, whose result key is
-                // the pack's.
-                None => self
-                    .0
-                    .pack(
-                        "modules",
-                        "runContext",
-                        json!({ "itemId": item_id, "runId": "", "workspace": workspace }),
-                    )
-                    .await
-                    .map_err(|Thrown(error)| error),
-            }
+                .map_err(|Thrown(error)| error)
         })
     }
 }

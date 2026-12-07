@@ -21,6 +21,16 @@ struct Composable<'a> {
 
 impl<'a> Composable<'a> {
     fn of(entry: &'a Value) -> Self {
+        Self::read(entry, parsed_property)
+    }
+
+    /// A type as a pack ships it (`DEVELOPER_ITEM_TYPES`' values), its fields in the order the
+    /// pack declares them: nothing has parsed them.
+    fn shipped(entry: &'a Value) -> Self {
+        Self::read(entry, Value::clone)
+    }
+
+    fn read(entry: &'a Value, field: fn(&Value) -> Value) -> Self {
         let shape = &entry["specShape"];
         Self {
             slug: &entry["slug"],
@@ -30,11 +40,7 @@ impl<'a> Composable<'a> {
                 .map(|properties| {
                     let mut parsed = Map::new();
                     for name in js_keys(properties) {
-                        js_object_insert(
-                            &mut parsed,
-                            name.to_owned(),
-                            parsed_property(&properties[name]),
-                        );
+                        js_object_insert(&mut parsed, name.to_owned(), field(&properties[name]));
                     }
                     parsed
                 })
@@ -164,6 +170,19 @@ fn intake_branch(item_type: &Composable<'_>) -> Result<Value, String> {
 
 /// `intakeOutputSchemaFor(registry.itemTypes.values())`'s document.
 pub fn intake_document(item_types: &[Value]) -> Result<Value, String> {
+    intake_document_of(item_types, Composable::of)
+}
+
+/// `intakeOutputSchemaFor(Object.values(DEVELOPER_ITEM_TYPES))`: the same document over the types
+/// the packs ship, as the registry's own role declares it.
+pub fn shipped_intake_document(item_types: &[Value]) -> Result<Value, String> {
+    intake_document_of(item_types, Composable::shipped)
+}
+
+fn intake_document_of<'a>(
+    item_types: &'a [Value],
+    composable: fn(&'a Value) -> Composable<'a>,
+) -> Result<Value, String> {
     if item_types.is_empty() {
         return Ok(json!({
             "type": "object",
@@ -176,7 +195,7 @@ pub fn intake_document(item_types: &[Value]) -> Result<Value, String> {
     }
     let branches = item_types
         .iter()
-        .map(|entry| intake_branch(&Composable::of(entry)))
+        .map(|entry| intake_branch(&composable(entry)))
         .collect::<Result<Vec<_>, String>>()?;
     Ok(json!({ "anyOf": branches }))
 }

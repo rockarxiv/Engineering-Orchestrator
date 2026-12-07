@@ -289,6 +289,14 @@ export function ownsOf(configuration: Configuration): string[] | null {
 }
 
 /**
+ * Whether `EO_CORE_HOST` is a core host inside a packaged bundle (`EO_CORE_HOST_PACKAGED=1`,
+ * rust/W8.md N1): it is then told nothing of the source tree's resources or this process's Node,
+ * and runs on the scenario's PATH, which holds no Node, with what its bundle ships. Read once, as
+ * the scenario's own environment replaces this one's while it runs.
+ */
+const PACKAGED_CORE_HOST = process.env.EO_CORE_HOST_PACKAGED === "1";
+
+/**
  * `eo-core-host`, built: `EO_CORE_HOST` when set, otherwise apps/shell's, brought up to date.
  * Built as apps/shell's own tests build it (`cargo test` builds every binary beside its
  * integration tests), so where those have run — CI runs them first — this is a no-op.
@@ -342,10 +350,14 @@ export interface CoreHostOptions {
   owns: string[];
   /** Virtual wall time now. */
   start: number;
-  prompts: string;
-  /** The Node a module host runs on, and `moduleHost.mjs`: what the backend's own launcher runs. */
-  node: string;
-  moduleHost: string;
+  /**
+   * The prompts, the Node a module host runs on, and `moduleHost.mjs`: what the backend's own
+   * launcher runs. Absent for a core host run from a bundle (`EO_CORE_HOST_PACKAGED=1`, rust/W8.md
+   * N1), which reads its own bundle's and runs module hosts on the Node shipped beside it.
+   */
+  prompts?: string;
+  node?: string;
+  moduleHost?: string;
   /** The fake npm registry's address, when the scenario serves one (`--npm-registry`). */
   npmRegistry?: string;
   /** `EO_RUST_OFF` for this launch, over `owns` (`--rust-off`, owns.rs's `with_rust_off`). */
@@ -361,7 +373,10 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
   // for an id (scenarioIds.mjs).
   const ids = serveIds(idState(), (error) => problems.push(`the scenario's ids stopped being served: ${error.message}`));
   const args = [
-    ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", `harness:127.0.0.1:${String(ids.port)}`, "--prompts", options.prompts, "--node", options.node, "--module-host", options.moduleHost],
+    ...["--owns", options.owns.join(","), "--clock", "virtual", "--start", String(options.start), "--ids", `harness:127.0.0.1:${String(ids.port)}`],
+    ...(options.prompts === undefined ? [] : ["--prompts", options.prompts]),
+    ...(options.node === undefined ? [] : ["--node", options.node]),
+    ...(options.moduleHost === undefined ? [] : ["--module-host", options.moduleHost]),
     ...(options.npmRegistry === undefined ? [] : ["--npm-registry", options.npmRegistry]),
     // What the desktop calls itself in the record's Devices list, as `thisMachineName` is mocked
     // for the backend (W8 C1: `session:signIn` is the core's).
@@ -1639,11 +1654,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     // rust/W8.md R1: `ported.registryFold.test.ts`'s cases gathered from a run, by the backend's
     // `packAnswers` with the core host handing it every `registry.*` call (`shell/coreLoop.ts`).
     ...(MACHINE_ENV.EO_REGISTRY_CAPTURE ? { EO_REGISTRY_CAPTURE: MACHINE_ENV.EO_REGISTRY_CAPTURE } : {}),
-    // rust/W8.md R2: the provider host's turn lines written down (`EO_PROVIDER_LINES`), and the
-    // engine's composition left to the backend as before R2 (`EO_COMPOSITION_NODE=1`), so one
-    // run's lines can be held to the other's.
+    // rust/W8.md R2: the provider host's turn lines written down (`EO_PROVIDER_LINES`).
     ...(MACHINE_ENV.EO_PROVIDER_LINES ? { EO_PROVIDER_LINES: MACHINE_ENV.EO_PROVIDER_LINES } : {}),
-    ...(MACHINE_ENV.EO_COMPOSITION_NODE ? { EO_COMPOSITION_NODE: MACHINE_ENV.EO_COMPOSITION_NODE } : {}),
     // Where the stub forge keeps its calls and finds its answers (rust/W8.md P2b).
     ...(scenario.forge === undefined ? {} : { EO_SCENARIO_FORGE: forgeState }),
   };
@@ -1936,9 +1948,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
         binary: coreHost,
         owns,
         start: Date.now(),
-        prompts: resources.prompts,
-        node: process.execPath,
-        moduleHost: resources.moduleHost,
+        // A core host run from a bundle finds its own (rust/W8.md N1).
+        ...(PACKAGED_CORE_HOST ? {} : { prompts: resources.prompts, node: process.execPath, moduleHost: resources.moduleHost }),
         ...(registry === null ? {} : { npmRegistry: registry.url }),
         // In `rust` there is no backend to give the loop back to: every launch is the core's.
         ...(rustOff === undefined || headless ? {} : { rustOff }),

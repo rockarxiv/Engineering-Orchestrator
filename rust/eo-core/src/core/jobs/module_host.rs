@@ -132,9 +132,9 @@ pub trait WatchCheck {
     }
 }
 
-/// Which Node runs which host: the backend's Node (`EO_SHELL_NODE`, else `node`; the bundled one
-/// once it ships, rust/CORE.md §6 decision 2) and `moduleHost.mjs` where the backend's own
-/// resources find it.
+/// Which Node runs which host: in a bundle, the Node shipped beside the app (rust/CORE.md §6
+/// decision 2, rust/W8.md N1) and the bundle's `moduleHost.mjs`; unpackaged, the backend's Node
+/// (`EO_SHELL_NODE`, else `node`) and `moduleHost.mjs` where the backend's own resources find it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleHostCommand {
     pub node: std::ffi::OsString,
@@ -142,6 +142,18 @@ pub struct ModuleHostCommand {
 }
 
 impl ModuleHostCommand {
+    /// This launch's: the bundle's Node and host where this process runs from a bundle
+    /// (`resources::bundle`), else [`Self::beside_backend`].
+    pub fn this_launch(node: std::ffi::OsString, entry: &Path) -> Self {
+        match crate::resources::bundle() {
+            Some(bundle) => Self {
+                node: bundle.node().into_os_string(),
+                host_path: bundle.module_host(),
+            },
+            None => Self::beside_backend(node, entry),
+        }
+    }
+
     /// For a development backend at `entry` (`out/shell/index.js`): `resolveResourcePaths`'
     /// `src/main/modules/moduleHost.mjs`.
     pub fn beside_backend(node: std::ffi::OsString, entry: &Path) -> Self {

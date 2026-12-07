@@ -483,40 +483,64 @@ async fn on_the_record(
 
 /// `listPeopleCommand(db, context)`.
 pub async fn list_people_command(identity: &Identity) -> Outcome<Value> {
-    if let Some(client) = record_client(identity)? {
-        let answer = client
-            .request("people:list", eo_js::undefined_value())
-            .await
-            .map_err(Thrown)?;
-        if answer["ok"] == json!(true) {
-            let data = &answer["data"];
-            let remembered: Vec<Value> = data["people"]
-                .as_array()
-                .map(|people| {
-                    people
-                        .iter()
-                        .map(|person| json!({ "id": person["id"], "name": person["name"] }))
-                        .collect()
-                })
-                .unwrap_or_default();
-            set_setting(
-                &identity.store,
-                ORGANISATION_PEOPLE_KEY,
-                &Value::Array(remembered),
-            )?;
-            return Ok(
-                json!({ "people": data["people"], "groups": data["groups"], "fromServer": true }),
-            );
-        }
+    let answer = match record_client(identity)? {
+        Some(client) => Some(
+            client
+                .request("people:list", eo_js::undefined_value())
+                .await
+                .map_err(Thrown)?,
+        ),
+        None => None,
+    };
+    list_people_answered(&identity.store, answer.as_ref())
+}
+
+/// `listPeopleCommand(db, context)` once the record this desktop is signed in to has answered
+/// `people:list` (`answer`; none where it is signed in to none): the organisation's list, kept
+/// for when the network has gone, or this machine's own rows.
+pub fn list_people_answered(store: &Store, answer: Option<&Value>) -> Outcome<Value> {
+    if let Some(answer) = answer
+        && answer["ok"] == json!(true)
+    {
+        let data = &answer["data"];
+        let remembered: Vec<Value> = data["people"]
+            .as_array()
+            .map(|people| {
+                people
+                    .iter()
+                    .map(|person| json!({ "id": person["id"], "name": person["name"] }))
+                    .collect()
+            })
+            .unwrap_or_default();
+        set_setting(store, ORGANISATION_PEOPLE_KEY, &Value::Array(remembered))?;
+        return Ok(
+            json!({ "people": data["people"], "groups": data["groups"], "fromServer": true }),
+        );
     }
-    let (people, groups) = identity
-        .store
-        .read(|connection| Ok((list_people(connection)?, list_groups(connection)?)))?;
+    let (people, groups) =
+        store.read(|connection| Ok((list_people(connection)?, list_groups(connection)?)))?;
     Ok(json!({
         "people": people.iter().map(person_view).collect::<Vec<_>>(),
         "groups": groups,
         "fromServer": false,
     }))
+}
+
+/// `rememberedOrganisationPeople(db)`: the last list the organisation answered with, each entry
+/// with a string id and a name that is not empty, the rest skipped.
+pub fn remembered_organisation_people(connection: &Connection) -> rusqlite::Result<Vec<Value>> {
+    let list = get_setting(connection, ORGANISATION_PEOPLE_KEY, &json!([]))?;
+    Ok(list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| match (entry.get("id"), entry.get("name")) {
+            (Some(Value::String(id)), Some(Value::String(name))) if !name.is_empty() => {
+                Some(json!({ "id": id, "name": name }))
+            }
+            _ => None,
+        })
+        .collect())
 }
 
 /// `whoAmICommand(db, payload)`.

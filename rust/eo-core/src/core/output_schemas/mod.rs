@@ -14,8 +14,9 @@
 //! (invariant 5: the engine checks the agent's claim).
 //!
 //! **Where the core cannot vouch, Node answers**, with the same call: an item that is not there,
-//! a trial's proposed actions, a role's definition outside the grammar the core can tell ajv
-//! compiles (`knowledge::defined_actions`), a composed document with a keyword not read here, a
+//! a role's definition outside the grammar the core can tell ajv compiles, the installation's
+//! (`knowledge::defined_actions`) or one a trial proposes (laid over them,
+//! `registry_answers::item_definitions`), a composed document with a keyword not read here, a
 //! pack's schema with a part zod reads that is not read here (a refinement, a transform, a regex:
 //! a scenario chat's), and a decomposition's result, whose children's graph is checked by
 //! `validateRefineGraph`, which the core has not ported. The assistant's is read through
@@ -88,6 +89,15 @@ pub fn pack_schemas(text: &str) -> Result<Vec<PackSchema>, String> {
         .collect()
 }
 
+/// The intake document the registry itself holds a role to: composed over the item types the
+/// installed packs *ship* rather than any project's rows, as `DEVELOPER_ROLES`' system role
+/// declares it (`intakeOutputSchemaFor(Object.values(DEVELOPER_ITEM_TYPES))`) and
+/// `pipelines:export`'s `schemasByActionFor` writes it down. `None` for any other action.
+pub(crate) fn shipped_composed_document(action: &str) -> Option<Result<Value, String>> {
+    (action == INTAKE_ACTION)
+        .then(|| compose::shipped_intake_document(&crate::pack::registry().item_types))
+}
+
 /// `registry.outputSchemaFor` or `registry.validateActionResult` answered on `connection`, or
 /// `Ok(None)` where the answer is Node's.
 pub fn answer(
@@ -120,6 +130,7 @@ pub fn output_schema_for_role(
     Ok(resolve_in(
         connection,
         Subject::NoType,
+        None,
         project,
         action.to_owned(),
         Some(role),
@@ -177,16 +188,13 @@ fn resolve(connection: &rusqlite::Connection, args: &Value) -> Result<Option<Res
     let Some((type_id, project, pipeline, trial_at)) = row else {
         return Ok(None);
     };
-    if let Some(pipeline) = pipeline
-        && !matches!(trial_at, Sql::Null)
-        && crate::core::supervisor::registry_answers::trial_proposes(connection, &pipeline)?
-    {
-        return Ok(None);
-    }
+    // `registryForItem`: a trial's proposed actions laid over the installation's (rust/W8.md LE-2).
+    let trial = pipeline.filter(|_| !matches!(trial_at, Sql::Null));
     let action = action_of(args);
     resolve_in(
         connection,
         Subject::Item(type_id.as_deref()),
+        trial.as_deref(),
         project.as_deref(),
         action,
         args["role"].as_str(),
@@ -206,13 +214,16 @@ enum Subject<'a> {
 fn resolve_in(
     connection: &rusqlite::Connection,
     subject: Subject<'_>,
+    trial: Option<&str>,
     project: Option<&str>,
     action: String,
     role: Option<&str>,
 ) -> Result<Option<Resolved>, String> {
     // `(role as string | null) ?? null`: anything but a name finds no definition.
     if let Some(role) = role {
-        let Some(defined) = knowledge::defined_actions(connection)? else {
+        let Some(defined) =
+            crate::core::supervisor::registry_answers::item_definitions(connection, trial)?
+        else {
             return Ok(None);
         };
         let definition = defined

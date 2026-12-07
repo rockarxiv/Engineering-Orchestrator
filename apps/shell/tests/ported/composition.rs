@@ -3,7 +3,9 @@
 //! apps/desktop/src/main/shell/ported.composition.test.ts): every `engine.*` call and every turn's
 //! context, asked of `Composition` in the recording's order on the recording's rows, with the pack
 //! behind it answering only what the recording says Node's pack answered for that turn. A write's
-//! rows are held after the writes.
+//! rows are held after the writes, and what a desktop signed in to a record queues of each side
+//! call (rust/W8.md LE-2). The supervisor is never started, so every answer is read from what the
+//! composition knows before `start`.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -247,8 +249,10 @@ fn the_engines_composition_is_answered_as_the_typescript_answered_it() {
         let composition =
             Composition::new(Rc::clone(&pack) as Rc<dyn Pack>, user_data.clone(), None);
         composition.bind(&supervisor);
+        // The supervisor is never started here, so this is what the composition reads before
+        // `start` says where the backend's files are (rust/W8.md LE-2).
         let enabled = Rc::clone(&store);
-        composition.set_facts(Facts {
+        composition.set_before_start(Facts {
             runtime_root,
             codex_home_roots: None,
             claude_api_key: None,
@@ -316,6 +320,38 @@ fn the_engines_composition_is_answered_as_the_typescript_answered_it() {
                     written[held]
                 ));
             }
+        }
+        // What a desktop signed in to a record queues of each side call on an item the record
+        // owns (`sideCallCosts`), as the core's `CoreDeviceRecord::queue_side_call` builds it.
+        let linked: Vec<&str> = recorded["linkedItems"]
+            .as_array()
+            .expect("linked items")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let queued: Vec<Value> = engine
+            .iter()
+            .filter(|case| case["method"] == "recordSideCall")
+            .filter_map(|case| {
+                let item = case["args"]["itemId"].as_str()?;
+                linked.contains(&item).then(|| {
+                    let row = eo_shell::core::supervisor::composition::side_call_row(
+                        &case["args"],
+                        &case["args"]["id"],
+                    );
+                    let mut command =
+                        eo_shell::core::record::outbound::side_call_command("minted", &row, item);
+                    command.as_object_mut().expect("a command").remove("id");
+                    json!({ "itemId": item, "kind": "sideCall", "command": command })
+                })
+            })
+            .collect();
+        if Value::Array(queued.clone()) != written["queued"] {
+            failures.push(format!(
+                "the side calls queued for the record: {}\n    recorded {}",
+                Value::Array(queued),
+                written["queued"]
+            ));
         }
         for said in pack.unanswered.borrow().iter() {
             failures.push(format!(

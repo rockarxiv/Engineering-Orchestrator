@@ -10,8 +10,10 @@
 //! `pullRequestTargetBranch`. Where the item would stack on a dependency, that answer asks the
 //! forge or git whether the dependency merged, which is the developer pack's to do, so it is
 //! asked of the pack the supervisor asks (`forge.targetBranch`, rust/W8.md P2b), or of the backend
-//! where no supervisor is installed (`ask pullRequestTargetBranch`, `ipc/shellAnswers.ts`). A run's `resultKey` is the result it reported: the developer pack's
-//! reading of its own actions' answers (a review's verdict) is W5's.
+//! where no supervisor is installed (`ask pullRequestTargetBranch`, `ipc/shellAnswers.ts`). A run's
+//! `resultKey` is the installed pack's reading of its own actions' answers (a review's verdict,
+//! `createRunResultKey`), else the result it reported (`crate::pack::run_result_key`, rust/W8.md
+//! LE-2).
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -149,14 +151,6 @@ pub(crate) fn step_namer(
 
 fn number_or_null(value: &Sql) -> Value {
     as_number(value).map_or(Value::Null, js_number)
-}
-
-/// `reportedRunResultKey(run)`: the `result` the run answered with, or null.
-fn reported_result_key(parsed: &Value) -> Value {
-    match parsed.get("result") {
-        Some(Value::String(key)) => Value::String(key.clone()),
-        _ => Value::Null,
-    }
 }
 
 /// What `moduleItemView` is handed for the item `id`: `pullRequestReviewersOf`, and
@@ -307,6 +301,7 @@ impl ItemReads for StoreReads {
             };
             let agents = agent_names(c)?;
             let name_step = step_namer(c, &item)?;
+            let whole = crate::core::store::items::get_item(c, &item.id)?.unwrap_or(Value::Null);
             let mut runs = Vec::new();
             for row in all(
                 c,
@@ -323,6 +318,19 @@ impl ItemReads for StoreReads {
                     Value::Object(fields) if fields.contains_key("parsed") => fields["parsed"].clone(),
                     other => other.clone(),
                 };
+                // `resultKey(run, item)`: the pack's reading, else the key it reported.
+                let result_key = if result.is_null() {
+                    Value::Null
+                } else {
+                    let run = json!({
+                        "id": as_text(&row[0]),
+                        "stepId": as_text(&row[1]),
+                        "action": as_text(&row[2]),
+                        "agentId": as_text(&row[3]),
+                        "result": result,
+                    });
+                    crate::pack::run_result_key(c, &run, &whole).map_err(super::rows::broken)?
+                };
                 runs.push(json!({
                     "id": as_text(&row[0]),
                     "step": match as_text(&row[1]) { None => Value::Null, Some(step) => name_step(c, &step)? },
@@ -332,7 +340,7 @@ impl ItemReads for StoreReads {
                         Some(agent) => agents.get(&agent).cloned().unwrap_or_else(|| "unknown agent".to_owned()),
                     },
                     "status": as_text(&row[4]),
-                    "resultKey": if result.is_null() { Value::Null } else { reported_result_key(&parsed) },
+                    "resultKey": result_key,
                     "answer": parsed,
                     "error": as_text(&row[6]),
                     "attempt": number_or_null(&row[7]),

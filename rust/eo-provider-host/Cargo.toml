@@ -10,6 +10,12 @@ description = "EO's agent backends in Rust, served to the TypeScript supervisor 
 name = "eo-provider-host"
 path = "src/main.rs"
 
+# The command Codex runs as EO's hook (`codexSearchHookCommand.mjs` as a binary, rust/W8.md N1):
+# what a bundle ships, so that an agent's run needs no Node. Standard library only.
+[[bin]]
+name = "eo-codex-hook"
+path = "src/bin/eo-codex-hook.rs"
+
 [dependencies]
 claude-agent-sdk-rs = { path = "../claude-agent-sdk" }
 # The bridge's library: the TypeScript SDK's options translated for the Rust SDK, and the CLI's

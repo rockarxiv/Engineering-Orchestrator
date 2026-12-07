@@ -17,8 +17,8 @@ import type { ScenarioDoors } from "../ipc/scenarioCommands.js";
 import type { RepositoryIndexDoors, RepositoryIndexVerb } from "../ipc/repositoryIntelligenceCommands.js";
 import type { DiscardTrialResult } from "../trials/discard.js";
 import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
+import { packRenderedBrief } from "../ipc/itemBrief.js";
 import { packMeaningInForce, proposedActionsProblem, registry, registryForItem } from "../registry.js";
-import { proposedTrialProblem } from "../trials/design.js";
 import { nodeContext, rustProviderHostPath } from "../providers/rustProvider.js";
 import { qualifyForSpelling, type SearchNudge } from "../providers/searchNudge.js";
 import { demoScriptFor } from "../providers/demo.js";
@@ -245,6 +245,8 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     },
     "context.taskAppendix": ({ itemId, action, role }) => packTaskFraming(db, requireItem(db, itemId), String(action), typeof role === "string" ? role : null),
     "context.dependencyNotes": ({ itemId }) => packDependencyNotes(db, requireItem(db, itemId)),
+    // ── What the packs compute for a decision's brief, where the core answers `items:brief` without owning the developer pack (rust/W8.md LE-2) ──
+    "briefs.render": ({ itemId }) => packRenderedBrief(db, String(itemId)),
     // ── What the pack leaves in the thread ──
     "pack.onRunSucceeded": ({ itemId, agentId, action, parsedResult, runId }) => {
       installed.onRunSucceeded(requireItem(db, itemId), requireAgent(db, agentId), String(action), parsedResult, String(runId) as Uuid);
@@ -446,10 +448,8 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
       });
       return { complete: copied.complete };
     },
-    // ── What the assistant's answer is held to that the core has not ported (S11) ──
-    // A design card's trial, made by Approve design's own work and rolled back (EO-833): the
-    // trial design's, S10b's.
-    "assist.proposedTrialProblem": ({ itemId, runId, value }) => proposedTrialProblem(db, requireItem(db, itemId), String(runId) as Uuid, value),
+    // A design card's trial (EO-833, `assist.proposedTrialProblem`) is the core's own trial
+    // design's to answer wherever it runs (rust/W8.md LE-2), so nothing here answers it.
     // ── A `repository_checkout` over the core's write bridge (EO-633, S6) ──
     // Made by the kind that lends one: the item's own where it can, else any installed kind that
     // can (`checkoutForAgent`); null where none can.

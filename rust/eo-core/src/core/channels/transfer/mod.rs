@@ -533,8 +533,7 @@ impl Transfer {
         if !import::judged_here(&parsed) {
             return Ok(hand_back(text));
         }
-        let prompts =
-            crate::ported::registry::development_prompts_dir(&crate::backend::development_entry());
+        let prompts = crate::resources::prompts_dir();
         let secrets = self
             .modules
             .host

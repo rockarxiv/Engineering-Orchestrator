@@ -8,7 +8,7 @@ import { createAgent, createRun, createStep, postComment, transitionItem } from 
 import { attachWorkspace, createTestItem, openMigratedTestDb } from "../db/testHelpers.js";
 import { installPacks, type EngineOptions } from "../engine.js";
 import { handleIpcRequest } from "../ipc/handleRequest.js";
-import { getItemBrief } from "../ipc/itemBrief.js";
+import { getItemBrief, packRenderedBrief } from "../ipc/itemBrief.js";
 import { packBriefs, usePackBriefs } from "../ipc/packBriefs.js";
 import { holdTo } from "../testing/portedRecorder.js";
 
@@ -27,6 +27,11 @@ import { holdTo } from "../testing/portedRecorder.js";
  * The stub `gh` and `glab` are `ported.forge.test.ts`' (P2a): both sides run them through their
  * own CLI runner, so the replay holds the Rust runner's argv, directory and environment to the
  * TypeScript's and its brief to what the same scripted answers made of them.
+ *
+ * Each case on an item also records what Node's packs answer the core's `call pack.briefs.render`
+ * with (`packRenderedBrief`, the forge scripted afresh): where the core answers `items:brief`
+ * without owning the developer pack (rust/W8.md LE-2), the replay hands it that and holds the
+ * brief the core makes of it to the same answer.
  */
 
 /** What a CLI's run is told on both sides: the stub forges first on the PATH, and where they keep their calls. */
@@ -375,18 +380,31 @@ describe("the decision's brief, recorded for the core in Rust (rust/W8.md LD-1)"
     };
 
     const cases: unknown[] = [];
-    const brief = async (what: string, payload: unknown, forge: Answer[] = []): Promise<void> => {
+    const scripted = (forge: Answer[]): void => {
       rmSync(state, { recursive: true, force: true });
       mkdirSync(join(state, "calls"), { recursive: true });
-      forge.forEach((scripted, index) => {
+      forge.forEach((answer, index) => {
         const dir = join(state, "answers", String(index + 1));
         mkdirSync(dir, { recursive: true });
-        if (scripted.stdout !== undefined) writeFileSync(join(dir, "stdout"), scripted.stdout);
-        if (scripted.stderr !== undefined) writeFileSync(join(dir, "stderr"), scripted.stderr);
-        writeFileSync(join(dir, "code"), String(scripted.code ?? 0));
+        if (answer.stdout !== undefined) writeFileSync(join(dir, "stdout"), answer.stdout);
+        if (answer.stderr !== undefined) writeFileSync(join(dir, "stderr"), answer.stderr);
+        writeFileSync(join(dir, "code"), String(answer.code ?? 0));
       });
+    };
+    const brief = async (what: string, payload: unknown, forge: Answer[] = []): Promise<void> => {
+      scripted(forge);
       const answer = await handleIpcRequest("items:brief", payload, (asked) => getItemBrief(db, asked), { exposeErrorDetails: false });
-      cases.push(normalised({ what, ...(payload === undefined ? {} : { payload }), forge, answer, calls: calls() }));
+      const forgeCalls = calls();
+      // What Node's packs answer the core's `call pack.briefs.render` with, where the core
+      // answers the channel without owning the developer pack (rust/W8.md LE-2): asked again,
+      // the forge scripted afresh.
+      const itemId = (payload as { itemId?: unknown } | undefined)?.itemId;
+      let rendered: unknown;
+      if (typeof itemId === "string") {
+        scripted(forge);
+        rendered = await packRenderedBrief(db, itemId);
+      }
+      cases.push(normalised({ what, ...(payload === undefined ? {} : { payload }), forge, answer, calls: forgeCalls, ...(rendered === undefined ? {} : { rendered }) }));
     };
     const ok = (stdout: unknown): Answer => ({ stdout: typeof stdout === "string" ? stdout : JSON.stringify(stdout) });
 

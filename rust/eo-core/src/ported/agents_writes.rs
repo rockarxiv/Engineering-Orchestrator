@@ -73,8 +73,9 @@
 //!   named the source, in one transaction. The lock a rewrite of each of those pipelines would
 //!   meet (`sectionLockFor(db, "pipeline:save", { pipelineId })`) is asked as the door asks its
 //!   own ([`Writer::section_lock`]). Where
-//!   the published policy carries MCP server definitions, whether `OrganisationPolicySchema` reads
-//!   it at all is the backend's schema's to say, and a binding that turns on it is handed back.
+//!   the published policy carries MCP server definitions, `OrganisationPolicySchema` reads them
+//!   as the connectors do ([`super::connectors::parse_policy`]); where one's URL has a host that
+//!   is not ASCII, the reading turns on UTS 46, and a binding that turns on it is handed back.
 //!   Announced only when a copy was made, as its handler does. The grant it writes is the one
 //!   every new agent is given, made at the person's door: no agent widens its own tool surface
 //!   here (invariant 11).
@@ -3950,8 +3951,8 @@ fn plan_customise(
 }
 
 /// What `readPolicy` says of the backends an agent may be bound to: any (no policy, or one
-/// `OrganisationPolicySchema` refuses, read as none), these, or — where the policy carries MCP
-/// server definitions this cannot read — not known here.
+/// `OrganisationPolicySchema` refuses, read as none), these, or — where the policy publishes an
+/// MCP server whose URL's host is not ASCII — not known here.
 pub(crate) enum Backends {
     Any,
     Only(Vec<String>),
@@ -3993,20 +3994,28 @@ pub(crate) fn policy_backends(stored: Option<Value>) -> Backends {
     let published_by = policy
         .get("publishedBy")
         .is_none_or(|value| value.is_null() || value.is_string());
-    let servers = match policy.get("mcpServers") {
-        None => Some(true),
-        Some(Value::Array(servers)) => Some(servers.is_empty())
-            .filter(|empty| *empty)
-            .or(Some(false)),
-        Some(_) => None,
-    };
-    if !(budget && secrets && published_at && published_by) || servers.is_none() {
+    let Some(allowed) = allowed.filter(|_| budget && secrets && published_at && published_by)
+    else {
         return Backends::Any;
-    }
-    match allowed {
-        None => Backends::Any,
-        Some(_) if servers == Some(false) => Backends::Unknown,
-        Some(names) => Backends::Only(names),
+    };
+    // The published servers are read as the connectors read them: a server the schema refuses
+    // makes the whole policy `NO_POLICY`, and one whose URL turns on what this cannot vouch for
+    // (an internationalised host) leaves the reading unknown.
+    let servers = match policy.get("mcpServers") {
+        None => true,
+        Some(Value::Array(servers)) if servers.is_empty() => true,
+        Some(Value::Array(_)) => {
+            match super::connectors::parse_policy(&Value::Object(policy.clone())) {
+                super::connectors::Policy::Unknown(_) => return Backends::Unknown,
+                super::connectors::Policy::Servers(published) => !published.is_empty(),
+            }
+        }
+        Some(_) => false,
+    };
+    if servers {
+        Backends::Only(allowed)
+    } else {
+        Backends::Any
     }
 }
 

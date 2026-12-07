@@ -294,7 +294,10 @@ describe("the repository index as agents are given it, recorded for the Rust pac
     // ── A build that falls over ──
     await step("the third ticket's checkout, where the indexer will fall over", { mkdir: checkout(third) });
     await step("the indexer is made to fall over on a build", { write: join(checkout(third), ".fake-indexer-fails-index"), text: "error: out of memory at src/checkout.ts:3\n" });
+    // More than three entries, written out of order, so the refusal's listing is held to the sorted one.
+    for (const name of ["zeta.txt", "beta.txt", "1-notes.txt", "Alpha.md"]) await step(`the third ticket's directory holds ${name}`, { write: join(checkout(third), name), text: "\n" });
     await step("the index step is refused a checkout it cannot prepare, and builds nothing", indexStep(third, thirdRun));
+    for (const name of ["zeta.txt", "beta.txt", "1-notes.txt", "Alpha.md"]) await step(`${name} is taken out of the third ticket's directory`, { remove: join(checkout(third), name) });
     await step("a dispatch whose rebuild falls over is told in EO's words", lend(third));
     await step("the index is marked as being built", { sql: `UPDATE repository_indexes SET status = 'indexing', error_message = NULL WHERE id = ${indexOf(third)}` });
     await step("an index mid-build is left alone, and the agent told to expect it", lend(third));

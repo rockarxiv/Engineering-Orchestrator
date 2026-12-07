@@ -66,11 +66,11 @@
 //! Nothing here answers a value: names only, as the TypeScript (invariant 11 is unchanged — these
 //! are the person's channels, and `connectors:*` are not offered to any agent).
 //!
-//! Left with the backend:
-//!
-//! - `connectors:connectOAuth` opens the person's browser (`platform.openExternal`) and waits on a
-//!   loopback callback and the provider's token endpoint (`runConnectorOAuth`): a browser and the
-//!   network.
+//! `connectors:connectOAuth` (rust/W8.md LE-1) opens the person's browser through the core's
+//! machine (`openExternal`, [`Writer::reach`]) and waits on a loopback callback and the
+//! provider's token endpoint ([`super::connector_oauth`], `runConnectorOAuth`). Where the core
+//! does not reach the writer (no core, or a core that does not own the backend's half) it is
+//! handed back to the backend, which opens its own.
 
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -88,22 +88,24 @@ use super::write::Writer;
 use super::{js, js_trim, registry};
 use crate::router::{Answer, Request, Router};
 
-pub const CHANNELS: [&str; 7] = [
+pub const CHANNELS: [&str; 8] = [
     "mcpServers:list",
     "connectors:list",
     "mcpServers:save",
     "mcpServers:setEnabled",
     "mcpServers:archive",
     "connectors:connectToken",
+    "connectors:connectOAuth",
     "connectors:disconnect",
 ];
 
 /// The channels `announcePipeline` wraps.
-const ANNOUNCED: [&str; 5] = [
+const ANNOUNCED: [&str; 6] = [
     "mcpServers:save",
     "mcpServers:setEnabled",
     "mcpServers:archive",
     "connectors:connectToken",
+    "connectors:connectOAuth",
     "connectors:disconnect",
 ];
 
@@ -191,6 +193,10 @@ impl Context {
             },
             "connectors:connectToken" => match check_token(payload) {
                 Ok((server, values)) => Ok(self.connect_token(&server, &values)),
+                Err(issues) => Err(issues),
+            },
+            "connectors:connectOAuth" => match check_id(payload, "serverId") {
+                Ok(server) => Ok(self.connect_oauth(&server).await),
                 Err(issues) => Err(issues),
             },
             "connectors:disconnect" => match check_id(payload, "serverId") {
@@ -498,6 +504,95 @@ impl Context {
                 .or_else(|| server.connector.clone());
             (server, setup)
         }))
+    }
+
+    /// `connectConnectorOAuthCommand`: checked before a browser opens, then the round trip
+    /// (`runConnectorOAuth`, [`super::connector_oauth`]), and the token stored under the name the
+    /// definition declared. The browser is the core's machine's (`openExternal`, reached through
+    /// [`Writer::reach`]); where the core does not reach this writer it is the backend's to open,
+    /// and a request that would open it is handed back, past the refusals, with nothing written.
+    async fn connect_oauth(&self, server_id: &str) -> Handled {
+        let answer = |connected: bool, problem: Option<String>| {
+            Ok(Reply::Data(
+                json!({ "connected": connected, "problem": problem }),
+            ))
+        };
+        let Some((server, setup)) = self.setup_for(server_id)? else {
+            return answer(false, Some("That server no longer exists.".into()));
+        };
+        let Some(setup) = setup else {
+            return answer(
+                false,
+                Some(format!(
+                    "\"{}\" is not a connector, so there is nothing to connect.",
+                    text_of(&server.name)?
+                )),
+            );
+        };
+        let label = setup_label(&setup);
+        let oauth = setup
+            .get("oauth")
+            .filter(|oauth| oauth.is_object())
+            .cloned();
+        let Some(oauth) = oauth.filter(|_| setup_kind(&setup) == "oauth") else {
+            return answer(
+                false,
+                Some(format!("\"{label}\" is not connected by signing in.")),
+            );
+        };
+        let keychain = keychain_status(
+            &self.secrets.keychain.backend,
+            self.secrets.keychain.available,
+        );
+        if let Some(warning) = keychain.warning {
+            return answer(false, Some(warning.to_owned()));
+        }
+        let token_name = oauth
+            .get("tokenSecretName")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let unfillable: Vec<String> = setup_secret_names(&setup)
+            .into_iter()
+            .filter(|name| *name != token_name)
+            .collect();
+        if !unfillable.is_empty() {
+            return answer(
+                false,
+                Some(format!(
+                    "\"{label}\" signs in with OAuth, which stores one value, but also asks for {} — so signing in could not connect it. Whoever wrote this connector has to declare it differently.",
+                    unfillable.join(", ")
+                )),
+            );
+        }
+        // The browser: where the core does not reach this writer, the backend opens its own, and
+        // the whole request is its to answer (nothing has been written).
+        if !self.writer.reaches("openExternal") {
+            return Err(Fault::Back);
+        }
+        let writer = Arc::clone(&self.writer);
+        let open: super::connector_oauth::Open = Box::new(move |url: String| {
+            Box::pin(async move {
+                match writer.reach("openExternal", json!({ "url": url })) {
+                    Some(opened) => opened.await.map(|_| ()),
+                    None => Err("nobody opens a browser here".into()),
+                }
+            })
+        });
+        let token = match super::connector_oauth::run(super::connector_oauth::Flow {
+            oauth,
+            open,
+            timeout: super::connector_oauth::DEFAULT_TIMEOUT,
+        })
+        .await
+        {
+            Ok(token) => token,
+            Err(reason) => return answer(false, Some(reason)),
+        };
+        match self.servers().store(&server.id_text, &token_name, &token)? {
+            Ok(()) => answer(true, None),
+            Err(reason) => answer(false, Some(reason.to_owned())),
+        }
     }
 
     // `connectConnectorTokenCommand`.
@@ -1312,7 +1407,7 @@ fn reachable_server_ids(
 const POLICY_KEY: &str = "policy.published";
 
 /// What `readPolicy` makes of the stored policy, as far as these channels read it.
-enum Policy {
+pub(crate) enum Policy {
     /// The published servers' ids and names: none for `NO_POLICY`, or a policy the schema
     /// refuses.
     Servers(Vec<(String, String)>),
@@ -1330,7 +1425,7 @@ fn read_policy(connection: &Connection) -> Result<Policy, Fault> {
 }
 
 /// `OrganisationPolicySchema.safeParse`, read as `NO_POLICY` where it fails.
-fn parse_policy(stored: &Value) -> Policy {
+pub(crate) fn parse_policy(stored: &Value) -> Policy {
     let none = Policy::Servers(Vec::new());
     let Value::Object(policy) = stored else {
         return none;

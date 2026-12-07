@@ -88,25 +88,27 @@
 //! the core kinds and the developer pack's `jira_key`, [`registry::entry_rule_kinds`]). A
 //! `module` rule is not judged there, only named in the notice (`moduleRulesApply`).
 //!
-//! Handed back to the backend unchanged (`Writer::forward`), decided from the payload and the
-//! database before anything is written, because the TypeScript would reach what the shell cannot:
+//! Answered here since rust/W8.md LE-1, with what the TypeScript reaches beyond the database
+//! asked of whoever can answer it:
 //!
-//! - a save that asks where the job runs: `jobs:create` with any `runsOn`, and `jobs:update` whose
-//!   `runsOn` differs from the stored job's. `refusePlacement` asks `backendAuthKinds`, which
-//!   spawns each backend's CLI to learn how this machine is signed in, and lists the personal
-//!   module secrets' names from the keychain (`jobs/placement.ts`).
-//! - a watch job's save: a `jobs:create` or `jobs:update` whose trigger (asked for, or kept) is a
-//!   watch trigger. `watchTriggerProblem` checks the module's manifest and inputs against the
-//!   module catalogue's rules (`moduleInputProblems`) and whether the project is the record's.
-//! - resuming a watch job: `resumeWatch` resets its watch state and kicks the watch intake loop
-//!   running in the backend's memory (`kickWatchIntake`), so it is checked now. That needs an
-//!   effect `ShellEffectSchema` does not have (`{ kind: "watchIntakeKicked" }`, say); until it
-//!   has one, the backend resumes them.
-//! - a save whose pipeline's entry step is retired: `entryRulesForArrival` then asks
-//!   `versionForArrival`, whose `ensureCurrentVersion` may file a version (EO-327).
-//! - on a desktop that is an organisation's replica (`isReplica`, asked of the backend), every
-//!   save, regenerate and delete: `dropWebhookWaiversWithoutEntry` leaves the waivers alone where
-//!   the record publishes the pipelines section.
+//! - a watch job's save: `watchTriggerProblem` (`watch_trigger_problem`) checks the module's
+//!   manifest and inputs against the module catalogue's rules (`moduleInputProblems`) and asks
+//!   the backend whether the project is the record's (`isProjectReplica`).
+//! - a save whose pipeline's entry step is retired: `entryRulesForArrival` judges the version an
+//!   arrival is bound to (`versionForArrival`, which may file one, EO-327).
+//! - a replica's saves, regenerates and deletes: `isReplica` is asked of the backend, and
+//!   `dropWebhookWaiversWithoutEntry` leaves the waivers alone where the record publishes the
+//!   pipelines section.
+//!
+//! Handed back to the backend unchanged (`Writer::forward`) where the core has not reached the
+//! writer (`Writer::on_reach`, which the core does where it owns its job scheduler):
+//!
+//! - a save that asks where the job runs: `jobs:create` with a `runsOn`, and `jobs:update` whose
+//!   `runsOn` differs from the stored job's. `refusePlacement` asks how each backend is signed in
+//!   and lists the personal module secrets' names; the core's job scheduler answers it
+//!   (`jobs.placementRefusal`, over `placement_for_job`) where it owns the runtimes too.
+//! - resuming a watch job: `resumeWatch` resets its watch state here, and kicks the watch intake
+//!   loop, which is the core's (`jobs.kickWatch`) or the backend's.
 //! - `jobs:regenerateSecret` on a platform the shell has no random source for.
 //!
 //! Left with the backend:
@@ -137,6 +139,7 @@ use serde_json::{Map, Value, json};
 use super::js;
 use super::store::{Store, setting_in};
 use super::write::Writer;
+use crate::core::ids::Ids;
 use crate::router::{Answer, Request, Router};
 
 pub const CHANNELS: [&str; 6] = [
@@ -1618,56 +1621,162 @@ async fn is_replica(writer: &Writer) -> Result<bool, String> {
     Ok(answer == Value::Bool(true))
 }
 
-/// The payload as the window sent it, when it is an object.
-fn raw_fields(request: &Request) -> Option<&Map<String, Value>> {
-    request.payload.as_ref().and_then(Value::as_object)
-}
-
-/// Whether the payload asks for a watch trigger, which the backend checks against the module
-/// catalogue. Judged before the payload is: the backend refuses it as it would here.
-fn asks_for_watch(fields: &Map<String, Value>) -> bool {
-    fields
-        .get("trigger")
-        .and_then(|trigger| trigger.get("kind"))
-        .is_some_and(|kind| kind == "watch")
-}
-
 /// `jobs:create`.
 fn create_job(writer: Arc<Writer>, request: Request) -> Answer {
     Box::pin(async move {
-        if raw_fields(&request)
-            .is_some_and(|fields| fields.contains_key("runsOn") || asks_for_watch(fields))
-        {
-            return writer.forward(request).await;
-        }
-        let input = match check_create(request.payload.as_ref()) {
+        let mut input = match check_create(request.payload.as_ref()) {
             Ok(input) => input,
             Err(issues) => return super::refused(&request.channel, issues),
         };
+        // `scopeOf`: the project asked about, or the active one.
+        if input.project.is_none() {
+            match writer.write(|transaction| Ok(active_project_id(transaction))) {
+                Ok(Ok(active)) => input.project = Some(active.map_or(Value::Null, Value::String)),
+                Ok(Err(fault)) => return fault_answer(&request.channel, fault),
+                Err(error) => return fault_answer(&request.channel, Fault::Internal(error)),
+            }
+        }
+        let project = input.project.clone().unwrap_or(Value::Null);
+        if let Some(place) = &input.runs_on {
+            let placed = json!({
+                "projectId": project,
+                "trigger": input.trigger,
+                "pipelineId": input.pipeline.clone().unwrap_or(Value::Null),
+                "runsOn": place,
+            });
+            match placement_refusal(&writer, placed).await {
+                Placed::Back => return writer.forward(request).await,
+                Placed::Failed(error) => {
+                    return fault_answer(&request.channel, Fault::Internal(error));
+                }
+                Placed::Refused(refusal) => {
+                    return settle(writer, request, Ok(Ok(problem(refusal)))).await;
+                }
+                Placed::Allowed => {}
+            }
+        }
+        let project_replica = match watched_project_replica(&writer, &input.trigger, &project).await
+        {
+            Ok(replica) => replica,
+            Err(error) => return fault_answer(&request.channel, Fault::Internal(error)),
+        };
         let now = writer.now();
-        let written = writer.write(|transaction| Ok(create_job_in(transaction, now, &input)));
+        let written = writer.write(|transaction| {
+            let beyond = Beyond {
+                ids: &*writer,
+                replica: false,
+                project_replica,
+            };
+            Ok(create_job_in(transaction, now, &input, &beyond))
+        });
         settle(writer, request, written).await
     })
+}
+
+/// What `refusePlacement` came to.
+enum Placed {
+    /// The core does not answer it here: the backend's to answer.
+    Back,
+    Failed(String),
+    Refused(String),
+    Allowed,
+}
+
+/// `refusePlacement(db, context, job)`, asked of the core's job scheduler, which reads how each
+/// backend is signed in (rust/W8.md LE-1).
+async fn placement_refusal(writer: &Writer, placed: Value) -> Placed {
+    let Some(asked) = writer.reach("jobs.placementRefusal", placed) else {
+        return Placed::Back;
+    };
+    match asked.await {
+        Err(error) => Placed::Failed(error),
+        Ok(Value::String(refusal)) => Placed::Refused(refusal),
+        Ok(_) => Placed::Allowed,
+    }
+}
+
+/// `isProjectReplica(db, projectId)` for a watch trigger's project (`watchTriggerProblem`), asked
+/// before the write; `false` for any other trigger, which never asks.
+async fn watched_project_replica(
+    writer: &Writer,
+    trigger: &Value,
+    project: &Value,
+) -> Result<bool, String> {
+    if trigger["kind"] != "watch" || !project.is_string() {
+        return Ok(false);
+    }
+    let answer = writer
+        .ask("isProjectReplica", json!({ "projectId": project }))
+        .await?;
+    Ok(answer == Value::Bool(true))
 }
 
 /// `jobs:update`.
 fn update_job_channel(writer: Arc<Writer>, request: Request) -> Answer {
     Box::pin(async move {
-        if raw_fields(&request).is_some_and(asks_for_watch) {
-            return writer.forward(request).await;
-        }
         let input = match check_update(request.payload.as_ref()) {
             Ok(input) => input,
             Err(issues) => return super::refused(&request.channel, issues),
         };
-        match is_replica(&writer).await {
-            Ok(false) => {}
-            Ok(true) => return writer.forward(request).await,
+        let standing = match writer.write(|transaction| Ok(job_by_id(transaction, &input.job_id))) {
+            Ok(Ok(standing)) => standing,
+            Ok(Err(fault)) => return fault_answer(&request.channel, fault),
             Err(error) => return fault_answer(&request.channel, Fault::Internal(error)),
+        };
+        // Judged only where the save is a move, against the job as it would be.
+        if let (Some(place), Some(standing)) = (&input.edit.runs_on, &standing)
+            && job_field(standing, "runsOn") != place
+        {
+            let placed = json!({
+                "projectId": job_field(standing, "projectId"),
+                "trigger": input.edit.trigger.as_ref().unwrap_or(job_field(standing, "trigger")),
+                "pipelineId": input.edit.pipeline.as_ref().unwrap_or(job_field(standing, "pipelineId")),
+                "runsOn": place,
+            });
+            match placement_refusal(&writer, placed).await {
+                Placed::Back => return writer.forward(request).await,
+                Placed::Failed(error) => {
+                    return fault_answer(&request.channel, Fault::Internal(error));
+                }
+                Placed::Refused(refusal) => {
+                    return settle(writer, request, Ok(Ok(problem(refusal)))).await;
+                }
+                Placed::Allowed => {}
+            }
         }
+        let replica = match is_replica(&writer).await {
+            Ok(replica) => replica,
+            Err(error) => return fault_answer(&request.channel, Fault::Internal(error)),
+        };
+        let (trigger, project) = standing.as_ref().map_or((Value::Null, Value::Null), |job| {
+            (
+                input
+                    .edit
+                    .trigger
+                    .clone()
+                    .unwrap_or_else(|| job_field(job, "trigger").clone()),
+                job_field(job, "projectId").clone(),
+            )
+        });
+        let project_replica = match watched_project_replica(&writer, &trigger, &project).await {
+            Ok(replica) => replica,
+            Err(error) => return fault_answer(&request.channel, Fault::Internal(error)),
+        };
         let now = writer.now();
-        let written = writer
-            .write(|transaction| Ok(update_job_in(transaction, now, &input.job_id, &input.edit)));
+        let written = writer.write(|transaction| {
+            let beyond = Beyond {
+                ids: &*writer,
+                replica,
+                project_replica,
+            };
+            Ok(update_job_in(
+                transaction,
+                now,
+                &input.job_id,
+                &input.edit,
+                &beyond,
+            ))
+        });
         settle(writer, request, written).await
     })
 }
@@ -1682,14 +1791,25 @@ fn regenerate_secret(writer: Arc<Writer>, request: Request) -> Answer {
         let Some(secret) = mint_webhook_secret() else {
             return writer.forward(request).await;
         };
-        match is_replica(&writer).await {
-            Ok(false) => {}
-            Ok(true) => return writer.forward(request).await,
+        let replica = match is_replica(&writer).await {
+            Ok(replica) => replica,
             Err(error) => return fault_answer(&request.channel, Fault::Internal(error)),
-        }
+        };
         let now = writer.now();
-        let written = writer
-            .write(|transaction| Ok(regenerate_secret_in(transaction, now, &job_id, &secret)));
+        let written = writer.write(|transaction| {
+            let beyond = Beyond {
+                ids: &*writer,
+                replica,
+                project_replica: false,
+            };
+            Ok(regenerate_secret_in(
+                transaction,
+                now,
+                &job_id,
+                &secret,
+                &beyond,
+            ))
+        });
         settle(writer, request, written).await
     })
 }
@@ -1702,7 +1822,17 @@ fn resume_job(writer: Arc<Writer>, request: Request) -> Answer {
             Err(issues) => return super::refused(&request.channel, issues),
         };
         let now = writer.now();
-        let written = writer.write(|transaction| Ok(resume_job_in(transaction, now, &job_id)));
+        // `kickWatchIntake`: the core's watch intake, where it runs one.
+        let here = writer.reaches("jobs.kickWatch");
+        let written =
+            writer.write(|transaction| Ok(resume_job_in(transaction, now, &job_id, here)));
+        if here
+            && matches!(&written, Ok(Ok(Done::Answer { data, .. })) if data["job"]["trigger"]["kind"] == "watch")
+            && let Some(kicked) = writer.reach("jobs.kickWatch", json!({}))
+            && let Err(error) = kicked.await
+        {
+            eprintln!("[eo-shell] the watch intake could not be kicked: {error}");
+        }
         settle(writer, request, written).await
     })
 }
@@ -1714,14 +1844,20 @@ fn delete_job(writer: Arc<Writer>, request: Request) -> Answer {
             Ok(input) => input,
             Err(issues) => return super::refused(&request.channel, issues),
         };
-        match is_replica(&writer).await {
-            Ok(false) => {}
-            Ok(true) => return writer.forward(request).await,
+        let replica = match is_replica(&writer).await {
+            Ok(replica) => replica,
             Err(error) => return fault_answer(&request.channel, Fault::Internal(error)),
-        }
+        };
         let now = writer.now();
-        let written =
-            writer.write(|transaction| Ok(delete_job_in(transaction, now, &job_id, archive_items)));
+        let written = writer.write(|transaction| {
+            Ok(delete_job_in(
+                transaction,
+                now,
+                &job_id,
+                archive_items,
+                replica,
+            ))
+        });
         settle(writer, request, written).await
     })
 }
@@ -1926,8 +2062,7 @@ fn z_schedule(value: Option<&Value>, issues: &mut Vec<String>) -> Option<Value> 
     }
 }
 
-/// `JobTriggerSchema`, with its defaults filled. A watch trigger is the backend's (the payload
-/// that asks for one is handed back before it is read), so it is only parsed here.
+/// `JobTriggerSchema`, with its defaults filled.
 fn z_trigger(value: Option<&Value>, issues: &mut Vec<String>) -> Option<Value> {
     let Some(Value::Object(fields)) = value else {
         issues.push(super::expected("object", value));
@@ -1972,11 +2107,31 @@ fn z_trigger(value: Option<&Value>, issues: &mut Vec<String>) -> Option<Value> {
             )
         }
         Some("watch") => {
-            let parsed = parse_trigger(&Value::Object(fields.clone()));
-            if parsed.is_none() {
-                issues.push("Invalid input".into());
-            }
-            parsed
+            let module = z_string(fields.get("moduleId"), 1, issues);
+            let inputs = match fields.get("inputs") {
+                None => Some(json!({})),
+                Some(Value::Object(inputs)) => Some(normalized(&Value::Object(inputs.clone()))),
+                other => {
+                    issues.push(super::expected("record", other));
+                    None
+                }
+            };
+            let every = z_int(fields.get("everyMinutes"), 1, None, issues);
+            let wait = match fields.get("waitWhileOpen") {
+                None => Some(json!(false)),
+                Some(Value::Bool(flag)) => Some(json!(flag)),
+                other => {
+                    issues.push(super::expected("boolean", other));
+                    None
+                }
+            };
+            Some(json!({
+                "kind": "watch",
+                "moduleId": module?,
+                "inputs": inputs?,
+                "everyMinutes": every?,
+                "waitWhileOpen": wait?,
+            }))
         }
         _ => {
             issues.push(DISCRIMINATOR.into());
@@ -2114,8 +2269,7 @@ fn check_update(payload: Option<&Value>) -> Result<UpdateInput, Vec<String>> {
     })
 }
 
-/// `jobs:create`'s request schema, for a payload that names no `runsOn` (one that does is the
-/// backend's).
+/// `jobs:create`'s request schema.
 struct CreateInput {
     /// `None` when absent: the active project.
     project: Option<Value>,
@@ -2125,6 +2279,7 @@ struct CreateInput {
     template: Option<Value>,
     budget: Option<Value>,
     max_items: Option<Value>,
+    runs_on: Option<String>,
     workspace: Option<Value>,
 }
 
@@ -2143,6 +2298,7 @@ fn check_create(payload: Option<&Value>) -> Result<CreateInput, Vec<String>> {
         nullable_count(0),
     );
     let max_items = optional(fields, "maxItemsPerHour", &mut issues, nullable_count(1));
+    let runs_on = optional(fields, "runsOn", &mut issues, runs_on);
     let workspace = optional(fields, "workspaceId", &mut issues, nullable_string);
     let (
         Some(project),
@@ -2152,9 +2308,10 @@ fn check_create(payload: Option<&Value>) -> Result<CreateInput, Vec<String>> {
         Some(template),
         Some(budget),
         Some(max_items),
+        Some(runs_on),
         Some(workspace),
     ) = (
-        project, name, trigger, pipeline, template, budget, max_items, workspace,
+        project, name, trigger, pipeline, template, budget, max_items, runs_on, workspace,
     )
     else {
         return Err(issues);
@@ -2170,6 +2327,7 @@ fn check_create(payload: Option<&Value>) -> Result<CreateInput, Vec<String>> {
         template,
         budget,
         max_items,
+        runs_on: runs_on.and_then(|place| place.as_str().map(str::to_owned)),
         workspace,
     })
 }
@@ -2259,32 +2417,6 @@ fn pipeline_row(connection: &Connection, id: &Value) -> Result<Option<Pipeline>,
     }))
 }
 
-/// Whether this pipeline's entry step is one of its retired steps: an arrival there is bound to
-/// the version that still holds it (`versionForArrival`), which may file one.
-fn entry_is_retired(connection: &Connection, pipeline: &Value) -> Result<bool, Fault> {
-    if pipeline.is_null() {
-        return Ok(false);
-    }
-    let id = json_to_sql(pipeline);
-    let Some(entry) = row(
-        connection,
-        "SELECT entry_step_id FROM pipelines WHERE id = ?1",
-        std::slice::from_ref(&id),
-    )?
-    .and_then(|found| found.into_iter().next()) else {
-        return Ok(false);
-    };
-    if matches!(entry, Sql::Null) {
-        return Ok(false);
-    }
-    Ok(row(
-        connection,
-        "SELECT 1 FROM pipeline_steps WHERE pipeline_id = ?1 AND id = ?2 AND retired_version IS NOT NULL",
-        &[id, entry],
-    )?
-    .is_some())
-}
-
 /// `positive_integer`: `z.number().int().positive()`.
 fn positive_integer(value: &Value) -> bool {
     value
@@ -2338,6 +2470,8 @@ fn entry_rules_of(value: &Value) -> Option<Vec<Value>> {
 /// decide.
 fn entry_rules_for_arrival(
     connection: &Connection,
+    ids: &dyn Ids,
+    now: i64,
     pipeline: &Value,
     step: &Value,
 ) -> Result<Vec<Value>, Fault> {
@@ -2369,12 +2503,30 @@ fn entry_rules_for_arrival(
         }
         holds_step |= js_value(found[0].clone()) == *step;
     }
-    if holds_step {
-        return Err(Fault::Internal(
-            "an arrival at a retired step reached the shell".into(),
-        ));
+    if !holds_step {
+        return Ok(live);
     }
-    Ok(live)
+    // `versionForArrival`, whose `ensureCurrentVersion` may file the pipeline's first version
+    // (EO-327), then that version's rules, else the live ones.
+    let (Value::String(pipeline_id), Value::String(step_id)) = (pipeline, step) else {
+        return Ok(live);
+    };
+    let version = crate::core::jobs::versions::version_for_arrival(
+        connection,
+        ids,
+        now,
+        pipeline_id,
+        step_id,
+    )
+    .map_err(sql)?;
+    let Some(version) = version else {
+        return Ok(live);
+    };
+    Ok(
+        crate::core::jobs::versions::stored_snapshot(connection, &version.id)
+            .map_err(sql)?
+            .map_or(live, |snapshot| snapshot.entry_rules),
+    )
 }
 
 /// An item type as `resolveItemType` answers it.
@@ -2698,8 +2850,74 @@ fn all_live_jobs(connection: &Connection) -> Result<Vec<Job>, Fault> {
     .collect()
 }
 
+/// `watchTriggerProblem(db, trigger, { projectId, runsOn })` (`jobs/watch.ts`, EO-753): its
+/// module, its inputs and where it would run; `project_replica` is `isProjectReplica`, asked
+/// before the write.
+fn watch_trigger_problem(
+    connection: &Connection,
+    trigger: &Value,
+    project: &Value,
+    runs_on: &str,
+    project_replica: bool,
+) -> Result<Option<String>, Fault> {
+    let module_id = trigger["moduleId"].as_str().unwrap_or_default();
+    let module = crate::core::jobs::rows::module(connection, module_id).map_err(sql)?;
+    if let Some(unfit) = crate::core::jobs::watch::unfit_watch_module(module.as_ref(), module_id) {
+        return Ok(Some(unfit));
+    }
+    let Some(module) = module else {
+        return Ok(None);
+    };
+    let empty = Map::new();
+    let declared = module.manifest["inputs"].as_object().unwrap_or(&empty);
+    let inputs = trigger["inputs"].as_object().unwrap_or(&empty);
+    let undeclared: Vec<String> = inputs
+        .keys()
+        .filter(|name| !declared.contains_key(*name))
+        .map(|name| format!("\"{name}\""))
+        .collect();
+    if !undeclared.is_empty() {
+        return Ok(Some(format!(
+            "\"{}\" declares no input {}, so a watch job cannot set {}.",
+            module.name,
+            undeclared.join(", "),
+            if undeclared.len() == 1 { "it" } else { "them" }
+        )));
+    }
+    let wrong: Vec<String> =
+        crate::core::jobs::run_module::module_input_problems(&module.manifest, &trigger["inputs"])
+            .into_iter()
+            .map(|problem| problem.replacen("this step sets", "this job sets", 1))
+            .collect();
+    if !wrong.is_empty() {
+        return Ok(Some(format!(
+            "\"{}\" cannot be run with these inputs: {}",
+            module.name,
+            wrong.join(" ")
+        )));
+    }
+    if runs_on == "server" {
+        return Ok(Some(
+            "A watch intake runs its module on this machine, so a watch job cannot run on the organisation server."
+                .into(),
+        ));
+    }
+    if let Value::String(project_id) = project
+        && (crate::core::record::record_role::project_moved_to_the_record(connection, project_id)
+            .map_err(sql)?
+            || project_replica)
+    {
+        return Ok(Some(
+            "This project is held by your organisation's record, and a watch job runs on this machine only: the record would have to file what it finds."
+                .into(),
+        ));
+    }
+    Ok(None)
+}
+
 /// `checkFireable`: whether this job could fire as described, or the sentence saying it could
 /// not. A watch trigger never reaches it here.
+#[allow(clippy::too_many_arguments)]
 fn check_fireable(
     connection: &Connection,
     project: &Value,
@@ -2707,13 +2925,26 @@ fn check_fireable(
     pipeline: &Value,
     template: &Value,
     except: Option<&Value>,
+    runs_on: &str,
     workspace: &Value,
+    beyond: &Beyond<'_>,
 ) -> Result<Option<String>, Fault> {
     if pipeline.is_null() || template.is_null() {
         return Ok(Some(
             "A job that fires on its own needs a pipeline to file work on and a template to file."
                 .into(),
         ));
+    }
+    if trigger["kind"] == "watch"
+        && let Some(problem) = watch_trigger_problem(
+            connection,
+            trigger,
+            project,
+            runs_on,
+            beyond.project_replica,
+        )?
+    {
+        return Ok(Some(problem));
     }
     match trigger["kind"].as_str() {
         Some("webhook") => {
@@ -2841,6 +3072,8 @@ fn applies_to(rule: &Value, item_type: &str) -> bool {
 /// (a value a webhook mapping fills counts as there).
 fn template_refusal(
     connection: &Connection,
+    ids: &dyn Ids,
+    now: i64,
     project: &Value,
     trigger: &Value,
     pipeline: &Value,
@@ -2859,7 +3092,7 @@ fn template_refusal(
         &empty
     };
     let entry = pipeline_row(connection, pipeline)?.map_or(Value::Null, |found| found.entry);
-    let rules = entry_rules_for_arrival(connection, pipeline, &entry)?;
+    let rules = entry_rules_for_arrival(connection, ids, now, pipeline, &entry)?;
     if rules.is_empty() {
         return Ok(None);
     }
@@ -2899,7 +3132,12 @@ fn template_refusal(
 
 /// `moduleRulesNotice`: what the save did not check, where a `module` rule applies to what the
 /// job files.
-fn module_rules_notice(connection: &Connection, job: &Job) -> Result<Value, Fault> {
+fn module_rules_notice(
+    connection: &Connection,
+    ids: &dyn Ids,
+    now: i64,
+    job: &Job,
+) -> Result<Value, Fault> {
     let (pipeline, template) = (job_field(job, "pipelineId"), job_field(job, "template"));
     if pipeline.is_null() || template.is_null() {
         return Ok(Value::Null);
@@ -2915,7 +3153,7 @@ fn module_rules_notice(connection: &Connection, job: &Job) -> Result<Value, Faul
     else {
         return Ok(Value::Null);
     };
-    let rules = entry_rules_for_arrival(connection, &found.id, &found.entry)?;
+    let rules = entry_rules_for_arrival(connection, ids, now, &found.id, &found.entry)?;
     if !rules
         .iter()
         .any(|rule| rule["kind"] == "module" && applies_to(rule, &item_type.qualified))
@@ -2930,9 +3168,16 @@ fn module_rules_notice(connection: &Connection, job: &Job) -> Result<Value, Faul
     )))
 }
 
-/// `dropWebhookWaiversWithoutEntry(db, at)` on a desktop that is nobody's replica (a replica's
-/// request is handed back before it is read).
-fn drop_webhook_waivers(connection: &Connection, at: i64) -> Result<(), Fault> {
+/// `dropWebhookWaiversWithoutEntry(db, at)`: nothing on a replica whose record publishes the
+/// pipelines section (`isReplica`, asked before the write, and `publishedSectionRow`).
+fn drop_webhook_waivers(connection: &Connection, at: i64, replica: bool) -> Result<(), Fault> {
+    if replica
+        && crate::core::door::published_section_row(connection, "pipelines")
+            .map_err(sql)?
+            .is_some()
+    {
+        return Ok(());
+    }
     connection
         .execute(
             "UPDATE pipelines SET webhook_unattended = 0, updated_at = ?1 WHERE pipelines.webhook_unattended = 1 \
@@ -2953,6 +3198,8 @@ fn returning_job(
     row(connection, query, parameters)
 }
 
+/// `DEFAULT_JOB_RUNS_ON`.
+const DEFAULT_RUNS_ON: &str = "device";
 const NO_JOB: &str = "That job no longer exists.";
 const NEEDS_A_NAME: &str =
     "A job needs a name — it is what the Jobs list shows and what `{{job}}` expands to.";
@@ -2967,6 +3214,7 @@ fn problem(problem: impl Into<String>) -> Done {
 /// A saved job's answer: its summary, no problem, and the notice.
 fn saved(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     job: &Job,
     pushes: Vec<(&'static str, Value)>,
@@ -2976,7 +3224,7 @@ fn saved(
     let holds = summary_holds(&summary);
     let mut data = json!({ "job": summary, "problem": null });
     if notice {
-        data["notice"] = module_rules_notice(connection, job)?;
+        data["notice"] = module_rules_notice(connection, ids, now, job)?;
     }
     Ok(Done::Answer {
         data,
@@ -2985,19 +3233,32 @@ fn saved(
     })
 }
 
+/// What a save reads beyond its own transaction, asked before it (rust/W8.md LE-1).
+struct Beyond<'a> {
+    /// Where the job's id, and a pipeline's first version, are minted (`uuidv7()`).
+    ids: &'a dyn Ids,
+    /// `isReplica(db)`: this desktop is an organisation's replica.
+    replica: bool,
+    /// `isProjectReplica(db, projectId)` for the project a watch job is on.
+    project_replica: bool,
+}
+
 /// `localPerson(db).id`.
 const LOCAL_PERSON_ID: &str = "01a0a0af-6d78-73d8-9954-953391d30f68";
 
 /// `createJobCommand` and `createJob`.
-fn create_job_in(connection: &Connection, now: i64, input: &CreateInput) -> Result<Done, Fault> {
+fn create_job_in(
+    connection: &Connection,
+    now: i64,
+    input: &CreateInput,
+    beyond: &Beyond<'_>,
+) -> Result<Done, Fault> {
     let project = match &input.project {
         Some(project) => project.clone(),
         None => active_project_id(connection)?.map_or(Value::Null, Value::String),
     };
     let pipeline = input.pipeline.clone().unwrap_or(Value::Null);
-    if input.trigger["kind"] != "from-discussion" && entry_is_retired(connection, &pipeline)? {
-        return Ok(Done::Forward);
-    }
+    let runs_on = input.runs_on.as_deref().unwrap_or(DEFAULT_RUNS_ON);
     let name = super::js_trim(&input.name).to_owned();
     if name.is_empty() {
         return Ok(problem(NEEDS_A_NAME));
@@ -3016,10 +3277,10 @@ fn create_job_in(connection: &Connection, now: i64, input: &CreateInput) -> Resu
             &format!(
                 "INSERT INTO jobs (id, project_id, name, trigger, pipeline_id, template, owner_id, paused_at, paused_reason, \
                  budget_per_occurrence_cents, max_items_per_hour, runs_on, workspace_id, deleted_at, created_at, updated_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, NULL, ?8, ?9, 'device', ?10, NULL, ?11, ?11) RETURNING {JOB_COLUMNS}"
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, NULL, ?8, ?9, ?12, ?10, NULL, ?11, ?11) RETURNING {JOB_COLUMNS}"
             ),
             &[
-                Sql::Text(super::write::new_id()),
+                Sql::Text(beyond.ids.new_id()),
                 json_to_sql(&project),
                 Sql::Text(name.clone()),
                 json_text(&input.trigger),
@@ -3030,6 +3291,7 @@ fn create_job_in(connection: &Connection, now: i64, input: &CreateInput) -> Resu
                 input.max_items.as_ref().map_or(Sql::Null, json_to_sql),
                 json_to_sql(workspace),
                 Sql::Integer(now),
+                Sql::Text(runs_on.to_owned()),
             ],
         )?
         .ok_or_else(|| Fault::Internal("the insert returned nothing".into()))?;
@@ -3055,7 +3317,7 @@ fn create_job_in(connection: &Connection, now: i64, input: &CreateInput) -> Resu
             Some(found) => to_job(found)?,
             None => insert(&Value::Null, &Value::Null, &Value::Null)?,
         };
-        return saved(connection, now, &job, pushes(), true);
+        return saved(connection, beyond.ids, now, &job, pushes(), true);
     }
     let workspace = input.workspace.clone().unwrap_or(Value::Null);
     let refusal = match check_fireable(
@@ -3065,23 +3327,35 @@ fn create_job_in(connection: &Connection, now: i64, input: &CreateInput) -> Resu
         &pipeline,
         &template,
         None,
+        runs_on,
         &workspace,
+        beyond,
     )? {
         Some(refusal) => Some(refusal),
-        None => template_refusal(connection, &project, &input.trigger, &pipeline, &template)?,
+        None => template_refusal(
+            connection,
+            beyond.ids,
+            now,
+            &project,
+            &input.trigger,
+            &pipeline,
+            &template,
+        )?,
     };
     if let Some(refusal) = refusal {
         return Ok(problem(refusal));
     }
     let job = insert(&pipeline, &template, &workspace)?;
-    saved(connection, now, &job, pushes(), true)
+    saved(connection, beyond.ids, now, &job, pushes(), true)
 }
 
 /// `createJob(db, { projectId, name, trigger, pipelineId, template })` as the gallery's "Use this"
 /// makes its schedule (W8 C6): the job's id, the sentence refusing it, or `None` where the
 /// backend must answer.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn create_scheduled_job(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     project_id: &str,
     name: &str,
@@ -3097,9 +3371,15 @@ pub(crate) fn create_scheduled_job(
         template: Some(template),
         budget: None,
         max_items: None,
+        runs_on: None,
         workspace: None,
     };
-    let done = create_job_in(connection, now, &input).map_err(|fault| match fault {
+    let beyond = Beyond {
+        ids,
+        replica: false,
+        project_replica: false,
+    };
+    let done = create_job_in(connection, now, &input, &beyond).map_err(|fault| match fault {
         Fault::Thrown(error) | Fault::Internal(error) => error,
     })?;
     Ok(match done {
@@ -3116,6 +3396,7 @@ pub(crate) fn create_scheduled_job(
 /// first approval and reused after, as its id; `None` where it is refused (a conversation gone).
 pub(crate) fn conversation_job(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     project_id: Value,
     name: &str,
@@ -3129,9 +3410,15 @@ pub(crate) fn conversation_job(
         template: None,
         budget: None,
         max_items: None,
+        runs_on: None,
         workspace: None,
     };
-    let done = create_job_in(connection, now, &input).map_err(|fault| match fault {
+    let beyond = Beyond {
+        ids,
+        replica: false,
+        project_replica: false,
+    };
+    let done = create_job_in(connection, now, &input, &beyond).map_err(|fault| match fault {
         Fault::Thrown(error) | Fault::Internal(error) => error,
     })?;
     Ok(match done {
@@ -3140,42 +3427,13 @@ pub(crate) fn conversation_job(
     })
 }
 
-/// Whether `jobs:update` (or a regenerate, which saves through it) must be the backend's: a move
-/// to another place, a watch trigger, or an entry step that is retired.
-fn edit_is_the_backends(connection: &Connection, job_id: &str, edit: &Edit) -> Result<bool, Fault> {
-    let Some(standing) = job_by_id(connection, job_id)? else {
-        return Ok(false);
-    };
-    if edit
-        .runs_on
-        .as_ref()
-        .is_some_and(|place| job_field(&standing, "runsOn") != place)
-    {
-        return Ok(true);
-    }
-    if standing.deleted() {
-        return Ok(false);
-    }
-    let trigger = edit
-        .trigger
-        .as_ref()
-        .unwrap_or(job_field(&standing, "trigger"));
-    if trigger["kind"] == "watch" {
-        return Ok(true);
-    }
-    let pipeline = edit
-        .pipeline
-        .as_ref()
-        .unwrap_or(job_field(&standing, "pipelineId"));
-    entry_is_retired(connection, pipeline)
-}
-
 /// `updateJob`: the job as it now stands, or the sentence refusing the edit.
 fn update_job(
     connection: &Connection,
     now: i64,
     job_id: &str,
     edit: &Edit,
+    beyond: &Beyond<'_>,
 ) -> Result<Result<Job, String>, Fault> {
     let Some(job) = job_by_id(connection, job_id)?.filter(|job| !job.deleted()) else {
         return Ok(Err(NO_JOB.into()));
@@ -3212,6 +3470,11 @@ fn update_job(
         .clone()
         .unwrap_or_else(|| job_field(&job, "workspaceId").clone());
     let project = job_field(&job, "projectId").clone();
+    let runs_on = edit
+        .runs_on
+        .clone()
+        .or_else(|| job_field(&job, "runsOn").as_str().map(str::to_owned))
+        .unwrap_or_else(|| DEFAULT_RUNS_ON.to_owned());
     if let Some(refusal) = check_fireable(
         connection,
         &project,
@@ -3219,13 +3482,16 @@ fn update_job(
         &pipeline,
         &template,
         Some(job_field(&job, "id")),
+        &runs_on,
         &workspace,
+        beyond,
     )? {
         return Ok(Err(refusal));
     }
     if (edit.trigger.is_some() || edit.pipeline.is_some() || edit.template.is_some())
-        && let Some(refusal) =
-            template_refusal(connection, &project, &trigger, &pipeline, &template)?
+        && let Some(refusal) = template_refusal(
+            connection, beyond.ids, now, &project, &trigger, &pipeline, &template,
+        )?
     {
         return Ok(Err(refusal));
     }
@@ -3271,7 +3537,7 @@ fn update_job(
     let Some(found) = found else {
         return Ok(Err(NO_JOB.into()));
     };
-    drop_webhook_waivers(connection, now)?;
+    drop_webhook_waivers(connection, now, beyond.replica)?;
     Ok(Ok(to_job(found)?))
 }
 
@@ -3281,14 +3547,13 @@ fn update_job_in(
     now: i64,
     job_id: &str,
     edit: &Edit,
+    beyond: &Beyond<'_>,
 ) -> Result<Done, Fault> {
-    if edit_is_the_backends(connection, job_id, edit)? {
-        return Ok(Done::Forward);
-    }
-    match update_job(connection, now, job_id, edit)? {
+    match update_job(connection, now, job_id, edit, beyond)? {
         Err(refusal) => Ok(problem(refusal)),
         Ok(job) => saved(
             connection,
+            beyond.ids,
             now,
             &job,
             vec![("config:changed", json!({}))],
@@ -3303,6 +3568,7 @@ fn regenerate_secret_in(
     now: i64,
     job_id: &str,
     secret: &str,
+    beyond: &Beyond<'_>,
 ) -> Result<Done, Fault> {
     let refused =
         |problem: &str| Done::answered(json!({ "job": null, "problem": problem }), Vec::new());
@@ -3320,17 +3586,20 @@ fn regenerate_secret_in(
         trigger: Some(trigger),
         ..Edit::default()
     };
-    if edit_is_the_backends(connection, job_id, &edit)? {
-        return Ok(Done::Forward);
-    }
-    match update_job(connection, now, job_id, &edit)? {
+    match update_job(connection, now, job_id, &edit, beyond)? {
         Err(problem) => Ok(refused(&problem)),
-        Ok(job) => saved(connection, now, &job, Vec::new(), false),
+        Ok(job) => saved(connection, beyond.ids, now, &job, Vec::new(), false),
     }
 }
 
-/// `resumeJobCommand`, for a job that is not a watch job.
-fn resume_job_in(connection: &Connection, now: i64, job_id: &str) -> Result<Done, Fault> {
+/// `resumeJobCommand`: `resumeJob`, then for a watch job `resumeWatch` where the core runs the
+/// watch intake it kicks (`watch`); elsewhere a watch job is the backend's to resume.
+fn resume_job_in(
+    connection: &Connection,
+    now: i64,
+    job_id: &str,
+    watch_kicked_here: bool,
+) -> Result<Done, Fault> {
     let id = Sql::Text(job_id.to_owned());
     let stored = row(
         connection,
@@ -3342,7 +3611,7 @@ fn resume_job_in(connection: &Connection, now: i64, job_id: &str) -> Result<Done
         .and_then(|trigger| json_column(&trigger).ok())
         .and_then(|trigger| parse_trigger(&trigger))
         .is_some_and(|trigger| trigger["kind"] == "watch");
-    if watch {
+    if watch && !watch_kicked_here {
         return Ok(Done::Forward);
     }
     let found = returning_job(
@@ -3356,6 +3625,23 @@ fn resume_job_in(connection: &Connection, now: i64, job_id: &str) -> Result<Done
         return Ok(Done::answered(json!({ "job": null }), Vec::new()));
     };
     let job = to_job(found)?;
+    // `resumeWatch`: checked at once, its failure count started again (EO-753); the kick follows
+    // the commit.
+    if job.kind() == "watch" {
+        #[allow(clippy::cast_precision_loss)]
+        let at = now as f64;
+        crate::core::jobs::rows::save_watch_state(
+            connection,
+            job_field(&job, "id").as_str().unwrap_or_default(),
+            crate::core::jobs::rows::WatchPatch {
+                consecutive_failures: Some(0.0),
+                last_error: Some(None),
+                next_check_at: Some(Some(at)),
+                ..crate::core::jobs::rows::WatchPatch::default()
+            },
+        )
+        .map_err(sql)?;
+    }
     let summary = summary(connection, &job, now)?;
     Ok(Done::Answer {
         holds: summary_holds(&summary),
@@ -3406,6 +3692,7 @@ fn delete_job_in(
     now: i64,
     job_id: &str,
     archive_items: bool,
+    replica: bool,
 ) -> Result<Done, Fault> {
     let config = ("config:changed", json!({}));
     let Some(job) = job_by_id(connection, job_id)?.filter(|job| !job.deleted()) else {
@@ -3454,7 +3741,7 @@ fn delete_job_in(
         &[Sql::Integer(now), Sql::Text(job_id.to_owned())],
     )?;
     if let Some(marked) = marked {
-        drop_webhook_waivers(connection, now)?;
+        drop_webhook_waivers(connection, now, replica)?;
         to_job(marked)?;
     }
     Ok(Done::answered(

@@ -380,8 +380,9 @@ async fn a_message_the_record_holds_or_whose_answer_sets_something_off_is_handed
 }
 
 // ---------------------------------------------------------------------------------------------
-// What the TypeScript throws on, reaches the network for, or asks the engine about: handed back
-// to the backend unchanged, before anything is written.
+// What reaches the network or asks the engine about: handed back to the backend unchanged, before
+// anything is written. What the TypeScript throws on is answered in its words, and recorded
+// (`ported-items-writes.json`, rust/W8.md LE-1).
 
 /// The rows of a recorded case, by what it is called.
 fn rows_of(what: &str) -> Value {
@@ -471,63 +472,6 @@ const ITEM_12: &str = "01900000-0000-7000-8000-000000001012";
 const GONE: &str = "01900000-0000-7000-8000-000000001fff";
 const ANNA: &str = "01900000-0000-7000-8000-0000000000a1";
 const NOBODY: &str = "01900000-0000-7000-8000-0000000000ff";
-const LOCAL: &str = "01a0a0af-6d78-73d8-9954-953391d30f68";
-
-#[tokio::test]
-async fn what_the_typescript_throws_on_is_handed_back_for_the_backend_to_say() {
-    let desk = rows_of("an item claimed on a desktop");
-    // An item that is not there, or has no type: `getItem` finds none, and the handlers throw.
-    handed_back(
-        &desk,
-        "",
-        false,
-        &[
-            ask("items:claim", json!({ "itemId": GONE })),
-            ask(
-                "items:claim",
-                json!({ "itemId": TYPELESS, "actingDeviceId": null }),
-            ),
-            ask(
-                "items:takeOver",
-                json!({ "itemId": GONE, "fromPersonId": ANNA }),
-            ),
-            ask(
-                "items:assign",
-                json!({ "itemId": TYPELESS, "personId": ANNA }),
-            ),
-            // …a person EO has no row for, assigned on a desktop.
-            ask(
-                "items:assign",
-                json!({ "itemId": ITEM_1, "personId": NOBODY }),
-            ),
-            // …and on a desktop with no local person, `localPerson` throws.
-        ],
-    )
-    .await;
-    handed_back(
-        &desk,
-        &format!("DELETE FROM people WHERE id = '{LOCAL}';"),
-        false,
-        &[
-            ask("items:claim", json!({ "itemId": ITEM_1 })),
-            ask(
-                "items:takeOver",
-                json!({ "itemId": ITEM_2, "fromPersonId": ANNA }),
-            ),
-            ask(
-                "items:assign",
-                json!({ "itemId": ITEM_1, "personId": ANNA }),
-            ),
-            ask("items:update", json!({ "itemId": ITEM_1, "title": "x" })),
-            // The operator's key, or a device, claims as the local person, which is not there.
-            ask(
-                "items:claim",
-                json!({ "itemId": ITEM_1, "actingDeviceId": null }),
-            ),
-        ],
-    )
-    .await;
-}
 
 #[tokio::test]
 async fn what_a_replica_asks_the_network_or_cannot_say_is_handed_back() {

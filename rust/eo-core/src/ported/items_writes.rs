@@ -60,12 +60,13 @@
 //!   with the holder (`holderView`); a stale takeover screen is answered without a comment.
 //!   Applied, `writeAssignment` ("Claimed by Anna.", "Assigned to Dana by Anna.", the body's `@`
 //!   tokens read) or `writeTakeover` ("Dana took this over from Anna.", mentioning Anna), the
-//!   assignee and `updated_at` written, `commentPosted`, and `items:changed`. Handed back to the
-//!   backend unchanged ([`Writer::forward`]), before anything is written: an item `getItem` does
-//!   not find, a person to assign with no row, and a desktop with no local person (each a throw,
-//!   which the backend words); a replica's assignment to a colleague this machine has no row for
-//!   (`knowAssignee` asks the organisation's list over the network); and a sign-in setting that is
-//!   not a string (`getSetting` hands it on uncast).
+//!   assignee and `updated_at` written, `commentPosted`, and `items:changed`. An item `getItem`
+//!   does not find, a person to assign with no row, and a desktop with no local person are each
+//!   the TypeScript's throw, answered in the words `handleIpcRequest` gives it (`String(error)`)
+//!   with nothing written (rust/W8.md LE-1). Handed back to the backend unchanged
+//!   ([`Writer::forward`]), before anything is written: a replica's assignment to a colleague this
+//!   machine has no row for (`knowAssignee` asks the organisation's list over the network); and a
+//!   sign-in setting that is not a string (`getSetting` hands it on uncast).
 //! - `items:moveToVersion` — `moveItemToVersion`, as far as `planVersionMove` refuses before
 //!   anything else: an archived item, and one on no pipeline or no step. Every other request is
 //!   handed back: past those two, `ensureCurrentVersion` may file the pipeline's first version
@@ -88,8 +89,8 @@
 //!   named by path (checked and stored on disk, `checkItemUploads`, `storeItemUploads`) or removed
 //!   by id, a door-stamped `actingDeviceId` (the record's rule for a browser), and an invalid one,
 //!   whose issues are the backend's zod's. So is an edit on a replica (`refusedEditOnReplica`,
-//!   which judges the step's group and the record's hold, and may say so on the thread), and on a
-//!   desktop with no local person.
+//!   which judges the step's group and the record's hold, and may say so on the thread). On a
+//!   desktop with no local person it is `localPerson`'s throw, in its words (rust/W8.md LE-1).
 //!
 //! [`post_comment`] writes what `postComment` writes for the comments a Rust caller posts: the
 //! row (a person's, or EO's own note, `author: { type: "engine" }`), the body's `@` tokens where
@@ -144,8 +145,9 @@ use serde_json::{Map, Value, json};
 
 use super::items;
 use super::store::Store;
-use super::write::{Writer, new_id};
+use super::write::Writer;
 use super::{expected, js, js_trim, object, ready, refused};
+use crate::core::ids::Ids;
 use crate::router::{Answer, Request, Router};
 
 pub const CHANNELS: [&str; 10] = [
@@ -270,6 +272,18 @@ type R<T> = rusqlite::Result<T>;
 /// A failure inside a transaction, which rolls it back.
 fn fail(message: String) -> rusqlite::Error {
     rusqlite::Error::UserFunctionError(message.into())
+}
+
+/// `getItem`'s miss where the handlers throw.
+fn item_not_found<T>(item_id: &str) -> Outcome<T> {
+    Outcome::Thrown(format!("Error: ticket {item_id} not found"))
+}
+
+/// `localPerson`'s throw on a desktop whose own person has no row.
+fn no_local_person<T>() -> Outcome<T> {
+    Outcome::Thrown(
+        "Error: no local person row — migration 0077 creates it, so this database has not been migrated".into(),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -822,11 +836,12 @@ struct Posted {
 /// ([`announce_posted`]).
 fn post_comment(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     ours: bool,
     input: PostComment<'_>,
 ) -> R<Posted> {
-    let id = input.id.clone().unwrap_or_else(new_id);
+    let id = input.id.clone().unwrap_or_else(|| ids.new_id());
     let (author_type, author_id) = match &input.author {
         Author::Person(person) => ("human", person.clone()),
         Author::Engine => ("engine", None),
@@ -918,7 +933,7 @@ fn post_comment(
         connection.execute(
             "INSERT INTO outbox (id, item_id, workspace_id, channel, kind, payload, attempts, next_attempt_at, created_at) \
              VALUES (?1, ?2, ?3, 'jira', 'comment', ?4, 0, ?5, ?5)",
-            rusqlite::params![new_id(), input.item_id, workspace, payload.to_string(), now],
+            rusqlite::params![ids.new_id(), input.item_id, workspace, payload.to_string(), now],
         )?;
     }
 
@@ -1085,6 +1100,8 @@ pub fn post_core_comment(
 ) -> R<(String, Vec<Value>)> {
     let posted = post_comment(
         connection,
+        // Nothing is minted: the id is the caller's and the comment is never mirrored.
+        &crate::core::ids::Uuidv7,
         now,
         false,
         PostComment {
@@ -1231,6 +1248,7 @@ async fn set_output(writer: &Writer, item_id: &str, body: &str) -> Result<Value,
         let superseded = current_output(transaction, item_id)?;
         let posted = post_comment(
             transaction,
+            writer,
             now,
             ours,
             PostComment {
@@ -1274,6 +1292,9 @@ const NOBODY_TO_TAKE: &str = "There is nobody to take this over from: only an it
 enum Outcome<T> {
     Done(T),
     Forward,
+    /// The TypeScript's throw, in the words `handleIpcRequest` gives it (`String(error)`), with
+    /// nothing written.
+    Thrown(String),
 }
 
 /// What a write left to announce once it committed: a comment (`notifyCommentPosted`), what the
@@ -1305,6 +1326,7 @@ async fn finish(
     match outcome {
         Err(error) => internal_error(&request.channel, &error),
         Ok(Outcome::Forward) => writer.forward(request).await,
+        Ok(Outcome::Thrown(message)) => json!({ "ok": false, "error": { "message": message } }),
         Ok(Outcome::Done(said)) => {
             if let Some(posted) = said.posted {
                 announce_posted(writer, posted);
@@ -1660,46 +1682,36 @@ fn judge_claim_outright(
     }))
 }
 
-/// `stepRefusalLine` (`packages/core/src/record.ts`).
+/// `stepRefusalLine` (`packages/core/src/record.ts`), the record's own port of it
+/// (`record_lines`, which the record's drain and its item edits say it with), handed the refusal
+/// in the shape `judgeOnGroupStep` returns it.
 fn step_refusal_line(key: &str, act: Act, refusal: &Refusal, reader_id: Option<&str>) -> String {
-    let what = format!("Your {} on {key} was not applied", act.word());
-    let group = &refusal.group_name;
-    let holder = refusal.holder.as_ref().map(|(id, name)| {
-        if Some(id.as_str()) == reader_id {
-            format!("you ({name})")
-        } else {
-            name.clone()
-        }
-    });
-    match refusal.why {
-        Why::NotInGroup => format!(
-            "{what}: {key} waits on {group}, and you are not in {group}. Only somebody in {group} can claim it or decide on it."
-        ),
-        Why::HeldBy => format!(
-            "{what}: {} holds it, and on a step that waits on {group} only the person holding the item decides. Take it over from {} first if you need to act on it.",
-            holder.as_deref().unwrap_or(SOMEONE_ELSE),
-            holder.as_deref().unwrap_or("them"),
-        ),
-        Why::Stale => format!(
-            "{what}: it has changed hands since you were warned, and {}. Nothing was taken from anybody; look again before taking it over.",
-            holder.map_or_else(
-                || "nobody holds it now".to_owned(),
-                |holder| format!("it is held by {holder} now")
-            ),
-        ),
-        Why::NotGroupStep => format!(
-            "{what}: {key} has moved on and no longer waits on a group, so there is nothing to take over. Nothing was taken from anybody{}.",
-            holder.map_or_else(String::new, |holder| format!(
-                ", and it is still held by {holder}"
-            )),
-        ),
-    }
+    let why = match refusal.why {
+        Why::NotInGroup => "notInGroup",
+        Why::HeldBy => "heldBy",
+        Why::Stale => "stale",
+        Why::NotGroupStep => "notGroupStep",
+    };
+    let holder = refusal
+        .holder
+        .as_ref()
+        .map_or(Value::Null, |(id, name)| json!({ "id": id, "name": name }));
+    crate::core::record::gated::record_lines::step_refusal_line(
+        key.to_owned(),
+        act.word().to_owned(),
+        json!({ "why": why, "groupName": refusal.group_name, "holder": holder }),
+        reader_id.map_or(Value::Null, |id| json!(id)),
+    )
+    .ok()
+    .and_then(|line| line.as_str().map(str::to_owned))
+    .unwrap_or_default()
 }
 
 /// `sayNotPermitted`: the refusal said on the item, an escalation mentioning the person refused
 /// (nobody, for the operator's key), and answered with the holder.
 fn say_not_permitted(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     item: &Held,
     person: Option<&Person>,
@@ -1714,6 +1726,7 @@ fn say_not_permitted(
     );
     let posted = post_comment(
         connection,
+        ids,
         now,
         false,
         PostComment {
@@ -1755,16 +1768,20 @@ enum Assignment {
 
 /// `assignTo` and `writeAssignment`: the assignee (and `updated_at`), then EO's sentence about
 /// it — "Claimed by Anna." or "Assigned to Anna by Dana." — with the body's tokens read, and the
-/// item announced. A person with no row is the TypeScript's throw, so the backend's to answer.
+/// item announced. A person with no row is the TypeScript's throw, answered in its words with
+/// nothing written.
 fn assign_to(
     connection: &Connection,
+    ids: &dyn Ids,
     now: i64,
     item: &Held,
     person_id: &str,
     how: &Assignment,
 ) -> R<Outcome<Said>> {
     let Some(person) = get_person(connection, person_id)? else {
-        return Ok(Outcome::Forward);
+        return Ok(Outcome::Thrown(format!(
+            "Error: no person {person_id} — an item cannot be assigned to somebody EO has no row for"
+        )));
     };
     connection.execute(
         "UPDATE items SET assignee_id = ?1, updated_at = ?2 WHERE id = ?3",
@@ -1777,6 +1794,7 @@ fn assign_to(
     };
     let posted = post_comment(
         connection,
+        ids,
         now,
         false,
         PostComment {
@@ -1833,6 +1851,7 @@ async fn ask_the_record(writer: &Writer, request: Request, item_id: String, aske
             Asked::Claim | Asked::Takeover(_) => match signed_in_person(transaction)? {
                 Outcome::Done(person) => person,
                 Outcome::Forward => return Ok(Outcome::Forward),
+                Outcome::Thrown(message) => return Ok(Outcome::Thrown(message)),
             },
         };
         if let Some((id, name)) = &person {
@@ -2035,10 +2054,10 @@ async fn claim(writer: &Writer, request: Request) -> Value {
     let now = writer.now();
     let outcome = writer.write(|transaction| {
         let Some(item) = held_item(transaction, &item_id)? else {
-            return Ok(Outcome::Forward);
+            return Ok(item_not_found(&item_id));
         };
         let Some(caller) = acting_caller(transaction, &acting)? else {
-            return Ok(Outcome::Forward);
+            return Ok(no_local_person());
         };
         // On the record answering a browser, only a member of the step's group may claim, and
         // an item somebody else holds is theirs.
@@ -2052,6 +2071,7 @@ async fn claim(writer: &Writer, request: Request) -> Value {
                 )? {
                     return Ok(Outcome::Done(say_not_permitted(
                         transaction,
+                        writer,
                         now,
                         &item,
                         person.as_ref(),
@@ -2064,7 +2084,14 @@ async fn claim(writer: &Writer, request: Request) -> Value {
                 person.map_or_else(|| LOCAL_PERSON_ID.to_owned(), |person| person.id)
             }
         };
-        assign_to(transaction, now, &item, &claimant, &Assignment::Claim)
+        assign_to(
+            transaction,
+            writer,
+            now,
+            &item,
+            &claimant,
+            &Assignment::Claim,
+        )
     });
     finish(writer, request, outcome).await
 }
@@ -2083,10 +2110,10 @@ async fn take_over(writer: &Writer, request: Request) -> Value {
     let now = writer.now();
     let outcome = writer.write(|transaction| {
         let Some(item) = held_item(transaction, &item_id)? else {
-            return Ok(Outcome::Forward);
+            return Ok(item_not_found(&item_id));
         };
         let taker = match acting_caller(transaction, &acting)? {
-            None => return Ok(Outcome::Forward),
+            None => return Ok(no_local_person()),
             Some(Caller::Desk(person)) => Some(person),
             Some(Caller::Served(person)) => person,
         };
@@ -2096,6 +2123,7 @@ async fn take_over(writer: &Writer, request: Request) -> Value {
         {
             return Ok(Outcome::Done(say_not_permitted(
                 transaction,
+                writer,
                 now,
                 &item,
                 taker.as_ref(),
@@ -2118,6 +2146,7 @@ async fn take_over(writer: &Writer, request: Request) -> Value {
         let body = format!("{} took this over from {previous_name}.", taker.name);
         let posted = post_comment(
             transaction,
+            writer,
             now,
             false,
             PostComment {
@@ -2169,14 +2198,21 @@ async fn assign(writer: &Writer, request: Request) -> Value {
     let outcome = writer.write(|transaction| {
         // Named only where it adds something: on a desktop the assigner is its one person.
         let by = match acting_caller(transaction, &acting)? {
-            None => return Ok(Outcome::Forward),
+            None => return Ok(no_local_person()),
             Some(Caller::Desk(_)) => None,
             Some(Caller::Served(person)) => person.map(|person| person.name),
         };
         let Some(item) = held_item(transaction, &item_id)? else {
-            return Ok(Outcome::Forward);
+            return Ok(item_not_found(&item_id));
         };
-        assign_to(transaction, now, &item, &person_id, &Assignment::Assign(by))
+        assign_to(
+            transaction,
+            writer,
+            now,
+            &item,
+            &person_id,
+            &Assignment::Assign(by),
+        )
     });
     finish(writer, request, outcome).await
 }
@@ -2255,7 +2291,7 @@ pub async fn update_with(
             return Ok(Some(Outcome::Done(gone())));
         }
         if get_person(transaction, LOCAL_PERSON_ID)?.is_none() {
-            return Ok(Some(Outcome::Forward));
+            return Ok(Some(no_local_person()));
         }
         Ok(None)
     });
@@ -2331,6 +2367,7 @@ pub async fn update_with(
         for note in &notes {
             posted.push(post_comment(
                 transaction,
+                writer,
                 now,
                 false,
                 PostComment {
@@ -2379,6 +2416,7 @@ pub async fn update_with(
     // (`requestJiraPullDrain`), then the item's.
     let outcome = outcome.map(|outcome| match outcome {
         Outcome::Forward => Outcome::Forward,
+        Outcome::Thrown(message) => Outcome::Thrown(message),
         Outcome::Done((said, posted, kicks)) => {
             for posted in posted {
                 announce_posted(writer, posted);

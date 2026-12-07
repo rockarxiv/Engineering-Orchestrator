@@ -526,7 +526,7 @@ impl Supervisor {
         // The turn's lines so far, written down first: a draft of a pipeline is read as its card
         // will be, against the pipeline this turn read.
         self.flush_run_events(run_id);
-        self.proposed_trial_problem(item, run_id, value).await
+        self.proposed_trial_problem(item, run_id, value)
     }
 
     /// `changeReferenceProblem(db, item, runId, room, value)` (EO-814).
@@ -577,39 +577,22 @@ impl Supervisor {
 
     /// `proposedTrialProblem(db, conversation, runId, reply)` (EO-833): only a reply with a draft
     /// and a trial plan has a trial to make, and making one is Approve design's own work in a
-    /// transaction always rolled back — the trial design's, asked of the backend where the core
-    /// does not answer Approve design (C8b).
-    async fn proposed_trial_problem(
+    /// transaction always rolled back. The core's own trial design answers it wherever it runs,
+    /// with a backend spawned beside it or none (C8b, rust/W8.md LE-2): the work is on the core's
+    /// own store, and `apps/shell/tests/ported/trial_loop.rs` holds it to the TypeScript's.
+    fn proposed_trial_problem(
         &self,
         item: &Value,
         run_id: &str,
         value: &Value,
     ) -> Outcome<Option<String>> {
-        let Some(output) = crate::core::roles::assist_output::assist_output(value) else {
-            return Ok(None);
-        };
-        if output.get("trial").is_none_or(Value::is_null) || output.get("draft").is_none() {
-            return Ok(None);
-        }
-        // Where the core answers the assistant's presses itself (no backend behind it, W8 C8b),
-        // Approve design is the core's, and so is this: its own work, done and taken back.
-        if crate::core::channels::assist_view::installed().is_some() {
-            let (answers, store) = self.deps();
-            return crate::core::trials::design::proposed_trial_problem(
-                Deps::new(store, &answers),
-                item,
-                run_id,
-                value,
-            );
-        }
-        let problem = self
-            .pack(
-                "assist",
-                "proposedTrialProblem",
-                json!({ "itemId": text(item, "id"), "runId": run_id, "value": value }),
-            )
-            .await?;
-        Ok(problem.as_str().map(str::to_owned))
+        let (answers, store) = self.deps();
+        crate::core::trials::design::proposed_trial_problem(
+            Deps::new(store, &answers),
+            item,
+            run_id,
+            value,
+        )
     }
 
     /// `activeEventBuffers.get(runId)?.flush()`.

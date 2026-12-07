@@ -4320,6 +4320,348 @@
       }
     },
     {
+      "what": "a binding and a save under an organisation that publishes servers",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"stdio\",\"command\":\"docs-mcp\",\"args\":[]}},{\"id\":\"srv-2\",\"name\":\"Search\",\"config\":{\"transport\":\"sse\",\"url\":\"https://search.example.com/sse\",\"headers\":{\"x-team\":\"a\"},\"auth\":{\"kind\":\"bearer\",\"tokenEnvName\":\"TOKEN\"}}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-00000000a001",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a002",
+            "name": "Sandboxed",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{\"sandboxed\":true,\"executablePath\":\"/opt/codex/bin/codex\",\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a003",
+            "name": "Retired",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": 9000,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a004",
+            "name": "Gone",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": 9000,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a005",
+            "name": "System",
+            "role": "system",
+            "provider": "fake",
+            "model": null,
+            "instructions": "You are the assistant.",
+            "config": "{\"allowedTools\":[\"mcp__eo_admin__agent_save\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-00000000f001",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "agents:setBinding",
+          "payload": {
+            "agentId": "01970000-0000-7000-8000-00000000a001",
+            "provider": "claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "bound": false,
+              "problem": "The \"claude\" backend is not allowed by your organisation, so this agent was not bound to it and nothing was saved. Pick \"codex\", or ask your admin to allow \"claude\"."
+            }
+          },
+          "pushes": [],
+          "effects": [],
+          "sandbox": []
+        },
+        {
+          "channel": "agents:setBinding",
+          "payload": {
+            "agentId": "01970000-0000-7000-8000-00000000a001",
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "bound": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [],
+          "sandbox": []
+        },
+        {
+          "channel": "agents:save",
+          "payload": {
+            "name": "New",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "a-model",
+            "instructions": "Do the work."
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "agent": null,
+              "problem": "The \"claude\" backend is not allowed by your organisation, so this agent was not bound to it and nothing was saved. Pick \"codex\", or ask your admin to allow \"claude\"."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [],
+          "sandbox": []
+        },
+        {
+          "channel": "agents:save",
+          "payload": {
+            "name": "Still on codex",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "id": "01970000-0000-7000-8000-00000000a001"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "agent": {
+                "id": "01970000-0000-7000-8000-00000000a001",
+                "name": "Still on codex",
+                "role": "implementer",
+                "provider": "codex",
+                "model": "a-model",
+                "enabled": true,
+                "archivedAt": null,
+                "projectId": null,
+                "pipelineCount": 0,
+                "steps": [],
+                "instructions": "Do the work.",
+                "defaultInstructions": "You implement the work.\n\nReport what you did.",
+                "builtin": true,
+                "config": {}
+              },
+              "problem": null,
+              "warning": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [],
+          "sandbox": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"stdio\",\"command\":\"docs-mcp\",\"args\":[]}},{\"id\":\"srv-2\",\"name\":\"Search\",\"config\":{\"transport\":\"sse\",\"url\":\"https://search.example.com/sse\",\"headers\":{\"x-team\":\"a\"},\"auth\":{\"kind\":\"bearer\",\"tokenEnvName\":\"TOKEN\"}}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-00000000a001",
+            "name": "Still on codex",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1750000000000,
+            "revision": 5,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a002",
+            "name": "Sandboxed",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{\"sandboxed\":true,\"executablePath\":\"/opt/codex/bin/codex\",\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a003",
+            "name": "Retired",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": 9000,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a004",
+            "name": "Gone",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": 9000,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-00000000a005",
+            "name": "System",
+            "role": "system",
+            "provider": "fake",
+            "model": null,
+            "instructions": "You are the assistant.",
+            "config": "{\"allowedTools\":[\"mcp__eo_admin__agent_save\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 3,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-00000000f001",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      }
+    },
+    {
       "what": "a sandbox turned on where it cannot start: refused, and nothing saved",
       "now": 1750000000000,
       "tables": {

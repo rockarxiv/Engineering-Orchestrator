@@ -184,6 +184,53 @@ function answeredWithNoBackend(kept: Omit<Case, "what" | "answer" | "thrown">[])
   ];
 }
 
+/**
+ * A trial's proposals, laid over the installation's by the core since rust/W8.md LE-2
+ * (`registry_answers::item_definitions`), made here on the rows of a call the scenarios made: a
+ * draft the core lays whole, one of whose definitions is refused (a pack's own action) so each is
+ * laid on its own, one redefining an installed definition, and one whose answer document the core
+ * cannot vouch ajv compiles, which is still Node's.
+ */
+function laidOverOnTrial(kept: Omit<Case, "what" | "answer" | "thrown">[]): Omit<Case, "what" | "answer" | "thrown">[] {
+  const base = kept.find((call) => call.method === "definedActionFor" && (call.tables.items ?? []).length === 1);
+  const pipeline = (base?.tables.pipelines ?? [])[0] as Record<string, unknown> | undefined;
+  if (base === undefined || pipeline === undefined) return [];
+  const item = base.tables.items![0] as Record<string, unknown>;
+  const installed = {
+    id: "01900000-0000-7000-8000-00000000d200",
+    role: "implementer",
+    action: "qa",
+    description: "Checks the work.",
+    results: JSON.stringify([{ key: "pass", label: "Pass", meaning: "It works." }]),
+    fields: JSON.stringify({ type: "object", properties: { notes: { type: "string" } } }),
+    created_at: 1,
+    updated_at: 1,
+  };
+  const proposing = (actions: unknown[]) => ({
+    ...base.tables,
+    action_definitions: [installed],
+    items: [{ ...item, trial_at: 1 }],
+    pipelines: [{ ...pipeline, trial_at: 1, trial_actions: JSON.stringify(actions) }],
+  });
+  const audit = { role: "reviewer", action: "audit", description: "Audits it.", results: [{ key: "ok", label: "OK", meaning: "Fine." }], fields: { type: "object", properties: { notes: { type: "string" } } } };
+  const whole = proposing([audit]);
+  const mixed = proposing([audit, { role: "reviewer", action: "review", description: "Mine.", results: [{ key: "ok", label: "OK", meaning: "" }], fields: {} }]);
+  const redefined = proposing([{ ...audit, role: "implementer", action: "qa" }]);
+  const unvouched = proposing([{ ...audit, fields: { properties: { notes: { type: "string", pattern: "[" } } } }]);
+  const about = (action: string, role: string | null) => ({ itemId: item.id, role, action });
+  return ["definedActionFor", "packMeaningInForce", "actionLearningReviewed", "outputSchemaFor"].flatMap((method) =>
+    [
+      [about("audit", "reviewer"), whole],
+      [about("qa", "implementer"), whole],
+      [about("audit", null), whole],
+      [about("audit", "reviewer"), mixed],
+      [about("review", "reviewer"), mixed],
+      [about("qa", "implementer"), redefined],
+      [about("audit", "reviewer"), unvouched],
+    ].map(([args, tables]) => ({ method, args: args as Record<string, unknown>, tables: tables as Record<string, unknown[]> })),
+  );
+}
+
 /** Replaces every row of each recorded table, as apps/shell's `common::load` does. */
 function load(db: Db, tables: Record<string, unknown[]>): void {
   db.run(sql.raw("PRAGMA foreign_keys = OFF"));
@@ -214,9 +261,10 @@ describe("the registry the core answers", () => {
         : existsSync(fixture)
           ? (JSON.parse(readFileSync(fixture, "utf8")) as { cases: Case[] }).cases.map(({ method, args, tables }) => ({ method, args, tables }))
           : [];
-    // LD-1's cases, made on the recording's own rows where it was gathered before they were.
+    // LD-1's and LE-2's cases, made on the recording's own rows where it was gathered before they were.
     const held = new Set(recorded.map((call) => JSON.stringify([call.method, call.args, call.tables])));
-    const asked = [...recorded, ...answeredWithNoBackend(recorded).filter((call) => !held.has(JSON.stringify([call.method, call.args, call.tables])))];
+    const fresh = (call: Omit<Case, "what" | "answer" | "thrown">) => !held.has(JSON.stringify([call.method, call.args, call.tables]));
+    const asked = [...recorded, ...answeredWithNoBackend(recorded).filter(fresh), ...laidOverOnTrial(recorded).filter(fresh)];
     const { db } = handle;
     const packs = defaultPacks({ db });
     const folded = foldPacks(packs);

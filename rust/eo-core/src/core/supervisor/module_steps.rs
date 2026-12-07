@@ -282,24 +282,13 @@ impl SupervisorBuiltins {
             .unwrap_or_else(|| json!({}));
         let timeout_ms = step.as_ref().and_then(|step| step["timeoutMs"].as_f64());
         // `ctx.run`, `ctx.workspace` and `ctx.project` (EO-711), read once the workspace is ready.
-        // The backend's where the move into the step was a pack-claimed action's run.
-        let snapshot = match super::module_answers::module_run_context(
+        let snapshot = super::module_answers::module_run_context(
             supervisor,
             &item_id,
             &context.run_id,
             &workspace,
         )
-        .await?
-        {
-            Some(snapshot) => snapshot,
-            None => supervisor
-                .pack(
-                    "modules",
-                    "runContext",
-                    json!({ "itemId": item_id, "runId": context.run_id, "workspace": workspace }),
-                )
-                .await?,
-        };
+        .await?;
         // What `ctx.answer()` hands the module (EO-183).
         let answer = crate::core::roles::answers::answer_to_last_ask(&supervisor.store, &item_id)?
             .unwrap_or(Value::Null);

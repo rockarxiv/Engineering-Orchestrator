@@ -669,6 +669,7 @@ fn install(
         let created = store.write(|connection| {
             crate::ported::jobs::create_scheduled_job(
                 connection,
+                &**store.writer(),
                 now,
                 &project_id,
                 &template.title,

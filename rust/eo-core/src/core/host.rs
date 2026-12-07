@@ -86,11 +86,13 @@ pub struct Options {
     pub owns: RustOwns,
     pub clock: ClockChoice,
     pub ids: IdsChoice,
-    /// The role prompts the ported agent channels read; the development build's by default.
+    /// The role prompts the ported agent channels read; the bundle's, or the development
+    /// build's, by default (`resources::prompts_dir`).
     pub prompts: Option<PathBuf>,
-    /// The Node a module host runs on: `EO_SHELL_NODE` or `node`, as the shell's, by default.
+    /// The Node a module host runs on: the bundle's, else `EO_SHELL_NODE` or `node`, as the
+    /// shell's, by default (`ModuleHostCommand::this_launch`).
     pub node: Option<PathBuf>,
-    /// `moduleHost.mjs`: beside the development backend, as the shell's, by default.
+    /// `moduleHost.mjs`: the bundle's, else beside the development backend, by default.
     pub module_host: Option<PathBuf>,
     /// The npm registry the runtime manager fetches from: the real one by default, a fake one the
     /// harness serves on the loopback when it says so.
@@ -852,10 +854,8 @@ impl Host {
             .with_ids(Arc::clone(&ids)),
         );
         let backend = crate::backend::backend_command(&|name| std::env::var_os(name));
-        let mut module_host = super::jobs::module_host::ModuleHostCommand::beside_backend(
-            backend.node,
-            &backend.entry,
-        );
+        let mut module_host =
+            super::jobs::module_host::ModuleHostCommand::this_launch(backend.node, &backend.entry);
         if let Some(node) = &options.node {
             module_host.node = node.clone().into_os_string();
         }
@@ -893,7 +893,7 @@ impl Host {
         if !options.backend {
             super::boot::migrate_or_refuse(
                 &user_data.join(super::owns::DATABASE_FILE),
-                &super::boot::migrate::development_migrations_dir(),
+                &crate::resources::migrations_dir(),
                 clock.now_ms(),
                 &Performer(Arc::clone(&wire)),
             )?;
@@ -901,11 +901,11 @@ impl Host {
                 user_data: user_data.clone(),
                 writer: Arc::clone(&writer),
                 pusher: Arc::new(Pusher(Arc::clone(&wire))),
-                prompts: options.prompts.clone().unwrap_or_else(|| {
-                    ported::registry::development_prompts_dir(&crate::backend::development_entry())
-                }),
-                gallery: super::boot::migrate::development_source_main()
-                    .join("../../resources/gallery"),
+                prompts: options
+                    .prompts
+                    .clone()
+                    .unwrap_or_else(crate::resources::prompts_dir),
+                gallery: crate::resources::gallery_dir(),
             }));
             // The assistant's view, numbered and watched where it is rendered (rust/W8.md, C8a):
             // only here, so one process numbers a chat's deltas.
@@ -951,6 +951,12 @@ impl Host {
         if options.owns.has(super::outbound::NAME) {
             writer.on_kick(super::outbound::kicker(core.clone()));
         }
+        // What only the core answers for a ported write, where it does (rust/W8.md LE-1).
+        writer.on_reach(Arc::new(super::reach::CoreReach {
+            core: core.clone(),
+            owns: options.owns.clone(),
+            machine: Arc::new(Performer(Arc::clone(&wire))),
+        }));
         // Under `core` the door's asks are the core's (rust/W8.md M1a).
         if options.owns.has(super::owns::CORE) {
             wire.door.answer_with(core.clone());
@@ -972,9 +978,10 @@ impl Host {
             windows: Mutex::default(),
         });
         let _ = platform_windows.set(Arc::clone(&platform));
-        let prompts = options.prompts.clone().unwrap_or_else(|| {
-            ported::registry::development_prompts_dir(&crate::backend::development_entry())
-        });
+        let prompts = options
+            .prompts
+            .clone()
+            .unwrap_or_else(crate::resources::prompts_dir);
         let door = Arc::new(super::door::Locks(Arc::clone(&writer)));
         // W8 C4b's channels read the role prompts and write through the same writer.
         let backends = (Arc::clone(&writer), prompts.clone());

@@ -553,6 +553,16 @@ impl Subsystem for Jobs {
                     async move { Ok(run_now::answer(jobs, payload).await) },
                 ))
             }
+            // A ported save's question (rust/W8.md LE-1, `Writer::reach`).
+            "placementRefusal" => {
+                let jobs = self.me.upgrade()?;
+                let job = placement::placed_job_of(&args);
+                Some(Box::pin(async move {
+                    let machine = placement::OnTheCore(jobs.core.clone());
+                    let refusal = jobs.placement_refusal(job, &machine).await?;
+                    Ok(refusal.map_or(Value::Null, Value::String))
+                }))
+            }
             "kickWatch" => {
                 self.kick_watch();
                 Some(Box::pin(std::future::ready(Ok(Value::Null))))

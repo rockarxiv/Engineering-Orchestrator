@@ -66,6 +66,8 @@ const A_TRIAGER = id(0xe6);
 const A_SCRIBE = id(0xe7);
 const A_ELSEWHERE = id(0xe8);
 const A_SECOND = id(0xe9);
+/** The pack's own system kind, whose intake schema is composed over the item types the pack ships. */
+const A_SYSTEM = id(0xea);
 
 const M_SHIP = id(0xd1);
 const M_GATE = id(0xd2);
@@ -81,6 +83,7 @@ const P_RULE_MISSING = id(0x57);
 const P_UNKEPT = id(0x58);
 const P_ADMIN = id(0x59);
 const P_LOOSE = id(0x5a);
+const P_SYSTEM = id(0x5b);
 const STEP = (n: number): string => id(0x6000 + n);
 const ROUTE = (n: number): string => id(0x7000 + n);
 
@@ -539,6 +542,12 @@ function rows(db: Db) {
       pipeline(P_LOOSE, "Loose", 10, { project_id: null });
       placed(STEP(101), P_LOOSE, 0, "Gate", "module", { entry_action: M_GATE });
       placed(STEP(102), P_LOOSE, 1, "Gone", "module", { entry_action: M_GONE });
+
+      // The pack's system kind on a step: its schemas, intake among them, written down.
+      agent(A_SYSTEM, "Classifier", "system", { instructions: "Sort what arrives." });
+      pipeline(P_SYSTEM, "Sorted", 11);
+      placed(STEP(111), P_SYSTEM, 0, "Sort", "agent", { agent_id: A_SYSTEM, entry_action: "intake" });
+      placed(STEP(112), P_SYSTEM, 1, "Done", "user", { is_terminal: 1 });
     },
   };
 }
@@ -649,6 +658,7 @@ const CASES: Case[] = [
       exported(P_UNKEPT),
       exported(P_ADMIN),
       exported(P_LOOSE),
+      exported(P_SYSTEM),
       exported(NOWHERE),
       { channel: "pipelines:export", payload: { pipelineId: NOWHERE } },
       { channel: "pipelines:export", payload: { pipelineId: P_SIDE }, machine: { saveFile: [`${USER_DATA}/out/side.json`] }, files: { "out/.keep": "" } },

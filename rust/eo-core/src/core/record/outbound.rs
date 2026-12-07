@@ -11,9 +11,10 @@
 //! queue), a mirrored move (which `transitionItem` does not announce), and run events, which the
 //! drain sends from the table by `(runId, seq)`.
 //!
-//! A watch's report (`onWatchWritten`) and a side call's cost (`onSideCallRecorded`) have no bus in
-//! the core yet: their writers are the backend's, so its listener queues those two (rust/W7D.md,
-//! "The flip", step 4).
+//! A watch's report (`onWatchWritten`) has no bus in the core yet: its writer is the backend's, so
+//! its listener queues it (rust/W7D.md, "The flip", step 4). A side call's cost
+//! (`onSideCallRecorded`) is queued by the core's own writer of the row since rust/W8.md LE-2
+//! ([`side_call_command`], `CoreDeviceRecord::queue_side_call`), which is the one writer there is.
 
 use std::rc::Rc;
 
@@ -262,6 +263,41 @@ fn transition_command(id: &str, transition: &Value) -> Value {
         "reason": field(transition, "reason"),
         "resultKey": field(transition, "resultKey"),
     })
+}
+
+/// `sideCallCommand(call, itemId)`: a side call, as the row the record writes from it (EO-514).
+/// `call` is the row as `recordSideCall` holds it; a field it does not have is left out, as
+/// `JSON.stringify` leaves out `undefined`.
+pub fn side_call_command(id: &str, call: &Value, item_id: &str) -> Value {
+    let mut command = serde_json::Map::new();
+    command.insert("kind".into(), json!("sideCall"));
+    command.insert("id".into(), json!(id));
+    command.insert("itemId".into(), json!(item_id));
+    if let Some(side_call_id) = call.get("id") {
+        command.insert("sideCallId".into(), side_call_id.clone());
+    }
+    for key in [
+        "purpose",
+        "runId",
+        "backend",
+        "model",
+        "tokensIn",
+        "tokensOut",
+        "costMicrocents",
+        "startedAt",
+        "durationMs",
+        "outcome",
+        "reason",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "forkMode",
+        "forkFallbackReason",
+    ] {
+        if let Some(value) = call.get(key) {
+            command.insert(key.into(), value.clone());
+        }
+    }
+    Value::Object(command)
 }
 
 /// `assignmentCommand(asked)`.

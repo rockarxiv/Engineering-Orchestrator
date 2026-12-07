@@ -691,6 +691,7 @@ fn record_items_from_conversation(
     let job = store.write(|connection| {
         Ok(crate::ported::jobs::conversation_job(
             connection,
+            &**store.writer(),
             now,
             field(conversation, "projectId").clone(),
             &name,

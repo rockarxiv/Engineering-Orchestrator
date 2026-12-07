@@ -52,11 +52,22 @@ pub struct Config {
 thread_local! {
     /// The supervisor this thread's core installed, for the channels installed after it.
     static INSTALLED: RefCell<Option<Rc<Supervisor>>> = const { RefCell::new(None) };
+    /// Its composition, for the Node context the core says itself (rust/W8.md LE-2).
+    static COMPOSITION: RefCell<std::rc::Weak<super::composition::Composition>> =
+        const { RefCell::new(std::rc::Weak::new()) };
 }
 
 /// The supervisor installed on this actor's thread, if any.
 pub fn installed() -> Option<Rc<Supervisor>> {
     INSTALLED.with(|installed| installed.borrow().clone())
+}
+
+/// PROTOCOL.md's `node` as the composition installed on this thread says it (`engine.providerFacts`'
+/// `node`, without asking the pack for the rest), if one is installed.
+pub fn own_node_context() -> Option<Value> {
+    COMPOSITION
+        .with(|composition| composition.borrow().upgrade())
+        .map(|composition| composition.own_node_context())
 }
 
 /// The core's bus, as the store announces to it.
@@ -87,7 +98,7 @@ pub fn store_on(core: &Rc<Core>, writer: &Arc<Writer>) -> Store {
 }
 
 /// Where `rust/eo-provider-host` is: `EO_PROVIDER_HOST`, else beside this binary, else the
-/// workspace's own build.
+/// bundle's (`resources`, rust/W8.md N1), else the workspace's own build.
 pub fn provider_host_binary() -> Option<PathBuf> {
     let binary = if cfg!(windows) {
         "eo-provider-host.exe"
@@ -98,11 +109,19 @@ pub fn provider_host_binary() -> Option<PathBuf> {
         let named = PathBuf::from(named);
         return named.exists().then_some(named);
     }
+    // Beside this binary, unless that is a Cargo output directory (it holds `.fingerprint`):
+    // there a provider host is whatever some other build last left, not the one this launch
+    // ships with, and the `built` path below is the one a development run means.
     if let Ok(me) = std::env::current_exe()
-        && let Some(beside) = me.parent().map(|directory| directory.join(binary))
-        && beside.exists()
+        && let Some(directory) = me.parent()
+        && !directory.join(".fingerprint").is_dir()
+        && directory.join(binary).exists()
     {
-        return Some(beside);
+        return Some(directory.join(binary));
+    }
+    if let Some(bundle) = crate::resources::bundle() {
+        let packaged = bundle.provider_host();
+        return packaged.exists().then_some(packaged);
     }
     // `rust/eo-provider-host` beside this crate, spelled without `..`: the path the process is
     // started with is the one its `argv[0]` names, which the scenario harness reads to know the
@@ -300,6 +319,9 @@ pub fn install(config: Config) -> (String, Install) {
                 Rc::new(NodeContextCache::default()),
             );
             composition.bind(&supervisor);
+            // What the composition reads before `start` says where the backend's files are: the
+            // paths `startMain` names under `<userData>` (rust/W8.md LE-2).
+            composition.set_before_start(facts_before_start(&config, &supervisor.store));
             guards.bind(core, &supervisor);
             mentions.bind(&supervisor);
             builtins.bind(&supervisor);
@@ -311,6 +333,7 @@ pub fn install(config: Config) -> (String, Install) {
             bridge.serve(&supervisor);
             subscribe(core, &supervisor);
             INSTALLED.with(|installed| *installed.borrow_mut() = Some(Rc::clone(&supervisor)));
+            COMPOSITION.with(|own| *own.borrow_mut() = Rc::downgrade(&composition));
             // Where a pack's channels read its credentials (rust/W8.md P4).
             crate::pack::set_home(crate::pack::Home {
                 user_data: config.user_data.clone(),
@@ -417,6 +440,59 @@ impl crate::core::providers::seams::SearchNudge for PackSearchNudge {
 }
 
 /// `createDemoProvider`'s routes (`demoScriptFor`), asked of the backend over the link's
+/// `hasApiKey(apiKeys, "claude")`'s read: the stored key under `<userData>/credentials`, decrypted
+/// with the keychain's key.
+fn claude_api_key(
+    user_data: &std::path::Path,
+    keychain: &crate::link::Keychain,
+) -> crate::core::providers::client::ApiKeyFn {
+    let keychain = keychain.clone();
+    let file = user_data
+        .join("credentials")
+        .join("runtime-claude-api-key.bin");
+    Rc::new(move || {
+        let encrypted = std::fs::read(&file).ok()?;
+        crate::ported::secrets::OsCrypt::from_keychain(&keychain)
+            .decrypt_string(&encrypted)
+            .ok()
+    })
+}
+
+/// Whether EO's managed copy of a runtime is switched on, read on the store per call.
+fn managed_enabled(store: &Rc<Store>) -> crate::core::providers::engine::ManagedEnabledFn {
+    let store = Rc::clone(store);
+    Rc::new(move |provider: &str| {
+        crate::core::providers::engine::managed_runtime_enabled(&store, provider)
+    })
+}
+
+/// What the composition reads before `start` has said where the backend keeps its files: the paths
+/// `supervisorStartOptions` names under `<userData>` and the home (boot's
+/// `supervisor_start_options`, which a core that boots itself starts with).
+fn facts_before_start(config: &Config, store: &Rc<Store>) -> super::composition::Facts {
+    let options = crate::core::boot::supervisor_start_options(
+        &config.user_data,
+        std::env::var_os("HOME").map(PathBuf::from).as_deref(),
+        None,
+    );
+    super::composition::Facts {
+        runtime_root: options["runtimeRoot"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
+        codex_home_roots: options["codexHomeRoots"].as_array().map(|roots| {
+            roots
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        }),
+        claude_api_key: Some(claude_api_key(&config.user_data, &config.keychain)),
+        managed_enabled: managed_enabled(store),
+        surroundings: None,
+    }
+}
+
 /// `call pack.demo.script` (`shell/coreLoop.ts`, F2): what each answers names the developer
 /// pack's item types. Its pause is the core's timers.
 struct PackDemo {
@@ -452,32 +528,27 @@ impl SupervisorSubsystem {
         };
         // Node's context as the core says it (W8 R2), so the host's first line finds it said;
         // every turn reads it again (`engine.providerFacts`). What the backend still sends is
-        // held to it, and a difference said once; under `EO_COMPOSITION_NODE=1`, the backend's is
-        // the one used (F2).
+        // held to it, and a difference said once.
         let said = args.get("node").filter(|node| node.is_object());
-        if self.composition.answers_here() {
-            tokio::task::spawn_local(async {
-                eo_process::search_path::resolve_search_path(
-                    &eo_process::search_path::ReadShellPathOptions::default(),
-                )
-                .await;
-            });
-            let own = self
-                .composition
-                .node_context_for(text("eoMcpServerPath").as_deref());
-            if let Some(node) = said {
-                let differ = super::node_context::differences(node, &own);
-                if !differ.is_empty() {
-                    eprintln!(
-                        "[eo] the core's own Node context differs from the one the backend said: {}",
-                        differ.join("; ")
-                    );
-                }
+        tokio::task::spawn_local(async {
+            eo_process::search_path::resolve_search_path(
+                &eo_process::search_path::ReadShellPathOptions::default(),
+            )
+            .await;
+        });
+        let own = self
+            .composition
+            .node_context_for(text("eoMcpServerPath").as_deref());
+        if let Some(node) = said {
+            let differ = super::node_context::differences(node, &own);
+            if !differ.is_empty() {
+                eprintln!(
+                    "[eo] the core's own Node context differs from the one the backend said: {}",
+                    differ.join("; ")
+                );
             }
-            self.supervisor.node_context.set(own);
-        } else if let Some(node) = said {
-            self.supervisor.node_context.set(node.clone());
         }
+        self.supervisor.node_context.set(own);
         let node: Rc<dyn crate::core::providers::seams::NodeContext> =
             Rc::clone(&self.supervisor.node_context)
                 as Rc<dyn crate::core::providers::seams::NodeContext>;
@@ -516,19 +587,7 @@ impl SupervisorSubsystem {
                 )),
             })
         };
-        let keychain = self.config.keychain.clone();
-        let user_data = self.config.user_data.clone();
-        let api_key: crate::core::providers::client::ApiKeyFn = Rc::new(move || {
-            let encrypted = std::fs::read(
-                user_data
-                    .join("credentials")
-                    .join("runtime-claude-api-key.bin"),
-            )
-            .ok()?;
-            crate::ported::secrets::OsCrypt::from_keychain(&keychain)
-                .decrypt_string(&encrypted)
-                .ok()
-        });
+        let api_key = claude_api_key(&self.config.user_data, &self.config.keychain);
         let admin = crate::core::providers::admin_delivery::CoreAdminHost::new(core);
         {
             let admin = Rc::clone(&admin);
@@ -540,19 +599,13 @@ impl SupervisorSubsystem {
                 }
             });
         }
-        let store_for_runtimes = Rc::clone(&self.supervisor.store);
         let context = ProviderContext {
             client,
             unported: Rc::new(ProviderAnswers {
                 supervisor: Rc::downgrade(&self.supervisor),
                 intelligence: Rc::clone(&self.supervisor.intelligence),
             }),
-            managed_enabled: Rc::new(move |provider: &str| {
-                crate::core::providers::engine::managed_runtime_enabled(
-                    &store_for_runtimes,
-                    provider,
-                )
-            }),
+            managed_enabled: managed_enabled(&self.supervisor.store),
             eo_mcp_server_path: text("eoMcpServerPath").unwrap_or_default(),
             db_path: text("dbPath"),
             runtime_root: text("runtimeRoot").unwrap_or_default(),

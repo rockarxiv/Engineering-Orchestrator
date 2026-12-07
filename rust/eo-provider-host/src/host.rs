@@ -237,6 +237,9 @@ impl Host {
                 "codexModelsCached" => {
                     crate::codex::models::cached_models(executable.as_deref(), &node, &link).await
                 }
+                "claudeModels" => {
+                    crate::claude::models::fetch_models(executable.as_deref(), &node).await
+                }
                 "smallModelDefault" => {
                     crate::codex::models::default_small_model(
                         &text(&args, "backend"),
@@ -444,7 +447,8 @@ impl Host {
             }
             "codexDropWarm" => crate::codex::client::drop_warm(),
             "codexChooseHome" | "codexSideCallHome" | "codexSweep" | "codexModels"
-            | "codexModelsCached" | "smallModelDefault" | "defaultAgentModel" | "planUsage" => {
+            | "codexModelsCached" | "claudeModels" | "smallModelDefault" | "defaultAgentModel"
+            | "planUsage" => {
                 self.codex_request(&kind, &line);
             }
             "steer" => {

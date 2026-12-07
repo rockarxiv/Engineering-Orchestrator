@@ -7,8 +7,9 @@
 //! The backend is spawned by the core with the core's own environment and working directory, so
 //! what Node said was this process's own facts read from a child of it. The two binaries are
 //! chosen as `startMain` chooses them (`rustMcpServerPath`, `rustMcpSupervisorPath`): an override
-//! that exists, else the workspace's release build found by walking up from where the backend's
-//! files are, and none under `EO_RUST=off`, `EO_RUST_MCP=off` or `EO_RUST_OFF`.
+//! that exists, else the bundle's (`resources`, rust/W8.md N1), else the workspace's release build
+//! found by walking up from where the backend's files are, and none under `EO_RUST=off`,
+//! `EO_RUST_MCP=off` or `EO_RUST_OFF`.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -196,6 +197,16 @@ fn mcp_binary(
     };
     if let Some(named) = read(override_).filter(|named| !named.is_empty()) {
         return Path::new(&named).exists().then_some(named);
+    }
+    // `app-resources/mcp-server/` and `app-resources/mcp-supervisor/` in a bundle (N1).
+    if let Some(bundle) = crate::resources::bundle() {
+        let packaged = match which {
+            Binary::Server => bundle.mcp_server(),
+            Binary::Supervisor => bundle.mcp_supervisor(),
+        };
+        if packaged.exists() {
+            return Some(packaged.to_string_lossy().into_owned());
+        }
     }
     for start in starts {
         let mut directory = start.clone();

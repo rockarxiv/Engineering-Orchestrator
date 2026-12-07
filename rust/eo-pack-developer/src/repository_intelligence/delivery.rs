@@ -12,11 +12,15 @@
 //! checkout to index, an index that stopped being queryable is rebuilt and the server asked for
 //! again, rather than a notice posted about a state EO could have fixed.
 //!
-//! **The server is wrapped so that EO owns when it ends** (`supervised`): the provider's command
-//! line behind `superviseStdioServer.mjs`, in the shape the TypeScript writes it — the Node that
-//! runs module hosts, the script, the provider's own argv, and `ELECTRON_RUN_AS_NODE`. Which
-//! process that launch becomes is the adapters' (`agentMcpLaunch`): `eo-mcp-supervisor` wherever
-//! one was chosen for this launch, with the same argv after the script.
+//! **The server is wrapped so that EO owns when it ends** (`supervised`). Where this launch chose
+//! `eo-mcp-supervisor` (`node.supervisor.binary`), the pack names that binary itself, with the
+//! provider's own argv after it (rust/W8.md N1): no Node anywhere in the launch. Otherwise it is
+//! the provider's command line behind `superviseStdioServer.mjs`, in the shape the TypeScript
+//! writes it — the Node that runs module hosts, the script, the provider's own argv, and
+//! `ELECTRON_RUN_AS_NODE` — which both adapters' `agentMcpLaunch` swap for the binary wherever one
+//! was chosen. Either way an agent is handed the same launch, byte for byte (invariant 11): the
+//! environment keeps `ELECTRON_RUN_AS_NODE`, which the binary does not read, because the swapped
+//! launch keeps it too.
 
 use std::path::Path;
 
@@ -44,6 +48,9 @@ pub struct Supervise {
     pub exec_path: String,
     /// `resources.mcpServerSupervisor`.
     pub script: String,
+    /// `eo-mcp-supervisor`, where this launch chose it (`node.supervisor.binary`): then named
+    /// directly, and neither `exec_path` nor `script` is in the launch.
+    pub binary: Option<String>,
 }
 
 /// What a lend or a handover's sync works with.
@@ -80,13 +87,19 @@ pub fn supervised(server: Value, supervise: Option<&Supervise>) -> Value {
     let Some(supervise) = supervise else {
         return server;
     };
-    let mut args = vec![json!(supervise.script), server["command"].clone()];
+    let mut args = match &supervise.binary {
+        Some(_) => vec![server["command"].clone()],
+        None => vec![json!(supervise.script), server["command"].clone()],
+    };
     args.extend(server["args"].as_array().cloned().unwrap_or_default());
     let mut env = server["env"].as_object().cloned().unwrap_or_default();
     env.insert("ELECTRON_RUN_AS_NODE".into(), json!("1"));
     let mut wrapped = Map::new();
     wrapped.insert("name".into(), server["name"].clone());
-    wrapped.insert("command".into(), json!(supervise.exec_path));
+    wrapped.insert(
+        "command".into(),
+        json!(supervise.binary.as_ref().unwrap_or(&supervise.exec_path)),
+    );
     wrapped.insert("args".into(), Value::Array(args));
     wrapped.insert("env".into(), Value::Object(env));
     if server["answers"].is_object() {
@@ -248,13 +261,22 @@ mod tests {
             "knows": true,
         });
         assert_eq!(supervised(server.clone(), None), server);
-        let supervise = Supervise {
+        let mut supervise = Supervise {
             exec_path: "/usr/bin/node".to_owned(),
             script: "/app/mcp/superviseStdioServer.mjs".to_owned(),
+            binary: None,
         };
         assert_eq!(
-            serde_json::to_string(&supervised(server, Some(&supervise))).unwrap_or_default(),
+            serde_json::to_string(&supervised(server.clone(), Some(&supervise)))
+                .unwrap_or_default(),
             r#"{"name":"repo","command":"/usr/bin/node","args":["/app/mcp/superviseStdioServer.mjs","/cache/codewiki","serve","--mcp"],"env":{"ELECTRON_RUN_AS_NODE":"1"},"answers":{"symbol":"s"},"knows":true}"#
+        );
+        // With the binary chosen, it is named itself: what `agentMcpLaunch` would have swapped
+        // the line above for, so the agent is handed the same launch.
+        supervise.binary = Some("/app/mcp-supervisor/eo-mcp-supervisor".to_owned());
+        assert_eq!(
+            serde_json::to_string(&supervised(server, Some(&supervise))).unwrap_or_default(),
+            r#"{"name":"repo","command":"/app/mcp-supervisor/eo-mcp-supervisor","args":["/cache/codewiki","serve","--mcp"],"env":{"ELECTRON_RUN_AS_NODE":"1"},"answers":{"symbol":"s"},"knows":true}"#
         );
     }
 }

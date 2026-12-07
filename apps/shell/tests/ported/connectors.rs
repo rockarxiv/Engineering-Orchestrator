@@ -18,7 +18,7 @@ use eo_shell::link::Keychain;
 use eo_shell::ported::connectors;
 use eo_shell::ported::secrets::Secrets;
 use eo_shell::ported::store::Store;
-use eo_shell::ported::write::{Asked, Pusher, Writer};
+use eo_shell::ported::write::{Asked, Pusher, Reach, Writer};
 use eo_shell::router::{Answer, Request, Router};
 use serde_json::{Value, json};
 
@@ -493,6 +493,257 @@ async fn what_this_cannot_vouch_for_is_handed_back_unwritten() {
             .expect("asked")
             .iter()
             .all(|question| question == "isReplica")
+    );
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_file(&path);
+}
+
+/// Every file under `at`.
+fn files(at: &Path, into: &mut Vec<String>) {
+    for entry in std::fs::read_dir(at).into_iter().flatten().flatten() {
+        if entry.path().is_dir() {
+            files(&entry.path(), into);
+        } else {
+            into.push(entry.path().display().to_string());
+        }
+    }
+}
+
+/// The core's machine, as a connector's sign-in reaches it: a browser that follows the provider's
+/// redirect straight back with a code and the state it was handed.
+struct Browser {
+    opened: std::sync::Mutex<Vec<String>>,
+}
+
+impl Reach for Browser {
+    fn answers(&self, method: &str) -> bool {
+        method == "openExternal"
+    }
+
+    fn ask(&self, method: &str, args: Value) -> Asked {
+        assert_eq!(method, "openExternal");
+        let url = args["url"].as_str().expect("a URL").to_owned();
+        self.opened.lock().expect("opened").push(url.clone());
+        let query = url
+            .split_once('?')
+            .map(|(_, query)| query.to_owned())
+            .unwrap_or_default();
+        let param = |name: &str| {
+            query
+                .split('&')
+                .find_map(|pair| pair.strip_prefix(&format!("{name}=")))
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let (redirect, state) = (param("redirect_uri"), param("state"));
+        let address = redirect
+            .replace("%3A", ":")
+            .replace("%2F", "/")
+            .trim_start_matches("http://")
+            .trim_end_matches("/callback")
+            .to_owned();
+        tokio::spawn(async move {
+            use tokio::io::{AsyncReadExt, AsyncWriteExt};
+            let mut stream = tokio::net::TcpStream::connect(&address)
+                .await
+                .expect("the listener");
+            let request = format!(
+                "GET /callback?code=the-code&state={state} HTTP/1.1\r\nhost: {address}\r\n\r\n"
+            );
+            stream.write_all(request.as_bytes()).await.expect("sent");
+            let mut answer = Vec::new();
+            let _ = stream.read_to_end(&mut answer).await;
+        });
+        Box::pin(std::future::ready(Ok(Value::Null)))
+    }
+}
+
+/// A provider's token endpoint on loopback, answering every POST with `body`.
+async fn token_endpoint(body: &'static str) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .expect("a port");
+    let port = listener.local_addr().expect("an address").port();
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let mut seen = Vec::new();
+            let mut chunk = [0_u8; 4096];
+            while let Ok(read) = stream.read(&mut chunk).await {
+                if read == 0 {
+                    break;
+                }
+                seen.extend_from_slice(&chunk[..read]);
+                if String::from_utf8_lossy(&seen).contains("code_verifier=") {
+                    break;
+                }
+            }
+            let response = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = stream.write_all(response.as_bytes()).await;
+        }
+    });
+    format!("http://127.0.0.1:{port}/token")
+}
+
+#[tokio::test]
+async fn a_connector_signed_in_to_keeps_its_token_and_without_the_core_is_the_backends() {
+    let recorded = common::fixture("ported-connectors.json");
+    let chain = recorded["cases"]
+        .as_array()
+        .expect("cases")
+        .iter()
+        .map(|case| &case["keychain"])
+        .find(|chain| chain["available"] == true && chain["backend"] != "basic_text")
+        .expect("a recorded keychain that holds secrets")
+        .clone();
+    let token_url = token_endpoint(r#"{"access_token":"the-token"}"#).await;
+    let path = common::migrated_file();
+    {
+        let connection = rusqlite::Connection::open(&path).expect("the file");
+        let connector = |kind: &str, secrets: &[&str]| {
+            json!({
+                "label": "Docs",
+                "kind": kind,
+                "secretNames": secrets,
+                "oauth": {
+                    "authorizeUrl": "https://provider.example/authorize",
+                    "tokenUrl": token_url,
+                    "clientId": "eo",
+                    "scopes": ["read"],
+                    "tokenSecretName": "TOKEN",
+                },
+            })
+            .to_string()
+        };
+        for (id, name, setup) in [
+            (
+                "01900000-0000-7000-8000-000000000001",
+                "docs",
+                connector("oauth", &["TOKEN"]),
+            ),
+            (
+                "01900000-0000-7000-8000-000000000002",
+                "pasted",
+                connector("token", &["TOKEN"]),
+            ),
+            (
+                "01900000-0000-7000-8000-000000000003",
+                "twice",
+                connector("oauth", &["TOKEN", "OTHER"]),
+            ),
+        ] {
+            connection
+                .execute(
+                    "INSERT INTO mcp_servers (id, name, transport, command, connector, created_at, updated_at) \
+                     VALUES (?1, ?2, 'stdio', 'docs-mcp', ?3, 1, 1)",
+                    (id, name, setup),
+                )
+                .expect("a row");
+        }
+    }
+    let root = user_data();
+    let router = |reach: Option<Arc<Browser>>| {
+        let backend = Arc::new(Backend::default());
+        let writer = Writer::new(
+            path.clone(),
+            Arc::new(common::Frozen(7)),
+            Arc::clone(&backend) as Arc<dyn Pusher>,
+        );
+        if let Some(reach) = reach {
+            writer.on_reach(reach as Arc<dyn Reach>);
+        }
+        let router = connectors::register(
+            Router::default(),
+            Arc::new(Store::new(path.clone())),
+            Arc::new(writer),
+            Arc::new(Secrets {
+                keychain: keychain(&chain),
+                user_data: root.clone(),
+            }),
+        );
+        (router, backend)
+    };
+    let ask = |router: &Router, server: &str| {
+        router.dispatch(
+            Request {
+                window: "main".into(),
+                channel: "connectors:connectOAuth".into(),
+                payload: Some(json!({ "serverId": server })),
+            },
+            &common::Unreachable,
+        )
+    };
+    let docs = "01900000-0000-7000-8000-000000000001";
+
+    // Without the core's machine there is no browser here: a sign-in is the backend's, which
+    // opens its own.
+    let (alone, backend) = router(None);
+    assert_eq!(
+        ask(&alone, docs).await,
+        json!({ "handedBackToTheBackend": "connectors:connectOAuth" })
+    );
+    assert!(backend.pushes.lock().expect("pushes").is_empty());
+    let mut kept = Vec::new();
+    files(&root, &mut kept);
+    assert!(kept.is_empty(), "nothing kept: {kept:?}");
+
+    let browser = Arc::new(Browser {
+        opened: std::sync::Mutex::default(),
+    });
+    let (reached, backend) = router(Some(Arc::clone(&browser)));
+    // Refused before a browser opens, in the TypeScript's words.
+    for (server, problem) in [
+        (
+            "01900000-0000-7000-8000-0000000000ff",
+            "That server no longer exists.",
+        ),
+        (
+            "01900000-0000-7000-8000-000000000002",
+            "\"Docs\" is not connected by signing in.",
+        ),
+        (
+            "01900000-0000-7000-8000-000000000003",
+            "\"Docs\" signs in with OAuth, which stores one value, but also asks for OTHER — so signing in could not connect it. Whoever wrote this connector has to declare it differently.",
+        ),
+    ] {
+        assert_eq!(
+            ask(&reached, server).await,
+            json!({ "ok": true, "data": { "connected": false, "problem": problem } }),
+            "{server}"
+        );
+    }
+    assert!(browser.opened.lock().expect("opened").is_empty());
+    // Signed in: the token kept under the name the definition declared, and announced.
+    assert_eq!(
+        ask(&reached, docs).await,
+        json!({ "ok": true, "data": { "connected": true, "problem": null } })
+    );
+    let opened = browser.opened.lock().expect("opened").clone();
+    assert_eq!(opened.len(), 1);
+    assert!(opened[0].starts_with("https://provider.example/authorize?response_type=code&client_id=eo&redirect_uri=http%3A%2F%2F127.0.0.1%3A"), "{}", opened[0]);
+    assert!(
+        opened[0].contains("&code_challenge_method=S256&scope=read"),
+        "{}",
+        opened[0]
+    );
+    let mut kept = Vec::new();
+    files(&root.join("mcp-server-secrets"), &mut kept);
+    assert!(
+        kept.iter()
+            .any(|file| file.contains(docs) && file.contains("TOKEN")),
+        "{kept:?}"
+    );
+    assert_eq!(
+        *backend.pushes.lock().expect("pushes"),
+        vec![
+            json!({ "channel": "config:changed", "payload": {} }),
+            json!({ "channel": "config:changed", "payload": {} }),
+            json!({ "channel": "config:changed", "payload": {} }),
+            json!({ "channel": "config:changed", "payload": {} }),
+        ]
     );
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_file(&path);

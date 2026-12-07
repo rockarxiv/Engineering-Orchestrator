@@ -15,12 +15,13 @@
 //! provider cache is keyed on are asked through [`crate::pack::Pack`]'s methods, whose defaults ask
 //! Node's pack over the link.
 //!
-//! **Where the core cannot vouch, Node answers.** Before the backend has started the supervisor
-//! (the paths a dispatch is prepared from are not known yet), for a desktop signed in to a record
-//! (whose outbound queue hears a side call's row in Node), and while `EO_COMPOSITION_NODE=1` asks
-//! for the composition as it was before R2 (what a run is held to when the provider host's turn
-//! lines are compared), the same call goes to Node with the same arguments, so the answer is the
-//! TypeScript's.
+//! **Every call is answered here** (rust/W8.md LE-2). Before `start` has said where the backend
+//! keeps its files, the answers read the paths `startMain` names under `<userData>` (boot's
+//! `supervisor_start_options`, [`Composition::set_before_start`]); a Codex agent's home, which only
+//! the provider host can choose, is refused until then in the supervisor's own words. On a desktop
+//! signed in to a record, a side call's row is written here and queued for the record as
+//! `sideCallCosts` queues it (`CoreDeviceRecord::queue_side_call`). `EO_COMPOSITION_NODE=1`, which
+//! held R2's turn lines to the composition as it was, is gone: nothing asks Node for it any more.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -60,11 +61,11 @@ pub struct Composition {
     user_data: PathBuf,
     /// The Node the backend runs on and module hosts are launched with (`process.execPath`).
     node_binary: Option<std::ffi::OsString>,
-    /// Whether the composition is answered here: not under `EO_COMPOSITION_NODE=1`.
-    native: bool,
     /// What the answers read of the backend's files where they were named here rather than by
     /// `start` (the replay of `ported-composition.json`).
     given: RefCell<Option<Facts>>,
+    /// What they read before `start` has said: the paths `startMain` names under `<userData>`.
+    before_start: RefCell<Option<Facts>>,
 }
 
 impl Composition {
@@ -78,9 +79,15 @@ impl Composition {
             supervisor: RefCell::new(Weak::new()),
             user_data,
             node_binary,
-            native: std::env::var_os("EO_COMPOSITION_NODE").is_none_or(|node| node != "1"),
             given: RefCell::new(None),
+            before_start: RefCell::new(None),
         }
+    }
+
+    /// Names what the answers read before `start` has said where the backend's files are: the
+    /// paths `startMain` (and boot's `supervisor_start_options`) name under `<userData>`.
+    pub fn set_before_start(&self, facts: Facts) {
+        *self.before_start.borrow_mut() = Some(facts);
     }
 
     /// Names what the answers read of the backend's files, in place of what `start` said.
@@ -89,7 +96,11 @@ impl Composition {
     }
 
     fn facts(&self, supervisor: &Supervisor) -> Option<Facts> {
-        self.given.borrow().clone().or_else(|| facts(supervisor))
+        self.given
+            .borrow()
+            .clone()
+            .or_else(|| facts(supervisor))
+            .or_else(|| self.before_start.borrow().clone())
     }
 
     /// Binds the supervisor whose store and providers the answers read.
@@ -100,11 +111,6 @@ impl Composition {
     /// What stands behind the composition: the registry's answers, the packs, Node.
     pub fn inner(&self) -> &Rc<dyn Pack> {
         &self.inner
-    }
-
-    /// Whether the composition is answered here (not under `EO_COMPOSITION_NODE=1`).
-    pub fn answers_here(&self) -> bool {
-        self.native
     }
 
     /// PROTOCOL.md's `node` as the core says it (rust/W8.md R2): its own environment, working
@@ -135,9 +141,7 @@ impl Pack for Composition {
         args: Value,
         cancel: Option<AbortSignal>,
     ) -> LocalFuture<Result<Value, String>> {
-        if self.native
-            && let Some(supervisor) = self.supervisor.borrow().upgrade()
-        {
+        if let Some(supervisor) = self.supervisor.borrow().upgrade() {
             let answered = match kind {
                 "engine" => answer_engine(self, &supervisor, method, &args),
                 "context" if method == "buildTurnContext" => {
@@ -334,14 +338,7 @@ fn answer_engine(
                 Ok(json!({ "node": node, "intelligence": intelligence }))
             }))
         }
-        "recordSideCall" => {
-            // The organisation's outbound queue hears a side call's row in Node (`onSideCallRecorded`).
-            if crate::core::record::device_record::installed().is_some_and(|record| record.linked())
-            {
-                return None;
-            }
-            Some(ready(record_side_call(me, args).map_err(thrown)))
-        }
+        "recordSideCall" => Some(ready(record_side_call(me, args).map_err(thrown))),
         "postArtifacts" => Some(super::post_artifacts::post_artifacts(
             Rc::clone(supervisor),
             composition.user_data.join("attachments"),
@@ -735,22 +732,12 @@ fn process_scope(supervisor: &Supervisor, args: &Value) -> Outcome<Value> {
     Ok(json!({ "runId": args["runId"], "memoryMaxMb": memory }))
 }
 
-/// `recordSideCall(db, { ...row, tokens, fork columns })`: the one row a side call leaves.
+/// `recordSideCall(db, { ...row, tokens, fork columns })`: the one row a side call leaves, and on a
+/// desktop signed in to a record, the command that tells the record what it cost where the record
+/// owns its item (`notifySideCallRecorded` heard by `sideCallCosts`, EO-514).
 fn record_side_call(supervisor: &Supervisor, args: &Value) -> Outcome<Value> {
     let totals = &args["totals"];
-    let fork = &args["fork"];
-    let or_null = |value: &Value| {
-        if value.is_null() {
-            Value::Null
-        } else {
-            value.clone()
-        }
-    };
-    let (fork_mode, fork_reason) = if eo_js::Js::of(fork).truthy() {
-        (or_null(&fork["mode"]), or_null(&fork["fallbackReason"]))
-    } else {
-        (Value::Null, Value::Null)
-    };
+    let (fork_mode, fork_reason) = fork_columns(&args["fork"]);
     let id = match args.get("id") {
         Some(Value::String(id)) => id.clone(),
         _ => supervisor.store.new_id(),
@@ -781,5 +768,50 @@ fn record_side_call(supervisor: &Supervisor, args: &Value) -> Outcome<Value> {
             rusqlite::params_from_iter(row.iter().map(crate::core::store::sql::bind)),
         )
     })?;
+    if let Some(record) = crate::core::record::device_record::installed() {
+        record.queue_side_call(&side_call_row(args, &row[0]))?;
+    }
     Ok(Value::Null)
+}
+
+/// `value ?? null`.
+fn or_null(value: &Value) -> Value {
+    if value.is_null() {
+        Value::Null
+    } else {
+        value.clone()
+    }
+}
+
+/// `forkColumns(fork)`: the fork's mode and fallback, `null` for no fork.
+fn fork_columns(fork: &Value) -> (Value, Value) {
+    if eo_js::Js::of(fork).truthy() {
+        (or_null(&fork["mode"]), or_null(&fork["fallbackReason"]))
+    } else {
+        (Value::Null, Value::Null)
+    }
+}
+
+/// The row `recordSideCall` holds for what `engine.recordSideCall` was sent, as the record's
+/// command reads it: what was sent but the totals and the fork, the totals' tokens (each cache
+/// count `null` where not sent), the fork's columns, and the row's id (`withDefaults`).
+pub fn side_call_row(args: &Value, id: &Value) -> Value {
+    let (fork_mode, fork_reason) = fork_columns(&args["fork"]);
+    let mut row = args.as_object().cloned().unwrap_or_default();
+    row.remove("totals");
+    row.remove("fork");
+    let totals = &args["totals"];
+    for key in ["tokensIn", "tokensOut"] {
+        match totals.get(key) {
+            Some(value) => row.insert(key.into(), value.clone()),
+            None => row.remove(key),
+        };
+    }
+    for key in ["cacheReadTokens", "cacheWriteTokens"] {
+        row.insert(key.into(), totals.get(key).cloned().unwrap_or(Value::Null));
+    }
+    row.insert("forkMode".into(), fork_mode);
+    row.insert("forkFallbackReason".into(), fork_reason);
+    row.insert("id".into(), id.clone());
+    Value::Object(row)
 }

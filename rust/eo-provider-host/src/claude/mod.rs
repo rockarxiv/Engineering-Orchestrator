@@ -4,6 +4,7 @@
 pub mod compat;
 pub mod hooks;
 pub mod map;
+pub mod models;
 pub mod options;
 pub mod processes;
 pub mod query;

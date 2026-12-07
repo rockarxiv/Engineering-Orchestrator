@@ -2192,6 +2192,59 @@
       "answer": null
     },
     {
+      "what": "side call: on an item the record does not own",
+      "method": "recordSideCall",
+      "args": {
+        "id": "0190ffff-0000-7000-8000-00000000ca13",
+        "purpose": "suggested_reply",
+        "projectId": "01900000-0000-7000-8000-000000000002",
+        "itemId": "01900000-0000-7000-8000-00000000000f",
+        "runId": "01900000-0000-7000-8000-00000000001e",
+        "backend": "claude",
+        "model": "a-model",
+        "totals": {
+          "tokensIn": 5,
+          "tokensOut": 1,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": 3
+        },
+        "costMicrocents": 7,
+        "startedAt": 1767225599500,
+        "durationMs": 400,
+        "outcome": "ok",
+        "reason": null,
+        "fork": {
+          "mode": "copy",
+          "fallbackReason": "no fork"
+        }
+      },
+      "answer": null
+    },
+    {
+      "what": "side call: on the record's item, no run, no reason",
+      "method": "recordSideCall",
+      "args": {
+        "id": "0190ffff-0000-7000-8000-00000000ca14",
+        "purpose": "suggested_reply",
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "backend": "codex",
+        "totals": {
+          "tokensIn": 3,
+          "tokensOut": 4,
+          "cacheWriteTokens": 1
+        },
+        "costMicrocents": 2,
+        "startedAt": 1767225599800,
+        "durationMs": 100,
+        "outcome": "failed",
+        "fork": {
+          "mode": "copy",
+          "fallbackReason": "no fork"
+        }
+      },
+      "answer": null
+    },
+    {
       "what": "artifacts: one text",
       "method": "postArtifacts",
       "args": {
@@ -4003,6 +4056,9 @@
       "thrown": "agent 0190ffff-0000-7000-8000-00000000beef not found"
     }
   ],
+  "linkedItems": [
+    "01900000-0000-7000-8000-00000000000c"
+  ],
   "written": {
     "sideCallQuery": "SELECT purpose, project_id, item_id, run_id, backend, model, tokens_in, tokens_out, cost_microcents, started_at, duration_ms, outcome, reason, cache_read_tokens, cache_write_tokens, fork_mode, fork_fallback_reason FROM side_calls ORDER BY rowid",
     "sideCalls": [
@@ -4043,6 +4099,91 @@
         "cache_write_tokens": null,
         "fork_mode": null,
         "fork_fallback_reason": null
+      },
+      {
+        "purpose": "suggested_reply",
+        "project_id": "01900000-0000-7000-8000-000000000002",
+        "item_id": "01900000-0000-7000-8000-00000000000f",
+        "run_id": "01900000-0000-7000-8000-00000000001e",
+        "backend": "claude",
+        "model": "a-model",
+        "tokens_in": 5,
+        "tokens_out": 1,
+        "cost_microcents": 7,
+        "started_at": 1767225599500,
+        "duration_ms": 400,
+        "outcome": "ok",
+        "reason": null,
+        "cache_read_tokens": null,
+        "cache_write_tokens": 3,
+        "fork_mode": "copy",
+        "fork_fallback_reason": "no fork"
+      },
+      {
+        "purpose": "suggested_reply",
+        "project_id": null,
+        "item_id": "01900000-0000-7000-8000-00000000000c",
+        "run_id": null,
+        "backend": "codex",
+        "model": null,
+        "tokens_in": 3,
+        "tokens_out": 4,
+        "cost_microcents": 2,
+        "started_at": 1767225599800,
+        "duration_ms": 100,
+        "outcome": "failed",
+        "reason": null,
+        "cache_read_tokens": null,
+        "cache_write_tokens": 1,
+        "fork_mode": "copy",
+        "fork_fallback_reason": "no fork"
+      }
+    ],
+    "queued": [
+      {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "kind": "sideCall",
+        "command": {
+          "kind": "sideCall",
+          "itemId": "01900000-0000-7000-8000-00000000000c",
+          "sideCallId": "0190ffff-0000-7000-8000-00000000ca11",
+          "purpose": "learning_review",
+          "runId": "01900000-0000-7000-8000-00000000001e",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 1200,
+          "tokensOut": 300,
+          "costMicrocents": 4500,
+          "startedAt": 1767225595000,
+          "durationMs": 4000,
+          "outcome": "ok",
+          "reason": null,
+          "cacheReadTokens": 900,
+          "cacheWriteTokens": null,
+          "forkMode": "fork",
+          "forkFallbackReason": null
+        }
+      },
+      {
+        "itemId": "01900000-0000-7000-8000-00000000000c",
+        "kind": "sideCall",
+        "command": {
+          "kind": "sideCall",
+          "itemId": "01900000-0000-7000-8000-00000000000c",
+          "sideCallId": "0190ffff-0000-7000-8000-00000000ca14",
+          "purpose": "suggested_reply",
+          "backend": "codex",
+          "tokensIn": 3,
+          "tokensOut": 4,
+          "costMicrocents": 2,
+          "startedAt": 1767225599800,
+          "durationMs": 100,
+          "outcome": "failed",
+          "cacheReadTokens": null,
+          "cacheWriteTokens": 1,
+          "forkMode": "copy",
+          "forkFallbackReason": "no fork"
+        }
       }
     ],
     "commentQuery": "SELECT item_id AS itemId, author_type AS authorType, author_id AS authorId, body, run_id AS runId, kind FROM comments WHERE kind = 'output' ORDER BY rowid",

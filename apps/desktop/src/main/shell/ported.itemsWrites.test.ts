@@ -765,6 +765,35 @@ describe("the item writes the shell makes in Rust", () => {
         HELD_TABLES,
       ],
       [
+        "what claimItem, takeOverItem and assignItem throw on: an item that is not there, and a person with no row",
+        desk,
+        [
+          ["items:claim", { itemId: ITEM_GONE }],
+          ["items:claim", { itemId: ITEM(5), actingDeviceId: null }],
+          ["items:takeOver", { itemId: ITEM_GONE, fromPersonId: ANNA }],
+          ["items:assign", { itemId: ITEM(5), personId: ANNA }],
+          ["items:assign", { itemId: ITEM(1), personId: STRANGER }],
+          ["items:assign", { itemId: ITEM(1), personId: STRANGER, actingDeviceId: DEVICE }],
+        ],
+        HELD_TABLES,
+      ],
+      [
+        "what they throw on a desktop with no local person",
+        () => {
+          desk();
+          db.run(sql`DELETE FROM group_members WHERE person_id = ${LOCAL_PERSON_ID}`);
+          db.run(sql`DELETE FROM people WHERE id = ${LOCAL_PERSON_ID}`);
+        },
+        [
+          ["items:claim", { itemId: ITEM(1) }],
+          ["items:takeOver", { itemId: ITEM(2), fromPersonId: ANNA }],
+          ["items:assign", { itemId: ITEM(1), personId: ANNA }],
+          ["items:claim", { itemId: ITEM(1), actingDeviceId: null }],
+          ["items:update", { itemId: ITEM(1), title: "x" }],
+        ],
+        HELD_TABLES,
+      ],
+      [
         "items:assign refused",
         desk,
         refusals("items:assign", [undefined, null, {}, [], { itemId: ITEM(1) }, { personId: ANNA }, { itemId: ITEM(1), personId: 7, actingDeviceId: "d".repeat(101) }]),

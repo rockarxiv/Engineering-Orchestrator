@@ -83,13 +83,7 @@ export function moduleStepAnswers(deps: ModuleStepDeps): Record<string, (args: R
       }).catch((error: unknown) => ({ ok: false as const, reason: error instanceof Error ? error.message : String(error) }));
       return { outcome, lines, cwd, ensured };
     },
-    // `launcher.items.context({ item, runId, workspace })` (EO-711), or null with no launcher: asked
-    // only where the run that moved the item into the step ran an action a pack claims, whose
-    // result key is the pack's (`createRunResultKey`); every other context is the core's (R3).
-    "modules.runContext": async ({ itemId, runId, workspace }) => {
-      const reader = deps.moduleLauncher?.items;
-      if (reader === undefined) return null;
-      return reader.context({ item: requireItem(db, itemId), runId: String(runId), workspace: workspace as { cwd: string; kind: string; workspaceId: string | null } });
-    },
+    // `modules.runContext` is gone (rust/W8.md LE-2): a pack-claimed run's result key is read by
+    // the pack in Rust (`Pack::run_result_key`), so the core builds every context itself.
   };
 }

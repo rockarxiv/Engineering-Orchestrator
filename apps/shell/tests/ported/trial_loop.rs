@@ -5,8 +5,9 @@
 //! Each case's rows loaded into a migrated database, and its steps taken in order: Approve design
 //! pressed through the core's view, each later assistant turn's rows written as the recording
 //! wrote them, and each continuation handed to the loop as the developer pack's `onRunSucceeded`
-//! hands it, the clock where the recording stopped it. The answer, the nudges the engine was
-//! asked for, the pushes and every table after must be the TypeScript's.
+//! hands it, the clock where the recording stopped it; and before a turn's rows, the question the
+//! supervisor asks while it is open (`proposed_trial_problem`, rust/W8.md LE-2). The answer, the
+//! nudges the engine was asked for, the pushes and every table after must be the TypeScript's.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -20,7 +21,7 @@ use eo_shell::core::repo::StoreUnported;
 use eo_shell::core::roles::conversation_view::NoDrafts;
 use eo_shell::core::store::{Announce, Outcome, Recorder, Store};
 use eo_shell::core::supervisor::seams::LocalFuture;
-use eo_shell::core::trials::design::continue_trial_loop;
+use eo_shell::core::trials::design::{continue_trial_loop, proposed_trial_problem};
 use eo_shell::core::unported::{Deps, Unported};
 use eo_shell::ported::write::{Pusher, Writer};
 use serde_json::{Value, json};
@@ -131,6 +132,7 @@ fn the_trial_loop_answers_writes_pushes_and_asks_as_the_typescript_does() {
         .map(str::to_owned)
         .collect();
     let mut loops = 0;
+    let mut problems = 0;
     for case in recording["cases"].as_array().expect("cases") {
         let what = case["what"].as_str().unwrap_or_default();
         let connection = common::migrated();
@@ -195,7 +197,43 @@ fn the_trial_loop_answers_writes_pushes_and_asks_as_the_typescript_does() {
             }
             clock.set(step["now"].as_i64().expect("now"));
             supervisor.0.borrow_mut().clear();
-            let result = if step["do"] == "press" {
+            let result = if step["do"] == "problem" {
+                // `proposedTrialProblem` while the turn is open (rust/W8.md LE-2): its run written
+                // as running, asked, and taken away again, as the recording did.
+                strings(&step["rows"], &mut known);
+                strings(&step["value"], &mut known);
+                writer
+                    .write(|transaction| {
+                        common::append(transaction, &step["rows"]);
+                        Ok(())
+                    })
+                    .expect("the open run");
+                let engine = Engine(&supervisor);
+                let unported = StoreUnported::new(&store, &engine);
+                let deps = Deps::new(&store, &unported);
+                let conversation = deps
+                    .get_item(step["conversationId"].as_str().expect("a conversation"))
+                    .expect("the conversation")
+                    .expect("a conversation");
+                let problem = proposed_trial_problem(
+                    deps,
+                    &conversation,
+                    step["runId"].as_str().expect("a run"),
+                    &step["value"],
+                )
+                .unwrap_or_else(|thrown| panic!("{what}: the problem threw {}", thrown.0));
+                writer
+                    .write(|transaction| {
+                        transaction.execute(
+                            "DELETE FROM runs WHERE id = ?1",
+                            [step["runId"].as_str().expect("a run")],
+                        )?;
+                        Ok(())
+                    })
+                    .expect("the open run taken away");
+                problems += 1;
+                problem.map_or(Value::Null, Value::String)
+            } else if step["do"] == "press" {
                 strings(&step["payload"], &mut known);
                 let channel = step["channel"].as_str().expect("channel");
                 runtime.block_on(view.answer(channel, Some(&step["payload"])))
@@ -261,4 +299,5 @@ fn the_trial_loop_answers_writes_pushes_and_asks_as_the_typescript_does() {
         }
     }
     assert!(loops >= 6, "a recording of {loops} continuations");
+    assert!(problems >= 5, "a recording of {problems} open turns asked");
 }

@@ -2663,7 +2663,11 @@
         "ok": true,
         "data": null
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "an item on no step: nothing to brief",
@@ -2678,7 +2682,11 @@
           "parts": []
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "the default: the summary, the current output and the verdict of the step before",
@@ -2715,7 +2723,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "a person's decision in the same millisecond as its move: the verdict, and a blank summary left out",
@@ -2745,7 +2757,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "filed straight onto the decision: no output and no step before",
@@ -2782,7 +2798,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "a declared brief: each part as declared, in order",
@@ -2910,7 +2930,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "a declared brief with nothing said",
@@ -3038,7 +3062,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "Approve plan, by its template id: the plan beside every comment awaiting it",
@@ -3110,7 +3138,68 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "The plan",
+            "body": "Rename it and answer the rest.",
+            "author": null,
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment on src/a.ts line 3",
+            "body": "> Rename this.\n>\n> And that.\n\n[Open it on the forge](https://github.com/acme/shop/pull/2#discussion_r11)\n\n**Planned change:** Rename the total.\n\n**Planned reply:** Renamed.",
+            "author": "@rev",
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment on the pull request",
+            "body": "> Also the README.\n\n**Planned reply:** The plan has none for this comment.",
+            "author": "@owner",
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment `issue-comment:13`",
+            "body": "EO recorded no text for this one. Read it on the pull request, where its forge id says which it is.\n\n**Planned reply:** The plan has none for this comment.",
+            "author": null,
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Request for changes",
+            "body": "Changes were requested on the pull request.\n\n**Planned change:** None — no change is proposed.\n\n**Planned reply:** Nothing to change.",
+            "author": "@rev",
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Request for changes",
+            "body": "Changes were requested on the pull request.\n\n**Planned reply:** The plan has none for this comment.",
+            "author": null,
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment on the pull request",
+            "body": "> Why?\n\n[Open it on the forge](https://github.com/acme/shop/pull/2#issuecomment-14)\n\n**Planned reply:** The plan has none for this comment.",
+            "author": "@who",
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment `issue-comment:15`",
+            "body": "> Something EO said in\n> another shape.\n\n**Planned reply:** The plan has none for this comment.",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Approve plan with no plan made yet",
@@ -3154,7 +3243,40 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "The plan",
+            "body": "EO has no plan on record for these comments yet.",
+            "author": null,
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment on src/a.ts line 3",
+            "body": "> Rename this.\n>\n> And that.\n\n[Open it on the forge](https://github.com/acme/shop/pull/2#discussion_r11)\n\n**Planned reply:** No plan has been made yet.",
+            "author": "@rev",
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment on the pull request",
+            "body": "> Also the README.\n\n**Planned reply:** No plan has been made yet.",
+            "author": "@owner",
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comment `issue-comment:13`",
+            "body": "EO recorded no text for this one. Read it on the pull request, where its forge id says which it is.\n\n**Planned reply:** No plan has been made yet.",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Approve plan after the plan's review: a plan and nothing awaiting it",
@@ -3184,7 +3306,26 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "The plan",
+            "body": "Nothing needs answering.",
+            "author": null,
+            "createdAt": null
+          },
+          {
+            "show": "computed",
+            "heading": "Comments awaiting a plan",
+            "body": "No pull request comment is awaiting a plan.",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Approve plan with nothing to plan for and no plan: the default",
@@ -3214,7 +3355,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "an agent's step mapped from the template: never a pack's brief",
@@ -3244,7 +3389,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "a user step the pack does not know: the default",
@@ -3274,7 +3423,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "Done with no pull request: the default",
@@ -3304,7 +3457,11 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": null,
+        "problems": []
+      }
     },
     {
       "what": "Done on an address no forge has: merged, when EO last checked",
@@ -3327,7 +3484,19 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://example.com/acme/shop/14](https://example.com/acme/shop/14)\n\n**State:** Merged, when EO last checked.\n\n**Checks:** not known — EO cannot tell which forge this address is on.",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done on an address no forge has: closed, when EO last checked",
@@ -3350,7 +3519,19 @@
           ]
         }
       },
-      "calls": []
+      "calls": [],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://example.com/acme/shop/15](https://example.com/acme/shop/15)\n\n**State:** Closed without being merged, when EO last checked.\n\n**Checks:** not known — EO cannot tell which forge this address is on.",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done, open, with a check failed, one running, one passed, and a status",
@@ -3474,7 +3655,19 @@
           "cwd": "$ROOT/shop",
           "env": "GH_NO_UPDATE_NOTIFIER=1\nGH_PAGER=\nGH_PROMPT_DISABLED=1\nGLAB_PAGER=\nPAGER=cat\nNO_COLOR=1\nCLICOLOR=0\nGIT_TERMINAL_PROMPT=0\nGIT_ASKPASS=echo\nSSH_ASKPASS=echo\nSSH_ASKPASS_REQUIRE=never\n"
         }
-      ]
+      ],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://github.com/acme/shop/pull/3](https://github.com/acme/shop/pull/3)\n\n**State:** Open.\n\n**Checks:** 1 failed, 1 still running, 2 passed.\n\n- [test](https://github.com/acme/shop/actions/runs/1/job/31): failed\n- [lint](https://github.com/acme/shop/actions/runs/1/job/32): running\n- [build](https://github.com/acme/shop/actions/runs/1/job/33): passed\n- [ci/coverage](https://ci.example.com/41): passed",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done, merged, every check passed",
@@ -3598,7 +3791,19 @@
           "cwd": "$ROOT/shop",
           "env": "GH_NO_UPDATE_NOTIFIER=1\nGH_PAGER=\nGH_PROMPT_DISABLED=1\nGLAB_PAGER=\nPAGER=cat\nNO_COLOR=1\nCLICOLOR=0\nGIT_TERMINAL_PROMPT=0\nGIT_ASKPASS=echo\nSSH_ASKPASS=echo\nSSH_ASKPASS_REQUIRE=never\n"
         }
-      ]
+      ],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://github.com/acme/shop/pull/4](https://github.com/acme/shop/pull/4)\n\n**State:** Merged.\n\n**Checks:** all 2 passed.\n\n- [test](https://github.com/acme/shop/actions/runs/1/job/34): passed\n- [lint](https://github.com/acme/shop/actions/runs/1/job/35): passed",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done, closed, with no checks reported",
@@ -3722,7 +3927,19 @@
           "cwd": "$ROOT/shop",
           "env": "GH_NO_UPDATE_NOTIFIER=1\nGH_PAGER=\nGH_PROMPT_DISABLED=1\nGLAB_PAGER=\nPAGER=cat\nNO_COLOR=1\nCLICOLOR=0\nGIT_TERMINAL_PROMPT=0\nGIT_ASKPASS=echo\nSSH_ASKPASS=echo\nSSH_ASKPASS_REQUIRE=never\n"
         }
-      ]
+      ],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://github.com/acme/shop/pull/5](https://github.com/acme/shop/pull/5)\n\n**State:** Closed without being merged.\n\n**Checks:** none reported.",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done, the forge signed out: what the watch last saw, and why",
@@ -3763,7 +3980,19 @@
           "cwd": "$ROOT/shop",
           "env": "GH_NO_UPDATE_NOTIFIER=1\nGH_PAGER=\nGH_PROMPT_DISABLED=1\nGLAB_PAGER=\nPAGER=cat\nNO_COLOR=1\nCLICOLOR=0\nGIT_TERMINAL_PROMPT=0\nGIT_ASKPASS=echo\nSSH_ASKPASS=echo\nSSH_ASKPASS_REQUIRE=never\n"
         }
-      ]
+      ],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://github.com/acme/shop/pull/6](https://github.com/acme/shop/pull/6)\n\n**State:** Merged, when EO last checked.\n\n**Checks:** not known — EO could not ask the forge. `gh` is not signed in to this forge, so EO cannot ask it about this pull request. Run `gh auth login`, then the check will go on. It said: To get started with GitHub CLI, please run:  gh auth login",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done after the watch, on a step of another id: the forge answering with something that is not JSON",
@@ -3803,7 +4032,19 @@
           "cwd": "$ROOT/shop",
           "env": "GH_NO_UPDATE_NOTIFIER=1\nGH_PAGER=\nGH_PROMPT_DISABLED=1\nGLAB_PAGER=\nPAGER=cat\nNO_COLOR=1\nCLICOLOR=0\nGIT_TERMINAL_PROMPT=0\nGIT_ASKPASS=echo\nSSH_ASKPASS=echo\nSSH_ASKPASS_REQUIRE=never\n"
         }
-      ]
+      ],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://github.com/acme/shop/pull/7](https://github.com/acme/shop/pull/7)\n\n**State:** Not known: EO has not seen it merged.\n\n**Checks:** not known — EO could not ask the forge. `gh` answered with something that is not JSON, so EO could not read this pull request.",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done with no repository: asked from the temporary directory",
@@ -3844,7 +4085,19 @@
           "cwd": "/tmp",
           "env": "GH_NO_UPDATE_NOTIFIER=1\nGH_PAGER=\nGH_PROMPT_DISABLED=1\nGLAB_PAGER=\nPAGER=cat\nNO_COLOR=1\nCLICOLOR=0\nGIT_TERMINAL_PROMPT=0\nGIT_ASKPASS=echo\nSSH_ASKPASS=echo\nSSH_ASKPASS_REQUIRE=never\n"
         }
-      ]
+      ],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://github.com/acme/shop/pull/8](https://github.com/acme/shop/pull/8)\n\n**State:** Not known: EO has not seen it merged.\n\n**Checks:** not known — EO could not ask the forge. `gh` could not read this pull request: HTTP 502: Bad Gateway",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     },
     {
       "what": "Done on GitLab: a pipeline's jobs",
@@ -3953,7 +4206,19 @@
           "cwd": "$ROOT/lab",
           "env": "GH_NO_UPDATE_NOTIFIER=1\nGH_PAGER=\nGH_PROMPT_DISABLED=1\nGLAB_PAGER=\nPAGER=cat\nNO_COLOR=1\nCLICOLOR=0\nGIT_TERMINAL_PROMPT=0\nGIT_ASKPASS=echo\nSSH_ASKPASS=echo\nSSH_ASKPASS_REQUIRE=never\n"
         }
-      ]
+      ],
+      "rendered": {
+        "parts": [
+          {
+            "show": "computed",
+            "heading": "Pull request",
+            "body": "[https://gitlab.example.com/acme/lab/-/merge_requests/9](https://gitlab.example.com/acme/lab/-/merge_requests/9)\n\n**State:** Merged.\n\n**Checks:** 1 still running, 1 passed.\n\n- [test](https://gitlab.example.com/acme/lab/-/jobs/1): passed\n- deploy: running",
+            "author": null,
+            "createdAt": null
+          }
+        ],
+        "problems": []
+      }
     }
   ]
 }

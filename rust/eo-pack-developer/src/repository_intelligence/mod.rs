@@ -307,27 +307,34 @@ pub fn answer_channel(
     Some(Box::pin(std::future::ready(answer)))
 }
 
-/// How a lent server is wrapped on this thread's supervisor: the Node it launches module hosts
-/// with (`engine.providerFacts`' `node.execPath`, which is what its adapters compare a launch
-/// against) and the supervisor's script beside the `eo` server's. None where no supervisor is
-/// installed or the script is not known, and the provider's command line is handed over
-/// untouched, as the TypeScript does with no `superviseWith`.
-async fn supervise_here() -> Option<delivery::Supervise> {
+/// How a lent server is wrapped on this thread's supervisor: `eo-mcp-supervisor` where this
+/// launch chose it (the core's own Node context's `supervisor.binary`, rust/W8.md N1), else the
+/// Node it launches module hosts with (`node.execPath`, which is what its adapters compare a
+/// launch against) and the supervisor's script beside the `eo` server's. Read from the core's
+/// composition rather than asked as `engine.providerFacts` on every dispatch, which would also
+/// ask for the pack's fingerprint (rust/W8.md LE-2). None where no supervisor is installed or the
+/// script is not known, and the provider's command line is handed over untouched, as the
+/// TypeScript does with no `superviseWith`.
+fn supervise_here() -> Option<delivery::Supervise> {
     let script = eo_core::pack::mcp_server_supervisor_script()?;
-    let pack = eo_core::pack::supervisor_pack()?;
-    let facts = pack
-        .call("engine", "providerFacts", json!({}), None)
-        .await
-        .ok()?;
+    let facts = json!({ "node": eo_core::pack::supervisor_node_context()? });
     let exec_path = facts["node"]["execPath"].as_str()?.to_owned();
-    Some(delivery::Supervise { exec_path, script })
+    let binary = facts["node"]["supervisor"]["binary"]
+        .as_str()
+        .filter(|binary| !binary.is_empty())
+        .map(str::to_owned);
+    Some(delivery::Supervise {
+        exec_path,
+        script,
+        binary,
+    })
 }
 
 /// The git kind's `lend` (`kinds.lend`): what this checkout lends a turn of the index, `{
 /// mcpServers, notices }`.
 pub async fn lend(store: &Store, item: &Value, agent: &Value, cwd: &str) -> Outcome<Value> {
     let name = crate::answering::js_string(&agent["name"]);
-    let supervise = supervise_here().await;
+    let supervise = supervise_here();
     let root = root_for(store);
     let now = || store.now();
     delivery::Delivery {

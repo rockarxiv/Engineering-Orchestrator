@@ -217,7 +217,6 @@ function madeHere(kept: Asked[]): Asked[] {
   const base = kept.find((call) => call.args.action === "implement" && (call.tables.items ?? []).length === 1);
   if (base === undefined) return [];
   const item = base.tables.items![0] as Record<string, unknown>;
-  const pipeline = (base.tables.pipelines ?? [])[0] as Record<string, unknown> | undefined;
   const types = (base.tables.item_types ?? []) as Record<string, unknown>[];
   const typeOf = (container: boolean) => types.find((type) => type.project_id === item.project_id && type.container === (container ? 1 : 0)) ?? types.find((type) => type.container === (container ? 1 : 0));
   const leaf = typeOf(false);
@@ -252,14 +251,6 @@ function madeHere(kept: Asked[]): Asked[] {
   };
   const patterned = { ...base.tables, action_definitions: [definition("lint", { properties: { notes: { type: "string", pattern: "[" } } })] };
   const onType = (type: Record<string, unknown> | undefined) => (type === undefined ? base.tables : { ...base.tables, items: [{ ...item, type_id: type.id }] });
-  const trial =
-    pipeline === undefined
-      ? undefined
-      : {
-          ...base.tables,
-          items: [{ ...item, trial_at: 1 }],
-          pipelines: [{ ...pipeline, trial_at: 1, trial_actions: JSON.stringify([{ role: "reviewer", action: "audit", description: "", results: [{ key: "ok", label: "OK", meaning: "" }], fields: {} }]) }],
-        };
   const missing = { ...base.tables, items: [] };
   const asked = (what: string, method: string, args: Record<string, unknown>, tables: Record<string, unknown[]>, node?: true): Asked => ({ what, method, args, tables, ...(node ? { node } : {}) });
   const about = (action: string, role: string | null, raw?: unknown) => ({ itemId: item.id, action, role, ...(raw === undefined ? {} : { raw }), runId: "01900000-0000-7000-8000-0000000000f9" });
@@ -339,7 +330,42 @@ function madeHere(kept: Asked[]): Asked[] {
     // The core says the TypeScript's own throw (`requireItem`, rust/W8.md LD-1).
     schema("an item that is not there", "implement", "implementer", missing),
     result("an item that is not there", "implement", "implementer", implemented, missing),
-    ...(trial === undefined ? [] : [schema("a trial proposing actions", "implement", "implementer", trial, true), result("a trial proposing actions", "implement", "implementer", implemented, trial, true)]),
+  ];
+}
+
+/** What the cases on a trial are named by, so the recording's own are made again here. */
+const ON_TRIAL = "a trial proposing actions";
+
+/**
+ * A trial whose draft proposes actions, laid over the installation's by the core since rust/W8.md
+ * LE-2 (`registry_answers::item_definitions`), made on the rows of a call the scenarios made: an
+ * action the trial leaves alone, the one it proposes (its schema, a result it reads and one it
+ * refuses), and a proposal whose answer document the core cannot vouch ajv compiles, still Node's.
+ */
+function onTrial(kept: Asked[]): Asked[] {
+  const base = kept.find((call) => call.args.action === "implement" && (call.tables.items ?? []).length === 1);
+  const pipeline = (base?.tables.pipelines ?? [])[0] as Record<string, unknown> | undefined;
+  if (base === undefined || pipeline === undefined) return [];
+  const item = base.tables.items![0] as Record<string, unknown>;
+  const proposing = (actions: unknown[]) => ({ ...base.tables, items: [{ ...item, trial_at: 1 }], pipelines: [{ ...pipeline, trial_at: 1, trial_actions: JSON.stringify(actions) }] });
+  const audit = { role: "reviewer", action: "audit", description: "", results: [{ key: "ok", label: "OK", meaning: "" }], fields: {} };
+  const trial = proposing([audit]);
+  const noted = proposing([{ ...audit, results: [{ key: "ok", label: "OK", meaning: "Fine." }, { key: "no", label: "No", meaning: "Not fine." }], fields: { type: "object", properties: { notes: { type: "string", minLength: 2 } }, required: ["notes"] } }]);
+  const unvouched = proposing([{ ...audit, fields: { properties: { notes: { type: "string", pattern: "[" } } } }]);
+  const about = (action: string, role: string | null, raw?: unknown) => ({ itemId: item.id, action, role, ...(raw === undefined ? {} : { raw }), runId: "01900000-0000-7000-8000-0000000000f9" });
+  const asked = (what: string, method: string, args: Record<string, unknown>, tables: Record<string, unknown[]>, node?: true): Asked => ({ what: `${ON_TRIAL}: ${what}`, method, args, tables, ...(node ? { node } : {}) });
+  const implemented = { branch: "eo/SC-1", summary: "Done.", handoff: "Nothing else." };
+  return [
+    asked("implement", "outputSchemaFor", about("implement", "implementer"), trial),
+    asked("implement", "validateActionResult", about("implement", "implementer", implemented), trial),
+    asked("audit", "outputSchemaFor", about("audit", "reviewer"), trial),
+    asked("audit, read", "validateActionResult", about("audit", "reviewer", { result: "ok", summary: "Fine." }), trial),
+    asked("audit with notes", "outputSchemaFor", about("audit", "reviewer"), noted),
+    asked("audit with notes, read", "validateActionResult", about("audit", "reviewer", { result: "no", summary: "Not yet.", notes: "Missing a test." }), noted),
+    asked("audit with notes, refused", "validateActionResult", about("audit", "reviewer", { result: "maybe", notes: "x" }), noted),
+    asked("audit, asked of another role", "outputSchemaFor", about("audit", "implementer"), noted),
+    asked("a proposal outside the grammar", "outputSchemaFor", about("audit", "reviewer"), unvouched, true),
+    asked("a proposal outside the grammar, read", "validateActionResult", about("audit", "reviewer", { result: "ok", summary: "x" }), unvouched, true),
   ];
 }
 
@@ -383,10 +409,15 @@ describe("an action's output schema, as the core answers it", () => {
       capture !== undefined && capture !== "" && process.env.EO_UPDATE_PORTED === "1"
         ? (() => {
             const kept = gathered(capture).map((call) => (handedOn(call.method, call.args) ? { ...call, node: true as const } : call));
-            return [...kept, ...madeHere(kept)];
+            return [...kept, ...madeHere(kept), ...onTrial(kept)];
           })()
         : existsSync(fixture)
-          ? (JSON.parse(readFileSync(fixture, "utf8")) as { cases: Case[] }).cases.map(({ what, method, args, tables, node }) => ({ what, method, args, tables, ...(node ? { node } : {}) }))
+          ? (() => {
+              const held = (JSON.parse(readFileSync(fixture, "utf8")) as { cases: Case[] }).cases
+                .filter((one) => !one.what.startsWith(ON_TRIAL))
+                .map(({ what, method, args, tables, node }) => ({ what, method, args, tables, ...(node ? { node } : {}) }));
+              return [...held, ...onTrial(held)];
+            })()
           : [];
     const { db } = handle;
     const packs = defaultPacks({ db });

@@ -611,7 +611,8 @@ pub fn default_claude_small_model() -> Option<String> {
 }
 
 /// `supervisorStartOptions(engineOptions)` for a core that boots itself: where a dispatch is
-/// prepared from, under `user_data` and the development tree, and Claude's small model's default
+/// prepared from, under `user_data` and the bundle's resources or the development tree
+/// (`resources`, rust/W8.md N1), and Claude's small model's default
 /// ([`default_claude_small_model`]), as `coreLoop.ts` hands it. `node` (the provider host's Node
 /// context) is not said here (rust/W8.md, R2); the provider host is the core's own to find.
 pub fn supervisor_start_options(
@@ -619,18 +620,17 @@ pub fn supervisor_start_options(
     home: Option<&Path>,
     demo_provider_delay_ms: Option<f64>,
 ) -> Value {
-    let main = migrate::development_source_main();
     let path = |path: PathBuf| Value::String(path.to_string_lossy().into_owned());
     let mut roots = vec![path(user_data.join("codex-homes"))];
     if let Some(home) = home {
         roots.push(path(home.join(".eo").join("codex-homes")));
     }
     let mut options = json!({
-        "eoMcpServerPath": path(main.join("mcp").join("eoServer.mjs")),
+        "eoMcpServerPath": path(crate::resources::eo_mcp_server_script()),
         "dbPath": path(user_data.join("eo.db")),
         "runtimeRoot": path(user_data.join("runtimes")),
         "codexHomeRoots": roots,
-        "codexSearchHookCommandPath": path(main.join("providers").join("codexSearchHookCommand.mjs")),
+        "codexSearchHookCommandPath": path(crate::resources::codex_search_hook_command()),
         "apiKeysDirectory": path(user_data.join("credentials")),
         "mcpServerSecretsDirectory": path(user_data.join("mcp-server-secrets")),
         "organisationSecretsDirectory": path(user_data.join("organisation-secrets")),

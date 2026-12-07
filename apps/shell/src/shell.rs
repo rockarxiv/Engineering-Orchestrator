@@ -85,10 +85,11 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let hello = ToBackend::Hello(Box::new(Hello {
         user_data_path: user_data.to_string_lossy().into_owned(),
         version: app.package_info().version.to_string(),
-        // Packaging Node and the backend beside the shell is still to come; until then every
-        // shell runs the development build.
+        // The backend is still the development build until L1, so not packaged; but in a bundle
+        // it reads the same resources the core does (`resources.ts`, rust/W8.md N1).
         is_packaged: false,
-        resources_path: None,
+        resources_path: ::eo_core::resources::resources_path()
+            .map(|path| path.to_string_lossy().into_owned()),
         platform,
         keychain: keychain.clone(),
         window: WindowState {
@@ -210,7 +211,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             // The module host its checks run on: the backend's Node and `moduleHost.mjs`, with
             // the keychain this shell found, which module secrets decrypt with.
             check: Arc::new(eo_core::jobs::module_host::ModuleHost::new(
-                eo_core::jobs::module_host::ModuleHostCommand::beside_backend(
+                eo_core::jobs::module_host::ModuleHostCommand::this_launch(
                     command.node.clone(),
                     &command.entry,
                 ),
@@ -241,12 +242,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
                 keychain: keychain.clone(),
                 provider_host: None,
                 // S8: a module step's host, the one a watch job's check runs on.
-                module_host: Some(
-                    eo_core::jobs::module_host::ModuleHostCommand::beside_backend(
-                        command.node.clone(),
-                        &command.entry,
-                    ),
-                ),
+                module_host: Some(eo_core::jobs::module_host::ModuleHostCommand::this_launch(
+                    command.node.clone(),
+                    &command.entry,
+                )),
                 rust_pack: rust_owns.has(eo_core::owns::PACK_DEVELOPER),
             },
         ));
@@ -297,9 +296,19 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if shell.owns.has(eo_core::outbound::NAME) {
         writer.on_kick(eo_core::outbound::kicker(shell.core.clone()));
     }
+    // What only the core answers for a ported write, where it does (rust/W8.md LE-1).
+    writer.on_reach(Arc::new(eo_core::reach::CoreReach {
+        core: shell.core.clone(),
+        owns: shell.owns.clone(),
+        machine: Arc::clone(&machine) as Arc<dyn eo_core::machine::Machine>,
+    }));
     let door = Arc::new(eo_core::door::Locks(Arc::clone(&writer)));
-    // The role prompts the backend reads (`usePromptsDir`), where its entry finds them.
-    let prompts = ported::registry::development_prompts_dir(&command.entry);
+    // The role prompts the backend reads (`usePromptsDir`): the bundle's, else where its entry
+    // finds them.
+    let prompts = ::eo_core::resources::bundle().map_or_else(
+        || ported::registry::development_prompts_dir(&command.entry),
+        |bundle| bundle.prompts(),
+    );
     // W8 C4b's channels read them too, and write through the same writer.
     let backends = (Arc::clone(&writer), prompts.clone());
     let mut router = ported::router(

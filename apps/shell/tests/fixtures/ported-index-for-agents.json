@@ -4227,6 +4227,250 @@
       }
     },
     {
+      "what": "the third ticket's directory holds zeta.txt",
+      "call": {
+        "write": "$ROOT/worktrees/SHOP-3/zeta.txt",
+        "text": "\n"
+      },
+      "answer": null,
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
+      "what": "the third ticket's directory holds beta.txt",
+      "call": {
+        "write": "$ROOT/worktrees/SHOP-3/beta.txt",
+        "text": "\n"
+      },
+      "answer": null,
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
+      "what": "the third ticket's directory holds 1-notes.txt",
+      "call": {
+        "write": "$ROOT/worktrees/SHOP-3/1-notes.txt",
+        "text": "\n"
+      },
+      "answer": null,
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
+      "what": "the third ticket's directory holds Alpha.md",
+      "call": {
+        "write": "$ROOT/worktrees/SHOP-3/Alpha.md",
+        "text": "\n"
+      },
+      "answer": null,
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
       "what": "the index step is refused a checkout it cannot prepare, and builds nothing",
       "call": {
         "pack": "builtins.run",
@@ -4241,12 +4485,252 @@
       "answer": {
         "outcome": {
           "ok": false,
-          "reason": "SHOP-3's worktree goes at `$ROOT/worktrees/SHOP-3`, and that path already holds a directory that is not a git checkout (.fake-indexer-fails-index). Nothing was created or re-attached there — clear the path or move what is in it, then reply to retry."
+          "reason": "SHOP-3's worktree goes at `$ROOT/worktrees/SHOP-3`, and that path already holds a directory that is not a git checkout (.fake-indexer-fails-index, 1-notes.txt, Alpha.md and 2 more). Nothing was created or re-attached there — clear the path or move what is in it, then reply to retry."
         },
         "lines": [],
         "cwd": null,
         "ensured": false
       },
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
+      "what": "zeta.txt is taken out of the third ticket's directory",
+      "call": {
+        "remove": "$ROOT/worktrees/SHOP-3/zeta.txt"
+      },
+      "answer": null,
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
+      "what": "beta.txt is taken out of the third ticket's directory",
+      "call": {
+        "remove": "$ROOT/worktrees/SHOP-3/beta.txt"
+      },
+      "answer": null,
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
+      "what": "1-notes.txt is taken out of the third ticket's directory",
+      "call": {
+        "remove": "$ROOT/worktrees/SHOP-3/1-notes.txt"
+      },
+      "answer": null,
+      "left": {
+        "indexes": [
+          {
+            "item": "SHOP-1",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-1/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": 0,
+            "lastSyncChangedFiles": 0,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 397,
+            "updatedAt": 1750000000000
+          },
+          {
+            "item": "SHOP-2",
+            "provider": "codewiki",
+            "indexPath": "$ROOT/worktrees/SHOP-2/.codewiki",
+            "status": "ready",
+            "indexedCommitSha": "1bc3ce70fa22796028e54a81e10e2f89197e6171",
+            "indexedAt": 1750000000000,
+            "providerVersion": "0.2.1",
+            "errorMessage": null,
+            "lastSyncDurationMs": null,
+            "lastSyncChangedFiles": null,
+            "lastIndexDurationMs": 0,
+            "indexSizeBytes": 304,
+            "updatedAt": 1750000000000
+          }
+        ],
+        "runs": [
+          {
+            "item": "SHOP-1",
+            "cwd": "$ROOT/worktrees/SHOP-1"
+          },
+          {
+            "item": "SHOP-2",
+            "cwd": null
+          },
+          {
+            "item": "SHOP-3",
+            "cwd": null
+          }
+        ],
+        "indexed": [
+          "SHOP-1",
+          "SHOP-2"
+        ],
+        "hooks": []
+      }
+    },
+    {
+      "what": "Alpha.md is taken out of the third ticket's directory",
+      "call": {
+        "remove": "$ROOT/worktrees/SHOP-3/Alpha.md"
+      },
+      "answer": null,
       "left": {
         "indexes": [
           {

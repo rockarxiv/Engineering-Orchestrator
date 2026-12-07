@@ -228,6 +228,7 @@ the call to the listener here and prints the answer.
 { "t": "codexSweep", "id", "sweep": "w1", "roots", "node" }   → what it removed
 //   asking Node `codexHomeKept { sweep, agentId, itemId }` of each home before it is claimed
 { "t": "codexModels" | "codexModelsCached", "id", "executablePath", "node" }  // fetchCodexModels; cached ten minutes
+{ "t": "claudeModels", "id", "executablePath", "node" }  // fetchClaudeModels: the initialize answer's models
 { "t": "smallModelDefault", "id", "backend", "claudeDefault", "executablePath", "node" }  // defaultSmallModel
 { "t": "defaultAgentModel", "id", "backend", "executablePath", "node" }
 { "t": "planUsage", "id", "backend": "claude" | "codex", "executablePath", "apiKey"?, "node" }  // a PlanUsageAnswer

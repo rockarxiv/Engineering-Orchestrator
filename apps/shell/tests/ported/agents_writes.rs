@@ -601,12 +601,15 @@ async fn a_copy_that_would_rewrite_a_managed_pipeline_is_refused_with_its_lock()
 #[tokio::test]
 async fn a_policy_whose_servers_this_cannot_read_leaves_the_copy_to_the_backend() {
     // Whether `OrganisationPolicySchema` reads the policy at all turns on its MCP server
-    // definitions, which only the backend's schema can judge; the binding turns on it.
+    // definitions, read as the connectors read them; a URL whose host is not ASCII turns on
+    // UTS 46, which only the backend's `URL` judges (rust/W8.md LE-1 left that one).
     let setup = Setup::new(
         None,
         &format!(
             "{}INSERT INTO app_settings (key, value, updated_at) VALUES ('policy.published', \
-             '{{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{{\"id\":\"s\"}}]}}', 0);",
+             '{{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{{\"id\":\"s\",\"name\":\"S\",\
+             \"config\":{{\"transport\":\"http\",\"url\":\"https://b\u{fc}cher.example/mcp\",\
+             \"headers\":{{}},\"auth\":{{\"kind\":\"none\"}}}}}}]}}', 0);",
             staffed()
         ),
     );

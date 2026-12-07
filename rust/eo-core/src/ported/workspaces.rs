@@ -72,8 +72,9 @@ use serde_json::{Map, Value, json};
 use super::js;
 use super::secrets::{OsCrypt, Secrets};
 use super::store::Store;
-use super::write::{self, Writer};
+use super::write::Writer;
 use super::{expected, js_trim, object, received};
+use crate::core::ids::Ids;
 use crate::router::{Answer, Request, Router};
 
 pub const CHANNELS: [&str; 6] = [
@@ -278,7 +279,8 @@ impl Context {
             return Ok(refusal(problem));
         }
         let now = self.writer.now();
-        let made = self.write(|c| create_repository_rows(c, now, &input))?;
+        let ids: &dyn Ids = &*self.writer;
+        let made = self.write(|c| create_repository_rows(c, ids, now, &input))?;
         let made = match made {
             Made::Refused(problem) => return Ok(refusal(problem)),
             Made::Made(made) => made,
@@ -308,7 +310,8 @@ impl Context {
     async fn create_workspace(&self, input: NewWorkspace) -> Out<Done> {
         if input.kind != GIT_WORKTREE_KIND {
             let now = self.writer.now();
-            return self.write(|c| create_other_workspace(c, now, &input));
+            let ids: &dyn Ids = &*self.writer;
+            return self.write(|c| create_other_workspace(c, ids, now, &input));
         }
         let parsed = match parse_git(&input.config) {
             Ok(parsed) => parsed,
@@ -335,8 +338,9 @@ impl Context {
             return Ok(refusal(problem));
         }
         let now = self.writer.now();
+        let ids: &dyn Ids = &*self.writer;
         self.write(|c| {
-            let made = match create_repository_rows(c, now, &repository)? {
+            let made = match create_repository_rows(c, ids, now, &repository)? {
                 Made::Refused(problem) => return Ok(refusal(problem)),
                 Made::Made(made) => made,
             };
@@ -1726,7 +1730,12 @@ struct Attached {
 
 /// `createRepositoryCommand` after its path check: the project it joins, the refusals, the
 /// workspace, its project, and the items it adopts.
-fn create_repository_rows(c: &Connection, now: i64, input: &NewRepository) -> Out<Made> {
+fn create_repository_rows(
+    c: &Connection,
+    ids: &dyn Ids,
+    now: i64,
+    input: &NewRepository,
+) -> Out<Made> {
     // `projectToJoin`.
     let asked = match &input.project_id {
         Some(id) => Some(id.clone()),
@@ -1797,7 +1806,7 @@ fn create_repository_rows(c: &Connection, now: i64, input: &NewRepository) -> Ou
     let Ok(config) = parse_git(&given) else {
         return internal("a repository's configuration its schema refuses");
     };
-    let workspace_id = write::new_id();
+    let workspace_id = ids.new_id();
     c.execute(
         "INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) \
          VALUES (?1, NULL, ?2, ?3, 0, ?4, ?4)",
@@ -1824,7 +1833,7 @@ fn create_repository_rows(c: &Connection, now: i64, input: &NewRepository) -> Ou
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_owned();
-            let project_id = create_project(c, now, &name, &prefix, &workspace_id)?;
+            let project_id = create_project(c, ids, now, &name, &prefix, &workspace_id)?;
             set_setting(
                 c,
                 now,
@@ -1950,29 +1959,26 @@ fn update_workspace_project(
 /// of the installation's item types.
 fn create_project(
     c: &Connection,
+    ids: &dyn Ids,
     now: i64,
     name: &str,
     key_prefix: &str,
     workspace_id: &str,
 ) -> Out<String> {
-    let id = write::new_id();
+    let id = ids.new_id();
     c.execute(
         "INSERT INTO projects (id, name, key_prefix, managed_at, created_at, updated_at) \
          VALUES (?1, ?2, ?3, NULL, ?4, ?4)",
         (&id, name, key_prefix, now),
     )?;
     update_workspace_project(c, now, workspace_id, &id, 0.0)?;
-    copy_item_types(c, now, &id)?;
+    copy_item_types_minting(c, now, &id, &|| ids.new_id())?;
     Ok(id)
 }
 
 /// `copyItemTypesToProject`: each installation type the project lacks, its spec shape and
-/// action overrides as `toDomain` parsed them.
-pub(crate) fn copy_item_types(c: &Connection, now: i64, project_id: &str) -> Out<()> {
-    copy_item_types_minting(c, now, project_id, &write::new_id)
-}
-
-/// [`copy_item_types`], each new row's id from `mint` (a writer's ids, rust/W8.md LB-1).
+/// action overrides as `toDomain` parsed them, each new row's id from `mint` (a writer's ids,
+/// rust/W8.md LB-1, LE-1).
 pub(crate) fn copy_item_types_minting(
     c: &Connection,
     now: i64,
@@ -2337,7 +2343,12 @@ fn resolve_item_type(c: &Connection, project_id: &str, pack: &Sql, slug: &Sql) -
 }
 
 /// `createWorkspaceCommand` for every kind but git.
-fn create_other_workspace(c: &Connection, now: i64, input: &NewWorkspace) -> Out<Done> {
+fn create_other_workspace(
+    c: &Connection,
+    ids: &dyn Ids,
+    now: i64,
+    input: &NewWorkspace,
+) -> Out<Done> {
     let project_id = match &input.project_id {
         Some(id) => Some(id.clone()),
         None => active_project_id(c)?,
@@ -2374,7 +2385,7 @@ fn create_other_workspace(c: &Connection, now: i64, input: &NewWorkspace) -> Out
     {
         return Ok(refusal(problem));
     }
-    let id = write::new_id();
+    let id = ids.new_id();
     #[allow(clippy::cast_possible_wrap)]
     let position = members.len() as i64;
     c.execute(

@@ -33312,6 +33312,557 @@
       }
     },
     {
+      "what": "an organisation that publishes servers",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"stdio\",\"command\":\"docs-mcp\",\"args\":[\"--quiet\"]}},{\"id\":\"srv-2\",\"name\":\"Search\",\"description\":\"Finds things\",\"envNames\":[\"TOKEN\"],\"config\":{\"transport\":\"http\",\"url\":\" https://search.example.com/mcp \",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0001",
+            "name": "On test",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-0000000c0002",
+            "name": "On codex",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0010",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": [],
+        "mcp_servers": [],
+        "skills": [],
+        "agent_mcp_servers": [],
+        "agent_skills": []
+      },
+      "calls": [
+        {
+          "channel": "agents:customise",
+          "payload": {
+            "agentId": "01970000-0000-7000-8000-0000000c0001",
+            "projectId": "01970000-0000-7000-8000-0000000c0010"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "agent": null,
+              "problem": "The \"test\" backend is not allowed by your organisation, so this agent was not bound to it and nothing was saved. Pick \"codex\", or ask your admin to allow \"test\".",
+              "changedSteps": [],
+              "locked": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "agents:customise",
+          "payload": {
+            "agentId": "01970000-0000-7000-8000-0000000c0002",
+            "projectId": "01970000-0000-7000-8000-0000000c0010"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "agent": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "On codex (Alpha)",
+                "role": "implementer",
+                "provider": "codex",
+                "model": "a-model",
+                "enabled": true,
+                "archivedAt": null,
+                "projectId": "01970000-0000-7000-8000-0000000c0010",
+                "pipelineCount": 0,
+                "steps": [],
+                "instructions": "Do the work.",
+                "defaultInstructions": "You implement the work.\n\nReport what you did.",
+                "builtin": true,
+                "config": {
+                  "allowedTools": [
+                    "mcp__eo__memory_note"
+                  ]
+                }
+              },
+              "problem": null,
+              "changedSteps": [],
+              "locked": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"stdio\",\"command\":\"docs-mcp\",\"args\":[\"--quiet\"]}},{\"id\":\"srv-2\",\"name\":\"Search\",\"description\":\"Finds things\",\"envNames\":[\"TOKEN\"],\"config\":{\"transport\":\"http\",\"url\":\" https://search.example.com/mcp \",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0001",
+            "name": "On test",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01970000-0000-7000-8000-0000000c0002",
+            "name": "On codex",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "name": "On codex (Alpha)",
+            "role": "implementer",
+            "provider": "codex",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": "01970000-0000-7000-8000-0000000c0010",
+            "updated_at": 1750000000000,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0010",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": [],
+        "mcp_servers": [],
+        "skills": [],
+        "agent_mcp_servers": [],
+        "agent_skills": []
+      }
+    },
+    {
+      "what": "published servers this build reads as none",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"http\",\"url\":\"not a url\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0001",
+            "name": "On test",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0010",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": [],
+        "mcp_servers": [],
+        "skills": [],
+        "agent_mcp_servers": [],
+        "agent_skills": []
+      },
+      "calls": [
+        {
+          "channel": "agents:customise",
+          "payload": {
+            "agentId": "01970000-0000-7000-8000-0000000c0001",
+            "projectId": "01970000-0000-7000-8000-0000000c0010"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "agent": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "On test (Alpha)",
+                "role": "implementer",
+                "provider": "test",
+                "model": "a-model",
+                "enabled": true,
+                "archivedAt": null,
+                "projectId": "01970000-0000-7000-8000-0000000c0010",
+                "pipelineCount": 0,
+                "steps": [],
+                "instructions": "Do the work.",
+                "defaultInstructions": "You implement the work.\n\nReport what you did.",
+                "builtin": true,
+                "config": {
+                  "allowedTools": [
+                    "mcp__eo__memory_note"
+                  ]
+                }
+              },
+              "problem": null,
+              "changedSteps": [],
+              "locked": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"http\",\"url\":\"not a url\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0001",
+            "name": "On test",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "name": "On test (Alpha)",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": "01970000-0000-7000-8000-0000000c0010",
+            "updated_at": 1750000000000,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0010",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": [],
+        "mcp_servers": [],
+        "skills": [],
+        "agent_mcp_servers": [],
+        "agent_skills": []
+      }
+    },
+    {
+      "what": "a published server that is not one",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"config\":{\"transport\":\"stdio\",\"command\":\"x\",\"args\":[]}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0001",
+            "name": "On test",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0010",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": [],
+        "mcp_servers": [],
+        "skills": [],
+        "agent_mcp_servers": [],
+        "agent_skills": []
+      },
+      "calls": [
+        {
+          "channel": "agents:customise",
+          "payload": {
+            "agentId": "01970000-0000-7000-8000-0000000c0001",
+            "projectId": "01970000-0000-7000-8000-0000000c0010"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "agent": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "On test (Alpha)",
+                "role": "implementer",
+                "provider": "test",
+                "model": "a-model",
+                "enabled": true,
+                "archivedAt": null,
+                "projectId": "01970000-0000-7000-8000-0000000c0010",
+                "pipelineCount": 0,
+                "steps": [],
+                "instructions": "Do the work.",
+                "defaultInstructions": "You implement the work.\n\nReport what you did.",
+                "builtin": true,
+                "config": {
+                  "allowedTools": [
+                    "mcp__eo__memory_note"
+                  ]
+                }
+              },
+              "problem": null,
+              "changedSteps": [],
+              "locked": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"config\":{\"transport\":\"stdio\",\"command\":\"x\",\"args\":[]}}]}",
+            "updated_at": 0
+          }
+        ],
+        "agents": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0001",
+            "name": "On test",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "name": "On test (Alpha)",
+            "role": "implementer",
+            "provider": "test",
+            "model": "a-model",
+            "instructions": "Do the work.",
+            "config": "{\"allowedTools\":[\"mcp__eo__memory_note\"]}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": "01970000-0000-7000-8000-0000000c0010",
+            "updated_at": 1750000000000,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01970000-0000-7000-8000-0000000c0010",
+            "name": "Alpha",
+            "key_prefix": "ALPHA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": [],
+        "mcp_servers": [],
+        "skills": [],
+        "agent_mcp_servers": [],
+        "agent_skills": []
+      }
+    },
+    {
       "what": "a policy that is not an object",
       "now": 1750000000000,
       "tables": {

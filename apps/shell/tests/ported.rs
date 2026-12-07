@@ -86,6 +86,8 @@ mod jira;
 mod job_placement;
 #[path = "ported/jobs.rs"]
 mod jobs;
+#[path = "ported/jobs_beyond.rs"]
+mod jobs_beyond;
 #[path = "ported/jobs_run_now.rs"]
 mod jobs_run_now;
 #[path = "ported/jobs_test_event.rs"]
@@ -172,6 +174,8 @@ mod roles_build;
 mod roles_discussion;
 #[path = "ported/route_limit_notes.rs"]
 mod route_limit_notes;
+#[path = "ported/run_result_key.rs"]
+mod run_result_key;
 #[path = "ported/runs.rs"]
 mod runs;
 #[path = "ported/runtimes.rs"]

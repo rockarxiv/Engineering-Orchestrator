@@ -50,6 +50,17 @@ pub type AnswerHandler = Arc<
 /// `core.<loop>.kick`, set where the core runs the packs' loops ([`Writer::on_kick`]).
 pub type Kicker = Arc<dyn Fn(&str) + Send + Sync>;
 
+/// What only the core can answer for a ported write, where this launch's core does (rust/W8.md,
+/// LE-1): `core.<method>` asked by name, set where the core owns what answers it
+/// ([`Writer::on_reach`]). A write that needs one of these and finds none here hands its request
+/// back, as before.
+pub trait Reach: Send + Sync {
+    /// Whether `core.<method>` is answered by this launch's core.
+    fn answers(&self, method: &str) -> bool;
+    /// `core.<method>(args)`.
+    fn ask(&self, method: &str, args: Value) -> Asked;
+}
+
 // `Date.now()` and `uuidv7()` are the core's (`crate::core`), so a ported write and the core
 // read one clock and mint alike; a recording freezes the clock through the same trait.
 pub use crate::core::clock::{Clock, SystemClock};
@@ -66,6 +77,8 @@ pub struct Writer {
     answered: Mutex<Vec<(String, AnswerHandler)>>,
     /// The packs' loops' kick, where they are the core's.
     kicker: Mutex<Option<Kicker>>,
+    /// What only the core answers, where it does.
+    reach: Mutex<Option<Arc<dyn Reach>>>,
 }
 
 impl Writer {
@@ -78,6 +91,7 @@ impl Writer {
             pusher,
             answered: Mutex::default(),
             kicker: Mutex::default(),
+            reach: Mutex::default(),
         }
     }
 
@@ -96,6 +110,7 @@ impl Writer {
             pusher,
             answered: Mutex::default(),
             kicker: Mutex::default(),
+            reach: Mutex::default(),
         })
     }
 
@@ -144,6 +159,33 @@ impl Writer {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
+    }
+
+    /// Where this launch's core answers what a ported write cannot reach itself ([`Reach`]).
+    pub fn on_reach(&self, reach: Arc<dyn Reach>) {
+        *self
+            .reach
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(reach);
+    }
+
+    /// `core.<method>(args)`, or `None` where nothing here answers it and the backend must.
+    pub fn reach(&self, method: &str, args: Value) -> Option<Asked> {
+        let reach = self
+            .reach
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()?;
+        reach.answers(method).then(|| reach.ask(method, args))
+    }
+
+    /// Whether `core.<method>` is answered here ([`Writer::reach`]).
+    pub fn reaches(&self, method: &str) -> bool {
+        self.reach
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .is_some_and(|reach| reach.answers(method))
     }
 
     /// `Date.now()`.

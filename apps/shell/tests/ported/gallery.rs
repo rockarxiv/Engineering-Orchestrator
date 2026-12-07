@@ -5,14 +5,15 @@
 //! Each case's rows are loaded into a database built from the backend's migrations; each call is
 //! answered through [`Channels`] with the clock where the recording stopped it, the bundled
 //! templates this tree ships, an index that never answers, and the backends the call says are
-//! signed in. Nothing is asked of the pack but the forge lines (`forge.needs`, answered as a
+//! signed in, and the organisation the case signs in to answering `people:list` as recorded (W8
+//! LE-2). Nothing is asked of the pack but the forge lines (`forge.needs`, answered as a
 //! project with no repository has them): a call that would ask anything else, or hand a channel
 //! back to the backend, fails the replay. Every call must answer, push and announce as recorded, and the rows
 //! after must be the recording's, with the ids each side minted named by order of first
 //! appearance, whole or inside a JSON column.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -31,11 +32,29 @@ use super::common;
 use super::core_channels::{Pushed, Table};
 use super::pipeline_sections::{known_ids, minted, store};
 
-/// The recording's machine: the backends each call is answered with, the tree's bundled set, and
-/// the index the case serves, or none reachable.
-struct Recorded(Rc<RefCell<Vec<String>>>, Option<Value>);
+/// The recording's machine: the backends each call is answered with, the tree's bundled set, the
+/// index the case serves, or none reachable, and the organisation the case is signed in to (what
+/// its record answers each `people:list` with, in order), or none (W8 LE-2).
+struct Recorded(
+    Rc<RefCell<Vec<String>>>,
+    Option<Value>,
+    Option<RefCell<VecDeque<Value>>>,
+);
 
 impl Seams for Recorded {
+    fn organisation_people(
+        &self,
+        store: &Rc<eo_shell::core::store::Store>,
+    ) -> LocalFuture<Outcome<Option<Value>>> {
+        let answered = self.2.as_ref().map(|answers| {
+            let answer = answers
+                .borrow_mut()
+                .pop_front()
+                .expect("the organisation was asked people:list more often than recorded");
+            eo_shell::core::channels::identity::people::list_people_answered(store, Some(&answer))
+        });
+        Box::pin(std::future::ready(answered.transpose()))
+    }
     fn signed_in(&self) -> LocalFuture<Outcome<Vec<String>>> {
         Box::pin(std::future::ready(Ok(self.0.borrow().clone())))
     }
@@ -108,6 +127,16 @@ fn the_gallery_answers_and_writes_as_the_typescript_does() {
         .with_gallery(Rc::new(Recorded(
             Rc::clone(&signed_in),
             case.get("index").cloned(),
+            case.get("organisation").map(|answers| {
+                RefCell::new(
+                    answers
+                        .as_array()
+                        .expect("answers")
+                        .iter()
+                        .cloned()
+                        .collect(),
+                )
+            }),
         )));
 
         let mut known = HashSet::new();
@@ -252,6 +281,7 @@ fn first_run_with_a_repository_installs_software_feature_to_merge() {
     .with_pack(Rc::new(ForgeLines(Rc::clone(&asked))))
     .with_gallery(Rc::new(Recorded(
         Rc::new(RefCell::new(vec!["claude".to_owned()])),
+        None,
         None,
     )));
     let runtime = tokio::runtime::Builder::new_current_thread()

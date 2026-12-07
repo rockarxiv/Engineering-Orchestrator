@@ -170,8 +170,21 @@ fn the_section_texts_framing_and_notes_are_node_packs() {
     assert_eq!(handed_on, 0);
     let handed_on = replay_reads(&store, &recording["appendices"], sections::task_appendix);
     assert_eq!(handed_on, 0);
-    let handed_on = replay_reads(&store, &recording["notes"], sections::dependency_notes);
-    assert_eq!(handed_on, 1);
+    // The dependency notes are answered here whole (rust/W8.md LE-2): the stacked-on dependency's
+    // note, its step and branch, is the pack's own now, not a hand-off to Node.
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime");
+    for case in recording["notes"].as_array().expect("notes") {
+        assert!(
+            case.get("node").is_none(),
+            "{}: still marked for Node",
+            case["what"]
+        );
+        let answer = runtime.block_on(sections::dependency_notes(&store, &case["args"]));
+        assert_eq!(as_recorded(answer), recorded(case), "{}", case["what"]);
+    }
 }
 
 #[test]

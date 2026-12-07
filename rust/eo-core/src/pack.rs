@@ -172,6 +172,20 @@ pub trait Pack: Send + Sync {
         Ok(None)
     }
 
+    /// `CodePack`'s reading of which declared result a finished run produced
+    /// (`createRunResultKey`, EO-710), for a module reading an item's runs (`ctx.runs()`) and the
+    /// run that moved it (`ctx.run.cameFrom`): `Ok(None)` where the pack has no opinion, and the
+    /// key the run reported is read instead. Read on the caller's open connection, as the
+    /// registry is. rust/W8.md LE-2.
+    fn run_result_key(
+        &self,
+        _connection: &rusqlite::Connection,
+        _run: &Value,
+        _item: &Value,
+    ) -> Result<Option<Value>, String> {
+        Ok(None)
+    }
+
     // ── What a pack does, asked of Node's pack until a P slice ports it ────────────────────
 
     /// `CodePack.kinds`' methods (`kinds.prepare/attach/verify/artifacts/release/releaseStale/
@@ -510,6 +524,15 @@ pub fn supervisor_pack() -> Option<std::rc::Rc<dyn Link>> {
         .map(|supervisor| std::rc::Rc::clone(&supervisor.seams.pack))
 }
 
+/// PROTOCOL.md's `node` as the core says it for the supervisor installed on this thread
+/// (`engine.providerFacts`' `node`, read without asking for the pack's fingerprint beside it): the
+/// Node module hosts are launched with and the supervisor binary this launch chose. For a pack's
+/// answer that wraps a server it lends a turn (rust/W8.md P3b). None where no supervisor is
+/// installed on this thread.
+pub fn supervisor_node_context() -> Option<Value> {
+    crate::core::supervisor::install::own_node_context()
+}
+
 /// The script that keeps a delivered MCP server from outliving the backend that started it
 /// (`resources.mcpServerSupervisor`, EO-151): `superviseStdioServer.mjs`, beside the `eo` server's
 /// script the supervisor installed on this thread was started with, as the core's own
@@ -542,6 +565,30 @@ pub fn with_supervisor_deps<T>(
     let supervisor = crate::core::supervisor::install::installed()?;
     let (answers, store) = supervisor.deps();
     Some(work(crate::core::unported::Deps::new(store, &answers)))
+}
+
+/// `options.resultKey?.(run, item) ?? reportedRunResultKey(run)` (`moduleItemReader`, EO-710):
+/// the first installed pack's reading of which declared result a finished run produced, else the
+/// `result` the run reported (`run.result`'s `parsed`, or the result itself), else null.
+pub fn run_result_key(
+    connection: &rusqlite::Connection,
+    run: &Value,
+    item: &Value,
+) -> Result<Value, String> {
+    for pack in installed() {
+        if let Some(key) = pack.run_result_key(connection, run, item)? {
+            return Ok(key);
+        }
+    }
+    let result = run.get("result").unwrap_or(&Value::Null);
+    let parsed = match result {
+        Value::Object(fields) if fields.contains_key("parsed") => &fields["parsed"],
+        other => other,
+    };
+    Ok(match parsed.get("result") {
+        Some(Value::String(key)) => Value::String(key.clone()),
+        _ => Value::Null,
+    })
 }
 
 /// Which pack contribution a link call is, where it is one: the call's `kind`, and for the

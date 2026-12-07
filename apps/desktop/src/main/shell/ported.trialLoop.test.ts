@@ -10,7 +10,7 @@ import { clearHandlerRegistry, dispatchIpc } from "../ipc/registry.js";
 import { fakePlatform } from "../testing/platform.js";
 import { holdTo } from "../testing/portedRecorder.js";
 import { removeScratch } from "../testing/scratch.js";
-import { continueTrialLoop } from "../trials/design.js";
+import { continueTrialLoop, proposedTrialProblem } from "../trials/design.js";
 import { installTrialLoop } from "../trials/loop.js";
 
 /**
@@ -22,7 +22,9 @@ import { installTrialLoop } from "../trials/loop.js";
  * `dispatchIpc`, and each later assistant turn written as the supervisor writes one — the run's
  * answer, its message and its draft card — then handed to `continueTrialLoop` as the developer
  * pack's wiring hands it, the clock stopped at the step's `now`. Only the engine is a stand-in,
- * every question asked of it recorded.
+ * every question asked of it recorded. Before a turn's rows are written, the supervisor's question
+ * of it while it is open (`proposedTrialProblem`, EO-833), for the core's own answer to it
+ * wherever it runs (rust/W8.md LE-2): Approve design's work, done and taken back.
  *
  * apps/shell's `tests/ported/trial_loop.rs` replays every case through the Rust.
  */
@@ -129,7 +131,8 @@ type Step =
   | { do: "press"; channel: "assist:approveDesign"; card: number; now?: number }
   | { do: "turn"; turn: Turn }
   | { do: "loop"; cards: number[]; now?: number }
-  | { do: "sql"; statements: string[] };
+  | { do: "sql"; statements: string[] }
+  | { do: "problem"; turn: Turn; now?: number };
 
 interface Case {
   what: string;
@@ -141,6 +144,8 @@ interface Case {
 }
 
 const turn = (run: number, message: number, at: number, output: unknown): Step => ({ do: "turn", turn: { run, message, at, output } });
+/** `proposedTrialProblem`, asked while the turn is open (EO-833, rust/W8.md LE-2): before its rows are written. */
+const problem = (run: number, message: number, at: number, output: unknown): Step => ({ do: "problem", turn: { run, message, at, output } });
 const reply = (message: string, body: unknown, trial?: unknown) => ({ message, questions: [], proposals: [], draft: body, ...(trial === undefined ? {} : { trial }) });
 
 const CASES: Case[] = [
@@ -148,6 +153,9 @@ const CASES: Case[] = [
     what: "a draft revised within the design is applied and the next round started; one that changes it waits on a card, and so does the next",
     live: true,
     steps: [
+      problem(1, 2, 30, reply("Here is a Hotfix pipeline.", draft(null), PLAN)),
+      problem(1, 2, 30, reply("Here is a Hotfix pipeline, untested.", draft(null))),
+      problem(1, 2, 30, reply("Here is a Hotfix pipeline.", draft(null), { ...PLAN, steps: [{ stepId: "nowhere", mode: "mocked", reason: "No such step.", mocks: [] }] })),
       turn(1, 2, 30, reply("Here is a Hotfix pipeline.", draft(null), PLAN)),
       { do: "press", channel: "assist:approveDesign", card: 3 },
       // The design card itself, from before the trial: not the loop's.
@@ -165,6 +173,10 @@ const CASES: Case[] = [
     what: "a module whose grant was withdrawn is a change to the design; a module nobody runs live is the trial's own",
     live: false,
     steps: [
+      // A guardrail that allows no round: the trial could not be started, so the turn is told.
+      { do: "sql", statements: [`INSERT INTO app_settings (key, value, updated_at) VALUES ('engine.guards', '{"trialRoundsPerDraft":0}', 0)`] },
+      problem(1, 2, 30, reply("Here is a Hotfix pipeline.", draft(null), PLAN)),
+      { do: "sql", statements: ["DELETE FROM app_settings WHERE key = 'engine.guards'"] },
       turn(1, 2, 30, reply("Here is a Hotfix pipeline.", draft(null), PLAN)),
       { do: "press", channel: "assist:approveDesign", card: 3 },
       { do: "sql", statements: ["UPDATE module_trial_grants SET withdrawn_at = 1750000000050"] },
@@ -177,6 +189,7 @@ const CASES: Case[] = [
     live: false,
     held: true,
     steps: [
+      problem(1, 2, 30, reply("Here is Delivery, tested.", { ...draft(null), target: { pipelineId: PIPE }, templateStepIds: { todo: "check" } }, PLAN)),
       turn(1, 2, 30, reply("Here is Delivery, tested.", { ...draft(null), target: { pipelineId: PIPE }, templateStepIds: { todo: "check" } }, PLAN)),
       { do: "press", channel: "assist:approveDesign", card: 3 },
     ],
@@ -386,7 +399,22 @@ async function record(db: Db, recordedCase: Case, base: number): Promise<unknown
       vi.useFakeTimers({ toFake: ["Date"], now });
       let result: unknown;
       try {
-        if (recordedStep.do === "press") {
+        if (recordedStep.do === "problem") {
+          const conversationId = item(base, 1);
+          const runId = run(base, recordedStep.turn.run);
+          const value = recordedStep.turn.output;
+          // The turn's run, still running: its answer not yet written, nor its message or card.
+          const open = sql`INSERT INTO runs (id, item_id, agent_id, action, step_id, status, initiation_id, started_at, synced_seq, updated_at)
+              VALUES (${runId}, ${conversationId}, ${ASSISTANT}, 'assist', 'assist', 'running', ${comment(base, 1)}, ${recordedStep.turn.at - 2}, -1, ${recordedStep.turn.at - 2})`;
+          db.run(open);
+          const rows = db.all(sql`SELECT * FROM runs WHERE id = ${runId}`);
+          try {
+            result = proposedTrialProblem(db, getItem(db, conversationId as Uuid)!, runId as Uuid, value);
+          } finally {
+            db.run(sql`DELETE FROM runs WHERE id = ${runId}`);
+          }
+          steps.push({ do: "problem", rows: { runs: rows }, conversationId, runId, value, now });
+        } else if (recordedStep.do === "press") {
           const payload = { conversationId: item(base, 1), messageId: comment(base, recordedStep.card) };
           result = await dispatchIpc(recordedStep.channel, payload);
           steps.push({ do: "press", channel: recordedStep.channel, payload, now });

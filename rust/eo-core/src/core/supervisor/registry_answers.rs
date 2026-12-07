@@ -12,11 +12,11 @@
 //! **Where the core cannot vouch, Node answers.** A role's own definition is held in the
 //! TypeScript with its answer document compiled by ajv (`compiledSchemaFor`, which drops one that
 //! does not compile), and there is no JSON Schema compiler in Rust: where a definition is outside
-//! the grammar the core can tell ajv compiles (`ported::knowledge::defined_actions`), where an
-//! item is on a trial whose proposed actions are laid over the installation's (`withProposedActions`
-//! in `registryForItem`), where the item or agent asked about is not there (`requireItem` throws
-//! its own words), and where an assistant draft proposes actions (`proposedActionsProblem`, zod's
-//! `ProposedActionsSchema`), the question is asked of Node's registry, as before R1. Each such
+//! the grammar the core can tell ajv compiles (`ported::knowledge::defined_actions`), the
+//! installation's or one a trial item's draft proposes (laid over them here as
+//! `registryForItem`'s `withProposedActions` lays them, rust/W8.md LE-2), where the item or agent
+//! asked about is not there (`requireItem` throws its own words), and where an assistant draft
+//! proposes actions (`proposedActionsProblem`, zod's `ProposedActionsSchema`), the question is asked of Node's registry, as before R1. Each such
 //! hand-off is the same call with the same arguments, so the answer is the TypeScript's.
 //!
 //! **An action's output schema** (`outputSchemaFor`, `validateActionResult`) is answered by
@@ -139,6 +139,16 @@ impl Pack for CorePack {
         {
             return Box::pin(std::future::ready(answer));
         }
+        // What the installed Rust packs compute for a decision's brief (`items:brief`, W8 LE-2).
+        if self.rust_pack && kind == "briefs" && method == "render" {
+            let store = Rc::clone(&self.store);
+            let item_id = js_string(&args["itemId"]);
+            return Box::pin(async move {
+                crate::core::channels::item_brief::rendered_for(&store, &item_id)
+                    .await
+                    .map_err(|thrown| thrown.0)
+            });
+        }
         if self.rust_pack
             && crate::pack::contribution_of(kind, method)
             && let Some(pack) = crate::pack::installed().first()
@@ -153,9 +163,9 @@ impl Pack for CorePack {
 
 /// `packMeaningInForce(db, requireItem(db, itemId), role, action)`, as the core answers
 /// `registry.packMeaningInForce`, for a pack's own code answering in Rust (rust/W8.md P5):
-/// `Ok(None)` where the core cannot vouch (the item is not there, a trial proposes actions, a
-/// role's definition is outside what the core can read), and the pack hands the question to
-/// Node's pack as before.
+/// `Ok(None)` where the core cannot vouch (the item is not there, a role's definition, the
+/// installation's or a trial's proposal, is outside what the core can read), and the pack hands
+/// the question to Node's pack as before.
 pub fn pack_meaning_in_force(
     connection: &rusqlite::Connection,
     item_id: &str,
@@ -193,8 +203,8 @@ fn builtin(action: Option<&str>) -> Value {
 /// What `registryForItem` reads of an item.
 struct Subject {
     preview: bool,
-    /// On a trial whose proposed actions are laid over the installation's.
-    proposals: bool,
+    /// The pipeline of a trial whose proposed actions are laid over the installation's.
+    proposals: Option<String>,
 }
 
 /// `String(value)` of an argument, `undefined` where it was not sent.
@@ -395,8 +405,10 @@ fn item(connection: &rusqlite::Connection, id: &Value) -> Result<Option<Subject>
         return Ok(None);
     };
     let proposals = match pipeline {
-        Some(pipeline) if !matches!(trial_at, Sql::Null) => trial_proposes(connection, &pipeline)?,
-        _ => false,
+        Some(pipeline) if !matches!(trial_at, Sql::Null) => {
+            trial_proposes(connection, &pipeline)?.then_some(pipeline)
+        }
+        _ => None,
     };
     Ok(Some(Subject {
         preview: !matches!(preview_at, Sql::Null),
@@ -436,22 +448,90 @@ pub(crate) fn trial_proposes(
     })
 }
 
+/// A role's definitions as the registry holds them: the role, then its actions' views.
+pub(crate) type RoleDefinitions = (String, Vec<Value>);
+
+/// `registryForItem(db, item).actionDefinitions` short of the schemas, as
+/// `ported::knowledge::defined_actions` reads the installation's: on a trial whose draft proposes
+/// actions (`trial`, its pipeline), the proposals laid over them as `withProposedActions` lays
+/// them — every one where the whole draft may be written, else each that may on its own, in the
+/// order proposed (rust/W8.md LE-2). `None` where the core cannot vouch for a definition, the
+/// installation's or a proposal's ([`crate::ported::agents_writes::with_proposed_actions`]).
+pub(crate) fn item_definitions(
+    connection: &rusqlite::Connection,
+    trial: Option<&str>,
+) -> Result<Option<Vec<RoleDefinitions>>, String> {
+    let Some(installed) = crate::ported::knowledge::defined_actions(connection)? else {
+        return Ok(None);
+    };
+    let Some(pipeline) = trial else {
+        return Ok(Some(installed));
+    };
+    let proposed = crate::core::repo::trials::read_trial_actions(connection, pipeline)
+        .map_err(|error| error.to_string())?;
+    if proposed.is_empty() {
+        return Ok(Some(installed));
+    }
+    let Some(whole) = crate::ported::agents_writes::with_proposed_actions(connection, &proposed)?
+    else {
+        return Ok(None);
+    };
+    let mut laid = installed;
+    let mut lay = |definitions: &Value| {
+        for definition in definitions.as_array().into_iter().flatten() {
+            let role = js_string(&definition["role"]);
+            let action = js_string(&definition["action"]);
+            let view = json!({
+                "action": action,
+                "description": definition["description"],
+                "results": definition["results"],
+                "packShipped": false,
+                "fields": definition["fields"],
+            });
+            match laid.iter_mut().find(|(held, _)| *held == role) {
+                Some((_, actions)) => match actions
+                    .iter_mut()
+                    .find(|held| held["action"].as_str() == Some(action.as_str()))
+                {
+                    Some(held) => *held = view,
+                    None => actions.push(view),
+                },
+                None => laid.push((role, vec![view])),
+            }
+        }
+    };
+    if whole["ok"] == Value::Bool(true) {
+        lay(&whole["definitions"]);
+        return Ok(Some(laid));
+    }
+    for definition in proposed {
+        let Some(one) = crate::ported::agents_writes::with_proposed_actions(
+            connection,
+            std::slice::from_ref(&definition),
+        )?
+        else {
+            return Ok(None);
+        };
+        if one["ok"] == Value::Bool(true) {
+            lay(&one["definitions"]);
+        }
+    }
+    Ok(Some(laid))
+}
+
 /// `definedActionFor(registryForItem(db, item), role, action) !== undefined`, or `None` where the
-/// answer is Node's (a trial's proposals, a definition the core cannot vouch for).
+/// answer is Node's (a definition the core cannot vouch for).
 fn defined_action_for(
     connection: &rusqlite::Connection,
     item: &Subject,
     role: Option<&str>,
     args: &Value,
 ) -> Result<Option<bool>, String> {
-    if item.proposals {
-        return Ok(None);
-    }
     let Some(role) = role else {
         return Ok(Some(false));
     };
     let action = js_string(&args["action"]);
-    let Some(defined) = crate::ported::knowledge::defined_actions(connection)? else {
+    let Some(defined) = item_definitions(connection, item.proposals.as_deref())? else {
         return Ok(None);
     };
     Ok(Some(defined.iter().any(|(held, actions)| {
@@ -489,8 +569,6 @@ fn action_learning_reviewed(
             Some(true) => return Ok(Some(Value::Bool(true))),
             Some(false) => {}
         }
-    } else if item.proposals {
-        return Ok(None);
     }
     let shipped = registry::shipped_action(role, &action);
     Ok(Some(Value::Bool(

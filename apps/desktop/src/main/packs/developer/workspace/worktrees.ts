@@ -610,7 +610,9 @@ async function inspectWorktreePath(repoPath: string, path: string, branch: strin
     // reported as what it is instead of as an ENOTDIR from the read.
     const found = await lstat(path);
     if (!found.isDirectory()) return { state: "occupied", found: found.isSymbolicLink() ? "a symbolic link, not a directory" : "a file, not a directory" };
-    entries = await readdir(path);
+    // Sorted, so the refusal names the same entries whatever order the
+    // file system lists them in, and the core's port sorts them alike.
+    entries = (await readdir(path)).sort();
   } catch (failure) {
     if (errorCode(failure) === "ENOENT") return { state: "vacant" };
     return { state: "unknown", error: describeError(failure) };

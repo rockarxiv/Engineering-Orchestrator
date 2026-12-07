@@ -308,6 +308,481 @@
       },
       "steps": [
         {
+          "do": "problem",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040101",
+                "item_id": "01900000-0000-7000-8000-000000010101",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "running",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020101",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": null,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 28,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ]
+          },
+          "conversationId": "01900000-0000-7000-8000-000000010101",
+          "runId": "01900000-0000-7000-8000-000000040101",
+          "value": {
+            "message": "Here is a Hotfix pipeline.",
+            "questions": [],
+            "proposals": [],
+            "draft": {
+              "rationale": "A person checks it, then it is deployed.",
+              "entryStepId": "check",
+              "target": {
+                "newPipeline": "Hotfix"
+              },
+              "steps": [
+                {
+                  "id": "check",
+                  "position": 0,
+                  "name": "Check",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "deploy",
+                  "position": 1,
+                  "name": "Deploy",
+                  "type": "module",
+                  "agent": null,
+                  "entryAction": "01900000-0000-7000-8000-0000000000d1",
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "done",
+                  "position": 2,
+                  "name": "Done",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                },
+                {
+                  "id": "dropped",
+                  "position": 3,
+                  "name": "Dropped",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                }
+              ],
+              "routes": [
+                {
+                  "fromStepId": "check",
+                  "resultKey": "approve",
+                  "label": "Approve",
+                  "tone": "success",
+                  "target": "deploy",
+                  "position": 0
+                },
+                {
+                  "fromStepId": "check",
+                  "resultKey": "reject",
+                  "label": "Reject",
+                  "tone": "danger",
+                  "target": "dropped",
+                  "position": 1
+                },
+                {
+                  "fromStepId": "deploy",
+                  "resultKey": "deployed",
+                  "label": "Deployed",
+                  "tone": "success",
+                  "target": "done",
+                  "position": 0
+                }
+              ]
+            },
+            "trial": {
+              "items": [
+                {
+                  "key": "login",
+                  "title": "Fix the login",
+                  "body": "The login form rejects valid passwords.",
+                  "type": "story",
+                  "workspaceId": null,
+                  "expected": {
+                    "stepId": "check",
+                    "criteria": "it reaches a person"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "stepId": "deploy",
+                  "mode": "mocked",
+                  "reason": "It deploys to production.",
+                  "mocks": [
+                    {
+                      "item": "login",
+                      "resultKey": "deployed",
+                      "output": "Deployed to staging."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "now": 1750000000000,
+          "result": null,
+          "engine": [],
+          "pushes": []
+        },
+        {
+          "do": "problem",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040101",
+                "item_id": "01900000-0000-7000-8000-000000010101",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "running",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020101",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": null,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 28,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ]
+          },
+          "conversationId": "01900000-0000-7000-8000-000000010101",
+          "runId": "01900000-0000-7000-8000-000000040101",
+          "value": {
+            "message": "Here is a Hotfix pipeline, untested.",
+            "questions": [],
+            "proposals": [],
+            "draft": {
+              "rationale": "A person checks it, then it is deployed.",
+              "entryStepId": "check",
+              "target": {
+                "newPipeline": "Hotfix"
+              },
+              "steps": [
+                {
+                  "id": "check",
+                  "position": 0,
+                  "name": "Check",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "deploy",
+                  "position": 1,
+                  "name": "Deploy",
+                  "type": "module",
+                  "agent": null,
+                  "entryAction": "01900000-0000-7000-8000-0000000000d1",
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "done",
+                  "position": 2,
+                  "name": "Done",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                },
+                {
+                  "id": "dropped",
+                  "position": 3,
+                  "name": "Dropped",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                }
+              ],
+              "routes": [
+                {
+                  "fromStepId": "check",
+                  "resultKey": "approve",
+                  "label": "Approve",
+                  "tone": "success",
+                  "target": "deploy",
+                  "position": 0
+                },
+                {
+                  "fromStepId": "check",
+                  "resultKey": "reject",
+                  "label": "Reject",
+                  "tone": "danger",
+                  "target": "dropped",
+                  "position": 1
+                },
+                {
+                  "fromStepId": "deploy",
+                  "resultKey": "deployed",
+                  "label": "Deployed",
+                  "tone": "success",
+                  "target": "done",
+                  "position": 0
+                }
+              ]
+            }
+          },
+          "now": 1750000000000,
+          "result": null,
+          "engine": [],
+          "pushes": []
+        },
+        {
+          "do": "problem",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040101",
+                "item_id": "01900000-0000-7000-8000-000000010101",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "running",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020101",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": null,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 28,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ]
+          },
+          "conversationId": "01900000-0000-7000-8000-000000010101",
+          "runId": "01900000-0000-7000-8000-000000040101",
+          "value": {
+            "message": "Here is a Hotfix pipeline.",
+            "questions": [],
+            "proposals": [],
+            "draft": {
+              "rationale": "A person checks it, then it is deployed.",
+              "entryStepId": "check",
+              "target": {
+                "newPipeline": "Hotfix"
+              },
+              "steps": [
+                {
+                  "id": "check",
+                  "position": 0,
+                  "name": "Check",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "deploy",
+                  "position": 1,
+                  "name": "Deploy",
+                  "type": "module",
+                  "agent": null,
+                  "entryAction": "01900000-0000-7000-8000-0000000000d1",
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "done",
+                  "position": 2,
+                  "name": "Done",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                },
+                {
+                  "id": "dropped",
+                  "position": 3,
+                  "name": "Dropped",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                }
+              ],
+              "routes": [
+                {
+                  "fromStepId": "check",
+                  "resultKey": "approve",
+                  "label": "Approve",
+                  "tone": "success",
+                  "target": "deploy",
+                  "position": 0
+                },
+                {
+                  "fromStepId": "check",
+                  "resultKey": "reject",
+                  "label": "Reject",
+                  "tone": "danger",
+                  "target": "dropped",
+                  "position": 1
+                },
+                {
+                  "fromStepId": "deploy",
+                  "resultKey": "deployed",
+                  "label": "Deployed",
+                  "tone": "success",
+                  "target": "done",
+                  "position": 0
+                }
+              ]
+            },
+            "trial": {
+              "items": [
+                {
+                  "key": "login",
+                  "title": "Fix the login",
+                  "body": "The login form rejects valid passwords.",
+                  "type": "story",
+                  "workspaceId": null,
+                  "expected": {
+                    "stepId": "check",
+                    "criteria": "it reaches a person"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "stepId": "nowhere",
+                  "mode": "mocked",
+                  "reason": "No such step.",
+                  "mocks": []
+                }
+              ]
+            }
+          },
+          "now": 1750000000000,
+          "result": null,
+          "engine": [],
+          "pushes": []
+        },
+        {
           "do": "turn",
           "rows": {
             "runs": [
@@ -2068,6 +2543,188 @@
       },
       "steps": [
         {
+          "do": "sql",
+          "statements": [
+            "INSERT INTO app_settings (key, value, updated_at) VALUES ('engine.guards', '{\"trialRoundsPerDraft\":0}', 0)"
+          ]
+        },
+        {
+          "do": "problem",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040201",
+                "item_id": "01900000-0000-7000-8000-000000010201",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "running",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020201",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": null,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 28,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ]
+          },
+          "conversationId": "01900000-0000-7000-8000-000000010201",
+          "runId": "01900000-0000-7000-8000-000000040201",
+          "value": {
+            "message": "Here is a Hotfix pipeline.",
+            "questions": [],
+            "proposals": [],
+            "draft": {
+              "rationale": "A person checks it, then it is deployed.",
+              "entryStepId": "check",
+              "target": {
+                "newPipeline": "Hotfix"
+              },
+              "steps": [
+                {
+                  "id": "check",
+                  "position": 0,
+                  "name": "Check",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "deploy",
+                  "position": 1,
+                  "name": "Deploy",
+                  "type": "module",
+                  "agent": null,
+                  "entryAction": "01900000-0000-7000-8000-0000000000d1",
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "done",
+                  "position": 2,
+                  "name": "Done",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                },
+                {
+                  "id": "dropped",
+                  "position": 3,
+                  "name": "Dropped",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                }
+              ],
+              "routes": [
+                {
+                  "fromStepId": "check",
+                  "resultKey": "approve",
+                  "label": "Approve",
+                  "tone": "success",
+                  "target": "deploy",
+                  "position": 0
+                },
+                {
+                  "fromStepId": "check",
+                  "resultKey": "reject",
+                  "label": "Reject",
+                  "tone": "danger",
+                  "target": "dropped",
+                  "position": 1
+                },
+                {
+                  "fromStepId": "deploy",
+                  "resultKey": "deployed",
+                  "label": "Deployed",
+                  "tone": "success",
+                  "target": "done",
+                  "position": 0
+                }
+              ]
+            },
+            "trial": {
+              "items": [
+                {
+                  "key": "login",
+                  "title": "Fix the login",
+                  "body": "The login form rejects valid passwords.",
+                  "type": "story",
+                  "workspaceId": null,
+                  "expected": {
+                    "stepId": "check",
+                    "criteria": "it reaches a person"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "stepId": "deploy",
+                  "mode": "mocked",
+                  "reason": "It deploys to production.",
+                  "mocks": [
+                    {
+                      "item": "login",
+                      "resultKey": "deployed",
+                      "output": "Deployed to staging."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "now": 1750000000000,
+          "result": "This draft's trial could not be made, so the person pressing Approve design on its card would be told: No round was started: 0 rounds have run, which is as many as one draft is allowed (0). The person has been asked whether to keep going, publish anyway or discard.\n\nChange the draft or its trial plan so that its trial can be made, and return it again — or, where nothing in the draft can fix it, say so to the person without a trial plan. Nothing was posted from this reply.",
+          "engine": [],
+          "pushes": []
+        },
+        {
+          "do": "sql",
+          "statements": [
+            "DELETE FROM app_settings WHERE key = 'engine.guards'"
+          ]
+        },
+        {
           "do": "turn",
           "rows": {
             "runs": [
@@ -3294,6 +3951,179 @@
         "trial_stops": []
       },
       "steps": [
+        {
+          "do": "problem",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040301",
+                "item_id": "01900000-0000-7000-8000-000000010301",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "running",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020301",
+                "attempt": 1,
+                "result": null,
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": null,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 28,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ]
+          },
+          "conversationId": "01900000-0000-7000-8000-000000010301",
+          "runId": "01900000-0000-7000-8000-000000040301",
+          "value": {
+            "message": "Here is Delivery, tested.",
+            "questions": [],
+            "proposals": [],
+            "draft": {
+              "rationale": "A person checks it, then it is deployed.",
+              "entryStepId": "check",
+              "target": {
+                "pipelineId": "01900000-0000-7000-8000-000000000051"
+              },
+              "steps": [
+                {
+                  "id": "check",
+                  "position": 0,
+                  "name": "Check",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "deploy",
+                  "position": 1,
+                  "name": "Deploy",
+                  "type": "module",
+                  "agent": null,
+                  "entryAction": "01900000-0000-7000-8000-0000000000d1",
+                  "instructionsSummary": null,
+                  "isTerminal": false,
+                  "planMode": false
+                },
+                {
+                  "id": "done",
+                  "position": 2,
+                  "name": "Done",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                },
+                {
+                  "id": "dropped",
+                  "position": 3,
+                  "name": "Dropped",
+                  "type": "user",
+                  "agent": null,
+                  "entryAction": null,
+                  "instructionsSummary": null,
+                  "isTerminal": true,
+                  "planMode": false
+                }
+              ],
+              "routes": [
+                {
+                  "fromStepId": "check",
+                  "resultKey": "approve",
+                  "label": "Approve",
+                  "tone": "success",
+                  "target": "deploy",
+                  "position": 0
+                },
+                {
+                  "fromStepId": "check",
+                  "resultKey": "reject",
+                  "label": "Reject",
+                  "tone": "danger",
+                  "target": "dropped",
+                  "position": 1
+                },
+                {
+                  "fromStepId": "deploy",
+                  "resultKey": "deployed",
+                  "label": "Deployed",
+                  "tone": "success",
+                  "target": "done",
+                  "position": 0
+                }
+              ],
+              "templateStepIds": {
+                "todo": "check"
+              }
+            },
+            "trial": {
+              "items": [
+                {
+                  "key": "login",
+                  "title": "Fix the login",
+                  "body": "The login form rejects valid passwords.",
+                  "type": "story",
+                  "workspaceId": null,
+                  "expected": {
+                    "stepId": "check",
+                    "criteria": "it reaches a person"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "stepId": "deploy",
+                  "mode": "mocked",
+                  "reason": "It deploys to production.",
+                  "mocks": [
+                    {
+                      "item": "login",
+                      "resultKey": "deployed",
+                      "output": "Deployed to staging."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "now": 1750000000000,
+          "result": null,
+          "engine": [],
+          "pushes": []
+        },
         {
           "do": "turn",
           "rows": {

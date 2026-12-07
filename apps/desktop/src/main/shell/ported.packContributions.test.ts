@@ -133,6 +133,9 @@ describe("the developer pack's contributions, recorded for the Rust pack (rust/W
     const stackedOpened = story("Stacked on an opened branch", stepOf("open_pull_request"));
     const stackedGone = story("Stacked on a deleted branch", stepOf("open_pull_request"));
     const unstacked = story("Opening on its own", stepOf("open_pull_request"));
+    // A dependency on the pipeline's terminal step: finished, its branch not merged yet.
+    const finishedBase = story("The base branch, finished", steps.find((step) => step.isTerminal)!.id);
+    const stackedFinished = story("Stacked on a finished branch", stepOf("open_pull_request"));
     const loose = createTestItem(db, { type: "story", title: "No workspace", stepId: stepOf("review"), projectId: project, body: "Loose.", spec: criteria });
     // A preview: gated, but no capacity key (its kind is never the pack's to count).
     story("A preview", stepOf("review"), { previewAt: NOW - 1_000 });
@@ -148,6 +151,8 @@ describe("the developer pack's contributions, recorded for the Rust pack (rust/W
     setItemExtension(db, stackedOpened.id, "git", git("pck-7", { stackedOn: { itemId: opened.id, commit: "b".repeat(40) } }));
     setItemExtension(db, stackedGone.id, "git", git("pck-8", { stackedOn: { itemId: "0191ffff-0000-7000-8000-00000000dead", commit: "c".repeat(40) } }));
     setItemExtension(db, unstacked.id, "git", git("pck-9"));
+    setItemExtension(db, finishedBase.id, "git", git("pck-10"));
+    setItemExtension(db, stackedFinished.id, "git", git("pck-11", { stackedOn: { itemId: finishedBase.id, commit: "d".repeat(40) } }));
     // Work a Reference names, so its commits are told which keys to leave out (EO-768): its own,
     // one inherited from its parent, one spelled as its Jira key, and work a Jira key names.
     const named = story("Filed under a Reference", stepOf("implement"));
@@ -312,7 +317,9 @@ describe("the developer pack's contributions, recorded for the Rust pack (rust/W
     const noteCases: [string, Item, string | undefined][] = [
       ["stacked on nothing", building, undefined],
       ["stacked on a deleted item", stackedGone, undefined],
-      ["stacked on a live one", stackedPending, "the note names the dependency's branch (itemBranchName, P1a)"],
+      ["stacked on a live one", stackedPending, undefined],
+      ["stacked on an opened one", stackedOpened, undefined],
+      ["stacked on a finished one", stackedFinished, undefined],
     ];
     for (const [what, item, node] of noteCases) {
       notes.push({ what, ...(node === undefined ? {} : { node }), args: { itemId: item.id }, ...(await answered("context", "dependencyNotes", { itemId: item.id })) });

@@ -18,6 +18,8 @@ import { bridgePushChannels } from "../ipc/push.js";
 import { clearHandlerRegistry, dispatchIpc } from "../ipc/registry.js";
 import { observeShellEffects } from "../ipc/shellEffects.js";
 import { fakePlatform } from "../testing/platform.js";
+import type { ManagedDirectory } from "../managed/directory.js";
+import type { ServerClient } from "../managed/serverClient.js";
 import { holdTo } from "../testing/portedRecorder.js";
 import { removeScratch } from "../testing/scratch.js";
 
@@ -29,8 +31,9 @@ import { removeScratch } from "../testing/scratch.js";
  *
  * Each case starts from the migrated database's own rows and what it arranges over them; each
  * call records its answer, its pushes and its shell effects, and each case its rows before and
- * after. Only what the core judges is recorded here: a desktop signed in to an organisation and
- * `gallery:openFirstItemChat` are handed back to the backend whole, which the replay would refuse.
+ * after. Only what the core judges is recorded here: `gallery:openFirstItemChat` is handed back to
+ * the backend whole, which the replay would refuse. A desktop signed in to an organisation is
+ * recorded since W8 LE-2, its record a stand-in answering `people:list` as the case says.
  * A case may run the start's template passes first (B2), or file suggestions for
  * `suggestions:detail` to read (W8 LB-2), with the clock stopped, as the window finds the
  * installation.
@@ -204,6 +207,11 @@ interface Call {
 interface Case {
   what: string;
   arrange: string[];
+  /**
+   * A desktop signed in to an organisation (W8 LE-2): what its record answers each `people:list`
+   * with, in order. Signed in to none where absent.
+   */
+  organisation?: unknown[];
   /** What the gallery's index answers with while the case runs: unreachable where absent. */
   index?: unknown;
   /** What the start does before the window, after `arrange`, with the clock stopped: B2's template passes. */
@@ -266,6 +274,15 @@ const project = (projectId: string, name: string, prefix: string, extra = ""): s
   `INSERT INTO projects (id, name, key_prefix, created_at, updated_at${extra === "" ? "" : ", adopting_at"}) VALUES ('${projectId}', '${name}', '${prefix}', 1, 1${extra === "" ? "" : `, ${extra}`})`;
 
 const refusals = (channel: IpcChannel, payloads: unknown[]): Call[] => payloads.map((payload) => ({ channel, payload }));
+
+/** Colleagues on the organisation's list, whom this database has no row for. */
+const ANA = id(0xc1);
+const BEN = id(0xc2);
+const colleague = (personId: string, name: string): Record<string, unknown> => ({ id: personId, name, email: `${name.toLowerCase()}@example.com`, isAdmin: false, invitedAt: null, acceptedAt: 1, createdAt: 1 });
+/** The record's answer to `people:list`. */
+const listed = { ok: true, data: { people: [colleague(ANA, "Ana"), colleague(BEN, "Ben")], groups: [] } };
+const offline = { ok: false, error: { code: "unreachable", message: "EO could not reach the server." } };
+const using = (roleSlots: Record<string, string>): Call => ({ channel: "gallery:use", payload: { slug: CONTENT, answers: { folder: FOLDER, keyPrefix: "DOC" }, projectId: PROJECT, roleSlots } });
 
 const CASES: Case[] = [
   {
@@ -369,6 +386,32 @@ const CASES: Case[] = [
     calls: detailsOf,
   },
   {
+    what: "a desktop signed in to an organisation: its people offered, a colleague with no row here written with the install, and one taken back with a refusal",
+    arrange: [project(PROJECT, "Scenarios", "SC"), `INSERT INTO app_settings (key, value, updated_at) VALUES ('ui.activeProjectId', '"${PROJECT}"', 1)`],
+    organisation: [listed, listed, listed],
+    calls: [
+      { channel: "gallery:list" },
+      using({ approve: ANA }),
+      // The project has the pipeline now: refused, and Ben's row with it.
+      using({ approve: BEN }),
+    ],
+  },
+  {
+    what: "signed in, but the organisation cannot be asked: the list it gave last, and a colleague neither names refused before anything is written",
+    arrange: [
+      project(PROJECT, "Scenarios", "SC"),
+      `INSERT INTO app_settings (key, value, updated_at) VALUES ('ui.activeProjectId', '"${PROJECT}"', 1)`,
+      `INSERT INTO app_settings (key, value, updated_at) VALUES ('managed.organisationPeople', '${JSON.stringify([{ id: ANA, name: "Ana" }, { id: BEN, name: "" }, { id: 7, name: "Seven" }, "nobody"])}', 1)`,
+    ],
+    organisation: [offline, offline, offline, offline],
+    calls: [
+      { channel: "gallery:list" },
+      using({ approve: id(0xc9) }),
+      using({ approve: ANA }),
+      using({ approve: LOCAL_PERSON_ID }),
+    ],
+  },
+  {
     what: "payloads the contract refuses",
     arrange: [],
     calls: [
@@ -412,6 +455,23 @@ let handle: DbHandle;
 let userData: string;
 /** The index the case being recorded serves. */
 const served: { index: unknown } = { index: undefined };
+/** The organisation the case being recorded is signed in to: its `people:list` answers still to give, or none. */
+const signedInTo: { answers: unknown[] | null } = { answers: null };
+
+/** `context.managed`: a client for the organisation the case signs in to, asked nothing but `people:list`. */
+const managed: ManagedDirectory = {
+  client: () =>
+    signedInTo.answers === null
+      ? null
+      : ({
+          request: async (channel: string) => {
+            if (channel !== "people:list") throw new Error(`The organisation was asked ${channel}, which nothing here should ask.`);
+            const answer = signedInTo.answers?.shift();
+            if (answer === undefined) throw new Error("The organisation was asked people:list more often than the case says.");
+            return structuredClone(answer);
+          },
+        } as unknown as ServerClient),
+};
 /** The migrated database's own rows, which every case starts from. */
 let seeded: Record<string, Record<string, unknown>[]>;
 
@@ -430,7 +490,7 @@ beforeAll(async () => {
   const platform = fakePlatform();
   userData = platform.userDataPath;
   const { registerAllHandlers } = await import("../ipc/handlers.js");
-  registerAllHandlers(handle.db, engine, { platform, galleryDirectory: GALLERY });
+  registerAllHandlers(handle.db, engine, { platform, galleryDirectory: GALLERY, managed });
   seeded = startSteadied(snapshot(handle.db), migrated) as Record<string, Record<string, unknown>[]>;
 });
 
@@ -507,6 +567,7 @@ function resolved(payload: unknown, latest: string | null): unknown {
 async function record(db: Db, recordedCase: Case): Promise<unknown> {
   forgetListed();
   served.index = recordedCase.index;
+  signedInTo.answers = recordedCase.organisation === undefined ? null : structuredClone(recordedCase.organisation);
   db.run(sql`PRAGMA foreign_keys = OFF`);
   for (const table of [...TABLES].reverse()) db.run(sql.raw(`DELETE FROM "${table}"`));
   for (const table of TABLES) {
@@ -535,6 +596,7 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
 
   const calls: unknown[] = [];
   let latest: string | null = null;
+  let unasked: number;
   try {
     const listed = typeof recordedCase.calls === "function" ? recordedCase.calls(db) : recordedCase.calls;
     for (const call of listed) {
@@ -564,8 +626,21 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
     }
   } finally {
     for (const stop of listening) stop();
+    unasked = signedInTo.answers?.length ?? 0;
+    signedInTo.answers = null;
   }
-  return steadied({ what: recordedCase.what, ...(recordedCase.index === undefined ? {} : { index: recordedCase.index }), tables, calls, after: snapshot(db) }, migrationIds());
+  if (unasked > 0) throw new Error(`${recordedCase.what}: the organisation was asked people:list ${unasked} times fewer than the case says.`);
+  return steadied(
+    {
+      what: recordedCase.what,
+      ...(recordedCase.index === undefined ? {} : { index: recordedCase.index }),
+      ...(recordedCase.organisation === undefined ? {} : { organisation: recordedCase.organisation }),
+      tables,
+      calls,
+      after: snapshot(db),
+    },
+    migrationIds(),
+  );
 }
 
 /** A value as an SQL literal: text quoted, a number or null as itself. */

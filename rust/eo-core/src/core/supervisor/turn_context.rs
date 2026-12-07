@@ -11,9 +11,10 @@
 //! where a stacked dependency stands (`context.dependencyNotes`, `stackedDependencyNotes`).
 //!
 //! **Where the core cannot vouch, Node answers the whole call.** A role's own definitions the core
-//! cannot tell ajv compiles, and a trial item whose proposed actions are laid over the
-//! installation's (`registryForItem`'s `withProposedActions`), are the registry R1 hands to Node
-//! too; here the same `context.buildTurnContext` goes to Node with the same arguments.
+//! cannot tell ajv compiles, the installation's or ones a trial item's draft proposes (laid over
+//! them as `registryForItem`'s `withProposedActions` lays them, rust/W8.md LE-2), are the registry
+//! R1 hands to Node too; here the same `context.buildTurnContext` goes to Node with the same
+//! arguments.
 
 use std::rc::Rc;
 
@@ -94,22 +95,20 @@ struct Registry {
 }
 
 impl Registry {
-    /// `None` where Node answers: a definition the core cannot vouch for, or a trial's proposals.
+    /// `None` where Node answers: a definition the core cannot vouch for, the installation's or
+    /// one a trial proposes (`registryForItem`'s `withProposedActions`, laid over here).
     fn read(supervisor: &Supervisor, item: &Value) -> Result<Option<Self>, String> {
-        let pipeline = item["pipelineId"].as_str().map(str::to_owned);
-        let on_trial = !item["trialAt"].is_null();
+        let trial = item["pipelineId"]
+            .as_str()
+            .filter(|_| !item["trialAt"].is_null())
+            .map(str::to_owned);
         supervisor
             .store
             .read(|connection| {
-                Ok((|| -> Result<Option<Self>, String> {
-                    if let (Some(pipeline), true) = (&pipeline, on_trial)
-                        && super::registry_answers::trial_proposes(connection, pipeline)?
-                    {
-                        return Ok(None);
-                    }
-                    Ok(crate::ported::knowledge::defined_actions(connection)?
-                        .map(|definitions| Self { definitions }))
-                })())
+                Ok(
+                    super::registry_answers::item_definitions(connection, trial.as_deref())
+                        .map(|read| read.map(|definitions| Self { definitions })),
+                )
             })
             .map_err(thrown)?
     }

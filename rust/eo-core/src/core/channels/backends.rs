@@ -27,10 +27,11 @@
 //! What only this machine answers is a [`Machine`]: [`OnTheCore`] asks the core's runtimes (the
 //! sandbox probe, `dispatchedRuntimePath`, a runtime's status) and supervisor (its provider host,
 //! its plan usage store); the replay's answers what the recording kept. Handed back to the
-//! backend whole ([`Writer::forward`]): a binding or save whose organisation policy carries MCP
-//! server definitions this cannot read (as `agents:customise` hands it back), Claude's live model
-//! list (the Agent SDK's `supportedModels`, which the provider host does not ask), and a small
-//! model's default before the provider host is up.
+//! backend whole ([`Writer::forward`]): a binding or save whose organisation policy publishes an
+//! MCP server whose URL's host is not ASCII (its reading turns on UTS 46, which only the backend's
+//! `URL` judges; as `agents:customise` hands it back, rust/W8.md LE-1), and a live model list or
+//! a small model's default before the provider host is up. Claude's live model list is the Agent
+//! SDK's `supportedModels`, which the provider host reads (`claudeModels`, LE-1).
 //!
 //! No agent widens its own tool surface here (invariant 11): these are a person's channels, the
 //! window's door, and the one grant written is the `memory_note` grant every new agent is given.
@@ -82,8 +83,8 @@ pub trait Machine: Send + Sync {
     /// configured path; `None` for a backend with no sandbox of its own.
     fn sandbox(&self, provider: &str, executable_path: Option<&str>) -> Asked<Option<Value>>;
     /// The live model list for `providers:capabilities`: `{disabled: label}` for a runtime
-    /// disabled in Runtimes, `fetchCodexModels`' answer (`{ok, models}` or `{ok: false,
-    /// reason}`), or `None` where this cannot ask (the backend answers).
+    /// disabled in Runtimes, `fetchCodexModels`' or `fetchClaudeModels`' answer (`{ok, models}`
+    /// or `{ok: false, reason}`), or `None` where this cannot ask (the backend answers).
     fn live_models(&self, provider: &str) -> Asked<Option<Value>>;
     /// `defaultSmallModel(backend, sources)`: `{model, note}`, or `None` where the provider host
     /// cannot be asked yet (the backend answers).
@@ -1010,21 +1011,20 @@ impl Machine for OnTheCore {
             if runtime["enabled"] == Value::Bool(false) {
                 return Ok(Some(json!({ "disabled": runtime["label"] })));
             }
-            if !codex {
-                // Claude's list is the Agent SDK's `supportedModels`, which the backend asks.
-                return Ok(None);
-            }
             let path = runtime.get("path").cloned().unwrap_or(Value::Null);
-            if path.is_null() {
+            if codex && path.is_null() {
                 return Ok(Some(json!({
                     "ok": false,
                     "reason": "The Codex CLI is not installed. You can still type a model name.",
                 })));
             }
+            // Claude's list is the Agent SDK's `supportedModels`: the `initialize` answer's
+            // models, which the provider host reads (`claudeModels`, rust/W8.md LE-1).
+            let question = if codex { "codexModels" } else { "claudeModels" };
             match core
                 .call(
                     "core.supervisor.askProviderHost",
-                    json!({ "t": "codexModels", "args": { "executablePath": path } }),
+                    json!({ "t": question, "args": { "executablePath": path } }),
                 )
                 .await
             {

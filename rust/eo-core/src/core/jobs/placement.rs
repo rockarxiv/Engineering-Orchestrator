@@ -405,6 +405,67 @@ impl Jobs {
     }
 }
 
+impl Jobs {
+    /// `refusePlacement(db, context, job)` (`ipc/jobCommands.ts`): why this job may not be placed
+    /// where it asks to run, or `None` (`placementAllows`); the refusal is `placementRefusal`'s
+    /// sentence. Asked by `jobs:create` and `jobs:update` before they write (rust/W8.md LE-1).
+    pub async fn placement_refusal(
+        &self,
+        job: PlacedJob,
+        machine: &dyn Machine,
+    ) -> Result<Option<String>, String> {
+        let facts = machine.facts().await?;
+        let placement = self.read(|c| placement_for_job(c, &job, &facts))?;
+        let place = job.runs_on.as_deref().unwrap_or(DEFAULT_RUNS_ON);
+        Ok(placement_refused(&placement, place))
+    }
+}
+
+/// `placementAllows(placement, where)` and `placementRefusal(placement, where)`: `None` where
+/// nothing stands against the place, else the sentence (`@eo/core`'s `placement.ts`).
+pub fn placement_refused(placement: &Value, place: &str) -> Option<String> {
+    let against = if place == "server" {
+        &placement["machineBound"]
+    } else {
+        &placement["serverBound"]
+    };
+    let reasons = against.as_array().filter(|reasons| !reasons.is_empty())?;
+    let label = if place == "device" {
+        "this machine"
+    } else {
+        "organisation server"
+    };
+    let said: Vec<String> = reasons
+        .iter()
+        .map(|reason| {
+            format!(
+                "{} {}",
+                reason["line"].as_str().unwrap_or_default(),
+                reason["fix"].as_str().unwrap_or_default()
+            )
+        })
+        .collect();
+    Some(format!(
+        "This job cannot run on {label}, so nothing was saved. {}",
+        said.join(" ")
+    ))
+}
+
+/// The job a save would place, as `blankJob` makes one from the request (`{ projectId, trigger,
+/// pipelineId, runsOn }`).
+pub fn placed_job_of(args: &Value) -> PlacedJob {
+    let text = |key: &str| args[key].as_str().map(str::to_owned);
+    PlacedJob {
+        project_id: text("projectId"),
+        trigger: match &args["trigger"] {
+            Value::Null => json!({ "kind": "manual" }),
+            trigger => trigger.clone(),
+        },
+        pipeline_id: text("pipelineId"),
+        runs_on: text("runsOn"),
+    }
+}
+
 /// The managed backends, in `RUNTIMES`' order.
 const RUNTIMES: [&str; 2] = ["claude", "codex"];
 

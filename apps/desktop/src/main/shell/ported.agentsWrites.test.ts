@@ -1128,6 +1128,28 @@ function customiseCases(db: Db): [string, () => void, [string, unknown?][]][] {
         policy({ allowedBackends: ["codex"], mcpServers: "none" });
         agent(c(1), "On test");
       }, [copy(c(1))]],
+    ["an organisation that publishes servers", () => {
+        project(P, "Alpha");
+        policy({
+          allowedBackends: ["codex"],
+          mcpServers: [
+            { id: "srv-1", name: "Docs", config: { transport: "stdio", command: "docs-mcp", args: ["--quiet"] } },
+            { id: "srv-2", name: "Search", description: "Finds things", envNames: ["TOKEN"], config: { transport: "http", url: " https://search.example.com/mcp ", headers: {}, auth: { kind: "none" } } },
+          ],
+        });
+        agent(c(1), "On test");
+        agent(c(2), "On codex", { provider: "codex" });
+      }, [copy(c(1)), copy(c(2))]],
+    ["published servers this build reads as none", () => {
+        project(P, "Alpha");
+        policy({ allowedBackends: ["codex"], mcpServers: [{ id: "srv-1", name: "Docs", config: { transport: "http", url: "not a url", headers: {}, auth: { kind: "none" } } }] });
+        agent(c(1), "On test");
+      }, [copy(c(1))]],
+    ["a published server that is not one", () => {
+        project(P, "Alpha");
+        policy({ allowedBackends: ["codex"], mcpServers: [{ id: "srv-1", config: { transport: "stdio", command: "x", args: [] } }] });
+        agent(c(1), "On test");
+      }, [copy(c(1))]],
     ["a policy that is not an object", () => {
         project(P, "Alpha");
         policy([1]);

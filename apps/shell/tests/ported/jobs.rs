@@ -8,7 +8,8 @@
 //! `jobs:regenerateSecret` draws (32 random bytes in hex), wherever either appears. The replay
 //! renames the shell's the same way, so each is held to being fresh and to standing where the
 //! TypeScript put its own. What a solo desktop's recording cannot show is held here: the requests
-//! handed back to the backend.
+//! a writer the core has not reached hands back (a placement, a watch job's resume), and a
+//! replica's saves. What the core answers for them is `ported-jobs-beyond.json`'s (jobs_beyond.rs).
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -387,30 +388,17 @@ impl Drop for Setup {
 const HANDED_BACK: fn() -> Value = || json!({ "ok": true, "data": "the backend's" });
 
 #[tokio::test]
-async fn a_save_that_places_the_job_or_watches_is_the_backends() {
+async fn without_the_core_a_placement_or_a_watch_kick_is_the_backends() {
     let setup = Setup::new(false);
     let before = setup.rows();
     let manual = json!({ "kind": "manual" });
-    let watch = json!({ "kind": "watch", "moduleId": "m", "everyMinutes": 5 });
     let asks = [
-        // Any `runsOn` on a create: the sign-in probes run whatever it says, even refused.
+        // A place on a create, and a move on an update: the sign-in probes are the core's
+        // (`Writer::on_reach`), and a writer the core has not reached hands them back.
         (
             "jobs:create",
             json!({ "name": "a", "trigger": manual, "runsOn": "device" }),
         ),
-        (
-            "jobs:create",
-            json!({ "name": "a", "trigger": manual, "runsOn": "moon" }),
-        ),
-        (
-            "jobs:create",
-            json!({ "name": "", "trigger": watch, "pipelineId": PIPE }),
-        ),
-        (
-            "jobs:create",
-            json!({ "name": "a", "trigger": { "kind": "watch" } }),
-        ),
-        // A move, and a watch trigger asked for or kept.
         (
             "jobs:update",
             json!({ "jobId": MANUAL, "runsOn": "server" }),
@@ -419,19 +407,7 @@ async fn a_save_that_places_the_job_or_watches_is_the_backends() {
             "jobs:update",
             json!({ "jobId": SERVER, "runsOn": "device" }),
         ),
-        ("jobs:update", json!({ "jobId": MANUAL, "trigger": watch })),
-        ("jobs:update", json!({ "jobId": WATCH, "name": "Renamed" })),
-        // An entry step that is retired: the arrival would be bound to an older version.
-        (
-            "jobs:create",
-            json!({ "name": "a", "trigger": manual, "pipelineId": RETIRED_PIPE, "template": { "type": "task", "title": "t" } }),
-        ),
-        (
-            "jobs:update",
-            json!({ "jobId": MANUAL, "pipelineId": RETIRED_PIPE }),
-        ),
-        ("jobs:update", json!({ "jobId": SERVER, "name": "Renamed" })),
-        // Resuming a watch job kicks the intake loop.
+        // Resuming a watch job kicks the intake loop the core runs.
         ("jobs:resume", json!({ "jobId": WATCH })),
     ];
     for (channel, payload) in &asks {
@@ -456,8 +432,23 @@ async fn a_save_that_places_the_job_or_watches_is_the_backends() {
     );
     assert!(setup.backend.pushed.lock().expect("pushes").is_empty());
 
-    // The same requests the shell answers: a place a job is already in, and a job that is not
-    // watched.
+    // What is answered here all the same: a place refused by its payload, a place a job is
+    // already in, a watch trigger refused in zod's words, a watch save, an entry step that is
+    // retired, and a job that is not watched resumed.
+    let moon = setup
+        .call(
+            "jobs:create",
+            json!({ "name": "a", "trigger": manual, "runsOn": "moon" }),
+        )
+        .await;
+    assert_eq!(moon["ok"], json!(false), "{moon}");
+    let bare_watch = setup
+        .call(
+            "jobs:create",
+            json!({ "name": "a", "trigger": { "kind": "watch" } }),
+        )
+        .await;
+    assert_eq!(bare_watch["ok"], json!(false), "{bare_watch}");
     let same = setup
         .call(
             "jobs:update",
@@ -465,16 +456,27 @@ async fn a_save_that_places_the_job_or_watches_is_the_backends() {
         )
         .await;
     assert_eq!(same["data"]["job"]["runsOn"], json!("server"));
+    let watched = setup
+        .call("jobs:update", json!({ "jobId": WATCH, "name": "Renamed" }))
+        .await;
+    assert_eq!(watched["ok"], json!(true), "{watched}");
+    let retired = setup
+        .call(
+            "jobs:create",
+            json!({ "name": "a", "trigger": manual, "pipelineId": RETIRED_PIPE, "template": { "type": "task", "title": "t" } }),
+        )
+        .await;
+    assert_eq!(retired["data"]["problem"], Value::Null, "{retired}");
+    assert_eq!(retired["data"]["job"]["pipelineId"], json!(RETIRED_PIPE));
     let resumed = setup.call("jobs:resume", json!({ "jobId": MANUAL })).await;
     assert_eq!(resumed["data"]["job"]["id"], json!(MANUAL));
     assert_eq!(setup.forwarded().len(), asks.len());
 }
 
 #[tokio::test]
-async fn on_a_replica_every_save_and_delete_is_the_backends() {
+async fn on_a_replica_a_save_and_a_delete_ask_and_are_answered_here() {
     let setup = Setup::new(true);
-    let before = setup.rows();
-    let asks = [
+    let saves = [
         ("jobs:update", json!({ "jobId": MANUAL, "name": "Renamed" })),
         ("jobs:regenerateSecret", json!({ "jobId": HOOK })),
         (
@@ -482,18 +484,30 @@ async fn on_a_replica_every_save_and_delete_is_the_backends() {
             json!({ "jobId": HOOK, "archiveItems": true }),
         ),
     ];
-    for (channel, payload) in &asks {
-        assert_eq!(
-            setup.call(channel, payload.clone()).await,
-            HANDED_BACK(),
-            "{channel}"
-        );
+    for (channel, payload) in &saves {
+        let answer = setup.call(channel, payload.clone()).await;
+        assert_eq!(answer["ok"], json!(true), "{channel}: {answer}");
+        assert_ne!(answer, HANDED_BACK(), "{channel}");
     }
-    assert_eq!(setup.forwarded().len(), asks.len());
-    assert_eq!(setup.rows(), before);
+    assert!(setup.forwarded().is_empty());
     assert_eq!(
         *setup.backend.asked.lock().expect("asked"),
         vec!["isReplica", "isReplica", "isReplica"]
+    );
+    let jobs = setup.rows()["jobs"].clone();
+    let job = |id: &str| {
+        jobs.as_array()
+            .expect("jobs")
+            .iter()
+            .find(|job| job["id"] == id)
+            .cloned()
+            .expect("the job")
+    };
+    assert_eq!(job(MANUAL)["name"], json!("Renamed"));
+    assert_eq!(
+        job(HOOK)["deleted_at"],
+        json!(NOW),
+        "the hook job is deleted"
     );
     // A refused payload is refused here, before anything is asked.
     let refused = setup.call("jobs:delete", json!({ "jobId": 5 })).await;

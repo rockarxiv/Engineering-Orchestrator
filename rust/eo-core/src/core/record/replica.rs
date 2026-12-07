@@ -50,8 +50,8 @@ fn knows(connection: &Connection, table: &str, id: &Value) -> rusqlite::Result<V
 // ── People ──────────────────────────────────────────────────────────
 
 /// `ensurePerson(db, id, name)`: the person, written as `createPerson` writes one where there is
-/// none.
-fn ensure_person(
+/// none (also the gallery's, for a colleague off the organisation's list, W8 LE-2).
+pub(crate) fn ensure_person(
     connection: &Connection,
     id: &Value,
     name: &Value,

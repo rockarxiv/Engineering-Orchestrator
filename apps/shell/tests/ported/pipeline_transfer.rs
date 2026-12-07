@@ -633,25 +633,31 @@ fn a_document_only_the_backend_can_judge_is_handed_back() {
     let _ = std::fs::remove_dir_all(&scratch);
 }
 
-/// An export writes down each role's shipped schemas from the packs' own data, and is the
-/// backend's where a schema is not there: the core's own roles', whose schemas only Node holds.
-/// A pipeline that names none of those on a step is exported here.
+/// An export writes down each role's shipped schemas from the packs' own data, or composes them
+/// (the system role's intake, over the item types the packs ship), and would be the backend's
+/// where a schema is neither: no role the installed pack ships is left so.
 #[test]
-fn the_roles_whose_export_is_the_backends_are_the_cores_own() {
+fn every_role_the_pack_ships_is_exported_by_the_core() {
     eo_shell::compose();
     let packs = eo_shell::installed_packs();
     let held: HashSet<&str> = packs
         .iter()
         .flat_map(|pack| pack.output_schemas())
         .map(|schema| schema.action.as_str())
+        .chain(["intake"])
         .collect();
     let roles = eo_shell::ported::registry::roles();
     assert!(!roles.is_empty(), "the installed pack ships roles");
-    let mut handed_back: Vec<&str> = roles
+    assert!(
+        roles
+            .iter()
+            .any(|role| role.slug == "system" && role.schemas.contains(&"intake")),
+        "the system role declares the composed intake schema"
+    );
+    let handed_back: Vec<&str> = roles
         .iter()
         .filter(|role| role.schemas.iter().any(|action| !held.contains(action)))
         .map(|role| role.slug)
         .collect();
-    handed_back.sort_unstable();
-    assert_eq!(handed_back, ["system"]);
+    assert!(handed_back.is_empty(), "{handed_back:?}");
 }

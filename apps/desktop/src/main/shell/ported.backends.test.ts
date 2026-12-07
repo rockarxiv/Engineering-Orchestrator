@@ -145,6 +145,16 @@ function cases(db: Db): Case[] {
     agents();
     at.policy({ allowedBackends: ["codex"], perPersonDailyBudgetCents: null, secretNames: [], publishedAt: 1, publishedBy: "Ada" });
   };
+  const serving = (): void => {
+    agents();
+    at.policy({
+      allowedBackends: ["codex"],
+      mcpServers: [
+        { id: "srv-1", name: "Docs", config: { transport: "stdio", command: "docs-mcp", args: [] } },
+        { id: "srv-2", name: "Search", config: { transport: "sse", url: "https://search.example.com/sse", headers: { "x-team": "a" }, auth: { kind: "bearer", tokenEnvName: "TOKEN" } } },
+      ],
+    });
+  };
   const save = (fields: Record<string, unknown>): Record<string, unknown> => ({
     name: "Implementer",
     role: "implementer",
@@ -252,6 +262,16 @@ function cases(db: Db): Case[] {
         ["agents:save", save({ id: AGENT, provider: "claude" })],
         ["agents:save", save({ id: AGENT, name: "Still on codex" })],
         ["agents:save", save({ name: "Blank", provider: "x", model: null })],
+      ],
+    ],
+    [
+      "a binding and a save under an organisation that publishes servers",
+      serving,
+      [
+        ["agents:setBinding", { agentId: AGENT, provider: "claude" }],
+        ["agents:setBinding", { agentId: AGENT, provider: "codex" }],
+        ["agents:save", save({ name: "New", provider: "claude" })],
+        ["agents:save", save({ id: AGENT, name: "Still on codex" })],
       ],
     ],
     [

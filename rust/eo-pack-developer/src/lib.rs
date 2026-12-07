@@ -128,6 +128,16 @@ impl Pack for DeveloperPack {
         output_schemas::schemas()
     }
 
+    // rust/W8.md LE-2: a run's result key as a module reads it (`createRunResultKey`).
+    fn run_result_key(
+        &self,
+        connection: &rusqlite::Connection,
+        run: &Value,
+        item: &Value,
+    ) -> Result<Option<Value>, String> {
+        wiring::run_result_key(connection, run, item)
+    }
+
     // ── rust/W8.md P5: the contributions answered here ──
 
     fn dispatch_gate_refusal(
@@ -218,13 +228,11 @@ impl Pack for DeveloperPack {
     }
 
     fn dependency_notes(&self, node: &dyn Link, args: Value) -> Answered {
-        answering::native_or_node(
-            node,
-            "context",
-            "dependencyNotes",
-            args,
-            sections::dependency_notes,
-        )
+        // rust/W8.md LE-2: a stacked item's note names the dependency's branch, read here.
+        match eo_core::pack::supervisor_store() {
+            Some(store) => Box::pin(async move { sections::dependency_notes(&store, &args).await }),
+            None => node.call("context", "dependencyNotes", args, None),
+        }
     }
 
     // ── rust/W8.md P1a: the git kind's checkouts ──

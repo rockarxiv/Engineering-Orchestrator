@@ -46,7 +46,7 @@ fn subject<'p>(payload: Option<&'p Value>, key: &str) -> &'p str {
 
 /// `publishedSectionRow(db, section)`: the section's newest publication, as `toView` reads it
 /// (`publishedBy`, `publishedByName`, and the document parsed or null).
-fn published_section_row(
+pub(crate) fn published_section_row(
     connection: &Connection,
     section: &str,
 ) -> rusqlite::Result<Option<(Value, Value, Value)>> {

@@ -1787,6 +1787,149 @@
           "payload": {
             "name": "a",
             "trigger": {
+              "kind": "watch"
+            }
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:create\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected number, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:create",
+          "payload": {
+            "name": "a",
+            "trigger": {
+              "kind": "watch",
+              "moduleId": "",
+              "inputs": [],
+              "everyMinutes": 0.5,
+              "waitWhileOpen": "x"
+            }
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:create\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters",
+                "Invalid input: expected record, received array",
+                "Invalid input: expected int, received number",
+                "Invalid input: expected boolean, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:create",
+          "payload": {
+            "name": "a",
+            "trigger": {
+              "kind": "watch",
+              "moduleId": 5,
+              "inputs": null,
+              "everyMinutes": 0,
+              "waitWhileOpen": null
+            }
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:create\"",
+              "issues": [
+                "Invalid input: expected string, received number",
+                "Invalid input: expected record, received null",
+                "Too small: expected number to be >=1",
+                "Invalid input: expected boolean, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:create",
+          "payload": {
+            "name": "a",
+            "trigger": {
+              "kind": "watch",
+              "moduleId": "m",
+              "inputs": {
+                "2": [],
+                "b": 1
+              },
+              "everyMinutes": 1e+300
+            }
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:create\"",
+              "issues": [
+                "Too big: expected int to be <=9007199254740991"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:create",
+          "payload": {
+            "name": "a",
+            "trigger": {
+              "kind": "manual"
+            },
+            "runsOn": "moon"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:create\"",
+              "issues": [
+                "Invalid option: expected one of \"device\"|\"server\""
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:create",
+          "payload": {
+            "name": "a",
+            "trigger": {
+              "kind": "manual"
+            },
+            "runsOn": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:create\"",
+              "issues": [
+                "Invalid option: expected one of \"device\"|\"server\""
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:create",
+          "payload": {
+            "name": "a",
+            "trigger": {
               "kind": "manual"
             },
             "projectId": 5,

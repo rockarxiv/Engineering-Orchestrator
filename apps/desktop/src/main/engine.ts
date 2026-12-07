@@ -279,6 +279,13 @@ export const packReachedGateWarning = reachedGateWarning;
 export const packPullRequestTargetBranch = pullRequestTargetBranch;
 
 /**
+ * The developer pack's reading of which declared result a finished run produced (EO-710), named
+ * here for the recorder of a module's `ctx.runs()` and `ctx.run.cameFrom` (rust/W8.md LE-2), so a
+ * test need not reach into the pack.
+ */
+export const packRunResultKey = createRunResultKey;
+
+/**
  * The developer pack's repository-index switch (EO-148): read, written and fingerprinted, named
  * here for the Rust pack's recorder (rust/W8.md P3a) so a test need not reach into the pack.
  */

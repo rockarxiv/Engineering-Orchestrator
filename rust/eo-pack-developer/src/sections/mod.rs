@@ -12,8 +12,8 @@
 //!   `workspace::work_name`, over the item's and its parent's rows); a `review`'s framing
 //!   (`reviewAppendix`, which reads the repository's template through git) is P2b's
 //!   `forge::review_appendix`, asked before this.
-//! - `context.dependencyNotes`: here where the item is stacked on nothing; a stacked item's note
-//!   names the dependency's branch (`itemBranchName`, P1a), so it is Node's.
+//! - `context.dependencyNotes`: here, a stacked item's note naming the dependency's branch
+//!   through P1a's `itemBranchName` (rust/W8.md LE-2).
 
 use eo_core::core::repo::items::get_item_by_key;
 use eo_core::core::unported::Deps;
@@ -458,23 +458,62 @@ pub fn task_appendix(deps: Deps<'_>, args: &Value) -> Native {
     answer.transpose()
 }
 
-/// `context.dependencyNotes({ itemId })`: `{}` for an item stacked on nothing (or on a
-/// dependency since deleted); None for a stacked one, whose note names the dependency's branch.
-pub fn dependency_notes(deps: Deps<'_>, args: &Value) -> Native {
-    let answer = read(deps.store, |connection| {
+/// `context.dependencyNotes({ itemId })`: `stackedDependencyNotes(db, item)` (EO-780): `{}` for an
+/// item stacked on nothing (or on a dependency since deleted), else where the dependency stands,
+/// by its key, with the branch the item's is built on (`itemBranchName`).
+pub async fn dependency_notes(
+    store: &eo_core::core::store::Store,
+    args: &Value,
+) -> Result<Value, String> {
+    let read_out = read(store, |connection| {
         let item = require_item(connection, args.get("itemId").unwrap_or(&Value::Null))?;
         let id = text(&item, "id").unwrap_or_default();
         let git = eo_core::ported::registry::read_git_state(
             eo_core::ported::registry::git_extension(connection, id)?.as_ref(),
         );
         let Some(stacked_on) = git.stacked_on else {
-            return Ok(Some(json!({})));
+            return Ok(None);
         };
-        let dependency = eo_core::core::store::items::get_item(connection, &stacked_on)
-            .map_err(|error| error.to_string())?;
-        Ok(dependency.is_none().then(|| json!({})))
-    });
-    answer.transpose()
+        let Some(dependency) = eo_core::core::store::items::get_item(connection, &stacked_on)
+            .map_err(|error| error.to_string())?
+        else {
+            return Ok(None);
+        };
+        let step = match text(&dependency, "stepId") {
+            None => None,
+            Some(step_id) => Some(
+                eo_core::core::repo::pipelines::get_step(connection, step_id)
+                    .map_err(|error| error.to_string())?
+                    .and_then(|step| text(&step, "name").map(str::to_owned))
+                    .unwrap_or_else(|| step_id.to_owned()),
+            ),
+        };
+        let finished = eo_core::core::repo::versions::finished_item_ids(
+            connection,
+            std::slice::from_ref(&dependency),
+        )
+        .map_err(|error| error.to_string())?
+        .contains(&dependency["id"]);
+        Ok(Some((dependency, step, finished)))
+    })?;
+    let Some((dependency, step, finished)) = read_out else {
+        return Ok(json!({}));
+    };
+    let branch = crate::workspace::work_name::item_branch_name(store, &dependency)
+        .await
+        .map_err(|thrown| thrown.0)?;
+    let at = step.map_or_else(String::new, |step| format!(" It is at \"{step}\"."));
+    let built = format!(
+        "Your branch is built on its branch, `{branch}`, so its commits are under yours until it merges; EO restacks yours onto it whenever it moves."
+    );
+    let note = if finished {
+        format!("finished, but its branch has not merged yet.{at} {built}")
+    } else {
+        format!("not finished yet.{at} {built}")
+    };
+    let mut notes = serde_json::Map::new();
+    notes.insert(js_string(&dependency["key"]), Value::String(note));
+    Ok(Value::Object(notes))
 }
 
 #[cfg(test)]

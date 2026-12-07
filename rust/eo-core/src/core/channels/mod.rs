@@ -622,10 +622,14 @@ impl Channels {
                 };
                 return record::answer(&record, channel, payload);
             }
-            // W8 LD-1: the decision's brief, with the installed packs' renderers (registered only
-            // under `pack-developer`).
+            // W8 LD-1: the decision's brief, its renderers asked of the pack the supervisor asks:
+            // the Rust packs' under `pack-developer`, Node's packs' without it (W8 LE-2).
             _ if item_brief::CHANNELS.contains(&channel) => {
-                return Some(item_brief::answer(Rc::clone(&self.store), payload));
+                return Some(item_brief::answer_with(
+                    Rc::clone(&self.store),
+                    payload,
+                    Some(Rc::clone(&self.pack)),
+                ));
             }
             _ if records::CHANNELS.contains(&channel) => {
                 let records = records::Records {
@@ -824,8 +828,6 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
             .flat_map(|pack| pack.channels().iter().copied())
             // And the core's channels with a pack's fields (W8 C3's `settings:get`).
             .chain(settings::CHANNELS)
-            // W8 LD-1's `items:brief`, whose renderers are the Rust packs' only here.
-            .chain(item_brief::CHANNELS)
             .collect()
     } else {
         Vec::new()
@@ -843,6 +845,8 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .chain(transfer::CHANNELS)
         .chain(making::CHANNELS)
         .chain(projects::CHANNELS)
+        // W8 LD-1's `items:brief`, its renderers the pack's the supervisor asks (W8 LE-2).
+        .chain(item_brief::CHANNELS)
         .chain(packs)
     {
         let core = core.clone();

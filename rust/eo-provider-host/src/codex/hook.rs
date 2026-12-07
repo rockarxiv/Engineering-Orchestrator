@@ -2,8 +2,9 @@
 //! the listener the hook's command posts each call to, the refusals and the fence it answers
 //! with, the broad-search nudge it carries, and how EO learns what marks its own hook trusted.
 //!
-//! The command Codex runs is still `codexSearchHookCommand.mjs`, which decides nothing: it
-//! carries the payload here and prints the answer. The judgements that are Node's — which call
+//! The command Codex runs decides nothing: it carries the payload here and prints the answer.
+//! Unpackaged it is still `codexSearchHookCommand.mjs` on EO's Node; a bundle ships it as a binary
+//! (`src/bin/eo-codex-hook.rs`, rust/W8.md N1), so an agent's run needs no Node. The judgements that are Node's — which call
 //! is a broad search, what the fence makes of a call — are asked of Node, as Claude's hooks ask.
 
 use std::sync::{Arc, Mutex, PoisonError};
@@ -160,8 +161,18 @@ pub async fn open(
     }))
 }
 
-/// `hookCommandLine`: the command shipped beside the bundle, run on EO's own Node.
+/// `hookCommandLine`: the command shipped beside the bundle, run on EO's own Node where it is a
+/// script, and by itself where it is the binary (`eo-codex-hook`, rust/W8.md N1).
 pub fn command_line(node_path: &str, command_path: &str) -> String {
+    let script = [".mjs", ".cjs", ".js"]
+        .iter()
+        .any(|extension| command_path.ends_with(extension));
+    if !script {
+        if cfg!(windows) {
+            return format!("\"{command_path}\"");
+        }
+        return format!("'{}'", command_path.replace('\'', "'\\''"));
+    }
     if cfg!(windows) {
         return format!("set \"ELECTRON_RUN_AS_NODE=1\" && \"{node_path}\" \"{command_path}\"");
     }
@@ -513,6 +524,13 @@ mod tests {
             command_line("/usr/bin/node", "/opt/eo/it's.mjs"),
             "ELECTRON_RUN_AS_NODE=1 '/usr/bin/node' '/opt/eo/it'\\''s.mjs'"
         );
+        // The bundle's binary runs by itself: no Node in the command at all.
+        if !cfg!(windows) {
+            assert_eq!(
+                command_line("/usr/bin/node", "/opt/eo/codex-hook/eo-codex-hook"),
+                "'/opt/eo/codex-hook/eo-codex-hook'"
+            );
+        }
     }
 
     #[tokio::test]

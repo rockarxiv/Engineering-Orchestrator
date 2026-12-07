@@ -28,8 +28,8 @@ fn under_core_every_channel_of_this_part_is_held() {
     let router = register(Router::default(), &RustOwns::of([OWNER]), &core);
     // The core's own channels and W8's: C1's identity, C2's records, C9's record, C4a's pipelines,
     // LA-2's held updates and LD-2's suggesting, C5's modules, C6's gallery, C7's transfer,
-    // LA-1's making and LB-1's projects. A part added to `register` is added here.
-    let parts: [&[&str]; 12] = [
+    // LA-1's making, LB-1's projects and LE-2's item brief. A part added to `register` is added here.
+    let parts: [&[&str]; 13] = [
         &CHANNELS,
         &identity::CHANNELS,
         &records::CHANNELS,
@@ -42,6 +42,7 @@ fn under_core_every_channel_of_this_part_is_held() {
         &transfer::CHANNELS,
         &making::CHANNELS,
         &projects::CHANNELS,
+        &item_brief::CHANNELS,
     ];
     assert_eq!(
         router.len(),

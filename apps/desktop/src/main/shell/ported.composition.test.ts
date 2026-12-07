@@ -15,6 +15,7 @@ import { createRun, updateRun } from "../db/repos/runsRepo.js";
 import { attachWorkspace, createTestItem, openMigratedTestDb } from "../db/testHelpers.js";
 import { installPacks, type EngineOptions } from "../engine.js";
 import { readGuards, writeGuards } from "../ipc/configCommands.js";
+import { queueOutbound } from "../record/outbound.js";
 import { storeVariable, trialScopeOf } from "../modules/secrets.js";
 import type { SecretStore } from "../secrets/store.js";
 import { RESPOND_ACTION } from "../supervisor/manualDispatch.js";
@@ -124,6 +125,7 @@ function settled(recorded: unknown): unknown {
 }
 
 const SIDE_CALL_COLUMNS = `SELECT purpose, project_id, item_id, run_id, backend, model, tokens_in, tokens_out, cost_microcents, started_at, duration_ms, outcome, reason, cache_read_tokens, cache_write_tokens, fork_mode, fork_fallback_reason FROM side_calls ORDER BY rowid`;
+const QUEUED_COLUMNS = `SELECT item_id AS itemId, kind, payload FROM record_commands ORDER BY rowid`;
 const COMMENT_COLUMNS = `SELECT item_id AS itemId, author_type AS authorType, author_id AS authorId, body, run_id AS runId, kind FROM comments WHERE kind = 'output' ORDER BY rowid`;
 const ATTACHMENT_COLUMNS = `SELECT item_id AS itemId, name, mime_type AS mimeType, size, managed, comment_id IS NOT NULL AS onComment FROM attachments WHERE managed = 1 ORDER BY rowid`;
 
@@ -344,6 +346,9 @@ describe("the engine's composition, recorded for the core (rust/W8.md R2)", () =
     turns.push({ what: "no such agent", args: nobody, asked: [], ...(await answered("context", "buildTurnContext", nobody)) });
 
     // ── The writes, last ──
+    // A desktop signed in to a record whose item `story` is (rust/W8.md LE-2): what a side call on
+    // it cost is queued for the record, as `sideCallCosts` queues it; one on any other is not.
+    const stopQueueing = queueOutbound({ db, linked: (itemId) => itemId === story.id, only: ["sideCall"], now: () => NOW });
     await engineCall("side call", "recordSideCall", {
       id: "0190ffff-0000-7000-8000-00000000ca11",
       purpose: "learning_review",
@@ -373,7 +378,42 @@ describe("the engine's composition, recorded for the core (rust/W8.md R2)", () =
       reason: "it timed out",
       fork: null,
     });
+    await engineCall("side call: on an item the record does not own", "recordSideCall", {
+      id: "0190ffff-0000-7000-8000-00000000ca13",
+      purpose: "suggested_reply",
+      projectId: project.id,
+      itemId: reviewed.id,
+      runId: prior.id,
+      backend: "claude",
+      model: "a-model",
+      totals: { tokensIn: 5, tokensOut: 1, cacheReadTokens: null, cacheWriteTokens: 3 },
+      costMicrocents: 7,
+      startedAt: NOW - 500,
+      durationMs: 400,
+      outcome: "ok",
+      reason: null,
+      fork: { mode: "copy", fallbackReason: "no fork" },
+    });
+    await engineCall("side call: on the record's item, no run, no reason", "recordSideCall", {
+      id: "0190ffff-0000-7000-8000-00000000ca14",
+      purpose: "suggested_reply",
+      itemId: story.id,
+      backend: "codex",
+      totals: { tokensIn: 3, tokensOut: 4, cacheWriteTokens: 1 },
+      costMicrocents: 2,
+      startedAt: NOW - 200,
+      durationMs: 100,
+      outcome: "failed",
+      fork: { mode: "copy", fallbackReason: "no fork" },
+    });
+    stopQueueing();
     const sideCalls = db.all(sql.raw(SIDE_CALL_COLUMNS));
+    const queued = db.all<{ itemId: string; kind: string; payload: string }>(sql.raw(QUEUED_COLUMNS)).map(({ payload, ...row }) => {
+      // The id the queue minted is left out, as the replay leaves out the one it mints.
+      const command = JSON.parse(payload) as Record<string, unknown>;
+      delete command.id;
+      return { ...row, command };
+    });
 
     const author = { type: "agent", agentId: implementer.id };
     await engineCall("artifacts: one text", "postArtifacts", { itemId: story.id, runId: prior.id, author, artifacts: [{ name: "diff", kind: "diff", mediaType: "text/x-diff", body: "+limit\n" }] });
@@ -399,7 +439,8 @@ describe("the engine's composition, recorded for the core (rust/W8.md R2)", () =
       secretFiles,
       engine,
       turns,
-      written: { sideCallQuery: SIDE_CALL_COLUMNS, sideCalls, commentQuery: COMMENT_COLUMNS, outputs, attachmentQuery: ATTACHMENT_COLUMNS, attachments: kept },
+      linkedItems: [story.id],
+      written: { sideCallQuery: SIDE_CALL_COLUMNS, sideCalls, queued, commentQuery: COMMENT_COLUMNS, outputs, attachmentQuery: ATTACHMENT_COLUMNS, attachments: kept },
     })));
   });
 });

@@ -278,6 +278,23 @@ impl CoreDeviceRecord {
         self.role().owns(&self.0.db, item_id).unwrap_or(false)
     }
 
+    /// `sideCallCosts`' listener (`record/outbound.ts`, EO-514), for the core's own writer of a
+    /// side call's row (rust/W8.md LE-2): what a side call about an item the record owns cost,
+    /// queued for the record. `call` is the row as `recordSideCall` holds it.
+    pub fn queue_side_call(&self, call: &Value) -> Outcome<()> {
+        let Some(item_id) = call.get("itemId").and_then(Value::as_str) else {
+            return Ok(());
+        };
+        if !self.the_record_owns(item_id) {
+            return Ok(());
+        }
+        let db = &self.0.db;
+        let command = super::outbound::side_call_command(&db.new_id(), call, item_id);
+        super::queue::enqueue_command(db, &command, item_id, db.now())?;
+        sync_changed(db);
+        Ok(())
+    }
+
     /// `markReplica(db, isReplica, isProjectReplica)`: what the store asks before it pushes to a
     /// tracker.
     pub fn replicas(&self) -> crate::core::store::Replicas {

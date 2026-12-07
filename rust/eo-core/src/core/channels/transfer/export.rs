@@ -352,13 +352,18 @@ fn exported_actions(connection: &Connection, role: &str) -> R<Vec<Value>> {
     Ok(actions)
 }
 
-/// `schemasByActionFor(slug)`: what an installed pack holds this role's shipped actions to, or
-/// `None` where a schema the role declares is one the core does not hold as data (a pack's
+/// `schemasByActionFor(slug)`: what an installed pack holds this role's shipped actions to (the
+/// intake document composed over the packs' shipped item types, as the system role declares it),
+/// or `None` where a schema the role declares is one the core does not hold as data (a pack's
 /// `output_schemas` leaves it Node's), so that only the backend can write it down.
 pub(super) fn schemas_by_action_for(slug: &str) -> Option<Value> {
     let mut schemas = Map::new();
     if let Some(role) = crate::ported::registry::role(slug) {
         for action in role.schemas {
+            if let Some(composed) = crate::core::output_schemas::shipped_composed_document(action) {
+                schemas.insert((*action).to_owned(), composed.ok()?);
+                continue;
+            }
             let shipped = crate::pack::installed()
                 .iter()
                 .flat_map(|pack| pack.output_schemas())

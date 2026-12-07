@@ -10,6 +10,7 @@
 //! - [`router`]: where a window's contract call goes.
 //! - [`link`]: what crosses between the shell and the TypeScript backend (apps/shell/LINK.md).
 //! - [`pack`]: what a pack contributes ([`pack::Pack`]).
+//! - [`resources`]: where the files EO reads at runtime are, packaged or not (rust/W8.md N1).
 
 pub mod backend;
 pub mod core;
@@ -17,4 +18,5 @@ pub mod keychain;
 pub mod link;
 pub mod pack;
 pub mod ported;
+pub mod resources;
 pub mod router;

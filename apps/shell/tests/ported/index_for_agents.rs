@@ -220,6 +220,7 @@ fn the_index_agents_are_given_is_the_typescripts() {
     let supervise = delivery::Supervise {
         exec_path: NODE.to_owned(),
         script: text(&recorded["supervisor"]).to_owned(),
+        binary: None,
     };
     let now = || 1_750_000_000_000;
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -421,6 +422,7 @@ fn a_lent_server_is_in_the_shape_the_adapters_swap_for_the_supervisor_binary() {
     let supervise = delivery::Supervise {
         exec_path: NODE.to_owned(),
         script: "/app/mcp/superviseStdioServer.mjs".to_owned(),
+        binary: None,
     };
     let server = json!({
         "name": "repo",

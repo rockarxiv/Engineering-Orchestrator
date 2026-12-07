@@ -856,6 +856,32 @@ describe("the MCP servers and connectors the shell answers in Rust", () => {
         ],
       },
       {
+        what: "a sign-in refused before a browser opens: no keychain to keep its token in",
+        rows: catalogue,
+        calls: [
+          ["connectors:connectOAuth", { serverId: NOTION }],
+          ["connectors:connectOAuth", { serverId: GONE }],
+          ["connectors:connectOAuth", {}],
+          ["connectors:connectOAuth", { serverId: 5 }],
+        ],
+      },
+      {
+        what: "a sign-in refused before a browser opens: not a connector, not one signed in to, or one asking for more",
+        keychain: "keyring",
+        rows: (r) => {
+          catalogue(r);
+          r.server(id(0xe1), "notion-twice", { connector: json({ ...NOTION_SETUP, label: "Twice", secretNames: ["NOTION_TOKEN", "WORKSPACE", "REGION"] }) });
+        },
+        calls: [
+          ["connectors:connectOAuth", { serverId: GONE }],
+          ["connectors:connectOAuth", { serverId: GITHUB }],
+          ["connectors:connectOAuth", { serverId: SLACK }],
+          ["connectors:connectOAuth", { serverId: PLAIN }],
+          ["connectors:connectOAuth", { serverId: ZENDESK }],
+          ["connectors:connectOAuth", { serverId: id(0xe1) }],
+        ],
+      },
+      {
         what: "a pair needing both values, the other one missing",
         keychain: "keyring",
         rows: catalogue,

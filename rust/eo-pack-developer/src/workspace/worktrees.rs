@@ -464,7 +464,7 @@ async fn inspect_worktree_path(repo_path: &str, path: &str, branch: &str) -> Occ
             .to_owned(),
         );
     }
-    let entries: Vec<String> = match std::fs::read_dir(path) {
+    let mut entries: Vec<String> = match std::fs::read_dir(path) {
         Ok(entries) => entries
             .filter_map(Result::ok)
             .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -472,6 +472,9 @@ async fn inspect_worktree_path(repo_path: &str, path: &str, branch: &str) -> Occ
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Occupancy::Vacant,
         Err(error) => return Occupancy::Unknown(describe_error(&error, "scandir", path)),
     };
+    // `readdir(path).sort()`: JavaScript's default order, by UTF-16 code unit, so the refusal
+    // names the same entries whatever order the file system lists them in.
+    entries.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
     if entries.is_empty() {
         return Occupancy::Vacant;
     }
