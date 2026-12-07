@@ -1819,7 +1819,7 @@ enum Asked {
 /// minted here, and nothing is said on the thread.
 async fn ask_the_record(writer: &Writer, request: Request, item_id: String, asked: Asked) -> Value {
     let now = writer.now();
-    let comment_id = new_id();
+    let comment_id = writer.new_id();
     let outcome = writer.write(|transaction| {
         if held_item(transaction, &item_id)?.is_none() {
             return Ok(Outcome::Forward);

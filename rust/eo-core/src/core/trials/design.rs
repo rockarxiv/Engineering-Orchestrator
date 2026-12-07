@@ -145,6 +145,233 @@ pub fn design_of_card(
     }))
 }
 
+/// `designCardView(db, conversation, comment, read, trialProblem)` (EO-587): what a design card
+/// shows of its trial — `assist:draft`'s `trial` — or `None` for a draft card that is not one.
+/// `read` is the graph that read answered with; `trial_problem` says why Approve design would be
+/// refused now (EO-833).
+pub fn design_card_view(
+    deps: Deps<'_>,
+    conversation: &Value,
+    comment: &Value,
+    read: &Value,
+    trial_problem: &dyn Fn(&DesignToMake) -> Outcome<Option<String>>,
+) -> Outcome<Option<Value>> {
+    let store = deps.store;
+    let Some(Shown { draft, plan, .. }) = design_of_card(deps, conversation, comment)? else {
+        return Ok(None);
+    };
+    let draft_steps = draft["steps"].as_array().cloned().unwrap_or_default();
+    let plan_items = plan["items"].as_array().cloned().unwrap_or_default();
+    let step_name = |id: &Value| -> Value {
+        draft_steps
+            .iter()
+            .find(|step| step["id"] == *id)
+            .map_or_else(|| id.clone(), |step| step["name"].clone())
+    };
+    let title_of = |key: &Value| -> Value {
+        plan_items
+            .iter()
+            .find(|item| item["key"] == *key)
+            .map_or_else(|| key.clone(), |item| item["title"].clone())
+    };
+
+    let conversation_id = s(&conversation["id"]);
+    let own = trial_of_design_card(store, &conversation_id, &s(&comment["id"]))?;
+    let live = live_trial_of(store, &conversation_id)?;
+    let approved_here =
+        matches!((&own, &live), (Some(own), Some(live)) if own.trial["id"] == live.trial["id"]);
+    let under_test = live.filter(|live| {
+        !approved_here
+            && comment["createdAt"].as_f64().unwrap_or(0.0)
+                >= live.trial["trialAt"].as_f64().unwrap_or(f64::MAX)
+    });
+
+    let carried = under_test
+        .as_ref()
+        .map_or_else(|| json!({}), |under_test| copies_of(&under_test.design));
+    let granted = |module_id: &Value| -> Outcome<Value> {
+        if let Some(own) = &own {
+            return Ok(own.design["moduleIds"]
+                .get(s(module_id))
+                .cloned()
+                .unwrap_or_else(|| module_id.clone()));
+        }
+        let choice = super::modules::trial_module_for(deps, &s(module_id), &carried)?;
+        Ok(super::modules::module_shown_for(&choice))
+    };
+    let mut steps = Vec::new();
+    for step in read["steps"].as_array().into_iter().flatten() {
+        if step["type"] == "module" && !step["entryAction"].is_null() {
+            let mut step = step.clone();
+            step["entryAction"] = granted(&step["entryAction"])?;
+            steps.push(step);
+        } else {
+            steps.push(step.clone());
+        }
+    }
+    let reach = if read["problem"].is_null() && !steps.is_empty() {
+        outside_reach_of(store, read, &steps)?
+    } else {
+        json!({})
+    };
+
+    let mut modules: Vec<(String, Value)> = Vec::new();
+    for step in &steps {
+        if step["type"] != "module" || step["entryAction"].is_null() {
+            continue;
+        }
+        let Some(module) =
+            crate::core::roles::module_reads::get_module(store, &s(&step["entryAction"]))?
+        else {
+            continue;
+        };
+        let slug = s(&module["slug"]);
+        let shown = json!({ "slug": module["slug"], "name": module["name"] });
+        match modules.iter_mut().find(|(held, _)| *held == slug) {
+            Some((_, held)) => *held = shown,
+            None => modules.push((slug, shown)),
+        }
+    }
+
+    let pending = under_test
+        .as_ref()
+        .map(|under_test| under_test.design["pending"].clone())
+        .filter(|pending| !pending.is_null());
+    let classified: Vec<Value> = match (&pending, &under_test) {
+        (Some(pending), _) if pending["commentId"] == comment["id"] => {
+            pending["reasons"].as_array().cloned().unwrap_or_default()
+        }
+        (_, None) => Vec::new(),
+        (_, Some(under_test)) => core_trialdesign_rs::port::classify_design_change(
+            under_test.design.clone(),
+            json!({ "draft": draft, "plan": plan }),
+        )
+        .map_err(Thrown)?["design"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default(),
+    };
+    let changes = if !classified.is_empty() || pending.is_none() {
+        classified
+    } else {
+        vec![json!(
+            "nothing you approved, but it follows a change to the design that is waiting for you, so testing waits until you approve a design"
+        )]
+    };
+    let unfit = core_schemas_assisttrial_rs::port::trial_plan_problems(draft.clone(), plan.clone())
+        .map_err(Thrown)?;
+    let refused = if !unfit.is_empty() || approved_here || !read["problem"].is_null() {
+        None
+    } else {
+        trial_problem(&DesignToMake {
+            comment_id: s(&comment["id"]),
+            draft: draft.clone(),
+            plan: plan.clone(),
+        })?
+    };
+
+    let items: Vec<Value> = plan_items
+        .iter()
+        .map(|item| {
+            json!({
+                "key": item["key"],
+                "title": item["title"],
+                "body": item["body"],
+                "expectedStepId": item["expected"]["stepId"],
+                "expectedStepName": step_name(&item["expected"]["stepId"]),
+                "criteria": item["expected"]["criteria"],
+            })
+        })
+        .collect();
+    let mut ordered = draft_steps.clone();
+    ordered.sort_by(|a, b| {
+        a["position"]
+            .as_f64()
+            .unwrap_or(0.0)
+            .partial_cmp(&b["position"].as_f64().unwrap_or(0.0))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let plan_steps = plan["steps"].as_array().cloned().unwrap_or_default();
+    let shown_steps: Vec<Value> = ordered
+        .iter()
+        .map(|step| {
+            let entry = plan_steps
+                .iter()
+                .find(|candidate| candidate["stepId"] == step["id"]);
+            let mode = entry
+                .map(|entry| entry["mode"].clone())
+                .filter(|mode| !mode.is_null())
+                .unwrap_or_else(|| json!("real"));
+            let reason = entry
+                .map(|entry| entry["reason"].clone())
+                .filter(|reason| !reason.is_null())
+                .unwrap_or(Value::Null);
+            let mocks: Vec<Value> = entry
+                .and_then(|entry| entry["mocks"].as_array())
+                .into_iter()
+                .flatten()
+                .map(|mock| {
+                    json!({ "item": title_of(&mock["item"]), "resultKey": mock["resultKey"], "output": mock["output"] })
+                })
+                .collect();
+            json!({
+                "stepId": step["id"],
+                "name": step["name"],
+                "mode": mode,
+                "reason": reason,
+                "reaches": reach.get(s(&step["id"])).cloned().unwrap_or(Value::Null),
+                "mocks": mocks,
+            })
+        })
+        .collect();
+    let problem = if unfit.is_empty() {
+        refused.map_or(Value::Null, Value::String)
+    } else {
+        json!(format!(
+            "The trial plan does not fit this draft, so this design cannot be approved: {} Ask for the draft again with its trial plan.",
+            unfit.join(" ")
+        ))
+    };
+    let approved = match (&own, approved_here) {
+        (Some(own), true) => {
+            let trial_id = s(&own.trial["id"]);
+            let round = store
+                .read(|connection| trials_repo::newest_trial_round(connection, &trial_id))?
+                .map_or(Value::Null, |round| round["number"].clone());
+            json!({ "trialPipelineId": own.trial["id"], "round": round })
+        }
+        _ => Value::Null,
+    };
+    Ok(Some(json!({
+        "items": items,
+        "steps": shown_steps,
+        "modules": modules.into_iter().map(|(_, module)| module).collect::<Vec<_>>(),
+        "changes": changes,
+        "problem": problem,
+        "approved": approved,
+    })))
+}
+
+/// `outsideReachOf(db, read)`: per step of the graph read, whether it sends or creates outside
+/// EO — `pipeline:validate`'s classification (EO-584).
+fn outside_reach_of(store: &Store, read: &Value, steps: &[Value]) -> Outcome<Value> {
+    let input = json!({
+        "pipelineId": read["pipelineId"].as_str().unwrap_or(""),
+        "steps": steps,
+        "routes": read["routes"],
+        "entryStepId": read["entryStepId"],
+    });
+    let active = crate::core::channels::commands::active_project_id(store)?;
+    let Some(validated) =
+        crate::core::channels::pipelines::save::validate_pipeline(store, &active, &input)?
+    else {
+        return Err(Thrown(
+            "designCardView: the draft's validation reaches what is still the backend's".into(),
+        ));
+    };
+    Ok(validated["outsideReach"].clone())
+}
+
 // ── The trial's plan (`stepModes.ts`) ───────────────────────────────
 
 /// `saveTrialPlan(db, trialPipelineId, plan)`: the plan written, or why it was refused.

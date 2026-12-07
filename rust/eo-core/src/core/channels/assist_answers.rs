@@ -16,9 +16,11 @@
 //! - `assist:proposal` — `readAssistProposal`: a work card at full length.
 //!
 //! What the TypeScript's handlers ask of the engine is the running supervisor's
-//! ([`super::live::LiveSupervisor`]). A proposal filing into a pipeline whose entry rules run a module is not
-//! judged by the module here (`withModuleEntryChecks` cannot reach `applyDiscussionProposal`'s
-//! creation yet): it throws naming that, rather than refusing in other words.
+//! ([`super::live::LiveSupervisor`]). A proposal filing into a pipeline whose entry rules run a
+//! module is judged at the creation door as `work:submitItem` is (`withModuleEntryChecks(db,
+//! "creation", …)`, [`super::making::door::with_creation_checks`]), on the module host module
+//! steps run on (W8 LB-3); where this core runs no supervisor, the door answers as a door with no
+//! host does.
 
 use std::rc::Rc;
 
@@ -513,29 +515,28 @@ async fn approve_work_proposal(
     let held = reorder_on_the_record(&store, conversation, &input.message_id)?;
     let applied = match held {
         None => {
-            let applied = with_deps(&store, view.supervisor(), |deps| {
-                let warn = |item: &Value, dependency: &Value, step_id: &str| {
-                    crate::pack::reached_gate_warning(&store, item, dependency, step_id)
-                };
-                apply_discussion_proposal(
-                    deps,
-                    &warn,
-                    conversation,
-                    &input.message_id,
-                    None,
-                    None,
-                    &input.added_fields,
-                )
-            })?;
-            if field(&applied, "ok") != &Value::Bool(true)
-                && text(field(&applied, "reason")).contains(crate::core::jobs::entry::NOWHERE_WAITS)
-            {
-                return Err(Thrown(
-                    "withModuleEntryChecks(db, \"creation\", …) is not ported for an approval: its entry rules run a module"
-                        .into(),
-                ));
-            }
-            applied
+            // A door that can wait for a module entry rule (EO-736): the proposal is applied
+            // whole, or refused before its first row, until each item it creates has its verdict.
+            let checker = crate::core::supervisor::install::installed().and_then(|supervisor| {
+                crate::core::supervisor::module_steps::creation_checker(&supervisor)
+            });
+            super::making::door::with_creation_checks(checker.as_ref(), || {
+                with_deps(&store, view.supervisor(), |deps| {
+                    let warn = |item: &Value, dependency: &Value, step_id: &str| {
+                        crate::pack::reached_gate_warning(&store, item, dependency, step_id)
+                    };
+                    apply_discussion_proposal(
+                        deps,
+                        &warn,
+                        conversation,
+                        &input.message_id,
+                        None,
+                        None,
+                        &input.added_fields,
+                    )
+                })
+            })
+            .await?
         }
         Some(held) => {
             let item = field(&held, "item").clone();

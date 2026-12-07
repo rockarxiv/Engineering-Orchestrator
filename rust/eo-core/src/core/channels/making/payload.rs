@@ -33,16 +33,59 @@ fn wait() -> Node {
     one_of(&["finished", "reached", "none"])
 }
 
-/// `DependencyOnItemSchema`: a key, or `{ item, wait, step? }`.
-fn dependency_on_item() -> Node {
-    Node::AnyOf(vec![
-        non_empty(),
-        object(vec![
-            ("item", non_empty()),
-            ("wait", wait()),
-            ("step", optional(non_empty())),
-        ]),
+/// `DependencyGateOnItemSchema`: `{ item, wait, step? }`.
+pub(crate) fn dependency_gate_on_item() -> Node {
+    object(vec![
+        ("item", non_empty()),
+        ("wait", wait()),
+        ("step", optional(non_empty())),
     ])
+}
+
+/// `DependencyOnItemSchema`: a key, or `{ item, wait, step? }`.
+pub(crate) fn dependency_on_item() -> Node {
+    Node::AnyOf(vec![non_empty(), dependency_gate_on_item()])
+}
+
+/// `ModuleCreationSchema` (`schemas/modules.ts`): what `ctx.createItem()` asked for, as a device
+/// sends it to the record (`record:createItem`, W8 LB-1).
+pub(crate) fn module_creation() -> Node {
+    object(vec![
+        ("idempotencyKey", non_empty()),
+        ("type", non_empty()),
+        ("title", non_empty()),
+        ("body", string()),
+        ("spec", Node::Record(Box::new(Node::Unknown))),
+        ("pipeline", optional(non_empty())),
+        ("parent", optional(non_empty())),
+        ("repository", optional(non_empty())),
+        ("existingBranch", optional(non_empty())),
+        (
+            "wait",
+            optional(one_of(&["none", "this_waits", "created_waits"])),
+        ),
+        ("dependsOn", optional(array(dependency_on_item()))),
+    ])
+}
+
+/// A value read as `schema`: what zod parses it to, or `None` with zod's issues pushed. For a key
+/// of a request whose other keys another reader checks.
+pub(crate) fn read_as(
+    schema: &Node,
+    value: Option<&Value>,
+    issues: &mut Vec<String>,
+) -> Option<Value> {
+    match parse_payload(schema, value) {
+        Ok(Ok(parsed)) => Some(parsed),
+        Ok(Err(found)) => {
+            issues.extend(found);
+            None
+        }
+        Err(Unread) => {
+            issues.push("Invalid input".to_owned());
+            None
+        }
+    }
 }
 
 /// `DependencyOnStorySchema`: a story's index, or `{ story, wait, step? }`.

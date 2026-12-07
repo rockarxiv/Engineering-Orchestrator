@@ -109,7 +109,7 @@ fn delete_where(connection: &Connection, statement: &str, ids: &[String]) -> rus
 /// transaction.
 /// `replica` and `now` are read before the transaction: the store's replica question reads the
 /// database itself, on the connection this runs on.
-fn delete_item_rows(
+pub(crate) fn delete_item_rows(
     connection: &Connection,
     replica: bool,
     now: i64,

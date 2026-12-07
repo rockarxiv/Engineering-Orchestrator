@@ -10,15 +10,21 @@
 //!   cursor, EO-726), `record:attachment` (a file's bytes), `record:sendMessage` (a device's
 //!   message about a project the record holds), `record:memoryConsolidations` (a scope's
 //!   consolidations, a page at a time) and `record:restoreSkillVersion` (EO-728).
+//! - [`adopt`]: `record:adopt`, a project moved here from a device a page at a time (W8 LB-1).
+//! - [`items`]: `record:createItem`, `record:changeDependencies` and `record:updateItemType`, what
+//!   a device asks about an item or a type it holds as a replica (W8 LB-1).
 //!
-//! `record:work` is S12's ([`super::record_work`]). The record's other twelve channels are the
-//! TypeScript's still, each for what it waits on (rust/CORE.md, "Where W8 stands (C9)").
+//! `record:work` is S12's ([`super::record_work`]); `record:updateConflictChat` is LB-3's, here.
+//! The record's other channels are the TypeScript's still, each for what it waits on (rust/CORE.md,
+//! "Where W8 stands (C9)" and "(LB-1)").
 //!
 //! Parity: `apps/desktop/src/main/shell/ported.record.test.ts` records `ported-record.json`
 //! through the TypeScript backend's handlers, and `apps/shell/tests/ported/record.rs` replays it.
 
+pub mod adopt;
 pub mod apply;
 pub mod changes;
+pub mod items;
 pub mod payloads;
 pub mod people;
 pub mod shape;
@@ -39,7 +45,7 @@ use crate::core::supervisor::seams::{LocalFuture, Pack};
 use crate::ported::{ok, refused};
 
 /// The channels answered here.
-pub const CHANNELS: [&str; 10] = [
+pub const CHANNELS: [&str; 15] = [
     "record:renew",
     "record:release",
     "record:spend",
@@ -50,6 +56,11 @@ pub const CHANNELS: [&str; 10] = [
     "record:sendMessage",
     "record:memoryConsolidations",
     "record:restoreSkillVersion",
+    "record:updateConflictChat",
+    "record:adopt",
+    "record:createItem",
+    "record:changeDependencies",
+    "record:updateItemType",
 ];
 
 /// `ServeRecordContext`: the store, the running supervisor (for where files are kept), the doors
@@ -346,6 +357,66 @@ fn serve_attachment(context: &Record, payload: &Value) -> Outcome<Value> {
     }))
 }
 
+/// `serveUpdateConflictChat(context, payload)` (EO-533, W8 LB-3): the chat about a held update
+/// this record holds, opened once, the first turn handed to the first device that asks; carried
+/// as the pull would carry it, with its brief.
+fn serve_update_conflict_chat(store: &Store, payload: &Value) -> Outcome<Value> {
+    use crate::core::roles::update_conflict_chat::{
+        Answerer, ChatRequest, open_update_conflict_chat,
+    };
+    let conflict_id = text(payload, "conflictId");
+    let answer = open_update_conflict_chat(
+        store,
+        &ChatRequest {
+            conflict_id: &conflict_id,
+            answered_by: field(payload, "answeringDeviceId")
+                .as_str()
+                .map(|device| Answerer::Device(device.to_owned())),
+            comment_id: field(payload, "commentId").as_str(),
+            fallback_project_id: None,
+        },
+    )?;
+    if field(&answer, "ok") != &Value::Bool(true) {
+        return Ok(json!({
+            "item": null, "brief": null, "started": false, "firstTurn": false, "pipelineId": null,
+            "problem": field(&answer, "problem"),
+        }));
+    }
+    let chat = field(&answer, "chat").clone();
+    let chat_id = text(&chat, "id");
+    let mut thread = crate::core::store::comments::list_comments_for_item(store, &chat_id)?;
+    thread.sort_by(|a, b| {
+        let at = |comment: &Value| field(comment, "createdAt").as_f64().unwrap_or(0.0);
+        at(a)
+            .partial_cmp(&at(b))
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| text(a, "id").cmp(&text(b, "id")))
+    });
+    let brief = match thread.first() {
+        None => Value::Null,
+        Some(first) => changes::record_comment(store, first)?,
+    };
+    if field(&answer, "started") == &Value::Bool(true) {
+        store.push("items:changed", json!({ "itemId": chat_id }));
+    }
+    let mut item = store.read(|connection| changes::record_item(connection, &chat, &[]))?;
+    item["origin"] = Value::Null;
+    item["waits"] = Value::Null;
+    let pipeline_id = store
+        .read(|connection| {
+            crate::core::boot::templates::conflicts::get_update_conflict(connection, &conflict_id)
+        })?
+        .map_or(Value::Null, |(conflict, ..)| json!(conflict.pipeline_id));
+    Ok(json!({
+        "item": item,
+        "brief": brief,
+        "started": field(&answer, "started"),
+        "firstTurn": field(&answer, "firstTurn"),
+        "pipelineId": pipeline_id,
+        "problem": null,
+    }))
+}
+
 /// `channel`'s answer to `payload`, in the envelope; `None` for a channel not held here.
 pub fn answer(
     context: &Record,
@@ -363,6 +434,11 @@ pub fn answer(
         "record:sendMessage" => payloads::send_message(),
         "record:memoryConsolidations" => payloads::memory_consolidations(),
         "record:restoreSkillVersion" => payloads::restore_skill_version(),
+        "record:updateConflictChat" => payloads::update_conflict_chat(),
+        "record:adopt" => adopt::payload(),
+        "record:createItem" => items::create_item_payload(),
+        "record:changeDependencies" => items::change_dependencies_payload(),
+        "record:updateItemType" => items::update_item_type_payload(),
         _ => return None,
     };
     let channel = channel.to_owned();
@@ -383,6 +459,11 @@ pub fn answer(
             "record:sendMessage" => serve_send_message(store, &payload),
             "record:memoryConsolidations" => serve_memory_consolidations(store, &payload),
             "record:restoreSkillVersion" => serve_restore_skill_version(store, &payload),
+            "record:updateConflictChat" => serve_update_conflict_chat(store, &payload),
+            "record:adopt" => adopt::serve_adopt(context.clone(), payload).await,
+            "record:createItem" => items::serve_create_item(&context, &payload).await,
+            "record:changeDependencies" => items::serve_change_dependencies(store, &payload),
+            "record:updateItemType" => items::serve_update_item_type(store, &payload),
             _ => serve_attachment(&context, &payload),
         };
         match answered {

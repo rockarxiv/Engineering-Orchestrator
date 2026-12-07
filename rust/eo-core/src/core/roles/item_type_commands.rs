@@ -7,9 +7,10 @@
 //! The rules themselves are `@eo/core`'s `itemTypeAuthoring.ts`, used through its gated port
 //! (`core-itemtypeauthoring-rs`, CORE.md rule 6); what is here is the reading of the rows they are
 //! asked about (`itemTypesRepo.ts`'s `getItemType`, `listItemTypes`, `countItemsOfType`,
-//! `countItemsHoldingField`). Nothing here writes: `src/ported/projects_writes.rs` makes the
-//! create and delete presses, and `itemTypes:update` is answered by whichever record holds the
-//! type's project.
+//! `countItemsHoldingField`). `src/ported/projects_writes.rs` makes the create and delete presses;
+//! the update press is [`update_item_type_command`] (W8 LB-1), made by whichever record holds the
+//! type's project (`itemTypes:update` in `core::channels::projects`, `record:updateItemType` in
+//! `core::channels::record::items`).
 
 use rusqlite::types::Value as Sql;
 use serde_json::{Value, json};
@@ -287,6 +288,90 @@ pub fn update_item_type_problem(
         }
     }
     Ok(None)
+}
+
+/// `updateItemTypeCommand(db, input)` (W8 LB-1): the change judged by
+/// [`update_item_type_problem`] and written, the type answered as `itemTypes:*` answer it
+/// (`itemTypeViewOf`); `{ type: null, problem }` where it is refused. A pack's type keeps the
+/// pack's document with the project's own fields beside it (`shapeFor`).
+pub fn update_item_type_command(store: &Store, input: &Value) -> Outcome<Value> {
+    let refused = |problem: String| json!({ "type": null, "problem": problem });
+    let gone = || refused("That item type is not here any more.".to_owned());
+    let id = template(field(input, "id"));
+    let Some(existing) = get_item_type(store, &id)? else {
+        return Ok(gone());
+    };
+    if let Some(problem) = update_item_type_problem(store, &existing, input)? {
+        return Ok(refused(problem));
+    }
+    let mut sets = vec![
+        ("label", trimmed_or(input, "label", &existing)),
+        ("plural", trimmed_or(input, "plural", &existing)),
+    ];
+    if let Some(container) = field(input, "container") {
+        sets.push(("container", container.clone()));
+    }
+    if let Some(given) = field(input, "fields") {
+        let pack_field_names = pack_field_names_of(&existing)?;
+        let fields = normalised(given, &pack_field_names)?;
+        let shape = if is_pack_shipped(&existing)? {
+            let pack_fields: Vec<&Value> = field(&pack_field_names, "$set")
+                .and_then(Value::as_array)
+                .map(|names| names.iter().collect())
+                .unwrap_or_default();
+            let added: Vec<Value> = fields
+                .into_iter()
+                .filter(|draft| {
+                    !field(draft, "name").is_some_and(|name| pack_fields.contains(&name))
+                })
+                .collect();
+            core_itemtypeauthoring_rs::port::with_added_fields(
+                field(&existing, "specShape")
+                    .cloned()
+                    .unwrap_or(Value::Null),
+                Value::Array(added),
+            )
+            .map_err(thrown)?
+        } else {
+            core_itemtypeauthoring_rs::port::spec_shape_from_fields(Value::Array(fields))
+                .map_err(thrown)?
+        };
+        sets.push(("specShape", shape));
+    }
+    let now = store.now();
+    store.write(|connection| {
+        let mut columns = Vec::new();
+        let mut values = Vec::new();
+        for (key, value) in &sets {
+            let (column, bound_value) = match *key {
+                "specShape" => ("spec_shape", crate::core::store::sql::json_text(value)),
+                "container" => ("container", crate::core::store::sql::bind(value)),
+                other => (other, crate::core::store::sql::bind(value)),
+            };
+            values.push(bound_value);
+            columns.push(format!("{column} = ?{}", values.len()));
+        }
+        values.push(crate::core::store::sql::bind(&json!(now)));
+        columns.push(format!("updated_at = ?{}", values.len()));
+        values.push(bound(&id));
+        connection.execute(
+            &format!(
+                "UPDATE item_types SET {} WHERE item_types.id = ?{}",
+                columns.join(", "),
+                values.len()
+            ),
+            rusqlite::params_from_iter(values),
+        )?;
+        Ok(())
+    })?;
+    let view = store.read(|connection| {
+        crate::ported::projects::item_type_view_of(connection, &id)
+            .map_err(crate::core::jobs::rows::broken)
+    })?;
+    if view.is_null() {
+        return Ok(gone());
+    }
+    Ok(json!({ "type": view, "problem": null }))
 }
 
 /// `deleteItemTypeProblem(db, existing)`: `{ itemCount, problem }` — the items filed under it,

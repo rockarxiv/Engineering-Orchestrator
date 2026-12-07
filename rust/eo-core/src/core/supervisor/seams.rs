@@ -167,8 +167,10 @@ pub trait Reviews {
     fn slots_of_quiet_chat_reviews(&self) -> i64 {
         0
     }
-    /// `archiveUnusedSkills(...)` after a run (EO-718).
-    fn archive_after_run(&self, _project_id: &str) {}
+    /// `archiveUnusedSkills(...)` after a run (EO-718), waited on as the run's completion waits.
+    fn archive_after_run(&self, _project_id: &str) -> LocalFuture<()> {
+        Box::pin(std::future::ready(()))
+    }
     /// `noteChatTurnEnded()`: an `assist` run ended (EO-788).
     fn chat_turn_ended(&self) {}
 }

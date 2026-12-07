@@ -683,7 +683,7 @@ fn rebind(store: &Store, device_id: &str, command: &Value, item: &Value) -> Outc
 
 /// `upsertReportedRun(db, command)`: the run a device reports, made here where it is new, then
 /// brought to what the device says of it, stamped with when the record heard.
-fn upsert_reported_run(store: &Store, command: &Value) -> Outcome<()> {
+pub(super) fn upsert_reported_run(store: &Store, command: &Value) -> Outcome<()> {
     let run_id = string(command, "runId");
     if runs::get_run(store, &run_id)?.is_none() {
         runs::create_run(

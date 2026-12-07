@@ -5,8 +5,13 @@ use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 
 use super::import::{create_agent, document_boards, import_pipeline, judged_here};
-use super::preflight::document_steps;
+use super::preflight::{chosen_agents, document_steps};
 use super::templates::Template;
+use crate::core::boot::templates::agents::Binding;
+use crate::core::boot::templates::origins::{
+    get_pipeline_origin, record_pipeline_origin, template_board_holders,
+};
+use crate::core::boot::templates::updates::create_template_boards;
 use crate::core::repo::agents::list_agents;
 use crate::core::repo::pipelines::{get_pipeline, list_pipelines, list_steps_for_pipeline};
 use crate::core::repo::projects::{get_project, project_workspace_list};
@@ -99,18 +104,8 @@ fn is_preview(agent: &Value) -> Outcome<bool> {
 /// `createProject(db, { name, keyPrefix, managed: false })`: the row and its own copy of the
 /// installation's item types.
 fn create_project(store: &Store, name: &str, key_prefix: &str) -> Outcome<String> {
-    let id = store.new_id();
-    let now = store.now();
-    store.write(|connection| {
-        connection.execute(
-            "INSERT INTO projects (id, name, key_prefix, managed_at, created_at, updated_at) \
-             VALUES (?1, ?2, ?3, NULL, ?4, ?4)",
-            rusqlite::params![id, name, key_prefix, now],
-        )?;
-        crate::ported::workspaces::copy_item_types(connection, now, &id).map_err(fault)?;
-        Ok(())
-    })?;
-    Ok(id)
+    // The one project writer (rust/W8.md LB-1), with no workspaces.
+    crate::core::channels::projects::create_project(store, name, key_prefix, &[])
 }
 
 /// `createWorkspace(db, { projectId, kind: FOLDER_KIND, config: { path, perItemSubfolder: true },
@@ -499,16 +494,24 @@ pub fn use_template(store: &Store, input: &UseInput<'_>) -> Outcome<Used> {
         return Ok(Used::Refused(problem));
     }
 
-    // Adopting the pipeline this document *is* (`adoptPipeline`, `adoptTemplateBoards`) is not
-    // the core's yet: handed back before anything is written.
-    if existing.is_none()
-        && store
-            .read(|connection| Ok(pipeline_already_here(connection, document)))??
-            .is_some()
-    {
-        return Ok(Used::Back);
-    }
-    if !judged_here(document)? {
+    // Whether this installation already holds the very pipeline this document is an export of
+    // (EO-317), read before anything is written; never onto an existing project.
+    let already = match existing {
+        Some(_) => None,
+        None => store.read(|connection| Ok(pipeline_already_here(connection, document)))??,
+    };
+    // Adopting skips the import, and with it the import's binding of each kind (EO-877): the
+    // person's choice is checked here, and laid onto the adopted steps.
+    let adopted = match &already {
+        None => None,
+        Some(_) => match store
+            .read(|connection| Ok(chosen_agents(connection, document, None, input.agents)))??
+        {
+            Ok(chosen) => Some(chosen),
+            Err(reason) => return Ok(Used::Refused(reason)),
+        },
+    };
+    if already.is_none() && !judged_here(document)? {
         return Ok(Used::Back);
     }
 
@@ -537,6 +540,7 @@ pub fn use_template(store: &Store, input: &UseInput<'_>) -> Outcome<Used> {
         files.as_deref(),
         &by_step,
         &slots,
+        already.as_deref().zip(adopted.as_deref()),
     );
     store.end(matches!(installed, Ok(Used::Done { .. })))?;
     match installed {
@@ -561,6 +565,7 @@ fn install(
     files: Option<&str>,
     by_step: &[(String, Value)],
     slots: &[Value],
+    adopting: Option<(&str, &[(String, String)])>,
 ) -> Result<Used, Failed> {
     let template = input.template;
     let document = &template.document;
@@ -583,25 +588,36 @@ fn install(
         create_folder_workspace(store, &project_id, folder)?;
     }
 
-    let imported = import_pipeline(
-        store,
-        document,
-        Some(&project_id),
-        input.signed_in,
-        input.agents,
-        false,
-    )?;
-    let imported = imported.map_err(Failed::Refused)?;
-    if existing.is_none() {
-        let now = store.now();
-        store.write(|connection| {
-            crate::ported::workspaces::settle_seeded_pipelines(connection, now, &project_id)
-                .map_err(fault)
-        })?;
-    }
+    let (pipeline_id, step_ids) = match adopting {
+        None => {
+            let imported = import_pipeline(
+                store,
+                document,
+                Some(&project_id),
+                input.signed_in,
+                input.agents,
+                false,
+            )?;
+            let imported = imported.map_err(Failed::Refused)?;
+            // Another template made the first project, so the seeded Delivery is nobody's
+            // (EO-766).
+            if existing.is_none() {
+                let now = store.now();
+                store.write(|connection| {
+                    crate::ported::workspaces::settle_seeded_pipelines(connection, now, &project_id)
+                        .map_err(fault)
+                })?;
+            }
+            (imported.pipeline_id, imported.step_ids)
+        }
+        Some((already, chosen)) => {
+            let installed = adopt(store, document, already, &project_id)?;
+            choose_adopted_agents(store, document, &installed, chosen)?;
+            (already.to_owned(), installed)
+        }
+    };
     let installed = |id: &str| -> Option<&str> {
-        imported
-            .step_ids
+        step_ids
             .iter()
             .find(|(held, _)| held == id)
             .map(|(_, own)| own.as_str())
@@ -657,7 +673,7 @@ fn install(
                 &project_id,
                 &template.title,
                 trigger.clone(),
-                &imported.pipeline_id,
+                &pipeline_id,
                 template_row.clone(),
             )
             .map_err(|error| rusqlite::Error::ToSqlConversionFailure(error.into()))
@@ -670,9 +686,166 @@ fn install(
     }
     Ok(Used::Done {
         project_id,
-        pipeline_id: imported.pipeline_id,
+        pipeline_id,
         job_id,
     })
+}
+
+/// `adoptPipeline(db, id, projectId)`: a project-less pipeline given a project.
+fn adopt_pipeline(store: &Store, id: &str, project_id: &str) -> Outcome<()> {
+    let now = store.now();
+    store.write(|connection| {
+        connection.execute(
+            "UPDATE pipelines SET project_id = ?1, updated_at = ?2 WHERE id = ?3",
+            rusqlite::params![project_id, now, id],
+        )?;
+        Ok(())
+    })
+}
+
+/// The pipeline this document *is*, adopted rather than copied (`pipelineAlreadyHere`): the
+/// project given to it, the template version it now is remembered (EO-531), and its other boards
+/// adopted or made beside it (EO-762). Answers the document's step ids, on every board, to the
+/// ids they have here; the first board's are its own, since that is what it was matched on.
+fn adopt(
+    store: &Store,
+    document: &Value,
+    already: &str,
+    project_id: &str,
+) -> Outcome<Vec<(String, String)>> {
+    adopt_pipeline(store, already, project_id)?;
+    let mut installed: Vec<(String, String)> = list(&document["steps"])
+        .iter()
+        .filter_map(|step| step["id"].as_str())
+        .map(|id| (id.to_owned(), id.to_owned()))
+        .collect();
+    if document["template"].is_null() {
+        return Ok(installed);
+    }
+    let step_ids: Map<String, Value> = installed
+        .iter()
+        .map(|(template_id, id)| (template_id.clone(), json!(id)))
+        .collect();
+    let writer = store.writer().clone();
+    store.write(|connection| {
+        record_pipeline_origin(connection, &writer, already, document, &step_ids, None)
+    })?;
+    for (template_id, id) in adopt_template_boards(store, document, project_id)? {
+        if !installed.iter().any(|(held, _)| *held == template_id) {
+            installed.push((template_id, id));
+        }
+    }
+    Ok(installed)
+}
+
+/// `originBoardKey(getPipelineOrigin(db, id))`: `None` where its origin cannot say (`undefined`),
+/// `Some(Value::Null)` for the first board.
+fn origin_board_key(store: &Store, pipeline_id: &str) -> Outcome<Option<Value>> {
+    let Some(origin) = store.read(|connection| get_pipeline_origin(connection, pipeline_id))?
+    else {
+        return Ok(None);
+    };
+    let Some(index) =
+        core_schemas_pipelineexport_rs::port::board_holding(origin.base.clone(), origin.held())
+            .map_err(thrown)?
+    else {
+        return Ok(None);
+    };
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    Ok(document_boards(&origin.base)?
+        .get(index as usize)
+        .map(|board| board["key"].clone()))
+}
+
+/// `adoptTemplateBoards(db, document, projectId)`: the template's other boards beside a first
+/// board that was adopted (EO-762). A board EO already made for the unadopted Delivery is adopted
+/// with it; any still missing is made, by nobody and with no notes. Answers their template step
+/// ids to the ids they have here.
+fn adopt_template_boards(
+    store: &Store,
+    document: &Value,
+    project_id: &str,
+) -> Outcome<Vec<(String, String)>> {
+    let slug = document["template"]["slug"].as_str().unwrap_or_default();
+    let boards = document_boards(document)?;
+    let holders = |project: &Value| {
+        store.read(|connection| template_board_holders(connection, slug, project))
+    };
+    // Its other boards only: a second copy of the first board is somebody's own.
+    for holder in holders(&Value::Null)? {
+        if let Some(key @ Value::String(_)) = origin_board_key(store, &holder.pipeline_id)?
+            && boards.iter().any(|board| board["key"] == key)
+        {
+            adopt_pipeline(store, &holder.pipeline_id, project_id)?;
+        }
+    }
+    let project = json!(project_id);
+    let mut held = Vec::new();
+    for holder in holders(&project)? {
+        held.push(origin_board_key(store, &holder.pipeline_id)?);
+    }
+    let missing: Vec<usize> = boards
+        .iter()
+        .enumerate()
+        .filter(|(_, board)| !held.iter().any(|key| key.as_ref() == Some(&board["key"])))
+        .map(|(index, _)| index)
+        .collect();
+    if !missing.is_empty() {
+        create_template_boards(
+            store,
+            document,
+            &missing,
+            &project,
+            None,
+            None,
+            store.now(),
+            &Binding::default(),
+        )?;
+    }
+    let mut installed: Vec<(String, String)> = Vec::new();
+    for holder in holders(&project)? {
+        for (template_id, id) in &holder.step_ids {
+            if !installed.iter().any(|(held, _)| held == template_id) {
+                installed.push((
+                    template_id.clone(),
+                    id.as_str().unwrap_or_default().to_owned(),
+                ));
+            }
+        }
+    }
+    Ok(installed)
+}
+
+/// `chooseAdoptedAgents(db, document, installed, chosen)`: the person's agent for each kind, on
+/// every adopted step of it (EO-877). A kind nobody chose keeps the agent its steps already name.
+fn choose_adopted_agents(
+    store: &Store,
+    document: &Value,
+    installed: &[(String, String)],
+    chosen: &[(String, String)],
+) -> Outcome<()> {
+    for step in document_steps(document)? {
+        if step["type"] != "agent" {
+            continue;
+        }
+        let Some(agent_id) = step["ownerRole"]
+            .as_str()
+            .and_then(|kind| chosen.iter().find(|(held, _)| held == kind))
+            .map(|(_, agent)| agent.as_str())
+        else {
+            continue;
+        };
+        let Some(id) = step["id"]
+            .as_str()
+            .and_then(|id| installed.iter().find(|(held, _)| held == id))
+            .map(|(_, own)| own.as_str())
+        else {
+            continue;
+        };
+        let now = store.now();
+        store.write(|connection| super::set_step_agent(connection, id, agent_id, now))?;
+    }
+    Ok(())
 }
 
 /// `noteFirstRunProject(db, projectId)`.

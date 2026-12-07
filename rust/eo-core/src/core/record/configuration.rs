@@ -329,7 +329,7 @@ pub fn attach_arrived_tools(
 
 /// `replaceReplicaAttachments(db, agentId, mcpServerIds, skillIds)`: the surface the record gave
 /// the agent, replacing what was attached here (invariant 11).
-fn replace_replica_attachments(
+pub(crate) fn replace_replica_attachments(
     connection: &Connection,
     agent: &Value,
     at: i64,

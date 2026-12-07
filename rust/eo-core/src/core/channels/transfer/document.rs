@@ -621,10 +621,40 @@ fn malformed_action_refusal(raw: &Value, found: &[Found]) -> Result<Option<Strin
     Ok(None)
 }
 
+/// `PipelineExportSchema.safeParse(raw)`: `Some(Some(document))` where it succeeds, `Some(None)`
+/// where it fails, and `None` where this cannot judge. The one reading of the schema, which B2's
+/// template history and the gallery's cards read too (`boot/templates/export.rs`).
+pub fn safe_parse(raw: &Value) -> Option<Option<Value>> {
+    match read_document(raw) {
+        Err(()) => None,
+        Ok(Ok(parsed)) => Some(Some(parsed)),
+        Ok(Err(_)) => Some(None),
+    }
+}
+
 /// `PipelineExportSchema.safeParse(raw)` and what `parseExport` answers of it.
 pub fn parse_document(raw: &Value) -> Parsed {
+    let parsed = match read_document(raw) {
+        Err(()) => return Parsed::Unjudged,
+        Ok(Err(refused)) => return Parsed::Refused(refused),
+        Ok(Ok(parsed)) => parsed,
+    };
+    let format = parsed["eoPipelineExport"].as_f64().unwrap_or(0.0);
+    #[allow(clippy::cast_precision_loss)]
+    if format > PIPELINE_EXPORT_VERSION as f64 {
+        return Parsed::Refused(format!(
+            "That pipeline was exported by a newer version of EO (format {}, this build reads {PIPELINE_EXPORT_VERSION}). Update EO and try again.",
+            eo_js::number_to_string(format)
+        ));
+    }
+    Parsed::Document(parsed)
+}
+
+/// The schema's parse with its refinements: the document, the refusal `parseExport` words for a
+/// failure, or `Err(())` where this cannot judge.
+fn read_document(raw: &Value) -> Result<Result<Value, String>, ()> {
     let Ok((value, issues)) = zod::parse_keeping(&pipeline_export(), raw) else {
-        return Parsed::Unjudged;
+        return Err(());
     };
     let mut found: Vec<Found> = issues
         .into_iter()
@@ -640,33 +670,20 @@ pub fn parse_document(raw: &Value) -> Parsed {
     let (admin, connector) = if found.iter().any(|issue| issue.aborts) {
         (false, None)
     } else {
-        match refined(&parsed) {
-            Ok(refined) => refined,
-            Err(_) => return Parsed::Unjudged,
-        }
+        refined(&parsed).map_err(|_| ())?
     };
     if admin {
-        return Parsed::Refused(ADMIN_GRANT_REFUSAL.to_owned());
+        return Ok(Err(ADMIN_GRANT_REFUSAL.to_owned()));
     }
     if let Some(connector) = connector {
-        return Parsed::Refused(connector);
+        return Ok(Err(connector));
     }
     if !found.is_empty() {
-        return match malformed_action_refusal(raw, &found) {
-            Ok(Some(malformed)) => Parsed::Refused(malformed),
-            Ok(None) => Parsed::Refused(DAMAGED.to_owned()),
-            Err(()) => Parsed::Unjudged,
-        };
-    }
-    let format = parsed["eoPipelineExport"].as_f64().unwrap_or(0.0);
-    #[allow(clippy::cast_precision_loss)]
-    if format > PIPELINE_EXPORT_VERSION as f64 {
-        return Parsed::Refused(format!(
-            "That pipeline was exported by a newer version of EO (format {}, this build reads {PIPELINE_EXPORT_VERSION}). Update EO and try again.",
-            eo_js::number_to_string(format)
+        return Ok(Err(
+            malformed_action_refusal(raw, &found)?.unwrap_or_else(|| DAMAGED.to_owned())
         ));
     }
-    Parsed::Document(parsed)
+    Ok(Ok(parsed))
 }
 
 /// `parseExport(text)`.

@@ -225,6 +225,21 @@ impl CoreDeviceRecord {
         Rc::clone(&self.0.session)
     }
 
+    /// `client.request(channel, payload)` for a caller beside the record (rust/W8.md LB-1, a
+    /// project's move): the contract's envelope, or what the transport threw; none for a
+    /// desktop that is not signed in.
+    pub fn request(
+        &self,
+        channel: &str,
+        payload: Value,
+    ) -> Option<LocalFuture<'static, Result<Value, String>>> {
+        let transport = self.transport()?;
+        let channel = channel.to_owned();
+        Some(Box::pin(async move {
+            transport.request(&channel, payload).await
+        }))
+    }
+
     /// `linked()`: whether this machine has a record somewhere else.
     pub fn linked(&self) -> bool {
         self.transport().is_some()
@@ -353,6 +368,44 @@ impl CoreDeviceRecord {
             .await
     }
 
+    /// `updateItemType(request)` (EO-735) as the device record routes it: the organisation's record
+    /// for a type on a project moved to it, where "cannot be reached" is a refusal rather than a
+    /// local write; `None` for a type this database answers (`itemTypes:update`, W8 LB-1).
+    pub async fn update_item_type(&self, request: &Value) -> Option<Outcome<Value>> {
+        let type_id = request
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let on_the_record = !self.0.is_the_record
+            && self
+                .0
+                .db
+                .read(|connection| {
+                    let project = crate::core::store::sql::first(
+                        connection,
+                        "SELECT project_id FROM item_types WHERE item_types.id = ?1",
+                        &[crate::core::store::sql::bound(type_id)],
+                    )?;
+                    match project.and_then(|row| row.into_iter().next()) {
+                        Some(rusqlite::types::Value::Text(project_id)) => {
+                            super::record_role::project_moved_to_the_record(connection, &project_id)
+                        }
+                        _ => Ok(false),
+                    }
+                })
+                .unwrap_or(false);
+        if !on_the_record {
+            return None;
+        }
+        let remote = self.remote();
+        let answers = self.answers();
+        Some(
+            remote
+                .update_item_type(Deps::new(&self.0.db, &answers), request)
+                .await,
+        )
+    }
+
     /// `remote.createItemFromModule(request)` (EO-433): a module's creation from a run on an item
     /// the organisation's record holds, made there (`modules.create` under `core`, W8 LA-1).
     pub async fn create_item_from_module(&self, request: &Value) -> Outcome<Value> {
@@ -397,6 +450,16 @@ impl CoreDeviceRecord {
         let answers = self.answers();
         remote
             .resolve_update_conflict(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
+    /// `remote.updateConflictChat(request)` (EO-533, W8 LB-3): the chat about an update conflict
+    /// the organisation's record holds, opened there and kept here.
+    pub async fn update_conflict_chat(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .update_conflict_chat(Deps::new(&self.0.db, &answers), request)
             .await
     }
 

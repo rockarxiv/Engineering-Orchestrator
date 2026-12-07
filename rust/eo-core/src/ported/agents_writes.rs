@@ -113,7 +113,7 @@ use serde_json::{Map, Value, json};
 
 use super::registry;
 use super::store::Store;
-use super::write::{Writer, new_id};
+use super::write::Writer;
 use super::{expected, js, js_trim, object};
 use crate::router::{Answer, Request, Router};
 
@@ -159,7 +159,9 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
         // `saveCliToolCommand`: the problems joined a line each, or the row as it now stands.
         .with("cliTools:save", move |request: Request| -> Answer {
             super::answer(&request, save_payload, |draft| {
-                let saved = save.write(|transaction| save_tool(transaction, &draft, save.now()))?;
+                let saved = save.write(|transaction| {
+                    save_tool(transaction, &draft, save.now(), &|| save.new_id())
+                })?;
                 save.push("config:changed", json!({}));
                 Ok(match saved {
                     Ok(tool) => {
@@ -214,8 +216,9 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
         // `assignAgentCliToolsCommand`.
         .with("agentCliTools:assign", move |request: Request| -> Answer {
             super::answer(&request, assign_payload, |assignment| {
-                let assigned = assign
-                    .write(|transaction| assign_tools(transaction, &assignment, assign.now()))?;
+                let assigned = assign.write(|transaction| {
+                    assign_tools(transaction, &assignment, assign.now(), &|| assign.new_id())
+                })?;
                 assign.push("config:changed", json!({}));
                 Ok(match assigned {
                     Ok((added, ticks)) => json!({
@@ -282,6 +285,7 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
                         action,
                         Change::Enabled(enabled),
                         writer.now(),
+                        &|| writer.new_id(),
                     )
                 })?;
                 writer.push("config:changed", json!({}));
@@ -293,7 +297,14 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
             locked(&retire, request, id_payload, |writer, id| {
                 let now = writer.now();
                 let written = writer.write(|transaction| {
-                    write_skill(transaction, &id, "archive", Change::Archived(now), now)
+                    write_skill(
+                        transaction,
+                        &id,
+                        "archive",
+                        Change::Archived(now),
+                        now,
+                        &|| writer.new_id(),
+                    )
                 })?;
                 writer.push("config:changed", json!({}));
                 Ok(Some(match written {
@@ -313,6 +324,7 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
                         action,
                         Change::Locked(locked),
                         writer.now(),
+                        &|| writer.new_id(),
                     )
                 })?;
                 if written.is_ok() && !locked {
@@ -904,6 +916,7 @@ fn save_tool(
     transaction: &Transaction<'_>,
     draft: &Draft,
     now: i64,
+    mint: &dyn Fn() -> String,
 ) -> rusqlite::Result<Result<Tool, Vec<String>>> {
     let (name, command, description) = match read_draft(draft) {
         Ok(read) => read,
@@ -944,7 +957,7 @@ fn save_tool(
             existing.id
         }
         None => {
-            let id = Sql::Text(new_id());
+            let id = Sql::Text(mint());
             transaction.execute(
                 "INSERT INTO cli_tools (id, name, command, description, archived_at, created_at, updated_at) \
                  VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5)",
@@ -1067,9 +1080,10 @@ fn assign_tools(
     transaction: &Transaction<'_>,
     assignment: &Assignment,
     now: i64,
+    mint: &dyn Fn() -> String,
 ) -> rusqlite::Result<Result<Assigned, String>> {
     transaction.execute_batch("SAVEPOINT assign")?;
-    let assigned = assign_in(transaction, assignment, now)?;
+    let assigned = assign_in(transaction, assignment, now, mint)?;
     if assigned.is_err() {
         transaction.execute_batch("ROLLBACK TO assign")?;
     }
@@ -1081,6 +1095,7 @@ fn assign_in(
     transaction: &Transaction<'_>,
     assignment: &Assignment,
     now: i64,
+    mint: &dyn Fn() -> String,
 ) -> rusqlite::Result<Result<Assigned, String>> {
     let mut added: Vec<Tool> = Vec::new();
     let mut by_command: HashMap<String, Tool> = HashMap::new();
@@ -1091,7 +1106,7 @@ fn assign_in(
             command: entry.command.clone(),
             description: entry.description.clone(),
         };
-        match save_tool(transaction, &draft, now)? {
+        match save_tool(transaction, &draft, now, mint)? {
             Err(problems) => {
                 return Ok(Err(format!(
                     "Adding “{}” (`{}`) was refused: {}",
@@ -1337,6 +1352,7 @@ fn write_skill(
     action: &str,
     change: Change,
     at: i64,
+    mint: &dyn Fn() -> String,
 ) -> rusqlite::Result<Result<SkillRow, &'static str>> {
     if skill_by(transaction, id)?.is_none() {
         return Ok(Err(NO_SUCH_SKILL));
@@ -1355,7 +1371,7 @@ fn write_skill(
     let Some(skill) = skill_by(transaction, id)? else {
         return Err(failure(format!("the skill {id} went in its own write")));
     };
-    append_version(transaction, &skill, action, PERSON, at)?;
+    append_version(transaction, &skill, action, PERSON, at, mint)?;
     Ok(Ok(skill))
 }
 
@@ -1372,13 +1388,14 @@ fn append_version(
     action: &str,
     (author_kind, author_id): Author<'_>,
     at: i64,
+    mint: &dyn Fn() -> String,
 ) -> rusqlite::Result<()> {
     transaction.execute(
         "INSERT INTO skill_versions (id, skill_id, action, description, body, files, author_kind, \
          author_id, restored_from, report, created_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, NULL, ?9)",
         (
-            new_id(),
+            mint(),
             &skill.id,
             action,
             &skill.description,
@@ -2238,6 +2255,7 @@ fn save_skill(
     transaction: &Transaction<'_>,
     draft: &SkillDraft,
     now: i64,
+    mint: &dyn Fn() -> String,
 ) -> rusqlite::Result<Result<SkillRow, String>> {
     if let Some(scope) = &draft.scope
         && let Some(problem) = missing_scope(transaction, scope)?
@@ -2324,7 +2342,7 @@ fn save_skill(
             (existing.id.clone(), "edit")
         }
         None => {
-            let id = Sql::Text(new_id());
+            let id = Sql::Text(mint());
             transaction.execute(
                 "INSERT INTO skills (id, slug, name, description, body, files, \
                  disable_model_invocation, enabled, scope, scope_id, project_id, created_at, \
@@ -2351,14 +2369,15 @@ fn save_skill(
     let Some(skill) = skill_by(transaction, &id)? else {
         return Err(failure("the skill went in its own write".into()));
     };
-    append_version(transaction, &skill, action, PERSON, now)?;
+    append_version(transaction, &skill, action, PERSON, now, mint)?;
     Ok(Ok(skill))
 }
 
 /// `saveSkillCommand`: the save, then (saved) every held copy it may have freed a slug for.
 fn save_skill_command(writer: &Writer, draft: SkillDraft) -> Written {
     let now = writer.now();
-    let saved = writer.write(|transaction| save_skill(transaction, &draft, now))?;
+    let saved =
+        writer.write(|transaction| save_skill(transaction, &draft, now, &|| writer.new_id()))?;
     if saved.is_ok() {
         release_held_copies(writer)?;
     }
@@ -4181,7 +4200,9 @@ enum Copied {
 }
 
 /// `customiseAgent`'s transaction: `saveAgent` creating the copy, its attachments ticked, and the
-/// project's steps that named the original pointed at it.
+/// project's steps that named the original pointed at it; the copy's id is `mint`'s, the
+/// writer's.
+#[allow(clippy::too_many_arguments)]
 fn copy_agent(
     transaction: &Transaction<'_>,
     source: &SourceAgent,
@@ -4190,6 +4211,7 @@ fn copy_agent(
     repoint: &[Value],
     prompts: &std::path::Path,
     now: i64,
+    mint: &dyn Fn() -> String,
 ) -> rusqlite::Result<Copied> {
     // `saveAgent`: the organisation's backends first.
     let allowed = match policy_backends(super::store::setting_in(transaction, POLICY_KEY)?) {
@@ -4243,7 +4265,7 @@ fn copy_agent(
         .filter(|shipped| js_trim(instructions) == shipped)
         .map(|shipped| prompt_hash(&shipped));
     let config = with_memory_note_grant(spread(&source.config));
-    let id = new_id();
+    let id = mint();
     transaction.execute(
         "INSERT INTO agents (id, name, role, provider, model, instructions, prompt_hash, config, \
          enabled, project_id, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
@@ -4463,6 +4485,7 @@ fn customise(writer: Arc<Writer>, prompts: Arc<PathBuf>, request: Request) -> An
                 &repoint,
                 &prompts,
                 now,
+                &|| writer.new_id(),
             )?;
             let view = match &copied {
                 Copied::Done { id, .. } => copy_view(transaction, id, &prompts)?,

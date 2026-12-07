@@ -324,6 +324,8 @@ const CASES: Case[] = [
         { deviceId: ADMIN_DEVICE, pipelineId: PIPE, resolution: "dropped" },
         { deviceId: ADMIN_DEVICE, pipelineId: PIPE, resolution: "kept", chatId: 3 },
         { deviceId: ADMIN_DEVICE, pipelineId: PIPE, resolution: "kept", templateStepIds: { todo: "" } },
+        { deviceId: ADMIN_DEVICE, pipelineId: PIPE, resolution: "kept", templateStepIds: { "": "todo" } },
+        { deviceId: ADMIN_DEVICE, pipelineId: PIPE, resolution: "kept", templateStepIds: { "": "", review: 1 } },
         { deviceId: ADMIN_DEVICE, pipelineId: PIPE, resolution: "published", graph: { steps: [], routes: [] } },
         { deviceId: ADMIN_DEVICE, pipelineId: PIPE, resolution: "published", graph: { steps: [{}], routes: [], entryStepId: null } },
       ]),

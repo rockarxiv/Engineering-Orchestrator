@@ -323,7 +323,7 @@ impl Supervisor {
                         args: &args,
                     })
                 }
-                MEMORY_NOTE_TOOL_NAME => self.note_memory(&item, &run_id, &args, false),
+                MEMORY_NOTE_TOOL_NAME => self.note_memory(&item, &run_id, &args, false).await,
                 REPOSITORY_CHECKOUT_TOOL_NAME => self.checkout_for_agent(&item, &args).await,
                 SKILL_READ_TOOL_NAME => Ok(self.read_skill_for_agent(&run_id, &args)),
                 // Answered for this run on this conversation (EO-813); the staging refuses a run
@@ -453,7 +453,7 @@ impl Supervisor {
             Err(error) => return write_failed(&error),
         };
         let args = request.get("args").cloned().unwrap_or(Value::Null);
-        let made = (|| -> Outcome<Value> {
+        let made: Outcome<Value> = async {
             if skill_tool {
                 // The body limit as it stands at this write (EO-792).
                 let max = self.read_guards()?["skillMaxBodyChars"]
@@ -474,14 +474,15 @@ impl Supervisor {
             if review.borrow().held_notes.is_some() {
                 return self.hold_note(&item, &review, &args);
             }
-            let answer = self.note_memory(&item, &run_id, &args, true)?;
+            let answer = self.note_memory(&item, &run_id, &args, true).await?;
             if answer["ok"] == json!(true)
                 && let Some(entry_id) = answer["data"]["entryId"].as_str()
             {
                 review.borrow_mut().entry_ids.push(entry_id.to_owned());
             }
             Ok(answer)
-        })();
+        }
+        .await;
         made.unwrap_or_else(|error| write_failed(&error))
     }
 
@@ -581,7 +582,7 @@ impl Supervisor {
     /// `noteMemory(item, runId, args, extracted)` (EO-479, EO-543): the note rules applied against
     /// the scopes the item has now, the entry written with the run as its source through the
     /// record that holds the project, and the active entries closest to it named (EO-611).
-    pub(crate) fn note_memory(
+    pub(crate) async fn note_memory(
         &self,
         item: &Value,
         run_id: &str,
@@ -589,11 +590,12 @@ impl Supervisor {
         extracted: bool,
     ) -> Outcome<Value> {
         self.note_memory_as(item, run_id, args, extracted, None)
+            .await
     }
 
     /// `noteMemory(item, runId, args, extracted, id)`: under an id chosen before it is written,
     /// as a quiet chat's review commits its notes (EO-788, S10b).
-    pub(crate) fn note_memory_as(
+    pub(crate) async fn note_memory_as(
         &self,
         item: &Value,
         run_id: &str,
@@ -611,7 +613,9 @@ impl Supervisor {
             }
         };
         // `writeMemoryNote`: the rules, then the record's `writeMemory` (S10a's).
-        let written = self.write_memory_note(item, run_id, args, &scopes, extracted, id)?;
+        let written = self
+            .write_memory_note(item, run_id, args, &scopes, extracted, id)
+            .await?;
         if written["ok"] != json!(true) {
             return Ok(refused(
                 "MEMORY_NOTE_REFUSED",

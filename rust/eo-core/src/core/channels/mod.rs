@@ -83,6 +83,7 @@
 
 pub mod assist_answers;
 pub mod assist_presses;
+pub mod assist_publish;
 pub mod assist_view;
 pub mod backends;
 pub mod checks;
@@ -100,6 +101,7 @@ pub mod making;
 pub mod modules;
 pub mod moves;
 pub mod pipelines;
+pub mod projects;
 pub mod record;
 pub mod record_work;
 pub mod records;
@@ -498,6 +500,7 @@ impl Channels {
                     gallery::Gallery {
                         store: Rc::clone(&self.store),
                         pack: Rc::clone(&self.pack),
+                        modules: Rc::clone(&self.modules),
                         held: Rc::clone(&self.gallery),
                     },
                     channel,
@@ -565,6 +568,14 @@ impl Channels {
             // W8 C5: the module catalogue.
             _ if modules::CHANNELS.contains(&channel) => {
                 return modules::answer(&self.modules, channel, payload);
+            }
+            // W8 LB-1: a project made, and moved to the organisation's record.
+            _ if projects::CHANNELS.contains(&channel) => {
+                let handover = Rc::new(projects::DeviceHandover {
+                    store: Rc::clone(&self.store),
+                    supervisor: Rc::clone(&self.supervisor),
+                });
+                return projects::answer_later(Rc::clone(&self.store), handover, channel, payload);
             }
             // W8 C9: the record answering a device.
             _ if record::CHANNELS.contains(&channel) => {
@@ -777,6 +788,7 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .chain(gallery::CHANNELS)
         .chain(transfer::CHANNELS)
         .chain(making::CHANNELS)
+        .chain(projects::CHANNELS)
         .chain(packs)
     {
         let core = core.clone();

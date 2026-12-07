@@ -383,6 +383,48 @@ fn holder_of(store: &Store, pipeline_id: &str) -> Outcome<Holder> {
     })
 }
 
+/// The device record's `updateConflict({ pipelineId })` (EO-534), routed by
+/// `recordHoldingUpdateOf` as [`answer_held`] routes it: for the assistant's draft card (W8 LB-3).
+pub(crate) async fn update_conflict_through_record(
+    store: &Store,
+    pipeline_id: &str,
+) -> Outcome<Value> {
+    match holder_of(store, pipeline_id)? {
+        Holder::Here { on_the_record } => {
+            held::describe_update_conflict(store, pipeline_id, on_the_record)
+        }
+        Holder::Record(record) => {
+            record
+                .update_conflict(&serde_json::json!({ "pipelineId": pipeline_id }))
+                .await
+        }
+    }
+}
+
+/// The device record's `resolveUpdateConflict(request)` (EO-534), routed the same way, the
+/// version filed under `created_by` where this database holds it (W8 LB-3).
+pub(crate) async fn resolve_update_conflict_through_record(
+    store: &Store,
+    request: &Value,
+    created_by: Value,
+    module_host: Option<bool>,
+) -> Outcome<Value> {
+    let pipeline_id = request["pipelineId"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    match holder_of(store, &pipeline_id)? {
+        Holder::Here { on_the_record } => held::resolve_update_conflict_here(
+            store,
+            request,
+            created_by,
+            on_the_record,
+            module_host,
+        ),
+        Holder::Record(record) => record.resolve_update_conflict(request).await,
+    }
+}
+
 /// [`HELD_CHANNELS`]: each answered on this store, or asked of the organisation's record, with
 /// the template history the gallery holds (`history`). A payload the reader cannot follow is the
 /// backend's.
@@ -393,15 +435,6 @@ pub fn answer_held(
     payload: Option<&Value>,
     module_host: Option<bool>,
 ) -> Option<LocalFuture<Answered>> {
-    // `TemplateStepIdsSchema`'s keys are `min(1)`, which the reader does not hold a record's keys
-    // to: an empty one is the backend's to refuse.
-    let empty_key = payload
-        .and_then(|payload| payload.get("templateStepIds"))
-        .and_then(Value::as_object)
-        .is_some_and(|map| map.contains_key(""));
-    if channel == "record:resolveUpdateConflict" && empty_key {
-        return Some(Box::pin(std::future::ready(Answered::HandBack)));
-    }
     let input = match payload::parse(channel, payload)? {
         Err(_) => return Some(Box::pin(std::future::ready(Answered::HandBack))),
         Ok(Err(issues)) => {

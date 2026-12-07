@@ -708,7 +708,7 @@ impl Supervisor {
         if notes.is_empty() {
             return json!({ "kind": "nothing_to_save" });
         }
-        match self.write_extracted(run, item, scopes, &notes) {
+        match self.write_extracted(run, item, scopes, &notes).await {
             Ok((entry_ids, dropped)) => {
                 json!({ "kind": "written", "entryIds": entry_ids, "dropped": dropped })
             }
@@ -719,7 +719,7 @@ impl Supervisor {
     /// Each extracted note held to the rules `memory_note` is (invariant 5), and one that says
     /// word for word what its scope already holds dropped unless it names entries it replaces
     /// (EO-594): the ids written, and each refusal's reason.
-    fn write_extracted(
+    async fn write_extracted(
         &self,
         run: &Value,
         item: &Value,
@@ -783,7 +783,9 @@ impl Supervisor {
                 dropped.push(json!("Memory already holds this, word for word."));
                 continue;
             }
-            let written = self.write_memory_note(item, run_id, note, scopes, true, None)?;
+            let written = self
+                .write_memory_note(item, run_id, note, scopes, true, None)
+                .await?;
             if written["ok"] != json!(true) {
                 dropped.push(written["problem"].clone());
                 continue;
@@ -854,7 +856,7 @@ impl Supervisor {
     /// `writeMemoryNote({ record, args, scopes, runId, item, extracted, now, id })`: the note
     /// rules against these scopes, then the record's `writeMemory` — `{ ok, entry }`, or
     /// `{ ok: false, problem }`.
-    pub(crate) fn write_memory_note(
+    pub(crate) async fn write_memory_note(
         &self,
         item: &Value,
         run_id: &str,
@@ -868,15 +870,7 @@ impl Supervisor {
         if checked["ok"] != json!(true) {
             return Ok(json!({ "ok": false, "problem": checked["problem"] }));
         }
-        // The record's `writeMemory` is not the core's yet: a launch in organisation mode keeps
-        // the loop with Node (`owns::this_launch`, F2), so this is reached only by a desktop
-        // signed in since it launched, which is told the note was not saved, and why.
-        if self.memory_on_record(item)? {
-            return Ok(json!({
-                "ok": false,
-                "problem": "This project's memory is kept by your organisation's record, which this launch of EO cannot write to yet, so nothing was saved. Once EO is restarted it can.",
-            }));
-        }
+        let on_record = self.memory_on_record(item)?;
         let mut request = json!({ "op": "note", "item": item, "runId": run_id, "scope": checked["scope"], "body": checked["body"] });
         if extracted {
             request["extracted"] = json!(true);
@@ -889,6 +883,18 @@ impl Supervisor {
         request["now"] = json!(self.now());
         if let Some(id) = id {
             request["id"] = json!(id);
+        }
+        // A moved project's memory is its organisation's record's: the device record's
+        // `remote.writeMemory`, which sends the run ahead of the note (W8 LB-3). Where this core
+        // has no device record to ask, the note is not saved, and the answer says why.
+        if on_record {
+            let Some(record) = crate::core::record::device_record::installed() else {
+                return Ok(json!({
+                    "ok": false,
+                    "problem": "This project's memory is kept by your organisation's record, which this launch of EO cannot reach, so nothing was saved.",
+                }));
+            };
+            return record.write_memory(&request).await;
         }
         // The local record's `writeMemory`: `applyMemoryWrite(db, request, A_PERSON)`, a throw
         // answered as a note not written.

@@ -73,6 +73,24 @@ pub fn open_update_conflict(
     .transpose()
 }
 
+/// `getUpdateConflict(db, id)`: one conflict, resolved or not, with the columns B2's reading
+/// leaves out: `chat_id`, `resolved_at` and `chat_turn_device_id` (W8 LB-3, the chat about it).
+pub fn get_update_conflict(
+    connection: &Connection,
+    id: &str,
+) -> rusqlite::Result<Option<(Conflict, Value, Value, Value)>> {
+    first(
+        connection,
+        &format!(
+            "SELECT {COLUMNS}, chat_id, resolved_at, chat_turn_device_id FROM pipeline_update_conflicts \
+             WHERE pipeline_update_conflicts.id = ?1"
+        ),
+        &[bound(id)],
+    )?
+    .map(|row| Ok((conflict_of(&row)?, js(&row[10]), js(&row[11]), js(&row[12]))))
+    .transpose()
+}
+
 /// `updateConflictNoticed(db, pipelineId, toVersion)`.
 pub fn update_conflict_noticed(
     connection: &Connection,

@@ -7,13 +7,18 @@
 //! them. What a pack contributes (whether a step opens pull requests, the forge CLI's lines) is
 //! asked of the registry and of the pack's `forge.needs`, never named (invariant 13).
 //!
-//! Handed back to the backend whole, where this does not judge it: a document carrying modules,
-//! entry rules, briefs or definitions whose fields this cannot compile surely; the adopt path
-//! (`pipelineAlreadyHere`); a desktop signed in to an organisation, whose people are its record's;
-//! a binding the organisation's policy cannot be read for; a job whose creation is the backend's;
-//! and `gallery:openFirstItemChat`, whose chat view is the assistant room's. A token the backend
-//! never listed would be refused there as republished, so a bundled template's token, which names
-//! the same document by slug, is dropped from what is handed back.
+//! A document carrying modules, entry rules or briefs is imported here as a dropped-in file is
+//! (W8 LB-2), and Use this on an installation that already holds the template's pipeline adopts it
+//! (`pipelineAlreadyHere`, `adoptPipeline`, `adoptTemplateBoards`, the boards it lacks made by
+//! nobody). `suggestions:detail` is answered here too, its needs being the gallery's lines.
+//!
+//! Handed back to the backend whole, where this does not judge it: what the import itself hands
+//! back (a schema no installed pack ships, a definition whose fields this cannot vouch compile);
+//! a desktop signed in to an organisation, whose people are its record's; a binding the
+//! organisation's policy cannot be read for; a job whose creation is the backend's; and
+//! `gallery:openFirstItemChat`, whose chat view is the assistant room's. A token the backend never
+//! listed would be refused there as republished, so a bundled template's token, which names the
+//! same document by slug, is dropped from what is handed back.
 
 pub mod import;
 pub mod needs;
@@ -44,7 +49,7 @@ use crate::ported::agents_writes::js_stringify;
 use crate::ported::{expected, object};
 
 /// The channels this part answers.
-pub const CHANNELS: [&str; 8] = [
+pub const CHANNELS: [&str; 9] = [
     "gallery:list",
     "gallery:needs",
     "gallery:preview",
@@ -53,6 +58,9 @@ pub const CHANNELS: [&str; 8] = [
     "gallery:staffAssistant",
     "gallery:staffRole",
     "gallery:openFirstItemChat",
+    // What an admin reviewing a suggestion is shown (W8 LB-2): its needs are the gallery's lines,
+    // drawn from the same preflight on the same machine.
+    "suggestions:detail",
 ];
 
 /// `LOCAL_PERSON_ID` (`packages/core`): the person a solo desktop is.
@@ -159,11 +167,13 @@ impl Default for Held {
     }
 }
 
-/// The gallery for one call: the store, the pack and what is held.
+/// The gallery for one call: the store, the pack, the module catalogue (the secrets a module's
+/// needs are read against) and what is held.
 #[derive(Clone)]
 pub struct Gallery {
     pub store: Rc<Store>,
     pub pack: Rc<dyn Pack>,
+    pub modules: Rc<super::modules::Modules>,
     pub held: Rc<Held>,
 }
 
@@ -434,6 +444,14 @@ pub fn answer_later(
                     .await
                     .map(Some)),
             },
+            "suggestions:detail" => match object(payload.as_ref()).and_then(|fields| {
+                let mut issues = Vec::new();
+                let item = string(fields, "itemId", false, &mut issues);
+                done(item, issues)
+            }) {
+                Err(issues) => Err(issues),
+                Ok(item) => Ok(gallery.suggestion(&item).await.map(Some)),
+            },
             // The chat view is the assistant room's: answered by the backend.
             _ => match first_item_payload(payload.as_ref()) {
                 Err(issues) => Err(issues),
@@ -631,7 +649,9 @@ impl Gallery {
             let active = crate::ported::items::active_project_id(connection);
             let target = using::template_target_project_id(connection)?;
             Ok((
-                active.map(|active| preflight(connection, document, active.as_deref(), None)),
+                active.map(|active| {
+                    preflight(connection, &self.modules, document, active.as_deref(), None)
+                }),
                 kind_choices(connection, document, target.as_deref()),
             ))
         })?;
@@ -839,6 +859,7 @@ impl Gallery {
         let preflight = self.store.read(|connection| {
             Ok(preflight(
                 connection,
+                &self.modules,
                 document,
                 Some(project_id),
                 Some(signed_in),
@@ -850,6 +871,29 @@ impl Gallery {
                 connection, document, &preflight, project_id, signed_in, forge,
             ))
         })?
+    }
+
+    /// `suggestions:detail` (`suggestionDetailCommand`): the review's view, its needs
+    /// `galleryNeeds(preflightImport(db, moduleSecrets, document, { signedInBackends }), [],
+    /// signedInBackends)`.
+    async fn suggestion(&self, item_id: &str) -> Outcome<Value> {
+        let signed_in = self.held.seams.signed_in().await?;
+        crate::core::channels::pipelines::suggestions::detail(&self.store, item_id, &|document| {
+            let preflight = self.store.read(|connection| {
+                Ok(preflight(
+                    connection,
+                    &self.modules,
+                    document,
+                    None,
+                    Some(&signed_in),
+                ))
+            })??;
+            Ok(Value::Array(needs::gallery_needs(
+                &preflight,
+                Vec::new(),
+                &signed_in,
+            )?))
+        })
     }
 
     /// `forgeNeeds(db, projectId, document, detect)`: the pack's lines for the project's
@@ -1228,7 +1272,7 @@ impl Gallery {
 }
 
 /// `setStepAgent(db, id, agentId)`: the step's agent, and its pipeline's `updated_at`.
-fn set_step_agent(
+pub(super) fn set_step_agent(
     connection: &Connection,
     step_id: &str,
     agent_id: &str,

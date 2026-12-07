@@ -11,6 +11,10 @@
 //!   which happened, addressed to the author (`suggestionMentions`). A document that cannot be
 //!   applied any more (the race the refusal guards) is said as EO's note too (invariant 8).
 //! - [`divergence`] — `pipelines:divergence` (`divergenceCommand`).
+//! - [`detail`] — `suggestions:detail` (`suggestionDetailCommand`, W8 LB-2): the document against
+//!   what is published (`suggestionDiff` over `diffVersions`, the document's kinds bound as
+//!   approving it would bind them), the needs its author saw (the caller's, which holds the
+//!   machine), the modules nobody here approved, its author and why approving it would refuse.
 //!
 //! Approving a suggestion is `items:decide` (invariant 1: only the transition moves the item);
 //! the core's decide asks these two as `call pack.suggestions.*` at the points the TypeScript
@@ -59,6 +63,8 @@ struct ItemRow {
 struct Spec {
     pipeline_id: String,
     pipeline_name: String,
+    /// `basedOn`: a number, or `null`.
+    based_on: Value,
 }
 
 /// `suggestionOf(db, itemId)`'s answer.
@@ -111,9 +117,14 @@ fn spec_of(item: &ItemRow) -> Option<Spec> {
         Some(Value::String(name)) => name.clone(),
         _ => pipeline_id.clone(),
     };
+    let based_on = match spec.get("basedOn") {
+        Some(number @ Value::Number(_)) => number.clone(),
+        _ => Value::Null,
+    };
     Some(Spec {
         pipeline_id: pipeline_id.clone(),
         pipeline_name,
+        based_on,
     })
 }
 
@@ -568,6 +579,243 @@ fn apply_document(
             ))
         }
     })
+}
+
+/// `suggestionDetailCommand(db, context, { itemId })`: what the admin reviewing a suggestion is
+/// shown, or `{ suggestion: null }` for an item that is not one. `needs` is `galleryNeeds` over
+/// `preflightImport` of the document, which reads the machine and so is the caller's.
+pub fn detail(
+    store: &Store,
+    item_id: &str,
+    needs: &dyn Fn(&Value) -> Outcome<Value>,
+) -> Outcome<Value> {
+    let Some((_, Some(found))) = read(store, item_id)? else {
+        return Ok(json!({ "suggestion": null }));
+    };
+    let Found {
+        item,
+        spec,
+        document,
+    } = found;
+    let pipeline_id = spec.pipeline_id.as_str();
+    let diff = store.read(|connection| {
+        let published = first(
+            connection,
+            "SELECT version_id, version_number FROM published_sections WHERE (published_sections.section = 'pipelines' AND published_sections.subject_id = ?1)",
+            &[bound(pipeline_id)],
+        )?;
+        let current = first(
+            connection,
+            "SELECT pipeline_versions.id, pipeline_versions.number FROM pipelines JOIN pipeline_versions ON pipeline_versions.id = pipelines.current_version_id WHERE pipelines.id = ?1",
+            &[bound(pipeline_id)],
+        )?;
+        // `published?.x ?? currentVersion(db, pipelineId)?.x ?? null`, each field on its own.
+        let either = |index: usize| {
+            published
+                .as_ref()
+                .map(|row| row[index].clone())
+                .filter(|value| *value != Sql::Null)
+                .or_else(|| current.as_ref().map(|row| row[index].clone()))
+                .unwrap_or(Sql::Null)
+        };
+        let (against, number) = (either(0), crate::core::store::sql::js(&either(1)));
+        let snapshot = match &against {
+            Sql::Null => None,
+            against => crate::core::jobs::versions::stored_snapshot(connection, against)
+                .map_err(|error| refuse(error.to_string()))?,
+        };
+        let Some(snapshot) = snapshot.filter(|_| !number.is_null()) else {
+            return Ok((number, Value::Null));
+        };
+        let published = super::versions::diffable(&number, &snapshot);
+        let agents = Value::Array(list_agents(connection)?);
+        let project_id = get_pipeline(connection, pipeline_id)?
+            .map_or(Value::Null, |pipeline| pipeline["projectId"].clone());
+        let existing = published["steps"].as_array().cloned().unwrap_or_default();
+        let to = document_graph(&document, &number, &|step| {
+            bound_agent(&agents, &project_id, &existing, step)
+        })
+        .map_err(|Thrown(error)| refuse(error))?;
+        let from = without_pins(on_board(published));
+        let diff = core_pipelineversions_rs::port::diff_versions(
+            from,
+            to,
+            None,
+            Some(super::versions::names_by_id(connection, "agents")?),
+        )
+        .map_err(refuse)?;
+        Ok((number, diff))
+    })?;
+    let (number, diff) = diff;
+    let needs = needs(&document)?;
+    let author = match item.created_by.as_str() {
+        None => Value::Null,
+        Some(person) => store
+            .read(|connection| {
+                crate::core::channels::identity::people::get_person(connection, person)
+            })?
+            .map_or(Value::Null, |person| person["name"].clone()),
+    };
+    let here = modules(store)?;
+    let unapproved: Vec<Value> = document["modules"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|module| {
+            !here.iter().any(|(slug, _, approved)| {
+                module["slug"].as_str() == Some(slug) && !approved.is_null()
+            })
+        })
+        .map(|module| module["name"].clone())
+        .collect();
+    let problem = apply_problem(store, pipeline_id, &document)?;
+    Ok(json!({
+        "suggestion": {
+            "itemId": item_id,
+            "pipelineId": spec.pipeline_id,
+            "pipelineName": spec.pipeline_name,
+            "basedOn": spec.based_on,
+            "publishedVersion": number,
+            "diff": diff,
+            "needs": needs,
+            "unapprovedModules": unapproved,
+            "author": author,
+            "problem": problem,
+        }
+    }))
+}
+
+/// `onBoard(graph)`: the steps a document could have carried, and the routes out of them.
+fn on_board(mut graph: Value) -> Value {
+    let steps: Vec<Value> = graph["steps"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|step| step["offBoard"] != Value::Bool(true))
+        .cloned()
+        .collect();
+    let routes: Vec<Value> = graph["routes"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|route| {
+            steps
+                .iter()
+                .any(|step| step["id"] == route["fromStepId"] && step["id"].is_string())
+        })
+        .cloned()
+        .collect();
+    graph["steps"] = Value::Array(steps);
+    graph["routes"] = Value::Array(routes);
+    graph
+}
+
+/// `withoutPins(graph)`: no step's module version, and no rule's.
+fn without_pins(mut graph: Value) -> Value {
+    if let Some(steps) = graph["steps"].as_array_mut() {
+        for step in steps {
+            if let Some(fields) = step.as_object_mut() {
+                fields.insert("moduleVersion".into(), Value::Null);
+            }
+        }
+    }
+    if let Some(rules) = graph["entryRules"].as_array_mut() {
+        for rule in rules {
+            if let Some(fields) = rule.as_object_mut() {
+                fields.shift_remove("moduleVersion");
+            }
+        }
+    }
+    graph
+}
+
+/// `{ number: number + 1, ...documentGraph(document, agentFor) }`: the document as the version
+/// approving it would file, numbered so.
+fn document_graph(
+    document: &Value,
+    number: &Value,
+    agent_for: &dyn Fn(&Value) -> Outcome<Value>,
+) -> Outcome<Value> {
+    let mut steps = Vec::new();
+    for step in steps_of(document) {
+        let mut read = Map::new();
+        for key in ["id", "position", "name", "type"] {
+            read.insert(key.into(), or_null(step, key));
+        }
+        let agent = if step["type"] == "agent" {
+            agent_for(step)?
+        } else {
+            Value::Null
+        };
+        read.insert("agentId".into(), agent);
+        for key in [
+            "entryAction",
+            "instructionsSummary",
+            "isTerminal",
+            "planMode",
+        ] {
+            read.insert(key.into(), or_null(step, key));
+        }
+        read.insert("offBoard".into(), Value::Bool(false));
+        if let Some(watch) = step.get("watch") {
+            read.insert("watch".into(), watch.clone());
+        }
+        read.insert("moduleVersion".into(), Value::Null);
+        read.insert("brief".into(), or_null(step, "brief"));
+        let results: Vec<Value> = step["results"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .map(|result| {
+                let mut kept = Map::new();
+                for key in ["key", "label", "tone", "requiresComment"] {
+                    if let Some(value) = result.get(key) {
+                        kept.insert(key.into(), value.clone());
+                    }
+                }
+                Value::Object(kept)
+            })
+            .collect();
+        read.insert("results".into(), Value::Array(results));
+        steps.push(Value::Object(read));
+    }
+    let routes: Vec<Value> = document["routes"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .map(|route| {
+            let mut read = Map::new();
+            for key in [
+                "fromStepId",
+                "resultKey",
+                "label",
+                "target",
+                "tone",
+                "position",
+            ] {
+                if let Some(value) = route.get(key) {
+                    read.insert(key.into(), value.clone());
+                }
+            }
+            read.insert("traversalLimit".into(), or_null(route, "traversalLimit"));
+            Value::Object(read)
+        })
+        .collect();
+    // A version's number is a whole number the column holds.
+    let next = number
+        .as_i64()
+        .map_or(Value::Null, |number| json!(number + 1));
+    Ok(json!({
+        "number": next,
+        "steps": steps,
+        "routes": routes,
+        "entryRules": document["pipeline"]["entryRules"],
+    }))
 }
 
 /// `divergenceCommand(db, { pipelineId })`: whether this machine's copy is its own, and the

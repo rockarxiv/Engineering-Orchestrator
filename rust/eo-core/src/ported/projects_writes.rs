@@ -71,7 +71,7 @@ use serde_json::{Map, Value, json};
 
 use super::js;
 use super::store::Store;
-use super::write::{self, Writer};
+use super::write::Writer;
 use super::{expected, js_trim, object, received};
 use crate::router::{Answer, Request, Router};
 
@@ -166,7 +166,7 @@ pub fn register(router: Router, store: Arc<Store>, writer: Arc<Writer>) -> Route
         check_keep_local,
         keep_local,
     );
-    let router = route(
+    let router = route_minting(
         &router,
         &writer,
         "itemTypes:create",
@@ -215,6 +215,30 @@ fn route<P: 'static>(
                 // written, as each autocommitted statement of the TypeScript's does.
                 let (answer, push) =
                     writer.write(|transaction| Ok(body(transaction, now, payload)))??;
+                if push {
+                    writer.push("config:changed", json!({}));
+                }
+                Ok(answer)
+            })
+        })
+}
+
+/// [`route`] for a body that mints ids, which it takes from the writer's (rust/W8.md LB-1).
+fn route_minting<P: 'static>(
+    router: &Router,
+    writer: &Arc<Writer>,
+    channel: &'static str,
+    check: fn(Option<&Value>) -> Result<P, Vec<String>>,
+    body: fn(&Connection, i64, &Writer, P) -> Out<Written>,
+) -> Router {
+    let writer = Arc::clone(writer);
+    router
+        .clone()
+        .with(channel, move |request: Request| -> Answer {
+            super::answer(&request, check, |payload| {
+                let now = writer.now();
+                let (answer, push) =
+                    writer.write(|transaction| Ok(body(transaction, now, &writer, payload)))??;
                 if push {
                     writer.push("config:changed", json!({}));
                 }
@@ -626,7 +650,7 @@ fn moving_project_refusal(project: &ProjectRow) -> Out<String> {
 }
 
 /// `moveRefusal`: why the workspace cannot be moved to `project_id`, or `None`.
-fn move_refusal(
+pub(crate) fn move_refusal(
     connection: &Connection,
     workspace_id: &str,
     project_id: &str,
@@ -661,7 +685,7 @@ fn move_refusal(
 }
 
 /// `updateWorkspaceProject`: the workspace, and its memories and skills with it.
-fn update_workspace_project(
+pub(crate) fn update_workspace_project(
     connection: &Connection,
     now: i64,
     workspace_id: &str,
@@ -687,7 +711,12 @@ fn update_workspace_project(
 // itemTypes:*
 
 /// `createItemTypeCommand`.
-fn create_item_type(connection: &Connection, now: i64, input: NewType) -> Out<Written> {
+fn create_item_type(
+    connection: &Connection,
+    now: i64,
+    writer: &Writer,
+    input: NewType,
+) -> Out<Written> {
     let scope = match &input.scope {
         Scope::Of(scope) => scope.clone(),
         Scope::Active => active_project_id(connection)?,
@@ -697,7 +726,7 @@ fn create_item_type(connection: &Connection, now: i64, input: NewType) -> Out<Wr
     }
     let label = js_trim(&input.label).to_owned();
     let plural = js_trim(&input.plural).to_owned();
-    let id = write::new_id();
+    let id = writer.new_id();
     sql(connection.execute(
         "INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, \
          action_overrides, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
@@ -1269,8 +1298,17 @@ fn project_view(connection: &Connection, project: &ProjectRow) -> Out<Value> {
     }))
 }
 
+/// `toView(db, getProject(db, id))` (rust/W8.md LB-1, `projects:create` and the move): the
+/// project as the contract shows it, `None` for one that is not here.
+pub(crate) fn project_view_of(connection: &Connection, id: &str) -> Out<Option<Value>> {
+    match project_row(connection, id)? {
+        Some(project) => project_view(connection, &project).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// One `workspaces` row, as `getWorkspace` reads it.
-struct WorkspaceRow {
+pub(crate) struct WorkspaceRow {
     id: String,
     project_id: Option<String>,
     kind: Option<String>,
@@ -1280,7 +1318,7 @@ struct WorkspaceRow {
 
 /// `getWorkspace`: the row, its configuration parsed by its kind (which throws where the kind's
 /// schema refuses it).
-fn workspace(connection: &Connection, id: &str) -> Out<Option<WorkspaceRow>> {
+pub(crate) fn workspace(connection: &Connection, id: &str) -> Out<Option<WorkspaceRow>> {
     let row: Option<(Sql, Sql, Sql, Sql)> = sql(connection
         .query_row(
             "SELECT id, project_id, kind, config FROM workspaces WHERE id = ?1",

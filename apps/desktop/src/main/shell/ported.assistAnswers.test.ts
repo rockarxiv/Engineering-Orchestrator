@@ -171,6 +171,10 @@ function rows(db: Db, ids: Ids) {
       );
       this.setting("ui.activeProjectId", PROJECT);
     },
+    /** The board's entry rules (EO-610, EO-736). */
+    entryRules(rules: unknown[]): void {
+      db.run(sql`UPDATE pipelines SET entry_rules = ${JSON.stringify(rules)} WHERE id = ${PIPE}`);
+    },
     /** An assistant chat (`step` "assist") or a module's scenario thread ("scenario"), with its spec. */
     chat(n: number, fields: { step?: string; archivedAt?: number | null; spec?: unknown } = {}): void {
       db.run(
@@ -314,6 +318,17 @@ const CASES: Case[] = [
       { channel: "assist:approve", payload: { conversationId: ids.item(1), messageId: ids.comment(3) }, now: NOW + 1000 },
       { channel: "assist:approve", payload: { conversationId: ids.item(2), messageId: ids.comment(6), addedFields: [] } },
     ],
+  },
+  {
+    what: "assist:approve: a proposal filing into a pipeline whose entry rules run a module, judged at the creation door with no module host (W8 LB-3)",
+    arrange: (r) => {
+      r.board();
+      r.entryRules([{ kind: "module", module: MODULE }]);
+      r.chat(1);
+      r.comment(1, 1, "human", { body: "Plan it." });
+      r.turn(1, 1, reply({ proposals: [STORY("Add QA")] }), [{ n: 2, kind: "note", body: "Here is what I found." }, { n: 3 }]);
+    },
+    calls: (ids) => [{ channel: "assist:approve", payload: { conversationId: ids.item(1), messageId: ids.comment(3) } }],
   },
   {
     what: "assist:proposal: a work card at full length, before and after it is approved; anything else is no proposal",

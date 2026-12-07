@@ -70,6 +70,10 @@ pub enum Node {
     Number(Vec<NumberCheck>),
     /// `z.record(z.string(), value)`.
     Record(Box<Node>),
+    /// `z.record(z.string().<checks>, value)` (W8 LB-2: `TemplateStepIdsSchema`'s `min(1)` keys):
+    /// a key the checks refuse is an `invalid_key` at that key, and neither it nor its value is
+    /// kept.
+    KeyedRecord(Vec<Check>, Box<Node>),
     /// `z.union(options)` with no discriminator: the first option with no issues.
     AnyOf(Vec<Node>),
     /// `z.unknown()`.
@@ -540,6 +544,45 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
                     }));
                     if let Some(value) = result.value {
                         js_object_insert(&mut out, key.clone(), value);
+                    }
+                }
+                Payload {
+                    value: Some(Value::Object(out)),
+                    issues,
+                    aborted,
+                }
+            }
+            _ => Payload::with(input.cloned(), invalid_type("record", input)),
+        },
+        Node::KeyedRecord(checks, element) => match input {
+            Some(Value::Object(fields)) => {
+                let key_node = Node::String(checks.clone());
+                let mut out = Map::new();
+                let mut issues = Vec::new();
+                let mut aborted = false;
+                for (key, item) in fields {
+                    let checked = run(&key_node, Some(&Value::from(key.as_str())))?;
+                    if !checked.issues.is_empty() {
+                        // `invalid_key`, which carries no `continue`.
+                        aborted = true;
+                        issues.push(Issue {
+                            path: vec![Value::from(key.as_str())],
+                            message: "Invalid key in record".to_owned(),
+                        });
+                        continue;
+                    }
+                    let out_key = match checked.value {
+                        Some(Value::String(out_key)) => out_key,
+                        _ => key.clone(),
+                    };
+                    let result = run(element, Some(item))?;
+                    aborted |= result.aborted;
+                    issues.extend(result.issues.into_iter().map(|mut issue| {
+                        issue.path.insert(0, Value::from(key.as_str()));
+                        issue
+                    }));
+                    if let Some(value) = result.value {
+                        js_object_insert(&mut out, out_key, value);
                     }
                 }
                 Payload {

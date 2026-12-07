@@ -186,6 +186,15 @@ pub fn memory_consolidations() -> Shape {
     ])
 }
 
+/// `record:updateConflictChat`'s request (W8 LB-3).
+pub fn update_conflict_chat() -> Shape {
+    object(vec![
+        ("conflictId", Shape::Filled),
+        ("answeringDeviceId", nullable(text())),
+        ("commentId", nullable(text())),
+    ])
+}
+
 /// `record:restoreSkillVersion`'s request.
 pub fn restore_skill_version() -> Shape {
     object(vec![
@@ -303,6 +312,50 @@ const FAILURES: &[&str] = &[
     "error",
 ];
 
+/// `RecordRunCommandSchema`'s keys after `kind` and `id`.
+fn run_keys() -> Vec<(&'static str, Shape)> {
+    let number = || Shape::Number(Least::Any);
+    vec![
+        ("runId", text()),
+        ("itemId", text()),
+        ("agentId", or_null(text())),
+        ("stepId", or_null(text())),
+        ("action", text()),
+        ("status", text()),
+        ("startedAt", or_null(number())),
+        ("endedAt", or_null(number())),
+        ("error", or_null(text())),
+        ("result", or_null(Shape::Unknown)),
+        ("checks", or_null(Shape::Unknown)),
+        ("verification", or_null(Shape::Unknown)),
+        ("tokensIn", or_null(number())),
+        ("tokensOut", or_null(number())),
+        ("cacheReadTokens", or_null(number())),
+        ("cacheWriteTokens", or_null(number())),
+        ("turns", or_null(number())),
+        ("turnsScope", or_null(text())),
+        ("costCents", or_null(number())),
+        (
+            "attempt",
+            or(Shape::Int(Least::AboveZero, None), || json!(1)),
+        ),
+        ("initiationId", or_null(text())),
+        (
+            "interruption",
+            or_null(Shape::OneOf(&["quit", "restart", "sleep", "limit"])),
+        ),
+        ("dryRun", or(Shape::Flag, || json!(false))),
+        ("updatedAt", or(number(), || json!(0))),
+    ]
+}
+
+/// `RecordRunCommandSchema` on its own, as `record:createItem` carries the run it reports.
+pub fn run_command() -> Shape {
+    let mut keys = vec![("kind", Shape::Literal("run")), ("id", text())];
+    keys.append(&mut run_keys());
+    object(keys)
+}
+
 /// `RecordCommandSchema`: each member under its `kind`, in the union's order.
 fn command() -> Shape {
     let member = |kind: &'static str, mut keys: Vec<(&'static str, Shape)>| {
@@ -389,41 +442,7 @@ fn command() -> Shape {
                     ("createdAt", number()),
                 ],
             ),
-            member(
-                "run",
-                vec![
-                    ("runId", text()),
-                    ("itemId", text()),
-                    ("agentId", or_null(text())),
-                    ("stepId", or_null(text())),
-                    ("action", text()),
-                    ("status", text()),
-                    ("startedAt", or_null(number())),
-                    ("endedAt", or_null(number())),
-                    ("error", or_null(text())),
-                    ("result", or_null(Shape::Unknown)),
-                    ("checks", or_null(Shape::Unknown)),
-                    ("verification", or_null(Shape::Unknown)),
-                    ("tokensIn", or_null(number())),
-                    ("tokensOut", or_null(number())),
-                    ("cacheReadTokens", or_null(number())),
-                    ("cacheWriteTokens", or_null(number())),
-                    ("turns", or_null(number())),
-                    ("turnsScope", or_null(text())),
-                    ("costCents", or_null(number())),
-                    (
-                        "attempt",
-                        or(Shape::Int(Least::AboveZero, None), || json!(1)),
-                    ),
-                    ("initiationId", or_null(text())),
-                    (
-                        "interruption",
-                        or_null(Shape::OneOf(&["quit", "restart", "sleep", "limit"])),
-                    ),
-                    ("dryRun", or(Shape::Flag, || json!(false))),
-                    ("updatedAt", or(number(), || json!(0))),
-                ],
-            ),
+            member("run", run_keys()),
             member(
                 "runEvents",
                 vec![

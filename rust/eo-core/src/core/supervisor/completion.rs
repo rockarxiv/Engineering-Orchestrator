@@ -113,7 +113,7 @@ impl Supervisor {
             self.review_after_run(&run_id, &item, &agent, &action, &turns)
                 .await;
         }
-        self.archive_after_run(&item);
+        self.archive_after_run(&item).await;
         self.slots.driven(&run_id);
         if action == ASSIST_ACTION {
             self.seams.assistant.chat_turn_ended();
@@ -1685,7 +1685,7 @@ impl Supervisor {
 
     /// `archiveAfterRun(item)`: agent skills nobody loads archived (EO-718; the pass is the
     /// `Reviews` seam's, S10d); nothing to look at while no live skill is an agent's.
-    fn archive_after_run(&self, item: &Value) {
+    async fn archive_after_run(&self, item: &Value) {
         if self.state.borrow().shutting_down {
             return;
         }
@@ -1712,7 +1712,7 @@ impl Supervisor {
             })
             .unwrap_or(0);
         if agent_skills > 0 {
-            self.seams.reviews.archive_after_run(&project);
+            self.seams.reviews.archive_after_run(&project).await;
         }
     }
 

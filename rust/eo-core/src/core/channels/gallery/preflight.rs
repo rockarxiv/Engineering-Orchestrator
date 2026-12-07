@@ -4,36 +4,39 @@
 //! Each is W8 C7's ([`crate::core::channels::transfer::preflight`]), one implementation for the
 //! gallery and for `pipelines:importPreflight`.
 //!
-//! A document that carries modules is not read here: what a module needs (its binaries, its
-//! secrets, a slug already taken) is the module catalogue's, and the channel is handed back
-//! whole ([`super::needs_the_backend`]).
+//! What a module needs (its binaries, its secrets) is read as the import's preflight reads it: the
+//! secrets through the module host's files where the core has one, every name missing where it
+//! has none (W8 LB-2).
 
 use rusqlite::Connection;
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::core::channels::transfer::preflight::{connector_needs, role_slots_in};
-use crate::core::repo::agents::list_agents;
-use crate::core::store::{Outcome, Thrown};
+use crate::core::channels::modules::Modules;
+use crate::core::channels::transfer::preflight::{Machine, preflight_import};
+use crate::core::store::Outcome;
 
 pub use crate::core::channels::transfer::preflight::{
     chosen_agents, document_kinds, document_steps, kind_candidates, kind_choices, role_of,
 };
 
-/// `preflightImport(db, secrets, document, { projectId, signedInBackends })`, as much of it as
-/// `galleryNeeds` reads, for a document that carries no modules.
+/// `preflightImport(db, context.moduleSecrets, document, { projectId, signedInBackends })`, as
+/// `cardOf` and `needsOf` ask it.
 pub fn preflight(
     connection: &Connection,
+    modules: &Modules,
     document: &Value,
     project_id: Option<&str>,
     signed_in: Option<&[String]>,
 ) -> Outcome<Value> {
-    let agents = list_agents(connection).map_err(|error| Thrown(error.to_string()))?;
-    Ok(json!({
-        "pipelineName": document["pipeline"]["name"],
-        "roleSlots": role_slots_in(&agents, document, signed_in, project_id)?,
-        "connectors": connector_needs(connection, document, project_id)?,
-        "missingBinaries": [],
-        "missingSecrets": [],
-        "moduleCount": document["modules"].as_array().map_or(0, Vec::len),
-    }))
+    let prompts =
+        crate::ported::registry::development_prompts_dir(&crate::backend::development_entry());
+    let secrets = modules
+        .host
+        .as_ref()
+        .map(crate::core::jobs::module_host::ModuleHost::secret_files);
+    let machine = Machine {
+        secrets: secrets.as_ref(),
+        prompts: &prompts,
+    };
+    preflight_import(connection, &machine, document, project_id, signed_in)
 }

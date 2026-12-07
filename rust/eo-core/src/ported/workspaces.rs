@@ -1969,6 +1969,16 @@ fn create_project(
 /// `copyItemTypesToProject`: each installation type the project lacks, its spec shape and
 /// action overrides as `toDomain` parsed them.
 pub(crate) fn copy_item_types(c: &Connection, now: i64, project_id: &str) -> Out<()> {
+    copy_item_types_minting(c, now, project_id, &write::new_id)
+}
+
+/// [`copy_item_types`], each new row's id from `mint` (a writer's ids, rust/W8.md LB-1).
+pub(crate) fn copy_item_types_minting(
+    c: &Connection,
+    now: i64,
+    project_id: &str,
+    mint: &dyn Fn() -> String,
+) -> Out<()> {
     let mut statement = c.prepare_cached(
         "SELECT pack_slug, slug, label, plural, container, spec_shape, action_overrides \
          FROM item_types WHERE project_id IS NULL ORDER BY created_at ASC, slug ASC",
@@ -2014,7 +2024,7 @@ pub(crate) fn copy_item_types(c: &Connection, now: i64, project_id: &str) -> Out
             "INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, action_overrides, created_at) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             rusqlite::params![
-                write::new_id(),
+                mint(),
                 project_id,
                 pack,
                 slug,

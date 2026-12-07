@@ -302,7 +302,7 @@ fn device_of(row: &Row<'_>) -> rusqlite::Result<Value> {
 }
 
 /// `getDevice(db, id)`.
-fn get_device(connection: &Connection, id: &str) -> rusqlite::Result<Option<Value>> {
+pub(crate) fn get_device(connection: &Connection, id: &str) -> rusqlite::Result<Option<Value>> {
     connection
         .query_row(
             &format!("{DEVICE_SELECT} WHERE devices.id = ?1"),

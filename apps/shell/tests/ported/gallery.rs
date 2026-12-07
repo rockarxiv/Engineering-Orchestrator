@@ -5,8 +5,9 @@
 //! Each case's rows are loaded into a database built from the backend's migrations; each call is
 //! answered through [`Channels`] with the clock where the recording stopped it, the bundled
 //! templates this tree ships, an index that never answers, and the backends the call says are
-//! signed in. Nothing is asked of the pack: a call that would ask, or hand a channel back to the
-//! backend, fails the replay. Every call must answer, push and announce as recorded, and the rows
+//! signed in. Nothing is asked of the pack but the forge lines (`forge.needs`, answered as a
+//! project with no repository has them): a call that would ask anything else, or hand a channel
+//! back to the backend, fails the replay. Every call must answer, push and announce as recorded, and the rows
 //! after must be the recording's, with the ids each side minted named by order of first
 //! appearance, whole or inside a JSON column.
 
@@ -31,8 +32,8 @@ use super::core_channels::{Pushed, Table};
 use super::pipeline_sections::{known_ids, minted, store};
 
 /// The recording's machine: the backends each call is answered with, the tree's bundled set, and
-/// an index that is not reachable.
-struct Recorded(Rc<RefCell<Vec<String>>>);
+/// the index the case serves, or none reachable.
+struct Recorded(Rc<RefCell<Vec<String>>>, Option<Value>);
 
 impl Seams for Recorded {
     fn signed_in(&self) -> LocalFuture<Outcome<Vec<String>>> {
@@ -42,7 +43,7 @@ impl Seams for Recorded {
         Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../desktop/resources/gallery"))
     }
     fn fetch_index(&self, _: String) -> LocalFuture<Option<Value>> {
-        Box::pin(std::future::ready(None))
+        Box::pin(std::future::ready(self.1.clone()))
     }
 }
 
@@ -103,7 +104,11 @@ fn the_gallery_answers_and_writes_as_the_typescript_does() {
             store(&writer, &recorder, false),
             Rc::new(Table::default()) as Rc<dyn LiveSupervisor>,
         )
-        .with_gallery(Rc::new(Recorded(Rc::clone(&signed_in))));
+        .with_pack(Rc::new(ForgeLines(Rc::new(RefCell::new(Vec::new())))))
+        .with_gallery(Rc::new(Recorded(
+            Rc::clone(&signed_in),
+            case.get("index").cloned(),
+        )));
 
         let mut known = HashSet::new();
         known_ids(&case["tables"], &mut known);
@@ -217,8 +222,8 @@ impl Pack for ForgeLines {
 /// What first run asks on a fresh installation (`e2e/support/app.ts`' `attachRepository`, which
 /// `chatTemplateOrigin.spec` and the other specs start from): Software feature to merge with a
 /// checkout. On a database holding no pipeline made from it, the core installs it, attaches the
-/// checkout and asks the pack for the forge lines under it; where the installation already holds
-/// one (B2's template pass at start), adopting it is the backend's and the call is handed back.
+/// checkout and asks the pack for the forge lines under it. Where the installation already holds
+/// one (B2's template pass at start), it is adopted: the recording's first-run cases.
 #[test]
 fn first_run_with_a_repository_installs_software_feature_to_merge() {
     let repository =
@@ -245,9 +250,10 @@ fn first_run_with_a_repository_installs_software_feature_to_merge() {
         Rc::new(Table::default()) as Rc<dyn LiveSupervisor>,
     )
     .with_pack(Rc::new(ForgeLines(Rc::clone(&asked))))
-    .with_gallery(Rc::new(Recorded(Rc::new(RefCell::new(vec![
-        "claude".to_owned(),
-    ])))));
+    .with_gallery(Rc::new(Recorded(
+        Rc::new(RefCell::new(vec!["claude".to_owned()])),
+        None,
+    )));
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

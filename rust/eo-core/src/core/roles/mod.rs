@@ -135,6 +135,7 @@ pub mod scenario_output;
 pub mod spec_issues;
 #[cfg(test)]
 mod tests;
+pub mod update_conflict_chat;
 
 use serde_json::{Value, json};
 

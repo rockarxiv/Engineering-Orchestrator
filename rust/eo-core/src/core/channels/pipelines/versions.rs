@@ -68,7 +68,7 @@ fn versions_of(connection: &Connection, pipeline_id: &str) -> rusqlite::Result<V
 }
 
 /// `diffableGraph(snapshot)`: the document as a comparison reads it.
-fn diffable(number: &Value, snapshot: &Snapshot) -> Value {
+pub(super) fn diffable(number: &Value, snapshot: &Snapshot) -> Value {
     let steps: Vec<Value> = snapshot
         .steps
         .iter()
@@ -136,7 +136,7 @@ fn diffable(number: &Value, snapshot: &Snapshot) -> Value {
 }
 
 /// `agentNamesById(db)` and `moduleNamesById(db)`, as the port reads a `Map`.
-fn names_by_id(connection: &Connection, table: &str) -> rusqlite::Result<Value> {
+pub(super) fn names_by_id(connection: &Connection, table: &str) -> rusqlite::Result<Value> {
     let pairs: Vec<Value> = all(connection, &format!("SELECT id, name FROM {table}"), &[])?
         .iter()
         .map(|row| json!([js(&row[0]), js(&row[1])]))

@@ -562,6 +562,9 @@ impl AssistView {
         if super::assist_presses::CHANNELS.contains(&channel) {
             return super::assist_presses::answer(self, channel, payload);
         }
+        if super::assist_publish::CHANNELS.contains(&channel) {
+            return super::assist_publish::answer(self, channel, payload);
+        }
         let channel = channel.to_owned();
         if channel == "view:current" {
             let checked = check_void(payload);
@@ -1193,6 +1196,7 @@ impl Subsystem for AssistView {
                 if !CHANNELS.contains(&channel)
                     && !super::assist_presses::CHANNELS.contains(&channel)
                     && !super::assist_answers::CHANNELS.contains(&channel)
+                    && !super::assist_publish::CHANNELS.contains(&channel)
                 {
                     let missing = no_such_method(&format!("core.{NAME}.answer {channel}"));
                     return Some(Box::pin(std::future::ready(Err(missing))));
@@ -1275,6 +1279,7 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .into_iter()
         .chain(super::assist_presses::CHANNELS)
         .chain(super::assist_answers::CHANNELS)
+        .chain(super::assist_publish::CHANNELS)
     {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {

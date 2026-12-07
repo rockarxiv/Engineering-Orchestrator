@@ -1101,6 +1101,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-trialdesign-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-trialplan-rs"
 version = "0.1.0"
 dependencies = [
@@ -1783,6 +1793,7 @@ dependencies = [
  "core-stepbrief-rs",
  "core-suggestions-rs",
  "core-templatestatus-rs",
+ "core-trialdesign-rs",
  "core-trialplan-rs",
  "core-turn-steps-rs",
  "core-watch-rs",

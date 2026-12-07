@@ -1,4 +1,4 @@
-import { LOCAL_PERSON_ID, type IpcChannel } from "@eo/core";
+import { LOCAL_PACK, LOCAL_PERSON_ID, type IpcChannel } from "@eo/core";
 import { sql } from "drizzle-orm";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -75,12 +75,34 @@ const DEVICE = "desktop-ada";
 const DEVICE_DANA = "desktop-dana";
 const DEVICE_EVE = "desktop-eve";
 const NOBODY = "desktop-unknown";
+/** W8 LB-1: a module that may create work, one that may not, and a type made on the project. */
+const MODULE = id(0xd1);
+const MODULE_NO_CREATE = id(0xd2);
+const MODULE_ARCHIVED = id(0xd3);
+const OWN_TYPE = id(0x72);
+const ARRIVING_TYPE = id(0x73);
 
 /** Where the platform's data directory stands in payloads and recordings. */
 const USER_DATA = "<userData>";
 
 /** The channels this slice ports: every `record:*` the core answers, less `record:work` (S12). */
-const CHANNELS: IpcChannel[] = ["record:renew", "record:release", "record:spend", "record:apply", "record:changes", "record:messages", "record:attachment", "record:sendMessage", "record:memoryConsolidations", "record:restoreSkillVersion"];
+const CHANNELS: IpcChannel[] = [
+  "record:renew",
+  "record:release",
+  "record:spend",
+  "record:apply",
+  "record:changes",
+  "record:messages",
+  "record:attachment",
+  "record:sendMessage",
+  "record:memoryConsolidations",
+  "record:restoreSkillVersion",
+  // W8 LB-1: the record's half of the item rest, and the desktop's own `itemTypes:update`.
+  "record:createItem",
+  "record:changeDependencies",
+  "record:updateItemType",
+  "itemTypes:update",
+];
 
 type Answers = unknown[];
 type Payload = unknown | ((answers: Answers) => unknown);
@@ -341,6 +363,27 @@ function rows(db: Db) {
             VALUES (${section}, ${subjectId}, ${null}, ${null}, ${publishedAt}, ${ADA}, 'Ada', ${document === null ? null : JSON.stringify(document)})`,
       );
     },
+    /** W8 LB-1: a module the record holds, with what its manifest says it needs. */
+    module(moduleId: string, name: string, needs: Record<string, unknown>, fields: { approvedAt?: number | null; archivedAt?: number | null } = {}): void {
+      const manifest = { name, description: "Splits work.", version: 1, needs, inputs: [] };
+      db.run(
+        sql`INSERT INTO modules (id, slug, name, description, code, manifest, original_script, source, approved_at, created_at, updated_at, archived_at)
+            VALUES (${moduleId}, ${name.toLowerCase().replace(/ /g, "-")}, ${name}, 'Splits work.', 'export default () => {}', ${JSON.stringify(manifest)}, ${null}, 'user',
+                    ${fields.approvedAt === undefined ? 16 : fields.approvedAt}, 16, 16, ${fields.archivedAt ?? null})`,
+      );
+    },
+    /** W8 LB-1: an item type of the project's own, with the fields its shape declares. */
+    ownType(typeId: string, projectId: string, slug: string, fields: { name: string; kind: string; required: boolean }[]): void {
+      const shape = {
+        type: "object",
+        properties: Object.fromEntries(fields.map((field) => [field.name, field.kind === "number" ? { type: "number" } : { type: "string" }])),
+        required: fields.filter((field) => field.required).map((field) => field.name),
+      };
+      db.run(
+        sql`INSERT INTO item_types (id, project_id, pack_slug, slug, label, plural, container, spec_shape, action_overrides, created_at, updated_at)
+            VALUES (${typeId}, ${projectId}, ${LOCAL_PACK}, ${slug}, ${slug.charAt(0).toUpperCase() + slug.slice(1)}, ${`${slug.charAt(0).toUpperCase() + slug.slice(1)}s`}, 0, ${JSON.stringify(shape)}, '{}', 12, 12)`,
+      );
+    },
     message(n: number, recipient: string, fields: { handledAt?: number | null; how?: string | null; createdAt?: number; source?: string; project?: string | null } = {}): void {
       db.run(
         sql`INSERT INTO messages (id, recipient_id, project_id, job_id, source, body, options, created_at, handled_at, handled_how, answer, handled_by, subject, from_record)
@@ -438,6 +481,21 @@ const sideCallCommand = (n: number, itemN: number, runN: number | null): Record<
 const apply = (deviceId: string, commands: unknown[], now?: number): Call => ({ channel: "record:apply", payload: { deviceId, commands }, ...(now === undefined ? {} : { now }) });
 
 const call = (channel: IpcChannel, payload?: Payload, now?: number): Call => ({ channel, ...(payload === undefined ? {} : { payload }), ...(now === undefined ? {} : { now }) });
+
+/** W8 LB-1: a module's creation from a run on item `itemN`, as a device asks the record for it. */
+const createItem = (deviceId: string, itemN: number, creation: Record<string, unknown>, fields: { module?: string; run?: Record<string, unknown>; atCap?: boolean } = {}): Call =>
+  call("record:createItem", {
+    deviceId,
+    originItemId: ITEM(itemN),
+    moduleId: fields.module ?? MODULE,
+    run: fields.run ?? runCommand(7, itemN, { agentId: null, action: "module", status: "succeeded", endedAt: NOW - MINUTE }),
+    creation: { idempotencyKey: "split-1", type: "story", title: "Split part", body: "A part of it.", spec: {}, ...creation },
+    ...(fields.atCap === undefined ? {} : { atCap: fields.atCap }),
+  });
+
+/** W8 LB-1: a change to what item `itemN` waits for, as a device asks the record for it. */
+const changeDependencies = (deviceId: string, itemN: number, change: Record<string, unknown>, now?: number): Call =>
+  call("record:changeDependencies", { deviceId, itemId: ITEM(itemN), ...change }, now);
 
 // ---------------------------------------------------------------------------------------------
 // The cases.
@@ -831,6 +889,117 @@ const CASES: Case[] = [
       /* 4 */ call("record:memoryConsolidations", { scope: { kind: "project", id: PROJECT }, limit: 4 }),
       /* 5 */ call("record:memoryConsolidations", { scope: { kind: "container", id: ITEM(1) }, before: { startedAt: 500, id: CONSOLIDATION(7) } }),
       /* 6 */ call("record:memoryConsolidations", { scope: { kind: "workspace", id: "nowhere" }, limit: 200 }),
+    ],
+  },
+  {
+    what: "W8 LB-1: a module's run on a device asking the record for a work item, and what the record refuses it for",
+    arrange: (r) => {
+      r.board();
+      r.item(1);
+      r.item(2);
+      r.item(3);
+      r.lease(1, DEVICE, NOW - 10 * MINUTE, NOW + 10 * MINUTE);
+      r.lease(2, DEVICE_DANA, NOW - 10 * MINUTE, NOW + 10 * MINUTE);
+      r.lease(3, DEVICE, NOW - 10 * MINUTE, NOW + 10 * MINUTE);
+      r.run(1, 3);
+      r.module(MODULE, "Split", { create: true });
+      r.module(MODULE_NO_CREATE, "Read only", { create: false });
+      r.module(MODULE_ARCHIVED, "Retired", { create: true }, { archivedAt: 17 });
+    },
+    calls: [
+      /* 0 */ createItem(DEVICE, 9, {}),
+      /* 1 */ createItem(DEVICE, 2, {}),
+      /* 2 */ createItem(DEVICE, 1, {}, { module: id(0xdf) }),
+      /* 3 */ createItem(DEVICE, 1, {}, { module: MODULE_ARCHIVED }),
+      /* 4 */ createItem(DEVICE, 1, {}, { module: MODULE_NO_CREATE }),
+      /* 5 */ createItem(DEVICE, 1, {}, { run: runCommand(7, 3, { agentId: null, action: "module" }) }),
+      /* 6 */ createItem(DEVICE, 1, {}, { run: runCommand(1, 1, { agentId: null, action: "module" }) }),
+      /* 7 */ createItem(DEVICE, 1, { wait: "created_waits" }),
+      /* 8 */ createItem(DEVICE, 1, { wait: "created_waits" }),
+      /* 9 */ createItem(DEVICE, 1, { idempotencyKey: "split-2", dependsOn: ["SC-3", "SC-404"] }),
+      /* 10 */ createItem(DEVICE, 1, { idempotencyKey: "split-3", dependsOn: ["SC-3"], wait: "this_waits", parent: "SC-2" }),
+      /* 11 */ createItem(DEVICE, 3, { idempotencyKey: "split-4" }, { run: runCommand(1, 3, { agentId: AGENT }) }),
+      /* 12 */ call("record:createItem", {}),
+      /* 13 */
+      call("record:createItem", {
+        deviceId: DEVICE,
+        originItemId: ITEM(1),
+        moduleId: MODULE,
+        run: { kind: "run" },
+        creation: { idempotencyKey: "", wait: "later", dependsOn: [7], spec: [] },
+        atCap: "yes",
+      }),
+    ],
+  },
+  {
+    what: "W8 LB-1: what an item waits for, changed on the record, and what the record refuses a change for",
+    arrange: (r) => {
+      r.board();
+      r.item(1);
+      r.item(2);
+      r.item(3, { step: S_APPROVAL, assignee: DANA });
+      r.item(4);
+      r.dep(2, 1, "finished", null);
+      r.project(ARRIVING, "Arriving", "AR", { adoptingAt: 15 });
+      r.item(5, { project: ARRIVING });
+    },
+    calls: [
+      /* 0 */ changeDependencies(NOBODY, 1, { add: ["SC-4"] }),
+      /* 1 */ changeDependencies(DEVICE, 9, { add: ["SC-4"] }),
+      /* 2 */ changeDependencies(DEVICE, 5, { add: ["SC-4"] }),
+      /* 3 */ changeDependencies(DEVICE_EVE, 3, { add: ["SC-4"] }, at(1)),
+      /* 4 */ changeDependencies(DEVICE, 3, { add: ["SC-4"] }, at(2)),
+      /* 5 */ changeDependencies(DEVICE, 1, { add: ["SC-3", ITEM(4)], why: "The reorder card said so." }, at(3)),
+      /* 6 */ changeDependencies(DEVICE_DANA, 2, { remove: ["SC-1"] }, at(4)),
+      /* 7 */ changeDependencies(DEVICE_DANA, 3, { add: ["SC-1"] }, at(5)),
+      /* 8 */ changeDependencies(DEVICE, 1, {}, at(6)),
+      /* 9 */ changeDependencies(DEVICE, 1, { update: [{ item: "SC-4", wait: "none" }] }, at(7)),
+      /* 10 */ changeDependencies(DEVICE, 4, { add: [{ item: "SC-2", wait: "finished" }], remove: ["SC-9"] }, at(8)),
+      /* 11 */ call("record:changeDependencies", {}),
+      /* 12 */ call("record:changeDependencies", { deviceId: DEVICE, itemId: ITEM(1), add: ["", { item: "SC-2", wait: "soon" }], remove: [""], update: [{ item: "SC-2" }], why: 4 }),
+    ],
+  },
+  {
+    what: "W8 LB-1: an item type changed on the record by an administrator's device, and here by the desktop's own itemTypes:update",
+    arrange: (r) => {
+      r.board();
+      r.ownType(OWN_TYPE, PROJECT, "bug", [
+        { name: "severity", kind: "string", required: true },
+        { name: "steps", kind: "string", required: false },
+      ]);
+      r.project(ARRIVING, "Arriving", "AR", { adoptingAt: 15 });
+      r.ownType(ARRIVING_TYPE, ARRIVING, "chore", []);
+      r.item(1);
+    },
+    calls: [
+      /* 0 */ call("record:updateItemType", { deviceId: NOBODY, id: OWN_TYPE, label: "Defect" }),
+      /* 1 */ call("record:updateItemType", { deviceId: DEVICE_DANA, id: OWN_TYPE, label: "Defect" }),
+      /* 2 */ call("record:updateItemType", { deviceId: DEVICE, id: id(0x7f), label: "Defect" }),
+      /* 3 */ call("record:updateItemType", { deviceId: DEVICE, id: ARRIVING_TYPE, label: "Task" }),
+      /* 4 */ call("record:updateItemType", { deviceId: DEVICE, id: OWN_TYPE, label: "  Defect  ", plural: "Defects" }, at(1)),
+      /* 5 */ call("record:updateItemType", { deviceId: DEVICE, id: TYPE, container: true }, at(2)),
+      /* 6 */ call("record:updateItemType", { deviceId: DEVICE, id: TYPE, actionOverrides: { implement: "build" } }, at(3)),
+      /* 7 */ call("record:updateItemType", { deviceId: DEVICE, id: TYPE, fields: [{ name: "Customer name", kind: "string", required: false }] }, at(4)),
+      /* 8 */
+      call(
+        "record:updateItemType",
+        {
+          deviceId: DEVICE,
+          id: OWN_TYPE,
+          fields: [
+            { name: "severity", kind: "number", required: true },
+            { name: "Found in", kind: "string list", required: false },
+          ],
+        },
+        at(5),
+      ),
+      /* 9 */ call("itemTypes:update", { id: OWN_TYPE, label: "Bug", fields: [{ name: "severity", kind: "string", required: false }] }, at(6)),
+      /* 10 */ call("itemTypes:update", { id: id(0x7f), label: "Gone" }),
+      /* 11 */ call("itemTypes:update", { id: TYPE, container: true }),
+      /* 12 */ call("itemTypes:update", { id: TYPE, label: "Story", plural: "Stories", fields: [{ name: "Size", kind: "number", required: true }] }, at(7)),
+      /* 13 */ call("record:updateItemType", {}),
+      /* 14 */ call("record:updateItemType", { deviceId: DEVICE, id: "", label: "", fields: [{ name: "", kind: "date" }], container: 1 }),
+      /* 15 */ call("itemTypes:update", { label: "" }),
     ],
   },
 ];

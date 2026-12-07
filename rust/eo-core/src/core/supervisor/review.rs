@@ -387,6 +387,7 @@ impl Supervisor {
         // What a quiet chat's review held is committed now that its turn is over, however it
         // ended, with its event, only where the chat is still quiet, and its notes written after.
         // Otherwise none of it is kept (`commitHeldWrites`, EO-788).
+        let mut kept_notes: Vec<Value> = Vec::new();
         let outcome: Outcome<Value> = match hold {
             None => Ok(ended()),
             Some(hold) => (|| {
@@ -435,10 +436,7 @@ impl Supervisor {
                     let kept = (hold.settle)(&outcome, &notes);
                     settled = Some(outcome);
                     if kept {
-                        for note in &notes {
-                            hold.reviews
-                                .write_review_note(self, item, text(run, "id"), note);
-                        }
+                        kept_notes = notes;
                     }
                 }
                 Ok(settled.unwrap_or_else(|| {
@@ -450,6 +448,15 @@ impl Supervisor {
                 }))
             })(),
         };
+        // Only then are the notes written, each a round trip to the organisation's record where
+        // it keeps the project's memory.
+        if let Some(hold) = hold {
+            for note in &kept_notes {
+                hold.reviews
+                    .write_review_note(self, item, text(run, "id"), note)
+                    .await;
+            }
+        }
         // What the fork's turn spent, as a side call's row, however the review ended.
         if reported {
             let succeeded =

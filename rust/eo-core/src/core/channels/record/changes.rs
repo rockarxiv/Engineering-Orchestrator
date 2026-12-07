@@ -86,7 +86,7 @@ fn set_of(connection: &Connection, statement: &str) -> rusqlite::Result<HashSet<
 }
 
 /// `asRecordItem(item, assigneeName)`, with where the item came from and what it waits for.
-fn record_item(
+pub(crate) fn record_item(
     connection: &Connection,
     item: &Value,
     edges: &[Vec<Sql>],
@@ -252,7 +252,7 @@ fn origin_to_send(connection: &Connection, pipeline_id: &str) -> rusqlite::Resul
 }
 
 /// `toRecordPipeline(db, row)`: one pipeline with its steps and routes, as it travels.
-fn record_pipeline(connection: &Connection, row: &[Sql]) -> rusqlite::Result<Value> {
+pub(crate) fn record_pipeline(connection: &Connection, row: &[Sql]) -> rusqlite::Result<Value> {
     let id = text(&js(&row[0]));
     let current_version = js(&row[11]);
     let steps = all(
@@ -369,7 +369,7 @@ fn record_pipeline(connection: &Connection, row: &[Sql]) -> rusqlite::Result<Val
 
 /// `toRecordAgent(db, row)`: a project's own agent, with the tool surface its rows carry and the
 /// names a record that lacks one of them says it by.
-fn record_agent(connection: &Connection, row: &[Sql]) -> rusqlite::Result<Value> {
+pub(crate) fn record_agent(connection: &Connection, row: &[Sql]) -> rusqlite::Result<Value> {
     let id = text(&js(&row[0]));
     let attached = configuration::get_agent_attachments(connection, &id)?;
     let mut names = Map::new();
@@ -430,7 +430,7 @@ fn mentions_of(store: &Store, comment_id: &str) -> Outcome<Vec<Value>> {
 }
 
 /// `asRecordComment(db, comment)`: a comment as the command that would post it.
-fn record_comment(store: &Store, comment: &Value) -> Outcome<Value> {
+pub(crate) fn record_comment(store: &Store, comment: &Value) -> Outcome<Value> {
     let id = text(field(comment, "id"));
     let files = store.read(|connection| {
         Ok(all(

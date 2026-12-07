@@ -269,7 +269,10 @@ fn record_resolve() -> Node {
         ),
         (
             "templateStepIds",
-            defaulted(Node::Record(Box::new(non_empty())), json!({})),
+            defaulted(
+                Node::KeyedRecord(vec![Check::Min(1.0)], Box::new(non_empty())),
+                json!({}),
+            ),
         ),
     ])
 }

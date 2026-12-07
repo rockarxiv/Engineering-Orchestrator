@@ -86,7 +86,7 @@ use serde_json::{Map, Value, json};
 
 use super::secrets::{OsCrypt, Secrets};
 use super::store::Store;
-use super::write::{Writer, new_id};
+use super::write::Writer;
 use super::{js, js_trim, registry};
 use crate::router::{Answer, Request, Router};
 
@@ -396,7 +396,16 @@ impl Context {
         let now = self.writer.now();
         let servers = self.servers();
         self.writer
-            .write(|transaction| Ok(save_server(transaction, &servers, &draft, the_record, now)))
+            .write(|transaction| {
+                Ok(save_server(
+                    transaction,
+                    &servers,
+                    &draft,
+                    the_record,
+                    now,
+                    &|| self.writer.new_id(),
+                ))
+            })
             .map_err(internal)?
     }
 
@@ -1488,6 +1497,7 @@ fn save_server(
     draft: &Draft,
     the_record: bool,
     now: i64,
+    mint: &dyn Fn() -> String,
 ) -> Handled {
     // `policyProtectingCopies(db, isTheRecord())`, read whatever the draft names.
     let policy = if the_record {
@@ -1636,7 +1646,7 @@ fn save_server(
             existing.id_text.clone()
         }
         None => {
-            let id = new_id();
+            let id = mint();
             transaction
                 .execute(
                     "INSERT INTO mcp_servers (id, name, description, transport, command, args, url, headers, \

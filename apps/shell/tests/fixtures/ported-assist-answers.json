@@ -4451,6 +4451,897 @@
       }
     },
     {
+      "what": "assist:approve: a proposal filing into a pipeline whose entry rules run a module, judged at the creation door with no module host (W8 LB-3)",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000070",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[{\"kind\":\"module\",\"module\":\"01900000-0000-7000-8000-000000007001\"}]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [],
+        "pipeline_versions": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "slug": "checks",
+            "name": "Checks",
+            "description": "Reads checks",
+            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"green\" };\n}\n",
+            "manifest": "{\"name\":\"Checks\",\"description\":\"Reads a pull request's checks\",\"inputs\":{\"pr\":{\"type\":\"number\",\"description\":\"The pull request\"}},\"needs\":{\"bin\":[\"gh\"],\"env\":[\"GH_TOKEN\"],\"network\":true,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"green\",\"red\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 10,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_versions": [],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000007101",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "green when the checks pass",
+            "source": "export default async (h) => h.expect(1)",
+            "created_at": 5,
+            "updated_at": 5
+          }
+        ],
+        "module_test_results": [],
+        "module_change_proposals": [],
+        "key_counters": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010401",
+            "key": "ASK-1",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "item_extensions": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020401",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Plan it.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 31,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020402",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040401",
+            "body": "Here is what I found.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 32,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020403",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040401",
+            "body": "Said 3",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 33,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000040401",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": "{\"parsed\":{\"message\":\"Here is what I found.\",\"proposals\":[{\"action\":\"new_story\",\"title\":\"Add QA\",\"body\":\"Do it.\",\"understanding\":\"Because.\",\"acceptance_criteria\":[\"It works\"]}]}}",
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 41,
+            "ended_at": 42,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 50,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "jobs": [],
+        "job_occurrences": [],
+        "outbox": []
+      },
+      "calls": [
+        {
+          "channel": "assist:approve",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010401",
+            "messageId": "01900000-0000-7000-8000-000000020403"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "applied": false,
+              "problem": "\"Delivery\" needs these before work can enter it: a pass from \"Checks\", which cannot run: it is not declared an entry check (entryCheck: true in its manifest).",
+              "createdKeys": [],
+              "changedKeys": [],
+              "conversation": {
+                "id": "01900000-0000-7000-8000-000000010401",
+                "key": "ASK-1",
+                "startedAt": 20,
+                "closedAt": null,
+                "messages": [
+                  {
+                    "id": "01900000-0000-7000-8000-000000020401",
+                    "authorType": "human",
+                    "authorName": "You",
+                    "body": "Plan it.",
+                    "attachments": [],
+                    "kind": "note",
+                    "parentId": null,
+                    "runId": null,
+                    "options": null,
+                    "canAnswer": false,
+                    "createdAt": 31,
+                    "canApprove": false,
+                    "approves": null,
+                    "moduleSlug": null,
+                    "moduleReplaced": null,
+                    "moduleChange": null,
+                    "cards": null,
+                    "approvalWithdrawn": null,
+                    "proposedType": null,
+                    "proposal": null,
+                    "status": null,
+                    "turn": null
+                  },
+                  {
+                    "id": "01900000-0000-7000-8000-000000020402",
+                    "authorType": "agent",
+                    "authorName": "System",
+                    "body": "Here is what I found.",
+                    "attachments": [],
+                    "kind": "note",
+                    "parentId": null,
+                    "runId": "01900000-0000-7000-8000-000000040401",
+                    "options": null,
+                    "canAnswer": false,
+                    "createdAt": 32,
+                    "canApprove": false,
+                    "approves": null,
+                    "moduleSlug": null,
+                    "moduleReplaced": null,
+                    "moduleChange": null,
+                    "cards": null,
+                    "approvalWithdrawn": null,
+                    "proposedType": null,
+                    "proposal": null,
+                    "status": null,
+                    "turn": null
+                  },
+                  {
+                    "id": "01900000-0000-7000-8000-000000020403",
+                    "authorType": "agent",
+                    "authorName": "System",
+                    "body": "Said 3",
+                    "attachments": [],
+                    "kind": "decision",
+                    "parentId": null,
+                    "runId": "01900000-0000-7000-8000-000000040401",
+                    "options": null,
+                    "canAnswer": false,
+                    "createdAt": 33,
+                    "canApprove": true,
+                    "approves": "items",
+                    "moduleSlug": null,
+                    "moduleReplaced": null,
+                    "moduleChange": null,
+                    "cards": null,
+                    "approvalWithdrawn": null,
+                    "proposedType": "developer:story",
+                    "proposal": {
+                      "container": null,
+                      "rows": [
+                        {
+                          "kind": "new",
+                          "title": "Add QA",
+                          "typeLabel": "Story",
+                          "acceptanceCriteria": [
+                            "It works"
+                          ],
+                          "waitsOn": [],
+                          "under": null
+                        }
+                      ],
+                      "closed": null
+                    },
+                    "status": null,
+                    "turn": null
+                  },
+                  {
+                    "id": "0000ffff-0000-7000-8000-000000000010",
+                    "authorType": "human",
+                    "authorName": "You",
+                    "body": "Not applied. \"Delivery\" needs these before work can enter it: a pass from \"Checks\", which cannot run: it is not declared an entry check (entryCheck: true in its manifest).",
+                    "attachments": [],
+                    "kind": "rejection",
+                    "parentId": "01900000-0000-7000-8000-000000020403",
+                    "runId": null,
+                    "options": null,
+                    "canAnswer": false,
+                    "createdAt": 1750000000000,
+                    "canApprove": false,
+                    "approves": null,
+                    "moduleSlug": null,
+                    "moduleReplaced": null,
+                    "moduleChange": null,
+                    "cards": null,
+                    "approvalWithdrawn": null,
+                    "proposedType": null,
+                    "proposal": null,
+                    "status": null,
+                    "turn": null
+                  }
+                ],
+                "thinking": false,
+                "thinkingSince": null,
+                "liveOutput": "",
+                "liveActivity": [],
+                "liveTurn": null,
+                "activeRunId": null,
+                "earlier": 0,
+                "settings": {
+                  "agentId": "01900000-0000-7000-8000-0000000000e1",
+                  "agentName": "System",
+                  "provider": "claude",
+                  "model": null,
+                  "defaultModel": "m",
+                  "reasoningEffort": null,
+                  "defaultReasoningEffort": "high",
+                  "reasoningEfforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ],
+                  "showReasoning": true,
+                  "suggestReplies": true,
+                  "configurable": true
+                },
+                "deltaSeq": 0
+              }
+            }
+          },
+          "supervisor": [],
+          "pushes": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000070",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[{\"kind\":\"module\",\"module\":\"01900000-0000-7000-8000-000000007001\"}]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [],
+        "pipeline_versions": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "slug": "checks",
+            "name": "Checks",
+            "description": "Reads checks",
+            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"green\" };\n}\n",
+            "manifest": "{\"name\":\"Checks\",\"description\":\"Reads a pull request's checks\",\"inputs\":{\"pr\":{\"type\":\"number\",\"description\":\"The pull request\"}},\"needs\":{\"bin\":[\"gh\"],\"env\":[\"GH_TOKEN\"],\"network\":true,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"green\",\"red\"]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 10,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_versions": [],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000007101",
+            "module_id": "01900000-0000-7000-8000-000000007001",
+            "description": "green when the checks pass",
+            "source": "export default async (h) => h.expect(1)",
+            "created_at": 5,
+            "updated_at": 5
+          }
+        ],
+        "module_test_results": [],
+        "module_change_proposals": [],
+        "key_counters": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010401",
+            "key": "ASK-1",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat 1",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "item_extensions": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020401",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Plan it.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 31,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020402",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040401",
+            "body": "Here is what I found.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 32,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020403",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040401",
+            "body": "Said 3",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 33,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000010",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "author_type": "human",
+            "author_id": null,
+            "run_id": null,
+            "body": "Not applied. \"Delivery\" needs these before work can enter it: a pass from \"Checks\", which cannot run: it is not declared an entry check (entryCheck: true in its manifest).",
+            "kind": "rejection",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": "01900000-0000-7000-8000-000000020403",
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000040401",
+            "item_id": "01900000-0000-7000-8000-000000010401",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": "{\"parsed\":{\"message\":\"Here is what I found.\",\"proposals\":[{\"action\":\"new_story\",\"title\":\"Add QA\",\"body\":\"Do it.\",\"understanding\":\"Because.\",\"acceptance_criteria\":[\"It works\"]}]}}",
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 41,
+            "ended_at": 42,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 50,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "jobs": [],
+        "job_occurrences": [],
+        "outbox": []
+      }
+    },
+    {
       "what": "assist:proposal: a work card at full length, before and after it is approved; anything else is no proposal",
       "tables": {
         "app_settings": [
@@ -4681,7 +5572,7 @@
         "key_counters": [],
         "items": [
           {
-            "id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000010501",
             "key": "ASK-1",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -4704,7 +5595,7 @@
             "trial_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000010402",
+            "id": "01900000-0000-7000-8000-000000010502",
             "key": "ASK-2",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -4732,8 +5623,8 @@
         "transitions": [],
         "comments": [
           {
-            "id": "01900000-0000-7000-8000-000000020401",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020501",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "human",
             "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "run_id": null,
@@ -4747,11 +5638,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020402",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020502",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040401",
+            "run_id": "01900000-0000-7000-8000-000000040501",
             "body": "Here is what I found.",
             "kind": "note",
             "options": null,
@@ -4762,11 +5653,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020403",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020503",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040401",
+            "run_id": "01900000-0000-7000-8000-000000040501",
             "body": "Said 3",
             "kind": "decision",
             "options": null,
@@ -4777,11 +5668,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020404",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020504",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040401",
+            "run_id": "01900000-0000-7000-8000-000000040501",
             "body": "Said 4",
             "kind": "decision",
             "options": null,
@@ -4792,8 +5683,8 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020405",
-            "item_id": "01900000-0000-7000-8000-000000010402",
+            "id": "01900000-0000-7000-8000-000000020505",
+            "item_id": "01900000-0000-7000-8000-000000010502",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
             "run_id": null,
@@ -4810,8 +5701,8 @@
         "comment_mentions": [],
         "runs": [
           {
-            "id": "01900000-0000-7000-8000-000000040401",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000040501",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "agent_id": "01900000-0000-7000-8000-0000000000e1",
             "action": "assist",
             "status": "succeeded",
@@ -4862,14 +5753,14 @@
         {
           "channel": "assist:proposal",
           "payload": {
-            "messageId": "01900000-0000-7000-8000-000000020403"
+            "messageId": "01900000-0000-7000-8000-000000020503"
           },
           "now": 1750000000000,
           "result": {
             "ok": true,
             "data": {
               "proposal": {
-                "conversationId": "01900000-0000-7000-8000-000000010401",
+                "conversationId": "01900000-0000-7000-8000-000000010501",
                 "canApprove": true,
                 "container": null,
                 "rows": [
@@ -4900,14 +5791,14 @@
         {
           "channel": "assist:proposal",
           "payload": {
-            "messageId": "01900000-0000-7000-8000-000000020404"
+            "messageId": "01900000-0000-7000-8000-000000020504"
           },
           "now": 1750000000000,
           "result": {
             "ok": true,
             "data": {
               "proposal": {
-                "conversationId": "01900000-0000-7000-8000-000000010401",
+                "conversationId": "01900000-0000-7000-8000-000000010501",
                 "canApprove": true,
                 "container": null,
                 "rows": [
@@ -4938,7 +5829,7 @@
         {
           "channel": "assist:proposal",
           "payload": {
-            "messageId": "01900000-0000-7000-8000-000000020402"
+            "messageId": "01900000-0000-7000-8000-000000020502"
           },
           "now": 1750000000000,
           "result": {
@@ -4953,7 +5844,7 @@
         {
           "channel": "assist:proposal",
           "payload": {
-            "messageId": "01900000-0000-7000-8000-000000020401"
+            "messageId": "01900000-0000-7000-8000-000000020501"
           },
           "now": 1750000000000,
           "result": {
@@ -4968,7 +5859,7 @@
         {
           "channel": "assist:proposal",
           "payload": {
-            "messageId": "01900000-0000-7000-8000-000000020405"
+            "messageId": "01900000-0000-7000-8000-000000020505"
           },
           "now": 1750000000000,
           "result": {
@@ -5014,8 +5905,8 @@
         {
           "channel": "assist:approve",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010401",
-            "messageId": "01900000-0000-7000-8000-000000020404"
+            "conversationId": "01900000-0000-7000-8000-000000010501",
+            "messageId": "01900000-0000-7000-8000-000000020504"
           },
           "now": 1750000000000,
           "result": {
@@ -5028,13 +5919,13 @@
               ],
               "changedKeys": [],
               "conversation": {
-                "id": "01900000-0000-7000-8000-000000010401",
+                "id": "01900000-0000-7000-8000-000000010501",
                 "key": "ASK-1",
                 "startedAt": 20,
                 "closedAt": null,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020401",
+                    "id": "01900000-0000-7000-8000-000000020501",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Plan it.",
@@ -5058,14 +5949,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020402",
+                    "id": "01900000-0000-7000-8000-000000020502",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Here is what I found.",
                     "attachments": [],
                     "kind": "note",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040401",
+                    "runId": "01900000-0000-7000-8000-000000040501",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 32,
@@ -5082,14 +5973,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020403",
+                    "id": "01900000-0000-7000-8000-000000020503",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 3",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040401",
+                    "runId": "01900000-0000-7000-8000-000000040501",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 33,
@@ -5121,14 +6012,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020404",
+                    "id": "01900000-0000-7000-8000-000000020504",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 4",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040401",
+                    "runId": "01900000-0000-7000-8000-000000040501",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 34,
@@ -5153,7 +6044,7 @@
                           "waitsOn": [],
                           "under": null,
                           "created": {
-                            "itemId": "0000ffff-0000-7000-8000-000000000010",
+                            "itemId": "0000ffff-0000-7000-8000-000000000011",
                             "key": "SHOP-1"
                           }
                         }
@@ -5164,13 +6055,13 @@
                     "turn": null
                   },
                   {
-                    "id": "0000ffff-0000-7000-8000-000000000011",
+                    "id": "0000ffff-0000-7000-8000-000000000012",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Approved. Created SHOP-1.",
                     "attachments": [],
                     "kind": "approval",
-                    "parentId": "01900000-0000-7000-8000-000000020404",
+                    "parentId": "01900000-0000-7000-8000-000000020504",
                     "runId": null,
                     "options": null,
                     "canAnswer": false,
@@ -5228,24 +6119,24 @@
             {
               "channel": "items:changed",
               "payload": {
-                "itemId": "0000ffff-0000-7000-8000-000000000010"
+                "itemId": "0000ffff-0000-7000-8000-000000000011"
               }
             },
             {
               "channel": "assist:delta",
               "payload": {
-                "conversationId": "01900000-0000-7000-8000-000000010401",
+                "conversationId": "01900000-0000-7000-8000-000000010501",
                 "seq": 1,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020404",
+                    "id": "01900000-0000-7000-8000-000000020504",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 4",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040401",
+                    "runId": "01900000-0000-7000-8000-000000040501",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 34,
@@ -5270,7 +6161,7 @@
                           "waitsOn": [],
                           "under": null,
                           "created": {
-                            "itemId": "0000ffff-0000-7000-8000-000000000010",
+                            "itemId": "0000ffff-0000-7000-8000-000000000011",
                             "key": "SHOP-1"
                           }
                         }
@@ -5281,13 +6172,13 @@
                     "turn": null
                   },
                   {
-                    "id": "0000ffff-0000-7000-8000-000000000011",
+                    "id": "0000ffff-0000-7000-8000-000000000012",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Approved. Created SHOP-1.",
                     "attachments": [],
                     "kind": "approval",
-                    "parentId": "01900000-0000-7000-8000-000000020404",
+                    "parentId": "01900000-0000-7000-8000-000000020504",
                     "runId": null,
                     "options": null,
                     "canAnswer": false,
@@ -5306,11 +6197,11 @@
                   }
                 ],
                 "messageIds": [
-                  "01900000-0000-7000-8000-000000020401",
-                  "01900000-0000-7000-8000-000000020402",
-                  "01900000-0000-7000-8000-000000020403",
-                  "01900000-0000-7000-8000-000000020404",
-                  "0000ffff-0000-7000-8000-000000000011"
+                  "01900000-0000-7000-8000-000000020501",
+                  "01900000-0000-7000-8000-000000020502",
+                  "01900000-0000-7000-8000-000000020503",
+                  "01900000-0000-7000-8000-000000020504",
+                  "0000ffff-0000-7000-8000-000000000012"
                 ],
                 "earlier": 0,
                 "resync": false
@@ -5321,14 +6212,14 @@
         {
           "channel": "assist:proposal",
           "payload": {
-            "messageId": "01900000-0000-7000-8000-000000020403"
+            "messageId": "01900000-0000-7000-8000-000000020503"
           },
           "now": 1750000000000,
           "result": {
             "ok": true,
             "data": {
               "proposal": {
-                "conversationId": "01900000-0000-7000-8000-000000010401",
+                "conversationId": "01900000-0000-7000-8000-000000010501",
                 "canApprove": true,
                 "container": null,
                 "rows": [
@@ -5359,14 +6250,14 @@
         {
           "channel": "assist:proposal",
           "payload": {
-            "messageId": "01900000-0000-7000-8000-000000020404"
+            "messageId": "01900000-0000-7000-8000-000000020504"
           },
           "now": 1750000000000,
           "result": {
             "ok": true,
             "data": {
               "proposal": {
-                "conversationId": "01900000-0000-7000-8000-000000010401",
+                "conversationId": "01900000-0000-7000-8000-000000010501",
                 "canApprove": false,
                 "container": null,
                 "rows": [
@@ -5380,7 +6271,7 @@
                     "waitsOn": [],
                     "under": null,
                     "created": {
-                      "itemId": "0000ffff-0000-7000-8000-000000000010",
+                      "itemId": "0000ffff-0000-7000-8000-000000000011",
                       "key": "SHOP-1"
                     },
                     "description": "Do it.",
@@ -5519,7 +6410,7 @@
             "updated_at": 1,
             "entry_step_id": "01900000-0000-7000-8000-000000000061",
             "preview_item": null,
-            "current_version_id": "0000ffff-0000-7000-8000-000000000012",
+            "current_version_id": "0000ffff-0000-7000-8000-000000000013",
             "diverged_from_version_id": null,
             "diverged_at": null,
             "webhook_unattended": 0,
@@ -5596,7 +6487,7 @@
         "step_routes": [],
         "pipeline_versions": [
           {
-            "id": "0000ffff-0000-7000-8000-000000000012",
+            "id": "0000ffff-0000-7000-8000-000000000013",
             "pipeline_id": "01900000-0000-7000-8000-000000000051",
             "number": 1,
             "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To do\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"01900000-0000-7000-8000-000000000062\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
@@ -5646,7 +6537,7 @@
         ],
         "items": [
           {
-            "id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000010501",
             "key": "ASK-1",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -5669,7 +6560,7 @@
             "trial_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000010402",
+            "id": "01900000-0000-7000-8000-000000010502",
             "key": "ASK-2",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -5692,7 +6583,7 @@
             "trial_at": null
           },
           {
-            "id": "0000ffff-0000-7000-8000-000000000010",
+            "id": "0000ffff-0000-7000-8000-000000000011",
             "key": "SHOP-1",
             "type_id": "01900000-0000-7000-8000-000000000071",
             "parent_id": null,
@@ -5711,7 +6602,7 @@
             "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "preview_at": null,
-            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000012",
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000013",
             "trial_at": null
           }
         ],
@@ -5720,8 +6611,8 @@
         "transitions": [],
         "comments": [
           {
-            "id": "01900000-0000-7000-8000-000000020401",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020501",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "human",
             "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "run_id": null,
@@ -5735,11 +6626,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020402",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020502",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040401",
+            "run_id": "01900000-0000-7000-8000-000000040501",
             "body": "Here is what I found.",
             "kind": "note",
             "options": null,
@@ -5750,11 +6641,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020403",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020503",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040401",
+            "run_id": "01900000-0000-7000-8000-000000040501",
             "body": "Said 3",
             "kind": "decision",
             "options": null,
@@ -5765,11 +6656,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020404",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000020504",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040401",
+            "run_id": "01900000-0000-7000-8000-000000040501",
             "body": "Said 4",
             "kind": "decision",
             "options": null,
@@ -5780,8 +6671,8 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020405",
-            "item_id": "01900000-0000-7000-8000-000000010402",
+            "id": "01900000-0000-7000-8000-000000020505",
+            "item_id": "01900000-0000-7000-8000-000000010502",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
             "run_id": null,
@@ -5795,8 +6686,8 @@
             "pinned_at": null
           },
           {
-            "id": "0000ffff-0000-7000-8000-000000000011",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "0000ffff-0000-7000-8000-000000000012",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "author_type": "human",
             "author_id": null,
             "run_id": null,
@@ -5805,7 +6696,7 @@
             "options": null,
             "pinned": 0,
             "created_at": 1750000000000,
-            "parent_id": "01900000-0000-7000-8000-000000020404",
+            "parent_id": "01900000-0000-7000-8000-000000020504",
             "attachments": "[]",
             "pinned_at": null
           }
@@ -5813,8 +6704,8 @@
         "comment_mentions": [],
         "runs": [
           {
-            "id": "01900000-0000-7000-8000-000000040401",
-            "item_id": "01900000-0000-7000-8000-000000010401",
+            "id": "01900000-0000-7000-8000-000000040501",
+            "item_id": "01900000-0000-7000-8000-000000010501",
             "agent_id": "01900000-0000-7000-8000-0000000000e1",
             "action": "assist",
             "status": "succeeded",
@@ -5859,10 +6750,10 @@
         ],
         "jobs": [
           {
-            "id": "0000ffff-0000-7000-8000-000000000013",
+            "id": "0000ffff-0000-7000-8000-000000000014",
             "project_id": "01900000-0000-7000-8000-000000000091",
             "name": "Conversation ASK-1",
-            "trigger": "{\"kind\":\"from-discussion\",\"conversationId\":\"01900000-0000-7000-8000-000000010401\"}",
+            "trigger": "{\"kind\":\"from-discussion\",\"conversationId\":\"01900000-0000-7000-8000-000000010501\"}",
             "pipeline_id": null,
             "template": null,
             "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
@@ -5879,13 +6770,13 @@
         ],
         "job_occurrences": [
           {
-            "id": "0000ffff-0000-7000-8000-000000000014",
-            "job_id": "0000ffff-0000-7000-8000-000000000013",
+            "id": "0000ffff-0000-7000-8000-000000000015",
+            "job_id": "0000ffff-0000-7000-8000-000000000014",
             "due_at": 1750000000000,
             "fired_at": 1750000000000,
             "status": "fired",
             "reason": null,
-            "item_id": "0000ffff-0000-7000-8000-000000000010",
+            "item_id": "0000ffff-0000-7000-8000-000000000011",
             "offer_comment_id": null
           }
         ],
@@ -6123,7 +7014,7 @@
         "key_counters": [],
         "items": [
           {
-            "id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000010601",
             "key": "ASK-1",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -6146,7 +7037,7 @@
             "trial_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000010602",
             "key": "ASK-2",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -6174,8 +7065,8 @@
         "transitions": [],
         "comments": [
           {
-            "id": "01900000-0000-7000-8000-000000020501",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000020601",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "author_type": "human",
             "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "run_id": null,
@@ -6189,11 +7080,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020502",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000020602",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040501",
+            "run_id": "01900000-0000-7000-8000-000000040601",
             "body": "Here is what I found.",
             "kind": "note",
             "options": null,
@@ -6204,11 +7095,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020503",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000020603",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040501",
+            "run_id": "01900000-0000-7000-8000-000000040601",
             "body": "Said 3",
             "kind": "decision",
             "options": null,
@@ -6219,8 +7110,8 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020504",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000020604",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "author_type": "human",
             "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "run_id": null,
@@ -6234,11 +7125,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020505",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000020605",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040502",
+            "run_id": "01900000-0000-7000-8000-000000040602",
             "body": "Here is a fix.",
             "kind": "note",
             "options": null,
@@ -6249,11 +7140,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020506",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000020606",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040502",
+            "run_id": "01900000-0000-7000-8000-000000040602",
             "body": "Said 6",
             "kind": "decision",
             "options": null,
@@ -6267,8 +7158,8 @@
         "comment_mentions": [],
         "runs": [
           {
-            "id": "01900000-0000-7000-8000-000000040501",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000040601",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "agent_id": "01900000-0000-7000-8000-0000000000e1",
             "action": "assist",
             "status": "succeeded",
@@ -6311,8 +7202,8 @@
             "dispatch_basis": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000040502",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000040602",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "agent_id": "01900000-0000-7000-8000-0000000000e1",
             "action": "scenario",
             "status": "succeeded",
@@ -6378,7 +7269,7 @@
         {
           "channel": "scenario:apply",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010502"
+            "conversationId": "01900000-0000-7000-8000-000000010602"
           },
           "now": 1750000000000,
           "result": {
@@ -6396,8 +7287,8 @@
         {
           "channel": "assist:applyChange",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010502",
-            "messageId": "01900000-0000-7000-8000-000000020506"
+            "conversationId": "01900000-0000-7000-8000-000000010602",
+            "messageId": "01900000-0000-7000-8000-000000020606"
           },
           "now": 1750000000000,
           "result": {
@@ -6412,8 +7303,8 @@
         {
           "channel": "scenario:apply",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010501",
-            "messageId": "01900000-0000-7000-8000-000000020503"
+            "conversationId": "01900000-0000-7000-8000-000000010601",
+            "messageId": "01900000-0000-7000-8000-000000020603"
           },
           "now": 1750000000000,
           "result": {
@@ -6428,8 +7319,8 @@
         {
           "channel": "assist:applyChange",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010501",
-            "messageId": "01900000-0000-7000-8000-000000020502"
+            "conversationId": "01900000-0000-7000-8000-000000010601",
+            "messageId": "01900000-0000-7000-8000-000000020602"
           },
           "now": 1750000000000,
           "result": {
@@ -6438,13 +7329,13 @@
               "applied": false,
               "problem": "That change has been superseded or already applied. Read the newest one and apply that instead.",
               "conversation": {
-                "id": "01900000-0000-7000-8000-000000010501",
+                "id": "01900000-0000-7000-8000-000000010601",
                 "key": "ASK-1",
                 "startedAt": 20,
                 "closedAt": null,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020501",
+                    "id": "01900000-0000-7000-8000-000000020601",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Make it red.",
@@ -6468,14 +7359,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020502",
+                    "id": "01900000-0000-7000-8000-000000020602",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Here is what I found.",
                     "attachments": [],
                     "kind": "note",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040501",
+                    "runId": "01900000-0000-7000-8000-000000040601",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 32,
@@ -6492,26 +7383,22 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020503",
+                    "id": "01900000-0000-7000-8000-000000020603",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 3",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040501",
+                    "runId": "01900000-0000-7000-8000-000000040601",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 33,
                     "canApprove": true,
-                    "approves": "moduleChange",
+                    "approves": "changes",
                     "moduleSlug": null,
                     "moduleReplaced": null,
-                    "moduleChange": {
-                      "moduleId": "01900000-0000-7000-8000-000000007001",
-                      "applied": false,
-                      "describesSaved": false
-                    },
+                    "moduleChange": null,
                     "cards": null,
                     "approvalWithdrawn": null,
                     "proposedType": null,
@@ -6556,23 +7443,23 @@
         {
           "channel": "scenario:apply",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010502",
-            "messageId": "01900000-0000-7000-8000-000000020506"
+            "conversationId": "01900000-0000-7000-8000-000000010602",
+            "messageId": "01900000-0000-7000-8000-000000020606"
           },
           "now": 1750000000000,
           "result": {
             "ok": true,
             "data": {
-              "applied": true,
-              "problem": null,
+              "applied": false,
+              "problem": "Checks's code has changed since this was proposed, so applying it would overwrite that edit. Ask for the change again against the module as it is now.",
               "conversation": {
-                "id": "01900000-0000-7000-8000-000000010502",
+                "id": "01900000-0000-7000-8000-000000010602",
                 "key": "ASK-2",
                 "startedAt": 20,
                 "closedAt": null,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020504",
+                    "id": "01900000-0000-7000-8000-000000020604",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Fix it.",
@@ -6596,14 +7483,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020505",
+                    "id": "01900000-0000-7000-8000-000000020605",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Here is a fix.",
                     "attachments": [],
                     "kind": "note",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040502",
+                    "runId": "01900000-0000-7000-8000-000000040602",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 35,
@@ -6620,14 +7507,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020506",
+                    "id": "01900000-0000-7000-8000-000000020606",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 6",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040502",
+                    "runId": "01900000-0000-7000-8000-000000040602",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 36,
@@ -6644,13 +7531,13 @@
                     "turn": null
                   },
                   {
-                    "id": "0000ffff-0000-7000-8000-000000000015",
+                    "id": "0000ffff-0000-7000-8000-000000000016",
                     "authorType": "human",
                     "authorName": "You",
-                    "body": "Applied. Checks's nothing are saved, and its tests are re-running. Its approval stands: the code, the manifest and the test cases it was approved with are unchanged.",
+                    "body": "Not applied. Checks's code has changed since this was proposed, so applying it would overwrite that edit. Ask for the change again against the module as it is now.",
                     "attachments": [],
-                    "kind": "approval",
-                    "parentId": "01900000-0000-7000-8000-000000020506",
+                    "kind": "rejection",
+                    "parentId": "01900000-0000-7000-8000-000000020606",
                     "runId": null,
                     "options": null,
                     "canAnswer": false,
@@ -6702,33 +7589,28 @@
               "args": []
             }
           ],
-          "pushes": [
-            {
-              "channel": "config:changed",
-              "payload": {}
-            }
-          ]
+          "pushes": []
         },
         {
           "channel": "assist:applyChange",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010501",
-            "messageId": "01900000-0000-7000-8000-000000020503"
+            "conversationId": "01900000-0000-7000-8000-000000010601",
+            "messageId": "01900000-0000-7000-8000-000000020603"
           },
           "now": 1750000001000,
           "result": {
             "ok": true,
             "data": {
-              "applied": true,
-              "problem": null,
+              "applied": false,
+              "problem": "That card is not a change to a module.",
               "conversation": {
-                "id": "01900000-0000-7000-8000-000000010501",
+                "id": "01900000-0000-7000-8000-000000010601",
                 "key": "ASK-1",
                 "startedAt": 20,
                 "closedAt": null,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020501",
+                    "id": "01900000-0000-7000-8000-000000020601",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Make it red.",
@@ -6752,14 +7634,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020502",
+                    "id": "01900000-0000-7000-8000-000000020602",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Here is what I found.",
                     "attachments": [],
                     "kind": "note",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040501",
+                    "runId": "01900000-0000-7000-8000-000000040601",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 32,
@@ -6776,14 +7658,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020503",
+                    "id": "01900000-0000-7000-8000-000000020603",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 3",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040501",
+                    "runId": "01900000-0000-7000-8000-000000040601",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 33,
@@ -6791,11 +7673,7 @@
                     "approves": null,
                     "moduleSlug": null,
                     "moduleReplaced": null,
-                    "moduleChange": {
-                      "moduleId": "01900000-0000-7000-8000-000000007001",
-                      "applied": true,
-                      "describesSaved": true
-                    },
+                    "moduleChange": null,
                     "cards": null,
                     "approvalWithdrawn": null,
                     "proposedType": null,
@@ -6804,13 +7682,13 @@
                     "turn": null
                   },
                   {
-                    "id": "0000ffff-0000-7000-8000-000000000016",
+                    "id": "0000ffff-0000-7000-8000-000000000017",
                     "authorType": "human",
                     "authorName": "You",
-                    "body": "Applied. Checks's code is saved, and its tests are re-running. Its approval is withdrawn, so steps that run it stop until it is approved again.",
+                    "body": "Not applied. That card is not a change to a module.",
                     "attachments": [],
-                    "kind": "approval",
-                    "parentId": "01900000-0000-7000-8000-000000020503",
+                    "kind": "rejection",
+                    "parentId": "01900000-0000-7000-8000-000000020603",
                     "runId": null,
                     "options": null,
                     "canAnswer": false,
@@ -6866,24 +7744,20 @@
           ],
           "pushes": [
             {
-              "channel": "config:changed",
-              "payload": {}
-            },
-            {
               "channel": "assist:delta",
               "payload": {
-                "conversationId": "01900000-0000-7000-8000-000000010501",
+                "conversationId": "01900000-0000-7000-8000-000000010601",
                 "seq": 1,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020503",
+                    "id": "01900000-0000-7000-8000-000000020603",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 3",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040501",
+                    "runId": "01900000-0000-7000-8000-000000040601",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 33,
@@ -6891,11 +7765,7 @@
                     "approves": null,
                     "moduleSlug": null,
                     "moduleReplaced": null,
-                    "moduleChange": {
-                      "moduleId": "01900000-0000-7000-8000-000000007001",
-                      "applied": true,
-                      "describesSaved": true
-                    },
+                    "moduleChange": null,
                     "cards": null,
                     "approvalWithdrawn": null,
                     "proposedType": null,
@@ -6904,13 +7774,13 @@
                     "turn": null
                   },
                   {
-                    "id": "0000ffff-0000-7000-8000-000000000016",
+                    "id": "0000ffff-0000-7000-8000-000000000017",
                     "authorType": "human",
                     "authorName": "You",
-                    "body": "Applied. Checks's code is saved, and its tests are re-running. Its approval is withdrawn, so steps that run it stop until it is approved again.",
+                    "body": "Not applied. That card is not a change to a module.",
                     "attachments": [],
-                    "kind": "approval",
-                    "parentId": "01900000-0000-7000-8000-000000020503",
+                    "kind": "rejection",
+                    "parentId": "01900000-0000-7000-8000-000000020603",
                     "runId": null,
                     "options": null,
                     "canAnswer": false,
@@ -6929,10 +7799,10 @@
                   }
                 ],
                 "messageIds": [
-                  "01900000-0000-7000-8000-000000020501",
-                  "01900000-0000-7000-8000-000000020502",
-                  "01900000-0000-7000-8000-000000020503",
-                  "0000ffff-0000-7000-8000-000000000016"
+                  "01900000-0000-7000-8000-000000020601",
+                  "01900000-0000-7000-8000-000000020602",
+                  "01900000-0000-7000-8000-000000020603",
+                  "0000ffff-0000-7000-8000-000000000017"
                 ],
                 "earlier": 0,
                 "resync": false
@@ -6943,8 +7813,8 @@
         {
           "channel": "assist:applyChange",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010501",
-            "messageId": "01900000-0000-7000-8000-000000020503"
+            "conversationId": "01900000-0000-7000-8000-000000010601",
+            "messageId": "01900000-0000-7000-8000-000000020603"
           },
           "now": 1750000002000,
           "result": {
@@ -6953,13 +7823,13 @@
               "applied": false,
               "problem": "That change has been superseded or already applied. Read the newest one and apply that instead.",
               "conversation": {
-                "id": "01900000-0000-7000-8000-000000010501",
+                "id": "01900000-0000-7000-8000-000000010601",
                 "key": "ASK-1",
                 "startedAt": 20,
                 "closedAt": null,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020501",
+                    "id": "01900000-0000-7000-8000-000000020601",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Make it red.",
@@ -6983,14 +7853,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020502",
+                    "id": "01900000-0000-7000-8000-000000020602",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Here is what I found.",
                     "attachments": [],
                     "kind": "note",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040501",
+                    "runId": "01900000-0000-7000-8000-000000040601",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 32,
@@ -7007,14 +7877,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020503",
+                    "id": "01900000-0000-7000-8000-000000020603",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 3",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040501",
+                    "runId": "01900000-0000-7000-8000-000000040601",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 33,
@@ -7022,11 +7892,7 @@
                     "approves": null,
                     "moduleSlug": null,
                     "moduleReplaced": null,
-                    "moduleChange": {
-                      "moduleId": "01900000-0000-7000-8000-000000007001",
-                      "applied": true,
-                      "describesSaved": true
-                    },
+                    "moduleChange": null,
                     "cards": null,
                     "approvalWithdrawn": null,
                     "proposedType": null,
@@ -7035,13 +7901,13 @@
                     "turn": null
                   },
                   {
-                    "id": "0000ffff-0000-7000-8000-000000000016",
+                    "id": "0000ffff-0000-7000-8000-000000000017",
                     "authorType": "human",
                     "authorName": "You",
-                    "body": "Applied. Checks's code is saved, and its tests are re-running. Its approval is withdrawn, so steps that run it stop until it is approved again.",
+                    "body": "Not applied. That card is not a change to a module.",
                     "attachments": [],
-                    "kind": "approval",
-                    "parentId": "01900000-0000-7000-8000-000000020503",
+                    "kind": "rejection",
+                    "parentId": "01900000-0000-7000-8000-000000020603",
                     "runId": null,
                     "options": null,
                     "canAnswer": false,
@@ -7095,8 +7961,8 @@
         {
           "channel": "scenario:apply",
           "payload": {
-            "conversationId": "01900000-0000-7000-8000-000000010502",
-            "messageId": "01900000-0000-7000-8000-000000020506"
+            "conversationId": "01900000-0000-7000-8000-000000010602",
+            "messageId": "01900000-0000-7000-8000-000000020606"
           },
           "now": 1750000003000,
           "result": {
@@ -7105,13 +7971,13 @@
               "applied": false,
               "problem": "That change has been superseded or already applied. Read the newest one and apply that instead.",
               "conversation": {
-                "id": "01900000-0000-7000-8000-000000010502",
+                "id": "01900000-0000-7000-8000-000000010602",
                 "key": "ASK-2",
                 "startedAt": 20,
                 "closedAt": null,
                 "messages": [
                   {
-                    "id": "01900000-0000-7000-8000-000000020504",
+                    "id": "01900000-0000-7000-8000-000000020604",
                     "authorType": "human",
                     "authorName": "You",
                     "body": "Fix it.",
@@ -7135,14 +8001,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020505",
+                    "id": "01900000-0000-7000-8000-000000020605",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Here is a fix.",
                     "attachments": [],
                     "kind": "note",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040502",
+                    "runId": "01900000-0000-7000-8000-000000040602",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 35,
@@ -7159,14 +8025,14 @@
                     "turn": null
                   },
                   {
-                    "id": "01900000-0000-7000-8000-000000020506",
+                    "id": "01900000-0000-7000-8000-000000020606",
                     "authorType": "agent",
                     "authorName": "System",
                     "body": "Said 6",
                     "attachments": [],
                     "kind": "decision",
                     "parentId": null,
-                    "runId": "01900000-0000-7000-8000-000000040502",
+                    "runId": "01900000-0000-7000-8000-000000040602",
                     "options": null,
                     "canAnswer": false,
                     "createdAt": 36,
@@ -7183,13 +8049,13 @@
                     "turn": null
                   },
                   {
-                    "id": "0000ffff-0000-7000-8000-000000000015",
+                    "id": "0000ffff-0000-7000-8000-000000000016",
                     "authorType": "human",
                     "authorName": "You",
-                    "body": "Applied. Checks's nothing are saved, and its tests are re-running. Its approval stands: the code, the manifest and the test cases it was approved with are unchanged.",
+                    "body": "Not applied. Checks's code has changed since this was proposed, so applying it would overwrite that edit. Ask for the change again against the module as it is now.",
                     "attachments": [],
-                    "kind": "approval",
-                    "parentId": "01900000-0000-7000-8000-000000020506",
+                    "kind": "rejection",
+                    "parentId": "01900000-0000-7000-8000-000000020606",
                     "runId": null,
                     "options": null,
                     "canAnswer": false,
@@ -7441,43 +8307,18 @@
             "slug": "checks",
             "name": "Checks",
             "description": "Reads checks",
-            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
+            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"green\" };\n}\n",
             "manifest": "{\"name\":\"Checks\",\"description\":\"Reads a pull request's checks\",\"inputs\":{\"pr\":{\"type\":\"number\",\"description\":\"The pull request\"}},\"needs\":{\"bin\":[\"gh\"],\"env\":[\"GH_TOKEN\"],\"network\":true,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"green\",\"red\"]}",
             "original_script": null,
             "source": "user",
-            "approved_at": null,
+            "approved_at": 10,
             "created_at": 1,
-            "updated_at": 1750000001000,
+            "updated_at": 1,
             "archived_at": null,
             "forked_from_module_id": null
           }
         ],
-        "module_versions": [
-          {
-            "id": "0000ffff-0000-7000-8000-000000000017",
-            "module_id": "01900000-0000-7000-8000-000000007001",
-            "number": 1,
-            "name": "Checks",
-            "description": "Reads checks",
-            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"green\" };\n}\n",
-            "manifest": "{\"name\":\"Checks\",\"description\":\"Reads a pull request's checks\",\"inputs\":{\"pr\":{\"type\":\"number\",\"description\":\"The pull request\"}},\"needs\":{\"bin\":[\"gh\"],\"env\":[\"GH_TOKEN\"],\"network\":true,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"green\",\"red\"]}",
-            "tests": "[{\"id\":\"01900000-0000-7000-8000-000000007101\",\"description\":\"green when the checks pass\",\"source\":\"export default async (h) => h.expect(1)\",\"createdAt\":5,\"updatedAt\":5}]",
-            "approved_at": 10,
-            "created_at": 1750000000000
-          },
-          {
-            "id": "0000ffff-0000-7000-8000-000000000018",
-            "module_id": "01900000-0000-7000-8000-000000007001",
-            "number": 2,
-            "name": "Checks",
-            "description": "Reads checks",
-            "code": "export default async function run(ctx) {\n  return { ok: true, result: \"red\" };\n}\n",
-            "manifest": "{\"name\":\"Checks\",\"description\":\"Reads a pull request's checks\",\"inputs\":{\"pr\":{\"type\":\"number\",\"description\":\"The pull request\"}},\"needs\":{\"bin\":[\"gh\"],\"env\":[\"GH_TOKEN\"],\"network\":true,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"green\",\"red\"]}",
-            "tests": "[{\"id\":\"01900000-0000-7000-8000-000000007101\",\"description\":\"green when the checks pass\",\"source\":\"export default async (h) => h.expect(1)\",\"createdAt\":5,\"updatedAt\":5}]",
-            "approved_at": null,
-            "created_at": 1750000001000
-          }
-        ],
+        "module_versions": [],
         "module_tests": [
           {
             "id": "01900000-0000-7000-8000-000000007101",
@@ -7493,7 +8334,7 @@
         "key_counters": [],
         "items": [
           {
-            "id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000010601",
             "key": "ASK-1",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -7516,7 +8357,7 @@
             "trial_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000010602",
             "key": "ASK-2",
             "type_id": "01900000-0000-7000-8000-000000000072",
             "parent_id": null,
@@ -7544,8 +8385,8 @@
         "transitions": [],
         "comments": [
           {
-            "id": "01900000-0000-7000-8000-000000020501",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000020601",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "author_type": "human",
             "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "run_id": null,
@@ -7559,11 +8400,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020502",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000020602",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040501",
+            "run_id": "01900000-0000-7000-8000-000000040601",
             "body": "Here is what I found.",
             "kind": "note",
             "options": null,
@@ -7574,11 +8415,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020503",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000020603",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040501",
+            "run_id": "01900000-0000-7000-8000-000000040601",
             "body": "Said 3",
             "kind": "decision",
             "options": null,
@@ -7589,8 +8430,8 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020504",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000020604",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "author_type": "human",
             "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
             "run_id": null,
@@ -7604,11 +8445,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020505",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000020605",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040502",
+            "run_id": "01900000-0000-7000-8000-000000040602",
             "body": "Here is a fix.",
             "kind": "note",
             "options": null,
@@ -7619,11 +8460,11 @@
             "pinned_at": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000020506",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000020606",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e1",
-            "run_id": "01900000-0000-7000-8000-000000040502",
+            "run_id": "01900000-0000-7000-8000-000000040602",
             "body": "Said 6",
             "kind": "decision",
             "options": null,
@@ -7634,32 +8475,32 @@
             "pinned_at": null
           },
           {
-            "id": "0000ffff-0000-7000-8000-000000000015",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "0000ffff-0000-7000-8000-000000000016",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "author_type": "human",
             "author_id": null,
             "run_id": null,
-            "body": "Applied. Checks's nothing are saved, and its tests are re-running. Its approval stands: the code, the manifest and the test cases it was approved with are unchanged.",
-            "kind": "approval",
+            "body": "Not applied. Checks's code has changed since this was proposed, so applying it would overwrite that edit. Ask for the change again against the module as it is now.",
+            "kind": "rejection",
             "options": null,
             "pinned": 0,
             "created_at": 1750000000000,
-            "parent_id": "01900000-0000-7000-8000-000000020506",
+            "parent_id": "01900000-0000-7000-8000-000000020606",
             "attachments": "[]",
             "pinned_at": null
           },
           {
-            "id": "0000ffff-0000-7000-8000-000000000016",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "0000ffff-0000-7000-8000-000000000017",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "author_type": "human",
             "author_id": null,
             "run_id": null,
-            "body": "Applied. Checks's code is saved, and its tests are re-running. Its approval is withdrawn, so steps that run it stop until it is approved again.",
-            "kind": "approval",
+            "body": "Not applied. That card is not a change to a module.",
+            "kind": "rejection",
             "options": null,
             "pinned": 0,
             "created_at": 1750000001000,
-            "parent_id": "01900000-0000-7000-8000-000000020503",
+            "parent_id": "01900000-0000-7000-8000-000000020603",
             "attachments": "[]",
             "pinned_at": null
           }
@@ -7667,8 +8508,8 @@
         "comment_mentions": [],
         "runs": [
           {
-            "id": "01900000-0000-7000-8000-000000040501",
-            "item_id": "01900000-0000-7000-8000-000000010501",
+            "id": "01900000-0000-7000-8000-000000040601",
+            "item_id": "01900000-0000-7000-8000-000000010601",
             "agent_id": "01900000-0000-7000-8000-0000000000e1",
             "action": "assist",
             "status": "succeeded",
@@ -7711,8 +8552,8 @@
             "dispatch_basis": null
           },
           {
-            "id": "01900000-0000-7000-8000-000000040502",
-            "item_id": "01900000-0000-7000-8000-000000010502",
+            "id": "01900000-0000-7000-8000-000000040602",
+            "item_id": "01900000-0000-7000-8000-000000010602",
             "agent_id": "01900000-0000-7000-8000-0000000000e1",
             "action": "scenario",
             "status": "succeeded",

@@ -9,7 +9,11 @@
     "record:attachment",
     "record:sendMessage",
     "record:memoryConsolidations",
-    "record:restoreSkillVersion"
+    "record:restoreSkillVersion",
+    "record:createItem",
+    "record:changeDependencies",
+    "record:updateItemType",
+    "itemTypes:update"
   ],
   "tables": [
     "action_definitions",
@@ -26346,6 +26350,5296 @@
             "kept_local_at": null,
             "owner_id": "01900000-0000-7000-8000-0000000000a5",
             "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "published_sections": [],
+        "queued_message_receipts": [],
+        "record_backfills": [],
+        "record_commands": [],
+        "record_pending": [],
+        "repository_indexes": [],
+        "retired_attachment_files": [],
+        "run_events": [],
+        "runs": [],
+        "side_calls": [],
+        "skill_proposals": [],
+        "skill_versions": [],
+        "skills": [],
+        "step_routes": [
+          {
+            "id": "c9-route-0",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-todo",
+            "result_key": "done",
+            "label": "Implemented",
+            "tone": "info",
+            "target": "c9-review",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-1",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "approved",
+            "label": "Approved",
+            "tone": "info",
+            "target": "c9-approval",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-2",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "changes_requested",
+            "label": "Changes requested",
+            "tone": "info",
+            "target": "c9-todo",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-3",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-approval",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "info",
+            "target": "c9-done",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "suggested_reply_uses": [],
+        "template_versions": [],
+        "transitions": [],
+        "trial_outcomes": [],
+        "trial_rounds": [],
+        "trial_stops": [],
+        "workspaces": []
+      }
+    },
+    {
+      "what": "W8 LB-1: a module's run on a device asking the record for a work item, and what the record refuses it for",
+      "tables": {
+        "action_definitions": [],
+        "action_settings": [],
+        "agent_cli_tools": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Review it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "app_settings": [],
+        "attachment_removals": [],
+        "attachments": [],
+        "cli_tools": [],
+        "comment_mentions": [],
+        "comments": [],
+        "connector_bindings": [],
+        "devices": [
+          {
+            "id": "desktop-ada",
+            "person_id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "ada-laptop",
+            "token_hash": "hash-a",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-dana",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "dana-laptop",
+            "token_hash": "hash-d",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-eve",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "eve-laptop",
+            "token_hash": "hash-e",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "dispatch_leases": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "device_id": "desktop-ada",
+            "granted_at": 1749999400000,
+            "expires_at": 1750000600000
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "device_id": "desktop-dana",
+            "granted_at": 1749999400000,
+            "expires_at": 1750000600000
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "device_id": "desktop-ada",
+            "granted_at": 1749999400000,
+            "expires_at": 1750000600000
+          }
+        ],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a5"
+          },
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Approvers",
+            "created_at": 13
+          }
+        ],
+        "held_skill_copies": [],
+        "item_deps": [],
+        "item_extensions": [],
+        "item_origins": [],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 11,
+            "updated_at": 11
+          }
+        ],
+        "item_watches": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SC-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 22,
+            "updated_at": 22,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SC-3",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 23,
+            "updated_at": 23,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "jira_comment_links": [],
+        "jira_connections": [],
+        "job_events": [],
+        "job_occurrences": [],
+        "job_watch_checks": [],
+        "job_watch_states": [],
+        "jobs": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 50
+          }
+        ],
+        "mcp_servers": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "messages": [],
+        "module_change_proposals": [],
+        "module_test_results": [],
+        "module_tests": [],
+        "module_trial_grants": [],
+        "module_versions": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "split",
+            "name": "Split",
+            "description": "Splits work.",
+            "code": "export default () => {}",
+            "manifest": "{\"name\":\"Split\",\"description\":\"Splits work.\",\"version\":1,\"needs\":{\"create\":true},\"inputs\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 16,
+            "created_at": 16,
+            "updated_at": 16,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "slug": "read-only",
+            "name": "Read only",
+            "description": "Splits work.",
+            "code": "export default () => {}",
+            "manifest": "{\"name\":\"Read only\",\"description\":\"Splits work.\",\"version\":1,\"needs\":{\"create\":false},\"inputs\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 16,
+            "created_at": 16,
+            "updated_at": 16,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d3",
+            "slug": "retired",
+            "name": "Retired",
+            "description": "Splits work.",
+            "code": "export default () => {}",
+            "manifest": "{\"name\":\"Retired\",\"description\":\"Splits work.\",\"version\":1,\"needs\":{\"create\":true},\"inputs\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 16,
+            "created_at": 16,
+            "updated_at": 16,
+            "archived_at": 17,
+            "forked_from_module_id": null
+          }
+        ],
+        "outbox": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "created_at": 2,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": 2,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": "dana@example.com",
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 3,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Eve",
+            "email": "eve@example.com",
+            "created_at": 4,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 4,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "c9-todo",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "c9-review",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e2"
+          },
+          {
+            "id": "c9-approval",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Approval",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "c9-done",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_update_conflicts": [],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 14,
+            "updated_at": 14,
+            "entry_step_id": "c9-todo",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a5",
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "published_sections": [],
+        "queued_message_receipts": [],
+        "record_backfills": [],
+        "record_commands": [],
+        "record_pending": [],
+        "repository_indexes": [],
+        "retired_attachment_files": [],
+        "run_events": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": "claude",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": 1000,
+            "tokens_out": 100,
+            "cost_cents": 101,
+            "started_at": 1749996400000,
+            "ended_at": 1749996490000,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "c9-todo",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 51,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "side_calls": [],
+        "skill_proposals": [],
+        "skill_versions": [],
+        "skills": [],
+        "step_routes": [
+          {
+            "id": "c9-route-0",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-todo",
+            "result_key": "done",
+            "label": "Implemented",
+            "tone": "info",
+            "target": "c9-review",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-1",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "approved",
+            "label": "Approved",
+            "tone": "info",
+            "target": "c9-approval",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-2",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "changes_requested",
+            "label": "Changes requested",
+            "tone": "info",
+            "target": "c9-todo",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-3",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-approval",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "info",
+            "target": "c9-done",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "suggested_reply_uses": [],
+        "template_versions": [],
+        "transitions": [],
+        "trial_outcomes": [],
+        "trial_rounds": [],
+        "trial_stops": [],
+        "workspaces": []
+      },
+      "stored": [],
+      "calls": [
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001009",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001009",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "this record no longer has the item that run is on, so nothing can be created from it."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001002",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001002",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "this machine does not hold SC-2 on the record, so a run on it may not create work."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000df",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "this record holds no approved module with that id, so it cannot say that one may create work."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d3",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "this record holds no approved module with that id, so it cannot say that one may create work."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d2",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "\"Read only\" does not declare needs.create in its manifest, so it may not create items."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001003",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "running",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007"
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "that run is not a run on SC-1."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009101",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "running",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004001"
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "that run is not a run on SC-1."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {},
+              "wait": "created_waits"
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": true,
+              "key": "SC-51",
+              "existing": false
+            }
+          },
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": "01900000-0000-7000-8000-000000004007",
+                "parentId": null,
+                "body": "**Split** (module) created SC-51: Split part",
+                "kind": "note",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": false,
+                "endsRun": false
+              }
+            },
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "itemId": "0000ffff-0000-7000-8000-000000000003",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": "01900000-0000-7000-8000-000000004007",
+                "parentId": null,
+                "body": "Created by **Split** (module) from its run on SC-1. It waits for SC-1.",
+                "kind": "note",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": false,
+                "endsRun": false
+              }
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {}
+            }
+          ],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-1",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {},
+              "wait": "created_waits"
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": true,
+              "key": "SC-51",
+              "existing": true
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-2",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {},
+              "dependsOn": [
+                "SC-3",
+                "SC-404"
+              ]
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "There is no ticket SC-404 for this to depend on."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009107",
+              "runId": "01900000-0000-7000-8000-000000004007",
+              "itemId": "01900000-0000-7000-8000-000000001001",
+              "agentId": null,
+              "stepId": "c9-todo",
+              "action": "module",
+              "status": "succeeded",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004007",
+              "endedAt": 1749999940000
+            },
+            "creation": {
+              "idempotencyKey": "split-3",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {},
+              "dependsOn": [
+                "SC-3"
+              ],
+              "wait": "this_waits",
+              "parent": "SC-2"
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": false,
+              "reason": "SC-2 is a story, which is not a container, so nothing can be filed under it."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001003",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run",
+              "id": "01900000-0000-7000-8000-000000009101",
+              "runId": "01900000-0000-7000-8000-000000004001",
+              "itemId": "01900000-0000-7000-8000-000000001003",
+              "agentId": "01900000-0000-7000-8000-0000000000e1",
+              "stepId": "c9-todo",
+              "action": "implement",
+              "status": "running",
+              "startedAt": 1749998200000,
+              "attempt": 1,
+              "initiationId": "01900000-0000-7000-8000-000000004001"
+            },
+            "creation": {
+              "idempotencyKey": "split-4",
+              "type": "story",
+              "title": "Split part",
+              "body": "A part of it.",
+              "spec": {}
+            }
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "created": true,
+              "key": "SC-52",
+              "existing": false
+            }
+          },
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000004",
+                "itemId": "01900000-0000-7000-8000-000000001003",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "parentId": null,
+                "body": "**Split** (module) created SC-52: Split part",
+                "kind": "note",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": false,
+                "endsRun": false
+              }
+            },
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000005",
+                "itemId": "0000ffff-0000-7000-8000-000000000006",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": "01900000-0000-7000-8000-000000004001",
+                "parentId": null,
+                "body": "Created by **Split** (module) from its run on SC-3.",
+                "kind": "note",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": false,
+                "endsRun": false
+              }
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {}
+            }
+          ],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {},
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"record:createItem\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected object, received undefined",
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:createItem",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "originItemId": "01900000-0000-7000-8000-000000001001",
+            "moduleId": "01900000-0000-7000-8000-0000000000d1",
+            "run": {
+              "kind": "run"
+            },
+            "creation": {
+              "idempotencyKey": "",
+              "wait": "later",
+              "dependsOn": [
+                7
+              ],
+              "spec": []
+            },
+            "atCap": "yes"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"record:createItem\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Too small: expected string to have >=1 characters",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected record, received array",
+                "Invalid option: expected one of \"none\"|\"this_waits\"|\"created_waits\"",
+                "Invalid input",
+                "Invalid input: expected boolean, received string"
+              ]
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        }
+      ],
+      "after": {
+        "action_definitions": [],
+        "action_settings": [],
+        "agent_cli_tools": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Review it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "app_settings": [],
+        "attachment_removals": [],
+        "attachments": [],
+        "cli_tools": [],
+        "comment_mentions": [],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": "01900000-0000-7000-8000-000000004007",
+            "body": "**Split** (module) created SC-51: Split part",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "item_id": "0000ffff-0000-7000-8000-000000000003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": "01900000-0000-7000-8000-000000004007",
+            "body": "Created by **Split** (module) from its run on SC-1. It waits for SC-1.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "body": "**Split** (module) created SC-52: Split part",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "item_id": "0000ffff-0000-7000-8000-000000000006",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "body": "Created by **Split** (module) from its run on SC-3.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "connector_bindings": [],
+        "devices": [
+          {
+            "id": "desktop-ada",
+            "person_id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "ada-laptop",
+            "token_hash": "hash-a",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-dana",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "dana-laptop",
+            "token_hash": "hash-d",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-eve",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "eve-laptop",
+            "token_hash": "hash-e",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "dispatch_leases": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "device_id": "desktop-ada",
+            "granted_at": 1749999400000,
+            "expires_at": 1750000600000
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "device_id": "desktop-dana",
+            "granted_at": 1749999400000,
+            "expires_at": 1750000600000
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "device_id": "desktop-ada",
+            "granted_at": 1749999400000,
+            "expires_at": 1750000600000
+          }
+        ],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a5"
+          },
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Approvers",
+            "created_at": 13
+          }
+        ],
+        "held_skill_copies": [],
+        "item_deps": [
+          {
+            "item_id": "0000ffff-0000-7000-8000-000000000003",
+            "depends_on_id": "01900000-0000-7000-8000-000000001001",
+            "wait": "finished",
+            "wait_step_id": null
+          }
+        ],
+        "item_extensions": [],
+        "item_origins": [
+          {
+            "item_id": "0000ffff-0000-7000-8000-000000000003",
+            "origin_item_id": "01900000-0000-7000-8000-000000001001",
+            "run_id": "01900000-0000-7000-8000-000000004007",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "idempotency_key": "split-1",
+            "generation": 1,
+            "created_at": 1750000000000
+          },
+          {
+            "item_id": "0000ffff-0000-7000-8000-000000000006",
+            "origin_item_id": "01900000-0000-7000-8000-000000001003",
+            "run_id": "01900000-0000-7000-8000-000000004001",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "idempotency_key": "split-4",
+            "generation": 1,
+            "created_at": 1750000000000
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 11,
+            "updated_at": 11
+          }
+        ],
+        "item_watches": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000007",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SC-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 22,
+            "updated_at": 22,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000007",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SC-3",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 23,
+            "updated_at": 23,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000007",
+            "trial_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "key": "SC-51",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Split part",
+            "body": "A part of it.",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000007",
+            "trial_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000006",
+            "key": "SC-52",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Split part",
+            "body": "A part of it.",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000007",
+            "trial_at": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "jira_comment_links": [],
+        "jira_connections": [],
+        "job_events": [],
+        "job_occurrences": [],
+        "job_watch_checks": [],
+        "job_watch_states": [],
+        "jobs": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 52
+          }
+        ],
+        "mcp_servers": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "messages": [],
+        "module_change_proposals": [],
+        "module_test_results": [],
+        "module_tests": [],
+        "module_trial_grants": [],
+        "module_versions": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "split",
+            "name": "Split",
+            "description": "Splits work.",
+            "code": "export default () => {}",
+            "manifest": "{\"name\":\"Split\",\"description\":\"Splits work.\",\"version\":1,\"needs\":{\"create\":true},\"inputs\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 16,
+            "created_at": 16,
+            "updated_at": 16,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "slug": "read-only",
+            "name": "Read only",
+            "description": "Splits work.",
+            "code": "export default () => {}",
+            "manifest": "{\"name\":\"Read only\",\"description\":\"Splits work.\",\"version\":1,\"needs\":{\"create\":false},\"inputs\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 16,
+            "created_at": 16,
+            "updated_at": 16,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d3",
+            "slug": "retired",
+            "name": "Retired",
+            "description": "Splits work.",
+            "code": "export default () => {}",
+            "manifest": "{\"name\":\"Retired\",\"description\":\"Splits work.\",\"version\":1,\"needs\":{\"create\":true},\"inputs\":[]}",
+            "original_script": null,
+            "source": "user",
+            "approved_at": 16,
+            "created_at": 16,
+            "updated_at": 16,
+            "archived_at": 17,
+            "forked_from_module_id": null
+          }
+        ],
+        "outbox": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "created_at": 2,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": 2,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": "dana@example.com",
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 3,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Eve",
+            "email": "eve@example.com",
+            "created_at": 4,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 4,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "c9-todo",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "c9-review",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e2"
+          },
+          {
+            "id": "c9-approval",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Approval",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "c9-done",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_update_conflicts": [],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000007",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 1,
+            "steps": "[{\"id\":\"c9-todo\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To Do\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e1\",\"entryAction\":\"implement\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"c9-review\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Review\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000e2\",\"entryAction\":\"review\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"c9-approval\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":2,\"name\":\"Approval\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":\"01900000-0000-7000-8000-0000000000b1\"},{\"id\":\"c9-done\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"c9-route-0\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"c9-todo\",\"resultKey\":\"done\",\"label\":\"Implemented\",\"tone\":\"info\",\"target\":\"c9-review\",\"position\":0,\"traversalLimit\":null},{\"id\":\"c9-route-1\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"c9-review\",\"resultKey\":\"approved\",\"label\":\"Approved\",\"tone\":\"info\",\"target\":\"c9-approval\",\"position\":1,\"traversalLimit\":null},{\"id\":\"c9-route-2\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"c9-review\",\"resultKey\":\"changes_requested\",\"label\":\"Changes requested\",\"tone\":\"info\",\"target\":\"c9-todo\",\"position\":2,\"traversalLimit\":null},{\"id\":\"c9-route-3\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"c9-approval\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"info\",\"target\":\"c9-done\",\"position\":3,\"traversalLimit\":null}]",
+            "entry_step_id": "c9-todo",
+            "created_at": 1750000000000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 14,
+            "updated_at": 14,
+            "entry_step_id": "c9-todo",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000007",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a5",
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "published_sections": [],
+        "queued_message_receipts": [],
+        "record_backfills": [],
+        "record_commands": [],
+        "record_pending": [],
+        "repository_indexes": [],
+        "retired_attachment_files": [],
+        "run_events": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000004001",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "implement",
+            "status": "running",
+            "thread_id": null,
+            "provider": "claude",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 1749998200000,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "c9-todo",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1750000000000,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000004007",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "agent_id": null,
+            "action": "module",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": "01900000-0000-7000-8000-000000004007",
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 1749998200000,
+            "ended_at": 1749999940000,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "c9-todo",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1750000000000,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "side_calls": [],
+        "skill_proposals": [],
+        "skill_versions": [],
+        "skills": [],
+        "step_routes": [
+          {
+            "id": "c9-route-0",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-todo",
+            "result_key": "done",
+            "label": "Implemented",
+            "tone": "info",
+            "target": "c9-review",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-1",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "approved",
+            "label": "Approved",
+            "tone": "info",
+            "target": "c9-approval",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-2",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "changes_requested",
+            "label": "Changes requested",
+            "tone": "info",
+            "target": "c9-todo",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-3",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-approval",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "info",
+            "target": "c9-done",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "suggested_reply_uses": [],
+        "template_versions": [],
+        "transitions": [],
+        "trial_outcomes": [],
+        "trial_rounds": [],
+        "trial_stops": [],
+        "workspaces": []
+      }
+    },
+    {
+      "what": "W8 LB-1: what an item waits for, changed on the record, and what the record refuses a change for",
+      "tables": {
+        "action_definitions": [],
+        "action_settings": [],
+        "agent_cli_tools": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Review it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "app_settings": [],
+        "attachment_removals": [],
+        "attachments": [],
+        "cli_tools": [],
+        "comment_mentions": [],
+        "comments": [],
+        "connector_bindings": [],
+        "devices": [
+          {
+            "id": "desktop-ada",
+            "person_id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "ada-laptop",
+            "token_hash": "hash-a",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-dana",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "dana-laptop",
+            "token_hash": "hash-d",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-eve",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "eve-laptop",
+            "token_hash": "hash-e",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "dispatch_leases": [],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a5"
+          },
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Approvers",
+            "created_at": 13
+          }
+        ],
+        "held_skill_copies": [],
+        "item_deps": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "depends_on_id": "01900000-0000-7000-8000-000000001001",
+            "wait": "finished",
+            "wait_step_id": null
+          }
+        ],
+        "item_extensions": [],
+        "item_origins": [],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 11,
+            "updated_at": 11
+          }
+        ],
+        "item_watches": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SC-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 22,
+            "updated_at": 22,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SC-3",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-approval",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 23,
+            "updated_at": 23,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a1",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SC-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 24,
+            "updated_at": 24,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SC-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000093",
+            "title": "Item 5",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 25,
+            "updated_at": 25,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "jira_comment_links": [],
+        "jira_connections": [],
+        "job_events": [],
+        "job_occurrences": [],
+        "job_watch_checks": [],
+        "job_watch_states": [],
+        "jobs": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 50
+          }
+        ],
+        "mcp_servers": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "messages": [],
+        "module_change_proposals": [],
+        "module_test_results": [],
+        "module_tests": [],
+        "module_trial_grants": [],
+        "module_versions": [],
+        "modules": [],
+        "outbox": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "created_at": 2,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": 2,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": "dana@example.com",
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 3,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Eve",
+            "email": "eve@example.com",
+            "created_at": 4,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 4,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "c9-todo",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "c9-review",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e2"
+          },
+          {
+            "id": "c9-approval",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Approval",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "c9-done",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_update_conflicts": [],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 14,
+            "updated_at": 14,
+            "entry_step_id": "c9-todo",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a5",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000093",
+            "name": "Arriving",
+            "key_prefix": "AR",
+            "created_at": 15,
+            "updated_at": 15,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a1",
+            "adopting_at": 15,
+            "archived_at": null
+          }
+        ],
+        "published_sections": [],
+        "queued_message_receipts": [],
+        "record_backfills": [],
+        "record_commands": [],
+        "record_pending": [],
+        "repository_indexes": [],
+        "retired_attachment_files": [],
+        "run_events": [],
+        "runs": [],
+        "side_calls": [],
+        "skill_proposals": [],
+        "skill_versions": [],
+        "skills": [],
+        "step_routes": [
+          {
+            "id": "c9-route-0",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-todo",
+            "result_key": "done",
+            "label": "Implemented",
+            "tone": "info",
+            "target": "c9-review",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-1",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "approved",
+            "label": "Approved",
+            "tone": "info",
+            "target": "c9-approval",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-2",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "changes_requested",
+            "label": "Changes requested",
+            "tone": "info",
+            "target": "c9-todo",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-3",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-approval",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "info",
+            "target": "c9-done",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "suggested_reply_uses": [],
+        "template_versions": [],
+        "transitions": [],
+        "trial_outcomes": [],
+        "trial_rounds": [],
+        "trial_stops": [],
+        "workspaces": []
+      },
+      "stored": [],
+      "calls": [
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-unknown",
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "add": [
+              "SC-4"
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": "this record does not know the device that asked, so it changed nothing.",
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001009",
+            "add": [
+              "SC-4"
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": "this record no longer has that item, so nothing was changed.",
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001005",
+            "add": [
+              "SC-4"
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": "the project this item is on is still arriving on the record, so what it waits for cannot be changed yet.",
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-eve",
+            "itemId": "01900000-0000-7000-8000-000000001003",
+            "add": [
+              "SC-4"
+            ]
+          },
+          "now": 1750000060000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": "Your edit on SC-3 was not applied: SC-3 waits on Approvers, and you are not in Approvers. Only somebody in Approvers can claim it or decide on it.",
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "itemId": "01900000-0000-7000-8000-000000001003",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SC-3 was not applied: SC-3 waits on Approvers, and you are not in Approvers. Only somebody in Approvers can claim it or decide on it.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000060000
+              },
+              "context": {
+                "staysHere": false,
+                "endsRun": false
+              }
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001003"
+              }
+            }
+          ],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001003",
+            "add": [
+              "SC-4"
+            ]
+          },
+          "now": 1750000120000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": "Your edit on SC-3 was not applied: Dana holds it, and on a step that waits on Approvers only the person holding the item decides. Take it over from Dana first if you need to act on it.",
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "itemId": "01900000-0000-7000-8000-000000001003",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SC-3 was not applied: Dana holds it, and on a step that waits on Approvers only the person holding the item decides. Take it over from Dana first if you need to act on it.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000120000
+              },
+              "context": {
+                "staysHere": false,
+                "endsRun": false
+              }
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001003"
+              }
+            }
+          ],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "add": [
+              "SC-3",
+              "01900000-0000-7000-8000-000000001004"
+            ],
+            "why": "The reorder card said so."
+          },
+          "now": 1750000180000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": true,
+              "problem": null,
+              "item": {
+                "id": "01900000-0000-7000-8000-000000001001",
+                "key": "SC-1",
+                "typeId": "01900000-0000-7000-8000-000000000071",
+                "typeSlug": "story",
+                "parentId": null,
+                "projectId": "01900000-0000-7000-8000-000000000091",
+                "workspaceId": null,
+                "title": "Item 1",
+                "body": "Scenario work.",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "stepId": "c9-todo",
+                "priority": 0,
+                "archivedAt": null,
+                "heldAt": null,
+                "previewAt": null,
+                "trialAt": null,
+                "assigneeId": null,
+                "assigneeName": null,
+                "pipelineVersionId": null,
+                "origin": null,
+                "waits": {
+                  "dependsOn": [
+                    "01900000-0000-7000-8000-000000001003",
+                    "01900000-0000-7000-8000-000000001004"
+                  ],
+                  "blocks": [
+                    "01900000-0000-7000-8000-000000001002"
+                  ],
+                  "gates": [
+                    {
+                      "itemId": "01900000-0000-7000-8000-000000001002",
+                      "dependsOnId": "01900000-0000-7000-8000-000000001001",
+                      "wait": "finished",
+                      "step": null
+                    },
+                    {
+                      "itemId": "01900000-0000-7000-8000-000000001001",
+                      "dependsOnId": "01900000-0000-7000-8000-000000001003",
+                      "wait": "finished",
+                      "step": null
+                    },
+                    {
+                      "itemId": "01900000-0000-7000-8000-000000001001",
+                      "dependsOnId": "01900000-0000-7000-8000-000000001004",
+                      "wait": "finished",
+                      "step": null
+                    }
+                  ]
+                },
+                "createdAt": 21,
+                "updatedAt": 1750000180000
+              },
+              "comment": {
+                "kind": "comment",
+                "id": "0000ffff-0000-7000-8000-000000000003",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "commentId": "0000ffff-0000-7000-8000-000000000003",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Reordered from a conversation by Ada: The reorder card said so.\n\nNow waits for: SC-3 (Item 3), SC-4 (Item 4)",
+                "kindOfComment": "decision",
+                "options": null,
+                "mentions": [],
+                "pinned": false,
+                "attachments": [],
+                "createdAt": 1750000180000
+              },
+              "dependencies": {
+                "added": [
+                  "SC-3",
+                  "SC-4"
+                ],
+                "removed": [],
+                "stillWaitsFor": [
+                  "SC-3",
+                  "SC-4"
+                ],
+                "freed": false
+              }
+            }
+          },
+          "fired": [],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              }
+            }
+          ],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-dana",
+            "itemId": "01900000-0000-7000-8000-000000001002",
+            "remove": [
+              "SC-1"
+            ]
+          },
+          "now": 1750000240000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": true,
+              "problem": null,
+              "item": {
+                "id": "01900000-0000-7000-8000-000000001002",
+                "key": "SC-2",
+                "typeId": "01900000-0000-7000-8000-000000000071",
+                "typeSlug": "story",
+                "parentId": null,
+                "projectId": "01900000-0000-7000-8000-000000000091",
+                "workspaceId": null,
+                "title": "Item 2",
+                "body": "Scenario work.",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "stepId": "c9-todo",
+                "priority": 0,
+                "archivedAt": null,
+                "heldAt": null,
+                "previewAt": null,
+                "trialAt": null,
+                "assigneeId": null,
+                "assigneeName": null,
+                "pipelineVersionId": null,
+                "origin": null,
+                "waits": {
+                  "dependsOn": [],
+                  "blocks": [],
+                  "gates": []
+                },
+                "createdAt": 22,
+                "updatedAt": 1750000240000
+              },
+              "comment": {
+                "kind": "comment",
+                "id": "0000ffff-0000-7000-8000-000000000004",
+                "itemId": "01900000-0000-7000-8000-000000001002",
+                "commentId": "0000ffff-0000-7000-8000-000000000004",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "What SC-2 waits for was changed by Dana.\n\nNo longer waits for: SC-1 (Item 1)\n\nNothing SC-2 waits for is still open, so it can be picked up on the next tick.",
+                "kindOfComment": "decision",
+                "options": null,
+                "mentions": [],
+                "pinned": false,
+                "attachments": [],
+                "createdAt": 1750000240000
+              },
+              "dependencies": {
+                "added": [],
+                "removed": [
+                  "SC-1"
+                ],
+                "stillWaitsFor": [],
+                "freed": true
+              }
+            }
+          },
+          "fired": [],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001002"
+              }
+            }
+          ],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-dana",
+            "itemId": "01900000-0000-7000-8000-000000001003",
+            "add": [
+              "SC-1"
+            ]
+          },
+          "now": 1750000300000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": "SC-3 cannot wait for SC-1 — that would make the dependencies circular: SC-1 → SC-3 → SC-1.",
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001001"
+          },
+          "now": 1750000360000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": null,
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "update": [
+              {
+                "item": "SC-4",
+                "wait": "none"
+              }
+            ]
+          },
+          "now": 1750000420000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": true,
+              "problem": null,
+              "item": {
+                "id": "01900000-0000-7000-8000-000000001001",
+                "key": "SC-1",
+                "typeId": "01900000-0000-7000-8000-000000000071",
+                "typeSlug": "story",
+                "parentId": null,
+                "projectId": "01900000-0000-7000-8000-000000000091",
+                "workspaceId": null,
+                "title": "Item 1",
+                "body": "Scenario work.",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "stepId": "c9-todo",
+                "priority": 0,
+                "archivedAt": null,
+                "heldAt": null,
+                "previewAt": null,
+                "trialAt": null,
+                "assigneeId": null,
+                "assigneeName": null,
+                "pipelineVersionId": null,
+                "origin": null,
+                "waits": {
+                  "dependsOn": [
+                    "01900000-0000-7000-8000-000000001003",
+                    "01900000-0000-7000-8000-000000001004"
+                  ],
+                  "blocks": [],
+                  "gates": [
+                    {
+                      "itemId": "01900000-0000-7000-8000-000000001001",
+                      "dependsOnId": "01900000-0000-7000-8000-000000001003",
+                      "wait": "finished",
+                      "step": null
+                    },
+                    {
+                      "itemId": "01900000-0000-7000-8000-000000001001",
+                      "dependsOnId": "01900000-0000-7000-8000-000000001004",
+                      "wait": "none",
+                      "step": null
+                    }
+                  ]
+                },
+                "createdAt": 21,
+                "updatedAt": 1750000420000
+              },
+              "comment": {
+                "kind": "comment",
+                "id": "0000ffff-0000-7000-8000-000000000005",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "commentId": "0000ffff-0000-7000-8000-000000000005",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "What SC-1 waits for was changed by Ada.\n\nNow links to SC-4 (Item 4) without waiting for it — before, it waits for SC-4 (Item 4) to finish.",
+                "kindOfComment": "decision",
+                "options": null,
+                "mentions": [],
+                "pinned": false,
+                "attachments": [],
+                "createdAt": 1750000420000
+              },
+              "dependencies": {
+                "added": [],
+                "removed": [],
+                "updated": [
+                  "SC-4"
+                ],
+                "stillWaitsFor": [
+                  "SC-3"
+                ],
+                "freed": false
+              }
+            }
+          },
+          "fired": [],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001001"
+              }
+            }
+          ],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001004",
+            "add": [
+              {
+                "item": "SC-2",
+                "wait": "finished"
+              }
+            ],
+            "remove": [
+              "SC-9"
+            ]
+          },
+          "now": 1750000480000,
+          "result": {
+            "ok": true,
+            "data": {
+              "changed": false,
+              "problem": "There is no ticket SC-9.",
+              "item": null,
+              "comment": null,
+              "dependencies": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {},
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"record:changeDependencies\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:changeDependencies",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "add": [
+              "",
+              {
+                "item": "SC-2",
+                "wait": "soon"
+              }
+            ],
+            "remove": [
+              ""
+            ],
+            "update": [
+              {
+                "item": "SC-2"
+              }
+            ],
+            "why": 4
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"record:changeDependencies\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters",
+                "Invalid input",
+                "Too small: expected string to have >=1 characters",
+                "Invalid option: expected one of \"finished\"|\"reached\"|\"none\"",
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        }
+      ],
+      "after": {
+        "action_definitions": [],
+        "action_settings": [],
+        "agent_cli_tools": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Review it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "app_settings": [],
+        "attachment_removals": [],
+        "attachments": [],
+        "cli_tools": [],
+        "comment_mentions": [
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000001",
+            "target_type": "human",
+            "target_id": "01900000-0000-7000-8000-0000000000a2",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          },
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000002",
+            "target_type": "human",
+            "target_id": "01900000-0000-7000-8000-0000000000a5",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          }
+        ],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SC-3 was not applied: SC-3 waits on Approvers, and you are not in Approvers. Only somebody in Approvers can claim it or decide on it.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000060000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SC-3 was not applied: Dana holds it, and on a step that waits on Approvers only the person holding the item decides. Take it over from Dana first if you need to act on it.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000120000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Reordered from a conversation by Ada: The reorder card said so.\n\nNow waits for: SC-3 (Item 3), SC-4 (Item 4)",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000180000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "What SC-2 waits for was changed by Dana.\n\nNo longer waits for: SC-1 (Item 1)\n\nNothing SC-2 waits for is still open, so it can be picked up on the next tick.",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000240000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "What SC-1 waits for was changed by Ada.\n\nNow links to SC-4 (Item 4) without waiting for it — before, it waits for SC-4 (Item 4) to finish.",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000420000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "connector_bindings": [],
+        "devices": [
+          {
+            "id": "desktop-ada",
+            "person_id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "ada-laptop",
+            "token_hash": "hash-a",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-dana",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "dana-laptop",
+            "token_hash": "hash-d",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-eve",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "eve-laptop",
+            "token_hash": "hash-e",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "dispatch_leases": [],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a5"
+          },
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Approvers",
+            "created_at": 13
+          }
+        ],
+        "held_skill_copies": [],
+        "item_deps": [
+          {
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "depends_on_id": "01900000-0000-7000-8000-000000001003",
+            "wait": "finished",
+            "wait_step_id": null
+          },
+          {
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "depends_on_id": "01900000-0000-7000-8000-000000001004",
+            "wait": "none",
+            "wait_step_id": null
+          }
+        ],
+        "item_extensions": [],
+        "item_origins": [],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 11,
+            "updated_at": 11
+          }
+        ],
+        "item_watches": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 1750000420000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SC-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 22,
+            "updated_at": 1750000240000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SC-3",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-approval",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 23,
+            "updated_at": 23,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a1",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SC-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 24,
+            "updated_at": 24,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SC-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000093",
+            "title": "Item 5",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 25,
+            "updated_at": 25,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "jira_comment_links": [],
+        "jira_connections": [],
+        "job_events": [],
+        "job_occurrences": [],
+        "job_watch_checks": [],
+        "job_watch_states": [],
+        "jobs": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 50
+          }
+        ],
+        "mcp_servers": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "messages": [],
+        "module_change_proposals": [],
+        "module_test_results": [],
+        "module_tests": [],
+        "module_trial_grants": [],
+        "module_versions": [],
+        "modules": [],
+        "outbox": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "created_at": 2,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": 2,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": "dana@example.com",
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 3,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Eve",
+            "email": "eve@example.com",
+            "created_at": 4,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 4,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "c9-todo",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "c9-review",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e2"
+          },
+          {
+            "id": "c9-approval",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Approval",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "c9-done",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_update_conflicts": [],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 14,
+            "updated_at": 14,
+            "entry_step_id": "c9-todo",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a5",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000093",
+            "name": "Arriving",
+            "key_prefix": "AR",
+            "created_at": 15,
+            "updated_at": 15,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a1",
+            "adopting_at": 15,
+            "archived_at": null
+          }
+        ],
+        "published_sections": [],
+        "queued_message_receipts": [],
+        "record_backfills": [],
+        "record_commands": [],
+        "record_pending": [],
+        "repository_indexes": [],
+        "retired_attachment_files": [],
+        "run_events": [],
+        "runs": [],
+        "side_calls": [],
+        "skill_proposals": [],
+        "skill_versions": [],
+        "skills": [],
+        "step_routes": [
+          {
+            "id": "c9-route-0",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-todo",
+            "result_key": "done",
+            "label": "Implemented",
+            "tone": "info",
+            "target": "c9-review",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-1",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "approved",
+            "label": "Approved",
+            "tone": "info",
+            "target": "c9-approval",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-2",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "changes_requested",
+            "label": "Changes requested",
+            "tone": "info",
+            "target": "c9-todo",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-3",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-approval",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "info",
+            "target": "c9-done",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "suggested_reply_uses": [],
+        "template_versions": [],
+        "transitions": [],
+        "trial_outcomes": [],
+        "trial_rounds": [],
+        "trial_stops": [],
+        "workspaces": []
+      }
+    },
+    {
+      "what": "W8 LB-1: an item type changed on the record by an administrator's device, and here by the desktop's own itemTypes:update",
+      "tables": {
+        "action_definitions": [],
+        "action_settings": [],
+        "agent_cli_tools": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Review it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "app_settings": [],
+        "attachment_removals": [],
+        "attachments": [],
+        "cli_tools": [],
+        "comment_mentions": [],
+        "comments": [],
+        "connector_bindings": [],
+        "devices": [
+          {
+            "id": "desktop-ada",
+            "person_id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "ada-laptop",
+            "token_hash": "hash-a",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-dana",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "dana-laptop",
+            "token_hash": "hash-d",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-eve",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "eve-laptop",
+            "token_hash": "hash-e",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "dispatch_leases": [],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a5"
+          },
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Approvers",
+            "created_at": 13
+          }
+        ],
+        "held_skill_copies": [],
+        "item_deps": [],
+        "item_extensions": [],
+        "item_origins": [],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 11,
+            "updated_at": 11
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "local",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"string\"},\"steps\":{\"type\":\"string\"}},\"required\":[\"severity\"]}",
+            "action_overrides": "{}",
+            "created_at": 12,
+            "updated_at": 12
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000073",
+            "project_id": "01900000-0000-7000-8000-000000000093",
+            "pack_slug": "local",
+            "slug": "chore",
+            "label": "Chore",
+            "plural": "Chores",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 12,
+            "updated_at": 12
+          }
+        ],
+        "item_watches": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "jira_comment_links": [],
+        "jira_connections": [],
+        "job_events": [],
+        "job_occurrences": [],
+        "job_watch_checks": [],
+        "job_watch_states": [],
+        "jobs": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 50
+          }
+        ],
+        "mcp_servers": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "messages": [],
+        "module_change_proposals": [],
+        "module_test_results": [],
+        "module_tests": [],
+        "module_trial_grants": [],
+        "module_versions": [],
+        "modules": [],
+        "outbox": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "created_at": 2,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": 2,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": "dana@example.com",
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 3,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Eve",
+            "email": "eve@example.com",
+            "created_at": 4,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 4,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "c9-todo",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "c9-review",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e2"
+          },
+          {
+            "id": "c9-approval",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Approval",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "c9-done",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_update_conflicts": [],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 14,
+            "updated_at": 14,
+            "entry_step_id": "c9-todo",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a5",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000093",
+            "name": "Arriving",
+            "key_prefix": "AR",
+            "created_at": 15,
+            "updated_at": 15,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a1",
+            "adopting_at": 15,
+            "archived_at": null
+          }
+        ],
+        "published_sections": [],
+        "queued_message_receipts": [],
+        "record_backfills": [],
+        "record_commands": [],
+        "record_pending": [],
+        "repository_indexes": [],
+        "retired_attachment_files": [],
+        "run_events": [],
+        "runs": [],
+        "side_calls": [],
+        "skill_proposals": [],
+        "skill_versions": [],
+        "skills": [],
+        "step_routes": [
+          {
+            "id": "c9-route-0",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-todo",
+            "result_key": "done",
+            "label": "Implemented",
+            "tone": "info",
+            "target": "c9-review",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-1",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "approved",
+            "label": "Approved",
+            "tone": "info",
+            "target": "c9-approval",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-2",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-review",
+            "result_key": "changes_requested",
+            "label": "Changes requested",
+            "tone": "info",
+            "target": "c9-todo",
+            "position": 2,
+            "traversal_limit": null
+          },
+          {
+            "id": "c9-route-3",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "c9-approval",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "info",
+            "target": "c9-done",
+            "position": 3,
+            "traversal_limit": null
+          }
+        ],
+        "suggested_reply_uses": [],
+        "template_versions": [],
+        "transitions": [],
+        "trial_outcomes": [],
+        "trial_rounds": [],
+        "trial_stops": [],
+        "workspaces": []
+      },
+      "stored": [],
+      "calls": [
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-unknown",
+            "id": "01900000-0000-7000-8000-000000000072",
+            "label": "Defect"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "this record does not know the device that asked, so it changed nothing."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-dana",
+            "id": "01900000-0000-7000-8000-000000000072",
+            "label": "Defect"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "only an administrator of your organisation can change a project's item types on its record."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "01900000-0000-7000-8000-00000000007f",
+            "label": "Defect"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "this record no longer has that item type, so nothing was changed."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "01900000-0000-7000-8000-000000000073",
+            "label": "Task"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "the project this item type is on is still arriving on the record, so it cannot be changed yet."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "01900000-0000-7000-8000-000000000072",
+            "label": "  Defect  ",
+            "plural": "Defects"
+          },
+          "now": 1750000060000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": {
+                "id": "01900000-0000-7000-8000-000000000072",
+                "projectId": "01900000-0000-7000-8000-000000000091",
+                "slug": "bug",
+                "packSlug": "local",
+                "label": "Defect",
+                "plural": "Defects",
+                "container": false,
+                "specShape": {
+                  "type": "object",
+                  "properties": {
+                    "severity": {
+                      "type": "string"
+                    },
+                    "steps": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "severity"
+                  ]
+                },
+                "actionOverrides": {},
+                "createdAt": 12,
+                "updatedAt": 1750000060000
+              },
+              "problem": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "01900000-0000-7000-8000-000000000071",
+            "container": true
+          },
+          "now": 1750000120000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "“Story” comes from the developer pack, so whether it holds other items is the pack's. You can rename it and add optional fields of your own."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "01900000-0000-7000-8000-000000000071",
+            "actionOverrides": {
+              "implement": "build"
+            }
+          },
+          "now": 1750000180000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "“Story” comes from the developer pack, so what an action means on it is the pack's. You can rename it and add optional fields of your own."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "01900000-0000-7000-8000-000000000071",
+            "fields": [
+              {
+                "name": "Customer name",
+                "kind": "string",
+                "required": false
+              }
+            ]
+          },
+          "now": 1750000240000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": {
+                "id": "01900000-0000-7000-8000-000000000071",
+                "projectId": "01900000-0000-7000-8000-000000000091",
+                "slug": "story",
+                "packSlug": "developer",
+                "label": "Story",
+                "plural": "Stories",
+                "container": false,
+                "specShape": {
+                  "type": "object",
+                  "properties": {
+                    "customer_name": {
+                      "type": "string",
+                      "x-eo-added": true
+                    }
+                  },
+                  "required": []
+                },
+                "actionOverrides": {},
+                "createdAt": 11,
+                "updatedAt": 1750000240000
+              },
+              "problem": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "01900000-0000-7000-8000-000000000072",
+            "fields": [
+              {
+                "name": "severity",
+                "kind": "number",
+                "required": true
+              },
+              {
+                "name": "Found in",
+                "kind": "string list",
+                "required": false
+              }
+            ]
+          },
+          "now": 1750000300000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": {
+                "id": "01900000-0000-7000-8000-000000000072",
+                "projectId": "01900000-0000-7000-8000-000000000091",
+                "slug": "bug",
+                "packSlug": "local",
+                "label": "Defect",
+                "plural": "Defects",
+                "container": false,
+                "specShape": {
+                  "type": "object",
+                  "properties": {
+                    "severity": {
+                      "type": "number"
+                    },
+                    "found_in": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "severity"
+                  ]
+                },
+                "actionOverrides": {},
+                "createdAt": 12,
+                "updatedAt": 1750000300000
+              },
+              "problem": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "itemTypes:update",
+          "payload": {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "label": "Bug",
+            "fields": [
+              {
+                "name": "severity",
+                "kind": "string",
+                "required": false
+              }
+            ]
+          },
+          "now": 1750000360000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": {
+                "id": "01900000-0000-7000-8000-000000000072",
+                "projectId": "01900000-0000-7000-8000-000000000091",
+                "packSlug": "local",
+                "slug": "bug",
+                "label": "Bug",
+                "plural": "Defects",
+                "container": false,
+                "specShape": {
+                  "type": "object",
+                  "properties": {
+                    "severity": {
+                      "type": "string"
+                    }
+                  },
+                  "required": []
+                },
+                "itemCount": 0
+              },
+              "problem": null
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "itemTypes:update",
+          "payload": {
+            "id": "01900000-0000-7000-8000-00000000007f",
+            "label": "Gone"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "That item type is not here any more."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "itemTypes:update",
+          "payload": {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "container": true
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "“Story” comes from the developer pack, so whether it holds other items is the pack's. You can rename it and add optional fields of your own."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "itemTypes:update",
+          "payload": {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "label": "Story",
+            "plural": "Stories",
+            "fields": [
+              {
+                "name": "Size",
+                "kind": "number",
+                "required": true
+              }
+            ]
+          },
+          "now": 1750000420000,
+          "result": {
+            "ok": true,
+            "data": {
+              "type": null,
+              "problem": "“size” cannot be required. A field added to “Story”, which the developer pack ships, is optional, so whatever files one without it — the pack's own template, a plan, a job or a module — keeps working."
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {},
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"record:updateItemType\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "record:updateItemType",
+          "payload": {
+            "deviceId": "desktop-ada",
+            "id": "",
+            "label": "",
+            "fields": [
+              {
+                "name": "",
+                "kind": "date"
+              }
+            ],
+            "container": 1
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"record:updateItemType\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters",
+                "Too small: expected string to have >=1 characters",
+                "Invalid input: expected boolean, received number",
+                "Too small: expected string to have >=1 characters",
+                "Invalid option: expected one of \"string\"|\"number\"|\"boolean\"|\"string list\"",
+                "Invalid input: expected boolean, received undefined"
+              ]
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        },
+        {
+          "channel": "itemTypes:update",
+          "payload": {
+            "label": ""
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"itemTypes:update\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "fired": [],
+          "pushes": [],
+          "stored": []
+        }
+      ],
+      "after": {
+        "action_definitions": [],
+        "action_settings": [],
+        "agent_cli_tools": [],
+        "agent_mcp_servers": [],
+        "agent_skills": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Build it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "Reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "Review it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 12,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "app_settings": [],
+        "attachment_removals": [],
+        "attachments": [],
+        "cli_tools": [],
+        "comment_mentions": [],
+        "comments": [],
+        "connector_bindings": [],
+        "devices": [
+          {
+            "id": "desktop-ada",
+            "person_id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "ada-laptop",
+            "token_hash": "hash-a",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-dana",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "dana-laptop",
+            "token_hash": "hash-d",
+            "created_at": 3,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "desktop-eve",
+            "person_id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "eve-laptop",
+            "token_hash": "hash-e",
+            "created_at": 4,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "dispatch_leases": [],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a5"
+          },
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Approvers",
+            "created_at": 13
+          }
+        ],
+        "held_skill_copies": [],
+        "item_deps": [],
+        "item_extensions": [],
+        "item_origins": [],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"customer_name\":{\"type\":\"string\",\"x-eo-added\":true}},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 11,
+            "updated_at": 1750000240000
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "local",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Defects",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"string\"}},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 12,
+            "updated_at": 1750000360000
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000073",
+            "project_id": "01900000-0000-7000-8000-000000000093",
+            "pack_slug": "local",
+            "slug": "chore",
+            "label": "Chore",
+            "plural": "Chores",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{}",
+            "created_at": 12,
+            "updated_at": 12
+          }
+        ],
+        "item_watches": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "c9-todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 21,
+            "updated_at": 21,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "jira_comment_links": [],
+        "jira_connections": [],
+        "job_events": [],
+        "job_occurrences": [],
+        "job_watch_checks": [],
+        "job_watch_states": [],
+        "jobs": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 50
+          }
+        ],
+        "mcp_servers": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "messages": [],
+        "module_change_proposals": [],
+        "module_test_results": [],
+        "module_tests": [],
+        "module_trial_grants": [],
+        "module_versions": [],
+        "modules": [],
+        "outbox": [],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "Ada",
+            "email": "ada@example.com",
+            "created_at": 2,
+            "is_admin": 1,
+            "invited_at": null,
+            "accepted_at": 2,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": "dana@example.com",
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 3,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Eve",
+            "email": "eve@example.com",
+            "created_at": 4,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": 4,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "c9-todo",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "c9-review",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e2"
+          },
+          {
+            "id": "c9-approval",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Approval",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "c9-done",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_update_conflicts": [],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 14,
+            "updated_at": 14,
+            "entry_step_id": "c9-todo",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a5",
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000093",
+            "name": "Arriving",
+            "key_prefix": "AR",
+            "created_at": 15,
+            "updated_at": 15,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": "01900000-0000-7000-8000-0000000000a1",
+            "adopting_at": 15,
             "archived_at": null
           }
         ],

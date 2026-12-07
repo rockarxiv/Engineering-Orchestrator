@@ -421,7 +421,7 @@ impl SupervisorReviews {
 
     /// `writeReviewNote(item, runId, note)`: one committed note, under its own id, as the
     /// reviewed run. A failure is said and counted, and the note left to the next look.
-    pub(crate) fn write_review_note(
+    pub(crate) async fn write_review_note(
         &self,
         supervisor: &Supervisor,
         item: &Value,
@@ -434,7 +434,9 @@ impl SupervisorReviews {
         }
         let args =
             json!({ "scope": note["scope"], "text": note["text"], "replaces": note["replaces"] });
-        let written = supervisor.note_memory_as(item, run_id, &args, true, Some(&id));
+        let written = supervisor
+            .note_memory_as(item, run_id, &args, true, Some(&id))
+            .await;
         let failed = match written {
             Ok(answer) if answer["ok"] == json!(true) => None,
             Ok(answer) => Some(text(&answer, "problem").to_owned()),
@@ -739,7 +741,7 @@ impl Reviews for SupervisorReviews {
                 if held.state.borrow().shutting_down {
                     break;
                 }
-                me.write_review_note(&held, &item, &run_id, &note);
+                me.write_review_note(&held, &item, &run_id, &note).await;
                 tokio::task::yield_now().await;
             }
             me.writing_unwritten.set(false);
@@ -768,34 +770,50 @@ impl Reviews for SupervisorReviews {
     /// `archiveAfterRun(item)`'s pass (S10d, EO-720): `archiveUnusedSkills` over the project's
     /// reach (`archiveReachOf`: a desktop archives only its own global skills for a project it
     /// moved to the record) under the guardrails as they stand now. What it could not do is said
-    /// in a message, or left for the next pass; a failure is reported and the run goes on.
-    fn archive_after_run(&self, project_id: &str) {
+    /// in a message — through the record seam, which sends one about a project somebody moved to
+    /// the organisation's record there (`record.sendMessage`, W8 LB-3) — or left for the next
+    /// pass; a failure is reported and the run goes on.
+    fn archive_after_run(&self, project_id: &str) -> LocalFuture<()> {
         let Some(supervisor) = self.supervisor() else {
-            return;
+            return Box::pin(std::future::ready(()));
         };
-        let store = supervisor.store.as_ref();
-        let passed = (|| -> Outcome<Value> {
-            let guards = supervisor.read_guards()?;
-            let global_only = supervisor.options.runs_where != "server"
-                && store.read(|connection| {
-                    crate::core::record::record_role::project_moved_to_the_record(
-                        connection, project_id,
-                    )
-                })?;
-            crate::core::repo::skills::archive_unused_skills(
-                store,
-                project_id,
-                global_only,
-                &json!({
-                    "staleAfterRuns": guards["skillStaleAfterRuns"],
-                    "archiveAfterRuns": guards["skillArchiveAfterRuns"],
-                }),
-                &|message: &Value| crate::core::repo::skills::send_here(store, message),
-            )
-        })();
-        if let Err(error) = passed {
-            supervisor.warn("the pass archiving unused agent skills failed", &error);
-        }
+        let project_id = project_id.to_owned();
+        Box::pin(async move {
+            let store = supervisor.store.as_ref();
+            let passed = async {
+                let guards = supervisor.read_guards()?;
+                let global_only = supervisor.options.runs_where != "server"
+                    && store.read(|connection| {
+                        crate::core::record::record_role::project_moved_to_the_record(
+                            connection,
+                            &project_id,
+                        )
+                    })?;
+                let send = |message: &Value| -> LocalFuture<Outcome<Value>> {
+                    match supervisor.seams.record.send_message(message) {
+                        Some(sending) => sending,
+                        None => Box::pin(std::future::ready(crate::core::repo::skills::send_here(
+                            store, message,
+                        ))),
+                    }
+                };
+                crate::core::repo::skills::archive_unused_skills_sending(
+                    store,
+                    &project_id,
+                    global_only,
+                    &json!({
+                        "staleAfterRuns": guards["skillStaleAfterRuns"],
+                        "archiveAfterRuns": guards["skillArchiveAfterRuns"],
+                    }),
+                    &send,
+                )
+                .await
+            }
+            .await;
+            if let Err(error) = passed {
+                supervisor.warn("the pass archiving unused agent skills failed", &error);
+            }
+        })
     }
 }
 

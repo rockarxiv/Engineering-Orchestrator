@@ -101,7 +101,7 @@ use serde_json::{Map, Value, json};
 
 use super::js;
 use super::store::Store;
-use super::write::{Writer, new_id};
+use super::write::Writer;
 use super::{expected, object};
 use crate::core::ids::Ids;
 use crate::core::jobs::versions::{
@@ -342,14 +342,20 @@ fn check_webhook_unattended(payload: Option<&Value>) -> Result<WebhookUnattended
 /// `announcePipeline(createPipelineCommand(db, payload))`.
 fn create(writer: &Writer, payload: Create) -> Result<Value, String> {
     let now = writer.now();
-    let answer = writer.write(|transaction| create_pipeline(transaction, now, &payload))?;
+    let answer = writer
+        .write(|transaction| create_pipeline(transaction, now, &payload, &|| writer.new_id()))?;
     writer.push("config:changed", json!({}));
     Ok(answer)
 }
 
 /// `createPipelineCommand`: an empty pipeline on the project named, or else the one the window
 /// is on, positioned at `Date.now()`; or the refusal, with nothing written.
-fn create_pipeline(connection: &Connection, now: i64, payload: &Create) -> Fallible<Value> {
+fn create_pipeline(
+    connection: &Connection,
+    now: i64,
+    payload: &Create,
+    mint: &dyn Fn() -> String,
+) -> Fallible<Value> {
     let named = match &payload.project_id {
         Some(id) => Some(Sql::Text(id.clone())),
         None => active_project_id(connection)?,
@@ -359,7 +365,7 @@ fn create_pipeline(connection: &Connection, now: i64, payload: &Create) -> Falli
     };
     // `createPipeline`, every column drizzle names: its defaults (`false`, `[]`) bound, NULL for
     // the rest.
-    let id = new_id();
+    let id = mint();
     let icon = payload.icon.clone().map_or(Sql::Null, Sql::Text);
     connection.execute(
         "INSERT INTO pipelines (id, project_id, name, icon, entry_step_id, position, preview_item, trial_at, \

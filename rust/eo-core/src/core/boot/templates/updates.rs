@@ -318,11 +318,11 @@ fn create_added_boards(
                     &newest.document,
                     &added,
                     &project_id,
-                    &author(&slug, &newest.version),
-                    &format!(
+                    Some(&author(&slug, &newest.version)),
+                    Some(&format!(
                         "Created by the {title} template's {} update, which adds this board.",
                         newest.version
-                    ),
+                    )),
                     now,
                     &binding,
                 )?;
@@ -378,15 +378,16 @@ fn share_while_unsplit(
     )
 }
 
-/// `createTemplateBoards(db, document, indexes, projectId, version)`.
+/// `createTemplateBoards(db, document, indexes, projectId, version)`. `created_by` and
+/// `release_notes` are `None` for the TypeScript's `null`, as the gallery's adopt path passes them.
 #[allow(clippy::too_many_arguments)]
 pub fn create_template_boards(
     store: &Store,
     document: &Value,
     indexes: &[usize],
     project_id: &Value,
-    created_by: &str,
-    release_notes: &str,
+    created_by: Option<&str>,
+    release_notes: Option<&str>,
     now: i64,
     bound: &Binding,
 ) -> Outcome<Vec<CreatedBoard>> {
@@ -548,8 +549,8 @@ pub fn create_template_boards(
             let options = GraphOptions {
                 entry_step_id: Some(entry),
                 entry_rules: Some(rules),
-                created_by: Some(created_by.to_owned()),
-                release_notes: Some(release_notes.to_owned()),
+                created_by: created_by.map(str::to_owned),
+                release_notes: release_notes.map(str::to_owned),
             };
             let written = store.write(|connection| {
                 replace_pipeline_graph(connection, &writer, &pipeline_id, &steps, &routes, &options)

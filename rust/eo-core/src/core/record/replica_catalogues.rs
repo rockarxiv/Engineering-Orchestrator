@@ -398,6 +398,64 @@ pub(crate) fn upsert_replica_skill_in(
     Ok(Ok(()))
 }
 
+/// `writeMovedSkill(db, skill, projectId)` (EO-325, rust/W8.md LB-1): a project's skill as a move
+/// carried it to the record, by the sender's id with every column as it arrived and the project as
+/// the record's own. Not through [`upsert_replica_skill_in`]: that archives whatever holds the
+/// slug, which a move may not do to the organisation's own skill; the caller refuses a clash by
+/// name first. A person's lock refuses the copy, unless it is the same copy again.
+pub(crate) fn write_moved_skill(
+    writer: &Writer,
+    connection: &Connection,
+    skill: &Value,
+    project_id: &str,
+    now: i64,
+) -> rusqlite::Result<Result<(), String>> {
+    let id = js_text(&field(skill, "id"));
+    let before = skill_here(connection, &id)?.map(|(held, _)| held);
+    if let Some(held) = &before
+        && field(held, "locked") == json!(true)
+    {
+        if same_skill(held, skill) {
+            return Ok(Ok(()));
+        }
+        return Ok(Err(format!(
+            "a person locked the skill \"{}\" on this record, so the moved copy was not written over it; unlock it there and move \
+             the project again",
+            js_text(&field(skill, "slug"))
+        )));
+    }
+    let (scope_kind, scope_id) = scope_columns(&scope_of(skill));
+    connection.execute(
+        "INSERT INTO skills (id, slug, name, description, body, files, disable_model_invocation, enabled, scope, scope_id, \
+         project_id, created_at, updated_at, local_changed_at, archived_at, created_by, locked) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17) \
+         ON CONFLICT (id) DO UPDATE SET slug = ?2, name = ?3, description = ?4, body = ?5, files = ?6, \
+         disable_model_invocation = ?7, enabled = ?8, scope = ?9, scope_id = ?10, project_id = ?11, updated_at = ?13, \
+         local_changed_at = ?14, archived_at = ?15, created_by = ?16, locked = ?17",
+        rusqlite::params_from_iter([
+            bound(&id),
+            bind(&field(skill, "slug")),
+            bind(&field(skill, "name")),
+            bind(&field(skill, "description")),
+            bind(&field(skill, "body")),
+            json_text(&field(skill, "files")),
+            bind(&field(skill, "disableModelInvocation")),
+            bind(&field(skill, "enabled")),
+            bind(&scope_kind),
+            bind(&scope_id),
+            bound(project_id),
+            bind(&field(skill, "createdAt")),
+            bind(&field(skill, "updatedAt")),
+            Sql::Integer(now),
+            bind(&field(skill, "archivedAt")),
+            bind(&field(skill, "createdBy")),
+            bind(&field(skill, "locked")),
+        ]),
+    )?;
+    version_copy(writer, connection, before.as_ref(), skill, now)?;
+    Ok(Ok(()))
+}
+
 /// `holdSkillCopy(db, skill, projectId, problem, at)`: a copy the lock refused, kept to write
 /// once the lock no longer stands in its way — unless a newer one is held already.
 pub(crate) fn hold_skill_copy(

@@ -245,7 +245,7 @@ fn knows_version(connection: &Connection, version_id: &Value) -> rusqlite::Resul
 }
 
 /// `keepArrivedOrigin(db, itemId, origin)` and `upsertItemOrigin`.
-fn keep_arrived_origin(
+pub(crate) fn keep_arrived_origin(
     connection: &Connection,
     item_id: &Value,
     origin: &Value,
@@ -517,7 +517,7 @@ fn section_published(connection: &Connection, section: &str) -> rusqlite::Result
 }
 
 /// `trialColumnsOf(trial)`: at, conversation, target, plan, step sources, actions.
-fn trial_columns(trial: &Value) -> [Sql; 6] {
+pub(crate) fn trial_columns(trial: &Value) -> [Sql; 6] {
     if trial.is_null() {
         return [
             Sql::Null,
@@ -545,7 +545,7 @@ fn trial_columns(trial: &Value) -> [Sql; 6] {
 }
 
 /// `watchColumns(watch)`: every, give up, never.
-fn watch_columns(watch: &Value) -> [Sql; 3] {
+pub(crate) fn watch_columns(watch: &Value) -> [Sql; 3] {
     [
         bind(&field(watch, "everyMinutes")),
         bind(&field(watch, "giveUpAfterHours")),

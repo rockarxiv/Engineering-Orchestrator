@@ -870,15 +870,64 @@ pub fn archive_unused_skills(
     ageing: &Value,
     send: &dyn Fn(&Value) -> Outcome<Value>,
 ) -> Outcome<Value> {
+    match archive_pass(store, project_id, global_only, ageing)? {
+        Pass::Done(answer) => Ok(answer),
+        Pass::Tell(telling) => {
+            let sent = send(&telling.message);
+            told(store, telling, sent)
+        }
+    }
+}
+
+/// [`archive_unused_skills`] with a `sendMessage` that waits on its answer: the device record's,
+/// which sends a message about a project somebody moved to the organisation's record there
+/// (`record.sendMessage`, EO-726; W8 LB-3).
+pub async fn archive_unused_skills_sending(
+    store: &Store,
+    project_id: &str,
+    global_only: bool,
+    ageing: &Value,
+    send: &dyn Fn(&Value) -> crate::core::supervisor::seams::LocalFuture<Outcome<Value>>,
+) -> Outcome<Value> {
+    match archive_pass(store, project_id, global_only, ageing)? {
+        Pass::Done(answer) => Ok(answer),
+        Pass::Tell(telling) => {
+            let sent = send(&telling.message).await;
+            told(store, telling, sent)
+        }
+    }
+}
+
+/// What a pass comes to short of the message it may send: its answer, or the refusal to say.
+enum Pass {
+    Done(Value),
+    Tell(Telling),
+}
+
+/// `tellRefusal`'s message, and what is remembered once it is sent.
+struct Telling {
+    project_id: String,
+    problem: String,
+    message: Value,
+    ids: Vec<Value>,
+}
+
+/// `archiveUnusedSkills` up to the message it may send.
+fn archive_pass(
+    store: &Store,
+    project_id: &str,
+    global_only: bool,
+    ageing: &Value,
+) -> Outcome<Pass> {
     let due =
         store.read(|connection| Ok(due_skills(connection, project_id, global_only, ageing)))??;
     if due.is_empty() {
-        return Ok(json!({ "archived": [] }));
+        return Ok(Pass::Done(json!({ "archived": [] })));
     }
     if let Some(lock) = section_lock_for(store, "skills:archive").transpose()?
         && !lock.is_null()
     {
-        return tell_refusal(store, project_id, &due, &lock, send);
+        return tell_refusal(store, project_id, &due, &lock);
     }
     let local_changed_at = store.now();
     let archived = store.write(|connection| {
@@ -903,7 +952,7 @@ pub fn archive_unused_skills(
     if !archived.is_empty() {
         store.push("config:changed", json!({}));
     }
-    Ok(json!({ "archived": archived }))
+    Ok(Pass::Done(json!({ "archived": archived })))
 }
 
 /// `refusalToldKey(projectId)`.
@@ -918,8 +967,7 @@ fn tell_refusal(
     project_id: &str,
     due: &[(Value, i64)],
     lock: &Value,
-    send: &dyn Fn(&Value) -> Outcome<Value>,
-) -> Outcome<Value> {
+) -> Outcome<Pass> {
     let by = match &lock["publishedBy"] {
         Value::Null => String::new(),
         by if !eo_js::Js::of(by).truthy() => String::new(),
@@ -939,7 +987,9 @@ fn tell_refusal(
         .iter()
         .all(|(skill, _)| told.contains(&js_text(&skill["id"])))
     {
-        return Ok(json!({ "archived": [], "told": false, "problem": problem }));
+        return Ok(Pass::Done(
+            json!({ "archived": [], "told": false, "problem": problem }),
+        ));
     }
     let one = due.len() == 1;
     let which = if one {
@@ -972,13 +1022,28 @@ fn tell_refusal(
         if one { "It is" } else { "They are" },
         if one { "it" } else { "them" }
     ));
-    let sent = send(&json!({
-        "recipientId": LOCAL_PERSON_ID,
-        "projectId": project_id,
-        "source": ARCHIVAL_HELD_SOURCE,
-        "body": lines.join("\n"),
+    Ok(Pass::Tell(Telling {
+        project_id: project_id.to_owned(),
+        problem,
+        message: json!({
+            "recipientId": LOCAL_PERSON_ID,
+            "projectId": project_id,
+            "source": ARCHIVAL_HELD_SOURCE,
+            "body": lines.join("\n"),
+        }),
+        ids: due.iter().map(|(skill, _)| skill["id"].clone()).collect(),
     }))
-    .unwrap_or_else(|Thrown(problem)| json!({ "ok": false, "problem": problem }));
+}
+
+/// The rest of `tellRefusal`: the skills remembered as told only once the message is written.
+fn told(store: &Store, telling: Telling, sent: Outcome<Value>) -> Outcome<Value> {
+    let Telling {
+        project_id,
+        problem,
+        ids,
+        ..
+    } = telling;
+    let sent = sent.unwrap_or_else(|Thrown(problem)| json!({ "ok": false, "problem": problem }));
     if sent["ok"] != json!(true) {
         return Ok(json!({
             "archived": [],
@@ -989,11 +1054,7 @@ fn tell_refusal(
             ),
         }));
     }
-    super::settings::set_setting(
-        store,
-        &key,
-        &Value::Array(due.iter().map(|(skill, _)| skill["id"].clone()).collect()),
-    )?;
+    super::settings::set_setting(store, &refusal_told_key(&project_id), &Value::Array(ids))?;
     Ok(json!({ "archived": [], "told": true, "problem": problem }))
 }
 

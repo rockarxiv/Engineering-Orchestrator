@@ -20,6 +20,8 @@ mod assist_answers;
 mod assist_channels;
 #[path = "ported/assist_presses.rs"]
 mod assist_presses;
+#[path = "ported/assist_publish.rs"]
+mod assist_publish;
 #[path = "ported/assist_view.rs"]
 mod assist_view;
 #[path = "ported/assistant.rs"]
@@ -112,6 +114,8 @@ mod pipeline_transfer;
 mod pipelines;
 #[path = "ported/pipelines_writes.rs"]
 mod pipelines_writes;
+#[path = "ported/project_moves.rs"]
+mod project_moves;
 #[path = "ported/projects.rs"]
 mod projects;
 #[path = "ported/projects_writes.rs"]
