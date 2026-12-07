@@ -72,14 +72,16 @@
 //! answered by the job scheduler where the core owns `jobs` too (`super::jobs::run_now`).
 //!
 //! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
-//! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls: `work:submitItem`,
-//! `work:submitPlan`, `jobs:testEvent`, `jobs:placement`, `pipeline:save`, `jira:import`,
+//! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls (`work:submitItem`
+//! and `work:submitPlan` are the core's since rust/W8.md LA-1, [`making`]): `jobs:testEvent`,
+//! `jobs:placement`, `pipeline:save`, `jira:import`,
 //! `gallery:openFirstItemChat`, `costs:getDaily`, `repositoryIntelligence:setConfig`; S12c's
 //! `sections:publish`; the rest of `assistCommands.ts` and `scenarioCommands.ts` (a trial's
 //! discard asked of the core). Still reaching the engine from Node: `repositoryIntelligence`'s
 //! index channels (the item lock and `cancelRun`, with the indexer the developer pack's) and the
 //! record's `record:work` (`offerWork`, S12).
 
+pub mod assist_answers;
 pub mod assist_presses;
 pub mod assist_view;
 pub mod backends;
@@ -94,6 +96,7 @@ pub mod gallery;
 pub mod identity;
 pub mod indexes;
 pub mod live;
+pub mod making;
 pub mod modules;
 pub mod moves;
 pub mod pipelines;
@@ -168,6 +171,8 @@ pub struct Channels {
     modules: Rc<modules::Modules>,
     /// The gallery's seams and the cards it last listed (W8 C6).
     gallery: Rc<gallery::Held>,
+    /// The creation door's module checks, where this core can run them (W8 LA-1).
+    entry_checker: Option<super::jobs::entry::EntryChecker>,
 }
 
 /// `handleIpcRequest`'s answer to a handler that threw, or to an answer that broke its own
@@ -265,7 +270,15 @@ impl Channels {
             pack: Rc::new(super::supervisor::seams::Unwired),
             machine: std::sync::Arc::new(super::machine::NoMachine),
             gallery: Rc::new(gallery::Held::default()),
+            entry_checker: None,
         }
+    }
+
+    /// The same handlers, the creation door's module checks run by `checker` (W8 LA-1).
+    #[must_use]
+    pub fn with_entry_checker(mut self, checker: Option<super::jobs::entry::EntryChecker>) -> Self {
+        self.entry_checker = checker;
+        self
     }
 
     /// The same handlers, asking the machine's dialogs through `machine` (W8 C2).
@@ -422,14 +435,44 @@ impl Channels {
                     }
                 })
             }),
+            // W8 LA-2: a pipeline's held template update and origin, on whichever record holds
+            // them; a payload the reader cannot follow handed back whole.
+            _ if pipelines::HELD_CHANNELS.contains(&channel) => {
+                let answering = pipelines::answer_held(
+                    Rc::clone(&self.store),
+                    Rc::clone(&self.gallery),
+                    channel,
+                    payload,
+                    Some(self.modules.host.is_some()),
+                )?;
+                let writer = Rc::clone(&self.store);
+                let channel = channel.to_owned();
+                let payload = payload.cloned();
+                return Some(Box::pin(async move {
+                    match answering.await {
+                        pipelines::Answered::Envelope(answer) => answer,
+                        pipelines::Answered::HandBack => {
+                            writer
+                                .writer()
+                                .forward(crate::router::Request {
+                                    window: "main".to_owned(),
+                                    channel,
+                                    payload,
+                                })
+                                .await
+                        }
+                    }
+                }));
+            }
             // W8 C4a: divergence and the published sections, on the core's store; a section
             // whose document is the backend's handed back to it whole.
             _ if pipelines::CHANNELS.contains(&channel) => {
-                return match pipelines::answer_with(
+                return match pipelines::answer_with_host(
                     &self.store,
                     self.supervisor.as_ref(),
                     channel,
                     payload,
+                    Some(self.modules.host.is_some()),
                 )? {
                     pipelines::Answered::Envelope(answer) => {
                         Some(Box::pin(std::future::ready(answer)) as LocalFuture<Value>)
@@ -508,6 +551,15 @@ impl Channels {
                         }
                     }
                 }));
+            }
+            // W8 LA-1: work filed through the creation door.
+            _ if making::CHANNELS.contains(&channel) => {
+                let making = making::Making {
+                    store: Rc::clone(&self.store),
+                    supervisor: Rc::clone(&self.supervisor),
+                    checker: self.entry_checker.clone(),
+                };
+                return making::answer_later(&making, channel, payload);
             }
             // W8 C2: records, memory and files.
             // W8 C5: the module catalogue.
@@ -645,6 +697,24 @@ impl Channels {
 impl Subsystem for Channels {
     /// `core.channels.answer({ channel, payload? })`: the envelope, as a window's call gets it.
     fn call(&self, _: &Rc<Core>, method: &str, args: Value) -> Option<LocalAnswer> {
+        // The core's one module test runner, for a module saved by a press beside the view
+        // (`assist:applyChange`, `scenario:apply`, rust/W8.md LA-3), so it queues where
+        // `modules:*` do.
+        if method == "scheduleModuleTests" {
+            let Some(module_id) = args.get("moduleId").and_then(Value::as_str) else {
+                return Some(Box::pin(std::future::ready(Err(
+                    "core.channels.scheduleModuleTests needs a moduleId".to_owned(),
+                ))));
+            };
+            let force = args.get("force") == Some(&Value::Bool(true));
+            let scheduled = self
+                .modules
+                .tests
+                .schedule(module_id, force)
+                .map(|()| Value::Null)
+                .map_err(|Thrown(error)| error);
+            return Some(Box::pin(std::future::ready(scheduled)));
+        }
         if method == "discardTrial" {
             let Some(trial) = args.get("trialPipelineId").and_then(Value::as_str) else {
                 return Some(Box::pin(std::future::ready(Err(
@@ -702,9 +772,11 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         .chain(records::CHANNELS)
         .chain(record::CHANNELS)
         .chain(pipelines::CHANNELS)
+        .chain(pipelines::HELD_CHANNELS)
         .chain(modules::CHANNELS)
         .chain(gallery::CHANNELS)
         .chain(transfer::CHANNELS)
+        .chain(making::CHANNELS)
         .chain(packs)
     {
         let core = core.clone();

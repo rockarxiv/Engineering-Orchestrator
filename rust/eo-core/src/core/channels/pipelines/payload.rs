@@ -247,6 +247,38 @@ fn pipeline_named() -> Node {
     object(vec![("pipelineId", non_empty())])
 }
 
+/// `record:resolveUpdateConflict`'s payload: the device, the resolution, and a published draft's
+/// chat, graph (as `pipeline:save` reads one) and template step ids.
+fn record_resolve() -> Node {
+    object(vec![
+        ("deviceId", non_empty()),
+        ("pipelineId", non_empty()),
+        ("resolution", one_of(&["published", "kept"])),
+        ("chatId", defaulted(nullable(string()), Value::Null)),
+        (
+            "graph",
+            defaulted(
+                nullable(object(vec![
+                    ("steps", array(step())),
+                    ("routes", array(route())),
+                    ("entryStepId", nullable(string())),
+                    ("entryRules", optional(entry_rules())),
+                ])),
+                Value::Null,
+            ),
+        ),
+        (
+            "templateStepIds",
+            defaulted(Node::Record(Box::new(non_empty())), json!({})),
+        ),
+    ])
+}
+
+/// `roleActions:inspect`'s payload.
+fn role_action() -> Node {
+    object(vec![("role", string()), ("action", string())])
+}
+
 /// What a payload read as its channel's schema comes to: the value zod hands the handler, or the
 /// messages it refuses with; [`Unread`] where zod would go somewhere the reader does not follow,
 /// which the backend reads.
@@ -259,9 +291,13 @@ pub fn parse(channel: &str, payload: Option<&Value>) -> Option<Parsed> {
         "pipeline:validate" => validate(),
         "pipeline:versions" => versions(),
         "pipeline:moveStepItems" => move_step_items(),
-        "pipeline:updateConflict" | "pipeline:templateStatus" | "pipeline:keepOwnVersion" => {
-            pipeline_named()
-        }
+        "pipeline:updateConflict"
+        | "pipeline:templateStatus"
+        | "pipeline:keepOwnVersion"
+        | "record:updateConflict"
+        | "record:templateStatus" => pipeline_named(),
+        "record:resolveUpdateConflict" => record_resolve(),
+        "roleActions:inspect" => role_action(),
         _ => return None,
     };
     Some(parse_payload(&schema, payload))

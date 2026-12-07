@@ -74,6 +74,22 @@ pub struct Arrival {
     pub input: NewItem,
     pub item_type_id: String,
     pub container: bool,
+    /// The door it arrives at (`EntryDoor`): `job` for a firing, `creation` for an item filed by
+    /// hand, by an agent or by a module (W8 LA-1).
+    pub door: String,
+    /// What a creation carries beyond a firing's item.
+    pub creating: Creating,
+}
+
+/// What an item filed at the creation door carries that a job's never does (`itemAsItWouldEnter`):
+/// the container it is filed under, its priority, and the Jira extension it is created with.
+#[derive(Debug, Clone, Default)]
+pub struct Creating {
+    pub parent_id: Option<String>,
+    /// `input.priority ?? 0`; `None` is 0.
+    pub priority: Option<Value>,
+    /// The `jira` extension as `itemAsItWouldEnter` builds it, where it is not the default.
+    pub jira: Option<Value>,
 }
 
 /// `entryCheckModule(db, check)`.
@@ -233,6 +249,27 @@ pub fn arrival(
     rules: Vec<Value>,
     pipeline_name: String,
 ) -> Fallible<Option<Arrival>> {
+    arrival_at(
+        connection,
+        "job",
+        input,
+        item_type,
+        rules,
+        pipeline_name,
+        Creating::default(),
+    )
+}
+
+/// [`arrival`] at `door`, with what a creation carries beyond a firing's item.
+pub fn arrival_at(
+    connection: &Connection,
+    door: &str,
+    input: &NewItem,
+    item_type: &ItemType,
+    rules: Vec<Value>,
+    pipeline_name: String,
+    creating: Creating,
+) -> Fallible<Option<Arrival>> {
     if rules.is_empty() {
         return Ok(None);
     }
@@ -250,23 +287,29 @@ pub fn arrival(
     for check in &checks {
         modules.push(entry_check_module(connection, check)?);
     }
-    // `arrivalKeyOf`: what the item is, without what a creation mints afresh each time.
+    // `arrivalKeyOf`: what the item is, without what a creation mints afresh each time (its id,
+    // its key and the container a plan mints again on each run).
+    let mut facts = json!({
+        "typeId": item_type.id,
+        "title": input.title,
+        "body": input.body,
+        "spec": input.spec,
+        "projectId": input.project_id,
+        "workspaceId": input.workspace_id,
+        "pipelineId": input.pipeline_id,
+        "stepId": input.step_id,
+        "createdBy": input.created_by,
+        "git": input.git,
+    });
+    if door != "job" {
+        facts["priority"] = creating.priority.clone().unwrap_or_else(|| json!(0));
+        facts["jira"] = creating.jira.clone().unwrap_or(Value::Null);
+    }
     let arrival_key = json!({
-        "door": "job",
+        "door": door,
         "creating": true,
         "fromStepId": null,
-        "facts": {
-            "typeId": item_type.id,
-            "title": input.title,
-            "body": input.body,
-            "spec": input.spec,
-            "projectId": input.project_id,
-            "workspaceId": input.workspace_id,
-            "pipelineId": input.pipeline_id,
-            "stepId": input.step_id,
-            "createdBy": input.created_by,
-            "git": input.git,
-        },
+        "facts": facts,
     })
     .to_string();
     let basis = basis_of(&checks, &modules);
@@ -291,6 +334,8 @@ pub fn arrival(
         },
         item_type_id: item_type.id.clone(),
         container: item_type.container,
+        door: door.to_owned(),
+        creating,
     }))
 }
 
@@ -321,6 +366,26 @@ pub fn module_verdict(arrival: &Arrival, verdicts: Option<&Verdicts>) -> Option<
     } else {
         NOWHERE_WAITS
     }))
+}
+
+/// `moduleVerdict` at a door being run (`atDoor`): `Some(verdict)` where the verdicts reached
+/// so far answer this arrival or are all there will be (`last`), `None` where its check is still
+/// to run (the door refuses it for now, and runs it).
+pub fn door_verdict(arrival: &Arrival, verdicts: &Verdicts, last: bool) -> Option<Option<String>> {
+    (last || verdicts.contains_key(&arrival.fingerprint))
+        .then(|| module_verdict(arrival, Some(verdicts)))
+}
+
+/// `judge` where this process has no module host (`configured === null`): a module that cannot
+/// judge anything says why, and every other cannot run here.
+pub fn refusal_without_host(arrival: &Arrival) -> Option<String> {
+    let check = arrival.checks.first()?;
+    let why = match unfit_module_clause(check, arrival.modules[0].as_ref()) {
+        Ok(Some(why)) => why,
+        Ok(None) => format!("cannot run here: {NO_HOST}"),
+        Err(error) => format!("failed: {error}"),
+    };
+    Some(refusing(arrival, 0, &why))
 }
 
 /// `clause(text)`: trimmed, with its closing stops and spaces dropped.
@@ -414,34 +479,72 @@ impl Arrival {
         };
         let git = super::branch::git_extension_row(self.input.git.as_ref().unwrap_or(&Value::Null));
         let workspace = self.workspace(connection)?;
+        // The container it is filed under, where that is an item here: a plan's feature is minted
+        // afresh on each run of the door, and is not one once the run is taken back.
+        let parent = match &self.creating.parent_id {
+            None => None,
+            Some(id) => crate::ported::items::module_relation(connection, id)
+                .map_err(|error| broken(error.to_string()))?
+                .map(|relation| (id.clone(), relation)),
+        };
+        // `effectiveReviewers`: its own, else its container's, else the repository's.
         let reviewers = match &workspace {
-            Some(workspace) if workspace.is_git() => workspace
-                .config
-                .get("forgeReviewers")
-                .cloned()
-                .unwrap_or_else(|| json!([])),
+            Some(workspace) if workspace.is_git() => {
+                let inherited = match &parent {
+                    Some((id, _)) if git["reviewers"].is_null() => one(
+                        connection,
+                        "SELECT data FROM item_extensions WHERE item_id = ?1 AND extension = 'git'",
+                        &[text(id)],
+                    )?
+                    .map(|row| json_column(&row[0]))
+                    .transpose()?
+                    .map_or(Value::Null, |data| {
+                        crate::ported::items::git_state(Some(&data))["reviewers"].clone()
+                    }),
+                    _ => Value::Null,
+                };
+                if !git["reviewers"].is_null() {
+                    git["reviewers"].clone()
+                } else if !inherited.is_null() {
+                    inherited
+                } else {
+                    workspace
+                        .config
+                        .get("forgeReviewers")
+                        .cloned()
+                        .unwrap_or_else(|| json!([]))
+                }
+            }
             _ => json!([]),
         };
-        let extensions = match &self.input.git {
-            Some(_) => json!({ "git": git }),
-            None => json!({}),
-        };
+        let mut extensions = serde_json::Map::new();
+        if let Some(jira) = &self.creating.jira {
+            extensions.insert("jira".into(), jira.clone());
+        }
+        if self.input.git.is_some() {
+            extensions.insert("git".into(), git.clone());
+        }
+        let jira_key = self
+            .creating
+            .jira
+            .as_ref()
+            .map_or(Value::Null, |jira| jira["key"].clone());
         Ok(json!({
             "id": null,
             "key": null,
             "type": slug,
             "title": self.input.title,
             "body": self.input.body,
-            "parentKey": null,
+            "parentKey": parent.as_ref().map_or(Value::Null, |(_, relation)| relation["key"].clone()),
             "branch": git["branch"],
             "prUrl": git["pullRequest"],
-            "jiraKey": null,
+            "jiraKey": jira_key,
             "createdAt": null,
             "updatedAt": null,
             "comments": [],
             "spec": self.input.spec.clone().unwrap_or_else(|| json!({})),
             "fields": fields,
-            "priority": 0,
+            "priority": self.creating.priority.clone().unwrap_or_else(|| json!(0)),
             "heldAt": null,
             "archivedAt": null,
             "trial": false,
@@ -461,7 +564,7 @@ impl Arrival {
                 "pullRequestReviewers": reviewers,
             },
             "extensions": extensions,
-            "parent": null,
+            "parent": parent.map_or(Value::Null, |(_, relation)| relation),
             "children": [],
             "dependsOn": [],
             "dependedOnBy": [],
@@ -615,6 +718,38 @@ impl Jobs {
     /// `moduleEntryRefusal(db, arrival)`: one run per module, in the order the rules list them,
     /// stopping at the first refusal.
     async fn module_entry_refusal(&self, arrival: &Arrival) -> Option<String> {
+        self.entry_checker().refusal(arrival).await
+    }
+
+    /// What this subsystem's doors run their checks with.
+    pub(crate) fn entry_checker(&self) -> EntryChecker {
+        EntryChecker {
+            host: self.deps.check.host(),
+            env: self.check_env(),
+        }
+    }
+}
+
+/// What a door's module entry checks run with (`configureEntryChecks`): the module host, where
+/// there is one, and the store, backend, clock and timers a run reads and waits with. One for the
+/// job doors and one for the creation door of the channels (W8 LA-1).
+#[derive(Clone)]
+pub struct EntryChecker {
+    pub host: Option<super::module_host::ModuleHost>,
+    pub env: super::module_host::CheckEnv,
+}
+
+impl EntryChecker {
+    fn read<T>(
+        &self,
+        read: impl FnOnce(&rusqlite::Connection) -> Fallible<T>,
+    ) -> Result<T, String> {
+        self.env.store.read(read)
+    }
+
+    /// `moduleEntryRefusal(db, arrival)`: one run per module, in the order the rules list them,
+    /// stopping at the first refusal.
+    pub async fn refusal(&self, arrival: &Arrival) -> Option<String> {
         for index in 0..arrival.checks.len() {
             if let Some(why) = self.judge(arrival, index).await {
                 return Some(refusing(arrival, index, &why));
@@ -635,8 +770,8 @@ impl Jobs {
             }));
         };
         let module = &entry.module;
-        let env = self.check_env();
-        let Some(host) = self.deps.check.host() else {
+        let env = &self.env;
+        let Some(host) = self.host.clone() else {
             return Some(format!("cannot run here: {NO_HOST}"));
         };
         let workspace = self.read(|c| arrival.workspace(c)).ok().flatten();
@@ -695,7 +830,7 @@ impl Jobs {
             timeout_ms: Some(timeout_ms),
             context,
             entry: json!({
-                "door": "job",
+                "door": arrival.door,
                 "pipeline": { "id": arrival.pipeline_id, "name": arrival.pipeline_name },
                 "fromStep": null,
             }),

@@ -5818,6 +5818,29 @@ fn module_fields(spec_shape: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+/// `relation(related)` as `moduleItemView` shows one related item — its key, title, type, the
+/// step it stands on and whether it is finished — for the item with this id, or `None` where it is
+/// not here (W8 LA-1: the container an item is filed under, as the creation door's checks see it).
+pub(crate) fn module_relation(connection: &Connection, id: &str) -> Read<Option<Value>> {
+    let Some(related) = get_card(connection, id)? else {
+        return Ok(None);
+    };
+    let live = live_steps(connection)?;
+    let done = if related.step_id.is_some() {
+        finished_ids(connection, &[&related], &live)?.contains(&related.id)
+    } else {
+        let stories = live_cards(connection)?;
+        feature_done(feature_progress(connection, &related.id, &stories, &live)?)
+    };
+    Ok(Some(json!({
+        "key": related.key,
+        "title": related.title,
+        "type": related.kind,
+        "stepName": step_label(connection, &related)?,
+        "finished": done,
+    })))
+}
+
 /// What `moduleItemView` is given by the caller rather than reading: the branch the item's pull
 /// request targets (the developer pack's `pullRequestTargetBranch`) and who it asks to review.
 pub(crate) struct ModuleItemExtras {

@@ -61,9 +61,8 @@ export interface CoreLoopDeps {
   options: EngineOptions;
   /** The developer pack's switch the provider cache is keyed on, handed in by the composition root, the one place that may name the pack (invariant 13). */
   repositoryIntelligenceFingerprint: () => string;
-  /** What a module step's host is launched with, and who its creations are asked of (S8). */
+  /** What a module step's host is launched with (S8). A module's creations are the core's own since rust/W8.md LA-1. */
   moduleLauncher?: ModuleStepDeps["moduleLauncher"];
-  record?: ModuleStepDeps["record"];
   /** What deleting items asks of the developer pack and Jira, for the core's `items:delete` and `projects:delete` (S13a). */
   itemWorkDoors?: ItemWorkDoors;
   /** The assistant's and a module's scenario chat's rooms and views, for the core's `assist:*` and `scenario:*` channels that stop a turn or remove a chat (S13b). */
@@ -186,7 +185,7 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
   };
   const methods: Record<string, (args: Record<string, unknown>, signal: AbortSignal) => unknown> = {
     // ── Builtin and module steps (S8): the pack's functions, a module's writes ──
-    ...moduleStepAnswers({ db, installed, moduleLauncher: deps.moduleLauncher, record: deps.record }),
+    ...moduleStepAnswers({ db, installed, moduleLauncher: deps.moduleLauncher }),
     // ── What deleting items asks of the pack and Jira (S13a: the core's items:delete, projects:delete) ──
     ...itemWorkAnswers(deps.itemWorkDoors ?? itemWorkDoors(db, undefined)),
     // ── What the assistant's and the scenario chat's channels ask of their rooms (S13b) ──

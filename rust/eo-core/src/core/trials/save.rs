@@ -50,6 +50,7 @@ pub fn save_trial_graph(
     let options = SaveOptions {
         created_by: None,
         judge_actions_only: true,
+        module_host: None,
     };
     match save_pipeline(deps.store, &active, &Value::Object(input), &options, None)? {
         Answered::HandBack(name) => Err(super::making::not_ported_yet(name)),

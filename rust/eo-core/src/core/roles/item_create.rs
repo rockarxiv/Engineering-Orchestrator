@@ -18,6 +18,7 @@ use serde_json::{Map, Value, json};
 
 use crate::core::ids::Ids;
 use crate::core::jobs::branch::{Subject, branch_name_problem, works_on_a_branch};
+use crate::core::jobs::entry::{Arrival, Creating, Verdicts};
 use crate::core::jobs::item::{ItemType as JobItemType, NewItem};
 use crate::core::jobs::rows::LOCAL_PERSON_ID;
 use crate::core::store::sql::{bind, bound, first, js, json_column, json_text};
@@ -425,7 +426,8 @@ pub fn creation_refusal(
                 return Ok(Some(refusal));
             }
         }
-        // The module rules, as one asked where no door ran them first.
+        // The module rules: with the verdicts of the creation door being run, or as one asked
+        // where no door ran them first.
         let as_job = NewItem {
             type_name: qualified.clone(),
             title: template(field(input, "title")),
@@ -435,7 +437,8 @@ pub fn creation_refusal(
             workspace_id: nullish(input, "workspaceId").map(|id| template(Some(id))),
             pipeline_id: pipeline_id.to_owned(),
             step_id,
-            created_by: LOCAL_PERSON_ID.to_owned(),
+            created_by: nullish(input, "createdBy")
+                .map_or_else(|| LOCAL_PERSON_ID.to_owned(), |by| template(Some(by))),
             git: nullish(input, "git").cloned(),
         };
         let job_type = JobItemType {
@@ -444,18 +447,118 @@ pub fn creation_refusal(
             qualified,
             declared_fields: declared,
         };
-        let Some(arrival) = crate::core::jobs::entry::arrival(
+        let creating = Creating {
+            parent_id: nullish(input, "parentId").map(|id| template(Some(id))),
+            priority: nullish(input, "priority").cloned(),
+            jira: jira_as_it_would_enter(connection, input)?,
+        };
+        let door = AT_DOOR.with(|at| at.borrow().as_ref().map(|at| at.door.clone()));
+        let Some(arrival) = crate::core::jobs::entry::arrival_at(
             connection,
+            door.as_deref().unwrap_or("creation"),
             &as_job,
             &job_type,
             rules,
             pipeline_name,
+            creating,
         )?
         else {
             return Ok(None);
         };
-        Ok(crate::core::jobs::entry::module_verdict(&arrival, None))
+        Ok(AT_DOOR.with(|at| {
+            let mut at = at.borrow_mut();
+            let Some(at) = at.as_mut() else {
+                return crate::core::jobs::entry::module_verdict(&arrival, None);
+            };
+            match crate::core::jobs::entry::door_verdict(&arrival, &at.verdicts, at.last) {
+                Some(verdict) => verdict,
+                None => {
+                    if !at
+                        .pending
+                        .iter()
+                        .any(|each| each.fingerprint == arrival.fingerprint)
+                    {
+                        at.pending.push(arrival);
+                    }
+                    Some(PENDING.to_owned())
+                }
+            }
+        }))
     })
+}
+
+/// `PENDING`: what a check yet to run refuses with; never shown, since the door runs it and tries
+/// again.
+const PENDING: &str = "An entry check is still to run.";
+
+/// The creation door being run now (`DoorVerdicts`): the verdicts reached so far, the arrivals
+/// met without one, and whether these are all there will be.
+struct AtDoor {
+    door: String,
+    verdicts: Verdicts,
+    pending: Vec<Arrival>,
+    last: bool,
+}
+
+thread_local! {
+    /// `atDoor`: the door whose body is running on this thread, or none. The core writes on one
+    /// thread and a door's body is synchronous, as the TypeScript's module-level `atDoor` is.
+    static AT_DOOR: std::cell::RefCell<Option<AtDoor>> = const { std::cell::RefCell::new(None) };
+}
+
+/// `runWithEntryVerdicts(door, verdicts, body, { final })`: `body` run with the module verdicts
+/// reached so far, answered with what it returned and the arrivals it met with none.
+pub fn run_with_entry_verdicts<T>(
+    door: &str,
+    verdicts: &Verdicts,
+    last: bool,
+    body: impl FnOnce() -> T,
+) -> (T, Vec<Arrival>) {
+    let previous = AT_DOOR.with(|at| {
+        at.borrow_mut().replace(AtDoor {
+            door: door.to_owned(),
+            verdicts: verdicts.clone(),
+            pending: Vec::new(),
+            last,
+        })
+    });
+    // Put back however `body` ends, as the TypeScript's `finally` does.
+    struct Restore(Option<Option<AtDoor>>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            if let Some(previous) = self.0.take() {
+                AT_DOOR.with(|at| *at.borrow_mut() = previous);
+            }
+        }
+    }
+    let restore = Restore(Some(previous));
+    let result = body();
+    let here = AT_DOOR.with(|at| at.borrow_mut().take());
+    drop(restore);
+    (result, here.map(|at| at.pending).unwrap_or_default())
+}
+
+/// The `jira` extension `itemAsItWouldEnter` gives the item, or `None` where it is the default
+/// (`isDefaultJiraState`): its key, no id, the sync it would be created with, no pull pending.
+fn jira_as_it_would_enter(
+    connection: &Connection,
+    input: &Value,
+) -> rusqlite::Result<Option<Value>> {
+    let key = nullish(input, "jiraKey").cloned().unwrap_or(Value::Null);
+    let id = nullish(input, "jiraId").cloned().unwrap_or(Value::Null);
+    let sync = match nullish(input, "jiraSync") {
+        Some(sync) => sync.as_bool().unwrap_or(true),
+        None => match nullish(input, "parentId") {
+            Some(parent) => parent_sync(connection, parent)?,
+            None => true,
+        },
+    };
+    if key.is_null() && id.is_null() && sync {
+        return Ok(None);
+    }
+    Ok(Some(
+        json!({ "key": key, "id": id, "sync": sync, "pullPending": false }),
+    ))
 }
 
 // ── Writing it ──────────────────────────────────────────────────────

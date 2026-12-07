@@ -9,11 +9,13 @@
 //! The steps go through `replacePipelineGraph` and nothing else: no item's `stepId` is written
 //! here (invariant 1), and the graph is the rows it is handed (invariant 7).
 //!
-//! Two things are the backend's still, and a save that reaches either is handed back whole
-//! ([`Saved::HandBack`]): a module entry rule naming a catalogued module, since whether this
-//! installation can run it is the module host's and its binaries' to say
-//! (`moduleRulesUnrunnableHere`); and definitions the core cannot vouch for
-//! (`withProposedActions`, where ajv would have to say whether their fields compile).
+//! A module entry rule is judged here as `moduleRulesUnrunnableHere` judges it (W8 LA-2): no
+//! module host in this process, or a binary its pinned version needs that is not on the search
+//! path, refuses the save. One thing is the backend's still, and a save that reaches it is handed
+//! back whole ([`Saved::HandBack`]): definitions the core cannot vouch for
+//! (`withProposedActions`, where ajv would have to say whether their fields compile) — and a
+//! module rule where the caller cannot say whether this process runs modules
+//! ([`SaveOptions::module_host`] `None`, a trial's save).
 
 use std::cell::RefCell;
 
@@ -37,6 +39,10 @@ pub struct SaveOptions {
     /// `options.judgeActionsOnly` (EO-832): a trial's save, which judges with the definitions
     /// and writes none.
     pub judge_actions_only: bool,
+    /// Whether this process runs modules (`configured !== null` in `modules/entryChecks.ts`),
+    /// which a module entry rule is judged by (W8 LA-2); `None` hands a save naming a catalogued
+    /// module back to the backend.
+    pub module_host: Option<bool>,
 }
 
 /// What a save answers: `IpcResponse<"pipeline:save">`, or the part of the backend it needs,
@@ -297,16 +303,82 @@ fn proposed_actions_locked(store: &Store, actions: &[Value]) -> Outcome<Option<V
     )))
 }
 
-/// Whether `moduleRulesUnrunnableHere(db, rules)` has anything to say: a module rule naming a
-/// module this installation catalogues. What it says is the module host's.
-fn module_rules_asked(store: &Store, rules: &[Value]) -> Outcome<bool> {
+/// `moduleRulesUnrunnableHere(db, rules)` (EO-736): why this installation could not run the
+/// module rules being published, a sentence a module — no module host (`host` false), or a
+/// binary the pinned version needs that is not on the search path here (EO-770).
+pub fn module_rules_unrunnable_here(
+    store: &Store,
+    rules: &[Value],
+    host: bool,
+) -> Outcome<Vec<String>> {
+    // One per module and pinned version, in the order each was first named.
+    let mut pins: Vec<(String, Value)> = Vec::new();
     for rule in rules {
-        if rule["kind"] != "module" {
-            continue;
-        }
         let Some(module) = rule.get("module").and_then(Value::as_str) else {
             continue;
         };
+        if rule["kind"] != "module" {
+            continue;
+        }
+        let version = crate::core::memory::js::to_string(
+            rule.get("moduleVersion")
+                .filter(|version| !version.is_null())
+                .unwrap_or(&json!("")),
+        );
+        let key = format!("{module}\u{0}{version}");
+        match pins.iter_mut().find(|(held, _)| *held == key) {
+            Some((_, held)) => *held = rule.clone(),
+            None => pins.push((key, rule.clone())),
+        }
+    }
+    let mut problems = Vec::new();
+    for (_, rule) in &pins {
+        let found = store.read(|connection| {
+            crate::core::jobs::entry::entry_check_module(connection, rule)
+                .map_err(|error| refuse(error.to_string()))
+        })?;
+        let Some(found) = found else {
+            continue;
+        };
+        let name = &found.module.name;
+        if !host {
+            problems.push(format!(
+                "The entry rule runs \"{name}\", which this record cannot run: EO here has no module host to run it on."
+            ));
+            continue;
+        }
+        let directories = eo_process::search_path::search_directories(
+            &eo_process::search_path::SearchPathOptions::default(),
+        );
+        let missing: Vec<String> = found.module.manifest["needs"]["bin"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|bin| !crate::core::jobs::readiness::launchable_from(bin, &directories, None))
+            .map(str::to_owned)
+            .collect();
+        if !missing.is_empty() {
+            problems.push(format!(
+                "The entry rule runs \"{name}\", which this record cannot run: {} {} not installed here.",
+                missing.join(", "),
+                if missing.len() == 1 { "is" } else { "are" }
+            ));
+        }
+    }
+    Ok(problems)
+}
+
+/// Whether a module rule names a module this installation catalogues, which
+/// [`module_rules_unrunnable_here`] has something to say about.
+fn module_rules_named(store: &Store, rules: &[Value]) -> Outcome<bool> {
+    for rule in rules {
+        let Some(module) = rule.get("module").and_then(Value::as_str) else {
+            continue;
+        };
+        if rule["kind"] != "module" {
+            continue;
+        }
         let catalogued = store.read(|connection| {
             first(
                 connection,
@@ -556,12 +628,24 @@ pub fn save_pipeline(
             active,
         },
     )?;
-    if module_rules_asked(store, entry_rules.as_deref().unwrap_or_default())? {
-        return Ok(Saved::HandBack("moduleRulesUnrunnableHere"));
-    }
+    let unrunnable = match options.module_host {
+        Some(host) => {
+            module_rules_unrunnable_here(store, entry_rules.as_deref().unwrap_or_default(), host)?
+        }
+        // Whether this process runs modules is not the caller's to say: the backend's.
+        None if module_rules_named(store, entry_rules.as_deref().unwrap_or_default())? => {
+            return Ok(Saved::HandBack("moduleRulesUnrunnableHere"));
+        }
+        None => Vec::new(),
+    };
     let mut problems = refused;
     problems.extend(traversal_limit_problems(&routes));
     problems.extend(judgement.problems);
+    problems.extend(
+        unrunnable
+            .into_iter()
+            .map(|message| error(Value::Null, message)),
+    );
     problems.extend(judgement.foreign);
     if has_blocking_problem(&problems) {
         return Ok(Saved::Answer(refused_answer(&problems)));

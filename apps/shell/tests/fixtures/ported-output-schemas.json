@@ -29321,10 +29321,861 @@
           }
         ]
       },
-      "node": true,
       "answer": {
         "ok": false,
         "error": "The result did not match the required schema for \"refine\":\n- children: must NOT have fewer than 1 items"
+      }
+    },
+    {
+      "what": "refine on a container: a graph that holds",
+      "method": "validateActionResult",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-0000000000c1",
+        "action": "refine",
+        "role": "system",
+        "raw": {
+          "children": [
+            {
+              "type": "story",
+              "title": "Part 0",
+              "body": "Do part 0.",
+              "depends_on": [],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 1",
+              "body": "Do part 1.",
+              "depends_on": [
+                0
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 2",
+              "body": "Do part 2.",
+              "depends_on": [
+                0,
+                1
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            }
+          ]
+        },
+        "runId": "01900000-0000-7000-8000-0000000000f9"
+      },
+      "tables": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "key": "SC-1",
+            "type_id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Rate limiting",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1793610000000,
+            "updated_at": 1793610000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01a19b7c-a680-7000-8000-00421f2dbb36",
+            "trial_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "default",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": "workflow",
+            "position": 0,
+            "archived_at": null,
+            "created_at": 0,
+            "updated_at": 1793610000000,
+            "entry_step_id": "worktree",
+            "preview_item": null,
+            "current_version_id": "01a19b7c-a680-7000-8000-005f1f2dbb36",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": "software-feature-to-merge",
+            "template_version": "1.7",
+            "template_base_id": "01a19b7c-a680-7000-8000-000e1f2dbb36",
+            "template_step_ids": "{\"worktree\":\"worktree\",\"repository_index\":\"repository_index\",\"todo\":\"todo\",\"review\":\"review\",\"merge_request\":\"merge_request\",\"pull_request_reply\":\"pull_request_reply\",\"pull_request_watch\":\"pull_request_watch\",\"ready_to_merge\":\"ready_to_merge\"}",
+            "template_base_moved_at": 1793610000000,
+            "template_applied": "{\"version\":\"1.7\",\"pipelineVersion\":2,\"at\":1793610000000}",
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "agents": [],
+        "item_types": [
+          {
+            "id": "01a23c8e-2008-75a5-a4f3-4777afe34fd5",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-73ab-af18-20c6445f9d49",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-7304-af87-09673ba4551a",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00021f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00031f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "role": "implementer",
+            "action": "implement",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "role": "reviewer",
+            "action": "review",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          }
+        ]
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "children": [
+            {
+              "type": "story",
+              "title": "Part 0",
+              "body": "Do part 0.",
+              "depends_on": [],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 1",
+              "body": "Do part 1.",
+              "depends_on": [
+                0
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 2",
+              "body": "Do part 2.",
+              "depends_on": [
+                0,
+                1
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "what": "refine on a container: an index past the end",
+      "method": "validateActionResult",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-0000000000c1",
+        "action": "refine",
+        "role": "system",
+        "raw": {
+          "children": [
+            {
+              "type": "story",
+              "title": "Part 0",
+              "body": "Do part 0.",
+              "depends_on": [
+                3
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 1",
+              "body": "Do part 1.",
+              "depends_on": [],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 2",
+              "body": "Do part 2.",
+              "depends_on": [
+                1,
+                1
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            }
+          ]
+        },
+        "runId": "01900000-0000-7000-8000-0000000000f9"
+      },
+      "tables": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "key": "SC-1",
+            "type_id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Rate limiting",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1793610000000,
+            "updated_at": 1793610000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01a19b7c-a680-7000-8000-00421f2dbb36",
+            "trial_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "default",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": "workflow",
+            "position": 0,
+            "archived_at": null,
+            "created_at": 0,
+            "updated_at": 1793610000000,
+            "entry_step_id": "worktree",
+            "preview_item": null,
+            "current_version_id": "01a19b7c-a680-7000-8000-005f1f2dbb36",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": "software-feature-to-merge",
+            "template_version": "1.7",
+            "template_base_id": "01a19b7c-a680-7000-8000-000e1f2dbb36",
+            "template_step_ids": "{\"worktree\":\"worktree\",\"repository_index\":\"repository_index\",\"todo\":\"todo\",\"review\":\"review\",\"merge_request\":\"merge_request\",\"pull_request_reply\":\"pull_request_reply\",\"pull_request_watch\":\"pull_request_watch\",\"ready_to_merge\":\"ready_to_merge\"}",
+            "template_base_moved_at": 1793610000000,
+            "template_applied": "{\"version\":\"1.7\",\"pipelineVersion\":2,\"at\":1793610000000}",
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "agents": [],
+        "item_types": [
+          {
+            "id": "01a23c8e-2008-75a5-a4f3-4777afe34fd5",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-73ab-af18-20c6445f9d49",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-7304-af87-09673ba4551a",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00021f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00031f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "role": "implementer",
+            "action": "implement",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "role": "reviewer",
+            "action": "review",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The children parsed, but their dependency graph is invalid:\n- children[0] (\"Part 0\") depends_on index 3, but there are only 3 children (valid indices: 0-2)."
+      }
+    },
+    {
+      "what": "refine on a container: a child on itself",
+      "method": "validateActionResult",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-0000000000c1",
+        "action": "refine",
+        "role": "system",
+        "raw": {
+          "children": [
+            {
+              "type": "story",
+              "title": "Part 0",
+              "body": "Do part 0.",
+              "depends_on": [
+                0
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            }
+          ]
+        },
+        "runId": "01900000-0000-7000-8000-0000000000f9"
+      },
+      "tables": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "key": "SC-1",
+            "type_id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Rate limiting",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1793610000000,
+            "updated_at": 1793610000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01a19b7c-a680-7000-8000-00421f2dbb36",
+            "trial_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "default",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": "workflow",
+            "position": 0,
+            "archived_at": null,
+            "created_at": 0,
+            "updated_at": 1793610000000,
+            "entry_step_id": "worktree",
+            "preview_item": null,
+            "current_version_id": "01a19b7c-a680-7000-8000-005f1f2dbb36",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": "software-feature-to-merge",
+            "template_version": "1.7",
+            "template_base_id": "01a19b7c-a680-7000-8000-000e1f2dbb36",
+            "template_step_ids": "{\"worktree\":\"worktree\",\"repository_index\":\"repository_index\",\"todo\":\"todo\",\"review\":\"review\",\"merge_request\":\"merge_request\",\"pull_request_reply\":\"pull_request_reply\",\"pull_request_watch\":\"pull_request_watch\",\"ready_to_merge\":\"ready_to_merge\"}",
+            "template_base_moved_at": 1793610000000,
+            "template_applied": "{\"version\":\"1.7\",\"pipelineVersion\":2,\"at\":1793610000000}",
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "agents": [],
+        "item_types": [
+          {
+            "id": "01a23c8e-2008-75a5-a4f3-4777afe34fd5",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-73ab-af18-20c6445f9d49",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-7304-af87-09673ba4551a",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00021f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00031f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "role": "implementer",
+            "action": "implement",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "role": "reviewer",
+            "action": "review",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The children parsed, but their dependency graph is invalid:\n- children[0] (\"Part 0\") depends on itself."
+      }
+    },
+    {
+      "what": "refine on a container: a cycle",
+      "method": "validateActionResult",
+      "args": {
+        "itemId": "01900000-0000-7000-8000-0000000000c1",
+        "action": "refine",
+        "role": "system",
+        "raw": {
+          "children": [
+            {
+              "type": "story",
+              "title": "Part 0",
+              "body": "Do part 0.",
+              "depends_on": [
+                2
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 1",
+              "body": "Do part 1.",
+              "depends_on": [
+                0
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 2",
+              "body": "Do part 2.",
+              "depends_on": [
+                1
+              ],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            },
+            {
+              "type": "story",
+              "title": "Part 3",
+              "body": "Do part 3.",
+              "depends_on": [],
+              "acceptance_criteria": [
+                "It works."
+              ]
+            }
+          ]
+        },
+        "runId": "01900000-0000-7000-8000-0000000000f9"
+      },
+      "tables": {
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "key": "SC-1",
+            "type_id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Rate limiting",
+            "body": "Scenario work.",
+            "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1793610000000,
+            "updated_at": 1793610000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01a19b7c-a680-7000-8000-00421f2dbb36",
+            "trial_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "default",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": "workflow",
+            "position": 0,
+            "archived_at": null,
+            "created_at": 0,
+            "updated_at": 1793610000000,
+            "entry_step_id": "worktree",
+            "preview_item": null,
+            "current_version_id": "01a19b7c-a680-7000-8000-005f1f2dbb36",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": "software-feature-to-merge",
+            "template_version": "1.7",
+            "template_base_id": "01a19b7c-a680-7000-8000-000e1f2dbb36",
+            "template_step_ids": "{\"worktree\":\"worktree\",\"repository_index\":\"repository_index\",\"todo\":\"todo\",\"review\":\"review\",\"merge_request\":\"merge_request\",\"pull_request_reply\":\"pull_request_reply\",\"pull_request_watch\":\"pull_request_watch\",\"ready_to_merge\":\"ready_to_merge\"}",
+            "template_base_moved_at": 1793610000000,
+            "template_applied": "{\"version\":\"1.7\",\"pipelineVersion\":2,\"at\":1793610000000}",
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "agents": [],
+        "item_types": [
+          {
+            "id": "01a23c8e-2008-75a5-a4f3-4777afe34fd5",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-73ab-af18-20c6445f9d49",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a23c8e-2008-7304-af87-09673ba4551a",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1796312277000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00011f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00021f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          },
+          {
+            "id": "01a19b7c-a680-7000-8000-00031f2dbb36",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1793610000000,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "role": "implementer",
+            "action": "implement",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d2",
+            "role": "reviewer",
+            "action": "review",
+            "learning_review": 0,
+            "updated_at": 1793610000000
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The children parsed, but their dependency graph is invalid:\n- The dependencies form a cycle: children[0] (\"Part 0\") → children[2] (\"Part 2\") → children[1] (\"Part 1\") → children[0] (\"Part 0\")"
       }
     },
     {

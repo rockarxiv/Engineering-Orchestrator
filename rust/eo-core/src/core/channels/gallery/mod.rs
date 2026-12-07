@@ -125,6 +125,9 @@ impl Seams for OnTheCore {
 pub struct Held {
     pub seams: Rc<dyn Seams>,
     pub session: Session,
+    /// The template history this build ships, read once and on first use (`templateHistory()`
+    /// in `registerAllHandlers`, W8 LA-2): a pipeline's head reads titles and notes from it.
+    history: std::cell::OnceCell<Rc<crate::core::boot::templates::history::TemplateHistory>>,
 }
 
 impl Held {
@@ -132,7 +135,21 @@ impl Held {
         Self {
             seams,
             session: Session::default(),
+            history: std::cell::OnceCell::new(),
         }
+    }
+
+    /// `loadTemplateHistory(resources.galleryDirectory)`, once.
+    pub fn template_history(
+        &self,
+    ) -> Outcome<Rc<crate::core::boot::templates::history::TemplateHistory>> {
+        if let Some(history) = self.history.get() {
+            return Ok(Rc::clone(history));
+        }
+        let directory = self.seams.directory()?;
+        let history =
+            Rc::new(crate::core::boot::templates::history::load_template_history(&directory));
+        Ok(Rc::clone(self.history.get_or_init(|| history)))
     }
 }
 

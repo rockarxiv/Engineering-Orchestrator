@@ -967,7 +967,11 @@ pub fn channels_on(
                 let doors = Rc::new(crate::core::channels::entry::CoreDoors(Rc::downgrade(core)));
                 // The module catalogue's tests on the module host module steps run on (W8 C5).
                 let module_host = supervisor.seams.builtins.module_host();
+                // The creation door's module checks on the same host, reading as a module step
+                // reads (W8 LA-1).
+                let entry_checker = super::module_steps::creation_checker(&supervisor);
                 crate::core::channels::Channels::new(store, supervisor)
+                    .with_entry_checker(entry_checker)
                     .with_pack(pack)
                     .with_doors(doors)
                     .with_machine(Arc::clone(&machine))

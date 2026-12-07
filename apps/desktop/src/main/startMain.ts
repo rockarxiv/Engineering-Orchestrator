@@ -1174,7 +1174,6 @@ export function startMain(platform: Platform): RunningMain {
               options: engineOptions,
               repositoryIntelligenceFingerprint: () => repositoryIntelligenceFingerprint(readRepositoryIntelligenceConfig(db)),
               moduleLauncher: installedPacks.moduleLauncher,
-              record,
               // The core's items:delete and projects:delete (S13a): git and Jira, as the handlers reach them.
               itemWorkDoors: itemWorkDoors(db, jiraContext),
               // The core's assist:* and scenario:* channels that stop a turn or remove a chat (S13b):

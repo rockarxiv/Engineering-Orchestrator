@@ -1,9 +1,7 @@
-import type { CustomModule, Item, ModuleCreation, StepInputs, Uuid } from "@eo/core";
+import type { Item, StepInputs, Uuid } from "@eo/core";
 import type { Db } from "../db/client.js";
-import { createRun, getItem, getModule, updateRun, type CreateRunInput } from "../db/repos/index.js";
+import { createRun, getItem, updateRun, type CreateRunInput } from "../db/repos/index.js";
 import type { ModuleHostLauncher } from "../modules/runModule.js";
-import { recordFor } from "../record/localRecord.js";
-import type { ItemRecord } from "../record/record.js";
 import type { BuiltinOutcome } from "../supervisor/builtins.js";
 import { resolveItemWorkspace } from "../supervisor/workspaceResolution.js";
 import type { InstalledPacks } from "../engine.js";
@@ -16,28 +14,21 @@ import type { InstalledPacks } from "../engine.js";
  * checks, and a module's host on the core's own launcher. What stays here is what only this
  * process can do until W5 and W8 move it: a pack's own functions (`open_pull_request` and the
  * rest) run against the pack's workspace kinds, a module's `ctx.run` where the move into its step
- * was a pack-claimed action's run (whose result key is the pack's), and the item a module creates,
- * through the record that owns it. A module's trial grant, the rest of its run context, and the
- * comment and files it posts are the core's since rust/W8.md R3 (`supervisor/module_answers.rs`).
+ * was a pack-claimed action's run (whose result key is the pack's). A module's trial grant, the
+ * rest of its run context, and the comment and files it posts are the core's since rust/W8.md R3
+ * (`supervisor/module_answers.rs`); the item it creates, through the creation door and the record
+ * that owns it, since LA-1 (`channels/making/creation.rs`).
  */
 export interface ModuleStepDeps {
   db: Db;
   installed: InstalledPacks["installed"];
   moduleLauncher?: ModuleHostLauncher | undefined;
-  /** Who a module's creation is asked of (EO-433); this database where absent. */
-  record?: Pick<ItemRecord, "createItemFromModule"> | undefined;
 }
 
 function requireItem(db: Db, itemId: unknown): Item {
   const item = getItem(db, String(itemId) as Uuid);
   if (!item) throw new Error(`item ${String(itemId)} not found`);
   return item;
-}
-
-function requireModule(db: Db, moduleId: unknown): CustomModule {
-  const module = getModule(db, String(moduleId));
-  if (!module) throw new Error(`module ${String(moduleId)} not found`);
-  return module;
 }
 
 export function moduleStepAnswers(deps: ModuleStepDeps): Record<string, (args: Record<string, unknown>, signal: AbortSignal) => unknown> {
@@ -100,14 +91,5 @@ export function moduleStepAnswers(deps: ModuleStepDeps): Record<string, (args: R
       if (reader === undefined) return null;
       return reader.context({ item: requireItem(db, itemId), runId: String(runId), workspace: workspace as { cwd: string; kind: string; workspaceId: string | null } });
     },
-    // `onCreate`: asked of the record that owns the item.
-    "modules.create": ({ moduleId, itemId, runId, creation, atCap }) =>
-      (deps.record ?? recordFor(db)).createItemFromModule({
-        module: requireModule(db, moduleId),
-        item: requireItem(db, itemId),
-        runId: String(runId) as Uuid,
-        creation: creation as ModuleCreation,
-        atCap: atCap === true,
-      }),
   };
 }

@@ -66,6 +66,8 @@ core-schemas-outputschema-rs = { path = "../core-schemas-outputschema-rs" }
 # W7d S5: a result asking for a clarification (KAN-29), and a fenced answer, read as the TypeScript reads them.
 core-schemas-clarification-rs = { path = "../core-schemas-clarification-rs" }
 core-schemas-refine-rs = { path = "../core-schemas-refine-rs" }
+# W8 LA-2: a decomposition's graph (`validateRefineGraph`), so a refine result leaves Node.
+refinegraph-rs = { path = "../refinegraph-rs" }
 dag-rs = { path = "../dag-rs" }
 desktop-roles-pipelineread-rs = { path = "../desktop-roles-pipelineread-rs" }
 # JavaScript value semantics (`String(number)`), as every port uses them (rust/RULES.md).

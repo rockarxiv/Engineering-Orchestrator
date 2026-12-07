@@ -1,7 +1,8 @@
 //! `workspace/stackGateWarning.ts` (EO-780, rust/W8.md P1b): a warning, not a refusal, for a
 //! `reached` edge whose step a dependency can arrive at before anything has been implemented. The
-//! core asks it through `ReachedGateWarning` (`core/roles/dependency_change.rs`); that seam is
-//! still answered by Node's pack where the core writes an edge, so nothing calls this yet.
+//! core asks it through `ReachedGateWarning` (`core/roles/dependency_change.rs`), reaching this
+//! pack through `Pack::reached_gate_warning` (`eo_core::pack::reached_gate_warning`): the
+//! assistant's approval of a work proposal (`assist:approve`, W8 LA-3) is the first to ask.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 

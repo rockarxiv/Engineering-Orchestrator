@@ -14,6 +14,8 @@ mod common;
 mod agents;
 #[path = "ported/agents_writes.rs"]
 mod agents_writes;
+#[path = "ported/assist_answers.rs"]
+mod assist_answers;
 #[path = "ported/assist_channels.rs"]
 mod assist_channels;
 #[path = "ported/assist_presses.rs"]
@@ -52,6 +54,8 @@ mod gallery;
 mod git_kind;
 #[path = "ported/git_verify.rs"]
 mod git_verify;
+#[path = "ported/held_updates.rs"]
+mod held_updates;
 #[path = "ported/identity.rs"]
 mod identity;
 #[path = "ported/index_for_agents.rs"]
@@ -72,6 +76,8 @@ mod jobs_run_now;
 mod knowledge;
 #[path = "ported/knowledge_writes.rs"]
 mod knowledge_writes;
+#[path = "ported/making.rs"]
+mod making;
 #[path = "ported/mcp.rs"]
 mod mcp;
 #[path = "ported/mcp_tools.rs"]

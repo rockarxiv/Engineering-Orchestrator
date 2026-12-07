@@ -8,9 +8,9 @@
 //! The host is `jobs::run_module`, the launcher a watch job's check runs on, as a process tree of
 //! the core's, so quitting EO ends it; cancelling the run kills it as the time limit does. The
 //! trial grant's refusal, the run context and the comment and files a module posts are the core's
-//! own since rust/W8.md R3 (`module_answers`); an item it creates is still written by the
-//! backend, which holds the item's record (`call pack.modules.create`), as is a run context whose
-//! arrival a pack's result key names.
+//! own since rust/W8.md R3 (`module_answers`), and an item it creates since LA-1, through the
+//! creation door and the record that owns the item it ran on (`channels::making::creation`). A run
+//! context whose arrival a pack's result key names is still the backend's.
 
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
@@ -387,29 +387,6 @@ struct StepWrites {
 }
 
 impl StepWrites {
-    fn ask(&self, method: &'static str, mut args: Value) -> ModuleWrite {
-        let supervisor = self.supervisor.upgrade();
-        if let Some(ensure) = &self.ensure_run
-            && let Err(Thrown(error)) = ensure()
-        {
-            return Box::pin(async move { Err(error) });
-        }
-        args["moduleId"] = json!(self.module_id);
-        args["itemId"] = json!(self.item_id);
-        args["runId"] = json!(self.run_id);
-        Box::pin(async move {
-            let Some(supervisor) = supervisor else {
-                return Err("EO is closing.".to_owned());
-            };
-            supervisor
-                .pack("modules", method, args)
-                .await
-                .map_err(|Thrown(error)| error)
-        })
-    }
-}
-
-impl StepWrites {
     /// The run's row made first, then `write` with the item the run is on, read again (R3: the
     /// core's own, where `call pack.modules.comment/attach` asked the backend until then).
     fn written(
@@ -469,7 +446,62 @@ impl ModuleWrites for StepWrites {
         })
     }
 
+    /// `onCreate`: asked of the record that owns the item, through the creation door, by the core
+    /// (W8 LA-1, where `call pack.modules.create` asked the backend until then).
     fn create(&self, creation: Value, at_cap: bool) -> ModuleWrite {
-        self.ask("create", json!({ "creation": creation, "atCap": at_cap }))
+        if let Some(ensure) = &self.ensure_run
+            && let Err(Thrown(error)) = ensure()
+        {
+            return Box::pin(async move { Err(error) });
+        }
+        let supervisor = self.supervisor.upgrade();
+        let module_id = self.module_id.clone();
+        let module_name = self.module_name.clone();
+        let item_id = self.item_id.clone();
+        let run_id = self.run_id.clone();
+        Box::pin(async move {
+            let Some(supervisor) = supervisor else {
+                return Err("EO is closing.".to_owned());
+            };
+            let item = supervisor
+                .get_item(&item_id)
+                .map_err(|Thrown(error)| error)?
+                .ok_or_else(|| format!("item {item_id} not found"))?;
+            let checker = creation_checker(&supervisor);
+            let context = crate::core::channels::making::creation::ModuleRun {
+                module_id: &module_id,
+                module_name: &module_name,
+                item: &item,
+                run_id: Some(&run_id),
+            };
+            crate::core::channels::making::creation::create_item_from_module(
+                &supervisor.store,
+                checker.as_ref(),
+                &context,
+                &creation,
+                at_cap,
+            )
+            .await
+            .map_err(|Thrown(error)| error)
+        })
     }
+}
+
+/// The creation door's module checks (W8 LA-1): on the module host module steps run on, reading as
+/// a module step reads; none where this core has no module reads, and the door then answers as a
+/// door with no host does.
+pub(crate) fn creation_checker(
+    supervisor: &Supervisor,
+) -> Option<crate::core::jobs::entry::EntryChecker> {
+    let core = supervisor.core.upgrade()?;
+    let (reads, writer) = supervisor.seams.builtins.module_reads()?;
+    Some(crate::core::jobs::entry::EntryChecker {
+        host: supervisor.seams.builtins.module_host(),
+        env: crate::core::jobs::module_host::CheckEnv {
+            store: reads,
+            writer,
+            clock: std::sync::Arc::clone(&core.clock),
+            timers: std::sync::Arc::clone(&core.timers),
+        },
+    })
 }

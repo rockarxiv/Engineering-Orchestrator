@@ -3170,9 +3170,12 @@ fn definition_view(definition: &DefinitionRow) -> Option<Value> {
     }))
 }
 
-/// `setActionLearningReview`: the pair's setting inserted or changed.
+/// `setActionLearningReview`: the pair's setting inserted or changed, its id minted by `mint`
+/// (the writer's, so a replay mints the recording's) whether or not the row is new, as the
+/// TypeScript's `uuidv7()` in the values is.
 fn set_learning_review(
     transaction: &rusqlite::Connection,
+    mint: &dyn Fn() -> String,
     role: &str,
     action: &str,
     learning_review: bool,
@@ -3182,7 +3185,7 @@ fn set_learning_review(
         "INSERT INTO action_settings (id, role, action, learning_review, updated_at) \
          VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (role, action) DO UPDATE SET \
          learning_review = excluded.learning_review, updated_at = excluded.updated_at",
-        rusqlite::params![new_id(), role, action, learning_review, now],
+        rusqlite::params![mint(), role, action, learning_review, now],
     )?;
     Ok(())
 }
@@ -3246,6 +3249,7 @@ impl Carried<'_> {
 /// (`adoptExportedActions` compares; `adoptCarriedSchemas` keeps whatever is there).
 pub(crate) fn adopt_definition(
     connection: &rusqlite::Connection,
+    mint: &dyn Fn() -> String,
     carried: &Carried<'_>,
     compare: bool,
     now: i64,
@@ -3270,7 +3274,7 @@ pub(crate) fn adopt_definition(
         "INSERT INTO action_definitions (id, role, action, description, results, fields, \
          created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
         rusqlite::params![
-            new_id(),
+            mint(),
             read.role,
             read.action,
             read.description,
@@ -3280,7 +3284,14 @@ pub(crate) fn adopt_definition(
         ],
     )?;
     if let Some(learning_review) = read.learning_review {
-        set_learning_review(connection, &read.role, &read.action, learning_review, now)?;
+        set_learning_review(
+            connection,
+            mint,
+            &read.role,
+            &read.action,
+            learning_review,
+            now,
+        )?;
     }
     Ok(Adoption::Defined)
 }
@@ -3394,7 +3405,14 @@ pub(crate) fn save_proposed_definition(
         }
     }
     if let Some(learning_review) = read.learning_review {
-        set_learning_review(connection, &read.role, &read.action, learning_review, now)?;
+        set_learning_review(
+            connection,
+            &|| ids.new_id(),
+            &read.role,
+            &read.action,
+            learning_review,
+            now,
+        )?;
     }
     Ok(Some(Ok(())))
 }
@@ -3444,7 +3462,7 @@ fn save_definition(
                 }
             }
             None => {
-                let id = new_id();
+                let id = writer.new_id();
                 transaction.execute(
                     "INSERT INTO action_definitions (id, role, action, description, results, fields, \
                      created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
@@ -3465,7 +3483,14 @@ fn save_definition(
             }
         };
         if let Some(learning_review) = read.learning_review {
-            set_learning_review(transaction, &read.role, &read.action, learning_review, now)?;
+            set_learning_review(
+                transaction,
+                &|| writer.new_id(),
+                &read.role,
+                &read.action,
+                learning_review,
+                now,
+            )?;
         }
         Ok(Ok(definition))
     })?;
@@ -3541,7 +3566,14 @@ fn save_learning_review_setting(writer: &Writer, payload: &RoleActionSave) -> Ha
         let Some(learning_review) = payload.learning_review.filter(|_| problems.is_empty()) else {
             return Ok(Some(Err(problems)));
         };
-        set_learning_review(transaction, &role, &action, learning_review, now)?;
+        set_learning_review(
+            transaction,
+            &|| writer.new_id(),
+            &role,
+            &action,
+            learning_review,
+            now,
+        )?;
         Ok(Some(Ok(definition_by(transaction, &role, &action)?)))
     });
     let written = match written {

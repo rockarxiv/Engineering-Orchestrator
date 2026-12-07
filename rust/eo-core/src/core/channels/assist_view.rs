@@ -556,6 +556,9 @@ impl AssistView {
     /// One of [`CHANNELS`], in the `IpcResult` envelope.
     pub fn answer(self: &Rc<Self>, channel: &str, payload: Option<&Value>) -> LocalFuture<Value> {
         // C8b's presses, answered beside the view they change.
+        if super::assist_answers::CHANNELS.contains(&channel) {
+            return super::assist_answers::answer(self, channel, payload);
+        }
         if super::assist_presses::CHANNELS.contains(&channel) {
             return super::assist_presses::answer(self, channel, payload);
         }
@@ -1023,6 +1026,17 @@ impl AssistView {
         self.supervisor.as_ref()
     }
 
+    /// `toView(db, conversation)` of `assistCommands.ts`, numbered, for the presses answered
+    /// beside the view (`assist_answers`).
+    pub(super) fn assist_view_of(&self, conversation: &Value) -> Outcome<Value> {
+        self.numbered(conversation)
+    }
+
+    /// `toView(db, conversation)` of `scenarioCommands.ts`, for the scenario chat's presses.
+    pub(super) fn scenario_view_of(&self, conversation: &Value) -> Outcome<Value> {
+        self.render(conversation, Kind::Scenario, None)
+    }
+
     /// The store, shared, for C8b's presses that answer later.
     pub(super) fn store_rc(&self) -> Rc<Store> {
         Rc::clone(&self.store)
@@ -1178,6 +1192,7 @@ impl Subsystem for AssistView {
                 let channel = args.get("channel").and_then(Value::as_str).unwrap_or("");
                 if !CHANNELS.contains(&channel)
                     && !super::assist_presses::CHANNELS.contains(&channel)
+                    && !super::assist_answers::CHANNELS.contains(&channel)
                 {
                     let missing = no_such_method(&format!("core.{NAME}.answer {channel}"));
                     return Some(Box::pin(std::future::ready(Err(missing))));
@@ -1256,7 +1271,11 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         return router;
     }
     let mut router = router;
-    for channel in CHANNELS.into_iter().chain(super::assist_presses::CHANNELS) {
+    for channel in CHANNELS
+        .into_iter()
+        .chain(super::assist_presses::CHANNELS)
+        .chain(super::assist_answers::CHANNELS)
+    {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {
             let mut args = Map::new();

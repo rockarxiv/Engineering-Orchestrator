@@ -1807,6 +1807,7 @@ dependencies = [
  "hmac 0.12.1",
  "pbkdf2",
  "rand 0.8.8",
+ "refinegraph-rs",
  "regex",
  "replies-rs",
  "reqwest",
@@ -4105,6 +4106,17 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "refinegraph-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "indexmap 2.14.2",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

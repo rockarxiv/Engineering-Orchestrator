@@ -25,20 +25,25 @@
 //! `ported.suggestionSettle.test.ts` records `suggestionDoors(db)` on the record's rows into
 //! `ported-suggestion-settle.json`; `apps/shell/tests/ported/pipeline_sections.rs` replays both.
 
+pub mod held;
 pub mod payload;
 pub mod save;
 pub mod sections;
+pub mod step_items;
 pub mod suggestions;
 pub mod versions;
+
+use std::rc::Rc;
 
 use serde_json::{Map, Value};
 
 use super::checks::{Acting, Checked, acting, done, one_string};
 use crate::core::store::{Outcome, Store, Thrown};
+use crate::core::supervisor::seams::LocalFuture;
 use crate::ported::{check_void, expected, object, ok, refused};
 
 /// The channels answered here.
-pub const CHANNELS: [&str; 8] = [
+pub const CHANNELS: [&str; 10] = [
     "pipelines:divergence",
     "sections:list",
     "sections:publishPreflight",
@@ -47,6 +52,20 @@ pub const CHANNELS: [&str; 8] = [
     "pipeline:validate",
     "pipeline:versions",
     "projects:staffing",
+    "pipeline:moveStepItems",
+    "roleActions:inspect",
+];
+
+/// The channels about a pipeline's held template update and origin (W8 LA-2), answered by
+/// [`answer_held`] on whichever record holds them: a desktop's own, or the organisation's while
+/// it can be asked; and the record's halves, which a device asks of it.
+pub const HELD_CHANNELS: [&str; 6] = [
+    "pipeline:updateConflict",
+    "pipeline:templateStatus",
+    "pipeline:keepOwnVersion",
+    "record:updateConflict",
+    "record:templateStatus",
+    "record:resolveUpdateConflict",
 ];
 
 /// What a channel here answers: its envelope, or the request to hand back to the backend.
@@ -228,9 +247,28 @@ pub fn answer_with(
     channel: &str,
     payload: Option<&Value>,
 ) -> Option<Answered> {
+    answer_with_host(store, supervisor, channel, payload, None)
+}
+
+/// [`answer_with`], told whether this process runs modules (`module_host`), which a save's
+/// module entry rules are judged by; `None` hands a save naming a catalogued module back.
+pub fn answer_with_host(
+    store: &Store,
+    supervisor: &dyn super::live::LiveSupervisor,
+    channel: &str,
+    payload: Option<&Value>,
+    module_host: Option<bool>,
+) -> Option<Answered> {
     let parsed = match channel {
         "pipeline:save" | "pipeline:validate" | "pipeline:versions" => {
             payload::parse(channel, payload)?
+        }
+        "pipeline:moveStepItems" | "roleActions:inspect" => {
+            return Some(match payload::parse(channel, payload)? {
+                Err(_) => Answered::HandBack,
+                Ok(Err(issues)) => envelope(channel, Err(issues)),
+                Ok(Ok(input)) => answer_steps(store, channel, &input),
+            });
         }
         "projects:staffing" => {
             return Some(envelope(
@@ -277,7 +315,10 @@ pub fn answer_with(
                 store,
                 &active,
                 &input,
-                &save::SaveOptions::default(),
+                &save::SaveOptions {
+                    module_host,
+                    ..save::SaveOptions::default()
+                },
                 Some(&removed),
             ) {
                 Ok(save::Saved::HandBack(_)) => Answered::HandBack,
@@ -293,4 +334,176 @@ pub fn answer_with(
             }
         }
     })
+}
+
+/// `pipeline:moveStepItems` (`items:changed` where any moved, as its handler pushes) and
+/// `roleActions:inspect` (handed back where the core cannot vouch for the schema).
+fn answer_steps(store: &Store, channel: &str, input: &Value) -> Answered {
+    let text = |key: &str| input[key].as_str().unwrap_or_default().to_owned();
+    if channel == "roleActions:inspect" {
+        return match step_items::inspect_role_action(store, &text("role"), &text("action")) {
+            Ok(None) => Answered::HandBack,
+            Ok(Some(answer)) => envelope(channel, Ok(Ok(answer))),
+            Err(thrown) => envelope(channel, Ok(Err(thrown))),
+        };
+    }
+    let moved = step_items::move_step_items(store, &text("fromStepId"), &text("toStepId"));
+    if let Ok(answer) = &moved
+        && answer["moved"].as_u64().is_some_and(|moved| moved > 0)
+    {
+        store.push("items:changed", serde_json::json!({}));
+    }
+    envelope(channel, Ok(moved))
+}
+
+/// Who holds a pipeline's template update (`recordHoldingUpdateOf`): this database, as the
+/// record or not, or the organisation's record while there is one to ask.
+enum Holder {
+    Here { on_the_record: bool },
+    Record(crate::core::record::device_record::CoreDeviceRecord),
+}
+
+fn holder_of(store: &Store, pipeline_id: &str) -> Outcome<Holder> {
+    let Some(record) = crate::core::record::device_record::installed() else {
+        return Ok(Holder::Here {
+            on_the_record: false,
+        });
+    };
+    if record.is_the_record() || !held::held_by_record(store, pipeline_id)? {
+        return Ok(Holder::Here {
+            on_the_record: record.is_the_record(),
+        });
+    }
+    Ok(if record.linked() {
+        Holder::Record(record)
+    } else {
+        Holder::Here {
+            on_the_record: false,
+        }
+    })
+}
+
+/// [`HELD_CHANNELS`]: each answered on this store, or asked of the organisation's record, with
+/// the template history the gallery holds (`history`). A payload the reader cannot follow is the
+/// backend's.
+pub fn answer_held(
+    store: Rc<Store>,
+    gallery: Rc<super::gallery::Held>,
+    channel: &str,
+    payload: Option<&Value>,
+    module_host: Option<bool>,
+) -> Option<LocalFuture<Answered>> {
+    // `TemplateStepIdsSchema`'s keys are `min(1)`, which the reader does not hold a record's keys
+    // to: an empty one is the backend's to refuse.
+    let empty_key = payload
+        .and_then(|payload| payload.get("templateStepIds"))
+        .and_then(Value::as_object)
+        .is_some_and(|map| map.contains_key(""));
+    if channel == "record:resolveUpdateConflict" && empty_key {
+        return Some(Box::pin(std::future::ready(Answered::HandBack)));
+    }
+    let input = match payload::parse(channel, payload)? {
+        Err(_) => return Some(Box::pin(std::future::ready(Answered::HandBack))),
+        Ok(Err(issues)) => {
+            return Some(Box::pin(std::future::ready(envelope(channel, Err(issues)))));
+        }
+        Ok(Ok(input)) => input,
+    };
+    let channel = channel.to_owned();
+    Some(Box::pin(async move {
+        let answered = held_answer(&store, &gallery, &channel, &input, module_host).await;
+        envelope(&channel, Ok(answered))
+    }))
+}
+
+async fn held_answer(
+    store: &Store,
+    gallery: &super::gallery::Held,
+    channel: &str,
+    input: &Value,
+    module_host: Option<bool>,
+) -> Outcome<Value> {
+    let pipeline_id = input["pipelineId"].as_str().unwrap_or_default().to_owned();
+    match channel {
+        // The record's halves: a pipeline this record holds is its own (`onTheRecord`).
+        "record:updateConflict" => held::describe_update_conflict(store, &pipeline_id, true),
+        "record:templateStatus" => {
+            let history = gallery.template_history()?;
+            held::describe_template_status(store, &pipeline_id, &history, true)
+        }
+        "record:resolveUpdateConflict" => {
+            let device = input["deviceId"].as_str().unwrap_or_default().to_owned();
+            let person = store
+                .read(|connection| super::record::people::person_of_device(connection, &device))?;
+            let Some(person) = person.filter(|person| person["isAdmin"] == true) else {
+                return Ok(serde_json::json!({
+                    "resolved": false, "toVersion": null, "version": null,
+                    "problem": held::RESOLVE_UPDATE_NOT_AN_ADMIN,
+                }));
+            };
+            let mut request = input.clone();
+            if let Value::Object(fields) = &mut request {
+                fields.shift_remove("deviceId");
+            }
+            let answer = held::resolve_update_conflict_here(
+                store,
+                &request,
+                person["id"].clone(),
+                true,
+                module_host,
+            )?;
+            if answer["resolved"] == true || !answer["version"].is_null() {
+                store.push("items:changed", serde_json::json!({}));
+            }
+            Ok(answer)
+        }
+        "pipeline:updateConflict" => match holder_of(store, &pipeline_id)? {
+            Holder::Here { on_the_record } => {
+                held::describe_update_conflict(store, &pipeline_id, on_the_record)
+            }
+            Holder::Record(record) => {
+                record
+                    .update_conflict(&serde_json::json!({ "pipelineId": pipeline_id }))
+                    .await
+            }
+        },
+        "pipeline:templateStatus" => match holder_of(store, &pipeline_id)? {
+            Holder::Here { on_the_record } => {
+                let history = gallery.template_history()?;
+                held::describe_template_status(store, &pipeline_id, &history, on_the_record)
+            }
+            Holder::Record(record) => {
+                record
+                    .template_status(&serde_json::json!({ "pipelineId": pipeline_id }))
+                    .await
+            }
+        },
+        // `pipeline:keepOwnVersion`: resolved as `kept` where the update is held, and
+        // `items:changed` pushed where it was, since the notice it closes is in every inbox.
+        _ => {
+            let request = serde_json::json!({
+                "pipelineId": pipeline_id, "resolution": "kept", "chatId": null, "graph": null,
+                "templateStepIds": {},
+            });
+            let kept = match holder_of(store, &pipeline_id)? {
+                Holder::Here { on_the_record } => held::resolve_update_conflict_here(
+                    store,
+                    &request,
+                    Value::Null,
+                    on_the_record,
+                    module_host,
+                )?,
+                Holder::Record(record) => record.resolve_update_conflict(&request).await?,
+            };
+            let resolved = kept["resolved"] == true;
+            if resolved {
+                store.push("items:changed", serde_json::json!({}));
+            }
+            Ok(serde_json::json!({
+                "kept": resolved,
+                "toVersion": kept["toVersion"],
+                "problem": if resolved { Value::Null } else { kept["problem"].clone() },
+            }))
+        }
+    }
 }

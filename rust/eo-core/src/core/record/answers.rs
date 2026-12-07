@@ -14,13 +14,7 @@ use crate::core::store::{Outcome, Store, Thrown, run_events, runs};
 use crate::core::unported::{Unported, is_undefined};
 
 /// The names no slice answers yet, and whose they are: each throws, said.
-pub const UNANSWERED: &[(&str, &str)] = &[
-    (
-        "itemTypeViewOf",
-        "ipc/itemTypeCommands.ts, with the item type channels (S13)",
-    ),
-    ("recordAssistBoard", "roles/assist.ts (S11)"),
-];
+pub const UNANSWERED: &[(&str, &str)] = &[];
 
 /// The record's answers over one database.
 pub struct RecordAnswers<'a> {
@@ -87,6 +81,25 @@ impl RecordAnswers<'_> {
             "settleMissingStepAgents" => {
                 step_agents_here::settle_missing_step_agents(db, &self.now(args, 0))
                     .map(Value::Bool)
+            }
+            // ipc/itemTypeCommands.ts
+            "itemTypeViewOf" => {
+                let id = text(args, 0);
+                db.read(|connection| {
+                    crate::ported::projects::item_type_view_of(connection, &id)
+                        .map_err(crate::core::jobs::rows::broken)
+                })
+            }
+            // roles/assist.ts
+            "recordAssistBoard" => {
+                let conversation = arg(args, 0);
+                let pipeline_id = arg(args, 2).as_str().map(str::to_owned);
+                crate::core::roles::assist::record_assist_board(
+                    db,
+                    conversation,
+                    &text(args, 1),
+                    pipeline_id.as_deref(),
+                )
             }
             // stepAuthority.ts
             "isDecision" => Ok(Value::Bool(
@@ -347,5 +360,87 @@ impl Unported for RecordAnswers<'_> {
         Err(Thrown(format!(
             "{function} is not ported yet ({whose}), so the record's answer could not be written here"
         )))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    use serde_json::{Value, json};
+
+    use super::RecordAnswers;
+    use crate::core::record::record_role::RecordRole;
+    use crate::core::store::{Announce, Recorder, Store};
+    use crate::core::unported::Unported;
+    use crate::core::{ManualClock, Sequential};
+    use crate::ported::write::{Asked, Pusher, Writer};
+
+    struct Nowhere;
+
+    impl Pusher for Nowhere {
+        fn push(&self, _: &str, _: Value) {}
+        fn effect(&self, _: Value) {}
+        fn ask(&self, question: &str, _: Value) -> Asked {
+            panic!("{question} was asked")
+        }
+        fn forward(&self, request: crate::router::Request) -> crate::router::Answer {
+            panic!("{} was handed back", request.channel)
+        }
+    }
+
+    #[test]
+    fn the_record_answers_item_type_view_of_as_the_item_type_channels_do() {
+        let connection = rusqlite::Connection::open_in_memory().expect("a database");
+        connection
+            .execute_batch(
+                "CREATE TABLE item_types (id TEXT PRIMARY KEY, project_id TEXT, pack_slug TEXT NOT NULL, slug TEXT NOT NULL, \
+                   label TEXT NOT NULL, plural TEXT NOT NULL, container INTEGER NOT NULL, spec_shape TEXT NOT NULL, \
+                   action_overrides TEXT NOT NULL, created_at INTEGER NOT NULL);
+                 CREATE TABLE items (id TEXT PRIMARY KEY, type_id TEXT);
+                 INSERT INTO item_types VALUES ('t1', NULL, 'local', 'case', 'Case', 'Cases', 0, \
+                   '{\"type\":\"object\",\"properties\":{},\"required\":[]}', '{}', 1);
+                 INSERT INTO items VALUES ('i1', 't1'), ('i2', 't1'), ('i3', NULL);",
+            )
+            .expect("the tables");
+        let clock = Arc::new(ManualClock::new(100));
+        let writer =
+            Writer::from_connection(connection, Arc::clone(&clock) as _, Arc::new(Nowhere))
+                .expect("a writer")
+                .with_ids(Arc::new(Sequential::new(Arc::clone(&clock) as _)));
+        let store = Store::new(
+            Arc::new(writer),
+            Rc::new(Recorder::default()) as Rc<dyn Announce>,
+        );
+        let answers = RecordAnswers {
+            db: &store,
+            role: RecordRole {
+                is_the_record: false,
+                linked: Rc::new(|| false),
+            },
+        };
+        assert_eq!(
+            answers
+                .call("itemTypeViewOf", vec![json!("t1")])
+                .expect("an answer"),
+            json!({
+                "id": "t1",
+                "projectId": null,
+                "packSlug": "local",
+                "slug": "case",
+                "label": "Case",
+                "plural": "Cases",
+                "container": false,
+                "specShape": { "type": "object", "properties": {}, "required": [] },
+                "itemCount": 2,
+            })
+        );
+        assert_eq!(
+            answers
+                .call("itemTypeViewOf", vec![json!("gone")])
+                .expect("an answer"),
+            Value::Null
+        );
     }
 }

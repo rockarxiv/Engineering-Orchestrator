@@ -343,12 +343,60 @@ impl CoreDeviceRecord {
             .await
     }
 
+    /// `remote.changeDependencies(request)` (EO-600): a reorder card's change to an item the
+    /// organisation's record holds, judged and written there (`assist:approve`, rust/W8.md LA-3).
+    pub async fn change_dependencies(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .change_dependencies(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
+    /// `remote.createItemFromModule(request)` (EO-433): a module's creation from a run on an item
+    /// the organisation's record holds, made there (`modules.create` under `core`, W8 LA-1).
+    pub async fn create_item_from_module(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .create_item_from_module(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
     /// `remote.restoreSkillVersion(request)` (EO-728, W8 C2).
     pub async fn restore_skill_version(&self, request: &Value) -> Outcome<Value> {
         let remote = self.remote();
         let answers = self.answers();
         remote
             .restore_skill_version(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
+    /// `remote.updateConflict(request)` (EO-534, W8 LA-2): a held template update on a pipeline
+    /// the organisation's record holds, read there.
+    pub async fn update_conflict(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .update_conflict(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
+    /// `remote.templateStatus(request)` (EO-536, W8 LA-2).
+    pub async fn template_status(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .template_status(Deps::new(&self.0.db, &answers), request)
+            .await
+    }
+
+    /// `remote.resolveUpdateConflict(request)` (EO-534, W8 LA-2): resolved on the record.
+    pub async fn resolve_update_conflict(&self, request: &Value) -> Outcome<Value> {
+        let remote = self.remote();
+        let answers = self.answers();
+        remote
+            .resolve_update_conflict(Deps::new(&self.0.db, &answers), request)
             .await
     }
 

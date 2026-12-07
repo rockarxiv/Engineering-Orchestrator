@@ -281,6 +281,13 @@ const CASES: Case[] = [
       { channel: "pipeline:save", payload: graph((drawn) => (drawn.steps[1] = { ...STEPS.build, agentId: id(0xe9) })) },
       { channel: "pipeline:validate", payload: { ...graph(), entryRules: [{ kind: "field", field: "size", types: ["developer:story"] }, { kind: "field", field: "colour", types: ["developer:epic"] }] } },
       { channel: "pipeline:save", payload: { ...graph(), entryRules: [{ kind: "field", field: "size", types: ["developer:story"] }] }, now: NOW + 3 },
+      // A module rule this installation could not run (EO-736): no module host here (W8 LA-2).
+      {
+        sql: `INSERT INTO modules (id, slug, name, description, code, manifest, source, approved_at, created_at, updated_at)
+              VALUES ('${id(0x7a)}', 'lint', 'Lint', 'Lints.', 'export default 1', '{"name":"Lint","description":"Lints.","inputs":{},"results":["pass","refuse"],"needs":{"bin":["eo-lint"]}}', 'user', 2, 1, 1)`,
+      },
+      { channel: "pipeline:save", payload: { ...graph(), entryRules: [{ kind: "module", module: id(0x7a) }, { kind: "module", module: id(0x7a) }] } },
+      { channel: "pipeline:validate", payload: { ...graph(), entryRules: [{ kind: "module", module: id(0x7a) }] } },
       { channel: "pipeline:versions", payload: { pipelineId: PIPE, graph: 2 } },
       { channel: "pipeline:versions", payload: { pipelineId: OTHER_PIPE } },
       { channel: "projects:staffing", payload: { projectId: PROJECT } },

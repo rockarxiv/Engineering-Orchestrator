@@ -296,7 +296,24 @@ function madeHere(kept: Asked[]): Asked[] {
     result("refine on a leaf: too short", "refine", "system", { ready: true, understanding: "" }, onType(leaf)),
     result("refine on a leaf: not ready", "refine", "system", { ready: false, understanding: "Yes." }, onType(leaf)),
     schema("refine on a container", "refine", "system", onType(container)),
-    result("refine on a container", "refine", "system", { children: [] }, onType(container), true),
+    result("refine on a container", "refine", "system", { children: [] }, onType(container)),
+    // A decomposition's graph, past what the schema says (`validateRefineGraph`, W8 LA-2).
+    ...(
+      [
+        ["a graph that holds", [[], [0], [0, 1]]],
+        ["an index past the end", [[3], [], [1, 1]]],
+        ["a child on itself", [[0]]],
+        ["a cycle", [[2], [0], [1], []]],
+      ] as const
+    ).map(([what, edges]) =>
+      result(
+        `refine on a container: ${what}`,
+        "refine",
+        "system",
+        { children: edges.map((depends_on, index) => ({ type: leaf?.slug ?? "story", title: `Part ${index}`, body: `Do part ${index}.`, acceptance_criteria: ["It works."], depends_on })) },
+        onType(container),
+      ),
+    ),
     // A classification, composed from the project's types.
     schema("intake", "intake", "system", base.tables),
     result("intake: understood", "intake", "system", { type: container?.slug ?? "feature", ready: true, understanding: "Understood.", decisions: [] }),

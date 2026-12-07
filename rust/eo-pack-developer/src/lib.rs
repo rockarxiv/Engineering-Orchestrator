@@ -341,6 +341,24 @@ impl Pack for DeveloperPack {
             BootStep::BeforeSweeps => boot::retire_forge_queue_logged(store),
         }
     }
+
+    fn reached_gate_warning(
+        &self,
+        store: &eo_core::core::store::Store,
+        item: &Value,
+        dependency: &Value,
+        step_id: &str,
+    ) -> eo_core::core::store::Outcome<Option<String>> {
+        workspace::stack_gate_warning::reached_gate_warning(store, item, dependency, step_id)
+    }
+
+    /// `if (hasJiraPullPending(db)) requestJiraPullDrain()`, after work is filed (W8 LA-1).
+    fn kick_after_filing(&self, store: &eo_core::core::store::Store) -> Option<&'static str> {
+        store
+            .read(jira::pull::has_pull_pending)
+            .unwrap_or(false)
+            .then_some(jira::PULL_LOOP)
+    }
 }
 
 #[cfg(test)]

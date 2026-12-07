@@ -589,7 +589,7 @@ pub fn create_template_boards(
 }
 
 /// `pointRoutesWaitingOn(db, pipelineId, slug, previous, next, createdBy)`.
-fn point_routes_waiting_on(
+pub(crate) fn point_routes_waiting_on(
     store: &Store,
     pipeline_id: &str,
     slug: &str,
@@ -756,7 +756,7 @@ fn retire_obsolete_hold(store: &Store, pipeline_id: &str, now: i64) -> Outcome<b
 }
 
 /// `heldByTheRecord(db, pipelineId)`.
-fn held_by_the_record(store: &Store, pipeline_id: &str) -> Outcome<bool> {
+pub(crate) fn held_by_the_record(store: &Store, pipeline_id: &str) -> Outcome<bool> {
     let project_id = pipeline_project(store, pipeline_id)?;
     store.read(|connection| {
         if let Some(project) = project_id.as_str()
@@ -806,7 +806,7 @@ pub fn newer_template_version<'h>(
 
 /// `installedStepIds(...)`'s answer: a template step id to the step the installation runs.
 #[derive(Clone)]
-struct Local {
+pub(crate) struct Local {
     step_ids: Map<String, Value>,
     own: Vec<String>,
     elsewhere: Vec<(String, String)>,
@@ -828,15 +828,15 @@ impl Local {
 }
 
 /// `PipelineComparison`.
-struct Comparison {
-    origin: PipelineOrigin,
-    template: TemplateVersion,
-    base: Value,
-    current: Value,
-    next: Value,
-    merge: Value,
-    base_board: Value,
-    next_board: Value,
+pub(crate) struct Comparison {
+    pub(crate) origin: PipelineOrigin,
+    pub(crate) template: TemplateVersion,
+    pub(crate) base: Value,
+    pub(crate) current: Value,
+    pub(crate) next: Value,
+    pub(crate) merge: Value,
+    pub(crate) base_board: Value,
+    pub(crate) next_board: Value,
 }
 
 fn installed_step_ids(
@@ -972,7 +972,7 @@ fn graph_of_document(
 }
 
 /// `compareWithTemplate(db, pipelineId, template, nextSiblings)`.
-fn compare_with_template(
+pub(crate) fn compare_with_template(
     store: &Store,
     pipeline_id: &str,
     template: &TemplateVersion,
@@ -1732,10 +1732,10 @@ struct Facts {
 }
 
 /// A step's name by id, then the live step's, then the id itself.
-struct Names(Vec<(String, String)>);
+pub(crate) struct Names(Vec<(String, String)>);
 
 impl Names {
-    fn name(&self, store: &Store, id: &str) -> String {
+    pub(crate) fn name(&self, store: &Store, id: &str) -> String {
         if let Some((_, name)) = self.0.iter().find(|(held, _)| held == id) {
             return name.clone();
         }
@@ -1761,7 +1761,7 @@ fn comparison_step_names(compared: &Comparison) -> Names {
     Names(names)
 }
 
-fn conflict_step_names(store: &Store, conflict: &Conflict) -> Outcome<Names> {
+pub(crate) fn conflict_step_names(store: &Store, conflict: &Conflict) -> Outcome<Names> {
     let mut names: Vec<(String, String)> = Vec::new();
     for each in
         store.read(|connection| list_steps_for_pipeline(connection, &conflict.pipeline_id))?
@@ -1861,7 +1861,7 @@ fn announce_held_update(
 }
 
 /// `FIELD_WORDS`.
-fn field_words(field: &str) -> &'static str {
+pub(crate) fn field_words(field: &str) -> &'static str {
     match field {
         "type" => "kind of step",
         "entryAction" => "what it runs",
@@ -1876,6 +1876,18 @@ fn field_words(field: &str) -> &'static str {
 
 /// `describeConflicts(conflicts, stepName, "person")`.
 fn describe_conflicts(store: &Store, conflicts: &[Value], names: &Names) -> Vec<String> {
+    describe_conflicts_to(store, conflicts, names, false)
+}
+
+/// `describeConflicts(conflicts, stepName, reader)`: told to the person (`you`), or to the
+/// assistant about the person (W8 LA-2, `describeUpdateConflict`).
+pub(crate) fn describe_conflicts_to(
+    store: &Store,
+    conflicts: &[Value],
+    names: &Names,
+    assistant: bool,
+) -> Vec<String> {
+    let they = if assistant { "the person" } else { "you" };
     let target_name = |target: &Value| -> String {
         match target {
             Value::String(target) if target == "user_attention" => "a person".into(),
@@ -1898,20 +1910,21 @@ fn describe_conflicts(store: &Store, conflicts: &[Value], names: &Names) -> Vec<
             let step_name = |field: &str| names.name(store, key[field].as_str().unwrap_or_default());
             match key["kind"].as_str() {
                 Some("route") => format!(
-                    "**{}**'s '{}' route: it went to {}; you have it going to {}; the template sends it to {}.",
+                    "**{}**'s '{}' route: it went to {}; {they} {} it going to {}; the template sends it to {}.",
                     step_name("fromStepId"),
                     text_of(&key["resultKey"]),
                     route_side(change.get("base")),
+                    if assistant { "has" } else { "have" },
                     route_side(change.get("current")),
                     route_side(change.get("template")),
                 ),
                 Some("setting") => format!(
-                    "**{}**'s {}: you and the template both changed it, differently.",
+                    "**{}**'s {}: {they} and the template both changed it, differently.",
                     step_name("stepId"),
                     field_words(key["field"].as_str().unwrap_or_default())
                 ),
                 _ => format!(
-                    "The **{}** step: you {}, and the template {}.",
+                    "The **{}** step: {they} {}, and the template {}.",
                     step_name("stepId"),
                     if gone(change.get("current")) { "removed it" } else { "changed it" },
                     if gone(change.get("template")) { "removes it" } else { "changes it" },

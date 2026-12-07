@@ -3110,6 +3110,35 @@ pub(crate) fn create_scheduled_job(
     })
 }
 
+/// `createJob(db, { projectId, name, trigger: { kind: "from-discussion", conversationId } })` as
+/// `recordItemsFromConversation` makes it (rust/W8.md LA-3): the conversation's job, made on its
+/// first approval and reused after, as its id; `None` where it is refused (a conversation gone).
+pub(crate) fn conversation_job(
+    connection: &Connection,
+    now: i64,
+    project_id: Value,
+    name: &str,
+    conversation_id: &str,
+) -> Result<Option<String>, String> {
+    let input = CreateInput {
+        project: Some(project_id),
+        name: name.to_owned(),
+        trigger: json!({ "kind": "from-discussion", "conversationId": conversation_id }),
+        pipeline: None,
+        template: None,
+        budget: None,
+        max_items: None,
+        workspace: None,
+    };
+    let done = create_job_in(connection, now, &input).map_err(|fault| match fault {
+        Fault::Thrown(error) | Fault::Internal(error) => error,
+    })?;
+    Ok(match done {
+        Done::Forward => None,
+        Done::Answer { data, .. } => data["job"]["id"].as_str().map(str::to_owned),
+    })
+}
+
 /// Whether `jobs:update` (or a regenerate, which saves through it) must be the backend's: a move
 /// to another place, a watch trigger, or an entry step that is retired.
 fn edit_is_the_backends(connection: &Connection, job_id: &str, edit: &Edit) -> Result<bool, Fault> {

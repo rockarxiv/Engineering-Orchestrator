@@ -18,12 +18,32 @@ use serde_json::{Map, Value};
 use super::{Issue, js_equal, js_number, js_object_insert, parsed_type};
 
 /// A length check, in the order the schema declares it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum Check {
     /// `.min(n)` (`min_length`).
     Min(f64),
     /// `.max(n)` (`max_length`).
     Max(f64),
+    /// `.regex(pattern, message)` (W8 LA-1: the contract's payloads): the test standing for the
+    /// pattern, and the message zod refuses with.
+    Pattern(fn(&str) -> bool, &'static str),
+    /// `.trim()`: an overwrite, in the checks' order.
+    Trim,
+    /// `.toUpperCase()`: an overwrite, in the checks' order.
+    ToUpperCase,
+}
+
+/// Two patterns are the same check when they refuse with the same message (a function's address
+/// says nothing).
+impl PartialEq for Check {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Min(a), Self::Min(b)) | (Self::Max(a), Self::Max(b)) => a == b,
+            (Self::Pattern(_, a), Self::Pattern(_, b)) => a == b,
+            (Self::Trim, Self::Trim) | (Self::ToUpperCase, Self::ToUpperCase) => true,
+            _ => false,
+        }
+    }
 }
 
 /// One part of a schema, as `_zod.def` names it.
@@ -252,6 +272,10 @@ pub fn parse_payload(
 struct Payload {
     value: Option<Value>,
     issues: Vec<Issue>,
+    /// `util.aborted(payload)`: an issue among `issues` that is not a check's `continue: true`
+    /// (a type, a value, a missing key, an explicit abort). What a union with no option that
+    /// parses reads to choose the one option to answer with (W8 LA-1).
+    aborted: bool,
 }
 
 impl Payload {
@@ -259,6 +283,7 @@ impl Payload {
         Self {
             value,
             issues: Vec::new(),
+            aborted: false,
         }
     }
 
@@ -266,6 +291,7 @@ impl Payload {
         Self {
             value,
             issues: vec![issue],
+            aborted: true,
         }
     }
 }
@@ -364,11 +390,36 @@ fn run_checks(
 fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
     Ok(match schema {
         Node::String(checks) => {
-            let mut payload = match input {
-                Some(Value::String(_)) => Payload::ok(input.cloned()),
-                _ => Payload::with(input.cloned(), invalid_type("string", input)),
+            let Some(Value::String(text)) = input else {
+                let mut payload = Payload::with(input.cloned(), invalid_type("string", input));
+                run_checks(checks, input, &mut payload)?;
+                return Ok(payload);
             };
-            run_checks(checks, input, &mut payload)?;
+            // Each check in the schema's order, an overwrite changing what those after it read.
+            let mut current = text.clone();
+            let mut payload = Payload::ok(None);
+            for check in checks {
+                let length = current.chars().count() as f64;
+                match check {
+                    Check::Min(minimum) if length < *minimum => {
+                        payload
+                            .issues
+                            .push(too_small("string", "characters", *minimum));
+                    }
+                    Check::Max(maximum) if length > *maximum => {
+                        payload
+                            .issues
+                            .push(too_big("string", "characters", *maximum));
+                    }
+                    Check::Pattern(test, message) if !test(&current) => {
+                        payload.issues.push(issue((*message).to_owned()));
+                    }
+                    Check::Trim => current = crate::ported::js_trim(&current).to_owned(),
+                    Check::ToUpperCase => current = current.to_uppercase(),
+                    _ => {}
+                }
+            }
+            payload.value = Some(Value::String(current));
             payload
         }
         Node::Boolean => match input {
@@ -399,9 +450,11 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
             let mut payload = match input {
                 Some(Value::Array(items)) => {
                     let mut issues = Vec::new();
+                    let mut aborted = false;
                     let mut out = Vec::with_capacity(items.len());
                     for (index, item) in items.iter().enumerate() {
                         let result = run(element, Some(item))?;
+                        aborted |= result.aborted;
                         issues.extend(result.issues.into_iter().map(|mut issue| {
                             issue.path.insert(0, Value::from(index));
                             issue
@@ -412,6 +465,7 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
                     Payload {
                         value: Some(Value::Array(out)),
                         issues,
+                        aborted,
                     }
                 }
                 _ => Payload::with(input.cloned(), invalid_type("array", input)),
@@ -476,8 +530,10 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
             Some(Value::Object(fields)) => {
                 let mut out = Map::new();
                 let mut issues = Vec::new();
+                let mut aborted = false;
                 for (key, item) in fields {
                     let result = run(element, Some(item))?;
+                    aborted |= result.aborted;
                     issues.extend(result.issues.into_iter().map(|mut issue| {
                         issue.path.insert(0, Value::from(key.as_str()));
                         issue
@@ -489,16 +545,29 @@ fn run(schema: &Node, input: Option<&Value>) -> Result<Payload, Unread> {
                 Payload {
                     value: Some(Value::Object(out)),
                     issues,
+                    aborted,
                 }
             }
             _ => Payload::with(input.cloned(), invalid_type("record", input)),
         },
         Node::AnyOf(options) => {
+            // `handleUnionResults`: the first option that parses; else the one option whose
+            // issues are all checks that let parsing continue, where there is exactly one; else
+            // `invalid_union`.
+            let mut results = Vec::with_capacity(options.len());
             for option in options {
                 let result = run(option, input)?;
                 if result.issues.is_empty() {
                     return Ok(result);
                 }
+                results.push(result);
+            }
+            let mut continuing: Vec<Payload> = results
+                .into_iter()
+                .filter(|result| !result.aborted)
+                .collect();
+            if continuing.len() == 1 {
+                return Ok(continuing.remove(0));
             }
             Payload::with(input.cloned(), issue("Invalid input".to_owned()))
         }
@@ -554,6 +623,7 @@ fn number_checks(checks: &[NumberCheck], value: f64, payload: &mut Payload) {
                     payload.issues.push(issue(
                         "Invalid input: expected int, received number".to_owned(),
                     ));
+                    payload.aborted = true;
                     return;
                 }
                 if value > MAX_SAFE {
@@ -599,6 +669,7 @@ fn js_string(value: &Value) -> String {
 fn object(shape: &[(String, Node)], input: &Map<String, Value>) -> Result<Payload, Unread> {
     let mut out = Map::new();
     let mut issues = Vec::new();
+    let mut aborted = false;
     for (key, child) in shape {
         let present = input.get(key);
         let (optin, optout) = (child.optin(), child.optout());
@@ -612,6 +683,7 @@ fn object(shape: &[(String, Node)], input: &Map<String, Value>) -> Result<Payloa
             if optin.is_some() && optional_out && present.is_none() {
                 continue;
             }
+            aborted |= result.aborted;
             issues.extend(result.issues.into_iter().map(|mut issue| {
                 issue.path.insert(0, Value::from(key.as_str()));
                 issue
@@ -623,6 +695,7 @@ fn object(shape: &[(String, Node)], input: &Map<String, Value>) -> Result<Payloa
                     path: vec![Value::from(key.as_str())],
                     message: "Invalid input: expected nonoptional, received undefined".into(),
                 });
+                aborted = true;
             }
             continue;
         }
@@ -634,6 +707,7 @@ fn object(shape: &[(String, Node)], input: &Map<String, Value>) -> Result<Payloa
     Ok(Payload {
         value: Some(Value::Object(out)),
         issues,
+        aborted,
     })
 }
 

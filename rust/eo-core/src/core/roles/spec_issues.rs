@@ -5,7 +5,9 @@
 //! its errors to a path and a message (`issueFromAjv`). A spec shape is a narrow document
 //! (`SpecShapeSchema`: an object of `string`, `number`, `boolean` and `array` properties, with
 //! `items`, `enum`, `required`, and annotations), so this is Ajv for the keywords such a document
-//! holds — `type`, `enum`, `const`, `required`, `properties`, `items` — in Ajv's order (its
+//! holds — `type`, `enum`, `const`, `required`, `properties`, `items`, and the lengths the
+//! developer pack's story and bug shapes hold, `minLength`, `maxLength`, `minItems`, `maxItems`
+//! (W8 LA-1) — in Ajv's order (its
 //! untyped keywords, then each type's group, a type error before the keywords where the schema has
 //! none for its own type and in that group's `else` where it has some) and with Ajv's messages.
 //! Ajv's annotations and keywords it does not know are ignored, as `strict: false` ignores them; a
@@ -18,7 +20,7 @@ use crate::core::store::{Outcome, Thrown};
 use super::thrown;
 
 /// Ajv's validation and applicator keywords this does not implement.
-const UNPORTED: [&str; 37] = [
+const UNPORTED: [&str; 33] = [
     "$ref",
     "$dynamicRef",
     "$recursiveRef",
@@ -27,14 +29,10 @@ const UNPORTED: [&str; 37] = [
     "exclusiveMaximum",
     "exclusiveMinimum",
     "multipleOf",
-    "maxLength",
-    "minLength",
     "pattern",
     "maxProperties",
     "minProperties",
     "dependentRequired",
-    "maxItems",
-    "minItems",
     "uniqueItems",
     "additionalItems",
     "prefixItems",
@@ -102,9 +100,13 @@ fn validate(schema: &Value, data: &Value, path: &[String], issues: &mut Vec<Valu
             ));
         }
     };
-    let array_rules = schema.contains_key("items");
+    let string_rules = schema.contains_key("maxLength") || schema.contains_key("minLength");
+    let array_rules = schema.contains_key("items")
+        || schema.contains_key("maxItems")
+        || schema.contains_key("minItems");
     let object_rules = schema.contains_key("required") || schema.contains_key("properties");
     let has_rules = |kind: &str| match kind {
+        "string" => string_rules,
         "array" => array_rules,
         "object" => object_rules,
         _ => false,
@@ -134,9 +136,50 @@ fn validate(schema: &Value, data: &Value, path: &[String], issues: &mut Vec<Valu
             issues.push(issue(path, "must be equal to one of the allowed values"));
         }
     }
-    // The array group.
+    // The string group: `limitLength`, in code points as Ajv's `ucs2length` counts them.
+    if string_rules {
+        if let Some(text) = data.as_str() {
+            let length = text.chars().count() as f64;
+            if let Some(most) = limit(schema, "maxLength")?
+                && length > most
+            {
+                issues.push(issue(
+                    path,
+                    format!("must NOT have more than {} characters", shown(most)),
+                ));
+            }
+            if let Some(least) = limit(schema, "minLength")?
+                && length < least
+            {
+                issues.push(issue(
+                    path,
+                    format!("must NOT have fewer than {} characters", shown(least)),
+                ));
+            }
+        } else if kind == Some("string") {
+            type_error(issues);
+        }
+    }
+    // The array group: `limitItems` (validation) before `items` (applicator).
     if array_rules {
-        if data.is_array() {
+        if let Some(entries) = data.as_array() {
+            let length = entries.len() as f64;
+            if let Some(most) = limit(schema, "maxItems")?
+                && length > most
+            {
+                issues.push(issue(
+                    path,
+                    format!("must NOT have more than {} items", shown(most)),
+                ));
+            }
+            if let Some(least) = limit(schema, "minItems")?
+                && length < least
+            {
+                issues.push(issue(
+                    path,
+                    format!("must NOT have fewer than {} items", shown(least)),
+                ));
+            }
             if let (Some(items), Some(entries)) = (schema.get("items"), data.as_array()) {
                 if items.is_array() {
                     return Err(Thrown("specIssues: tuple items are not ported".into()));
@@ -160,6 +203,24 @@ fn validate(schema: &Value, data: &Value, path: &[String], issues: &mut Vec<Valu
         }
     }
     Ok(())
+}
+
+/// A length keyword's bound, which Ajv's schema check holds to a non-negative integer.
+fn limit(schema: &Map<String, Value>, keyword: &str) -> Outcome<Option<f64>> {
+    match schema.get(keyword) {
+        None => Ok(None),
+        Some(bound) => match bound.as_f64() {
+            Some(bound) if bound >= 0.0 && bound.fract() == 0.0 => Ok(Some(bound)),
+            _ => Err(Thrown(format!(
+                "schema is invalid: data/{keyword} must be integer"
+            ))),
+        },
+    }
+}
+
+/// A bound as Ajv writes it into its message.
+fn shown(bound: f64) -> String {
+    eo_js::number_to_string(bound)
 }
 
 fn object_keywords(

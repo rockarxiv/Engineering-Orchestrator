@@ -387,8 +387,9 @@ fn adopt_exported_actions(store: &Store, role: &Value) -> Outcome<Vec<(String, S
     let mut kept = Vec::new();
     for carried in exported_actions(role) {
         let now = store.now();
-        let adopted =
-            store.write(|connection| adopt_definition(connection, &carried, true, now))?;
+        let adopted = store.write(|connection| {
+            adopt_definition(connection, &|| store.new_id(), &carried, true, now)
+        })?;
         match adopted {
             Adoption::Refused(problems) => {
                 return Err(Thrown(format!(
@@ -420,7 +421,9 @@ fn adopt_carried_schemas(store: &Store, role: &Value) -> Outcome<()> {
             learning_review: None,
         };
         let now = store.now();
-        store.write(|connection| adopt_definition(connection, &carried, false, now))?;
+        store.write(|connection| {
+            adopt_definition(connection, &|| store.new_id(), &carried, false, now)
+        })?;
     }
     Ok(())
 }

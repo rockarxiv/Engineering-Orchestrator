@@ -418,7 +418,7 @@ pub(crate) fn snapshot_step(value: &Value) -> Option<Map<String, Value>> {
 }
 
 /// `StepRouteViewSchema`.
-fn snapshot_route(value: &Value) -> Option<Map<String, Value>> {
+pub(crate) fn snapshot_route(value: &Value) -> Option<Map<String, Value>> {
     let route = value.as_object()?;
     let get = |key: &str| route.get(key);
     let mut out = Map::new();

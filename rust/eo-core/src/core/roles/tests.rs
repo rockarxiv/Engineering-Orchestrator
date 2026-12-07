@@ -84,7 +84,7 @@ fn the_text_is_javascripts() {
 #[test]
 fn a_spec_shape_keyword_ajv_knows_and_this_does_not_is_refused_rather_than_skipped() {
     use super::spec_issues::spec_issues;
-    let shape = json!({ "type": "object", "properties": { "a": { "type": "string", "minLength": 2 } }, "required": [] });
+    let shape = json!({ "type": "object", "properties": { "a": { "type": "string", "pattern": "^y" } }, "required": [] });
     assert!(spec_issues(&shape, Some(&json!({ "a": "x" }))).is_err());
     // Annotations, and keywords Ajv does not know, are ignored as `strict: false` ignores them.
     let shape = json!({ "type": "object", "properties": { "a": { "type": "string", "title": "A", "x-eo-added": true, "default": "" } }, "required": [] });

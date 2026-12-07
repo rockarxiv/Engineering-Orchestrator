@@ -247,16 +247,23 @@ fn thrown(message: impl Into<String>) -> Stop {
 
 const COMMENT_LEAD: &str = "Nothing was posted";
 
-/// `noDirectoryProblem()`.
-fn no_directory_problem() -> String {
-    format!(
-        "{COMMENT_LEAD}: this turn runs in no directory, so it has nowhere it may upload files from. A system agent may name only files inside the directory its turn runs in."
-    )
+/// `NO_DIRECTORY`.
+const NO_DIRECTORY: &str = "this turn runs in no directory, so it has nowhere it may upload files from. A system agent may name only files inside the directory its turn runs in.";
+
+/// `noDirectoryProblem(lead)`: with no lead (an item's files, W8 LA-1), the sentence alone.
+fn no_directory_problem_led(lead: Option<&str>) -> String {
+    match lead {
+        Some(lead) => format!("{lead}: {NO_DIRECTORY}"),
+        None => format!("This {}", &NO_DIRECTORY["this ".len()..]),
+    }
 }
 
-/// `refusedWith(lead, reasons)`.
-fn refused_with(reasons: &[String]) -> String {
-    format!("{COMMENT_LEAD}. {}", reasons.join(" "))
+/// `refusedWith(lead, reasons)`, with no lead the reasons alone.
+fn refused_with_led(lead: Option<&str>, reasons: &[String]) -> String {
+    match lead {
+        Some(lead) => format!("{lead}. {}", reasons.join(" ")),
+        None => reasons.join(" "),
+    }
 }
 
 /// `checkAnywhere(path)`: whether one path names a file this caller may upload.
@@ -312,8 +319,18 @@ fn read_anywhere(path: &str) -> Result<Vec<u8>, String> {
 /// `checkUploadPaths(from, paths)`: every path checked before anything is read or written, every
 /// reason said at once.
 fn check_upload_paths(from: &PathsFrom, paths: &[String]) -> Result<(), String> {
+    check_upload_paths_led(from, paths, Some(COMMENT_LEAD))
+}
+
+/// `checkUploadPaths(from, paths, lead)`: [`check_upload_paths`] opened with `lead`, or with
+/// nothing (an item's files, W8 LA-1).
+pub(super) fn check_upload_paths_led(
+    from: &PathsFrom,
+    paths: &[String],
+    lead: Option<&str>,
+) -> Result<(), String> {
     if from == &PathsFrom::Directory(None) {
-        return Err(no_directory_problem());
+        return Err(no_directory_problem_led(lead));
     }
     let mut reasons = Vec::new();
     for path in paths {
@@ -337,7 +354,7 @@ fn check_upload_paths(from: &PathsFrom, paths: &[String]) -> Result<(), String> 
     if reasons.is_empty() {
         Ok(())
     } else {
-        Err(refused_with(&reasons))
+        Err(refused_with_led(lead, &reasons))
     }
 }
 
@@ -377,13 +394,25 @@ fn store_uploads(
     from: &PathsFrom,
     paths: &[String],
 ) -> Result<Vec<Value>, String> {
+    store_uploads_led(store, files, from, paths, Some(COMMENT_LEAD))
+}
+
+/// `storeUploads(storage, from, paths, lead)`: [`store_uploads`] with its refusals opened with
+/// `lead`, or with nothing (an item's files, W8 LA-1).
+pub(super) fn store_uploads_led(
+    store: &Store,
+    files: &RunFileStore,
+    from: &PathsFrom,
+    paths: &[String],
+    lead: Option<&str>,
+) -> Result<Vec<Value>, String> {
     let mut records: Vec<Value> = Vec::new();
     for path in paths {
         let read = match from {
             PathsFrom::Anywhere => read_anywhere(path),
             PathsFrom::Directory(None) => {
                 files.rollback(&records);
-                return Err(no_directory_problem());
+                return Err(no_directory_problem_led(lead));
             }
             PathsFrom::Directory(Some(directory)) => read_run_file(directory, path),
         };
@@ -391,7 +420,7 @@ fn store_uploads(
             Ok(data) => data,
             Err(reason) => {
                 files.rollback(&records);
-                return Err(refused_with(&[reason]));
+                return Err(refused_with_led(lead, &[reason]));
             }
         };
         let media_type = media_type_for(path);
@@ -400,9 +429,10 @@ fn store_uploads(
             Ok(record) => records.push(record),
             Err(error) => {
                 files.rollback(&records);
-                return Err(refused_with(&[format!(
-                    "\"{path}\" could not be stored: {error}"
-                )]));
+                return Err(refused_with_led(
+                    lead,
+                    &[format!("\"{path}\" could not be stored: {error}")],
+                ));
             }
         }
     }

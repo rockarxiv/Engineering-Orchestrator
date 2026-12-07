@@ -542,6 +542,27 @@ fn list_item_types(connection: &Connection, scope: Scope) -> Read<Value> {
     Ok(json!({ "types": types }))
 }
 
+/// `itemTypeViewOf(db, id)`: one type as the `itemTypes:*` channels answer with it, or null
+/// when it is not here. The record's answer when it hands back a type it changed (W8 LA-3).
+pub(crate) fn item_type_view_of(connection: &Connection, id: &str) -> Read<Value> {
+    let row = sql(connection
+        .query_row(
+            "SELECT id, project_id, pack_slug, slug, label, plural, container, spec_shape, \
+             action_overrides FROM item_types WHERE id = ?1",
+            [id],
+            |row| {
+                (0..9)
+                    .map(|index| row.get::<_, Sql>(index))
+                    .collect::<rusqlite::Result<Vec<Sql>>>()
+            },
+        )
+        .optional())?;
+    match row {
+        None => Ok(Value::Null),
+        Some(row) => item_type_view(connection, &row),
+    }
+}
+
 /// `toView`, held to `ItemTypeViewSchema`.
 fn item_type_view(connection: &Connection, row: &[Sql]) -> Read<Value> {
     let [

@@ -231,6 +231,16 @@ pub trait Builtins {
     fn module_host(&self) -> Option<crate::core::jobs::module_host::ModuleHost> {
         None
     }
+    /// The store and the backend a module run reads from (`moduleItemReader`), where this core
+    /// has them: what the creation door's module checks read too (W8 LA-1).
+    fn module_reads(
+        &self,
+    ) -> Option<(
+        std::sync::Arc<crate::ported::store::Store>,
+        std::sync::Arc<crate::ported::write::Writer>,
+    )> {
+        None
+    }
 }
 
 impl Builtins for Unwired {

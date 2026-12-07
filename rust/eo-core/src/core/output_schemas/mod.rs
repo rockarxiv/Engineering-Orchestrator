@@ -105,6 +105,25 @@ pub fn answer(
     }
 }
 
+/// `outputSchemaFor(registryForProject(db, project), action, undefined, role) ?? null`: what a
+/// provider is handed for a role's action asked with no item type (`roleActions:inspect`, W8
+/// LA-2), or `None` where the core cannot vouch for the schema and Node answers.
+pub fn output_schema_for_role(
+    connection: &rusqlite::Connection,
+    project: Option<&str>,
+    action: &str,
+    role: &str,
+) -> Result<Option<Value>, String> {
+    Ok(resolve_in(
+        connection,
+        Subject::NoType,
+        project,
+        action.to_owned(),
+        Some(role),
+    )?
+    .and_then(|resolved| output_schema_for(&resolved)))
+}
+
 /// `String(action)`.
 fn action_of(args: &Value) -> String {
     match args.get("action") {
@@ -162,8 +181,34 @@ fn resolve(connection: &rusqlite::Connection, args: &Value) -> Result<Option<Res
         return Ok(None);
     }
     let action = action_of(args);
+    resolve_in(
+        connection,
+        Subject::Item(type_id.as_deref()),
+        project.as_deref(),
+        action,
+        args["role"].as_str(),
+    )
+}
+
+/// What an action's schema is asked for: an item's type (`typeOf(item)`, an unknown type read as
+/// `UNKNOWN_ITEM_TYPE`), or no type at all (`roleActions:inspect`).
+#[derive(Clone, Copy)]
+enum Subject<'a> {
+    Item(Option<&'a str>),
+    NoType,
+}
+
+/// `resultSchemaFor(registryForProject(db, project), action, type, role)`, or `None` where the
+/// core cannot vouch for it.
+fn resolve_in(
+    connection: &rusqlite::Connection,
+    subject: Subject<'_>,
+    project: Option<&str>,
+    action: String,
+    role: Option<&str>,
+) -> Result<Option<Resolved>, String> {
     // `(role as string | null) ?? null`: anything but a name finds no definition.
-    if let Some(role) = args["role"].as_str() {
+    if let Some(role) = role {
         let Some(defined) = knowledge::defined_actions(connection)? else {
             return Ok(None);
         };
@@ -181,14 +226,18 @@ fn resolve(connection: &rusqlite::Connection, args: &Value) -> Result<Option<Res
             }));
         }
     }
-    let named = schema_name(connection, type_id.as_deref(), &action)?;
+    let named = match subject {
+        Subject::Item(type_id) => schema_name(connection, type_id, &action)?,
+        // `actionOverrideFor(registry, action, undefined)`: no type has an opinion.
+        Subject::NoType => action.clone(),
+    };
     let declared = registry::roles()
         .iter()
         .any(|role| role.schemas.contains(&named.as_str()));
     let schema = if !declared {
         Schema::None
     } else if named == INTAKE_ACTION || named == REFINE_ACTION {
-        let types = knowledge::item_types_for(connection, project.as_deref())?;
+        let types = knowledge::item_types_for(connection, project)?;
         let document = if named == INTAKE_ACTION {
             compose::intake_document(&types)?
         } else {
@@ -286,8 +335,6 @@ fn validate_action_result(
                 json!({ "ok": true, "value": strip_bleed(js_ordered(outcome(raw)?)) }),
             ));
         }
-        // The children's graph (`validateRefineGraph`) is not the core's yet.
-        _ if resolved.named == REFINE_ACTION => return Ok(None),
         Schema::Document(document) => {
             if !ajv::vouches(document) {
                 return Ok(None);
@@ -329,6 +376,24 @@ fn validate_action_result(
         }
     };
     Ok(Some(match parsed {
+        // A decomposition's children, past what a schema can say (`validateRefineGraph`, W8
+        // LA-2): every index names a sibling, none itself, and the whole is acyclic.
+        Ok(value) if resolved.named == REFINE_ACTION => {
+            let value = strip_bleed(value);
+            let children = core_schemas_refine_rs::port::refine_children(value.clone())?;
+            let graph = refinegraph_rs::port::validate_refine_graph(Value::Array(children))?;
+            if graph["ok"] == Value::Bool(true) {
+                json!({ "ok": true, "value": value })
+            } else {
+                json!({
+                    "ok": false,
+                    "error": format!(
+                        "The children parsed, but their dependency graph is invalid:\n{}",
+                        graph["error"].as_str().unwrap_or_default()
+                    ),
+                })
+            }
+        }
         Ok(value) => json!({ "ok": true, "value": strip_bleed(value) }),
         Err(issues) => {
             let issues = Value::Array(

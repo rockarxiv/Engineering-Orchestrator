@@ -4184,6 +4184,287 @@
           ]
         },
         {
+          "sql": "INSERT INTO modules (id, slug, name, description, code, manifest, source, approved_at, created_at, updated_at)\n              VALUES ('01900000-0000-7000-8000-00000000007a', 'lint', 'Lint', 'Lints.', 'export default 1', '{\"name\":\"Lint\",\"description\":\"Lints.\",\"inputs\":{},\"results\":[\"pass\",\"refuse\"],\"needs\":{\"bin\":[\"eo-lint\"]}}', 'user', 2, 1, 1)"
+        },
+        {
+          "channel": "pipeline:save",
+          "payload": {
+            "pipelineId": "01900000-0000-7000-8000-000000000051",
+            "steps": [
+              {
+                "id": "01900000-0000-7000-8000-000000000061",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 0,
+                "name": "To do",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "To do, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "start",
+                    "label": "Start",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000062",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 1,
+                "name": "Build",
+                "type": "agent",
+                "agentId": "01900000-0000-7000-8000-0000000000e1",
+                "entryAction": null,
+                "instructionsSummary": "Build, here.",
+                "isTerminal": false,
+                "planMode": false
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000063",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 2,
+                "name": "Review",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Review, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "approve",
+                    "label": "Approve",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000064",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 3,
+                "name": "Done",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Done, here.",
+                "isTerminal": true,
+                "planMode": false
+              }
+            ],
+            "routes": [
+              {
+                "id": "01900000-0000-7000-8000-000000005001",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000061",
+                "resultKey": "start",
+                "label": "start",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000062",
+                "position": 1
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005002",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000062",
+                "resultKey": "done",
+                "label": "done",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000063",
+                "position": 2
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005003",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000063",
+                "resultKey": "approve",
+                "label": "approve",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000064",
+                "position": 3
+              }
+            ],
+            "entryStepId": "01900000-0000-7000-8000-000000000061",
+            "entryRules": [
+              {
+                "kind": "module",
+                "module": "01900000-0000-7000-8000-00000000007a"
+              },
+              {
+                "kind": "module",
+                "module": "01900000-0000-7000-8000-00000000007a"
+              }
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "problems": [
+                {
+                  "severity": "error",
+                  "stateId": null,
+                  "message": "The entry rule runs \"Lint\", which is not declared an entry check (entryCheck: true in its manifest)."
+                },
+                {
+                  "severity": "error",
+                  "stateId": null,
+                  "message": "The entry rule runs \"Lint\", which is not declared an entry check (entryCheck: true in its manifest)."
+                },
+                {
+                  "severity": "warning",
+                  "stateId": "01900000-0000-7000-8000-000000000062",
+                  "message": "\"Build\" has an agent but no entry action, so the engine will not know what to ask for."
+                },
+                {
+                  "severity": "error",
+                  "stateId": null,
+                  "message": "The entry rule runs \"Lint\", which this record cannot run: EO here has no module host to run it on."
+                }
+              ],
+              "version": null,
+              "watchTurnedOff": []
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "engine": []
+        },
+        {
+          "channel": "pipeline:validate",
+          "payload": {
+            "pipelineId": "01900000-0000-7000-8000-000000000051",
+            "steps": [
+              {
+                "id": "01900000-0000-7000-8000-000000000061",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 0,
+                "name": "To do",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "To do, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "start",
+                    "label": "Start",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000062",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 1,
+                "name": "Build",
+                "type": "agent",
+                "agentId": "01900000-0000-7000-8000-0000000000e1",
+                "entryAction": null,
+                "instructionsSummary": "Build, here.",
+                "isTerminal": false,
+                "planMode": false
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000063",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 2,
+                "name": "Review",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Review, here.",
+                "isTerminal": false,
+                "planMode": false,
+                "results": [
+                  {
+                    "key": "approve",
+                    "label": "Approve",
+                    "tone": "success"
+                  }
+                ]
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000000064",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "position": 3,
+                "name": "Done",
+                "type": "user",
+                "agentId": null,
+                "entryAction": null,
+                "instructionsSummary": "Done, here.",
+                "isTerminal": true,
+                "planMode": false
+              }
+            ],
+            "routes": [
+              {
+                "id": "01900000-0000-7000-8000-000000005001",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000061",
+                "resultKey": "start",
+                "label": "start",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000062",
+                "position": 1
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005002",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000062",
+                "resultKey": "done",
+                "label": "done",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000063",
+                "position": 2
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000005003",
+                "pipelineId": "01900000-0000-7000-8000-000000000051",
+                "fromStepId": "01900000-0000-7000-8000-000000000063",
+                "resultKey": "approve",
+                "label": "approve",
+                "tone": "info",
+                "target": "01900000-0000-7000-8000-000000000064",
+                "position": 3
+              }
+            ],
+            "entryStepId": "01900000-0000-7000-8000-000000000061",
+            "entryRules": [
+              {
+                "kind": "module",
+                "module": "01900000-0000-7000-8000-00000000007a"
+              }
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "problems": [
+                {
+                  "severity": "error",
+                  "stateId": null,
+                  "message": "The entry rule runs \"Lint\", which is not declared an entry check (entryCheck: true in its manifest)."
+                },
+                {
+                  "severity": "warning",
+                  "stateId": "01900000-0000-7000-8000-000000000062",
+                  "message": "\"Build\" has an agent but no entry action, so the engine will not know what to ask for."
+                }
+              ],
+              "outsideReach": {}
+            }
+          },
+          "effects": [],
+          "pushes": [],
+          "engine": []
+        },
+        {
           "channel": "pipeline:versions",
           "payload": {
             "pipelineId": "01900000-0000-7000-8000-000000000051",

@@ -353,6 +353,55 @@ pub trait Pack: Send + Sync {
     fn outbound(&self, _context: OutboundContext) -> Result<PackOutbound, String> {
         Ok(PackOutbound::default())
     }
+
+    /// `reachedGateWarning(db, item, dependency, stepId)` (EO-780): what writing a `reached` edge
+    /// from `item` to `dependency` at `stepId` is done despite, or `None` (the developer pack's
+    /// `stackGateWarning.ts`). None by default. Asked through [`reached_gate_warning`].
+    fn reached_gate_warning(
+        &self,
+        _store: &crate::core::store::Store,
+        _item: &Value,
+        _dependency: &Value,
+        _step_id: &str,
+    ) -> crate::core::store::Outcome<Option<String>> {
+        Ok(None)
+    }
+
+    /// The pack loop to tick now that work was filed (`work:submitItem`, `work:submitPlan`, W8
+    /// LA-1), as the developer pack's `requestJiraPullDrain` is asked where an item arrived
+    /// attached; `None` by default. An optimisation either way: the loop's own tick finds it.
+    fn kick_after_filing(&self, _store: &crate::core::store::Store) -> Option<&'static str> {
+        None
+    }
+}
+
+/// [`Pack::kick_after_filing`] of every installed pack, each loop kicked where the core runs the
+/// packs' loops (`Writer::kicker`); nothing where the backend runs them, whose tick finds the work.
+pub fn kick_after_filing(store: &crate::core::store::Store) {
+    let Some(kicker) = store.writer().kicker() else {
+        return;
+    };
+    for pack in installed() {
+        if let Some(name) = pack.kick_after_filing(store) {
+            kicker(name);
+        }
+    }
+}
+
+/// `reachedGateWarning` as the core's `ReachedGateWarning` takes it (rust/W8.md LA-3): the first
+/// warning an installed pack gives, or `None` where none gives one (or none is installed).
+pub fn reached_gate_warning(
+    store: &crate::core::store::Store,
+    item: &Value,
+    dependency: &Value,
+    step_id: &str,
+) -> crate::core::store::Outcome<Option<String>> {
+    for pack in installed() {
+        if let Some(warning) = pack.reached_gate_warning(store, item, dependency, step_id)? {
+            return Ok(Some(warning));
+        }
+    }
+    Ok(None)
 }
 
 // ── What a pack runs on the core's outbound loops (rust/W8.md P4) ───────────────────────────

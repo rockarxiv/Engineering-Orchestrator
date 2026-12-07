@@ -3,11 +3,10 @@
 //! (`moduleRunContext`, `modules/moduleItemRead.ts`'s `context`, EO-711), and the comment and the
 //! files a module posts (`modules/moduleComments.ts`, EO-75, EO-414).
 //!
+//! A module's new item (`moduleCreations.ts`, EO-433) is the core's since rust/W8.md LA-1
+//! (`channels::making::creation`, `module_steps`' `StepWrites::create`).
+//!
 //! Still the backend's, asked as before (`call pack.modules.*`, `shell/coreModuleSteps.ts`):
-//! - `modules.create`, a module's new item (`moduleCreations.ts`, EO-433), whose record keeps the
-//!   item's origin, generation and idempotency (`itemOriginsRepo.ts`) in one transaction with the
-//!   item's creation and its entry checks (`withModuleEntryChecks(db, "creation")`), none of which
-//!   the core has yet;
 //! - `ctx.run.cameFrom.result` where the run that moved the item there ran an action a pack claims
 //!   (a builtin of its, or one its roles' schemas answer): which declared result that run produced
 //!   is the pack's reading of its answer (`createRunResultKey`, P5), so that context is the
