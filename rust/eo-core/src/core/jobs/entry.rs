@@ -865,3 +865,251 @@ impl EntryChecker {
         }
     }
 }
+
+/// What an entry check on an item that exists asks of the running core rather than reads
+/// (W8 LC-2, `modules.entryRefusal`): the branch the item's pull request would target, where
+/// the store alone cannot say (the developer pack's `pullRequestTargetBranch`), and
+/// `launcher.items.context` (`moduleRunContext` over the item read again).
+pub trait ExistingSeams {
+    /// `targetBranch(item)`: the branch, or null where it is unknown or could not be asked.
+    fn target_branch<'a>(
+        &'a self,
+        item_id: &'a str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Value> + 'a>>;
+    /// `launcher.items.context({ item, runId: "", workspace })`.
+    fn run_context<'a>(
+        &'a self,
+        item_id: &'a str,
+        workspace: Value,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + 'a>>;
+}
+
+/// One arrival of an item that exists at a door with module rules (`PendingEntryCheck` with
+/// `creating: false`): a move, a decision, a run's hand-off or a record's transition.
+pub struct ExistingArrival<'a> {
+    pub door: &'a str,
+    /// The item as it would enter (`enteringItem`: on the destination, bound to no version).
+    pub item: &'a Value,
+    pub from_step_id: &'a Value,
+    pub checks: &'a [Value],
+}
+
+impl EntryChecker {
+    /// `moduleEntryRefusal(db, { door, item, creating: false, fromStepId, checks })`: one run per
+    /// module, in the order the rules list them, stopping at the first refusal (W8 LC-2, where
+    /// `call pack.modules.entryRefusal` asked the backend until then).
+    pub async fn existing_refusal(
+        &self,
+        arrival: &ExistingArrival<'_>,
+        seams: &dyn ExistingSeams,
+    ) -> Result<Option<String>, String> {
+        let item = arrival.item;
+        let Some(pipeline_id) = item["pipelineId"].as_str() else {
+            return Ok(None);
+        };
+        let type_id = item["typeId"].as_str().unwrap_or_default();
+        let typed = self.read(|c| {
+            one(
+                c,
+                "SELECT 1 FROM item_types WHERE id = ?1",
+                &[text(type_id)],
+            )
+        })?;
+        if typed.is_none() || arrival.checks.is_empty() {
+            return Ok(None);
+        }
+        let pipeline_name = self
+            .read(|c| rows::pipeline(c, pipeline_id))?
+            .map_or_else(|| "This pipeline".to_owned(), |pipeline| pipeline.name);
+        let mut modules = Vec::with_capacity(arrival.checks.len());
+        for check in arrival.checks {
+            modules.push(self.read(|c| entry_check_module(c, check))?);
+        }
+        for index in 0..arrival.checks.len() {
+            let why = self
+                .judge_existing(arrival, &modules, index, pipeline_id, &pipeline_name, seams)
+                .await;
+            if let Some(why) = why {
+                return Ok(Some(refusing_of(
+                    &pipeline_name,
+                    arrival.checks,
+                    &modules,
+                    index,
+                    &why,
+                )));
+            }
+        }
+        Ok(None)
+    }
+
+    /// `judge` for an item that exists: why one module keeps it out, or `None` on `pass`.
+    async fn judge_existing(
+        &self,
+        arrival: &ExistingArrival<'_>,
+        modules: &[Option<EntryModule>],
+        index: usize,
+        pipeline_id: &str,
+        pipeline_name: &str,
+        seams: &dyn ExistingSeams,
+    ) -> Option<String> {
+        let check = &arrival.checks[index];
+        let entry = modules[index].as_ref();
+        let unfit = unfit_module_clause(check, entry)
+            .unwrap_or_else(|error| Some(format!("failed: {error}")));
+        let Some(entry) = entry.filter(|_| unfit.is_none()) else {
+            return Some(unfit.unwrap_or_else(|| {
+                "cannot run: it is not a module this installation has".to_owned()
+            }));
+        };
+        let module = &entry.module;
+        let Some(host) = self.host.clone() else {
+            return Some(format!("cannot run here: {NO_HOST}"));
+        };
+        let item = arrival.item;
+        let workspace = match item["workspaceId"].as_str() {
+            None => None,
+            Some(id) => self.read(|c| context::workspace_row(c, id)).ok().flatten(),
+        };
+        let git = workspace.as_ref().filter(|workspace| workspace.is_git());
+        // The repository's own checkout where there is one: an entry check only reads, and the
+        // item has no worktree before it is let in.
+        let cwd = match git.and_then(|git| git.text("repoPath")) {
+            Some(path) if std::path::Path::new(path).exists() => PathBuf::from(path),
+            _ => node_tmpdir(),
+        };
+        let files = host.files_for(&module.manifest);
+        let resolved = match readiness::resolve_module_run(&module.manifest, files.as_ref(), &cwd) {
+            Ok(resolved) => resolved,
+            Err(error) => return Some(format!("failed: {}", clause(&error))),
+        };
+        let problems = readiness::readiness_problems(&resolved.readiness);
+        if !problems.is_empty() {
+            return Some(format!("cannot run here: {}", problems.join("; ")));
+        }
+        let item_id = item["id"].as_str().unwrap_or_default();
+        let key = item["key"].as_str().unwrap_or_default();
+        // `moduleItemView(db, item, targetBranch)`: the item as the store holds it, on the
+        // destination and bound to no version yet, as `enteringItem` puts it.
+        let extras = self.read(|c| super::reads::pull_request_extras(c, item_id));
+        let entering = match extras {
+            Err(error) => return Some(format!("failed: {}", clause(&error))),
+            Ok((target, reviewers)) => {
+                let target = match target {
+                    Some(target) => target,
+                    None => seams.target_branch(item_id).await,
+                };
+                let to_step = item["stepId"].as_str().map(str::to_owned);
+                self.read(|c| -> Fallible<Value> {
+                    let view = crate::ported::items::module_item_view(c, key, |_, _| {
+                        Ok(crate::ported::items::ModuleItemExtras {
+                            target_branch: target.clone(),
+                            pull_request_reviewers: reviewers.clone(),
+                        })
+                    })
+                    .map_err(|error| broken(error.to_string()))?;
+                    let Some(mut view) = view else {
+                        return Ok(Value::Null);
+                    };
+                    view["pipeline"] = context::pipeline_ref(c, Some(pipeline_id))?;
+                    view["step"] = match &to_step {
+                        Some(step) => step_view(c, step)?,
+                        None => Value::Null,
+                    };
+                    view["pipelineVersion"] = Value::Null;
+                    Ok(view)
+                })
+            }
+        };
+        let entering = match entering {
+            Ok(entering) => entering,
+            Err(error) => return Some(format!("failed: {}", clause(&error))),
+        };
+        let from_step = match arrival.from_step_id.as_str() {
+            None => Value::Null,
+            Some(from) => {
+                let name = self
+                    .read(|c| {
+                        one(
+                            c,
+                            "SELECT name FROM pipeline_steps WHERE id = ?1",
+                            &[text(from)],
+                        )
+                    })
+                    .ok()
+                    .flatten()
+                    .and_then(|row| as_text(&row[0]))
+                    .map_or(Value::Null, Value::String);
+                json!({ "id": from, "name": name })
+            }
+        };
+        let context = seams
+            .run_context(
+                item_id,
+                json!({
+                    "cwd": cwd.to_string_lossy(),
+                    "kind": workspace.as_ref().map_or("none", |workspace| workspace.kind.as_str()),
+                    "workspaceId": workspace.as_ref().map(|workspace| workspace.id.clone()),
+                }),
+            )
+            .await;
+        let context = match context {
+            Ok(context) => context,
+            Err(error) => return Some(format!("failed: {}", clause(&error))),
+        };
+        let timeout_ms = check["timeoutMs"]
+            .as_f64()
+            .unwrap_or(run_module::DEFAULT_MODULE_TIMEOUT_MS);
+        let env = &self.env;
+        let launcher = host.launcher(&env.store, &env.writer);
+        let request = RunRequest {
+            module,
+            item_key: Some(key.to_owned()),
+            intake: None,
+            project_id: item["projectId"].as_str().map(str::to_owned),
+            cwd,
+            inputs: Value::Object(Map::new()),
+            env: resolved.env,
+            variables: resolved.variables,
+            timeout_ms: Some(timeout_ms),
+            context,
+            entry: json!({
+                "door": arrival.door,
+                "pipeline": { "id": pipeline_id, "name": pipeline_name },
+                "fromStep": from_step,
+            }),
+            entering,
+            answer: Value::Null,
+            cancel: None,
+            writes: None,
+            scope: None,
+        };
+        let outcome =
+            run_module::run_module(&launcher, &request, Arc::clone(&env.timers), &mut |_| {}).await;
+        verdict_of(outcome, timeout_ms)
+    }
+}
+
+/// What a check's run came to, as `judge` words it.
+fn verdict_of(outcome: ModuleOutcome, timeout_ms: f64) -> Option<String> {
+    match outcome {
+        ModuleOutcome::Failed {
+            timed_out: true, ..
+        } => Some(format!(
+            "did not answer within {}",
+            core_limits_rs::port::describe_duration(timeout_ms).unwrap_or_default()
+        )),
+        ModuleOutcome::Failed { reason, .. } => Some(format!("failed: {}", clause(&reason))),
+        ModuleOutcome::Answered { result, .. } if result == PASS => None,
+        ModuleOutcome::Answered { result, reason, .. } if result == REFUSE => {
+            let reason = clause(reason.as_deref().unwrap_or_default());
+            Some(if reason.is_empty() {
+                "refused it, without saying why".to_owned()
+            } else {
+                format!("refused it: {reason}")
+            })
+        }
+        ModuleOutcome::Answered { result, .. } => Some(format!(
+            "answered \"{result}\", which is neither {PASS} nor {REFUSE}"
+        )),
+    }
+}

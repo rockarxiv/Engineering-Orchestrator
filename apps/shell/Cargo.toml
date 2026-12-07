@@ -75,6 +75,11 @@ rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 regex = "1"
 eo-js = { path = "../../rust/eo-js" }
 desktop-memory-rs = { path = "../../rust/desktop-memory-rs" }
+# tests/backend_branching.rs reads the core's sources as syntax (invariant 12, rust/CORE.md §3.6):
+# both already in Cargo.lock, at the versions the build's proc macros use; `span-locations` gives
+# a branch its line.
+syn = { version = "2", features = ["full", "visit"] }
+proc-macro2 = { version = "1", features = ["span-locations"] }
 
 [features]
 default = ["custom-protocol"]

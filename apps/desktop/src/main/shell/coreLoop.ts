@@ -1,8 +1,8 @@
 import { appendFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
-import type { Agent, AgentProviderStartOptions, EntryDoor, Item, PipelineStep, RepositoryMcpServer, Uuid } from "@eo/core";
+import type { Agent, AgentProviderStartOptions, Item, PipelineStep, RepositoryMcpServer, Uuid } from "@eo/core";
 import { DEFAULT_CLAUDE_SMALL_MODEL, DEFAULT_JOB_RUNS_ON, RepositoryIndexActionSchema, isSystemAgent, outputSchemaFor, REFINE_ACTION, refineChildren, actionLearningReviewed, actionSchemaName, builtinResults, definedActionFor, isBuiltinAction, reusesThreadPerItem, UNKNOWN_ITEM_TYPE, validateActionResult } from "@eo/core";
-import { validateRefineGraph, type ModuleEntryCheck, type SectionRenderInput } from "@eo/engine";
+import { validateRefineGraph, type SectionRenderInput } from "@eo/engine";
 import type { Db } from "../db/client.js";
 import { getAgent, getItem, getItemType, getProject, getRun, getStep, listActiveRuns, listItems, listPipelineSteps, postOutputComment, stepForItem, sumCostCentsForItem, sumCostCentsSince, type PostCommentInput } from "../db/repos/index.js";
 import { skillsGivenBefore } from "../db/repos/skillUsageRepo.js";
@@ -15,7 +15,6 @@ import { itemWorkDoors, type HeldWorktree, type ItemWorkDoors } from "../ipc/del
 import type { AssistDoors } from "../ipc/assistCommands.js";
 import type { ScenarioDoors } from "../ipc/scenarioCommands.js";
 import type { RepositoryIndexDoors, RepositoryIndexVerb } from "../ipc/repositoryIntelligenceCommands.js";
-import { moduleEntryRefusal } from "../modules/entryChecks.js";
 import type { DiscardTrialResult } from "../trials/discard.js";
 import { observeShellEffects, type ShellEffect } from "../ipc/shellEffects.js";
 import { packMeaningInForce, proposedActionsProblem, registry, registryForItem } from "../registry.js";
@@ -196,15 +195,9 @@ export function packAnswers(deps: CoreLoopDeps): (args: unknown) => Promise<unkn
     // What approving a suggestion asks (`suggestions.refusal`, `suggestions.settle`) is answered
     // by the core's own pack since rust/W8.md C4a (`channels/pipelines/suggestions.rs`), so it is
     // not answered here: one asked of this process fails naming it.
-    // ── A destination's module entry rules at a door the core runs: a move, a decision, a run's hand-off (F1b) ──
-    "modules.entryRefusal": ({ door, item, fromStepId, checks }) =>
-      moduleEntryRefusal(db, {
-        door: door as EntryDoor,
-        item: item as Item,
-        creating: false,
-        fromStepId: typeof fromStepId === "string" ? fromStepId : null,
-        checks: checks as ModuleEntryCheck[],
-      }),
+    // A destination's module entry rules at a door the core runs (a move, a decision, a run's
+    // hand-off) are judged on the core's own module host since rust/W8.md LC-2
+    // (`EntryChecker::existing_refusal`), so `modules.entryRefusal` is not answered here.
     // ── A broad search a turn's repository server could answer, judged as rustProvider.ts answers the host's searchNudge (F2) ──
     "search.nudge": async ({ server, tool, input, root, spelling }) => {
       const named = server as RepositoryMcpServer;

@@ -987,17 +987,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_tool_but_two_is_run_here_and_a_channel_tool_on_its_channel() {
+    fn every_tool_but_the_guide_is_run_here_and_a_channel_tool_on_its_channel() {
         let mut over_one_channel = 0;
         for tool in &catalog().tools {
             let canonical = canonical(&tool.name);
             if canonical == "eo_guide" {
                 assert!(tool.channels.is_empty());
-                continue;
-            }
-            // Left to the backend, for the reason `runs::of` gives.
-            if canonical == "job_create" || canonical == "job_update" {
-                assert!(super::super::runs::of(&canonical).is_none(), "{canonical}");
                 continue;
             }
             let Some(ran) = super::super::runs::of(&canonical) else {

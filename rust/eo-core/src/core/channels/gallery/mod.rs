@@ -16,7 +16,8 @@
 //! back (a schema no installed pack ships, a definition whose fields this cannot vouch compile);
 //! a desktop signed in to an organisation, whose people are its record's; a binding the
 //! organisation's policy cannot be read for; a job whose creation is the backend's; and
-//! `gallery:openFirstItemChat`, whose chat view is the assistant room's. A token the backend never
+//! `gallery:openFirstItemChat` where the core does not hold the assistant's room, whose chat view
+//! it is (answered here where it does, W8 LC-1). A token the backend never
 //! listed would be refused there as republished, so a bundled template's token, which names the
 //! same document by slug, is dropped from what is handed back.
 
@@ -384,13 +385,29 @@ fn backend_payload(payload: Option<&Value>) -> Checked<String> {
     done(backend, issues)
 }
 
-fn first_item_payload(payload: Option<&Value>) -> Checked<Named> {
+/// `gallery:openFirstItemChat`'s payload: the project, the board `gallery:use` answered with, and
+/// the template.
+struct FirstItem {
+    project: String,
+    pipeline: Option<String>,
+    named: Named,
+}
+
+fn first_item_payload(payload: Option<&Value>) -> Checked<FirstItem> {
     let fields = object(payload)?;
     let mut issues = Vec::new();
     let project = string(fields, "projectId", false, &mut issues);
     let named = named(fields, &mut issues);
     let pipeline = nullable(fields, "pipelineId", &mut issues);
-    done(project.and(pipeline).and(named), issues)
+    let first = project
+        .zip(pipeline)
+        .zip(named)
+        .map(|((project, pipeline), named)| FirstItem {
+            project,
+            pipeline,
+            named,
+        });
+    done(first, issues)
 }
 
 // ── Answering ────────────────────────────────────────────────────────
@@ -452,10 +469,11 @@ pub fn answer_later(
                 Err(issues) => Err(issues),
                 Ok(item) => Ok(gallery.suggestion(&item).await.map(Some)),
             },
-            // The chat view is the assistant room's: answered by the backend.
+            // The chat view is the assistant room's: answered where the core holds the room,
+            // and by the backend where it does not.
             _ => match first_item_payload(payload.as_ref()) {
                 Err(issues) => Err(issues),
-                Ok(_) => Ok(Ok(None)),
+                Ok(first) => Ok(gallery.open_first_item_chat(&first).await),
             },
         };
         match answered {
@@ -537,6 +555,13 @@ impl Gallery {
             "gallery:use" => answer["problem"].is_null(),
             "gallery:staffRole" | "gallery:attachWorkspace" | "gallery:staffAssistant" => {
                 answer["ok"] == Value::Bool(true)
+            }
+            // Pushed like New chat: it changes which chat the room shows.
+            "gallery:openFirstItemChat" => {
+                if !answer["conversation"].is_null() {
+                    self.store.push("items:changed", json!({}));
+                }
+                false
             }
             _ => false,
         };
@@ -939,6 +964,62 @@ impl Gallery {
         Ok(Some(
             json!({ "needs": needs, "jobId": job, "problem": null }),
         ))
+    }
+
+    /// `openFirstItemChatCommand(db, context, engine, payload)` (W8 LC-1): a new assistant chat
+    /// whose first message is EO's brief for the template's first item, on the board `gallery:use`
+    /// answered with where it is the project's, else the project's own. `None`, handed back, where
+    /// the core does not hold the assistant's room.
+    async fn open_first_item_chat(&self, first: &FirstItem) -> Outcome<Option<Value>> {
+        let Some(view) = super::assist_view::installed() else {
+            return Ok(None);
+        };
+        let refuse =
+            |problem: String| Ok(Some(json!({ "conversation": null, "problem": problem })));
+        let Some(template) = self.find(&first.named).await? else {
+            return refuse(missing(&first.named));
+        };
+        let project_id = first.project.as_str();
+        let Some(project) = self
+            .store
+            .read(|connection| get_project(connection, project_id))?
+        else {
+            return refuse("That project no longer exists.".into());
+        };
+        let pipelines = self.store.read(|connection| {
+            crate::core::repo::pipelines::list_pipelines(
+                connection,
+                Some(&json!(project_id)),
+                false,
+            )
+        })?;
+        let named = first.pipeline.as_deref().and_then(|wanted| {
+            pipelines
+                .iter()
+                .find(|pipeline| pipeline["id"].as_str() == Some(wanted))
+        });
+        let Some(pipeline) = named
+            .or_else(|| {
+                pipelines
+                    .iter()
+                    .find(|candidate| candidate["projectId"].as_str() == Some(project_id))
+            })
+            .or_else(|| pipelines.first())
+        else {
+            return refuse("That project has no pipeline to file work on.".into());
+        };
+        let about = match &template.document["template"] {
+            Value::Null => json!({ "title": template.title, "description": template.description }),
+            given => given.clone(),
+        };
+        let brief = desktop_gallery_rs::port::first_item_brief(json!({
+            "template": about,
+            "project": { "id": project["id"], "name": project["name"] },
+            "pipeline": { "id": pipeline["id"], "name": pipeline["name"] },
+        }))
+        .map_err(thrown)?;
+        let pipeline_id = pipeline["id"].as_str().unwrap_or_default();
+        super::assist_publish::open_briefed_assist(&view, project_id, pipeline_id, &brief).map(Some)
     }
 
     /// `updateAgent(db, id, { provider, model, enabled: true })`.

@@ -5,13 +5,15 @@
 //! The one `savePipeline` is `pipeline:save`'s ([`crate::core::channels::pipelines::save`],
 //! W8 C4a); a trial's is that function told `judgeActionsOnly` (EO-832: it judges with the
 //! draft's definitions laid over the installation's, keeps them on the trial's row, and writes
-//! none), with no removed step's secrets reported and nothing restored. What that save still
-//! hands the backend is thrown here as not ported yet, naming it.
+//! none), with no removed step's secrets reported and nothing restored. A module entry rule is
+//! judged with whether this process runs modules, as the channels beside it were told (W8 LC-1);
+//! what the save still hands the backend (definitions ajv would have to vouch for) is thrown here,
+//! naming it.
 
 use serde_json::{Map, Value, json};
 
 use crate::core::channels::pipelines::save::{SaveOptions, Saved as Answered, save_pipeline};
-use crate::core::store::Outcome;
+use crate::core::store::{Outcome, Thrown};
 use crate::core::unported::Deps;
 
 /// What a trial's save is handed: `IpcPayload<"pipeline:save">` short of what a trial never sends.
@@ -50,10 +52,12 @@ pub fn save_trial_graph(
     let options = SaveOptions {
         created_by: None,
         judge_actions_only: true,
-        module_host: None,
+        module_host: crate::core::channels::pipelines::save::installed_module_host(),
     };
     match save_pipeline(deps.store, &active, &Value::Object(input), &options, None)? {
-        Answered::HandBack(name) => Err(super::making::not_ported_yet(name)),
+        Answered::HandBack(name) => Err(Thrown(format!(
+            "{name} is the backend's, and a trial's save cannot hand a call back to it"
+        ))),
         Answered::Answer(answer) if answer["saved"] == Value::Bool(true) => {
             notified();
             Ok(Ok(answer["version"].clone()))

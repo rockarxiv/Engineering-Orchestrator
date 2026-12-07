@@ -12,8 +12,11 @@
 //! check still without a verdict refuses, saying it cannot run here.
 //!
 //! The check itself — the module run on the item as it would enter, `ctx.item()` and the rest —
-//! is the backend's `moduleEntryRefusal`, asked over the link's `call pack.modules.entryRefusal`
-//! (`shell/coreLoop.ts`), as the module's view of an item that exists is read there.
+//! is `moduleEntryRefusal`, run on the core's own module host where a supervisor is installed
+//! (`module_answers::entry_refusal`, W8 LC-2: the item's view as the store holds it, on the
+//! destination, its pull request's target asked of the pack, `ctx.run` as a module step's).
+//! Where none is (a door replayed alone) it is asked of the pack the door was given
+//! (`call pack.modules.entryRefusal`), which nothing in a running core reaches any more.
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -210,24 +213,42 @@ where
             return Ok(result);
         }
         for check in fresh {
-            let verdict = pack
-                .call(
-                    "modules",
-                    "entryRefusal",
-                    json!({
-                        "door": check.door,
-                        "item": check.item,
-                        "fromStepId": check.from_step_id,
-                        "checks": check.checks,
-                    }),
-                    None,
-                )
-                .await
-                .map_err(Thrown)?;
+            let verdict = match crate::core::supervisor::install::installed() {
+                // The core's own module host, as a module step's run has it (W8 LC-2).
+                Some(supervisor) => {
+                    let checks = check.checks.as_array().cloned().unwrap_or_default();
+                    let arrival = crate::core::jobs::entry::ExistingArrival {
+                        door: &check.door,
+                        item: &check.item,
+                        from_step_id: &check.from_step_id,
+                        checks: &checks,
+                    };
+                    crate::core::supervisor::module_answers::entry_refusal(&supervisor, &arrival)
+                        .await
+                        .map_err(Thrown)?
+                }
+                // No supervisor on this thread (a replay of a door alone): the pack's answer.
+                None => pack
+                    .call(
+                        "modules",
+                        "entryRefusal",
+                        json!({
+                            "door": check.door,
+                            "item": check.item,
+                            "fromStepId": check.from_step_id,
+                            "checks": check.checks,
+                        }),
+                        None,
+                    )
+                    .await
+                    .map_err(Thrown)?
+                    .as_str()
+                    .map(str::to_owned),
+            };
             doors
                 .verdicts
                 .borrow_mut()
-                .insert(check.fingerprint, verdict.as_str().map(str::to_owned));
+                .insert(check.fingerprint, verdict);
         }
     }
     // A body that keeps meeting arrivals it has not met before is not settling: run once more

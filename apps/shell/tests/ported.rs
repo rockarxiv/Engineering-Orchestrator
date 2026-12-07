@@ -16,6 +16,8 @@ mod agents;
 mod agents_writes;
 #[path = "ported/assist_answers.rs"]
 mod assist_answers;
+#[path = "ported/assist_approve.rs"]
+mod assist_approve;
 #[path = "ported/assist_channels.rs"]
 mod assist_channels;
 #[path = "ported/assist_presses.rs"]
@@ -44,6 +46,8 @@ mod device_record;
 mod dispatch_prep;
 #[path = "ported/door.rs"]
 mod door;
+#[path = "ported/entry_refusal.rs"]
+mod entry_refusal;
 #[path = "ported/fence.rs"]
 mod fence;
 #[path = "ported/forge.rs"]
@@ -52,6 +56,8 @@ mod forge;
 mod forge_watch;
 #[path = "ported/gallery.rs"]
 mod gallery;
+#[path = "ported/gallery_first_item_chat.rs"]
+mod gallery_first_item_chat;
 #[path = "ported/git_kind.rs"]
 mod git_kind;
 #[path = "ported/git_verify.rs"]
@@ -70,10 +76,14 @@ mod items_update_jira;
 mod items_writes;
 #[path = "ported/jira.rs"]
 mod jira;
+#[path = "ported/job_placement.rs"]
+mod job_placement;
 #[path = "ported/jobs.rs"]
 mod jobs;
 #[path = "ported/jobs_run_now.rs"]
 mod jobs_run_now;
+#[path = "ported/jobs_test_event.rs"]
+mod jobs_test_event;
 #[path = "ported/knowledge.rs"]
 mod knowledge;
 #[path = "ported/knowledge_writes.rs"]
@@ -184,6 +194,8 @@ mod supervisor_state;
 mod sweeps;
 #[path = "ported/templates.rs"]
 mod templates;
+#[path = "ported/trial_loop.rs"]
+mod trial_loop;
 #[path = "ported/trials.rs"]
 mod trials;
 #[path = "ported/workspaces.rs"]

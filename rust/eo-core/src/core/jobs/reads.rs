@@ -162,7 +162,10 @@ fn reported_result_key(parsed: &Value) -> Value {
 /// What `moduleItemView` is handed for the item `id`: `pullRequestReviewersOf`, and
 /// `pullRequestTargetBranch` where the store alone answers it — `None` where the item would
 /// stack on a dependency, whose answer is the developer pack's to give (`asked_target_branch`).
-fn pull_request_extras(connection: &Connection, id: &str) -> Fallible<(Option<Value>, Value)> {
+pub(crate) fn pull_request_extras(
+    connection: &Connection,
+    id: &str,
+) -> Fallible<(Option<Value>, Value)> {
     let none = || (Some(Value::Null), json!([]));
     let Some(row) = one(
         connection,

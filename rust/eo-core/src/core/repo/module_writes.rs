@@ -273,6 +273,83 @@ pub(crate) fn save_module(
     Ok(json!({ "ok": true, "module": module }))
 }
 
+/// `forkModuleForTrial(db, originalId, at, { contentsOf })` (EO-583, EO-587): a draft copy of
+/// the named module for a trial to run and the loop to edit, carrying `contents_of`'s code,
+/// manifest and cases and linked to the named one, with its first version filed. `Err` is the
+/// TypeScript's throw for a module that is not there.
+pub(crate) fn fork_module_for_trial(
+    db: &Store,
+    connection: &Connection,
+    original_id: &str,
+    at: i64,
+    contents_of: &str,
+) -> rusqlite::Result<Result<String, String>> {
+    let Some(named) = first(
+        connection,
+        "SELECT id, slug, name FROM modules WHERE modules.id = ?1",
+        &[bound(original_id)],
+    )?
+    else {
+        return Ok(Err(format!("No module {original_id} to copy.")));
+    };
+    let Some(original) = first(
+        connection,
+        "SELECT id, description, code, manifest, original_script, source FROM modules WHERE modules.id = ?1",
+        &[bound(contents_of)],
+    )?
+    else {
+        return Ok(Err(format!("No module {contents_of} to copy.")));
+    };
+    let id = db.new_id();
+    let tail: String = id
+        .chars()
+        .rev()
+        .take(8)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    let slug = format!("{}-trial-{tail}", shown(Some(&js(&named[1]))));
+    let name = format!("{} (trial)", shown(Some(&js(&named[2]))));
+    connection.execute(
+        "INSERT INTO modules (id, slug, name, description, code, manifest, original_script, source, approved_at, \
+         created_at, updated_at, archived_at, forked_from_module_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, ?9, ?9, NULL, ?10)",
+        rusqlite::params_from_iter([
+            bound(&id),
+            bound(&slug),
+            bound(&name),
+            original[1].clone(),
+            original[2].clone(),
+            original[3].clone(),
+            original[4].clone(),
+            original[5].clone(),
+            Sql::Integer(at),
+            named[0].clone(),
+        ]),
+    )?;
+    let cases = all(
+        connection,
+        "SELECT description, source, created_at, updated_at FROM module_tests WHERE module_tests.module_id = ?1 \
+         ORDER BY module_tests.created_at ASC, module_tests.id ASC",
+        &[original[0].clone()],
+    )?;
+    for case in cases {
+        connection.execute(
+            "INSERT INTO module_tests (id, module_id, description, source, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            rusqlite::params_from_iter([
+                bound(&db.new_id()),
+                bound(&id),
+                case[0].clone(),
+                case[1].clone(),
+                case[2].clone(),
+                case[3].clone(),
+            ]),
+        )?;
+    }
+    record_module_version(db, connection, &id, &json!(at))?;
+    Ok(Ok(id))
+}
+
 /// `approveModule(db, id, at)`: the module approved as it stands, its current version with it.
 pub(crate) fn approve_module(
     db: &Store,

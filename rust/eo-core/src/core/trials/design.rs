@@ -10,9 +10,10 @@
 //! The same work, done and taken back, is how the supervisor asks whether a turn's trial could be
 //! made while the turn is still open (`proposedTrialProblem`), so the two cannot disagree.
 //!
-//! The test-fix loop's next step (`continueTrialLoop`) is here for a turn that posted no single
-//! draft card or in a chat testing nothing, where it does nothing; a revised draft under test is
-//! still the TypeScript's (`classifyDesignChange` and the apply), and is refused loudly here.
+//! The test-fix loop's next step (`continueTrialLoop`, W8 LC-1) is here too: a draft revised while
+//! its design is under test is classified against the approved design by EO
+//! (`classifyDesignChange`, the action definitions, the modules' grants) and either left a new
+//! design card or applied to the trial through the trial's save, with the next round started.
 
 use serde_json::{Map, Value, json};
 
@@ -1026,10 +1027,19 @@ pub fn post_design_approved(
 
 // ── The loop's next step ────────────────────────────────────────────
 
-/// `continueTrialLoop(db, conversation, draftCardIds, place)` where it does nothing: a turn that
-/// posted no single draft card, a chat testing nothing, a card from before the trial or one that
-/// is not a design card. A revised draft under test (`classifyDesignChange`, the card or the
-/// apply and the next round) is not ported yet, and throws naming itself.
+/// `deps.engine?.notifyStateChange()` for the loop: asked of the engine, nothing to say if it
+/// cannot be told.
+fn notify(deps: Deps<'_>) {
+    let _ = deps.ask("engine.notifyStateChange", Vec::new());
+}
+
+/// `continueTrialLoop(db, conversation, draftCardIds, place)` (EO-587): a draft the assistant
+/// returned in a conversation testing a design, just posted as a card. Classified against the
+/// approved design by EO: a change to what the person approved leaves the card a new design card
+/// and says why, mentioning the person, and no round starts; anything else is applied to the
+/// trial and the next round started, the card answered with what was done. A turn with no single
+/// draft card, a chat testing nothing, a card from before the trial or one that is not a design
+/// card is not this function's.
 pub fn continue_trial_loop(
     deps: Deps<'_>,
     conversation: &Value,
@@ -1049,11 +1059,414 @@ pub fn continue_trial_loop(
     {
         return Ok(());
     }
-    if design_of_card(deps, conversation, &comment)?.is_none() {
+    let Some(shown) = design_of_card(deps, conversation, &comment)? else {
+        return Ok(());
+    };
+    let trial_id = s(&live.trial["id"]);
+
+    let change = core_trialdesign_rs::port::classify_design_change(
+        live.design.clone(),
+        json!({ "draft": shown.draft, "plan": shown.plan }),
+    )
+    .map_err(Thrown)?;
+    let running =
+        store.read(|connection| trials_repo::read_trial_actions(connection, &trial_id))?;
+    let proposed = crate::core::roles::assist_reply::action_drafts(&shown.output)?;
+    let (action_design, action_within) = action_definition_changes(&running, &proposed);
+    let listed = |value: &Value| -> Vec<String> {
+        value
+            .as_array()
+            .map(|entries| entries.iter().map(s).collect())
+            .unwrap_or_default()
+    };
+    let mut asks = listed(&change["design"]);
+    asks.extend(module_changes_beyond(
+        deps,
+        &live,
+        shown.output["modules"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice),
+    )?);
+    asks.extend(action_design);
+    let waiting = !live.design["pending"].is_null();
+    if !asks.is_empty() || waiting {
+        // This card is now the one waiting: newest wins, as for every card.
+        let mut design = live.design.clone();
+        design["pending"] = json!({ "commentId": comment["id"], "reasons": asks });
+        store
+            .write(|connection| trials_repo::write_trial_design(connection, &trial_id, &design))?;
+        let body = if asks.is_empty() {
+            [
+                "**A change to the design is still waiting for you**, so this draft is a design card too, and testing still waits.",
+                "It changes nothing you approved; approve it to go on testing that design, or approve a design with the change. Until you approve one, no round starts.",
+            ]
+            .join("\n")
+        } else {
+            let mut lines = vec![
+                "**This draft changes the design you approved**, so it is a new design card, and testing waits for it:".to_owned(),
+            ];
+            lines.extend(asks.iter().map(|reason| format!("- {reason}")));
+            lines.push(String::new());
+            lines.push(
+                "Approve the design on the card to test it. Until then no round starts.".into(),
+            );
+            lines.join("\n")
+        };
+        comments::post_comment(
+            store,
+            &json!({
+                "itemId": conversation["id"],
+                "author": { "type": "engine" },
+                "kind": "note",
+                "body": body,
+                "mentions": [{ "type": "human" }],
+                "parseBodyMentions": false,
+            }),
+        )?;
+        notify(deps);
         return Ok(());
     }
-    Err(Thrown(
-        "continueTrialLoop: a draft revised while its design is under test is not ported yet (rust/W8.md, C8b)"
-            .into(),
-    ))
+
+    let answer = |body: String| -> Outcome<()> {
+        comments::post_comment(
+            store,
+            &json!({
+                "itemId": conversation["id"],
+                "parentId": comment["id"],
+                "author": { "type": "engine" },
+                "kind": "note",
+                "body": body,
+                "parseBodyMentions": false,
+            }),
+        )?;
+        notify(deps);
+        Ok(())
+    };
+    if let Some(problem) = apply_to_trial(deps, &live, conversation, &s(&comment["id"]))? {
+        return answer(format!(
+            "This draft changes nothing you approved, and it could not be applied to the trial: {problem} No round was started."
+        ));
+    }
+    // What the trial runs now (EO-588): the graph the publish card publishes.
+    let mut design = live.design.clone();
+    design["applied"] = comment["id"].clone();
+    store.write(|connection| trials_repo::write_trial_design(connection, &trial_id, &design))?;
+    let mut within = listed(&change["within"]);
+    within.extend(action_within);
+    let changed = if within.is_empty() {
+        "Nothing about the steps changed, so this is the same design tested again.".to_owned()
+    } else {
+        format!(
+            "Changed since the design you approved: {}.",
+            within.join("; ")
+        )
+    };
+    let started_by = match &comment["authorId"] {
+        Value::Null => "human".to_owned(),
+        author => s(author),
+    };
+    let round = run_design_round(deps, &|| notify(deps), &trial_id, &started_by, false)?;
+    answer(match round {
+        Ok(round) => {
+            let mut lines = vec![
+                format!(
+                    "**Applied to the trial without a new design card** — it changes nothing you approved. {changed}"
+                ),
+                String::new(),
+                format!(
+                    "Round {} has started with {}:",
+                    crate::core::memory::js::to_string(&round.round["number"]),
+                    if round.items.len() == 1 {
+                        "1 test item".to_owned()
+                    } else {
+                        format!("{} test items", round.items.len())
+                    }
+                ),
+            ];
+            lines.extend(
+                round
+                    .items
+                    .iter()
+                    .map(|item| format!("- {} \"{}\"", s(&item["itemKey"]), s(&item["title"]))),
+            );
+            lines.join("\n")
+        }
+        Err(problem) => format!(
+            "**Applied to the trial without a new design card** — it changes nothing you approved. {changed} {problem}"
+        ),
+    })
+}
+
+/// A JavaScript `Map` built from entries: the first position a key took, the last value given it.
+fn keyed<'v>(entries: impl Iterator<Item = (String, &'v Value)>) -> Vec<(String, &'v Value)> {
+    let mut map: Vec<(String, &Value)> = Vec::new();
+    for (key, value) in entries {
+        match map.iter_mut().find(|(held, _)| *held == key) {
+            Some(slot) => slot.1 = value,
+            None => map.push((key, value)),
+        }
+    }
+    map
+}
+
+/// The result keys a definition declares, as a `Set` holds them: each once, in the order given.
+fn result_keys(definition: &Value) -> Vec<String> {
+    let mut keys: Vec<String> = Vec::new();
+    for result in definition["results"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice)
+    {
+        let key = s(&result["key"]);
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    keys
+}
+
+/// `actionDefinitionChanges(running, proposed)` (EO-832): a definition added or dropped, or a
+/// declared result added or removed, is the person's (`design`); its description, fields and
+/// the words on its results are applied without a card (`within`).
+fn action_definition_changes(running: &[Value], proposed: &[Value]) -> (Vec<String>, Vec<String>) {
+    let mut design = Vec::new();
+    let mut within = Vec::new();
+    let key = |definition: &Value| {
+        format!(
+            "{}\u{0}{}",
+            s(&definition["role"]),
+            s(&definition["action"])
+        )
+    };
+    let named = |definition: &Value| {
+        format!(
+            "{}'s \"{}\"",
+            s(&definition["role"]),
+            s(&definition["action"])
+        )
+    };
+    let or_empty = |value: &Value| match value {
+        Value::Null => json!(""),
+        other => other.clone(),
+    };
+    let words_of = |definition: &Value| {
+        let results: Vec<Value> = definition["results"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .map(|result| {
+                json!([
+                    result["key"],
+                    or_empty(&result["label"]),
+                    or_empty(&result["meaning"])
+                ])
+            })
+            .collect();
+        let fields = match definition.get("fields") {
+            None | Some(Value::Null) => json!({}),
+            Some(fields) if crate::core::unported::is_undefined(fields) => json!({}),
+            Some(fields) => fields.clone(),
+        };
+        serde_json::to_string(&json!([
+            or_empty(&definition["description"]),
+            results,
+            fields
+        ]))
+        .unwrap_or_default()
+    };
+    let before = keyed(
+        running
+            .iter()
+            .map(|definition| (key(definition), definition)),
+    );
+    let after = keyed(
+        proposed
+            .iter()
+            .map(|definition| (key(definition), definition)),
+    );
+    for (id, definition) in &after {
+        let Some((_, was)) = before.iter().find(|(held, _)| held == id) else {
+            design.push(format!(
+                "it brings the action definition {}",
+                named(definition)
+            ));
+            continue;
+        };
+        let keys_before = result_keys(was);
+        let keys_after = result_keys(definition);
+        for result in &keys_after {
+            if !keys_before.contains(result) {
+                design.push(format!(
+                    "{} declares the result \"{result}\"",
+                    named(definition)
+                ));
+            }
+        }
+        for result in &keys_before {
+            if !keys_after.contains(result) {
+                design.push(format!(
+                    "{} no longer declares the result \"{result}\"",
+                    named(definition)
+                ));
+            }
+        }
+        if words_of(was) != words_of(definition) {
+            within.push(format!("the action definition {}", named(definition)));
+        }
+    }
+    for (id, definition) in &before {
+        if !after.iter().any(|(held, _)| held == id) {
+            design.push(format!(
+                "it no longer brings the action definition {}",
+                named(definition)
+            ));
+        }
+    }
+    (design, within)
+}
+
+/// `moduleChangesBeyond(db, live, proposed)` (EO-583, EO-587): modules a revised draft brings
+/// that the trial was not granted, and modules of the trial whose grant a widened manifest
+/// withdrew.
+fn module_changes_beyond(
+    deps: Deps<'_>,
+    live: &LiveTrial,
+    proposed: &[Value],
+) -> Outcome<Vec<String>> {
+    let store = deps.store;
+    let mut asks = Vec::new();
+    let ids = live.design["moduleIds"]
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    let mut runs: Vec<String> = Vec::new();
+    for value in ids.values() {
+        let id = s(value);
+        if !runs.contains(&id) {
+            runs.push(id);
+        }
+    }
+    let named: Vec<String> = ids.keys().cloned().collect();
+    let module = |id: &str| deps.find("getModule", vec![json!(id)]);
+    for proposed_module in proposed {
+        let slug = &proposed_module["slug"];
+        let mut catalogued = false;
+        for id in named.iter().chain(runs.iter()) {
+            if module(id)?.is_some_and(|found| found["slug"] == *slug) {
+                catalogued = true;
+                break;
+            }
+        }
+        if !catalogued {
+            asks.push(format!(
+                "it proposes the module \"{}\"",
+                s(&proposed_module["name"])
+            ));
+        }
+    }
+    let trial_id = s(&live.trial["id"]);
+    for module_id in &runs {
+        let grant = store
+            .read(|connection| trials_repo::latest_trial_grant(connection, module_id, &trial_id))?;
+        if grant.is_none_or(|grant| !grant["withdrawnAt"].is_null()) {
+            let name =
+                module(module_id)?.map_or_else(|| module_id.clone(), |found| s(&found["name"]));
+            asks.push(format!(
+                "\"{name}\" now needs more than its trial grant covers"
+            ));
+        }
+    }
+    Ok(asks)
+}
+
+/// `applyToTrial(db, deps, live, conversation, commentId)` (EO-587): a revised draft's graph
+/// saved into the trial under the trial's own step ids and running the modules the trial was
+/// granted, or why it could not be.
+fn apply_to_trial(
+    deps: Deps<'_>,
+    live: &LiveTrial,
+    conversation: &Value,
+    comment_id: &str,
+) -> Outcome<Option<String>> {
+    let store = deps.store;
+    let graph = crate::core::roles::assist_drafts::assist_draft_for_publish(
+        deps,
+        conversation,
+        comment_id,
+    )?;
+    if graph["ok"] != Value::Bool(true) {
+        return Ok(Some(s(&graph["reason"])));
+    }
+    let trial_id = s(&live.trial["id"]);
+    let step_ids = live.design["stepIds"]
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    let module_ids = live.design["moduleIds"]
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    let mapped = |id: &str| step_ids.get(id).map_or_else(|| id.to_owned(), s);
+    let mut steps = Vec::new();
+    for step in graph["steps"].as_array().map_or(&[][..], Vec::as_slice) {
+        let mut fields = step.as_object().cloned().unwrap_or_default();
+        super::making::remap_step_references(&mut fields, &mapped);
+        fields.insert("id".into(), json!(mapped(&s(&step["id"]))));
+        fields.insert("pipelineId".into(), json!(trial_id));
+        let module_step = step["type"] == "module" && !step["entryAction"].is_null();
+        let runs = module_step.then(|| {
+            let named = s(&step["entryAction"]);
+            module_ids.get(&named).map_or(named, s)
+        });
+        fields.insert(
+            "entryAction".into(),
+            runs.as_ref()
+                .map_or_else(|| step["entryAction"].clone(), |runs| json!(runs)),
+        );
+        // The newest version of what it runs here (EO-770): a round tests the module as the
+        // draft has just saved it.
+        let version = match &runs {
+            Some(runs) => {
+                store.read(|connection| trials_repo::newest_module_version(connection, runs))?
+            }
+            None => Value::Null,
+        };
+        fields.insert("moduleVersion".into(), version);
+        steps.push(Value::Object(fields));
+    }
+    let routes: Vec<Value> = graph["routes"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .map(|route| {
+            let mut fields = route.as_object().cloned().unwrap_or_default();
+            fields.insert("pipelineId".into(), json!(trial_id));
+            fields.insert("fromStepId".into(), json!(mapped(&s(&route["fromStepId"]))));
+            fields.insert("target".into(), json!(mapped(&s(&route["target"]))));
+            Value::Object(fields)
+        })
+        .collect();
+    let actions = graph["actions"].as_array().cloned().unwrap_or_default();
+    let saved = super::save::save_trial_graph(
+        deps,
+        &super::save::TrialSave {
+            pipeline_id: &trial_id,
+            steps: &steps,
+            routes: &routes,
+            entry_step_id: &json!(mapped(&s(&graph["entryStepId"]))),
+            entry_rules: None,
+            actions: &actions,
+        },
+        &|| notify(deps),
+    )?;
+    match saved {
+        Ok(_) => {
+            // What the trial's items are held to from now on (EO-832).
+            let now = store.now();
+            store.write(|connection| {
+                trials_repo::write_trial_actions(connection, &trial_id, &actions, now)
+            })?;
+            Ok(None)
+        }
+        Err(problems) => Ok(Some(super::save::refusal_of(&problems))),
+    }
 }

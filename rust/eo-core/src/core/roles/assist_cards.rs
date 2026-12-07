@@ -9,8 +9,9 @@
 //! nothing is dropped silently (invariant 8), and a card names a pipeline, a step or a file that
 //! EO checks is there rather than believes (invariant 5).
 //!
-//! What is not ported is asked through [`Unported`](crate::core::unported::Unported): the trial
-//! publish card's reading (`readTrialPublish`), the item-type and job cards' refusals and bodies
+//! The trial publish card is read natively (`trials::publish_card`, W8 LC-1). What is not ported
+//! is asked through [`Unported`](crate::core::unported::Unported): the item-type and job cards'
+//! refusals and bodies
 //! (`itemTypeCards.ts`, `jobCards.ts`), the attachment a card names (`getAttachment`), and the
 //! gallery's and divergence's reads of a pipeline (`openUpdateConflict`, `heldByTheRecord`,
 //! `noUpdateConflict`, `isDiverged`, `pipelineHasWebhookEntry`).
@@ -394,16 +395,10 @@ fn sentence(answer: Option<Value>) -> Option<String> {
 
 /// `trialPublishRefusal(db, conversation)`: EO's reading of the trial, not the assistant's.
 fn trial_publish_refusal(deps: Deps<'_>, conversation: &Value) -> Outcome<Option<String>> {
-    let read = deps.ask("readTrialPublish", vec![conversation.clone()])?;
-    let problem = if field(&read, "ok") == Some(&Value::Bool(true)) {
-        field(&read, "view").and_then(|view| field(view, "problem"))
-    } else {
-        field(&read, "problem")
-    };
-    Ok(match problem {
-        Some(Value::Null) => None,
-        problem => Some(format!("No card was offered: {}", template(problem))),
-    })
+    let read = crate::core::trials::publish_card::read_trial_publish(deps, conversation)?;
+    Ok(read
+        .problem()
+        .map(|problem| format!("No card was offered: {problem}")))
 }
 
 /// `assistCardRefusal(db, conversation, card)`: why a card cannot be offered at all, or `None`.

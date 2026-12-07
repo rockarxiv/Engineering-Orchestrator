@@ -5849,42 +5849,6 @@
           "now": 1780000000000,
           "asked": [
             {
-              "fn": "readTrialPublish",
-              "args": [
-                {
-                  "id": "01900000-0000-7000-8000-000000001001",
-                  "key": "ASK-101",
-                  "typeId": "01900000-0000-7000-8000-000000000071",
-                  "type": "feature",
-                  "typeLabel": "Feature",
-                  "container": true,
-                  "parentId": null,
-                  "workspaceId": null,
-                  "projectId": "01900000-0000-7000-8000-000000000091",
-                  "title": "Assistance",
-                  "body": null,
-                  "spec": null,
-                  "pipelineId": "discussions",
-                  "stepId": "assist",
-                  "pipelineVersionId": null,
-                  "priority": 0,
-                  "extensions": {},
-                  "archivedAt": null,
-                  "heldAt": null,
-                  "previewAt": null,
-                  "trialAt": null,
-                  "createdBy": null,
-                  "assigneeId": null,
-                  "createdAt": 21,
-                  "updatedAt": 21
-                }
-              ],
-              "returned": {
-                "ok": false,
-                "problem": "This conversation has no draft under test."
-              }
-            },
-            {
               "fn": "itemTypeCardRefusal",
               "args": [
                 {
@@ -6018,7 +5982,7 @@
                 "authorId": "01900000-0000-7000-8000-0000000000e2",
                 "runId": "01900000-0000-7000-8000-000000004001",
                 "parentId": null,
-                "body": "**Card 2 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-000000000fff\". Read the pipelines with `pipelines_list` and name one by the ID it gives.\n\n**Card 4 of 18.** The `stepVariable` card was not offered: EO sets PATH itself for every run, so it cannot be an environment variable here.\n\n**Card 5 of 18.** The `stepVariable` card was not offered: there is no step with the ID \"dl_old\" on a pipeline that has not been deleted. Read the pipeline with `pipeline_get` and name the step by the ID it gives.\n\n**Card 6 of 18.** The `stepSecret` card was not offered: \"9lives\" is not an environment-variable name. Use the name a module's `needs.env` declares — letters, digits and underscores, not starting with a digit.\n\n**Card 7 of 18.** The `trialPublish` card was not offered: This conversation has no draft under test.\n\n**Card 9 of 18.** The `jobDelete` card was not offered: \\*\\*Card 2 of 9.** that job runs on nothing.\n\n**Card 11 of 18.** The `pipelineImport` card was not offered: there is no file with the ID \"01900000-0000-7000-8000-000000000fff\" attached to this chat. Use the ID the conversation lists beside the file the person attached, or ask them to attach the pipeline file here.\n\n**Card 12 of 18.** The `pipelineKeepMine` card was not offered: \"Delivery\" has no held template update: nothing is waiting to be resolved. Offer this card only for a pipeline `pipeline_update_conflict` describes.\n\n**Card 13 of 18.** The `pipelineDiscardEdits` card was not offered: Delivery has not been edited locally on this machine, so there is nothing to discard. Discarding edits is only for an organisation pipeline whose copy here has been changed.\n\n**Card 14 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Delivery, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 15 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Ops, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 16 of 18.** The `pipelineWebhookUnattended` card was not offered: Delivery already does not send webhook items on unread, so there is nothing to change.\n\n**Card 17 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-00000000005f\" that has not been deleted. Read the pipelines with `pipelines_list` and name one by the ID it gives.",
+                "body": "**Card 2 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-000000000fff\". Read the pipelines with `pipelines_list` and name one by the ID it gives.\n\n**Card 4 of 18.** The `stepVariable` card was not offered: EO sets PATH itself for every run, so it cannot be an environment variable here.\n\n**Card 5 of 18.** The `stepVariable` card was not offered: there is no step with the ID \"dl_old\" on a pipeline that has not been deleted. Read the pipeline with `pipeline_get` and name the step by the ID it gives.\n\n**Card 6 of 18.** The `stepSecret` card was not offered: \"9lives\" is not an environment-variable name. Use the name a module's `needs.env` declares — letters, digits and underscores, not starting with a digit.\n\n**Card 7 of 18.** The `trialPublish` card was not offered: This conversation has no draft under test, so there is nothing to publish from a trial. A draft that was not tested is published from its own card.\n\n**Card 9 of 18.** The `jobDelete` card was not offered: \\*\\*Card 2 of 9.** that job runs on nothing.\n\n**Card 11 of 18.** The `pipelineImport` card was not offered: there is no file with the ID \"01900000-0000-7000-8000-000000000fff\" attached to this chat. Use the ID the conversation lists beside the file the person attached, or ask them to attach the pipeline file here.\n\n**Card 12 of 18.** The `pipelineKeepMine` card was not offered: \"Delivery\" has no held template update: nothing is waiting to be resolved. Offer this card only for a pipeline `pipeline_update_conflict` describes.\n\n**Card 13 of 18.** The `pipelineDiscardEdits` card was not offered: Delivery has not been edited locally on this machine, so there is nothing to discard. Discarding edits is only for an organisation pipeline whose copy here has been changed.\n\n**Card 14 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Delivery, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 15 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Ops, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 16 of 18.** The `pipelineWebhookUnattended` card was not offered: Delivery already does not send webhook items on unread, so there is nothing to change.\n\n**Card 17 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-00000000005f\" that has not been deleted. Read the pipelines with `pipelines_list` and name one by the ID it gives.",
                 "kind": "rejection",
                 "options": null,
                 "attachments": [],
@@ -6219,46 +6183,7 @@
           ],
           "fn": "postAssistCards",
           "now": 1780000000004,
-          "asked": [
-            {
-              "fn": "readTrialPublish",
-              "args": [
-                {
-                  "id": "01900000-0000-7000-8000-000000001001",
-                  "key": "ASK-101",
-                  "typeId": "01900000-0000-7000-8000-000000000071",
-                  "type": "feature",
-                  "typeLabel": "Feature",
-                  "container": true,
-                  "parentId": null,
-                  "workspaceId": null,
-                  "projectId": "01900000-0000-7000-8000-000000000091",
-                  "title": "Assistance",
-                  "body": null,
-                  "spec": null,
-                  "pipelineId": "discussions",
-                  "stepId": "assist",
-                  "pipelineVersionId": null,
-                  "priority": 0,
-                  "extensions": {},
-                  "archivedAt": null,
-                  "heldAt": null,
-                  "previewAt": null,
-                  "trialAt": null,
-                  "createdBy": null,
-                  "assigneeId": null,
-                  "createdAt": 21,
-                  "updatedAt": 21
-                }
-              ],
-              "returned": {
-                "ok": true,
-                "view": {
-                  "problem": null
-                }
-              }
-            }
-          ],
+          "asked": [],
           "fired": [
             {
               "bus": "commentPosted",
@@ -6269,8 +6194,8 @@
                 "authorId": "01900000-0000-7000-8000-0000000000e2",
                 "runId": "01900000-0000-7000-8000-000000004001",
                 "parentId": null,
-                "body": "**Publish** the draft as it was tested. The card shows what changed since you approved the design, how each step ran, where each test item ended and what the assistant answered in your place; publishing runs every module's tests, approves them and publishes the pipeline in one step, then deletes the trial. Nothing is published until Publish is pressed on the card.",
-                "kind": "decision",
+                "body": "No card was offered: This conversation has no draft under test, so there is nothing to publish from a trial. A draft that was not tested is published from its own card.",
+                "kind": "rejection",
                 "options": null,
                 "attachments": [],
                 "pinned": false,
@@ -6862,7 +6787,7 @@
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e2",
             "run_id": "01900000-0000-7000-8000-000000004001",
-            "body": "**Card 2 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-000000000fff\". Read the pipelines with `pipelines_list` and name one by the ID it gives.\n\n**Card 4 of 18.** The `stepVariable` card was not offered: EO sets PATH itself for every run, so it cannot be an environment variable here.\n\n**Card 5 of 18.** The `stepVariable` card was not offered: there is no step with the ID \"dl_old\" on a pipeline that has not been deleted. Read the pipeline with `pipeline_get` and name the step by the ID it gives.\n\n**Card 6 of 18.** The `stepSecret` card was not offered: \"9lives\" is not an environment-variable name. Use the name a module's `needs.env` declares — letters, digits and underscores, not starting with a digit.\n\n**Card 7 of 18.** The `trialPublish` card was not offered: This conversation has no draft under test.\n\n**Card 9 of 18.** The `jobDelete` card was not offered: \\*\\*Card 2 of 9.** that job runs on nothing.\n\n**Card 11 of 18.** The `pipelineImport` card was not offered: there is no file with the ID \"01900000-0000-7000-8000-000000000fff\" attached to this chat. Use the ID the conversation lists beside the file the person attached, or ask them to attach the pipeline file here.\n\n**Card 12 of 18.** The `pipelineKeepMine` card was not offered: \"Delivery\" has no held template update: nothing is waiting to be resolved. Offer this card only for a pipeline `pipeline_update_conflict` describes.\n\n**Card 13 of 18.** The `pipelineDiscardEdits` card was not offered: Delivery has not been edited locally on this machine, so there is nothing to discard. Discarding edits is only for an organisation pipeline whose copy here has been changed.\n\n**Card 14 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Delivery, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 15 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Ops, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 16 of 18.** The `pipelineWebhookUnattended` card was not offered: Delivery already does not send webhook items on unread, so there is nothing to change.\n\n**Card 17 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-00000000005f\" that has not been deleted. Read the pipelines with `pipelines_list` and name one by the ID it gives.",
+            "body": "**Card 2 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-000000000fff\". Read the pipelines with `pipelines_list` and name one by the ID it gives.\n\n**Card 4 of 18.** The `stepVariable` card was not offered: EO sets PATH itself for every run, so it cannot be an environment variable here.\n\n**Card 5 of 18.** The `stepVariable` card was not offered: there is no step with the ID \"dl_old\" on a pipeline that has not been deleted. Read the pipeline with `pipeline_get` and name the step by the ID it gives.\n\n**Card 6 of 18.** The `stepSecret` card was not offered: \"9lives\" is not an environment-variable name. Use the name a module's `needs.env` declares — letters, digits and underscores, not starting with a digit.\n\n**Card 7 of 18.** The `trialPublish` card was not offered: This conversation has no draft under test, so there is nothing to publish from a trial. A draft that was not tested is published from its own card.\n\n**Card 9 of 18.** The `jobDelete` card was not offered: \\*\\*Card 2 of 9.** that job runs on nothing.\n\n**Card 11 of 18.** The `pipelineImport` card was not offered: there is no file with the ID \"01900000-0000-7000-8000-000000000fff\" attached to this chat. Use the ID the conversation lists beside the file the person attached, or ask them to attach the pipeline file here.\n\n**Card 12 of 18.** The `pipelineKeepMine` card was not offered: \"Delivery\" has no held template update: nothing is waiting to be resolved. Offer this card only for a pipeline `pipeline_update_conflict` describes.\n\n**Card 13 of 18.** The `pipelineDiscardEdits` card was not offered: Delivery has not been edited locally on this machine, so there is nothing to discard. Discarding edits is only for an organisation pipeline whose copy here has been changed.\n\n**Card 14 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Delivery, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 15 of 18.** The `pipelineWebhookUnattended` card was not offered: no webhook job files onto Ops, so there is nothing to send on unread. The setting is only offered for a pipeline a webhook job files onto.\n\n**Card 16 of 18.** The `pipelineWebhookUnattended` card was not offered: Delivery already does not send webhook items on unread, so there is nothing to change.\n\n**Card 17 of 18.** The `pipelineDelete` card was not offered: there is no pipeline with the ID \"01900000-0000-7000-8000-00000000005f\" that has not been deleted. Read the pipelines with `pipelines_list` and name one by the ID it gives.",
             "kind": "rejection",
             "options": null,
             "pinned": 0,
@@ -6907,8 +6832,8 @@
             "author_type": "agent",
             "author_id": "01900000-0000-7000-8000-0000000000e2",
             "run_id": "01900000-0000-7000-8000-000000004001",
-            "body": "**Publish** the draft as it was tested. The card shows what changed since you approved the design, how each step ran, where each test item ended and what the assistant answered in your place; publishing runs every module's tests, approves them and publishes the pipeline in one step, then deletes the trial. Nothing is published until Publish is pressed on the card.",
-            "kind": "decision",
+            "body": "No card was offered: This conversation has no draft under test, so there is nothing to publish from a trial. A draft that was not tested is published from its own card.",
+            "kind": "rejection",
             "options": null,
             "pinned": 0,
             "created_at": 1780000000004,
@@ -40195,48 +40120,11 @@
           ],
           "fn": "assistCardRefusal",
           "now": 1780000000000,
-          "asked": [
-            {
-              "fn": "readTrialPublish",
-              "args": [
-                {
-                  "id": "01900000-0000-7000-8000-000000001001",
-                  "key": "ASK-101",
-                  "typeId": "01900000-0000-7000-8000-000000000071",
-                  "type": "feature",
-                  "typeLabel": "Feature",
-                  "container": true,
-                  "parentId": null,
-                  "workspaceId": null,
-                  "projectId": "01900000-0000-7000-8000-000000000091",
-                  "title": "Assistance",
-                  "body": null,
-                  "spec": null,
-                  "pipelineId": "discussions",
-                  "stepId": "assist",
-                  "pipelineVersionId": null,
-                  "priority": 0,
-                  "extensions": {},
-                  "archivedAt": null,
-                  "heldAt": null,
-                  "previewAt": null,
-                  "trialAt": null,
-                  "createdBy": null,
-                  "assigneeId": null,
-                  "createdAt": 21,
-                  "updatedAt": 21
-                }
-              ],
-              "returned": {
-                "ok": false,
-                "problem": "This conversation has no draft under test."
-              }
-            }
-          ],
+          "asked": [],
           "fired": [],
           "effects": [],
           "pushes": [],
-          "returned": "No card was offered: This conversation has no draft under test."
+          "returned": "No card was offered: This conversation has no draft under test, so there is nothing to publish from a trial. A draft that was not tested is published from its own card."
         },
         {
           "args": [
@@ -41046,50 +40934,11 @@
           ],
           "fn": "assistCardRefusal",
           "now": 1780000000000,
-          "asked": [
-            {
-              "fn": "readTrialPublish",
-              "args": [
-                {
-                  "id": "01900000-0000-7000-8000-000000001001",
-                  "key": "ASK-101",
-                  "typeId": "01900000-0000-7000-8000-000000000071",
-                  "type": "feature",
-                  "typeLabel": "Feature",
-                  "container": true,
-                  "parentId": null,
-                  "workspaceId": null,
-                  "projectId": "01900000-0000-7000-8000-000000000091",
-                  "title": "Assistance",
-                  "body": null,
-                  "spec": null,
-                  "pipelineId": "discussions",
-                  "stepId": "assist",
-                  "pipelineVersionId": null,
-                  "priority": 0,
-                  "extensions": {},
-                  "archivedAt": null,
-                  "heldAt": null,
-                  "previewAt": null,
-                  "trialAt": null,
-                  "createdBy": null,
-                  "assigneeId": null,
-                  "createdAt": 21,
-                  "updatedAt": 21
-                }
-              ],
-              "returned": {
-                "ok": true,
-                "view": {
-                  "problem": "Test item 2 did not end where it was expected to."
-                }
-              }
-            }
-          ],
+          "asked": [],
           "fired": [],
           "effects": [],
           "pushes": [],
-          "returned": "No card was offered: Test item 2 did not end where it was expected to."
+          "returned": "No card was offered: This conversation has no draft under test, so there is nothing to publish from a trial. A draft that was not tested is published from its own card."
         },
         {
           "args": [

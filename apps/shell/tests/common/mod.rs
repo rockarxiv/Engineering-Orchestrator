@@ -98,6 +98,28 @@ pub fn load(connection: &rusqlite::Connection, tables: &Value) {
     }
 }
 
+/// `rows` (`{ table: [row] }`) inserted as [`load`] inserts them, over what the tables hold.
+pub fn append(connection: &rusqlite::Connection, rows: &Value) {
+    for (table, rows) in rows.as_object().expect("tables") {
+        for row in rows.as_array().expect("rows") {
+            let row = row.as_object().expect("a row");
+            let columns: Vec<String> = row.keys().map(|column| format!("\"{column}\"")).collect();
+            let marks: Vec<String> = (1..=row.len()).map(|index| format!("?{index}")).collect();
+            let values: Vec<Sql> = row.values().map(sql_value).collect();
+            connection
+                .execute(
+                    &format!(
+                        "INSERT INTO \"{table}\" ({}) VALUES ({})",
+                        columns.join(", "),
+                        marks.join(", ")
+                    ),
+                    rusqlite::params_from_iter(values),
+                )
+                .unwrap_or_else(|error| panic!("{table}: {error}: {row:?}"));
+        }
+    }
+}
+
 /// Replays a recording (`tests/fixtures/<name>`) through `register`'s handlers: each case's
 /// tables loaded into a migrated database, each call answered exactly as recorded. And every
 /// channel the group ports was recorded.

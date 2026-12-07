@@ -276,9 +276,8 @@ impl Inner {
             run: Rc::new(move |args| {
                 // Work the core is doing, so the harness waits for the answer.
                 let busy = busy_core.upgrade().map(|core| core.busy());
-                // W8 M1b, M1c: where the core owns the loop, it runs every tool itself
-                // (`tools.rs`, `runs.rs`) but `job_create` and `job_update`, which it asks the
-                // backend for.
+                // W8 M1b, M1c, LC-1: where the core owns the loop, it runs every tool itself
+                // (`tools.rs`, `runs.rs`).
                 let call = tools::Call::from_ask(&args).filter(|call| {
                     busy_core
                         .upgrade()

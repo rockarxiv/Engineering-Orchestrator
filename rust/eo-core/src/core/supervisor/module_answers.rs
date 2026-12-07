@@ -437,3 +437,70 @@ pub fn attachments_at(user_data: &std::path::Path) -> RunFileStore {
         root: PathBuf::from(user_data).join("attachments"),
     }
 }
+
+/// What an entry check on an item that exists asks of the running core (W8 LC-2): the developer
+/// pack's `pullRequestTargetBranch` through the pack the supervisor asks (`forge.targetBranch`),
+/// and `launcher.items.context` as a module step's run builds it.
+pub struct EntrySeams(pub std::rc::Rc<Supervisor>);
+
+impl crate::core::jobs::entry::ExistingSeams for EntrySeams {
+    fn target_branch<'a>(
+        &'a self,
+        item_id: &'a str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Value> + 'a>> {
+        Box::pin(async move {
+            // Unknown is null, and the module decides what null means.
+            match self
+                .0
+                .seams
+                .pack
+                .call("forge", "targetBranch", json!({ "itemId": item_id }), None)
+                .await
+            {
+                Ok(Value::String(branch)) => Value::String(branch),
+                _ => Value::Null,
+            }
+        })
+    }
+
+    fn run_context<'a>(
+        &'a self,
+        item_id: &'a str,
+        workspace: Value,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + 'a>> {
+        Box::pin(async move {
+            match module_run_context(&self.0, item_id, "", &workspace)
+                .await
+                .map_err(|Thrown(error)| error)?
+            {
+                Some(context) => Ok(context),
+                // The move into the step was a pack-claimed action's run, whose result key is
+                // the pack's.
+                None => self
+                    .0
+                    .pack(
+                        "modules",
+                        "runContext",
+                        json!({ "itemId": item_id, "runId": "", "workspace": workspace }),
+                    )
+                    .await
+                    .map_err(|Thrown(error)| error),
+            }
+        })
+    }
+}
+
+/// `moduleEntryRefusal(db, { door, item, creating: false, fromStepId, checks })` on this core's
+/// module host (W8 LC-2), or with none where it has none, every fit module then refused as one that
+/// cannot run here (`NO_HOST`).
+pub async fn entry_refusal(
+    supervisor: &std::rc::Rc<Supervisor>,
+    arrival: &crate::core::jobs::entry::ExistingArrival<'_>,
+) -> Result<Option<String>, String> {
+    let Some(checker) = super::module_steps::creation_checker(supervisor) else {
+        return Err("EO is closing.".to_owned());
+    };
+    checker
+        .existing_refusal(arrival, &EntrySeams(std::rc::Rc::clone(supervisor)))
+        .await
+}

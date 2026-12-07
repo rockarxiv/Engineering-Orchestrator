@@ -3,11 +3,10 @@
 //!
 //! `resolveNextState` decides and nothing more: it answers the step to move to, or to park, and
 //! the core's `transitionItem` writes it (invariant 1). Both are answered here for every action
-//! the pack claims, with two exceptions handed to Node's pack whole: the `onRunSucceeded` of an
-//! assistant's chat a trial was made from (`continueTrialLoop`, C8b's) and of a module's scenario
-//! chat (`postScenarioReply`), which C8a left to Node; and any call whose `packMeaningInForce` the
-//! core cannot vouch for (`registry_answers::pack_meaning_in_force` answering none), which Node's
-//! registry decides.
+//! the pack claims — the assistant's chat with its trial loop and a module's scenario chat among
+//! them (W8 LC-1) — with one exception handed to Node's pack whole: any call whose
+//! `packMeaningInForce` the core cannot vouch for (`registry_answers::pack_meaning_in_force`
+//! answering none), which Node's registry decides.
 
 pub mod outputs;
 pub mod unchanged;
@@ -224,33 +223,8 @@ pub fn resolve_next_state(deps: Deps<'_>, args: &Value) -> Native {
     answer.transpose()
 }
 
-/// Whether any trial pipeline was made from this conversation (`listTrialPipelinesForConversation`
-/// non-empty, with a design written): where none was, `liveTrialOf` is undefined.
-fn made_a_trial(
-    store: &eo_core::core::store::Store,
-    conversation_id: &str,
-) -> Result<bool, String> {
-    read(store, |connection| {
-        connection
-            .query_row(
-                "SELECT EXISTS (SELECT 1 FROM pipelines WHERE trial_at IS NOT NULL \
-                 AND trial_conversation_id = ?1 AND trial_design IS NOT NULL)",
-                [conversation_id],
-                |row| row.get::<_, bool>(0),
-            )
-            .map_err(|error| error.to_string())
-    })
-}
-
-/// Whether an `assist` answer returned a draft (`draftsOf(AssistOutputSchema.parse(answer))`).
-fn has_draft(parsed: &Value) -> bool {
-    eo_core::core::roles::assist_output::assist_output(parsed)
-        .is_some_and(|output| !eo_core::core::roles::assist::drafts_of(&output).is_empty())
-}
-
 /// `pack.onRunSucceeded({ itemId, agentId, action, parsedResult, runId })`: what the pack leaves
-/// in the thread for an action it means something by, then `null`. None for an assistant's chat a
-/// trial was made from and for the scenario chat's turns (left to Node), and where the core cannot
+/// in the thread for an action it means something by, then `null`. None where the core cannot
 /// vouch for `packMeaningInForce`.
 pub fn on_run_succeeded(deps: Deps<'_>, args: &Value) -> Native {
     let answer = (|| -> Result<Option<Value>, String> {
@@ -302,15 +276,10 @@ pub fn on_run_succeeded(deps: Deps<'_>, args: &Value) -> Native {
                 intake::post_intake_summary(store, &item, agent_id, &run_id, &parsed)
                     .map_err(thrown)?;
             }
-            // `postAssistReply`, `emitPush` and `continueTrialLoop` (rust/W8.md C8a, C8b): where
-            // no trial was made from the chat the loop finds none, and a turn with no draft posts
-            // no draft card, so it does nothing (`core::trials::design::continue_trial_loop`). A
-            // draft returned while a design is under test is the loop's real work, which is still
-            // Node's pack's, as `postScenarioReply` is.
-            ASSIST_ACTION
-                if !made_a_trial(store, text(&item, "id").unwrap_or_default())?
-                    || !has_draft(&parsed) =>
-            {
+            // `postAssistReply`, `emitPush` and `continueTrialLoop` (rust/W8.md C8a, C8b, LC-1):
+            // the reply posted, the catalogue told of modules it saved, and a draft returned while
+            // a design is under test classified and left a design card or applied to the trial.
+            ASSIST_ACTION => {
                 let posted = eo_core::core::roles::assist_reply::post_assist_reply(
                     deps, &item, agent_id, &run_id, &parsed,
                 )
@@ -326,7 +295,14 @@ pub fn on_run_succeeded(deps: Deps<'_>, args: &Value) -> Native {
                 eo_core::core::trials::design::continue_trial_loop(deps, &item, &cards)
                     .map_err(thrown)?;
             }
-            ASSIST_ACTION | SCENARIO_ACTION => return Ok(None),
+            // `postScenarioReply` (rust/W8.md LC-1): what the system agent said in a module's
+            // scenario chat, with EO's own record of the case it reports on.
+            SCENARIO_ACTION => {
+                eo_core::core::roles::scenario::post_scenario_reply(
+                    deps, &item, agent_id, &run_id, &parsed,
+                )
+                .map_err(thrown)?;
+            }
             INTERPRET_ACTION => {
                 interpretation::post_interpretation(store, &item, agent_id, &run_id, &parsed)
                     .map_err(thrown)?;

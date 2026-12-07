@@ -228,7 +228,7 @@ pub fn answer(store: &Store, channel: &str, payload: Option<&Value>) -> Option<A
 
 /// `<userData>/module-secrets`, where the core's supervisor installed this machine's record; none
 /// where it did not (a replay), which keeps no secret files.
-fn module_secrets() -> Option<std::path::PathBuf> {
+pub(in crate::core::channels) fn module_secrets() -> Option<std::path::PathBuf> {
     let record = crate::core::record::device_record::installed()?;
     let session = record.session();
     Some(

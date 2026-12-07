@@ -1121,6 +1121,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-trialpublish-rs"
+version = "0.1.0"
+dependencies = [
+ "eo-js",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "core-turn-steps-rs"
 version = "0.1.0"
 dependencies = [
@@ -1795,6 +1805,7 @@ dependencies = [
  "core-templatestatus-rs",
  "core-trialdesign-rs",
  "core-trialplan-rs",
+ "core-trialpublish-rs",
  "core-turn-steps-rs",
  "core-watch-rs",
  "core-webhook-rs",
@@ -1908,6 +1919,7 @@ dependencies = [
  "eo-process",
  "futures-util",
  "gtk",
+ "proc-macro2",
  "rand 0.8.8",
  "regex",
  "rusqlite",
@@ -1915,6 +1927,7 @@ dependencies = [
  "security-framework",
  "serde",
  "serde_json",
+ "syn 2.0.119",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

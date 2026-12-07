@@ -256,6 +256,13 @@ impl Unported for Answers<'_> {
                     .unwrap_or(Value::Null))
             }
             "hasActiveRun" => Ok(json!(self.supervisor.has_active_run(&text(0))?)),
+            // `trialLoopDeps(db).engine.notifyStateChange()` (rust/W8.md LC-1): a run's own
+            // completion continuing the trial's loop (`continueTrialLoop`, from the pack's
+            // `onRunSucceeded`) nudges the scheduler, as the loop's listeners do.
+            "engine.notifyStateChange" => {
+                self.supervisor.state_changed(false);
+                Ok(eo_js::undefined_value())
+            }
             // `supervisor/watches.ts`'s, over the items the tick asks about (S2's ports).
             "watchingUntil" | "watchesHeld" => {
                 let items = arg(0).as_array().cloned().unwrap_or_default();

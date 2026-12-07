@@ -547,6 +547,27 @@ async fn judge(
     id: &str,
     acknowledged: bool,
 ) -> Outcome<Result<(Value, String, Value), Value>> {
+    judge_with(store, &|module_id| tests.run(module_id), id, acknowledged).await
+}
+
+/// `stillAsJudged(db, judged)`: whether the module is still exactly what its tests ran against —
+/// there, not deleted, its code and cases the fingerprint the run was taken against.
+pub(crate) fn still_as_judged(store: &Store, module_id: &str, fingerprint: &str) -> Outcome<bool> {
+    Ok(
+        fingerprint_now(store, module_id)?.is_some_and(|(now, now_fingerprint)| {
+            now["archivedAt"].is_null() && now_fingerprint == fingerprint
+        }),
+    )
+}
+
+/// [`judge`] over any runner's `run(moduleId)`: the assistant's Approve and publish and Publish on
+/// a trial's card (rust/W8.md LC-1) judge through the core's one runner, asked of its channels.
+pub(crate) async fn judge_with(
+    store: &Store,
+    run: &dyn Fn(&str) -> LocalFuture<Value>,
+    id: &str,
+    acknowledged: bool,
+) -> Outcome<Result<(Value, String, Value), Value>> {
     let Some(module) = store.read(|connection| module_row(connection, id))? else {
         return Ok(Err(not_approved(
             "That module no longer exists.".into(),
@@ -578,7 +599,7 @@ async fn judge(
         return Ok(Err(no_tests(&name)));
     }
 
-    let answer = tests.run(id).await;
+    let answer = run(id).await;
     if answer["run"].is_null() {
         return Ok(Err(not_approved(
             format!(

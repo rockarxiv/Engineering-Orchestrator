@@ -25,7 +25,7 @@ import { holdTo } from "../testing/portedRecorder.js";
  * port is held to (`rust/desktop-mcphost-rs/cases.jsonl.br`), and written here where it is not.
  *
  * One tool per case for every tool M1b took, then the host's own branches, then M1c's: every other
- * tool but `job_create` and `job_update`, each over its channels as the case scripts them, with
+ * tool (`job_create` and `job_update` since W8 LC-1), each over its channels as the case scripts them, with
  * its refusals, a tool's own schema refusing its arguments in zod's words, and the hand-built
  * tools' reads before their writes. A call whose renderer or `refuseCall` throws is recorded as
  * `throws`: the ask fails, in both.
@@ -485,6 +485,7 @@ const JOB = {
   watch: null,
   workspaceName: null,
 };
+const WEBHOOK = { kind: "webhook", path: "hook-one", secret: "0123456789abcdef0123456789abcdef", mapping: { title: null, body: null, eventKey: null, spec: {} } };
 const MODULE = { id: id(50), name: "Lint", slug: "lint", testCount: 2, approvedAt: null, machineSpecific: [] };
 const PREFLIGHT = {
   pipelineName: "Ship",
@@ -692,6 +693,51 @@ const M1C: [string, string, unknown, unknown[], Partial<Ask>?][] = [
   ["a job deleted", "job_delete", { jobId: id(40), archiveItems: true }, [ok({ job: JOB, occurrences: [] }), ok({ deleted: true, archivedItemCount: 2 })], { audience: "external" }],
   ["a conversation's job not deleted", "job_delete", { jobId: id(40) }, [ok({ job: null, occurrences: [] })], { audience: "external" }],
   ["a job delete by no id", "job_delete", { jobId: "", archiveItems: 1 }, [], { audience: "external" }],
+  // W8 LC-1: `job_create` and `job_update`, their own schema's refusals by path among them.
+  ["a manual job created", "job_create", { projectId: id(1), name: "Nightly", trigger: { kind: "manual" }, pipelineId: "default", template: { type: "developer:story", title: "{{job}} for {{date}}" } }, [ok({ job: JOB, problem: null, notice: null })], { audience: "external" }],
+  [
+    "a schedule job created, with a notice",
+    "job_create",
+    { name: "Weekly", trigger: { kind: "schedule", schedule: { kind: "weekly", weekday: 1, hour: 9, minute: 30 }, timeZone: "Europe/London" }, pipelineId: "default", template: { type: "developer:story", title: "Week", body: null }, budgetPerOccurrenceCents: null, maxItemsPerHour: 2, runsOn: "device", workspaceId: null, extra: true },
+    [ok({ job: { ...JOB, name: "Weekly" }, problem: null, notice: "Its pipeline's entry rules run on each firing." })],
+    { audience: "external" },
+  ],
+  ["a watch job created", "job_create", { name: "Watcher", trigger: { kind: "watch", moduleId: id(50), everyMinutes: 15 }, pipelineId: "default", template: { type: "developer:story", title: "Seen" } }, [ok({ job: { ...JOB, name: "Watcher" }, problem: null })], { audience: "external" }],
+  ["a job create refused by the command", "job_create", { name: "Nightly", trigger: { kind: "manual" } }, [ok({ job: null, problem: "A job needs a pipeline to file on." })], { audience: "external" }],
+  ["a job create refused by the command, no problem", "job_create", { name: "Nightly", trigger: { kind: "manual" } }, [ok({ job: null, problem: null })], { audience: "external" }],
+  ["a job create the channel fails", "job_create", { name: "Nightly", trigger: { kind: "manual" } }, [{ ok: false, error: { message: "The database is closed." } }], { audience: "external" }],
+  ["a webhook job not made over MCP", "job_create", { name: "Hook", trigger: { kind: "webhook", path: "hook-one", secret: "s" } }, [], { audience: "external" }],
+  ["a job create with no trigger", "job_create", { name: "Nightly" }, [], { audience: "external" }],
+  ["a job create with a trigger that is not one", "job_create", { name: "Nightly", trigger: "manual" }, [], { audience: "external" }],
+  [
+    "a job create refused field by field",
+    "job_create",
+    { projectId: 3, name: "  ", trigger: { kind: "schedule", schedule: { kind: "daily", hour: 24, minute: 1.5 }, timeZone: "", catchUpWithinMinutes: -1 }, template: { type: "", title: 4, body: 5 }, budgetPerOccurrenceCents: -2, maxItemsPerHour: 0, runsOn: "cloud", workspaceId: 6 },
+    [],
+    { audience: "external" },
+  ],
+  ["a job create with a schedule that is not one", "job_create", { name: "N", trigger: { kind: "schedule", schedule: { kind: "hourly" }, timeZone: "UTC" } }, [], { audience: "external" }],
+  ["a job create with a watch that is not one", "job_create", { name: "N", trigger: { kind: "watch", moduleId: "", inputs: [], everyMinutes: 0, waitWhileOpen: "no" } }, [], { audience: "external" }],
+  ["a job create with no arguments", "job_create", undefined, [], { audience: "external" }],
+  ["a job renamed", "job_update", { jobId: id(40), name: "Nightly two" }, [ok({ job: JOB, occurrences: [] }), ok({ job: { ...JOB, name: "Nightly two" }, problem: null })], { audience: "external" }],
+  ["a job's trigger changed", "job_update", { jobId: id(40), trigger: { kind: "schedule", schedule: { kind: "cron", expression: "0 9 * * 1" }, timeZone: "UTC" }, runsOn: "server" }, [ok({ job: JOB, occurrences: [] }), ok({ job: JOB, problem: null, notice: "Saved." })], { audience: "external" }],
+  ["a job update refused by the command", "job_update", { jobId: id(40), pipelineId: null }, [ok({ job: JOB, occurrences: [] }), ok({ job: null, problem: "That pipeline cannot run it." })], { audience: "external" }],
+  ["a conversation's job not changed", "job_update", { jobId: id(40), name: "Other" }, [ok({ job: null, occurrences: [] }), ok({ job: null, problem: "That job is a conversation's." })], { audience: "external" }],
+  ["a job update whose read fails", "job_update", { jobId: id(40), name: "Other" }, [{ ok: false, error: { message: "The database is closed." } }], { audience: "external" }],
+  ["a job made a webhook job", "job_update", { jobId: id(40), trigger: { kind: "webhook", mapping: { title: "/title" } } }, [ok({ job: JOB, occurrences: [] })], { audience: "external" }],
+  [
+    "a webhook job's mapping changed",
+    "job_update",
+    { jobId: id(40), trigger: { kind: "webhook", path: "hook-one", mapping: { title: "/title", spec: { size: "/size" } } } },
+    [ok({ job: { ...JOB, trigger: WEBHOOK }, occurrences: [] }), ok({ job: { ...JOB, trigger: WEBHOOK }, problem: null })],
+    { audience: "external" },
+  ],
+  ["a webhook job made manual", "job_update", { jobId: id(40), trigger: { kind: "manual" } }, [ok({ job: { ...JOB, trigger: WEBHOOK }, occurrences: [] })], { audience: "external" }],
+  ["a webhook job moved", "job_update", { jobId: id(40), trigger: { kind: "webhook", path: "hook-two" } }, [ok({ job: { ...JOB, trigger: WEBHOOK }, occurrences: [] })], { audience: "external" }],
+  ["a webhook job's secret replaced", "job_update", { jobId: id(40), trigger: { kind: "webhook", secret: "another" } }, [ok({ job: { ...JOB, trigger: WEBHOOK }, occurrences: [] })], { audience: "external" }],
+  ["a job update refused field by field", "job_update", { jobId: "", name: "", trigger: { kind: "webhook", path: 1, mapping: { title: 2, spec: { a: 3 } } }, template: null, maxItemsPerHour: 1.5 }, [], { audience: "external" }],
+  ["a job update with a trigger of no kind", "job_update", { jobId: id(40), trigger: { kind: "from-discussion" } }, [], { audience: "external" }],
+  ["a job create by EO's own assistant", "job_create", { name: "Nightly", trigger: { kind: "manual" } }, []],
 ];
 
 const m1c: Case[] = M1C.map(([what, tool, args, answers, overrides]) => ({ what, ask: ask(tool, args, overrides ?? {}), answers }));

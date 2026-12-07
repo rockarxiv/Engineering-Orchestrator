@@ -35,7 +35,7 @@ use super::core_channels::{Pushed, Table};
 use super::pipeline_sections::{known_ids, minted, store};
 
 /// The TypeScript's own module host, run by `node`, or `None` where this machine has no Node.
-fn module_host(user_data: PathBuf) -> Option<ModuleHost> {
+pub(super) fn module_host(user_data: PathBuf) -> Option<ModuleHost> {
     let host_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../desktop/src/main/modules/moduleHost.mjs")
         .canonicalize()

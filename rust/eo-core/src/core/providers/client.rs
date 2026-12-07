@@ -79,6 +79,14 @@ pub type DateParseFn = Rc<dyn Fn(&str) -> Option<f64>>;
 pub type KeepFn = Rc<dyn Fn(&str, Option<&str>) -> bool>;
 /// `apiKey()`.
 pub type ApiKeyFn = Rc<dyn Fn() -> Option<String>>;
+/// The parity test's stand-in for the SDK's `query` (`runQuery`; PROTOCOL.md, "The parity seam: a
+/// remote query"): handed each query the host opens for a provider registered with one, as
+/// `rustProvider.ts`'s `openQuery` hands it the proof's. Only `apps/shell/tests/provider_parity.rs`
+/// passes it.
+pub type RunQueryFn = Rc<dyn Fn(RemoteQuery)>;
+/// The parity test's stand-in for Codex's app-server (`standIn`), read when each turn is built, as
+/// `rustCodexProvider`'s `fake()` reads it. Only `apps/shell/tests/provider_parity.rs` passes it.
+pub type StandInFn = Rc<dyn Fn() -> Option<StandIn>>;
 type Reply = oneshot::Sender<Result<Value, String>>;
 
 /// How the host is started: its binary, the arguments, and what is added to the shell's own
@@ -216,6 +224,8 @@ pub struct ClaudeOptions {
     /// `apiKey()`, read per turn (EO-84).
     pub api_key: Option<ApiKeyFn>,
     pub on_unmapped_message: Option<ReportFn>,
+    /// The parity test's `runQuery` (registered as `remoteQuery`); `None` in production.
+    pub run_query: Option<RunQueryFn>,
 }
 
 /// What `serverSecret(serverId, name, variables)` answers (`ServerSecretRead`).
@@ -252,6 +262,107 @@ pub struct CodexOptions {
     pub side_call_model_caches: Option<ModelCachesFn>,
     pub list_side_call_models: Option<ListModelsFn>,
     pub on_side_call_catalog: Option<SaidFn>,
+    /// The parity test's stand-in for the app-server; `None` in production.
+    pub stand_in: Option<StandInFn>,
+}
+
+/// The parity test's stand-in for `codex app-server` (`testing/fakeCodexAppServer.mjs`), run by
+/// the host as `<node> <program> <scenario> <EO's arguments…>`; `seen` is told each
+/// `appServerLaunch` and `appServerSent` line the host reports of it.
+#[derive(Clone)]
+pub struct StandIn {
+    pub node: String,
+    pub program: String,
+    pub scenario: String,
+    pub unkillable: bool,
+    pub seen: ReportFn,
+}
+
+/// What the adapter says into a remote query (`queryInput`, `queryInputEnd`, `queryAbort`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum QueryInput {
+    /// A user message: the prompt, or a steer.
+    Message(Value),
+    /// The prompt stream ended; `after_result: Some(false)` is `return()` — stop now.
+    End { after_result: Option<bool> },
+    /// The options' `abortController` fired.
+    Abort,
+}
+
+struct QueryState {
+    input: mpsc::UnboundedSender<QueryInput>,
+    interrupts: Cell<usize>,
+    interrupted: Notify,
+}
+
+/// One query the host opened on a provider registered with a [`RunQueryFn`]: the options the Rust
+/// adapter built, what it says into the query, and the way back (`queryMessage`, `queryEnd`, the
+/// hooks).
+pub struct RemoteQuery {
+    pub id: String,
+    pub provider: String,
+    pub turn: String,
+    /// What the adapter would have handed `sdk.query`, less its functions.
+    pub options: Value,
+    /// The hooks' plan (`{ PreToolUse: [{ matcher?, callbacks }] }`), each callback numbered in order.
+    pub hooks: Value,
+    client: ProviderHostClient,
+    input: mpsc::UnboundedReceiver<QueryInput>,
+    state: Rc<QueryState>,
+}
+
+impl RemoteQuery {
+    /// One SDK message, as the stand-in's iterator yielded it.
+    pub fn say(&self, message: Value) {
+        self.client.send(line(
+            json!({ "t": "queryMessage", "query": self.id, "message": message }),
+        ));
+    }
+
+    /// The stand-in's iterator ended, or threw `error`.
+    pub fn end(&self, error: Option<&str>) {
+        let mut said = line(json!({ "t": "queryEnd", "query": self.id }));
+        if let Some(error) = error {
+            said.insert("error".into(), json!(error));
+        }
+        self.client.send(said);
+    }
+
+    /// The next thing the adapter said into the query; `None` once the client has gone.
+    pub async fn next_input(&mut self) -> Option<QueryInput> {
+        self.input.recv().await
+    }
+
+    /// What was said into the query and not read yet, without waiting.
+    pub fn try_input(&mut self) -> Option<QueryInput> {
+        self.input.try_recv().ok()
+    }
+
+    /// Calls hook `callback` of the plan, as the SDK would before a tool runs.
+    pub fn hook(
+        &self,
+        callback: u64,
+        input: Value,
+        tool_use_id: Option<&str>,
+    ) -> impl std::future::Future<Output = Result<Value, String>> + use<> {
+        self.client.0.request(line(json!({
+            "t": "hook",
+            "query": self.id,
+            "callback": callback,
+            "input": input,
+            "toolUseId": tool_use_id,
+        })))
+    }
+
+    /// How many times the adapter has interrupted the query (`queryInterrupt`).
+    pub fn interrupts(&self) -> usize {
+        self.state.interrupts.get()
+    }
+
+    /// Resolves at the adapter's next interrupt (or at once for one not yet waited on).
+    pub async fn interrupted(&self) {
+        self.state.interrupted.notified().await;
+    }
 }
 
 /// `codexDeclaredValues(options, variables)`: the delivered servers' declared values, the
@@ -405,6 +516,8 @@ struct Inner {
     registrations: RefCell<Vec<(String, Line)>>,
     leases: RefCell<Vec<(String, Rc<AdminMcpDispatch>)>>,
     sweeps: RefCell<Vec<(String, KeepFn)>>,
+    queries: RefCell<Vec<(String, Rc<QueryState>)>>,
+    stand_ins: RefCell<Vec<(String, ReportFn)>>,
 }
 
 impl Drop for Inner {
@@ -451,6 +564,8 @@ impl ProviderHostClient {
             registrations: RefCell::new(Vec::new()),
             leases: RefCell::new(Vec::new()),
             sweeps: RefCell::new(Vec::new()),
+            queries: RefCell::new(Vec::new()),
+            stand_ins: RefCell::new(Vec::new()),
         }))
     }
 
@@ -608,7 +723,7 @@ impl ProviderHostClient {
             data.insert("processGraceMs".into(), json!(grace));
         }
         data.insert("searchNudge".into(), json!(options.search_nudge.is_some()));
-        data.insert("remoteQuery".into(), json!(false));
+        data.insert("remoteQuery".into(), json!(options.run_query.is_some()));
         data.insert("unkillable".into(), json!(false));
         let registration = line(json!({
             "t": "provider",
@@ -1016,8 +1131,12 @@ impl Inner {
                     look(text("path"));
                 }
             }
-            // The parity test's stand-ins for the app-server, which the core does not run.
-            "appServerLaunch" | "appServerSent" => {}
+            // The parity test's stand-ins for the app-server: told to the proof that runs one.
+            "appServerLaunch" | "appServerSent" => {
+                if let Some(seen) = find(&self.stand_ins.borrow(), text("client")).cloned() {
+                    seen(&Value::Object(said.clone()));
+                }
+            }
             "unmapped" => {
                 if let Some(report) = self
                     .provider(text("provider"))
@@ -1027,13 +1146,21 @@ impl Inner {
                 }
             }
             "ask" => self.asked(&said),
-            // The parity test's remote query (`runQuery`), which has no counterpart here.
-            "query" => self.send(line(json!({
-                "t": "queryEnd",
-                "query": said.get("query").cloned().unwrap_or(Value::Null),
-                "error": "No runQuery to open this query on.",
-            }))),
-            "queryInput" | "queryInputEnd" | "queryAbort" => {}
+            // The parity test's remote query (`runQuery`).
+            "query" => self.open_query(&said),
+            "queryInput" | "queryInputEnd" | "queryAbort" => {
+                if let Some(query) = find(&self.queries.borrow(), text("query")) {
+                    let _ = query.input.send(match t {
+                        "queryInput" => {
+                            QueryInput::Message(said.get("message").cloned().unwrap_or(Value::Null))
+                        }
+                        "queryInputEnd" => QueryInput::End {
+                            after_result: said.get("afterResult").and_then(Value::as_bool),
+                        },
+                        _ => QueryInput::Abort,
+                    });
+                }
+            }
             other => {
                 eprintln!("[eo] the provider host said something this side does not know: {other}");
             }
@@ -1140,11 +1267,54 @@ impl Inner {
                 let now = self.seams.clock.now_ms();
                 self.answer(id, ready(Ok(json!(now))));
             }
-            "queryInterrupt" => self.answer(id, ready(Ok(Value::Null))),
+            "queryInterrupt" => {
+                if let Some(query) = find(&self.queries.borrow(), &text("query")) {
+                    query.interrupts.set(query.interrupts.get() + 1);
+                    query.interrupted.notify_one();
+                }
+                self.answer(id, ready(Ok(Value::Null)));
+            }
             other => self.send(line(
                 json!({ "t": "answer", "id": id, "error": format!("No question {other}.") }),
             )),
         }
+    }
+
+    /// The parity test's seam (`runQuery`): the options the Rust adapter built, handed to the
+    /// proof's stand-in for the SDK as `rustProvider.ts`'s `openQuery` hands them.
+    fn open_query(&self, said: &Line) {
+        let text = |key: &str| said.get(key).and_then(Value::as_str).unwrap_or_default();
+        let id = text("query").to_owned();
+        let run = self
+            .provider(text("provider"))
+            .and_then(|entry| entry.claude.as_ref()?.run_query.clone());
+        let (Some(run), Some(client)) = (run, self.handle()) else {
+            self.send(line(json!({
+                "t": "queryEnd",
+                "query": id,
+                "error": "No runQuery to open this query on.",
+            })));
+            return;
+        };
+        let (sender, receiver) = mpsc::unbounded_channel();
+        let state = Rc::new(QueryState {
+            input: sender,
+            interrupts: Cell::new(0),
+            interrupted: Notify::new(),
+        });
+        self.queries
+            .borrow_mut()
+            .push((id.clone(), Rc::clone(&state)));
+        run(RemoteQuery {
+            id,
+            provider: text("provider").to_owned(),
+            turn: text("turn").to_owned(),
+            options: said.get("options").cloned().unwrap_or_else(|| json!({})),
+            hooks: said.get("hooks").cloned().unwrap_or(Value::Null),
+            client,
+            input: receiver,
+            state,
+        });
     }
 
     /// The `searchNudge` ask: the provider's nudge with the turn's repository server, in the
@@ -1903,6 +2073,27 @@ impl ClaudeProvider {
     }
 }
 
+/// `fake()`: the stand-in a test's turn runs on, filed under a fresh id for the host's reports of it.
+fn stand_in_line(client: &ProviderHostClient, stand_in: Option<&StandInFn>) -> Option<Value> {
+    let stand_in = stand_in.and_then(|read| read())?;
+    let id = client.id("f");
+    client
+        .0
+        .stand_ins
+        .borrow_mut()
+        .push((id.clone(), Rc::clone(&stand_in.seen)));
+    let mut fake = line(json!({
+        "standIn": id,
+        "node": stand_in.node,
+        "program": stand_in.program,
+        "scenario": stand_in.scenario,
+    }));
+    if stand_in.unkillable {
+        fake.insert("unkillable".into(), json!(true));
+    }
+    Some(Value::Object(fake))
+}
+
 /// `rustCodexProvider(host, options)`: the Codex adapter, run in the host.
 pub struct CodexProvider {
     client: ProviderHostClient,
@@ -1980,6 +2171,7 @@ impl CodexProvider {
     ) -> HostTurn {
         let provider = self.provider.clone();
         let data = opts.data.clone();
+        let stand_in = self.options().stand_in.clone();
         let build: Build = Box::new(move |client: &ProviderHostClient, turn: &str| {
             let mut said = line(json!({ "t": t, "provider": provider, "turn": turn }));
             said.extend(extra);
@@ -1988,6 +2180,9 @@ impl CodexProvider {
                 said.insert("skills".into(), skills);
             }
             said.insert("node".into(), client.0.seams.node.node());
+            if let Some(fake) = stand_in_line(client, stand_in.as_ref()) {
+                said.insert("fake".into(), fake);
+            }
             said
         });
         self.turn(build, opts)
@@ -2039,6 +2234,9 @@ impl CodexProvider {
             line(json!({ "t": "codexPrewarm", "provider": self.provider, "turn": turn }));
         said.insert("opts".into(), Value::Object(warm.data.clone()));
         said.insert("node".into(), self.client.0.seams.node.node());
+        if let Some(fake) = stand_in_line(&self.client, self.options().stand_in.as_ref()) {
+            said.insert("fake".into(), fake);
+        }
         self.client.send(said);
     }
 

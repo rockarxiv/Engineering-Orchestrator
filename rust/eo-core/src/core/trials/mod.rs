@@ -36,6 +36,7 @@ pub mod design;
 pub mod making;
 pub mod modules;
 pub mod on_behalf;
+pub mod publish_card;
 pub mod save;
 pub mod step_modes;
 pub mod trial_loop;

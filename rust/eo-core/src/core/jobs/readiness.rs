@@ -215,6 +215,13 @@ impl SecretFiles {
         })
     }
 
+    /// Whether `listSecretNames(options)` lists `name` (W8 LC-2's `jobs:placement`): a shared
+    /// secret that decrypts, or a reference whose variable EO's environment has — never a plain
+    /// variable, which [`Self::available`] counts.
+    pub fn listed_secret(&self, name: &str) -> bool {
+        is_name(name) && matches!(self.any_entry(name, None), Ok(Read::Value(_)))
+    }
+
     /// Whether `listAvailableNames(options)` lists `name` (W8 C7's import preflight): a shared
     /// secret, or a reference whose variable EO's environment has, or a shared environment
     /// variable with a value — the last even beside a secret that cannot be read.

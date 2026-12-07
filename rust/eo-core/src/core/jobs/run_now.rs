@@ -29,8 +29,8 @@ use super::fire::{self, FireOptions};
 use super::rows::{self, Fallible, text};
 use super::{After, Jobs, NAME};
 
-/// The channels answered here.
-pub const CHANNELS: [&str; 1] = ["jobs:runNow"];
+/// The channels answered here: Run now, and a webhook job's test event (W8 LC-2, [`super::test_event`]).
+pub const CHANNELS: [&str; 2] = ["jobs:runNow", "jobs:testEvent"];
 
 /// What `runJobNowCommand` answers when nothing is fired and no occurrence written.
 fn not_fired(problem: &str) -> Value {
@@ -161,7 +161,11 @@ pub fn register(router: Router, owns: &RustOwns, core: &CoreHandle) -> Router {
         return router;
     }
     let mut router = router;
-    for channel in CHANNELS {
+    // `jobs:placement` asks the runtimes how each backend is signed in (W8 LC-2).
+    let placement = owns
+        .has(crate::core::runtimes::NAME)
+        .then_some(super::placement::CHANNEL);
+    for channel in CHANNELS.into_iter().chain(placement) {
         let core = core.clone();
         router = router.with(channel, move |request: Request| -> Answer {
             let mut args = Map::new();

@@ -21,10 +21,6 @@ use super::tools::{Hand, HandRun, Input, Outcome, Pending, Run, Spec, Stamping};
 use crate::ported::{expected, js_trim};
 
 /// How the core runs the tool EO calls `canonical`, or `None` for a name it does not know.
-///
-/// `job_create` and `job_update` are left to the backend (`ask mcpTool`): `jobWriteTool` refuses
-/// their arguments in zod's words for a discriminated union of trigger schemas, which nothing in
-/// the core words yet.
 pub fn of(canonical: &str) -> Option<Run> {
     read_and_written(canonical)
         .or_else(|| channel_tool(canonical))
@@ -1673,6 +1669,47 @@ impl Zod {
         None
     }
 
+    /// `z.number().int().min(min)`, with `.max(max)` where given: a fraction stops the checks, a
+    /// number past the safe integers does not.
+    fn int(
+        &mut self,
+        value: Option<&Value>,
+        path: &[&str],
+        min: i64,
+        max: Option<i64>,
+    ) -> Option<Value> {
+        const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
+        let Some(x) = value
+            .filter(|value| value.is_number())
+            .and_then(Value::as_f64)
+        else {
+            self.issue(path, expected("number", value));
+            return None;
+        };
+        if x.fract() != 0.0 {
+            self.issue(path, "Invalid input: expected int, received number");
+            return None;
+        }
+        let before = self.issues.len();
+        if x > MAX_SAFE {
+            self.issue(path, "Too big: expected int to be <=9007199254740991");
+        }
+        if x < -MAX_SAFE {
+            self.issue(path, "Too small: expected int to be >=-9007199254740991");
+        }
+        #[allow(clippy::cast_precision_loss)]
+        if x < min as f64 {
+            self.issue(path, format!("Too small: expected number to be >={min}"));
+        }
+        #[allow(clippy::cast_precision_loss)]
+        if let Some(max) = max
+            && x > max as f64
+        {
+            self.issue(path, format!("Too big: expected number to be <={max}"));
+        }
+        (self.issues.len() == before).then(|| crate::ported::js::number(x))
+    }
+
     fn done<T>(self, parsed: T) -> Result<T, Vec<String>> {
         if self.issues.is_empty() {
             Ok(parsed)
@@ -2171,7 +2208,8 @@ fn hand(canonical: &str) -> Option<Hand> {
         "memory_retire" => run(memory_retire),
         "memory_restore" => run(memory_restore),
         "memory_consolidation_restore" => run(memory_consolidation_restore),
-        // `job_create` and `job_update` are not here: see [`of`].
+        "job_create" => run(job_create),
+        "job_update" => run(job_update),
         "job_delete" => run(job_delete),
         _ => None,
     }
@@ -3243,6 +3281,496 @@ fn job_delete(dispatch: Rc<Stamping>, args: Value, _: Audience) -> Ran {
             dispatch.call(spec.channel, prepared.payload.clone()).await
         };
         super::tools::finish(&spec, "job_delete", &answer, prepared)
+    })
+}
+
+// ── job_create and job_update (W8 LC-1) ──────────────────────────────
+
+/// `filledText(why)`: `z.string().refine(trim !== "", { error: "must not be blank — " + why })`.
+fn filled_text(z: &mut Zod, value: Option<&Value>, path: &[&str], why: &str) -> Option<Value> {
+    let text = z.string(value, path, None, None)?;
+    if js_trim(text.as_str().unwrap_or_default()).is_empty() {
+        z.issue(path, format!("must not be blank — {why}"));
+        return None;
+    }
+    Some(text)
+}
+
+const JOB_NAME_WHY: &str = "it is what the Jobs list shows and what {{job}} expands to";
+
+/// `.nullable().optional()` around a check: `None` where left out.
+fn nullable_optional(
+    z: &mut Zod,
+    value: Option<&Value>,
+    path: &[&str],
+    check: impl FnOnce(&mut Zod, Option<&Value>, &[&str]) -> Option<Value>,
+) -> Option<Option<Value>> {
+    match value {
+        None => None,
+        Some(Value::Null) => Some(Some(Value::Null)),
+        value => Some(check(z, value, path)),
+    }
+}
+
+/// A key's path below `path`.
+fn below<'p>(path: &[&'p str], key: &'p str) -> Vec<&'p str> {
+    let mut path = path.to_vec();
+    path.push(key);
+    path
+}
+
+/// `z.record(z.string(), inner)`, with `.default({})` where it is left out.
+fn record(z: &mut Zod, value: Option<&Value>, path: &[&str], strings: bool) -> Option<Value> {
+    let fields = match value {
+        None => return Some(json!({})),
+        Some(Value::Object(fields)) => fields,
+        other => {
+            z.issue(path, expected("record", other));
+            return None;
+        }
+    };
+    let before = z.issues.len();
+    let mut out = Map::new();
+    for (key, item) in fields {
+        if strings {
+            if let Some(text) = z.string(Some(item), &below(path, key), None, None) {
+                out.insert(key.clone(), text);
+            }
+        } else {
+            out.insert(key.clone(), item.clone());
+        }
+    }
+    (z.issues.len() == before).then_some(Value::Object(out))
+}
+
+/// `WebhookMappingSchema`: each field defaulted.
+fn webhook_mapping(z: &mut Zod, value: Option<&Value>, path: &[&str]) -> Option<Value> {
+    let fields = z.object_at(value, path)?;
+    let text = |z: &mut Zod, key: &str| match fields.get(key) {
+        None | Some(Value::Null) => Some(Value::Null),
+        some => z.string(some, &below(path, key), None, None),
+    };
+    let title = text(z, "title");
+    let body = text(z, "body");
+    let event_key = text(z, "eventKey");
+    let spec = record(z, fields.get("spec"), &below(path, "spec"), true);
+    Some(json!({ "title": title?, "body": body?, "eventKey": event_key?, "spec": spec? }))
+}
+
+/// A discriminated union's refusal of a tag none of its options names: zod's sentence, or the
+/// union's own `error` where it has one, at the tag's path.
+fn no_option(z: &mut Zod, path: &[&str], tags: &[&str], error: Option<&str>) {
+    let listed: Vec<String> = tags.iter().map(|tag| format!("'{tag}'")).collect();
+    let message = error.map_or_else(
+        || {
+            format!(
+                "Invalid discriminator value. Expected {}",
+                listed.join(" | ")
+            )
+        },
+        str::to_owned,
+    );
+    z.issue(&below(path, "kind"), message);
+}
+
+/// `JobScheduleSchema`.
+fn job_schedule(z: &mut Zod, value: Option<&Value>, path: &[&str]) -> Option<Value> {
+    let fields = z.object_at(value, path)?;
+    let at = |key| below(path, key);
+    match fields.get("kind").and_then(Value::as_str) {
+        Some("daily") => {
+            let hour = z.int(fields.get("hour"), &at("hour"), 0, Some(23));
+            let minute = z.int(fields.get("minute"), &at("minute"), 0, Some(59));
+            Some(json!({ "kind": "daily", "hour": hour?, "minute": minute? }))
+        }
+        Some("weekly") => {
+            let weekday = z.int(fields.get("weekday"), &at("weekday"), 0, Some(6));
+            let hour = z.int(fields.get("hour"), &at("hour"), 0, Some(23));
+            let minute = z.int(fields.get("minute"), &at("minute"), 0, Some(59));
+            Some(json!({ "kind": "weekly", "weekday": weekday?, "hour": hour?, "minute": minute? }))
+        }
+        Some("cron") => {
+            let expression = z.string(fields.get("expression"), &at("expression"), Some(1), None);
+            Some(json!({ "kind": "cron", "expression": expression? }))
+        }
+        _ => {
+            no_option(z, path, &["daily", "weekly", "cron"], None);
+            None
+        }
+    }
+}
+
+/// `AGENT_CREATED_TRIGGER`'s refusal of a kind it does not make.
+const AGENT_TRIGGER_ERROR: &str =
+    "must be manual, schedule or watch — a webhook job is not made over MCP";
+
+/// The triggers a job tool takes: `AGENT_CREATED_TRIGGER` for `job_create`, and for `job_update`
+/// the same three and `WEBHOOK_TRIGGER_EDIT`. A webhook edit's path and secret are kept as given,
+/// to be refused against the job as it stands.
+fn agent_trigger(
+    z: &mut Zod,
+    value: Option<&Value>,
+    path: &[&str],
+    webhook: bool,
+) -> Option<Value> {
+    let error = (!webhook).then_some(AGENT_TRIGGER_ERROR);
+    let Some(Value::Object(fields)) = value else {
+        let message = error.map_or_else(|| expected("object", value), str::to_owned);
+        z.issue(path, message);
+        return None;
+    };
+    let at = |key| below(path, key);
+    match fields.get("kind").and_then(Value::as_str) {
+        Some("manual") => Some(json!({ "kind": "manual" })),
+        Some("schedule") => {
+            let schedule = job_schedule(z, fields.get("schedule"), &at("schedule"));
+            let zone = z.string(fields.get("timeZone"), &at("timeZone"), Some(1), None);
+            let catch_up = match fields.get("catchUpWithinMinutes") {
+                None => Some(json!(180)),
+                some => z.int(some, &at("catchUpWithinMinutes"), 0, None),
+            };
+            Some(json!({
+                "kind": "schedule",
+                "schedule": schedule?,
+                "timeZone": zone?,
+                "catchUpWithinMinutes": catch_up?,
+            }))
+        }
+        Some("watch") => {
+            let module = z.string(fields.get("moduleId"), &at("moduleId"), Some(1), None);
+            let inputs = record(z, fields.get("inputs"), &at("inputs"), false);
+            let every = z.int(fields.get("everyMinutes"), &at("everyMinutes"), 1, None);
+            let wait = match fields.get("waitWhileOpen") {
+                None => Some(Value::Bool(false)),
+                some => z.boolean(some, &at("waitWhileOpen")),
+            };
+            Some(json!({
+                "kind": "watch",
+                "moduleId": module?,
+                "inputs": inputs?,
+                "everyMinutes": every?,
+                "waitWhileOpen": wait?,
+            }))
+        }
+        Some("webhook") if webhook => {
+            let mut out = Map::new();
+            out.insert("kind".into(), json!("webhook"));
+            let mut ok = true;
+            for key in ["path", "secret"] {
+                if let Some(given) = fields.get(key) {
+                    match z.string(Some(given), &at(key), None, None) {
+                        Some(text) => {
+                            out.insert(key.into(), text);
+                        }
+                        None => ok = false,
+                    }
+                }
+            }
+            if let Some(given) = fields.get("mapping") {
+                match webhook_mapping(z, Some(given), &at("mapping")) {
+                    Some(mapping) => {
+                        out.insert("mapping".into(), mapping);
+                    }
+                    None => ok = false,
+                }
+            }
+            ok.then_some(Value::Object(out))
+        }
+        _ => {
+            let tags: &[&str] = if webhook {
+                &["manual", "schedule", "watch", "webhook"]
+            } else {
+                &["manual", "schedule", "watch"]
+            };
+            no_option(z, path, tags, error);
+            None
+        }
+    }
+}
+
+/// `AGENT_JOB_TEMPLATE.nullable()`.
+fn agent_job_template(z: &mut Zod, value: Option<&Value>, path: &[&str]) -> Option<Value> {
+    if value == Some(&Value::Null) {
+        return Some(Value::Null);
+    }
+    let fields = z.object_at(value, path)?;
+    let kind = filled_text(
+        z,
+        fields.get("type"),
+        &below(path, "type"),
+        "it is the qualified item type every item this job files is, such as developer:story",
+    );
+    let title = filled_text(
+        z,
+        fields.get("title"),
+        &below(path, "title"),
+        "it is the title every item this job files is given; {{date}} and {{job}} are filled in",
+    );
+    let body = nullable_optional(
+        z,
+        fields.get("body"),
+        &below(path, "body"),
+        |z, value, path| z.string(value, path, None, None),
+    );
+    let mut out = Map::new();
+    out.insert("type".into(), kind?);
+    out.insert("title".into(), title?);
+    if let Some(body) = body {
+        out.insert("body".into(), body?);
+    }
+    Some(Value::Object(out))
+}
+
+/// `JOB_CREATE_INPUT` (`create`) or `JOB_UPDATE_INPUT`, by path, with every default filled in.
+fn check_job_write(args: &Value, create: bool) -> Result<Value, Vec<String>> {
+    let mut z = Zod::paths();
+    let Some(fields) = z.object(args) else {
+        return Err(z.issues);
+    };
+    let mut out = Map::new();
+    let keep = |out: &mut Map<String, Value>, key: &str, value: Option<Option<Value>>| {
+        if let Some(Some(value)) = value {
+            out.insert(key.to_owned(), value);
+        }
+    };
+    let optional_string = |z: &mut Zod, key: &str| {
+        nullable_optional(z, fields.get(key), &[key], |z, value, path| {
+            z.string(value, path, None, None)
+        })
+    };
+    if create {
+        let project = optional_string(&mut z, "projectId");
+        keep(&mut out, "projectId", project);
+        let name = filled_text(&mut z, fields.get("name"), &["name"], JOB_NAME_WHY);
+        keep(&mut out, "name", Some(name));
+        let trigger = agent_trigger(&mut z, fields.get("trigger"), &["trigger"], false);
+        keep(&mut out, "trigger", Some(trigger));
+    } else {
+        let job = z.string(fields.get("jobId"), &["jobId"], Some(1), None);
+        keep(&mut out, "jobId", Some(job));
+        let name = fields
+            .get("name")
+            .map(|name| filled_text(&mut z, Some(name), &["name"], JOB_NAME_WHY));
+        keep(&mut out, "name", name);
+        let trigger = fields
+            .get("trigger")
+            .map(|trigger| agent_trigger(&mut z, Some(trigger), &["trigger"], true));
+        keep(&mut out, "trigger", trigger);
+    }
+    let pipeline = optional_string(&mut z, "pipelineId");
+    keep(&mut out, "pipelineId", pipeline);
+    let template = fields
+        .get("template")
+        .map(|template| agent_job_template(&mut z, Some(template), &["template"]));
+    keep(&mut out, "template", template);
+    for (key, min) in [("budgetPerOccurrenceCents", 0), ("maxItemsPerHour", 1)] {
+        let number = nullable_optional(&mut z, fields.get(key), &[key], |z, value, path| {
+            z.int(value, path, min, None)
+        });
+        keep(&mut out, key, number);
+    }
+    let runs_on = fields.get("runsOn").map(|value| match value.as_str() {
+        Some("device" | "server") => Some(value.clone()),
+        _ => {
+            z.issue(
+                &["runsOn"],
+                "Invalid option: expected one of \"device\"|\"server\"",
+            );
+            None
+        }
+    });
+    keep(&mut out, "runsOn", runs_on);
+    let workspace = optional_string(&mut z, "workspaceId");
+    keep(&mut out, "workspaceId", workspace);
+    z.done(Value::Object(out))
+}
+
+fn check_job_create(args: &Value) -> Result<Value, Vec<String>> {
+    check_job_write(args, true)
+}
+
+fn check_job_update(args: &Value) -> Result<Value, Vec<String>> {
+    check_job_write(args, false)
+}
+
+/// `job_create`'s and `job_update`'s `render`: `renderJobSaved(verb, { job: agentJob(job), notice })`.
+fn render_job_saved(verb: &str, d: &Value) -> Result<Value, String> {
+    let data = Js::of(d);
+    let job = data.get("job")?;
+    let job = if job.is_null() {
+        Value::Null
+    } else {
+        port::agent_job(job.to_value())?
+    };
+    let mut saved = Map::new();
+    saved.insert("job".into(), job);
+    let notice = data.get("notice")?;
+    if !notice.is_undefined() {
+        saved.insert("notice".into(), notice.to_value());
+    }
+    text(port::render_job_saved(
+        verb.to_owned(),
+        Value::Object(saved),
+    ))
+}
+
+/// Their `forAgent`: `{ ...data, job: agentJob(job) }`.
+fn job_saved_for_agent(d: &Value) -> Result<Value, String> {
+    let mut data = d.clone();
+    if let Some(fields) = data.as_object_mut() {
+        let job = fields.get("job").cloned().unwrap_or(Value::Null);
+        let job = if job.is_null() {
+            Value::Null
+        } else {
+            port::agent_job(job)?
+        };
+        fields.insert("job".into(), job);
+    }
+    Ok(data)
+}
+
+/// The problem a refused job write answered with, or `"it refused."`.
+fn job_problem(d: &Value) -> Result<String, String> {
+    let data = Js::of(d);
+    let problem = data.get("problem")?;
+    Ok(if problem.is_nullish() {
+        "it refused.".to_owned()
+    } else {
+        problem.to_js_string()
+    })
+}
+
+/// `job_create`'s `channelTool`.
+fn job_create_spec() -> Spec {
+    Spec::new(
+        "jobs:create",
+        |d, _| render_job_saved("created", d),
+        Some(|d, _| {
+            if !Js::of(d).get("job")?.is_null() {
+                return Ok(None);
+            }
+            Ok(Some(format!(
+                "Nothing was created: {} Nothing has changed.",
+                job_problem(d)?
+            )))
+        }),
+    )
+    .input(Input::Parsed(check_job_create))
+    .for_agent(job_saved_for_agent)
+}
+
+/// `job_update`'s `channelTool`.
+fn job_update_spec() -> Spec {
+    Spec::new(
+        "jobs:update",
+        |d, _| render_job_saved("saved", d),
+        Some(|d, _| {
+            if !Js::of(d).get("job")?.is_null() {
+                return Ok(None);
+            }
+            Ok(Some(format!("Nothing has changed: {}", job_problem(d)?)))
+        }),
+    )
+    .input(Input::Parsed(check_job_update))
+    .for_agent(job_saved_for_agent)
+}
+
+/// `jobWriteTool(job_create, JOB_CREATE_INPUT, "Nothing was created.")`: refused field by field,
+/// then the channel.
+fn job_create(dispatch: Rc<Stamping>, args: Value, _: Audience) -> Ran {
+    Box::pin(async move {
+        if let Err(issues) = check_job_create(&args) {
+            return Ok(invalid("job_create", " Nothing was created.", issues));
+        }
+        let spec = job_create_spec();
+        let prepared = match super::tools::prepare(&spec, "job_create", args, false)? {
+            Ok(prepared) => prepared,
+            Err(outcome) => return Ok(outcome),
+        };
+        let answer = dispatch.call(spec.channel, prepared.payload.clone()).await;
+        super::tools::finish(&spec, "job_create", &answer, prepared)
+    })
+}
+
+/// `editedJobTrigger(standing, edit)`: the trigger a `job_update` saves, or the sentence refusing
+/// it. A webhook job keeps its address and signing secret; no job becomes one.
+fn edited_job_trigger(standing: &Value, edit: &Value) -> Result<Value, String> {
+    let edit_kind = edit["kind"].as_str().unwrap_or_default();
+    if standing["kind"] == "webhook" {
+        if edit_kind != "webhook" {
+            return Err(format!(
+                "This is a webhook job, and making it a {edit_kind} job would take away the address and signing secret its sender is configured with, which no tool changes."
+            ));
+        }
+        if let Some(path) = edit.get("path")
+            && *path != standing["path"]
+        {
+            let address = core_webhook_rs::port::webhook_path(
+                standing["path"].as_str().unwrap_or_default().to_owned(),
+            )?;
+            return Err(format!(
+                "A webhook's address is not changed over MCP: its sender is configured with {address}, and moving it would stop its events arriving. Leave path out to keep it."
+            ));
+        }
+        if let Some(secret) = edit.get("secret")
+            && *secret != standing["secret"]
+        {
+            return Err("A webhook's signing secret is not changed over MCP: its sender signs every event with it, and replacing it is a person's to do. Leave secret out to keep it.".into());
+        }
+        return Ok(json!({
+            "kind": "webhook",
+            "path": standing["path"],
+            "secret": standing["secret"],
+            "mapping": edit.get("mapping").unwrap_or(&standing["mapping"]),
+        }));
+    }
+    if edit_kind == "webhook" {
+        return Err(
+            "A job is not made a webhook job over MCP, as job_create does not make one.".into(),
+        );
+    }
+    Ok(edit.clone())
+}
+
+/// `jobWriteTool(job_update, JOB_UPDATE_INPUT, "Nothing has changed.", guardedJobUpdate)`: refused
+/// field by field; then the job as the list keeps it read, a job it does not keep handed to the
+/// command with nothing to change, and a trigger checked against the job as it stands.
+fn job_update(dispatch: Rc<Stamping>, args: Value, _: Audience) -> Ran {
+    Box::pin(async move {
+        if let Err(issues) = check_job_update(&args) {
+            return Ok(invalid("job_update", " Nothing has changed.", issues));
+        }
+        let spec = job_update_spec();
+        let prepared = match super::tools::prepare(&spec, "job_update", args, false)? {
+            Ok(prepared) => prepared,
+            Err(outcome) => return Ok(outcome),
+        };
+        let request = prepared.payload.clone().unwrap_or(Value::Null);
+        let job_id = request["jobId"].clone();
+        let standing = dispatch
+            .call("jobs:get", Some(json!({ "jobId": job_id })))
+            .await;
+        if standing["ok"] != Value::Bool(true) {
+            return Ok(failed(&standing));
+        }
+        let job = &standing["data"]["job"];
+        let answer = if job.is_null() {
+            dispatch
+                .call(spec.channel, Some(json!({ "jobId": job_id })))
+                .await
+        } else if let Some(edit) = request.get("trigger") {
+            match edited_job_trigger(&job["trigger"], edit) {
+                Err(problem) => json!({ "ok": true, "data": { "job": null, "problem": problem } }),
+                Ok(trigger) => {
+                    let mut edited = request.clone();
+                    edited["trigger"] = trigger;
+                    dispatch.call(spec.channel, Some(edited)).await
+                }
+            }
+        } else {
+            dispatch.call(spec.channel, prepared.payload.clone()).await
+        };
+        super::tools::finish(&spec, "job_update", &answer, prepared)
     })
 }
 

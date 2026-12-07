@@ -96,6 +96,9 @@ core-schemas-assisttrial-rs = { path = "../core-schemas-assisttrial-rs" }
 # W8 LB-3's design card and trial loop (src/core/trials/design.rs): what a revised design changes
 # (`classifyDesignChange`, CORE.md rule 6). Its dependencies were already in the lock.
 core-trialdesign-rs = { path = "../core-trialdesign-rs" }
+# W8 LC-1's publish card (src/core/trials/publish_card.rs): what the trial ran changes since the
+# design was approved (`resolvedGraphChanges`). Its dependencies were already in the lock.
+core-trialpublish-rs = { path = "../core-trialpublish-rs" }
 core-schemas-priority-rs = { path = "../core-schemas-priority-rs" }
 core-itemtypeauthoring-rs = { path = "../core-itemtypeauthoring-rs" }
 # W7c's assistant replies and cards (src/core/roles/assist_*.rs): beside `AssistOutputSchema`'s

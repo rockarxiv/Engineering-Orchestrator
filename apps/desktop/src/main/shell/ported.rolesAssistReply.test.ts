@@ -67,8 +67,8 @@ import { askedOf, beginRecording, endRecording, steadied, type Answer, type Aske
  * pipeline reads with an organisation's or a version's rules in them (`listPipelines`,
  * `pipelineVersionByNumber`, `versionSnapshot`); `chatPipelineProjectId` and `activeProjectId`;
  * a project's workspaces (`projectWorkspaceList`, `getWorkspace`); the registry's
- * `builtinInputs`; the trial publish card (`readTrialPublish`); the item-type and job cards'
- * refusals and bodies; `getAttachment`; and the gallery's and divergence's reads
+ * `builtinInputs`; the item-type and job cards' refusals and bodies; `getAttachment`; and the
+ * gallery's and divergence's reads
  * (`openUpdateConflict`, `heldByTheRecord`, `noUpdateConflict`, `isDiverged`,
  * `pipelineHasWebhookEntry`). The rest of what these read is ported and read from the rows.
  *
@@ -125,7 +125,6 @@ vi.mock("../ipc/pipelineHome.js", async (importOriginal) => partly(await importO
 vi.mock("../ipc/repositoryCommands.js", async (importOriginal) => partly(await importOriginal<object>(), ["activeProjectId"]));
 vi.mock("../gallery/templateUpdates.js", async (importOriginal) => partly(await importOriginal<object>(), ["heldByTheRecord"]));
 vi.mock("../gallery/updateConflictDetail.js", async (importOriginal) => partly(await importOriginal<object>(), ["noUpdateConflict"]));
-vi.mock("../trials/publishCard.js", async (importOriginal) => partly(await importOriginal<object>(), ["readTrialPublish"]));
 vi.mock("../roles/itemTypeCards.js", async (importOriginal) => partly(await importOriginal<object>(), ["itemTypeCardRefusal", "itemTypeCardBody"]));
 vi.mock("../roles/jobCards.js", async (importOriginal) => partly(await importOriginal<object>(), ["jobCardRefusal", "jobCardBody"]));
 
@@ -435,7 +434,6 @@ const ANSWERS: Record<string, Answer> = {
   getWorkspace: (workspaceId: string) => (workspaceId === id(0x7501) ? { id: workspaceId, name: "Blog repo" } : undefined),
   moduleTestsWouldChange: () => true,
   listModuleVersions: (moduleId: string) => (moduleId === MODULE(4) ? [{ number: 1, approved: true }] : []),
-  readTrialPublish: () => ({ ok: false, problem: "This conversation has no draft under test." }),
   itemTypeCardRefusal: () => null,
   itemTypeCardBody: () => "**Add** the item type Incident. **Card 1 of 2.** is not a heading here.",
   jobCardRefusal: () => "No card was offered: **Card 2 of 9.** that job runs on nothing.",
@@ -557,7 +555,8 @@ const CASES: Case[] = [
         at: 3,
         answers: { openUpdateConflict: () => ({ fromVersion: "1.0.0", toVersion: "1.1.0" }) },
       },
-      { fn: "postAssistCards", args: [CHAT(1), SYSTEM, RUN(1), null, [CARDS[6]]], at: 4, answers: { readTrialPublish: () => ({ ok: true, view: { problem: null } }) } },
+      // The trial publish card, read from the rows (W8 LC-1): this chat tests nothing.
+      { fn: "postAssistCards", args: [CHAT(1), SYSTEM, RUN(1), null, [CARDS[6]]], at: 4 },
     ],
   },
   {
@@ -998,7 +997,7 @@ const CASES: Case[] = [
       { fn: "assistCardRefusal", args: [CHAT(1), { kind: "pipelineKeepMine", pipelineId: PIPE }], answers: { heldByTheRecord: () => true } },
       { fn: "assistCardRefusal", args: [CHAT(1), { kind: "pipelineDiscardEdits", pipelineId: PIPE }], answers: { isDiverged: () => true } },
       { fn: "assistCardRefusal", args: [CHAT(1), { kind: "pipelineWebhookUnattended", pipelineId: PIPE, unattended: true }], answers: { pipelineHasWebhookEntry: () => true } },
-      { fn: "assistCardRefusal", args: [CHAT(1), { kind: "trialPublish" }], answers: { readTrialPublish: () => ({ ok: true, view: { problem: "Test item 2 did not end where it was expected to." } }) } },
+      { fn: "assistCardRefusal", args: [CHAT(1), { kind: "trialPublish" }] },
       { fn: "assistCardRefusal", args: [CHAT(1), { kind: "itemTypeCreate", projectId: P1, label: "Bug", plural: "Bugs", container: false, fields: [] }], answers: { itemTypeCardRefusal: () => "No card was offered: there is one." } },
       { fn: "assistCardRefusal", args: [CHAT(1), { kind: "cliToolAttach", agentId: MISSING, cliToolId: MISSING }] },
     ],

@@ -274,10 +274,6 @@ pub const TABLES: &[(&str, &str)] = &[
         "the file system (`supervisor/workspaceFiles.ts`)",
     ),
     (
-        "readTrialPublish",
-        "a trial's publish, read from its files (`trials/publish.ts`)",
-    ),
-    (
         "workspaceFor",
         "the pack's workspace kinds, async (`supervisor/workspaceResolution.ts`, S4)",
     ),

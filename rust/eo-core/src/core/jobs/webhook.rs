@@ -3,7 +3,8 @@
 //! first while the job may file — not paused, able to file at all, under its items-per-hour —
 //! and each is the item it describes, its payload attached under an engine note.
 //!
-//! The backend's `receiveWebhook` (a delivery, or `jobs:testEvent`) writes `held` rows while
+//! The backend's `receiveWebhook` (a delivery; `jobs:testEvent` is the core's own door since W8
+//! LC-2, [`super::test_event`]) writes `held` rows while
 //! this reads them and writes `created` and `refused` ones. Each event's read (is it still held,
 //! may the job file) and the writes that follow are one `BEGIN IMMEDIATE` transaction here, so a
 //! delivery committed between them cannot be filed twice or skipped (rust/CORE.md §2, W1's

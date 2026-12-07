@@ -31,6 +31,24 @@ use crate::core::repo::versions::{pipeline_version_by_number, version_snapshot};
 use crate::core::store::sql::{all, bound, first, js, text};
 use crate::core::store::{Outcome, Store, Thrown, refuse};
 
+thread_local! {
+    /// Whether this process runs modules, as the channels installed on this thread were told
+    /// (`Channels::with_module_host`); `None` where none were.
+    static MODULE_HOST: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// The channels on this thread are told whether this process runs modules (W8 LC-1), so a save
+/// made beside them — a trial's, the assistant's publishes — judges a module entry rule as
+/// `pipeline:save` does rather than handing it back.
+pub fn set_installed_module_host(host: Option<bool>) {
+    MODULE_HOST.with(|held| held.set(host));
+}
+
+/// What [`set_installed_module_host`] was told on this thread.
+pub fn installed_module_host() -> Option<bool> {
+    MODULE_HOST.with(std::cell::Cell::get)
+}
+
 /// What a save is told beyond its payload.
 #[derive(Default)]
 pub struct SaveOptions {

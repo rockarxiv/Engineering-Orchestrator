@@ -69,12 +69,14 @@
 //! where the Rust packs answer (`pack-developer`), `settings:get` ([`settings`]: the core's
 //! settings with each pack's fields asked through `Pack::settings`) and `settings:set` (the same
 //! with each pack's fields written through `Pack::settings_write`). C3's rest adds `jobs:runNow`,
-//! answered by the job scheduler where the core owns `jobs` too (`super::jobs::run_now`).
+//! answered by the job scheduler where the core owns `jobs` too (`super::jobs::run_now`), and
+//! W8 LC-2 `jobs:testEvent` beside it (`super::jobs::test_event`) and, where the core owns
+//! `runtimes` too, `jobs:placement` (`super::jobs::placement`).
 //!
 //! Left with the backend, none of them reaching the loop but by `notifyStateChange` (the
 //! RemoteEngine's `effect stateChanged`) or the supervisor's own live calls (`work:submitItem`
-//! and `work:submitPlan` are the core's since rust/W8.md LA-1, [`making`]): `jobs:testEvent`,
-//! `jobs:placement`, `pipeline:save`, `jira:import`,
+//! and `work:submitPlan` are the core's since rust/W8.md LA-1, [`making`]):
+//! `pipeline:save`, `jira:import`,
 //! `gallery:openFirstItemChat`, `costs:getDaily`, `repositoryIntelligence:setConfig`; S12c's
 //! `sections:publish`; the rest of `assistCommands.ts` and `scenarioCommands.ts` (a trial's
 //! discard asked of the core). Still reaching the engine from Node: `repositoryIntelligence`'s
@@ -82,6 +84,7 @@
 //! record's `record:work` (`offerWork`, S12).
 
 pub mod assist_answers;
+pub mod assist_approve;
 pub mod assist_presses;
 pub mod assist_publish;
 pub mod assist_view;
@@ -299,6 +302,8 @@ impl Channels {
         timers: std::sync::Arc<dyn super::timers::Timers>,
         core: Option<std::rc::Weak<Core>>,
     ) -> Self {
+        // What a save beside these channels judges a module entry rule by (W8 LC-1).
+        pipelines::save::set_installed_module_host(Some(host.is_some()));
         let launcher = host.as_ref().map(|host| super::jobs::run_module::Launcher {
             node: host.command().node.clone(),
             host_path: host.command().host_path.clone(),
@@ -725,6 +730,17 @@ impl Subsystem for Channels {
                 .map(|()| Value::Null)
                 .map_err(|Thrown(error)| error);
             return Some(Box::pin(std::future::ready(scheduled)));
+        }
+        // The same runner's answer, awaited: the tests of a module the assistant's Approve and
+        // publish or a trial's Publish judges (`assist_approve`, rust/W8.md LC-1).
+        if method == "runModuleTests" {
+            let Some(module_id) = args.get("moduleId").and_then(Value::as_str) else {
+                return Some(Box::pin(std::future::ready(Err(
+                    "core.channels.runModuleTests needs a moduleId".to_owned(),
+                ))));
+            };
+            let running = self.modules.tests.run(module_id);
+            return Some(Box::pin(async move { Ok(running.await) }));
         }
         if method == "discardTrial" {
             let Some(trial) = args.get("trialPipelineId").and_then(Value::as_str) else {

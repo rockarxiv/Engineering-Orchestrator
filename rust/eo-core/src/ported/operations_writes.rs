@@ -36,7 +36,8 @@
 //!   module host and the engine.
 //! - `jobs:testEvent` — signs a sample delivery and hands it to `receiveWebhook`, which stores
 //!   its payload as an attachment on disk and wakes the engine. Needs: the attachment storage,
-//!   the webhook receiver and the engine.
+//!   the webhook receiver and the engine. The core's job scheduler's where the core owns both
+//!   (`core/jobs/test_event.rs`, W8 LC-2).
 //! - `runtime:install`, `runtime:remove` — download into, or delete from, EO's runtime cache on
 //!   disk. Needs: the runtime manager.
 //! - `runtime:setAutomaticUpdates` — the consent is a setting, but turning it on reconciles the

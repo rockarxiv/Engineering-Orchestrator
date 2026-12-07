@@ -15,9 +15,9 @@
 //! - `assist:openUpdateConflict` — `openUpdateConflictAssist`: Fix with assistant, the chat made
 //!   once on whichever record holds the conflict (`roles::update_conflict_chat`), shown.
 //!
-//! A save these reach is told no module host (`SaveOptions::module_host` is `None`), as the trial's
-//! save is: a draft whose entry rules run a catalogued module throws naming the hand-back rather
-//! than being judged here.
+//! A save these reach is told whether this process runs modules as the channels beside it were
+//! (`pipelines::save::installed_module_host`, W8 LC-1), so a draft whose entry rules run a
+//! catalogued module is judged here as `pipeline:save` judges it.
 
 use std::rc::Rc;
 
@@ -57,11 +57,11 @@ pub const CHANNELS: [&str; 5] = [
     "assist:openUpdateConflict",
 ];
 
-const SUPERSEDED: &str =
+pub(super) const SUPERSEDED: &str =
     "That draft has been superseded by a newer one. Read the latest and publish that instead.";
 
 /// `handleIpcRequest`'s answer to a handler that threw, in the packaged build's words.
-fn internal_error(channel: &str, error: &str) -> Value {
+pub(super) fn internal_error(channel: &str, error: &str) -> Value {
     eprintln!("[eo-core] {channel} could not be answered: {error}");
     json!({ "ok": false, "error": { "message": "Internal error" } })
 }
@@ -75,7 +75,7 @@ fn s(value: &Value) -> String {
 }
 
 /// `!platform.hasMachine`: whether this database is the organisation's record itself.
-fn on_the_record() -> bool {
+pub(super) fn on_the_record() -> bool {
     crate::core::record::device_record::installed().is_some_and(|record| record.is_the_record())
 }
 
@@ -186,7 +186,7 @@ pub fn answer(view: &Rc<AssistView>, channel: &str, payload: Option<&Value>) -> 
 // ── The conversation and its held update ────────────────────────────
 
 /// `assistConversationForWrite(db, conversationId)`.
-fn conversation_for_write(store: &Store, conversation_id: &str) -> Outcome<Value> {
+pub(super) fn conversation_for_write(store: &Store, conversation_id: &str) -> Outcome<Value> {
     let Some(conversation) =
         store.read(|connection| items::get_item(connection, conversation_id))?
     else {
@@ -202,7 +202,11 @@ fn conversation_for_write(store: &Store, conversation_id: &str) -> Outcome<Value
 }
 
 /// Whether `message_id` is a card of the newest turn still open (`approvableIds(…, ASSIST)`).
-fn approvable(view: &AssistView, conversation: &Value, message_id: &str) -> Outcome<bool> {
+pub(super) fn approvable(
+    view: &AssistView,
+    conversation: &Value,
+    message_id: &str,
+) -> Outcome<bool> {
     with_deps(view.store(), view.supervisor(), |deps| {
         Ok(approvable_ids(deps, conversation, Kind::Assist, None)?.contains(message_id))
     })
@@ -235,7 +239,7 @@ fn open_update_conflict_for_chat(store: &Store, chat_id: &str) -> Outcome<Option
 
 /// `heldUpdateFor(db, conversation, pipelineId, place)`: the open conflict the chat was opened for,
 /// where it holds this pipeline and this database is the one to hold it.
-fn held_update_for(
+pub(crate) fn held_update_for(
     store: &Store,
     conversation: &Value,
     pipeline_id: &Value,
@@ -288,7 +292,7 @@ fn no_draft_to_publish(problem: &str) -> Value {
 }
 
 /// `metadataLockedReason(lock, rename, icon)`.
-fn metadata_locked_reason(lock: &Value, rename: &Value, icon: &Value) -> String {
+pub(super) fn metadata_locked_reason(lock: &Value, rename: &Value, icon: &Value) -> String {
     let by = if lock["publishedBy"].is_null() {
         String::new()
     } else {
@@ -307,7 +311,7 @@ fn metadata_locked_reason(lock: &Value, rename: &Value, icon: &Value) -> String 
 }
 
 /// `readAssistDraftForPublish(db, input, place)`.
-fn read_draft(
+pub(super) fn read_draft(
     view: &AssistView,
     conversation_id: &str,
     message_id: &str,
@@ -405,7 +409,7 @@ fn read_draft(
 
 /// `readAssistDraftForPublishWithRecord(db, record, input, place)`: the read, and the record asked
 /// whether a draft for a pipeline it holds resolves its held update.
-async fn read_draft_with_record(
+pub(super) async fn read_draft_with_record(
     view: &AssistView,
     conversation_id: &str,
     message_id: &str,
@@ -462,6 +466,20 @@ fn current_version_created_at(store: &Store, pipeline_id: &str) -> Outcome<Optio
 /// `assistDraftPublished(db, input, place)`; `items:changed` where it resolved, as its handler
 /// pushes.
 fn draft_published(view: &AssistView, conversation_id: &str, message_id: &str) -> Outcome<Value> {
+    let answer = assist_draft_published(view, conversation_id, message_id)?;
+    if answer["resolved"] == true {
+        view.store().push("items:changed", json!({}));
+    }
+    Ok(answer)
+}
+
+/// `assistDraftPublished(db, input, place)` itself, which pushes nothing: Approve and publish
+/// (`assist_approve`) asks it after its own commit, and pushes as its own handler does.
+pub(super) fn assist_draft_published(
+    view: &AssistView,
+    conversation_id: &str,
+    message_id: &str,
+) -> Outcome<Value> {
     let store = view.store();
     let still = |problem: String| json!({ "resolved": false, "problem": format!("The template update is still held: {problem}") });
     let conversation = store
@@ -534,10 +552,7 @@ fn draft_published(view: &AssistView, conversation_id: &str, message_id: &str) -
     }
     Ok(
         match held::resolve_held_update(store, &held, "published", &map)? {
-            Ok(()) => {
-                store.push("items:changed", json!({}));
-                json!({ "resolved": true, "problem": null })
-            }
+            Ok(()) => json!({ "resolved": true, "problem": null }),
             Err(problem) => still(problem),
         },
     )
@@ -546,7 +561,7 @@ fn draft_published(view: &AssistView, conversation_id: &str, message_id: &str) -
 // ── assist:publishNew ───────────────────────────────────────────────
 
 /// `errorsOf(saved)`: the blocking half of what the save refused with, as one sentence.
-fn errors_of(saved: &Value) -> String {
+pub(super) fn errors_of(saved: &Value) -> String {
     saved["problems"]
         .as_array()
         .into_iter()
@@ -558,9 +573,32 @@ fn errors_of(saved: &Value) -> String {
 }
 
 /// The save as `savePipeline` answers it, or the throw naming what is still the backend's.
-fn save(store: &Store, input: &Value) -> Outcome<Value> {
+pub(super) fn save(store: &Store, input: &Value) -> Outcome<Value> {
     let active = super::commands::active_project_id(store)?;
-    match save_pipeline(store, &active, input, &SaveOptions::default(), None)? {
+    let options = SaveOptions {
+        module_host: super::pipelines::save::installed_module_host(),
+        ..SaveOptions::default()
+    };
+    match save_pipeline(store, &active, input, &options, None)? {
+        Saved::Answer(saved) => Ok(saved),
+        Saved::HandBack(what) => Err(Thrown(format!(
+            "the draft's save reaches {what}, which is the backend's"
+        ))),
+    }
+}
+
+/// [`save`] with `onStepsRemoved`: the steps the save left unreachable handed to `removed`.
+pub(super) fn save_with_removed(
+    store: &Store,
+    input: &Value,
+    removed: &dyn Fn(Vec<String>),
+) -> Outcome<Value> {
+    let active = super::commands::active_project_id(store)?;
+    let options = SaveOptions {
+        module_host: super::pipelines::save::installed_module_host(),
+        ..SaveOptions::default()
+    };
+    match save_pipeline(store, &active, input, &options, Some(removed))? {
         Saved::Answer(saved) => Ok(saved),
         Saved::HandBack(what) => Err(Thrown(format!(
             "the draft's save reaches {what}, which is the backend's"
@@ -569,7 +607,7 @@ fn save(store: &Store, input: &Value) -> Outcome<Value> {
 }
 
 /// `entryRulesOf(graph)` added to `input`.
-fn with_entry_rules(mut input: Value, graph: &Value) -> Value {
+pub(super) fn with_entry_rules(mut input: Value, graph: &Value) -> Value {
     if let Some(rules) = graph.get("entryRules") {
         input["entryRules"] = rules.clone();
     }
@@ -578,7 +616,7 @@ fn with_entry_rules(mut input: Value, graph: &Value) -> Value {
 
 /// `createAndSavePipeline(db, engine, projectId, name, graph)`, inside the caller's transaction:
 /// the pipeline's id, or what the save refused it with.
-fn create_and_save_pipeline(
+pub(super) fn create_and_save_pipeline(
     store: &Store,
     supervisor: &dyn LiveSupervisor,
     project_id: &Value,
@@ -799,7 +837,7 @@ fn published_pipelines_section(store: &Store) -> Outcome<bool> {
 
 /// `followChat(db, conversation)`: the window put on the chat's project where it is live, and the
 /// project the window is on after.
-fn follow_chat(store: &Store, conversation: &Value) -> Outcome<Value> {
+pub(super) fn follow_chat(store: &Store, conversation: &Value) -> Outcome<Value> {
     if let Some(project_id) = assist_chat_project_id(store, conversation)? {
         let project = store
             .read(|connection| crate::core::repo::projects::get_project(connection, &project_id))?;
@@ -812,6 +850,41 @@ fn follow_chat(store: &Store, conversation: &Value) -> Outcome<Value> {
         }
     }
     super::commands::active_project_id(store)
+}
+
+/// `openBriefedAssist(db, engine, { projectId, pipelineId, brief })`: a new chat whose first
+/// message is EO's brief, shown and followed, its first turn nudged promptly (W8 LC-1, for
+/// `gallery:openFirstItemChat`).
+pub(super) fn open_briefed_assist(
+    view: &AssistView,
+    project_id: &str,
+    pipeline_id: &str,
+    brief: &str,
+) -> Outcome<Value> {
+    let store = view.store();
+    let Some(assistant) = architect_agent(store)? else {
+        return Ok(
+            json!({ "conversation": null, "problem": "There is no enabled system agent to talk to." }),
+        );
+    };
+    store.begin()?;
+    let chat = crate::core::roles::briefed_chat::open_briefed_chat(
+        store,
+        Some(project_id),
+        pipeline_id,
+        brief,
+        Some(&s(&assistant["id"])),
+    );
+    store.end(chat.is_ok())?;
+    let shown = resume_assist_room(store, &s(&chat?["id"]))?;
+    if let Some(problem) = shown.get("problem") {
+        return Ok(json!({ "conversation": null, "problem": problem }));
+    }
+    let conversation = &shown["conversation"];
+    follow_chat(store, conversation)?;
+    // The first turn starts on the next tick, as a person's message does.
+    view.supervisor().notify_state_change(Some(true));
+    Ok(json!({ "conversation": view.assist_view_of(conversation)?, "problem": null }))
 }
 
 /// `openUpdateConflictAssist(db, engine, input, record)`; `items:changed` after, as its handler

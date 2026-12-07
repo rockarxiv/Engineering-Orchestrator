@@ -7,11 +7,9 @@
 //! saved through the trial's save ([`super::save`]), and a graph the save refuses takes the
 //! pipeline back with it — the caller's transaction, a savepoint here.
 //!
-//! What is still asked by name: `heldByTheRecord`. Not ported yet, and refused as a throw naming
-//! itself rather than asked of a backend that is not there (the core answers these only where no
-//! backend is spawned): `forkModuleForTrial` (a module a published pipeline runs is copied for the
-//! trial, `modulesRepo.ts`) and, for a draft resolving a held template update,
-//! `templateStepIdsProblem`.
+//! A module a published pipeline runs is copied for the trial (`forkModuleForTrial`,
+//! `modulesRepo.ts`), and a draft resolving a held template update is believed about which of its
+//! steps are the template's only once `templateStepIdsProblem` says so (W8 LC-1).
 
 use serde_json::{Map, Value, json};
 
@@ -30,14 +28,6 @@ const TERMINAL_TARGET: &str = "terminal";
 
 /// `TrialStart`: where the trial is made, who grants its modules, and the copies an earlier
 /// trial of the conversation carries.
-/// A question the trial's making would ask that the core does not answer yet: a throw naming it
-/// (rust/W8.md, C8b), where asking would find nothing to answer it.
-pub(super) fn not_ported_yet(question: &str) -> Thrown {
-    Thrown(format!(
-        "{question} is not ported yet: a trial that needs it cannot be made by the core (rust/W8.md, C8b)"
-    ))
-}
-
 pub struct TrialStart {
     /// `place.onTheRecord`.
     pub on_the_record: bool,
@@ -169,22 +159,24 @@ pub fn read_draft_for_trial(
     }
     // `heldUpdateFor`: a draft resolving a held template update says which of its steps are the
     // template's (EO-534), and is believed only once `templateStepIdsProblem` says so.
-    if let Some(pipeline) = pipeline_id.as_str() {
-        let elsewhere = !on_the_record
-            && eo_js::Js::of(&deps.ask("heldByTheRecord", vec![json!(pipeline)])?).truthy();
-        if !elsewhere {
-            let held = store.read(|connection| {
-                crate::core::store::sql::first(
-                    connection,
-                    "SELECT id, pipeline_id FROM pipeline_update_conflicts WHERE (pipeline_update_conflicts.chat_id = ?1 AND pipeline_update_conflicts.resolved_at IS NULL)",
-                    &[crate::core::store::sql::bound(conversation_id)],
-                )
-            })?;
-            if let Some(held) = held
-                && crate::core::store::sql::text(&held[1]).as_deref() == Some(pipeline)
-            {
-                return Err(not_ported_yet("templateStepIdsProblem"));
-            }
+    let held = crate::core::channels::assist_publish::held_update_for(
+        store,
+        &conversation,
+        &pipeline_id,
+        on_the_record,
+    )?;
+    if let Some(held) = &held {
+        let template_step_ids = read["templateStepIds"]
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        if let Some(problem) = crate::core::channels::pipelines::held::template_step_ids_problem(
+            store,
+            held,
+            read["steps"].as_array().map_or(&[][..], Vec::as_slice),
+            &template_step_ids,
+        )? {
+            return Ok(Err(problem));
         }
     }
     let mut answer = Map::new();
@@ -269,7 +261,10 @@ fn held_elsewhere_problem(
 }
 
 /// `remapStepReferences(step, mapped)`: a brief part showing a step's output names its new id.
-fn remap_step_references(step: &mut Map<String, Value>, mapped: &dyn Fn(&str) -> String) {
+pub(super) fn remap_step_references(
+    step: &mut Map<String, Value>,
+    mapped: &dyn Fn(&str) -> String,
+) {
     if let Some(Value::Array(parts)) = step.get_mut("brief") {
         for part in parts.iter_mut() {
             if part["show"] == "output"
@@ -484,7 +479,19 @@ fn grant_modules(
         let module_id = s(&module["id"]);
         let choice = super::modules::trial_module_for(deps, &module_id, &start.carried)?;
         let runs = if choice["kind"] == "fork" {
-            return Err(not_ported_yet("forkModuleForTrial"));
+            let at = store.now();
+            let contents_of = s(&choice["contentsOf"]);
+            store
+                .write(|connection| {
+                    crate::core::repo::module_writes::fork_module_for_trial(
+                        store,
+                        connection,
+                        &module_id,
+                        at,
+                        &contents_of,
+                    )
+                })?
+                .map_err(Thrown)?
         } else {
             s(&choice["moduleId"])
         };

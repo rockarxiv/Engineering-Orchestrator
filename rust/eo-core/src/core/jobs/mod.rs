@@ -52,6 +52,7 @@ pub mod forge;
 pub mod interval;
 pub mod item;
 pub mod module_host;
+pub mod placement;
 pub mod readiness;
 pub mod reads;
 pub mod rows;
@@ -59,6 +60,7 @@ pub mod run_module;
 pub mod run_module_tests;
 pub mod run_now;
 pub mod schedule;
+pub mod test_event;
 pub mod versions;
 pub mod watch;
 pub mod webhook;
@@ -528,7 +530,7 @@ impl Subsystem for Jobs {
             // A channel the core answers with the scheduler's own firing (rust/W8.md C3).
             "answer" => {
                 let channel = args.get("channel").and_then(Value::as_str).unwrap_or("");
-                if !run_now::CHANNELS.contains(&channel) {
+                if !run_now::CHANNELS.contains(&channel) && channel != placement::CHANNEL {
                     return Some(Box::pin(std::future::ready(Err(
                         crate::core::actor::no_such_method(&format!(
                             "core.{NAME}.answer {channel}"
@@ -537,6 +539,16 @@ impl Subsystem for Jobs {
                 }
                 let jobs = self.me.upgrade()?;
                 let payload = args.get("payload").cloned();
+                if channel == placement::CHANNEL {
+                    return Some(Box::pin(async move {
+                        Ok(placement::answer(jobs, payload).await)
+                    }));
+                }
+                if channel == "jobs:testEvent" {
+                    return Some(Box::pin(async move {
+                        Ok(test_event::answer(jobs, payload).await)
+                    }));
+                }
                 Some(Box::pin(
                     async move { Ok(run_now::answer(jobs, payload).await) },
                 ))

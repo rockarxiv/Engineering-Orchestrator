@@ -102,6 +102,16 @@ pub fn read_policy(db: &Store) -> Outcome<Value> {
     Ok(parse_policy(&stored).unwrap_or_else(no_policy))
 }
 
+/// [`read_policy`] on a connection already open (W8 LC-2: `jobs:placement`, on the job
+/// scheduler's store).
+pub fn read_policy_in(connection: &rusqlite::Connection) -> rusqlite::Result<Value> {
+    let stored = get_setting(connection, POLICY_KEY, &Value::Null)?;
+    if stored.is_null() {
+        return Ok(no_policy());
+    }
+    Ok(parse_policy(&stored).unwrap_or_else(no_policy))
+}
+
 /// `managedServerIds(policy)`.
 fn managed_server_ids(policy: &Value) -> Vec<Value> {
     policy["mcpServers"]

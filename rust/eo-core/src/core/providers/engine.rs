@@ -600,6 +600,7 @@ pub fn build_provider(
                         ));
                     })
                 }),
+                run_query: None,
             };
             Ok(BuiltProvider::Claude(Rc::new(
                 context.client.register_claude(options),

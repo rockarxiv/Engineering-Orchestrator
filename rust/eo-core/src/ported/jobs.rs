@@ -115,7 +115,8 @@
 //!   (`jobEntryVerdicts`), and a filed item wakes the engine (`notifyStateChange`). Answered by the
 //!   core's job scheduler where the core owns both (`core/jobs/run_now.rs`, W8 C3).
 //! - `jobs:testEvent` — signs a sample delivery and hands it to `receiveWebhook`, which stores its
-//!   payload as an attachment on disk and wakes the engine.
+//!   payload as an attachment on disk and wakes the engine. Answered by the core's job scheduler
+//!   where the core owns both (`core/jobs/test_event.rs`, W8 LC-2).
 //! - `runs:summary` — its groups are ordered by `localeCompare(…, "en", { numeric: true })`,
 //!   ICU's collation with numeric ordering, which no crate the shell has reproduces; and its
 //!   `day` grouping is the machine's local calendar day (below).
