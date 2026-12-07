@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
  *
  * A bridge that is not there is not an error: the TypeScript SDK answers, as it always has.
  */
-export function rustClaudeBridgePath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = process.resourcesPath): string | null {
+export function rustClaudeBridgePath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = (process as { resourcesPath?: string }).resourcesPath): string | null {
   if (env.EO_RUST === "off" || env.EO_RUST_SDK === "off") return null;
   if ((env.EO_RUST_OFF ?? "").split(",").map((name) => name.trim()).includes("claude-sdk")) return null;
   if (process.platform === "win32" && env.EO_RUST_SDK !== "on") return null;

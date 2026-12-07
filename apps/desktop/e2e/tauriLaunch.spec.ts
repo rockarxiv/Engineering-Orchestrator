@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { homeEnv } from "./support/app.js";
-import { target } from "./support/target.js";
 import { AGENT_CLIS, ownsAWindow, shellBinary, tauriEnvironment, userDataFor } from "./support/tauri/environment.js";
 import { REPOSITORY } from "./support/tauri/linux.js";
 import { processTree, quitApp, windowList } from "./support/tauri/macos.js";
@@ -15,14 +14,14 @@ import { processTree, quitApp, windowList } from "./support/tauri/macos.js";
  * running. Behaviour is Linux's and Windows' to prove — the renderer is the
  * same code on all three.
  *
- * Only here: under `EO_E2E_TARGET=tauri` on macOS (`playwright.config.ts`
- * runs nothing else there), and skipped everywhere else.
+ * Only here: on macOS (`playwright.config.ts` runs nothing else there), and
+ * skipped everywhere else.
  */
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 test("the Tauri build starts, opens its window, and quits leaving nothing running", async () => {
-  test.skip(target !== "tauri" || process.platform !== "darwin", "the macOS Tauri launch smoke test: EO_E2E_TARGET=tauri on macOS only");
+  test.skip(process.platform !== "darwin", "the macOS launch smoke test: macOS only");
   test.setTimeout(120_000);
 
   const scratch = mkdtempSync(path.join(tmpdir(), "eo e2e tauri launch "));

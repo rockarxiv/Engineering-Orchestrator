@@ -2,8 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { ELECTRON_ONLY } from "./support/electronOnly.js";
-import { e2eTarget } from "./support/target.js";
 import {
   keyActions,
   ownsAWindow,
@@ -18,28 +16,19 @@ import { encodeArgument } from "./support/tauri/page.js";
 import { isMainWindowUrl } from "./support/tauri/windows.js";
 
 /**
- * The Tauri target's pure parts (rust/W8.md E1), on every system and under
- * either target: they decide what a launch is started with on Windows and
- * macOS too, where nothing here can start one.
+ * The launcher's pure parts (rust/W8.md E1), on every system: they decide
+ * what a launch is started with on Windows and macOS too, where nothing
+ * here can start one.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-test("the target is Electron unless the environment names Tauri", () => {
-  expect(e2eTarget({})).toBe("electron");
-  expect(e2eTarget({ EO_E2E_TARGET: "electron" })).toBe("electron");
-  expect(e2eTarget({ EO_E2E_TARGET: "Tauri" })).toBe("electron");
-  expect(e2eTarget({ EO_E2E_TARGET: "tauri" })).toBe("tauri");
-});
-
-test("every spec either runs against Tauri through the target's expect, or is named Electron-only with a reason", () => {
+test("every spec that drives the app takes the adapter's expect", () => {
   const specs = readdirSync(here).filter((name) => name.endsWith(".spec.ts"));
-  for (const name of Object.keys(ELECTRON_ONLY)) expect(specs, `${name} is listed Electron-only but does not exist`).toContain(name);
-  for (const [name, reason] of Object.entries(ELECTRON_ONLY)) expect(reason.length, `${name}'s reason`).toBeGreaterThan(40);
-  // Playwright's own expect refuses the Linux adapter's locators, so a routed spec takes the
-  // target's (support/expect.ts), which is Playwright's under Electron.
+  // Playwright's own expect refuses the Linux adapter's locators, so a spec that drives the app
+  // takes support/expect.ts, which is Playwright's for everything else.
   const pure = new Set(["tauriTarget.spec.ts", "tauriLaunch.spec.ts"]);
-  for (const name of specs.filter((spec) => !(spec in ELECTRON_ONLY) && !pure.has(spec))) {
+  for (const name of specs.filter((spec) => !pure.has(spec))) {
     const source = readFileSync(path.join(here, name), "utf8");
     expect(source, `${name} imports expect from @playwright/test`).not.toMatch(/import \{[^}]*\bexpect\b[^}]*\} from "@playwright\/test"/);
     if (/\bexpect\(/.test(source)) expect(source, `${name} uses expect without ./support/expect.js`).toContain('from "./support/expect.js"');

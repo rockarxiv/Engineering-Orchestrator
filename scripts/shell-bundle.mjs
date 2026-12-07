@@ -8,8 +8,8 @@
 //                                                       `cargo tauri build` as it is
 //
 // The bundle's resource directory holds `app-resources/`, laid out as the Electron build's
-// (apps/desktop/electron-builder.yml, `extraResources`), which is where `eo_core::resources` and
-// the TypeScript's `resources.ts` read it from:
+// `extraResources` were (until rust/W8.md L2), which is where `eo_core::resources` and the
+// TypeScript's `resources.ts` read it from:
 //
 //   migrations/ prompts/ gallery/                  read at runtime (tauri.bundle.conf.json)
 //   modules/moduleHost.mjs, mcp/eoServer.mjs        the module host, and what it imports

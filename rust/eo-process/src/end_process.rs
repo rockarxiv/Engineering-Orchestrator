@@ -116,9 +116,49 @@ pub trait EndableProcess: Send + Sync {
     fn exit_watch(&self) -> watch::Receiver<bool>;
 }
 
-/// A process spawned with tokio, as Node's `ChildProcess` is one: its exit heard as soon as it
-/// happens, and signals sent only while it is still this process's to collect, so a pid reused
-/// after it is never reached.
+/// What [`ChildProcess`] needs of a started child: tokio's `Child`, and on Windows also
+/// [`crate::pipes::Child`], which [`crate::spawn_with_pipes`] starts there without tokio.
+pub trait Collectable: Send + 'static {
+    /// Its pid, until its exit has been collected.
+    fn id(&self) -> Option<u32>;
+    /// How it exited, where it has; collects it.
+    fn try_wait(&mut self) -> std::io::Result<Option<std::process::ExitStatus>>;
+    /// Ends it without waiting (Windows' only way to signal a process).
+    fn start_kill(&mut self) -> std::io::Result<()>;
+}
+
+impl Collectable for tokio::process::Child {
+    fn id(&self) -> Option<u32> {
+        tokio::process::Child::id(self)
+    }
+
+    fn try_wait(&mut self) -> std::io::Result<Option<std::process::ExitStatus>> {
+        tokio::process::Child::try_wait(self)
+    }
+
+    fn start_kill(&mut self) -> std::io::Result<()> {
+        tokio::process::Child::start_kill(self)
+    }
+}
+
+#[cfg(windows)]
+impl Collectable for crate::pipes::Child {
+    fn id(&self) -> Option<u32> {
+        crate::pipes::Child::id(self)
+    }
+
+    fn try_wait(&mut self) -> std::io::Result<Option<std::process::ExitStatus>> {
+        crate::pipes::Child::try_wait(self)
+    }
+
+    fn start_kill(&mut self) -> std::io::Result<()> {
+        crate::pipes::Child::start_kill(self)
+    }
+}
+
+/// A process spawned with tokio (or, on Windows, with [`crate::spawn_with_pipes`]), as Node's
+/// `ChildProcess` is one: its exit heard as soon as it happens, and signals sent only while it is
+/// still this process's to collect, so a pid reused after it is never reached.
 pub struct ChildProcess {
     pid: Option<u32>,
     state: Mutex<State>,
@@ -126,7 +166,7 @@ pub struct ChildProcess {
 }
 
 struct State {
-    child: Option<tokio::process::Child>,
+    child: Option<Box<dyn Collectable>>,
     status: Option<ExitStatus>,
 }
 
@@ -134,12 +174,12 @@ impl ChildProcess {
     /// Takes `child` over: its stdio, if any is wanted, is the caller's to have taken first. Its
     /// exit is watched for from now on, on the current tokio runtime where there is one; without
     /// one it is heard whenever anything asks.
-    pub fn new(child: tokio::process::Child) -> Arc<Self> {
+    pub fn new(child: impl Collectable) -> Arc<Self> {
         let pid = child.id();
         let process = Arc::new(Self {
             pid,
             state: Mutex::new(State {
-                child: Some(child),
+                child: Some(Box::new(child)),
                 status: None,
             }),
             exited: watch::Sender::new(false),

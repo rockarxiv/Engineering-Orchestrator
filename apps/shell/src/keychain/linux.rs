@@ -6,8 +6,8 @@
 //!   one outright; otherwise the desktop environment (`base/nix/xdg_util.cc`,
 //!   `GetDesktopEnvironment`) picks: KDE 4/5/6 → KWallet, KWallet 5, KWallet 6; GNOME, Unity,
 //!   Cinnamon, Deepin, Pantheon, UKUI, XFCE, COSMIC → libsecret; anything else → `basic_text`.
-//!   EO's Electron entry point passes `EO_PASSWORD_STORE` as `--password-store`
-//!   (`apps/desktop/src/main/index.ts`), so the shell reads the same variable.
+//!   EO's Electron entry point passed `EO_PASSWORD_STORE` as `--password-store`
+//!   (until rust/W8.md L2), so the shell reads the same variable.
 //! - **libsecret** (`key_storage_libsecret.cc`): schema `chrome_libsecret_os_crypt_password_v2`
 //!   with `SECRET_SCHEMA_DONT_MATCH_NAME`, so items are found by the one attribute
 //!   `application` = `"EO"` (`config.application_name`); the item's label is `KeyStorageLinux::kKey`,

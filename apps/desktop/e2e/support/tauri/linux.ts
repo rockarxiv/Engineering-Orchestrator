@@ -1,6 +1,6 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -127,6 +127,57 @@ async function sessionBus(): Promise<{ address: string; process: ChildProcess } 
   return { address, process: bus };
 }
 
+/** The password the launch's keyring is created and unlocked with: something, so it has a default collection. */
+const KEYRING_PASSWORD = "eo-e2e-keyring";
+
+/**
+ * A Secret Service on the launch's bus (`launchApp`'s `keyring`): gnome-keyring's secrets component,
+ * in the foreground so it is a helper stopped with the launch, unlocked with a password on stdin so
+ * the `login` collection exists and is open, and named the default (`keyrings/default`) so nothing
+ * asks to create one. Its runtime directory is the launch's own: without one it puts its control
+ * socket under `~/.cache`, where a second daemon collides with it. Resolves once the bus answers
+ * with the `login` collection, so a spec never meets a keyring still starting.
+ */
+async function keyring(address: string, home: string, scratch: string): Promise<ChildProcess> {
+  const daemon = onPath("gnome-keyring-daemon");
+  if (daemon === null) throw new Error("a keyring needs gnome-keyring-daemon (apt: gnome-keyring)");
+  const runtime = path.join(scratch, "run");
+  mkdirSync(runtime, { recursive: true, mode: 0o700 });
+  const keyrings = path.join(home, ".local", "share", "keyrings");
+  mkdirSync(keyrings, { recursive: true });
+  writeFileSync(path.join(keyrings, "default"), "login");
+  const env = { ...process.env, HOME: home, DBUS_SESSION_BUS_ADDRESS: address, XDG_RUNTIME_DIR: runtime };
+  const logPath = path.join(scratch, "keyring.log");
+  const log = openSync(logPath, "w");
+  const child = spawn(daemon, ["--foreground", "--unlock", "--components=secrets"], { env, stdio: ["pipe", log, log] });
+  closeSync(log);
+  child.stdin?.end(KEYRING_PASSWORD);
+  const started = Date.now();
+  for (;;) {
+    // Asked of the bus first, never of the service: a call addressed to org.freedesktop.secrets
+    // before the daemon holds the name makes the bus start gnome-keyring's own service file, which
+    // takes the name with no login collection unlocked, and this daemon then exits saying "another
+    // secret service is running".
+    const owned = spawnSync(
+      "dbus-send",
+      ["--session", "--dest=org.freedesktop.DBus", "--print-reply", "/org/freedesktop/DBus", "org.freedesktop.DBus.NameHasOwner", "string:org.freedesktop.secrets"],
+      { env, encoding: "utf8", timeout: 5000 },
+    );
+    const collections = !owned.stdout?.includes("boolean true") ? null : spawnSync(
+      "dbus-send",
+      ["--session", "--dest=org.freedesktop.secrets", "--print-reply", "/org/freedesktop/secrets", "org.freedesktop.DBus.Properties.Get", "string:org.freedesktop.Secret.Service", "string:Collections"],
+      { env, encoding: "utf8", timeout: 5000 },
+    );
+    if (collections?.stdout?.includes("/collection/login")) return child;
+    if (child.exitCode !== null || Date.now() - started > 15_000) {
+      child.kill("SIGKILL");
+      const said = existsSync(logPath) ? readFileSync(logPath, "utf8").trim() : "";
+      throw new Error(`the launch's keyring did not open a login collection in 15s${said === "" ? "" : `: ${said}`}`);
+    }
+    await sleep(200);
+  }
+}
+
 export class TauriLinuxApp {
   readonly kind = "tauri";
   private closed = false;
@@ -141,6 +192,8 @@ export class TauriLinuxApp {
     private readonly scratch: string,
     /** Removed once `close` has run: see `onWorkerExit`. */
     private readonly onExit: () => void,
+    /** The launch's own session bus, or null where it shares the run's. */
+    readonly sessionBus: string | null,
   ) {}
 
   /** The shell's process, found by its binary and this launch's marker, as Playwright's `app.process()`. */
@@ -156,10 +209,6 @@ export class TauriLinuxApp {
 
   windows(): TauriPage[] {
     return this.closed ? [] : [this.page];
-  }
-
-  evaluate(): never {
-    throw new Error("app.evaluate reaches Electron's main process, which the Tauri build does not have: this spec is Electron-only (support/electronOnly.ts)");
   }
 
   /**
@@ -219,7 +268,7 @@ function onWorkerExit(helpers: readonly ChildProcess[], marker: string, drivers:
  * Starts the Tauri build on the environment a spec built with `homeEnv`, and
  * hands back the app and its window once the renderer has drawn.
  */
-export async function launchTauriLinux(env: NodeJS.ProcessEnv): Promise<{ app: TauriLinuxApp; window: TauriPage }> {
+export async function launchTauriLinux(env: NodeJS.ProcessEnv, options: { keyring?: boolean } = {}): Promise<{ app: TauriLinuxApp; window: TauriPage }> {
   const home = env["HOME"];
   if (home === undefined) throw new Error("launchApp needs a HOME (homeEnv) under the Tauri target");
   const binary = shellBinary(process.env, REPOSITORY, "linux");
@@ -245,8 +294,8 @@ export async function launchTauriLinux(env: NodeJS.ProcessEnv): Promise<{ app: T
   const marker = randomUUID();
   // A session bus of the launch's own, so nothing one launch leaves on the bus reaches the next.
   // It was first for the shell's single-instance lock, a name on the session bus that was one
-  // per app identifier (rust/W8.md E1); since LF-3 the name is one per data directory, as
-  // Electron's lock is per userData, so two launches on two homes no longer collide on it.
+  // per app identifier (rust/W8.md E1); since LF-3 the name is one per data directory, so two
+  // launches on two homes no longer collide on it.
   const bus = await sessionBus();
   const environment = tauriEnvironment({
     env: {
@@ -268,6 +317,17 @@ export async function launchTauriLinux(env: NodeJS.ProcessEnv): Promise<{ app: T
   const port = await freePort();
   const nativePort = await freePort();
   const helpers: ChildProcess[] = bus === null ? [] : [bus.process];
+  if (options.keyring === true) {
+    if (bus === null) throw new Error("a keyring needs the launch's own session bus, and this machine has no dbus-daemon");
+    try {
+      helpers.push(await keyring(bus.address, home, scratch));
+    } catch (error) {
+      // Nothing else has started yet: the bus and the scratch directory are all there is to undo.
+      await stopAll(helpers);
+      rmSync(scratch, { recursive: true, force: true });
+      throw error;
+    }
+  }
   const driver = spawn(tauriDriver, ["--port", String(port), "--native-port", String(nativePort), "--native-driver", nativeDriver], {
     env: environment,
     stdio: ["ignore", "ignore", process.env["EO_E2E_DRIVER_LOG"] === "1" ? "inherit" : "ignore"],
@@ -287,7 +347,7 @@ export async function launchTauriLinux(env: NodeJS.ProcessEnv): Promise<{ app: T
     await session.timeouts({ script: 60_000 });
     const window = new TauriPage(session);
     await window.waitForRenderer();
-    return { app: new TauriLinuxApp(window, helpers, marker, drivers, binary, scratch, onExit), window };
+    return { app: new TauriLinuxApp(window, helpers, marker, drivers, binary, scratch, onExit, bus?.address ?? null), window };
   } catch (error) {
     await stopAll(helpers);
     for (const pid of processesMarked(marker, drivers)) {

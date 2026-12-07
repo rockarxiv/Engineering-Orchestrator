@@ -1,4 +1,3 @@
-import type { BrowserWindow } from "electron";
 import type { DiscussionMessage, DiscussionView, IpcPushPayload, Uuid } from "@eo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db, DbHandle } from "../db/client.js";
@@ -6,7 +5,6 @@ import { deleteComment, postComment } from "../db/repos/index.js";
 import { createTestItem, openMigratedTestDb } from "../db/testHelpers.js";
 import { CHANGE_PUSH_WINDOW_MS } from "../changeAnnouncers.js";
 import { createEngine } from "../engine.js";
-import { webContentsTransport } from "../platform/webContentsTransport.js";
 import { assistAgent } from "../roles/assist.js";
 import { assistDeltaView, openAssist, updateAssistSettings } from "./assistCommands.js";
 import { ASSIST_DELTA_SNAPSHOTS, assistDeltaSeq, nextAssistDelta, watchAssistDeltas } from "./assistDeltas.js";
@@ -18,22 +16,21 @@ import { bridgePushChannels, emitPush, onPush } from "./push.js";
  * deltas (EO-553).
  *
  * Through the real chain: `postComment` → the engine's per-item
- * coalescer → `items:changed` → the watcher → `assist:delta` → a window's
- * `webContents`, which is the Electron IPC half of delivery. The served
+ * coalescer → `items:changed` → the watcher → `assist:delta` → a bridged
+ * transport, which is what carries it to a window. The served
  * half is `server/pushStream.test.ts`; what the room does with a delta is
  * `renderer/src/shared/assist/assistDeltas.test.tsx`.
  */
 let handle: DbHandle;
 let stops: (() => void)[];
-let send: ReturnType<typeof vi.fn>;
+let send: ReturnType<typeof vi.fn<(wireChannel: string, payload: unknown) => void>>;
 
 beforeEach(() => {
   handle = openMigratedTestDb();
   // The engine is what turns a posted comment into `items:changed`.
   createEngine({ db: handle.db, eoMcpServerPath: "/unused", worktreeRoot: "/unused" });
-  send = vi.fn();
-  const window = { isDestroyed: () => false, webContents: { send } };
-  stops = [watchAssistDeltas(handle.db, (id) => assistDeltaView(handle.db, id)), bridgePushChannels(webContentsTransport(window as unknown as BrowserWindow))];
+  send = vi.fn<(wireChannel: string, payload: unknown) => void>();
+  stops = [watchAssistDeltas(handle.db, (id) => assistDeltaView(handle.db, id)), bridgePushChannels({ send })];
 });
 
 afterEach(() => {

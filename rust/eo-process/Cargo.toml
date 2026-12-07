@@ -26,6 +26,12 @@ tokio = { version = "1.49", features = ["rt", "time", "process", "sync", "macros
 uuid = { version = "1.29.3", features = ["v7"] }
 serde_json = { version = "1", optional = true, features = ["preserve_order"] }
 
+# `CreateProcessW` with the C runtime's inheritance block and a handle list (`pipes/windows.rs`).
+# The version and the features tokio's `net` and `process` already build on Windows, so nothing
+# new is locked.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+
 [dev-dependencies]
 tokio = { version = "1.49", features = ["rt", "macros", "time", "process", "sync", "test-util"] }
 

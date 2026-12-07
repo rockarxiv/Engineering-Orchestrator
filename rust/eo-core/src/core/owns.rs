@@ -51,11 +51,12 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`), on
     // Linux, where every scenario passes in the harness's `mixed:jobs` configuration and every
     // earlier one, the module host and every read a module makes of the board included
-    // (`watch-module-reads`). Still held from Windows: `eo-process` cannot open a child's
-    // descriptors past stderr there, so every module run the core started (a module step, a
-    // watch check, a module's tests) would fail. A Windows launch therefore leaves `jobs` to
-    // Node and, owning less than every subsystem, spawns the Node backend as before L1, until
-    // `eo-process` can. Not run on macOS by the harness.
+    // (`watch-module-reads`). Still held from Windows: `eo-process` opens a child's descriptors
+    // past stderr there as libuv does since W8's W-1, but no module run the core started (a
+    // module step, a watch check, a module's tests) has run on Windows yet. A Windows launch
+    // therefore leaves `jobs` to Node and, owning less than every subsystem, spawns the Node
+    // backend as before L1, until that has run (rust/CORE.md, "Where W8 stands (W-1)"). Not run
+    // on macOS by the harness.
     OnByDefault {
         subsystem: "jobs",
         on: &["linux", "darwin"],
@@ -528,8 +529,8 @@ mod tests {
         for platform in ["linux", "darwin"] {
             assert_eq!(decide(DEFAULTS, platform, &env(&[]), None).names(), every);
         }
-        // Windows leaves the module launcher to Node until `eo-process` can open a child's
-        // descriptors past stderr there, and the loop and the pack with it.
+        // Windows leaves the module launcher to Node until a module run has passed there (W-1),
+        // and the loop and the pack with it.
         let windows: Vec<&str> = every
             .iter()
             .copied()

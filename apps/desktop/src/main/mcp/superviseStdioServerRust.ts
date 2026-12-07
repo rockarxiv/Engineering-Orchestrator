@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
  * `serviceConfig.ts`, the one place both adapters build a delivered stdio server from, launches
  * it in place of the file.
  */
-export function rustMcpSupervisorPath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = process.resourcesPath): string | null {
+export function rustMcpSupervisorPath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = (process as { resourcesPath?: string }).resourcesPath): string | null {
   if (env.EO_RUST === "off" || env.EO_RUST_MCP === "off" || env.EO_RUST_MCP_SUPERVISOR === "off") return null;
   if ((env.EO_RUST_OFF ?? "").split(",").map((name) => name.trim()).includes("eo-mcp-supervisor")) return null;
   // Opt-in on Windows (`EO_RUST_MCP_SUPERVISOR=on`), as the eo server is: its comparison has not

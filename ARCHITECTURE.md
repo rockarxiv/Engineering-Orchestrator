@@ -1423,7 +1423,7 @@ Installers are built per platform: a `.dmg` for macOS on each architecture, one 
 
 ## 21. The stack
 
-Electron 45 · TypeScript (strict) · React 19 · Tailwind CSS v4 · Base UI · @dnd-kit · TanStack Query · react-router · react-virtuoso · react-markdown with remark-gfm · SQLite through better-sqlite3 and Drizzle · Zod, and ajv for schemas that arrive as data · the Model Context Protocol SDK · Rust compiled to WebAssembly for the ported pure modules, and a Rust Claude Agent SDK behind the Claude adapter (§21.11) · pnpm workspaces and Turborepo · Vitest and Playwright.
+A Tauri 2 shell over the Rust core (`apps/shell`, `rust/eo-core`), with a bundled Node for module hosts · TypeScript (strict) · React 19 · Tailwind CSS v4 · Base UI · @dnd-kit · TanStack Query · react-router · react-virtuoso · react-markdown with remark-gfm · SQLite through better-sqlite3 and Drizzle · Zod, and ajv for schemas that arrive as data · the Model Context Protocol SDK · Rust compiled to WebAssembly for the ported pure modules, and a Rust Claude Agent SDK behind the Claude adapter (§21.11) · pnpm workspaces and Turborepo · Vitest and Playwright.
 
 Each choice below is stated with what it was chosen over, because the reasons are the part that cannot be read off the code.
 
@@ -1431,9 +1431,17 @@ Each choice below is stated with what it was chosen over, because the reasons ar
 
 EO supervises agent sessions on the person's own machine. The agent SDKs and CLIs are a Node ecosystem: the Claude Agent SDK is TypeScript and Python only, and Codex is a CLI driven by exchanging JSON over standard input and output. Any language can spawn a process and parse lines — but doing so per backend means re-implementing and then maintaining, against fast-moving and thinly documented interfaces, what the vendor already maintains: resume semantics, event schemas, attachments, error taxonomies. That trade is what the next two decisions follow from.
 
-### 21.2 Electron, not Tauri
+### 21.2 A Tauri shell over a Rust core, with Node where it is still needed
 
-Tauri's small binaries are real only if the application's logic lives in Rust. EO needs a Node runtime — that is where the agent tooling lives — so under Tauri it would bundle Node as a sidecar and hand-roll the IPC to it: most of Electron's size, plus a distributed-systems problem inside the installer. Electron ships Node as the main process, which for EO is not bloat but the feature: `child_process`, a line reader, an embedded synchronous SQLite, bundled extra resources and auto-update are all its home ground. Tauri becomes the right answer only if install size turns into a hard requirement, at the price of the sidecar.
+The desktop app is a Tauri shell (`apps/shell`) that opens the renderer in the system's webview and answers it from the Rust core (`rust/eo-core`) in its own process. It was Electron until W8 (`rust/W8.md`, L2). The reason Electron was chosen is §21.1: the agent tooling was Node, so under Tauri EO would have bundled Node as a sidecar and hand-rolled the IPC to it, which was most of Electron's size plus a distributed-systems problem inside the installer. That reason went away piece by piece. The engine, the supervisor, the providers' adapters (`rust/eo-provider-host`, over a Rust Claude Agent SDK and Codex's app server), the `eo` MCP server and its supervisor were ported and held to the TypeScript by recorded scenarios (`rust/CORE.md` §3). Once that was done, Electron's Node was the sidecar.
+
+What Node still does, and where:
+
+- **A module's host.** A module runs in `moduleHost.mjs` on a Node bundled beside the app (`node/node` in the bundle, `scripts/shell-bundle.mjs`). That is the only Node a default launch on Linux or macOS starts.
+- **The kill switch.** Any of `EO_RUST=off`, `EO_RUST_OFF=…` or a `rust-off` file in the data directory makes the launch the one from before the core: the TypeScript main process (`startMain`) on plain Node behind the shell, on `platform/shell.ts`, over the stdio link in `apps/shell/LINK.md`. That is why `apps/desktop/src/main` is still built (`out/shell/index.js`). It is the way back while the ports are new.
+- **Windows' jobs.** `eo-process` cannot yet open a child's descriptors past stderr on Windows, so a Windows launch leaves `jobs`, and with it the core and the developer pack, to that same Node backend. On Windows the agents' `eo` server and an outside server's supervisor also stay `eoServer.mjs` and `superviseStdioServer.mjs` on the bundled Node until their comparison tests run there (`EO_RUST_MCP=on` opts in).
+
+A request the core has no answer for, in a launch with no Node, is refused by name, so nothing silently does less (`rust/CORE.md`, "Where W8 stands (L1)").
 
 ### 21.3 All TypeScript in the main process, not a JVM sidecar
 
@@ -1469,7 +1477,7 @@ Every schema EO defines is Zod. It is the single source of truth for anything cr
 **ajv 8 was chosen** for the documents:
 
 - **Every dialect a pack author is likely to have written.** The edition a document declares is the one it is read with — 2020-12, 2019-09 or draft-07. Reading one with another's validator does not merely misread it; a draft-07 tuple would silently stop being a tuple. Draft-06 and earlier are refused by name: an edition EO does not test is one it does not support.
-- **No added footprint.** The MCP SDK and the packaging tool already bring ajv into the tree, and it has no Node imports, so `packages/core` stays pure.
+- **No added footprint.** The MCP SDK already brings ajv into the tree, and it has no Node imports, so `packages/core` stays pure.
 - **Complete error reporting** in the same shape Zod gives — a path and a message per issue — so an agent's re-prompt is one list rather than one field at a time.
 - It is the reference implementation most tooling tests against, so a schema that validates in a pack author's editor validates in EO.
 
@@ -1489,7 +1497,13 @@ Agents and modules are child processes of the main process, and their trees are 
 
 ### 21.9 Packaging
 
-electron-vite builds, electron-builder packages. The agent CLIs are excluded from the installer and fetched on demand (§12.6). A runner that bundles unsigned command-line tools is close to a worked example of what antivirus heuristics flag, so installers want signing: notarisation on macOS and an Authenticode certificate on Windows.
+Vite builds the renderer (`vite.renderer.config.ts`) and the TypeScript backend the kill switch starts (`vite.shell.config.ts`). The shell embeds the renderer at compile time, and `scripts/shell-bundle.mjs` packages it with `cargo tauri build`, staging the native programs the core starts and the Node that runs module hosts. Three things are not decided yet, and until they are there is no release workflow:
+
+- where the bundled Node comes from and how its version is pinned (the script takes `EO_BUNDLE_NODE`);
+- how installers are signed: notarisation on macOS and an Authenticode certificate on Windows, because a runner that bundles unsigned command-line tools is close to a worked example of what antivirus heuristics flag;
+- how an installed app updates itself, now that electron-updater has gone with Electron.
+
+The agent CLIs are excluded from the installer and fetched on demand (§12.6).
 
 ### 21.10 react-markdown and remark-gfm, not a hand-written parser
 
@@ -1499,16 +1513,16 @@ The safety argument did not need the homemade parser either. react-markdown buil
 
 ### 21.11 Rust ports of the pure modules, through one WebAssembly module
 
-The pure modules of `packages/engine` and `packages/core` have Rust ports (`rust/`, ported and gated with rust-anything), and EO runs them: one WebAssembly module in `@eo/rust`, which each ported TypeScript module asks for in a marked block at its end and rebinds its functions to. Everything §21.1–21.3 says still holds. The agent tooling, the supervisor, the provider adapters and the main process stay TypeScript; the Claude Agent SDK under the Claude adapter is the exception (below). What moved is the part §21.3 said would port anywhere: data in, data out.
+The pure modules of `packages/engine` and `packages/core` have Rust ports (`rust/`, ported and gated with rust-anything), and EO runs them: one WebAssembly module in `@eo/rust`, which each ported TypeScript module asks for in a marked block at its end and rebinds its functions to. This section is about the ports inside the TypeScript main process, which a kill switch still runs (§21.2): there the agent tooling, the supervisor, the provider adapters and the main process stay TypeScript, and the Claude Agent SDK under the Claude adapter is the exception (below). What moved is the part §21.3 said would port anywhere: data in, data out.
 
 - **The TypeScript stays, as the reference and the fallback.** Each port was recorded against its original's own test suite plus generated edge cases, and held to every case by `rust-anything gate`. `EO_RUST=off` (or `EO_RUST_OFF=<crate>,…`) runs the TypeScript instead, and so does a module that fails to load, which says so.
-- **In the main process, not the renderer.** The renderer's Content-Security-Policy does not allow WebAssembly (`script-src 'self'`), so the preload and renderer bundles resolve `@eo/rust/browser`, which ports nothing and carries no module. The core modules the UI imports run their TypeScript there, which is the same behaviour.
+- **In the main process, not the renderer.** The renderer's Content-Security-Policy does not allow WebAssembly (`script-src 'self'`), so the renderer bundle resolves `@eo/rust/browser` (`vite.renderer.config.ts`), which ports nothing and carries no module. The core modules the UI imports run their TypeScript there, which is the same behaviour.
 - **One module, instantiated from embedded bytes.** No file is read and no `node:*` module touched, so the engine stays pure (invariant 2) and the module runs unchanged in the main process, a renderer, a bundle and a test. One module rather than one per crate, because each bridged crate links its own serde_json and exports the same wire helpers.
 - **JavaScript semantics, not Rust's.** Every port reads its inputs through `rust/eo-js` (`===`, `ToNumber`, property reads that throw on `null`, V8's sort), so an input the types never promised answers as the TypeScript answers it.
 - **What it costs.** Called one function at a time, almost every port is slower than V8, because each call crosses into WebAssembly as data and these functions do microseconds of work. At the rate EO calls them that is invisible, but it is the reason no function whose input carries a callback was ported, and the reason a caller that wants speed should move with its callees rather than call across per item.
 - **The Claude Agent SDK is Rust too, behind the same `query()`.** None is official, so `rust/claude-agent-sdk` is the most-starred community crate (`claude-agent-sdk-rs`, MIT), vendored and completed to everything EO's adapter uses. `rust/eo-claude-bridge` runs one query on it and speaks `PROTOCOL.md` on stdio; `providers/claudeRustSdk.ts` presents that process to `claude.ts` as the TypeScript SDK's `query()`, and `loadClaudeSdk` hands it out whenever the bridge is built (`providers/claudeRustBridge.ts`). The bridge is started through `spawnClaudeCodeProcess`, so it and the CLI it starts sit in the run's process tree (EO-493), and the CLI's stderr is the bridge's. `claudeRustSdk.test.ts` drives both SDKs with every options object EO's own suite builds, against one recording fake CLI, and holds them to the same argv, environment, stdin and messages. On Windows the bridge is opt-in (`EO_RUST_SDK=on`) until that test can run there, since it starts its fake CLI through a POSIX shell. `EO_RUST_SDK=off`, or a build without the bridge, keeps `@anthropic-ai/claude-agent-sdk`, which is still the download the Agents screen asks for, so what a person is told to install did not change. The adapter itself (`claude.ts`) stays TypeScript, with the rest of the main process.
 
-A Tauri shell exists beside the Electron app: `apps/shell`, phase 4 of `rust/MIGRATION.md`. Electron is still what ships, so §21.2 stands until the shell can replace it. The shell opens the unchanged renderer, and by default the Rust core (`rust/eo-core`) answers it alone: no Node runs but a module's host (`node moduleHost.mjs`), and a request the core has no answer for is refused by name (`rust/W8.md`, L1). Any kill switch (`EO_RUST=off`, `EO_RUST_OFF=…`, or a `rust-off` file in the data directory) makes the launch the one before it: the same TypeScript main process (`startMain`) on plain Node behind the shell, on a third `Platform` (`platform/shell.ts`), over the stdio link in `apps/shell/LINK.md`. It reads the keychain Electron's `safeStorage` wrote, so the two share a data directory, but one at a time.
+The Tauri shell (`apps/shell`) is the desktop app (§21.2). It opens the unchanged renderer, and by default the Rust core (`rust/eo-core`) answers it alone: no Node runs but a module's host (`node moduleHost.mjs`), and a request the core has no answer for is refused by name (`rust/W8.md`, L1). Any kill switch (`EO_RUST=off`, `EO_RUST_OFF=…`, or a `rust-off` file in the data directory) makes the launch the one before it: the same TypeScript main process (`startMain`) on plain Node behind the shell, on `platform/shell.ts`, over the stdio link in `apps/shell/LINK.md`. The shell keeps the data directory and the keychain item the Electron build used, so an installation made by either opens in the other.
 
 How to change a port, and what each file is: `rust/README.md`.
 

@@ -10,8 +10,8 @@ on:
 
 # Read-only, for every job (EO-672). Each one checks the repository out and
 # runs the suite; none writes to it, comments, or publishes anything. The
-# artifacts e2e-macos and e2e-windows keep on failure go through the
-# runner's own token, not this one. A job that needs more declares its own
+# artifacts `e2e` keeps on failure go through the runner's own token, not
+# this one. A job that needs more declares its own
 # block, saying what for.
 permissions:
   contents: read
@@ -62,7 +62,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          # 24.x, matching the Node that Electron 45 bundles (24.22). Not
+          # 24.x, the Node the shell's backend and module host run on (it
+          # matched Electron 45's 24.22 until rust/W8.md L2). Not
           # 20: jsdom 30 pulls undici 8, which calls markAsUncloneable —
           # a Node API that only exists from 22.10 on.
           node-version: 24
@@ -270,6 +271,16 @@ jobs:
           pnpm rust:mcp-supervisor
           pnpm rust:provider-host
 
+      # eo-process's own launch on Windows (rust/W8.md W-1): named pipes
+      # handed to a Node child as fds 3.. through the C runtime's block,
+      # driven against the real `node`. This is the proof that lets Windows
+      # own `jobs`, `core` and the pack by default (rust/CORE.md, W-1).
+      - name: eo-process, a child's descriptors past stderr on Windows
+        if: matrix.shard == 1
+        shell: bash
+        working-directory: rust/eo-process
+        run: cargo test --locked --lib pipes
+
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
       - name: Desktop suite, slice ${{ matrix.shard }} of 4
@@ -342,25 +353,26 @@ jobs:
           EO_REQUIRE_RUST_PROVIDER_HOST: "1"
         run: pnpm exec turbo run test '--filter=@eo/desktop' '--' '--shard=${{ matrix.shard }}/4'
 
-  # Separate from the matrix: Electron needs a display, and these tests
-  # are for what only the real app shows — the preload bridge, the real
-  # IPC round-trip, and the screens that only fail when a real main
-  # process is behind them. They had drifted against a page that no
-  # longer existed precisely because nothing ran them.
+  # The Playwright suite against the Tauri shell, the only desktop app there is since the Electron
+  # build went (rust/W8.md L2): the renderer in a real Tauri window, driven through tauri-driver
+  # and WebKitWebDriver by the adapter in apps/desktop/e2e/support/tauri, each launch on its own
+  # session bus. No kill switch: each launch is L1's, with no Node backend (rust/W8.md LF-3).
   #
-  # Named `e2e` and kept on this runner selection because the `main`
-  # ruleset requires a check by that name. The same suite runs on macOS
-  # and Windows in e2e-macos and e2e-windows below.
+  # Named `e2e` because the `main` ruleset requires a check by that name. Linux and hosted only:
+  # tauri-driver has no macOS driver, the Windows adapter (CDP into WebView2) has not run yet, and
+  # the steps below need sudo and apt. The Electron suite's macOS and Windows jobs went with it
+  # (apps/desktop/e2e/README.md).
   e2e:
-    # Hosted for a pull request from a fork, for the reason in `test`.
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-latest' || vars.CI_RUNS_ON || 'ubuntu-latest' }}
-    # Null unless CI_CONTAINER is set, which happens only alongside
-    # CI_RUNS_ON: a self-hosted runner's OS may not be Debian, and the
-    # steps below use apt-get. Containerising also keeps CI off the
-    # runner's own packages. Null for a fork's pull request, which is
-    # hosted.
-    container: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'null' || vars.CI_CONTAINER || 'null') }}
+    runs-on: ubuntu-latest
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
+      - name: Free the runner's disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -371,57 +383,51 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright browsers
-        run: pnpm --filter @eo/desktop exec playwright install --with-deps chromium
-
-      # Through turbo, not `pnpm --filter`: electron-vite bundles
-      # @eo/core, so the workspace packages have to be built first and
-      # only turbo knows that graph. A direct filter run resolves against
-      # a dist/ that exists locally and not on a clean checkout.
-      - name: Build the app
-        run: pnpm build --filter=@eo/desktop
-
-      # A keyring, because J-01 puts the Jira token in one and refuses
-      # to connect without it — so the Jira e2e has nowhere to store a
-      # token on a bare runner.
-      #
-      # xvfb and dbus-x11 ship on the hosted image but not in the
-      # container, so they are named here too, and sudo exists only on
-      # the hosted image — in the container the job is already root.
-      - name: Install a keyring
+      # shell-linux's packages, for its reasons, and three more: gnome-keyring, the Secret Service
+      # pickFromJira.spec.ts stores its token in (each launch starts one on its own bus with
+      # `keyring: true`, support/tauri/linux.ts); libsecret-tools, whose `secret-tool` the spec
+      # reads the item back with; and xdotool, which answers EO's close question, a native GTK
+      # dialog no WebDriver call reaches (shutdown.spec.ts, support/quit.ts).
+      - name: Install the shell's system packages
         run: |
-          ${{ runner.environment == 'github-hosted' && 'sudo ' || '' }}apt-get update
-          ${{ runner.environment == 'github-hosted' && 'sudo ' || '' }}apt-get install -y gnome-keyring xvfb xauth dbus-x11
+          sudo apt-get update
+          driver=webkit2gtk-driver
+          if apt-cache show webkitgtk-webdriver >/dev/null 2>&1; then driver=webkitgtk-webdriver; fi
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libgtk-3-dev librsvg2-dev "$driver" xvfb xauth dbus openbox xdg-desktop-portal xdg-desktop-portal-gtk xdotool gnome-keyring libsecret-tools
+          command -v WebKitWebDriver
 
-      # xvfb-run, because Electron will not start headless on a runner
-      # with no X server. dbus-run-session and an unlocked keyring for
-      # the reason above; the empty password is the runner's throwaway
-      # login.
-      #
-      # Two things stop it raising a graphical prompt nobody can answer,
-      # which otherwise hangs the run until the test times out. The
-      # `default` file, so libsecret finds a default collection instead
-      # of asking to create one — and a *non-empty* password, because
-      # gnome-keyring asks for confirmation before making a keyring with
-      # an empty one. It is a throwaway on a throwaway runner.
+      - name: Install Rust and tauri-driver
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo install tauri-driver --version 2.2.0 --locked
+
+      # Through turbo, not `pnpm --filter`: the renderer bundles @eo/core, so the workspace
+      # packages have to be built first and only turbo knows that graph. Then the debug shell,
+      # which compiles the renderer in (tauri.conf.json's `frontendDist`), so it comes after.
+      - name: Build the renderer, the shell's backend and the shell
+        run: |
+          pnpm build --filter=@eo/desktop
+          (cd apps/shell && cargo build --locked --bin eo-shell)
+
       - name: End-to-end
-        run: |
-          mkdir -p "$HOME/.local/share/keyrings"
-          printf 'login' > "$HOME/.local/share/keyrings/default"
-          xvfb-run -a dbus-run-session -- bash -c '
-            eval "$(printf eo-ci-keyring | gnome-keyring-daemon --unlock --daemonize --components=secrets)"
-            export GNOME_KEYRING_CONTROL
-            pnpm --filter @eo/desktop exec playwright test
-          '
-          
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- pnpm --filter @eo/desktop exec playwright test
+
+      # What a failed spec saw, which the log alone does not carry.
+      - name: Keep what a failed spec saw
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-results
+          path: apps/desktop/test-results
+          if-no-files-found: ignore
 
   # The Tauri shell (apps/shell, rust/MIGRATION.md phase 4): its Rust
   # tests, and its end-to-end smoke test, which opens the renderer build in
   # a real Tauri window and drives it with tauri-driver, first against a
   # fake backend and then against EO's real one on plain Node. Linux only
   # for now: tauri-driver has no macOS driver, and the Windows run needs
-  # Edge's WebDriver matched to the runner's WebView2. Not a required
-  # check while Electron is what ships.
+  # Edge's WebDriver matched to the runner's WebView2. The Playwright suite
+  # against the same build is `e2e`, above (rust/W8.md L2).
   shell-linux:
     runs-on: ubuntu-latest
     # The runner lost contact with the server during the scenarios on d57bbaf and e506f98, which
@@ -468,12 +474,10 @@ jobs:
           rustup toolchain install stable --profile minimal --component clippy,rustfmt
           cargo install tauri-driver --version 2.2.0 --locked
 
-      # Through turbo, for the reason in `e2e`; then the backend the shell
-      # starts, which `pnpm build` does not chain.
+      # Through turbo, for the reason in `e2e`. @eo/desktop's `build` makes
+      # the renderer and the backend the shell starts.
       - name: Build the renderer and the shell's backend
-        run: |
-          pnpm build --filter=@eo/desktop
-          pnpm --filter @eo/desktop build:shell
+        run: pnpm build --filter=@eo/desktop
 
       # apps/shell is the workspace root of the shell, the core (rust/eo-core) and the developer
       # pack (rust/eo-pack-developer), all three default members: what runs here, and the
@@ -580,122 +584,3 @@ jobs:
 
       - name: End-to-end, fake backend then the real one
         run: apps/shell/e2e/run.sh
-
-      # The Playwright suite against the Tauri build run.sh just built (rust/W8.md E1): the
-      # specs routed through Linux's WebDriver adapter, without those support/electronOnly.ts
-      # names (apps/desktop/e2e/README.md, "Against the Tauri build"). Each launch starts its own
-      # session bus. No kill switch: each launch is L1's, with no Node backend (rust/W8.md LF-3).
-      - name: End-to-end, the suite against the Tauri build
-        env:
-          EO_E2E_TARGET: tauri
-        run: xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- pnpm --filter @eo/desktop exec playwright test
-
-  # The same suite on macOS (EO-646): the real app started there, its
-  # window and dock lifecycle, real paths, and the keychain behind
-  # safeStorage. Always GitHub-hosted, forks' pull requests included, for
-  # test-macos's reason, so none of the self-hosted runner variables
-  # reach it. No virtual display: a hosted Mac has a desktop session. No
-  # keychain set up here either: the one spec that stores a secret uses
-  # the runner's own login keychain, which is unlocked, by linking it into
-  # its scratch home (pickFromJira.spec.ts, `reachLoginKeychain`).
-  e2e-macos:
-    runs-on: macos-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Through turbo, for the reason in `e2e`. No Playwright browsers:
-      # every spec launches Electron, which brings its own Chromium.
-      - name: Build the app
-        run: pnpm build --filter=@eo/desktop
-
-      - name: End-to-end
-        run: pnpm --filter @eo/desktop exec playwright test
-
-      # The packaged app, as a release builds it, ad-hoc signed
-      # (`mac.identity` in electron-builder.yml). From Electron 42 macOS
-      # refuses notifications from an app that is not properly signed,
-      # and only the packaged app is signed at all (EO-670). One
-      # architecture, the runner's own, and no installer: what is under
-      # test is the signature. electron-builder signs nothing on a pull
-      # request unless told to; an ad-hoc signature holds no secret.
-      - name: Package the app
-        working-directory: apps/desktop
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-          CSC_FOR_PULL_REQUEST: "true"
-        run: pnpm exec electron-builder --mac --dir --arm64 --publish never
-
-      # A real ad-hoc signature, not the linker's (`linker-signed`), which
-      # is the one macOS refuses notifications from — and one that holds
-      # across the whole bundle.
-      - name: Check the signature
-        working-directory: apps/desktop
-        run: |
-          app=release/mac-arm64/EO.app
-          codesign --verify --deep --strict --verbose=2 "$app"
-          details=$(codesign -dv "$app" 2>&1)
-          echo "$details"
-          echo "$details" | grep -q 'flags=0x[0-9a-f]*(.*adhoc' || { echo "::error::$app is not ad-hoc signed"; exit 1; }
-          if echo "$details" | grep -q 'linker-signed'; then echo "::error::$app carries only the linker's signature"; exit 1; fi
-
-      - name: A notification from the packaged app
-        env:
-          EO_PACKAGED_APP: ${{ github.workspace }}/apps/desktop/release/mac-arm64/EO.app/Contents/MacOS/EO
-        run: pnpm --filter @eo/desktop exec playwright test e2e/packagedNotification.spec.ts
-
-      # What a failed spec saw: Playwright's snapshot of the page at the
-      # failure, which the log alone does not carry.
-      - name: Keep what a failed spec saw
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-macos-test-results
-          path: apps/desktop/test-results
-          if-no-files-found: ignore
-
-  # The same suite on Windows (EO-646). Hosted, on every push to main
-  # and every pull request: unlike test-windows, this cannot wait for a
-  # self-hosted runner, since nothing else starts the real app on
-  # Windows before a release does. Neither a display nor a keyring:
-  # Windows has a desktop session, and safeStorage there is DPAPI, which
-  # the signed-in account already holds.
-  e2e-windows:
-    runs-on: windows-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build the app
-        run: pnpm build --filter=@eo/desktop
-
-      - name: End-to-end
-        run: pnpm --filter @eo/desktop exec playwright test
-
-      # What a failed spec saw: Playwright's snapshot of the page at the
-      # failure, which the log alone does not carry.
-      - name: Keep what a failed spec saw
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-windows-test-results
-          path: apps/desktop/test-results
-          if-no-files-found: ignore

@@ -11,8 +11,7 @@ import { freePort, REPOSITORY } from "./linux.js";
  * The Windows Tauri target: WebView2 started with Chromium's debugging port
  * open (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`), and Playwright attached to
  * it over CDP, so a spec gets Playwright's own `Page` and every assertion is
- * Playwright's. What has no CDP equivalent is the Electron main process,
- * which `TauriWindowsApp.evaluate` refuses by name.
+ * Playwright's.
  *
  * Written and typechecked on Linux; it has not run on Windows yet (rust/W8.md E1).
  */
@@ -53,10 +52,6 @@ export class TauriWindowsApp {
 
   windows(): Page[] {
     return this.closed ? [] : [this.page];
-  }
-
-  evaluate(): never {
-    throw new Error("app.evaluate reaches Electron's main process, which the Tauri build does not have: this spec is Electron-only (support/electronOnly.ts)");
   }
 
   /** The window's close button, as a person presses it; then the process tree, if it is still there. */

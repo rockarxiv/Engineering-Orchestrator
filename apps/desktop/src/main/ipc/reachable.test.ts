@@ -289,11 +289,28 @@ describe("every IPC channel is reachable", () => {
   });
 });
 
-describe("every push channel is used", () => {
-  it("is emitted by the main process and subscribed to by the renderer", () => {
-    const pushes = Object.keys(ipcPushContract);
+/**
+ * What the Tauri shell pushes to its windows itself, without the backend: since the Electron build
+ * went (rust/W8.md L2) a window's own events (full screen, the canvas closing) are the shell's,
+ * which sends them as `push:<channel>` (`apps/shell/src/shell.rs`).
+ */
+const shellRoot = join(here, "..", "..", "..", "..", "shell", "src");
+function shellPushes(): string {
+  let text = "";
+  for (const entry of readdirSync(shellRoot)) {
+    if (entry.endsWith(".rs")) text += readFileSync(join(shellRoot, entry), "utf8");
+  }
+  return text;
+}
 
-    const neverEmitted = pushes.filter((channel) => !main.includes(`emitPush("${channel}"`) && !main.includes(`"${channel}"`));
+describe("every push channel is used", () => {
+  it("is emitted by the main process or the shell, and subscribed to by the renderer", () => {
+    const pushes = Object.keys(ipcPushContract);
+    const shell = shellPushes();
+
+    const neverEmitted = pushes.filter(
+      (channel) => !main.includes(`emitPush("${channel}"`) && !main.includes(`"${channel}"`) && !shell.includes(`"push:${channel}"`),
+    );
     const neverHeard = pushes.filter((channel) => !renderer.includes(`"${channel}"`));
 
     expect({ neverEmitted, neverHeard }).toEqual({ neverEmitted: [], neverHeard: [] });

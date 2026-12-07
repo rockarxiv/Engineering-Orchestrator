@@ -5,8 +5,8 @@ import { defineConfig } from "vite";
  *
  * Built like the organisation server (vite.server.config.ts), for the same reasons: a plain Node
  * program from the same source tree, every dependency left external so the native modules load
- * from `node_modules`. Not chained onto `pnpm build`, so nothing about the Electron build changes:
- * run `pnpm --filter @eo/desktop build:shell` after `pnpm build`.
+ * from `node_modules`. Chained onto `pnpm build` since the Electron build went (rust/W8.md L2);
+ * `pnpm --filter @eo/desktop build:shell` builds it alone.
  */
 export default defineConfig({
   build: {

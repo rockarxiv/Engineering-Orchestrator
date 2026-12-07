@@ -10,11 +10,11 @@
 //! close-on-exec, as libuv's descriptors are). `detached` is `setsid(2)` in the child, Node's
 //! `detached: true`, so [`crate::kill_tree::kill_tree`] reaches whatever the child starts.
 //!
-//! On Windows libuv hands a child descriptors past 2 through the C runtime's inheritance block
-//! (`STARTUPINFO.lpReserved2`, `uv__stdio_create`), which `std::process` cannot fill. That launch
-//! is not written yet, so [`spawn_with_pipes`] refuses there with [`io::ErrorKind::Unsupported`]
-//! and its callers leave the work with Node.
-
+//! On Windows every descriptor is a named pipe, and libuv hands a child descriptors past 2
+//! through the C runtime's inheritance block (`STARTUPINFO.lpReserved2`, `uv__stdio_create`),
+//! which `std::process` cannot fill; so the child is started with `CreateProcessW` itself
+//! (`pipes/windows.rs`, the bytes it is given in `pipes/launch.rs`), and its process is a
+//! [`Child`] of this crate's rather than tokio's.
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::Path;
@@ -23,46 +23,23 @@ use std::path::Path;
 #[cfg(unix)]
 pub type Pipe = tokio::net::UnixStream;
 
-/// One end of a child's descriptor: there are none on Windows, where [`spawn_with_pipes`] refuses.
-#[cfg(not(unix))]
-#[derive(Debug)]
-pub enum Pipe {}
+/// One end of a child's descriptor, the parent's: the server end of a duplex named pipe.
+#[cfg(windows)]
+pub type Pipe = tokio::net::windows::named_pipe::NamedPipeServer;
 
-#[cfg(not(unix))]
-impl tokio::io::AsyncRead for Pipe {
-    fn poll_read(
-        self: std::pin::Pin<&mut Self>,
-        _cx: &mut std::task::Context<'_>,
-        _buf: &mut tokio::io::ReadBuf<'_>,
-    ) -> std::task::Poll<io::Result<()>> {
-        match *self.get_mut() {}
-    }
-}
+/// A started child: tokio's on POSIX.
+#[cfg(unix)]
+pub type Child = tokio::process::Child;
 
-#[cfg(not(unix))]
-impl tokio::io::AsyncWrite for Pipe {
-    fn poll_write(
-        self: std::pin::Pin<&mut Self>,
-        _cx: &mut std::task::Context<'_>,
-        _buf: &[u8],
-    ) -> std::task::Poll<io::Result<usize>> {
-        match *self.get_mut() {}
-    }
+/// A started child: this crate's on Windows, where tokio cannot adopt a process it did not start.
+#[cfg(windows)]
+pub use windows::Child;
 
-    fn poll_flush(
-        self: std::pin::Pin<&mut Self>,
-        _cx: &mut std::task::Context<'_>,
-    ) -> std::task::Poll<io::Result<()>> {
-        match *self.get_mut() {}
-    }
+#[cfg(any(windows, test))]
+mod launch;
 
-    fn poll_shutdown(
-        self: std::pin::Pin<&mut Self>,
-        _cx: &mut std::task::Context<'_>,
-    ) -> std::task::Poll<io::Result<()>> {
-        match *self.get_mut() {}
-    }
-}
+#[cfg(windows)]
+mod windows;
 
 /// What to start, and how.
 #[derive(Debug, Clone)]
@@ -74,15 +51,16 @@ pub struct PipedCommand<'a> {
     pub cwd: &'a Path,
     /// How many descriptors past stderr: `3` opens fds 3, 4 and 5.
     pub extra: usize,
-    /// Node's `detached: true`: a session (and so a process group) of the child's own. Ignored on
-    /// Windows, where Node's caller passes `false` (`detached: process.platform !== "win32"`).
+    /// Node's `detached: true`: a session (and so a process group) of the child's own; on Windows
+    /// libuv's `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` (Node's callers pass `false` there:
+    /// `detached: process.platform !== "win32"`).
     pub detached: bool,
 }
 
 /// A started child and the parent's end of each of its descriptors.
 #[derive(Debug)]
 pub struct PipedChild {
-    pub child: tokio::process::Child,
+    pub child: Child,
     pub stdin: Pipe,
     pub stdout: Pipe,
     pub stderr: Pipe,
@@ -209,18 +187,9 @@ mod imp {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
 mod imp {
-    use super::{PipedChild, PipedCommand};
-    use std::io;
-
-    pub fn spawn_with_pipes(command: &PipedCommand<'_>) -> io::Result<PipedChild> {
-        let _ = command;
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "a child with descriptors past stderr cannot be started from Rust on Windows yet",
-        ))
-    }
+    pub use super::windows::spawn_with_pipes;
 }
 
 #[cfg(all(test, unix))]
@@ -319,6 +288,165 @@ mod tests {
             args: &args,
             env: &[],
             cwd: Path::new("/"),
+            extra: 4,
+            detached: true,
+        });
+        assert_eq!(
+            started.map(|_| ()).map_err(|error| error.kind()),
+            Err(io::ErrorKind::NotFound)
+        );
+    }
+}
+
+/// The same launch on Windows, with Node as the child: the program the module host runs on, and
+/// the reader of the C runtime's inheritance block that matters. Run where `node` is on PATH
+/// (rust/CORE.md, "Where W8 stands (W-1)"); none of it runs elsewhere.
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    fn node(script: &str, extra: usize, detached: bool) -> io::Result<PipedChild> {
+        let args = [OsString::from("-e"), OsString::from(script)];
+        let env = [(OsString::from("ONLY"), OsString::from("this"))];
+        let cwd = std::env::current_dir().unwrap_or_default();
+        spawn_with_pipes(&PipedCommand {
+            program: OsStr::new("node"),
+            args: &args,
+            env: &env,
+            cwd: &cwd,
+            extra,
+            detached,
+        })
+    }
+
+    async fn all(pipe: &mut Pipe) -> String {
+        let mut text = String::new();
+        let _ = pipe.read_to_string(&mut text).await;
+        text
+    }
+
+    #[tokio::test]
+    async fn node_has_every_descriptor_asked_for_and_only_its_own_environment() {
+        let started = node(
+            "const fs = require('fs'); \
+             const input = fs.readFileSync(0, 'utf8'); \
+             fs.writeSync(1, 'out ' + input); fs.writeSync(2, 'err\\n'); \
+             fs.writeSync(3, 'three\\n'); fs.writeSync(4, 'four\\n'); \
+             const five = Buffer.alloc(5); const read = fs.readSync(5, five, 0, 5, null); \
+             fs.writeSync(3, five.subarray(0, read)); \
+             fs.writeSync(1, 'env ' + Object.keys(process.env).length + ' ' + process.env.ONLY + ' ' + process.cwd() + '\\n');",
+            3,
+            false,
+        );
+        assert!(
+            started.is_ok(),
+            "node did not start (is it on PATH?): {started:?}"
+        );
+        let Ok(mut spawned) = started else { return };
+        assert_eq!(spawned.extra.len(), 3);
+        let _ = spawned.stdin.write_all(b"in\n").await;
+        let _ = spawned.stdin.shutdown().await;
+        // A named pipe has no half-close: its end is the parent's end closing.
+        drop(spawned.stdin);
+        let _ = spawned.extra[2].write_all(b"five\n").await;
+        let out = all(&mut spawned.stdout).await;
+        let err = all(&mut spawned.stderr).await;
+        let three = all(&mut spawned.extra[0]).await;
+        let four = all(&mut spawned.extra[1]).await;
+        let status = spawned
+            .child
+            .wait()
+            .await
+            .ok()
+            .and_then(|status| status.code());
+        assert_eq!(status, Some(0), "{err}");
+        assert_eq!(err, "err\n");
+        assert_eq!(three, "three\nfive\n");
+        assert_eq!(four, "four\n");
+        let cwd = std::env::current_dir().unwrap_or_default();
+        assert!(out.starts_with("out in\nenv "), "{out}");
+        assert!(
+            out.ends_with(&format!(" this {}\n", cwd.display())),
+            "{out}"
+        );
+        // What it was given, and of libuv's required variables those the parent has.
+        let count: usize = out
+            .trim_end()
+            .rsplit(' ')
+            .nth(2)
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(99);
+        assert!(count <= 1 + launch::REQUIRED_VARIABLES.len(), "{out}");
+    }
+
+    #[tokio::test]
+    async fn descriptors_past_those_asked_for_are_closed_in_node() {
+        let started = node(
+            "const fs = require('fs'); \
+             let open = 'closed'; try { fs.writeSync(5, 'x'); open = 'open'; } catch {} \
+             fs.writeSync(1, open + '\\n');",
+            2,
+            false,
+        );
+        assert!(
+            started.is_ok(),
+            "node did not start (is it on PATH?): {started:?}"
+        );
+        let Ok(mut spawned) = started else { return };
+        assert_eq!(all(&mut spawned.stdout).await, "closed\n");
+        let _ = spawned.child.wait().await;
+    }
+
+    #[tokio::test]
+    async fn a_detached_child_still_has_its_descriptors() {
+        let started = node("require('fs').writeSync(3, 'three\\n');", 1, true);
+        assert!(
+            started.is_ok(),
+            "node did not start (is it on PATH?): {started:?}"
+        );
+        let Ok(mut spawned) = started else { return };
+        assert_eq!(all(&mut spawned.extra[0]).await, "three\n");
+        let status = spawned
+            .child
+            .wait()
+            .await
+            .ok()
+            .and_then(|status| status.code());
+        assert_eq!(status, Some(0));
+    }
+
+    #[tokio::test]
+    async fn a_child_is_ended_and_its_exit_heard() {
+        let started = node("setInterval(() => {}, 1000);", 2, false);
+        assert!(
+            started.is_ok(),
+            "node did not start (is it on PATH?): {started:?}"
+        );
+        let Ok(mut spawned) = started else { return };
+        assert!(spawned.child.id().is_some());
+        assert!(matches!(spawned.child.try_wait(), Ok(None)));
+        assert!(spawned.child.start_kill().is_ok());
+        let status = spawned
+            .child
+            .wait()
+            .await
+            .ok()
+            .and_then(|status| status.code());
+        assert_eq!(status, Some(1));
+        assert_eq!(spawned.child.id(), None);
+        // Its descriptors end with it.
+        assert_eq!(all(&mut spawned.extra[1]).await, "");
+    }
+
+    #[tokio::test]
+    async fn a_program_that_is_not_there_is_an_error() {
+        let args: [OsString; 0] = [];
+        let started = spawn_with_pipes(&PipedCommand {
+            program: OsStr::new(r"C:\no\such\program.exe"),
+            args: &args,
+            env: &[],
+            cwd: Path::new(r"C:\"),
             extra: 4,
             detached: true,
         });

@@ -32,18 +32,18 @@ A step can also be your own script. Ask for one in plain words and the assistant
 
 ## Running it
 
-Requires **Node 22+**, **pnpm 10+**, and **git** on your PATH.
+Requires **Node 22+**, **pnpm 10+**, **git** and a **Rust toolchain** on your PATH, and on Linux the WebKitGTK and GTK development packages Tauri builds against (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-That's the whole thing — `pnpm install` rebuilds the native SQLite module for Electron, and `pnpm dev` opens the app with hot reload.
-
-Devtools do not open by themselves. Toggle them with `Ctrl/Cmd-Shift-I`, or launch with `EO_DEVTOOLS=1` to have them open detached.
+`pnpm dev` builds the renderer and the debug Tauri shell (`apps/shell`) and opens it. The renderer is compiled into the shell, so there is no hot reload: stop it and run `pnpm dev` again after a change.
 
 ## Download
+
+The releases so far are the Electron build. The desktop app is now the Tauri shell, which has no release yet: how it is packaged with its Node, signed and updated is still to be decided (ARCHITECTURE.md §21.9), so until then build it yourself (below).
 
 Every release attaches installers for all three platforms: [Releases](https://github.com/rockarxiv/Engineering-Orchestrator/releases).
 
@@ -66,12 +66,11 @@ Checksums are attached to each release as `SHA256SUMS-*.txt`. Updates come from 
 If you would rather build it than download it:
 
 ```bash
-pnpm build --filter=@eo/desktop && pnpm --filter=@eo/desktop run pack
+pnpm build --filter=@eo/desktop
+EO_BUNDLE_NODE="$(command -v node)" node scripts/shell-bundle.mjs
 ```
 
-That leaves a runnable app in `apps/desktop/release/linux-unpacked/` (`mac/` or `win-unpacked/` on other platforms). Run the `EO` binary inside it. Note `run pack` — plain `pnpm pack` is pnpm's own tarball command and does something else entirely.
-
-To build an installer instead — `.dmg`, `.exe`, `.AppImage` — use `pnpm --filter=@eo/desktop exec electron-builder`, adding `--linux`, `--mac` or `--win` to pick a platform. Signing and notarization only run when the credentials are present, so an unsigned local build still succeeds. Note that each platform's installer has to be built on that platform.
+That runs `cargo tauri build` (install the Tauri CLI with `cargo install tauri-cli`) and leaves this platform's bundles under `apps/shell/target/release/bundle/`, with the Node you name shipped beside the app to run modules. Note that each platform's bundle has to be built on that platform, and nothing is signed.
 
 Your data lives in the standard place for your OS: `~/.config/EO` on Linux, `~/Library/Application Support/EO` on macOS, `%APPDATA%/EO` on Windows. Worktrees are cut into `~/.eo/worktrees/<TICKET-KEY>`.
 

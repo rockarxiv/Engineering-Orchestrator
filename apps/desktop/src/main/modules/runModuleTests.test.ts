@@ -1,6 +1,4 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -1262,47 +1260,5 @@ describe("runModuleTests", () => {
       tests: [testCase(`export default async function (harness) { await harness.run({ exce: [] }); }`)],
     });
     expect(run.cases[0]!.failure).toContain(`harness.run does not take "exce"`);
-  });
-});
-
-/**
- * The same, on the runtime EO ships: Electron's binary under
- * ELECTRON_RUN_AS_NODE=1, whose Node is 22 where the tests above run on
- * whatever Node vitest has. The test mode leans on the inspector, on
- * `syncBuiltinESMExports` and on loader hooks, so it is run here rather
- * than assumed. Skipped where the binary cannot start — CI's unit job
- * installs the package without the libraries it links against — as
- * `runModule.test.ts` skips its own Electron block.
- */
-const electronExport: unknown = createRequire(import.meta.url)("electron");
-const electronBinary =
-  typeof electronExport === "string" &&
-  existsSync(electronExport) &&
-  spawnSync(electronExport, ["-e", "process.exit(0)"], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, timeout: 30_000, stdio: "ignore" }).status === 0
-    ? electronExport
-    : null;
-
-describe.skipIf(electronBinary === null)("running a module's tests under ELECTRON_RUN_AS_NODE", () => {
-  const onElectron: ModuleHostLauncher = { ...launcher, execPath: electronBinary ?? process.execPath };
-
-  it("fakes time, refuses the unscripted and the network, and measures coverage", async () => {
-    const pending = Array.from({ length: 5 }, () => ({ bin: "gh", args: ["pr", "checks", "12"], code: 8 }));
-    const run = await runModuleTests(onElectron, {
-      module: { code: MERGE_MODULE, manifest: manifest({ inputs: MERGE_INPUTS }) },
-      tests: [
-        testCase(`import assert from "node:assert/strict";
-          export default async function (harness) {
-            const run = await harness.run({ exec: [...${JSON.stringify(pending)}, { bin: "gh", args: ["pr", "checks", "12"] }, { bin: "gh", args: ["pr", "merge", "12", "--squash"] }] });
-            assert.equal(run.outcome.ok, true);
-            assert.deepEqual(run.comments, [{ key: "TEST-1", body: "Merged #12." }]);
-          }`),
-        testCase(`export default async function (harness) { await harness.run(); }`, "unscripted"),
-        testCase(`export default async function () { await fetch("http://127.0.0.1:9/"); }`, "network"),
-      ],
-    });
-    expect(run.cases.map((each) => each.passed)).toEqual([true, false, false]);
-    expect(run.cases[1]!.failure).toContain('ctx.exec("gh", ["pr","checks","12"]) was not scripted');
-    expect(run.cases[2]!.failure).toContain("made a network call");
-    expect(run.coverage.lines.percent).toBeGreaterThan(50);
   });
 });

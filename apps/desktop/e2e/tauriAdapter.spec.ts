@@ -4,7 +4,6 @@ import path from "node:path";
 import { test } from "@playwright/test";
 import { closeApp, homeEnv, launchApp } from "./support/app.js";
 import { expect } from "./support/expect.js";
-import { target } from "./support/target.js";
 
 /**
  * Linux's Tauri adapter fails where Playwright would (rust/W8.md E1): a
@@ -12,7 +11,7 @@ import { target } from "./support/target.js";
  * assertions can fail. Each of these must throw, and say why.
  */
 test("the Tauri adapter's assertions and actions fail where Playwright's do", async () => {
-  test.skip(target !== "tauri" || process.platform !== "linux", "Linux's Tauri adapter only");
+  test.skip(process.platform !== "linux", "Linux's Tauri adapter only");
   const home = mkdtempSync(path.join(tmpdir(), "eo e2e tauri adapter "));
   const { app, window } = await launchApp(homeEnv(home));
   try {

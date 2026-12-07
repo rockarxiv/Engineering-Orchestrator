@@ -8,8 +8,8 @@
 //! itself is [`super::run_module`], the TypeScript launcher's protocol over the descriptors
 //! `eo-process` opens ([`eo_process::spawn_with_pipes`]).
 //!
-//! On Windows `eo-process` cannot yet open descriptors past stderr in a child, so a check there
-//! fails, saying so, and `jobs` is not Rust's by default on Windows (`owns.rs`).
+//! On Windows `eo-process` opens them as libuv does (W8's W-1), but no check has run there yet,
+//! so `jobs` is not Rust's by default on Windows (`owns.rs`).
 //!
 //! The shell and `eo-core-host` install [`ModuleHost`] with the keychain they found. With no
 //! host at all, [`NoModuleHost`] refuses every check as `configuredWatchCheck` refuses one with

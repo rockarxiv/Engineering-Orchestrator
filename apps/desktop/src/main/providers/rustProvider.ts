@@ -61,7 +61,7 @@ export type RustBackend = "claude" | "codex";
  * source tree it is the release build, found by walking up from here, as `claudeRustBridge.ts`
  * finds the bridge.
  */
-export function rustProviderHostPath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = process.resourcesPath): string | null {
+export function rustProviderHostPath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = (process as { resourcesPath?: string }).resourcesPath): string | null {
   // The scenario harness names the binary here rather than in an environment the agents' CLIs
   // would inherit and the harness observes (testing/scenarioRunner.ts).
   const named = (globalThis as { __EO_PROVIDER_HOST__?: string }).__EO_PROVIDER_HOST__;

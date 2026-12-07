@@ -1,4 +1,3 @@
-import type { BrowserWindow } from "electron";
 import type { Item } from "@eo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DbHandle } from "../db/client.js";
@@ -7,7 +6,6 @@ import { listRunsForItem, postComment } from "../db/repos/index.js";
 import { createTestItem, openMigratedTestDb } from "../db/testHelpers.js";
 import { createEngine } from "../engine.js";
 import { bridgePushChannels } from "../ipc/push.js";
-import { webContentsTransport } from "../platform/webContentsTransport.js";
 import { createFakeProvider } from "../providers/fake.js";
 import { createRoleWiring } from "../packs/developer/wiring.js";
 import { startTestWriteBridge } from "../testing/agentWrites.js";
@@ -109,10 +107,7 @@ describe("comments while a run is in flight", () => {
 describe("a comment reaching a window", () => {
   function bridgedWindow() {
     const send = vi.fn();
-    let destroyed = false;
-    const fake = { isDestroyed: () => destroyed, webContents: { send }, destroy: () => void (destroyed = true) };
-    const transport = webContentsTransport(fake as unknown as BrowserWindow);
-    return { send, dispose: bridgePushChannels(transport) };
+    return { send, dispose: bridgePushChannels({ send }) };
   }
 
   it("tells every window, whoever wrote it", () => {

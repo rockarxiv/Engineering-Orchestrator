@@ -18,12 +18,12 @@ export function pathKey(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): stri
  * A search path with every directory that holds an agent's CLI taken out,
  * and `first` put in front of what is left.
  *
- * The Electron e2e runs where no agent CLI is installed (CI), and its specs
- * that need a turn use EO's own `fake` provider. A developer's machine may
- * well have `claude` or `codex` on its PATH, and a launch that found one
- * could start a real turn. So the Tauri target drops the directory rather
- * than trusting that no spec will dispatch: `first` holds the `node` the
- * backend and its helpers need, and nothing else.
+ * The suite runs where no agent CLI is installed (CI), and its specs that
+ * need a turn use EO's own `fake` provider. A developer's machine may well
+ * have `claude` or `codex` on its PATH, and a launch that found one could
+ * start a real turn. So a launch drops the directory rather than trusting
+ * that no spec will dispatch: `first` holds the `node` the backend and its
+ * helpers need, and nothing else.
  */
 export function withoutAgentClis(
   searchPath: string,
@@ -39,7 +39,7 @@ export interface TauriEnvironmentInput {
   /** The spec's environment, from `homeEnv`: its HOME and anything its subject needs. */
   env: NodeJS.ProcessEnv;
   platform: NodeJS.Platform;
-  /** Where the launch keeps its data: `<home>/.config/Electron`, where the specs open `eo.db`. */
+  /** Where the launch keeps its data: `<home>/.config/Electron`, where the specs open `eo.db` (`userDataFor`). */
   userData: string;
   /** The Node the shell starts its backend with. */
   node: string;
@@ -58,16 +58,19 @@ export const LAUNCH_MARKER = "EO_E2E_LAUNCH";
 /**
  * The environment the shell is started with.
  *
- * - `EO_SHELL_USER_DATA` is the `--user-data-dir` the Electron target
- *   passes: `<home>/.config/Electron`, so `seedItem` and the specs that
- *   read `eo.db` find the database wherever the app runs.
+ * - `EO_SHELL_USER_DATA` is `<home>/.config/Electron`, where the Electron
+ *   build's e2e put `userData`, so `seedItem` and the specs that read
+ *   `eo.db` find the database wherever the app runs.
  * - `EO_SHELL_NODE` and `EO_SHELL_BACKEND` name this machine's Node and the
- *   built backend, which the shell spawns until L1.
+ *   built backend, which the shell spawns under a kill switch and on
+ *   Windows (L1).
  * - No `SHELL`: EO would otherwise ask a login shell for a PATH
  *   (`process/searchPath.ts`), which is this machine's and may hold an
  *   agent's CLI — the scenario harness leaves it out for the same reason.
  * - `EO_PASSWORD_STORE` is `basic` unless the spec names one: Chromium's
- *   plaintext store, which Playwright forces on every Electron it launches.
+ *   plaintext store, which the shell's keychain reads the variable for
+ *   (`apps/shell/src/keychain/linux.rs`), so no launch reaches this
+ *   machine's keyring unless its spec asks (`pickFromJira.spec.ts`).
  */
 export function tauriEnvironment(input: TauriEnvironmentInput): Record<string, string> {
   const strings: Record<string, string> = {};
@@ -84,7 +87,11 @@ export function tauriEnvironment(input: TauriEnvironmentInput): Record<string, s
   return strings;
 }
 
-/** The data directory a spec's home gives a launch, as `launchApp` names it for Electron. */
+/**
+ * The data directory a spec's home gives a launch. Named `Electron` because
+ * that is where the Electron build's e2e put `userData`, and every spec that
+ * opens `.config/Electron/eo.db` reads it from there.
+ */
 export function userDataFor(home: string): string {
   return path.join(home, ".config", "Electron");
 }

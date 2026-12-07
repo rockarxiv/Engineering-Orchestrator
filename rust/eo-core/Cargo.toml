@@ -190,10 +190,13 @@ aes-gcm = "0.10"
 sha2 = "0.10"
 hmac = "0.12"
 
+# The assistant's view deltas digest each message with SHA-1 (`core/roles/assist_deltas.rs`), on
+# every OS: held to linux and darwin below, it left the core unbuildable for Windows (W8 W-1).
+sha1 = "0.10"
+
 # os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
 [target.'cfg(not(windows))'.dependencies]
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
-sha1 = "0.10"
 
 # A webhook job's secret and os_crypt's nonce (src/ported/jobs.rs, src/ported/secrets.rs), on the
 # three platforms the shell had a random source for.

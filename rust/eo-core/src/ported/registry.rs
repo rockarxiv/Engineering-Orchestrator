@@ -497,11 +497,12 @@ pub fn installed_view() -> Value {
 /// The prompts directory an unpackaged backend resolves from its own entry script: what
 /// `shell/index.ts` passes `resolveResourcePaths` (`mainDir: join(entryDir, "..", "main")`), whose
 /// `prompts` is `join(mainDir, "..", "..", "src", "main", "packs", "developer", "prompts")`.
+/// Node's `join` folds `main/..` away by its spelling; the operating system resolves it only where
+/// `out/main` exists, which nothing builds since the Electron build went (rust/W8.md L2), so it is
+/// folded here too: two levels above `out/shell` is the app.
 pub fn development_prompts_dir(backend_entry: &Path) -> PathBuf {
     let entry_dir = backend_entry.parent().unwrap_or_else(|| Path::new(""));
     entry_dir
-        .join("..")
-        .join("main")
         .join("..")
         .join("..")
         .join("src")

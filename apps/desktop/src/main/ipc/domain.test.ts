@@ -1,7 +1,6 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BrowserWindow } from "electron";
 import { sql } from "drizzle-orm";
 import { ipcContract, jiraStateOf, uuidv7, type Agent, type Item, type Uuid } from "@eo/core";
 import { tick } from "@eo/engine";
@@ -68,7 +67,6 @@ import {
 import { createItemLock } from "../supervisor/itemLock.js";
 import { setActiveProjectCommand } from "./projectCommands.js";
 import { bridgePushChannels } from "./push.js";
-import { webContentsTransport } from "../platform/webContentsTransport.js";
 import { getItemDetail, listAgentViews, listArchivedSummaries, listInbox, listRunEventsPage, listItemSummaries, listPipelineStepViews, listPipelineViews, listWaitSteps } from "./domainQueries.js";
 import { buildTickInput } from "../supervisor/buildTickInput.js";
 
@@ -1341,10 +1339,7 @@ describe("item holds", () => {
 describe("telling the windows an item changed", () => {
   function bridgedWindow() {
     const send = vi.fn();
-    let destroyed = false;
-    const fake = { isDestroyed: () => destroyed, webContents: { send }, destroy: () => void (destroyed = true) };
-    const transport = webContentsTransport(fake as unknown as BrowserWindow);
-    const dispose = bridgePushChannels(transport);
+    const dispose = bridgePushChannels({ send });
     return { send, dispose };
   }
 

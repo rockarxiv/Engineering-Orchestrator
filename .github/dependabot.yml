@@ -14,11 +14,6 @@ updates:
           - minor
           - patch
     ignore:
-      # A major Electron upgrade is a deliberate story: it touches the native
-      # modules (better-sqlite3, node-pty) and the app's runtime.
-      - dependency-name: electron
-        update-types:
-          - version-update:semver-major
       # Its version in the pnpm catalog moves in lockstep with the Claude
       # runtime pin in apps/desktop/src/main/runtimes/catalog.ts, which
       # Dependabot cannot see, and is updated through its own process.
