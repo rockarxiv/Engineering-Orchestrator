@@ -154,19 +154,25 @@ test("after three reloads the person is told, and Try again loads the page", asy
     const window = await markedWindow(page, "before the crashes");
     const title = () => titleOf(window);
 
-    // Each of the three reloads, and the web process each starts killed in its turn, once its page has its title.
+    // Each of the three reloads, and the web process each starts killed in its turn, once its page
+    // has loaded. The window's title says so only after the first: the page set the mark itself, so
+    // WebKitGTK tells the window when a fresh load puts "EO" back. After that the page's title is
+    // "EO" before each crash and after each reload, and WebKitGTK says nothing of a title that has
+    // not changed, so a later reload is watched through the shell's own word that EO's page, and
+    // not an error page, finished loading, in a web process the crash did not take.
+    let killed: number[] = [];
     for (let reload = 1; reload <= 3; reload += 1) {
-      await crash(app);
+      killed = await crash(app);
       await expect.poll(() => count(log, `[eo] reloading the main window (${reload} of 3)`), { timeout: 10_000 }).toBe(1);
       try {
         await expect.poll(() => count(log, `[eo] the main window loaded again (reload ${reload} of 3)`), { message: `reload ${reload}'s page loaded`, timeout: 30_000 }).toBe(1);
-        await expect.poll(title, { message: `the page after reload ${reload}`, timeout: 10_000 }).not.toBe("before the crashes");
+        if (reload === 1) await expect.poll(title, { message: "the page after reload 1", timeout: 10_000 }).not.toBe("before the crashes");
+        expect(webProcesses(app).filter((pid) => !killed.includes(pid)).length).toBeGreaterThan(0);
       } catch (error) {
         // Said, since WebKitWebDriver's session is gone with the page and the window is all there is.
         const tail = logged(log).split("\n").slice(-40).join("\n");
         throw new Error(`${error instanceof Error ? error.message : String(error)}\nweb processes: ${JSON.stringify(webProcesses(app))}\nEO's log, last 40 lines:\n${tail}`, { cause: error });
       }
-      xdotool(["set_window", "--name", "before the crashes", window]);
       expect(windowTitled(GAVE_UP)).toBe("");
     }
 
@@ -178,7 +184,8 @@ test("after three reloads the person is told, and Try again loads the page", asy
       count(log, "[eo] the main window still could not load after 3 reloads (last: the renderer process crashed); telling the person rather than leaving it blank"),
     ).toBe(1);
     await new Promise((done) => setTimeout(done, 2_000));
-    expect(title()).toBe("before the crashes");
+    expect(logged(log).split("\n").filter((said) => said.startsWith("[eo] reloading the main window")).length).toBe(3);
+    expect(logged(log).split("\n").filter((said) => said.startsWith("[eo] the main window loaded again")).length).toBe(3);
 
     // Drawn and mapped before it takes keys; "Try again" is the default button.
     await new Promise((done) => setTimeout(done, 500));
@@ -186,7 +193,6 @@ test("after three reloads the person is told, and Try again loads the page", asy
     xdotool(["key", "--clearmodifiers", "Return"]);
     await expect.poll(() => count(log, "[eo] reloading the main window, as the person asked"), { timeout: 10_000 }).toBe(1);
     await expect.poll(() => count(log, "[eo] the main window loaded again, as the person asked"), { timeout: 30_000 }).toBe(1);
-    await expect.poll(title, { message: "the page, as the person asked", timeout: 10_000 }).not.toBe("before the crashes");
     expect(webProcesses(app).length).toBeGreaterThan(0);
     expect(windowTitled(GAVE_UP)).toBe("");
   } finally {
