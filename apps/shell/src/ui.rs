@@ -264,6 +264,24 @@ pub fn app_path(search: Option<&str>, hash: Option<&str>) -> String {
     path
 }
 
+/// What wry starts WebView2 with when it is given nothing (wry's `webview2/mod.rs`): the mini menu,
+/// the PDF toolbar's and SmartScreen off, and media allowed to play, as Tauri's windows default to.
+const WRY_WEBVIEW2_ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+
+/// The arguments the windows' WebView2 starts with when `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`
+/// holds some: wry's own, then those.
+///
+/// WebView2 reads that variable only when the app passes no arguments of its own, and wry always
+/// passes some, so on its own the variable did nothing: the Windows end-to-end specs asked for
+/// `--remote-debugging-port` through it, as Playwright's WebView2 guide does, and the port never
+/// opened. Every window gets the same arguments, since WebView2 refuses a second set for the same
+/// data directory. `None` leaves wry's arguments to wry.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn webview2_arguments(asked: Option<&str>) -> Option<String> {
+    let asked = asked.map(str::trim).filter(|asked| !asked.is_empty())?;
+    Some(format!("{WRY_WEBVIEW2_ARGUMENTS} {asked}"))
+}
+
 /// What every window shares: the bridge, the title from the page, no windows of its own, and
 /// a show once loaded. `loaded` is told about every finished main-frame load.
 fn builder<'a>(
@@ -275,7 +293,17 @@ fn builder<'a>(
 ) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     let opener = app.clone();
     let navigator = app.clone();
-    WebviewWindowBuilder::new(app, label, WebviewUrl::App(path.into()))
+    let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App(path.into()));
+    #[cfg(windows)]
+    let builder = match webview2_arguments(
+        std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")
+            .ok()
+            .as_deref(),
+    ) {
+        Some(arguments) => builder.additional_browser_args(&arguments),
+        None => builder,
+    };
+    builder
         .title("EO")
         .visible(false)
         .initialization_script(bridge_script(label, colours))
@@ -500,6 +528,19 @@ pub fn bounds_path(user_data: &Path, label: &str) -> Option<std::path::PathBuf> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn webview2_arguments_keep_wrys_and_add_what_was_asked() {
+        assert_eq!(
+            webview2_arguments(Some(" --remote-debugging-port=9222 ")).as_deref(),
+            Some(
+                "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+                 --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222"
+            )
+        );
+        assert_eq!(webview2_arguments(None), None);
+        assert_eq!(webview2_arguments(Some("  ")), None);
+    }
 
     #[test]
     fn windows_load_the_page_electron_loads() {
