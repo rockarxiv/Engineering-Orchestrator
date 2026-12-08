@@ -333,6 +333,11 @@ const MOST_LINKS: usize = 40;
 /// included), walked a component at a time as the kernel walks it; an error where it cannot be
 /// told (a link loop, no access).
 pub fn where_it_lands(path: &str) -> Result<String, String> {
+    // Windows: the path made absolute as Node's win32 `path.resolve` makes it, then the
+    // filesystem's own spelling of it, which follows every link on the way.
+    if cfg!(windows) {
+        return canonical(&crate::node_path::win32::resolve(&[path]));
+    }
     let start = if is_absolute(path) {
         path.to_owned()
     } else {
@@ -392,6 +397,9 @@ fn root_length(path: &str) -> usize {
 }
 
 fn is_absolute(path: &str) -> bool {
+    if cfg!(windows) {
+        return crate::node_path::win32::is_absolute(path);
+    }
     path.starts_with('/')
 }
 
@@ -408,6 +416,9 @@ fn join2(a: &str, b: &str) -> String {
 
 /// `path.resolve(path)`.
 fn resolve(path: &str) -> String {
+    if cfg!(windows) {
+        return crate::node_path::win32::resolve(&[path]);
+    }
     if is_absolute(path) {
         normalize(path)
     } else {
@@ -417,6 +428,9 @@ fn resolve(path: &str) -> String {
 
 /// `path.relative(from, to)` on POSIX.
 fn relative(from: &str, to: &str) -> String {
+    if cfg!(windows) {
+        return crate::node_path::win32::relative(from, to);
+    }
     let from = resolve(from);
     let to = resolve(to);
     if from == to {
@@ -442,7 +456,7 @@ fn canonical(path: &str) -> Result<String, String> {
     loop {
         match std::fs::canonicalize(&existing) {
             Ok(real) => {
-                let real = real.to_string_lossy().into_owned();
+                let real = without_verbatim(&real.to_string_lossy());
                 let mut parts: Vec<&str> = vec![real.as_str()];
                 parts.extend(rest.iter().map(String::as_str));
                 return Ok(super::paths::join(&parts));
@@ -465,8 +479,20 @@ fn canonical(path: &str) -> Result<String, String> {
     }
 }
 
+/// A path as `realpathSync.native` prints it: Windows' `canonicalize` answers in the verbatim
+/// form (`\\?\C:\x`, `\\?\UNC\server\share`), which no path the fence is compared with is in.
+fn without_verbatim(path: &str) -> String {
+    if let Some(share) = path.strip_prefix(r"\\?\UNC\") {
+        return format!(r"\\{share}");
+    }
+    path.strip_prefix(r"\\?\").unwrap_or(path).to_owned()
+}
+
 /// `path.basename(path)`.
 fn basename_of(path: &str) -> String {
+    if cfg!(windows) {
+        return crate::node_path::win32::basename(path).to_owned();
+    }
     path.trim_end_matches('/')
         .rsplit('/')
         .next()
@@ -520,7 +546,8 @@ fn outside(target: &str, fence: &CallFence, landing: Option<&str>) -> Value {
 /// Whether `target` is `root` or under it, as paths.
 fn inside(root: &str, target: &str) -> bool {
     let rel = relative(&resolve(root), target);
-    rel.is_empty() || (rel != ".." && !rel.starts_with("../") && !is_absolute(&rel))
+    let up = if cfg!(windows) { "..\\" } else { "../" };
+    rel.is_empty() || (rel != ".." && !rel.starts_with(up) && !is_absolute(&rel))
 }
 
 static PATCH_LINE: LazyLock<Regex> = LazyLock::new(|| {
@@ -1714,6 +1741,16 @@ impl Parser<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_verbatim_path_is_spelled_as_realpath_spells_it() {
+        assert_eq!(without_verbatim(r"\\?\C:\work\tree"), r"C:\work\tree");
+        assert_eq!(
+            without_verbatim(r"\\?\UNC\server\share\x"),
+            r"\\server\share\x"
+        );
+        assert_eq!(without_verbatim("/home/x"), "/home/x");
+    }
 
     #[test]
     fn a_line_is_split_into_the_commands_it_runs() {

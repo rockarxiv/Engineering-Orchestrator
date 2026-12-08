@@ -246,6 +246,9 @@ fn is_within(child: &str, parent: &str) -> bool {
 
 /// `path.relative(from, to)` for two absolute posix paths.
 fn relative(from: &str, to: &str) -> String {
+    if cfg!(windows) {
+        return eo_core::node_path::win32::relative(from, to);
+    }
     let from = git::resolve(from);
     let to = git::resolve(to);
     if from == to {

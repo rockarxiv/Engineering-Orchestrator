@@ -934,10 +934,16 @@ pub fn resolve_from(base: &str, path: &str) -> String {
     }
 }
 
-// ── Paths, as `node:path` spells them (posix) ───────────────────────────────────────────
+// ── Paths, as `node:path` spells them ───────────────────────────────────────────────────
+//
+// POSIX's here, and on Windows Node's win32 ones (`eo_core::node_path`), as Electron's `path`
+// was there: a `C:\` path is absolute, and `\` separates as `/` does.
 
 /// `path.normalize(path)`.
 pub fn normalize(path: &str) -> String {
+    if cfg!(windows) {
+        return eo_core::node_path::win32::normalize(path);
+    }
     if path.is_empty() {
         return ".".to_owned();
     }
@@ -973,6 +979,9 @@ pub fn normalize(path: &str) -> String {
 
 /// `path.join(...parts)`.
 pub fn join(parts: &[&str]) -> String {
+    if cfg!(windows) {
+        return eo_core::node_path::win32::join(parts);
+    }
     let joined: Vec<&str> = parts
         .iter()
         .copied()
@@ -986,6 +995,9 @@ pub fn join(parts: &[&str]) -> String {
 
 /// `path.resolve(path)` against the working directory.
 pub fn resolve(path: &str) -> String {
+    if cfg!(windows) {
+        return eo_core::node_path::win32::resolve(&[path]);
+    }
     if path.starts_with('/') {
         let resolved = normalize(path);
         return resolved
@@ -1001,6 +1013,9 @@ pub fn resolve(path: &str) -> String {
 
 /// `path.dirname(path)`.
 pub fn dirname(path: &str) -> String {
+    if cfg!(windows) {
+        return eo_core::node_path::win32::dirname(path).to_owned();
+    }
     let trimmed = path.trim_end_matches('/');
     if trimmed.is_empty() {
         return if path.starts_with('/') { "/" } else { "." }.to_owned();
@@ -1014,6 +1029,9 @@ pub fn dirname(path: &str) -> String {
 
 /// `path.basename(path)`.
 pub fn basename(path: &str) -> String {
+    if cfg!(windows) {
+        return eo_core::node_path::win32::basename(path).to_owned();
+    }
     let trimmed = path.trim_end_matches('/');
     trimmed
         .rfind('/')

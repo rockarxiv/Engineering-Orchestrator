@@ -1,11 +1,15 @@
 //! Node's `path` on POSIX (`path.join`, `path.resolve`, `path.dirname`), as the TypeScript this
-//! module ports builds its paths, and `localeCompare` as the ported channels approximate it.
+//! module ports builds its paths, and `localeCompare` as the ported channels approximate it. On
+//! Windows the paths are Node's win32 ones (`crate::node_path`), as Electron's `path` was there.
 
 use std::cmp::Ordering;
 
 /// `path.normalize`: `.` and empty segments dropped, `..` taken back, a trailing separator kept
 /// off; `.` for nothing.
 pub fn normalize(path: &str) -> String {
+    if cfg!(windows) {
+        return crate::node_path::win32::normalize(path);
+    }
     let absolute = path.starts_with('/');
     let mut kept: Vec<&str> = Vec::new();
     for segment in path.split('/') {
@@ -31,6 +35,9 @@ pub fn normalize(path: &str) -> String {
 
 /// `path.join(...parts)`.
 pub fn join(parts: &[&str]) -> String {
+    if cfg!(windows) {
+        return crate::node_path::win32::join(parts);
+    }
     let joined = parts
         .iter()
         .filter(|part| !part.is_empty())
@@ -45,6 +52,9 @@ pub fn join(parts: &[&str]) -> String {
 
 /// `path.resolve(base, target)`, with `base` already absolute.
 pub fn resolve(base: &str, target: &str) -> String {
+    if cfg!(windows) {
+        return crate::node_path::win32::resolve(&[base, target]);
+    }
     if target.starts_with('/') {
         normalize(target)
     } else {
@@ -54,6 +64,9 @@ pub fn resolve(base: &str, target: &str) -> String {
 
 /// `path.dirname(path)`.
 pub fn dirname(path: &str) -> String {
+    if cfg!(windows) {
+        return crate::node_path::win32::dirname(path).to_owned();
+    }
     let trimmed = path.trim_end_matches('/');
     match trimmed.rfind('/') {
         Some(0) => "/".to_owned(),
@@ -66,6 +79,9 @@ pub fn dirname(path: &str) -> String {
 /// `path.extname(path)`: from the last `.` of the last segment, unless that is its first
 /// character.
 pub fn extname(path: &str) -> &str {
+    if cfg!(windows) {
+        return crate::node_path::win32::extname(path);
+    }
     let base = path.rsplit('/').next().unwrap_or(path);
     match base.rfind('.') {
         Some(0) | None => "",

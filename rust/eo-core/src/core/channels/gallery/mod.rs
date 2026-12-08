@@ -570,8 +570,16 @@ fn agent_text<'a>(agent: &'a Value, key: &str) -> &'a str {
     agent[key].as_str().unwrap_or_default()
 }
 
-/// `basename(path) || path`, as Node's `path.basename` reads a POSIX path.
+/// `basename(path) || path`, as Node's `path.basename` reads a path here (win32's on Windows).
 fn basename_or(path: &str) -> String {
+    if cfg!(windows) {
+        let name = crate::node_path::win32::basename(path);
+        return if name.is_empty() {
+            path.to_owned()
+        } else {
+            name.to_owned()
+        };
+    }
     let trimmed = path.trim_end_matches('/');
     let name = trimmed.rsplit('/').next().unwrap_or_default();
     if name.is_empty() {
