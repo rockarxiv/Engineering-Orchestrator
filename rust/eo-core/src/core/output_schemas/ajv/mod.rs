@@ -33,12 +33,15 @@
 //!
 //! **What is not read here** is [`Compiled::Unknown`], and whoever asked leaves the call to the
 //! backend as before: an `$id` or a reference whose URI `fast-uri` might rewrite ([`ids`] reads
-//! the rest, W8 LF-4), `$dynamicRef` and `$recursiveRef`, `unevaluatedProperties` and
-//! `unevaluatedItems`, `$async`, a `$ref` that is not a plain pointer into the document, a
+//! the rest, W8 LF-4), `$dynamicRef` and `$recursiveRef`, what ajv tracks of the evaluated
+//! properties and items where [`evaluated`] does not follow it (beside a reference ajv compiles
+//! into a function of its own, inside an `if`, or where ajv's validator throws), `$async`, a
+//! `$ref` that is not a plain pointer into the document, a
 //! `pattern` JavaScript and `regex` do not read alike or that JavaScript refuses (V8's sentence),
 //! a property named after one of `Object.prototype`'s, and references that return to the same
 //! value without reading further (which JavaScript overflows its stack on).
 
+mod evaluated;
 mod ids;
 pub mod pattern;
 
@@ -84,8 +87,8 @@ pub fn compile(document: &Value) -> Compiled {
 /// Whether `ajv.compile(document)` throws, and nothing more: the question `compiledSchemaFor`,
 /// `fieldProblems` and the registry's listing ask (W8 LF-1). It answers where [`compile`] cannot
 /// only because reading a *value* against the document turns on what is not read here, and
-/// compiling does not: `unevaluatedProperties` and `unevaluatedItems` (applicators `Ajv2020`
-/// compiles as any other), a property named as `Object.prototype`'s are, references that return
+/// compiling does not: the evaluated properties and items where [`evaluated`] does not follow
+/// ajv's tracking of them, a property named as `Object.prototype`'s are, references that return
 /// to the same value (which overflow JavaScript's stack when a value is read, not when the
 /// document is compiled), and a `pattern` JavaScript compiles whose meaning `regex` does not share
 /// (a lookaround, a back-reference, `\B`, a property escape: [`pattern::compiles`]). A
@@ -123,7 +126,7 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
         }
         _ => return Compiled::Throws("schema must be object or boolean".into()),
     };
-    if let Some(reason) = unread(document, compiling_only) {
+    if let Some(reason) = unread(document) {
         return Compiled::Unknown(reason);
     }
     // `_addSchema`: the ids and anchors registered (`getSchemaRefs`) before the meta-schema is
@@ -220,7 +223,7 @@ const NUMBER: [&str; 6] = [
     "format",
 ];
 const STRING: [&str; 4] = ["maxLength", "minLength", "pattern", "format"];
-const ARRAY: [&str; 8] = [
+const ARRAY: [&str; 9] = [
     "maxItems",
     "minItems",
     "prefixItems",
@@ -229,8 +232,9 @@ const ARRAY: [&str; 8] = [
     "uniqueItems",
     "maxContains",
     "minContains",
+    "unevaluatedItems",
 ];
-const OBJECT: [&str; 10] = [
+const OBJECT: [&str; 11] = [
     "maxProperties",
     "minProperties",
     "required",
@@ -241,10 +245,10 @@ const OBJECT: [&str; 10] = [
     "patternProperties",
     "dependentRequired",
     "dependentSchemas",
+    "unevaluatedProperties",
 ];
-const POST: [&str; 2] = ["unevaluatedProperties", "unevaluatedItems"];
 /// `Ajv2019`'s array group: a tuple is `items` as a list, `additionalItems` past it.
-const ARRAY_2019: [&str; 8] = [
+const ARRAY_2019: [&str; 9] = [
     "maxItems",
     "minItems",
     "additionalItems",
@@ -253,6 +257,7 @@ const ARRAY_2019: [&str; 8] = [
     "uniqueItems",
     "maxContains",
     "minContains",
+    "unevaluatedItems",
 ];
 /// Draft-07's `Ajv`: the same, without `maxContains` and `minContains`.
 const ARRAY_07: [&str; 6] = [
@@ -314,18 +319,12 @@ impl Dialect {
         }
     }
 
-    /// An object's: draft-07 has neither `dependentRequired` nor `dependentSchemas`.
+    /// An object's: draft-07 has neither `dependentRequired` nor `dependentSchemas`, nor
+    /// `unevaluatedProperties` (the unevaluated vocabulary's keywords close their type's group).
     fn object(self) -> &'static [&'static str] {
         match self {
             Self::Draft07 => &OBJECT[..8],
             Self::Draft2020 | Self::Draft2019 => &OBJECT,
-        }
-    }
-
-    fn post(self) -> &'static [&'static str] {
-        match self {
-            Self::Draft07 => &[],
-            Self::Draft2020 | Self::Draft2019 => &POST,
         }
     }
 
@@ -342,19 +341,13 @@ impl Dialect {
 }
 
 /// Keywords whose reading is not ported: any of them anywhere is [`Compiled::Unknown`].
-const UNREAD: [(&str, &str); 7] = [
+const UNREAD: [(&str, &str); 5] = [
     ("$dynamicAnchor", "a $dynamicAnchor"),
     ("$dynamicRef", "a $dynamicRef"),
     ("$recursiveAnchor", "a $recursiveAnchor"),
     ("$recursiveRef", "a $recursiveRef"),
-    ("unevaluatedProperties", "unevaluatedProperties"),
-    ("unevaluatedItems", "unevaluatedItems"),
     ("$async", "$async"),
 ];
-
-/// Of [`UNREAD`], the applicators [`compiles`] walks as any other, since only reading a value
-/// against them is not ported.
-const COMPILED_ALIKE: [&str; 2] = ["unevaluatedProperties", "unevaluatedItems"];
 
 /// The names every plain object inherits: `data[name] !== undefined` is true of them on any
 /// object.
@@ -395,7 +388,6 @@ fn is_rule(dialect: Dialect, keyword: &str) -> bool {
         || STRING.contains(&keyword)
         || dialect.array().contains(&keyword)
         || dialect.object().contains(&keyword)
-        || dialect.post().contains(&keyword)
 }
 
 /// `schemaHasRules`.
@@ -437,21 +429,17 @@ fn schema_properties(map: Option<&Value>) -> Vec<&str> {
 
 /// The first keyword the judge does not read, anywhere a schema could be (data under `const`,
 /// `enum`, `default` and `examples` aside).
-fn unread(value: &Value, compiling_only: bool) -> Option<&'static str> {
+fn unread(value: &Value) -> Option<&'static str> {
     match value {
-        Value::Array(values) => values
-            .iter()
-            .find_map(|value| unread(value, compiling_only)),
+        Value::Array(values) => values.iter().find_map(unread),
         Value::Object(fields) => fields.iter().find_map(|(key, child)| {
-            if let Some((_, reason)) = UNREAD.iter().find(|(keyword, _)| {
-                keyword == key && !(compiling_only && COMPILED_ALIKE.contains(keyword))
-            }) {
+            if let Some((_, reason)) = UNREAD.iter().find(|(keyword, _)| keyword == key) {
                 return Some(*reason);
             }
             if matches!(key.as_str(), "const" | "enum" | "default" | "examples") {
                 return None;
             }
-            unread(child, compiling_only)
+            unread(child)
         }),
         _ => None,
     }
@@ -793,6 +781,7 @@ impl<'a> Scope<'a> {
         if !has_rules(self.dialect, keywords) {
             return;
         }
+        let outer = doc;
         let doc = match &self.ids {
             Some(ids) => ids.enter(doc, schema).unwrap_or(doc),
             None => doc,
@@ -923,6 +912,41 @@ impl<'a> Scope<'a> {
                 Group::String => Self::string(keywords, data, path, out),
                 Group::Array => self.array(doc, keywords, data, path, out, depth),
                 Group::Object => self.object(doc, keywords, data, path, out, depth),
+            }
+            // The unevaluated vocabulary closes its type's group, reading what the context
+            // evaluated before it.
+            let rest = match group {
+                Group::Array => keywords.get("unevaluatedItems"),
+                Group::Object => keywords.get("unevaluatedProperties"),
+                _ => None,
+            };
+            if let Some(rest) = rest.filter(|_| self.tracks()) {
+                let before = self
+                    .state(outer, schema, Some(data), depth, false)
+                    .unwrap_or_default();
+                match data {
+                    Value::Array(items) => {
+                        self.unevaluated_items(
+                            doc,
+                            rest,
+                            items,
+                            before.items_read,
+                            path,
+                            out,
+                            depth,
+                        );
+                    }
+                    Value::Object(fields) => self.unevaluated_properties(
+                        doc,
+                        rest,
+                        fields,
+                        &before.props,
+                        path,
+                        out,
+                        depth,
+                    ),
+                    _ => {}
+                }
             }
         }
     }
@@ -1540,6 +1564,22 @@ impl<'a> Walk<'_, 'a> {
         if !has_rules(d, keywords) {
             return Ok(());
         }
+        // What ajv tracks of the evaluated properties and items, where it is read: a value is
+        // read here only where that tracking is followed (`evaluated.rs`).
+        if !self.compiling_only
+            && self.scope.tracks()
+            && [
+                "patternProperties",
+                "unevaluatedProperties",
+                "unevaluatedItems",
+            ]
+            .iter()
+            .any(|keyword| keywords.contains_key(*keyword))
+        {
+            self.scope
+                .state(doc, schema, None, 0, true)
+                .map_err(Compiled::Unknown)?;
+        }
         let doc = match &self.scope.ids {
             Some(ids) => ids.enter(doc, schema).map_err(Compiled::Unknown)?,
             None => doc,
@@ -1566,8 +1606,7 @@ impl<'a> Walk<'_, 'a> {
             .chain(&NUMBER)
             .chain(&STRING)
             .chain(d.array())
-            .chain(d.object())
-            .chain(d.post());
+            .chain(d.object());
         let mut seen: HashSet<&str> = HashSet::new();
         for keyword in order {
             let Some(value) = keywords.get(*keyword) else {
@@ -1716,17 +1755,12 @@ impl<'a> Walk<'_, 'a> {
                         }
                     }
                 }
-                "unevaluatedProperties" | "unevaluatedItems" if self.compiling_only => {
+                "unevaluatedProperties" | "unevaluatedItems" => {
                     if !always_valid(d, value) {
                         self.schema(doc, value)?;
                     }
                 }
-                "unevaluatedProperties"
-                | "unevaluatedItems"
-                | "$dynamicRef"
-                | "$dynamicAnchor"
-                | "$recursiveRef"
-                | "$recursiveAnchor" => {
+                "$dynamicRef" | "$dynamicAnchor" | "$recursiveRef" | "$recursiveAnchor" => {
                     return Err(Compiled::Unknown("a keyword not read here"));
                 }
                 _ => {}

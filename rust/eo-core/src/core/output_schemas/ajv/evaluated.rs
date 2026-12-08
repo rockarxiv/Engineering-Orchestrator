@@ -1,0 +1,691 @@
+//! What ajv's `Ajv2019` and `Ajv2020` (`opts.unevaluated`) track of the properties and items a
+//! schema has evaluated, for `unevaluatedProperties` and `unevaluatedItems` (W8 LF-4).
+//!
+//! ajv tracks them twice over: in its code generator, where `it.props` is `undefined`, a static
+//! set of names, `true`, or a `Name` (a variable in the generated code), and in that variable at
+//! run time. Which of the two a context holds turns on the order its keywords are compiled in,
+//! not on the value read, and the two answer differently:
+//!
+//! - A static set is matched by `key !== "a"`, a variable by `props[key]`, which every name a
+//!   plain object inherits (`constructor`, `toString`, …) passes.
+//! - A variable is declared where the merge that made it is generated: a passing branch's
+//!   (`anyOf`, `oneOf`, `then`, `else`) is declared inside that branch's `if (valid)`, so a
+//!   branch that fails leaves it `undefined`, and the names merged into it before are lost.
+//! - A merge into an `undefined` context takes the branch's own variable, whatever the branch
+//!   came to: a failing branch's `patternProperties` names still count.
+//! - `unevaluatedItems` compares the length with the variable: `undefined` never fails, and
+//!   `true` is read as 1 (`must NOT have more than true items`).
+//!
+//! [`Scope::state`] is that tracking: the compiled shape, and, where the context was run, the
+//! variable's value. What ajv would throw on or read past the end of (`patternProperties`
+//! setting a name on a variable a failed branch left `undefined`, `unevaluatedItems` reading an
+//! item at index `true`), and what is compiled into another function (a `$ref` ajv does not
+//! inline, whose tracking crosses calls), is [`Hazard`]: the judge does not vouch for the
+//! document, and whoever asked hands it on.
+
+use std::collections::BTreeSet;
+
+use serde_json::{Map, Value};
+
+use super::{
+    Dialect, Fault, OBJECT_PROTOTYPE, Pointed, Scope, always_valid, has_rules, has_rules_but_ref,
+    js_keys, present, regex, schema_properties,
+};
+
+/// Why ajv's tracking is not followed here.
+pub(super) type Hazard = &'static str;
+
+/// The run-time value of ajv's `props` variable.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Keys {
+    /// Never assigned: declared inside a block that did not run.
+    Undefined,
+    All,
+    Some(BTreeSet<String>),
+}
+
+/// `it.props`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Props {
+    Undefined,
+    Static(BTreeSet<String>),
+    All,
+    Named(Keys),
+    /// Merged from a function ajv compiles apart.
+    Opaque,
+}
+
+/// The run-time value of ajv's `items` variable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Upto {
+    Undefined,
+    All,
+    To(usize),
+}
+
+/// `it.items`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Items {
+    Undefined,
+    Static(usize),
+    All,
+    Named(Upto),
+    Opaque,
+}
+
+/// A context's `it.props` and `it.items`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Evaluated {
+    pub(super) props: Props,
+    pub(super) items: Items,
+    /// `it.items` where the array's group ends, which is what `unevaluatedItems` (that group's
+    /// last keyword) reads: an object's keywords come after it, and may merge items too.
+    pub(super) items_read: Items,
+}
+
+impl Default for Evaluated {
+    fn default() -> Self {
+        Self {
+            props: Props::Undefined,
+            items: Items::Undefined,
+            items_read: Items::Undefined,
+        }
+    }
+}
+
+fn union(mut to: BTreeSet<String>, from: &BTreeSet<String>) -> BTreeSet<String> {
+    to.extend(from.iter().cloned());
+    to
+}
+
+/// A `props` variable's value once `to = to || {}` and `from`'s names are set on it.
+fn set_on(to: Keys, from: &BTreeSet<String>) -> Keys {
+    match to {
+        Keys::All => Keys::All,
+        Keys::Undefined => Keys::Some(from.clone()),
+        Keys::Some(names) => Keys::Some(union(names, from)),
+    }
+}
+
+/// `mergeEvaluated.props(gen, from, to, toName)`, its generated code run where `run`.
+fn merge_props(to: Props, from: &Props, to_name: bool, run: bool) -> Props {
+    let merged = match (to, from) {
+        (_, Props::Opaque) | (Props::Opaque, _) => Props::Opaque,
+        (Props::Undefined, from) => from.clone(),
+        // `mergeNames`.
+        (Props::Named(to), Props::Named(from)) => Props::Named(match (to, from) {
+            (to, _) if !run => to,
+            (to @ Keys::All, _) | (to, Keys::Undefined) => to,
+            (_, Keys::All) => Keys::All,
+            (to, Keys::Some(names)) => set_on(to, names),
+        }),
+        // `mergeToName` into `to`.
+        (Props::Named(to), from) => Props::Named(match (to, from) {
+            (to, _) if !run => to,
+            (Keys::All, _) => Keys::All,
+            (_, Props::All) => Keys::All,
+            (to, Props::Static(names)) => set_on(to, names),
+            (to, _) => to,
+        }),
+        // `mergeToName` into `from`, which is then the context's.
+        (to, Props::Named(from)) => Props::Named(match (from.clone(), &to) {
+            (from, _) if !run => from,
+            (Keys::All, _) => Keys::All,
+            (_, Props::All) => Keys::All,
+            (from, Props::Static(names)) => set_on(from, names),
+            (from, _) => from,
+        }),
+        // `mergeValues`.
+        (_, Props::All) => Props::All,
+        (Props::Static(to), Props::Static(from)) => Props::Static(union(to, from)),
+        (to, Props::Static(_) | Props::Undefined) => to,
+    };
+    if !to_name {
+        return merged;
+    }
+    // `resultToName`: a variable declared here, assigned only where this runs.
+    match merged {
+        Props::Named(_) | Props::Opaque => merged,
+        _ if !run => Props::Named(Keys::Undefined),
+        Props::Static(names) => Props::Named(Keys::Some(names)),
+        Props::All => Props::Named(Keys::All),
+        Props::Undefined => Props::Named(Keys::Undefined),
+    }
+}
+
+/// JavaScript's `a > b ? a : b` on two `items` values, `undefined` comparing false.
+fn larger(a: Upto, b: Upto) -> Upto {
+    match (a, b) {
+        (Upto::To(a), Upto::To(b)) if a > b => Upto::To(a),
+        _ => b,
+    }
+}
+
+fn upto(items: Items) -> Upto {
+    match items {
+        Items::Static(count) => Upto::To(count),
+        Items::All => Upto::All,
+        Items::Named(value) => value,
+        Items::Undefined | Items::Opaque => Upto::Undefined,
+    }
+}
+
+/// `mergeEvaluated.items(gen, from, to, toName)`, its generated code run where `run`.
+fn merge_items(to: Items, from: Items, to_name: bool, run: bool) -> Items {
+    let merged = match (to, from) {
+        (_, Items::Opaque) | (Items::Opaque, _) => Items::Opaque,
+        (Items::Undefined, from) => from,
+        // `mergeNames`: `if (to !== true && from !== undefined) to = from === true ? true : …`.
+        (Items::Named(to), Items::Named(from)) => Items::Named(match (to, from) {
+            (to, _) if !run => to,
+            (to @ Upto::All, _) | (to, Upto::Undefined) => to,
+            (_, Upto::All) => Upto::All,
+            (to, from) => larger(to, from),
+        }),
+        // `mergeToName` into `to`.
+        (Items::Named(to), from) => Items::Named(match (to, upto(from)) {
+            (to, _) if !run => to,
+            (Upto::All, _) | (_, Upto::All) => Upto::All,
+            (to, from) => larger(to, from),
+        }),
+        // `mergeToName` into `from`.
+        (to, Items::Named(from)) => Items::Named(match (from, upto(to)) {
+            (from, _) if !run => from,
+            (Upto::All, _) | (_, Upto::All) => Upto::All,
+            (from, to) => larger(from, to),
+        }),
+        // `mergeValues`.
+        (_, Items::All) => Items::All,
+        (Items::Static(to), Items::Static(from)) => Items::Static(to.max(from)),
+        (to, _) => to,
+    };
+    if !to_name {
+        return merged;
+    }
+    match merged {
+        Items::Named(_) | Items::Opaque => merged,
+        _ if !run => Items::Named(Upto::Undefined),
+        other => Items::Named(upto(other)),
+    }
+}
+
+impl Evaluated {
+    /// `KeywordCxt.mergeEvaluated(schemaCxt, toName)`.
+    fn merge(&mut self, from: &Evaluated, to_name: bool, run: bool) {
+        if self.props != Props::All && from.props != Props::Undefined {
+            let to = std::mem::replace(&mut self.props, Props::Undefined);
+            self.props = merge_props(to, &from.props, to_name, run);
+        }
+        if self.items != Items::All && from.items != Items::Undefined {
+            self.items = merge_items(self.items, from.items, to_name, run);
+        }
+    }
+
+    /// `KeywordCxt.mergeValidEvaluated(schemaCxt, valid)`: the merge inside `if (valid)`, and
+    /// whether there was one.
+    fn merge_valid(&mut self, from: &Evaluated, valid: bool) -> bool {
+        if self.props == Props::All && self.items == Items::All {
+            return false;
+        }
+        self.merge(from, true, valid);
+        true
+    }
+}
+
+/// `hasRef`: whether any object in `value` has a reference keyword (`inlineRef` refuses to
+/// inline a schema that does).
+fn has_ref(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => fields.iter().any(|(key, child)| {
+            matches!(
+                key.as_str(),
+                "$ref" | "$recursiveRef" | "$recursiveAnchor" | "$dynamicRef" | "$dynamicAnchor"
+            ) || has_ref(child)
+        }),
+        Value::Array(values) => values.iter().any(has_ref),
+        _ => false,
+    }
+}
+
+impl Scope<'_> {
+    /// Whether ajv tracks what is evaluated in this dialect (`opts.unevaluated`).
+    pub(super) fn tracks(&self) -> bool {
+        self.dialect != Dialect::Draft07
+    }
+
+    /// `schema`'s context once compiled, and, where `data` is the value it was run on, the
+    /// variables' values after it ran (`None`: compiled, never run). `whole` false leaves out
+    /// `unevaluatedProperties` and `unevaluatedItems` themselves: what they read.
+    #[allow(clippy::too_many_lines)]
+    pub(super) fn state(
+        &self,
+        doc: usize,
+        schema: &Value,
+        data: Option<&Value>,
+        depth: usize,
+        whole: bool,
+    ) -> Result<Evaluated, Hazard> {
+        if depth > 256 {
+            return Err("references nested too deep to follow what is evaluated");
+        }
+        let d = self.dialect;
+        let mut evaluated = Evaluated::default();
+        let Value::Object(keywords) = schema else {
+            return Ok(evaluated);
+        };
+        if !has_rules(d, keywords) {
+            return Ok(evaluated);
+        }
+        let doc = match &self.ids {
+            Some(ids) => ids.enter(doc, schema).unwrap_or(doc),
+            None => doc,
+        };
+        let run = data.is_some();
+        let valid = |schema: &Value| {
+            data.is_some_and(|data| {
+                self.sub(doc, schema, data, &mut Vec::new(), &mut Vec::new(), depth)
+            })
+        };
+        if keywords.contains_key("$ref") && !has_rules_but_ref(d, keywords) {
+            self.referenced(&mut evaluated, doc, &keywords["$ref"], data, depth)?;
+            return Ok(evaluated);
+        }
+
+        // The group for any value.
+        if let Some(reference) = keywords.get("$ref") {
+            self.referenced(&mut evaluated, doc, reference, data, depth)?;
+        }
+        if let Some(Value::Array(branches)) = keywords.get("anyOf") {
+            // `validateUnion`: where nothing is merged, the branches after one that passes do
+            // not run.
+            let mut reached = run;
+            let mut passed = false;
+            for branch in branches {
+                let state = self.state(doc, branch, data.filter(|_| reached), depth + 1, true)?;
+                let holds = reached && valid(branch);
+                passed |= holds;
+                if !evaluated.merge_valid(&state, holds) {
+                    reached = reached && !passed;
+                }
+            }
+        }
+        if let Some(Value::Array(branches)) = keywords.get("oneOf") {
+            // The branches after a second that passes do not run, and that one merges nothing.
+            let mut reached = run;
+            let mut passed = false;
+            for (index, branch) in branches.iter().enumerate() {
+                if always_valid(d, branch) {
+                    if reached && index > 0 && passed {
+                        reached = false;
+                    }
+                    passed |= reached;
+                    continue;
+                }
+                let state = self.state(doc, branch, data.filter(|_| reached), depth + 1, true)?;
+                let holds = reached && valid(branch);
+                let second = index > 0 && holds && passed;
+                evaluated.merge(&state, true, holds && !second);
+                if second {
+                    reached = false;
+                    passed = false;
+                } else if holds {
+                    passed = true;
+                }
+            }
+        }
+        if let Some(Value::Array(branches)) = keywords.get("allOf") {
+            for branch in branches.iter().filter(|branch| !always_valid(d, branch)) {
+                let state = self.state(doc, branch, data, depth + 1, true)?;
+                evaluated.merge(&state, false, run);
+            }
+        }
+        if let Some(condition) = keywords.get("if") {
+            let clause = |name: &str| keywords.get(name).filter(|clause| !always_valid(d, clause));
+            let (then, otherwise) = (clause("then"), clause("else"));
+            if then.is_some() || otherwise.is_some() {
+                let state = self.state(doc, condition, data, depth + 1, true)?;
+                // ajv compiles `if` without `allErrors`: past its first failing keyword nothing
+                // runs, a variable's merges with it, and that is not followed here.
+                if matches!(state.props, Props::Named(_) | Props::Opaque)
+                    || matches!(state.items, Items::Named(_) | Items::Opaque)
+                {
+                    return Err("an if whose own tracking ajv runs without allErrors");
+                }
+                evaluated.merge(&state, false, run);
+                let holds = valid(condition);
+                for (clause, reached) in [(then, run && holds), (otherwise, run && !holds)] {
+                    if let Some(clause) = clause {
+                        let state =
+                            self.state(doc, clause, data.filter(|_| reached), depth + 1, true)?;
+                        evaluated.merge_valid(&state, reached && valid(clause));
+                    }
+                }
+            }
+        }
+
+        // An array's group.
+        let array = run && data.is_some_and(Value::is_array);
+        let tuple = |evaluated: &mut Evaluated, schemas: &Value| {
+            if let Value::Array(schemas) = schemas
+                && !schemas.is_empty()
+                && evaluated.items != Items::All
+            {
+                evaluated.items =
+                    merge_items(evaluated.items, Items::Static(schemas.len()), false, array);
+            }
+        };
+        if d == Dialect::Draft2020 {
+            if let Some(prefix) = keywords.get("prefixItems") {
+                tuple(&mut evaluated, prefix);
+            }
+            if keywords.contains_key("items") {
+                evaluated.items = Items::All;
+            }
+        } else {
+            if keywords.contains_key("additionalItems")
+                && keywords.get("items").is_some_and(Value::is_array)
+            {
+                evaluated.items = Items::All;
+            }
+            match keywords.get("items") {
+                Some(Value::Array(_)) => tuple(&mut evaluated, &keywords["items"]),
+                Some(_) => evaluated.items = Items::All,
+                None => {}
+            }
+        }
+        if let Some(contains) = keywords.get("contains") {
+            let min = keywords
+                .get("minContains")
+                .and_then(Value::as_f64)
+                .unwrap_or(1.0);
+            let max = keywords.get("maxContains").and_then(Value::as_f64);
+            let ignored = max.is_none() && min == 0.0;
+            let impossible = max.is_some_and(|max| min > max);
+            if !ignored && !impossible && !always_valid(d, contains) {
+                evaluated.items = Items::All;
+            }
+        }
+        if let Some(rest) = keywords.get("unevaluatedItems") {
+            if matches!(evaluated.items, Items::Opaque) {
+                return Err("unevaluatedItems after a reference ajv compiles apart");
+            }
+            if matches!(evaluated.items, Items::Named(_))
+                && rest.is_object()
+                && !always_valid(d, rest)
+            {
+                return Err("unevaluatedItems as a schema where ajv may read an item at `true`");
+            }
+            evaluated.items_read = evaluated.items;
+            if whole {
+                evaluated.items = Items::All;
+            }
+        }
+
+        // An object's group.
+        let object = run && data.is_some_and(Value::is_object);
+        if keywords.contains_key("additionalProperties") {
+            evaluated.props = Props::All;
+        }
+        // `validateSchemaDeps`: a dependent schema runs where its property is there, and merges
+        // where it passes.
+        let dependents = |evaluated: &mut Evaluated, entries: Vec<(&str, &Value)>| {
+            for (name, dependent) in entries {
+                if always_valid(d, dependent) {
+                    continue;
+                }
+                let reached = object
+                    && data
+                        .and_then(Value::as_object)
+                        .is_some_and(|fields| present(fields, name));
+                let state =
+                    self.state(doc, dependent, data.filter(|_| reached), depth + 1, true)?;
+                evaluated.merge_valid(&state, reached && valid(dependent));
+            }
+            Ok::<(), Hazard>(())
+        };
+        if let Some(Value::Object(dependencies)) = keywords.get("dependencies") {
+            let schemas = js_keys(dependencies)
+                .into_iter()
+                .filter(|key| *key != "__proto__" && !dependencies[*key].is_array())
+                .map(|key| (key, &dependencies[key]))
+                .collect();
+            dependents(&mut evaluated, schemas)?;
+        }
+        let names: BTreeSet<String> = schema_properties(keywords.get("properties"))
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        if !names.is_empty() && evaluated.props != Props::All {
+            let to = std::mem::replace(&mut evaluated.props, Props::Undefined);
+            evaluated.props = merge_props(to, &Props::Static(names), false, object);
+        }
+        let patterns = schema_properties(keywords.get("patternProperties"));
+        let all_valid = patterns
+            .iter()
+            .all(|source| always_valid(d, &keywords["patternProperties"][*source]));
+        if !patterns.is_empty() && !(all_valid && evaluated.props == Props::All) {
+            match &evaluated.props {
+                Props::Named(_) | Props::Opaque => {
+                    return Err(
+                        "patternProperties on what a failed branch may leave ajv without (it throws)",
+                    );
+                }
+                Props::All => {}
+                Props::Undefined | Props::Static(_) => {
+                    let mut names = match &evaluated.props {
+                        Props::Static(names) => names.clone(),
+                        _ => BTreeSet::new(),
+                    };
+                    if let Some(Value::Object(fields)) = data.filter(|_| object) {
+                        for source in &patterns {
+                            let Some(pattern) = regex(source) else {
+                                continue;
+                            };
+                            names.extend(
+                                js_keys(fields)
+                                    .into_iter()
+                                    .filter(|key| pattern.is_match(key))
+                                    .map(str::to_owned),
+                            );
+                        }
+                    }
+                    evaluated.props = Props::Named(if object {
+                        Keys::Some(names)
+                    } else {
+                        Keys::Undefined
+                    });
+                }
+            }
+        }
+        if let Some(Value::Object(dependencies)) = keywords.get("dependentSchemas") {
+            let schemas = js_keys(dependencies)
+                .into_iter()
+                .map(|key| (key, &dependencies[key]))
+                .collect();
+            dependents(&mut evaluated, schemas)?;
+        }
+        if keywords.contains_key("unevaluatedProperties") {
+            if matches!(evaluated.props, Props::Opaque) {
+                return Err("unevaluatedProperties after a reference ajv compiles apart");
+            }
+            if whole {
+                evaluated.props = Props::All;
+            }
+        }
+        Ok(evaluated)
+    }
+
+    /// A `$ref`'s merge: an inlined target's context merged as it is compiled; one ajv compiles
+    /// into a function of its own (a target with a reference in it, or any reference where ids
+    /// are registered) is not followed.
+    fn referenced(
+        &self,
+        evaluated: &mut Evaluated,
+        doc: usize,
+        reference: &Value,
+        data: Option<&Value>,
+        depth: usize,
+    ) -> Result<(), Hazard> {
+        let Some(reference) = reference.as_str() else {
+            return Ok(());
+        };
+        let Pointed::Found(target, schema) = self.resolve(doc, reference) else {
+            return Ok(());
+        };
+        if self.ids.is_some() || has_ref(schema) {
+            if evaluated.props != Props::All {
+                evaluated.props = Props::Opaque;
+            }
+            if evaluated.items != Items::All {
+                evaluated.items = Items::Opaque;
+            }
+            return Ok(());
+        }
+        let state = self.state(target, schema, data, depth + 1, true)?;
+        evaluated.merge(&state, false, data.is_some());
+        Ok(())
+    }
+
+    /// `unevaluatedItems` on an array, what came before it in its context being `evaluated`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn unevaluated_items(
+        &self,
+        doc: usize,
+        rest: &Value,
+        items: &[Value],
+        evaluated: Items,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        // `const items = it.items || 0`, then the length compared with it.
+        let (from, shown): (Option<usize>, String) = match evaluated {
+            Items::All | Items::Opaque => return,
+            Items::Undefined => (Some(0), "0".into()),
+            Items::Static(count) | Items::Named(Upto::To(count)) => {
+                (Some(count), count.to_string())
+            }
+            // `len > true` is `len > 1`.
+            Items::Named(Upto::All) => (Some(1), "true".into()),
+            // `len > undefined` is false.
+            Items::Named(Upto::Undefined) => (None, "undefined".into()),
+        };
+        let Some(from) = from else {
+            return;
+        };
+        if items.len() <= from {
+            return;
+        }
+        if rest == &Value::Bool(false) {
+            Self::fault(path, out, format!("must NOT have more than {shown} items"));
+        } else if rest.is_object() && !always_valid(self.dialect, rest) {
+            for (index, item) in items.iter().enumerate().skip(from) {
+                self.child(doc, rest, item, &index.to_string(), path, out, depth);
+            }
+        }
+    }
+
+    /// `unevaluatedProperties` on an object, what came before it in its context being
+    /// `evaluated`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn unevaluated_properties(
+        &self,
+        doc: usize,
+        rest: &Value,
+        fields: &Map<String, Value>,
+        evaluated: &Props,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        let unevaluated = |key: &str| match evaluated {
+            Props::All | Props::Opaque | Props::Named(Keys::All) => false,
+            Props::Undefined | Props::Named(Keys::Undefined) => true,
+            Props::Static(names) => !names.contains(key),
+            // `props[key]`: what a plain object inherits is there.
+            Props::Named(Keys::Some(names)) => {
+                !names.contains(key) && !OBJECT_PROTOTYPE.contains(&key)
+            }
+        };
+        for key in js_keys(fields) {
+            if !unevaluated(key) {
+                continue;
+            }
+            if rest == &Value::Bool(false) {
+                Self::fault(path, out, "must NOT have unevaluated properties");
+            } else if rest.is_object() && !always_valid(self.dialect, rest) {
+                self.child(doc, rest, &fields[key], key, path, out, depth);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(list: &[&str]) -> BTreeSet<String> {
+        list.iter().map(|name| (*name).to_owned()).collect()
+    }
+
+    #[test]
+    fn merges_as_ajvs_generated_code_does() {
+        // A passing branch's names, merged into nothing, become a variable.
+        assert_eq!(
+            merge_props(Props::Undefined, &Props::Static(names(&["a"])), true, true),
+            Props::Named(Keys::Some(names(&["a"])))
+        );
+        // …declared where the branch passed: where it did not, never assigned.
+        assert_eq!(
+            merge_props(
+                Props::Static(names(&["a"])),
+                &Props::Static(names(&["b"])),
+                true,
+                false
+            ),
+            Props::Named(Keys::Undefined)
+        );
+        assert_eq!(
+            merge_props(
+                Props::Static(names(&["a"])),
+                &Props::Static(names(&["b"])),
+                true,
+                true
+            ),
+            Props::Named(Keys::Some(names(&["a", "b"])))
+        );
+        // `to = to || {}` brings an unassigned variable back.
+        assert_eq!(
+            merge_props(
+                Props::Named(Keys::Undefined),
+                &Props::Static(names(&["c"])),
+                false,
+                true
+            ),
+            Props::Named(Keys::Some(names(&["c"])))
+        );
+        assert_eq!(
+            merge_items(Items::Undefined, Items::All, true, true),
+            Items::Named(Upto::All)
+        );
+        assert_eq!(
+            merge_items(Items::Static(1), Items::All, true, true),
+            Items::Named(Upto::All)
+        );
+        assert_eq!(
+            merge_items(Items::Named(Upto::Undefined), Items::Static(2), false, true),
+            Items::Named(Upto::To(2))
+        );
+    }
+
+    #[test]
+    fn a_reference_with_a_reference_in_it_is_compiled_apart() {
+        assert!(has_ref(&serde_json::json!({ "items": [{ "$ref": "#" }] })));
+        assert!(has_ref(
+            &serde_json::json!({ "enum": [{ "$dynamicAnchor": "x" }] })
+        ));
+        assert!(!has_ref(
+            &serde_json::json!({ "properties": { "ref": { "type": "string" } } })
+        ));
+    }
+}

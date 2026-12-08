@@ -6,7 +6,9 @@
 //!
 //! Each document must compile here as it did there, or throw ajv's sentence; and each value held
 //! to one must come back with the same issues in the same order. A case the recorder marks `node`
-//! is one the judge must not answer: it says `Unknown`, and whoever asked hands the call on.
+//! is one the judge must not answer: it says `Unknown`, and whoever asked hands the call on. A
+//! case the recorder made at random (`generated`) may be one too, and must be where ajv threw
+//! while reading a value against it.
 
 use eo_shell::core::output_schemas::ajv::{self, Compiled};
 use serde_json::{Value, json};
@@ -24,6 +26,18 @@ fn the_judge_reads_a_document_as_ajv_does() {
         let what = case["what"].as_str().expect("a name");
         let document = &case["document"];
         let compiled = ajv::compile(document);
+        // Made at random: left to the backend is allowed, and required where `parse` throws.
+        if case.get("generated").is_some() {
+            if matches!(compiled, Compiled::Unknown(_)) {
+                continue;
+            }
+            if let Some(thrown) = case.get("parseThrows") {
+                wrong.push(format!(
+                    "{what}: answered {compiled:?} for a document ajv throws on ({thrown})"
+                ));
+                continue;
+            }
+        }
         if case.get("node").is_some() {
             if !matches!(compiled, Compiled::Unknown(_)) {
                 wrong.push(format!(

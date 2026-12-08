@@ -19,9 +19,10 @@ import { holdTo } from "../testing/portedRecorder.js";
  *
  * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: an `$id` or
  * a reference `fast-uri` might rewrite (an upper-case host, dot segments, a query) or that
- * overflows ajv's stack, dynamic and recursive references, `unevaluated*`, a pattern
- * JavaScript and Rust's `regex` do not read alike, a property named after `Object.prototype`'s,
- * a reference to a meta-schema.
+ * overflows ajv's stack, dynamic and recursive references, `unevaluated*` where ajv's tracking
+ * of what was evaluated crosses into a function of its own or reads past what is followed here,
+ * `patternProperties` where ajv throws, a pattern JavaScript and Rust's `regex` do not read
+ * alike, a property named after `Object.prototype`'s, a reference to a meta-schema.
  * apps/shell's `tests/ported/ajv_judge.rs` replays them.
  */
 vi.mock("electron", () => {
@@ -46,6 +47,9 @@ interface Case {
   what: string;
   document: unknown;
   node?: true;
+  /** Made at random: the core may leave it to the backend, and must where `parse` throws. */
+  generated?: true;
+  parseThrows?: string;
   thrown?: string;
   results?: { value: unknown; issues: unknown[] }[];
 }
@@ -200,7 +204,51 @@ const MADE: Made[] = [
   { what: "an $id", document: { $id: "https://example.com/a", type: "string" }, values: ["a"] },
   { what: "an $anchor", document: { $defs: { a: { $anchor: "x", type: "string" } }, $ref: "#x" }, values: ["a", 1] },
   { what: "a $dynamicRef", document: { $dynamicRef: "#meta" }, node: true },
-  { what: "unevaluatedProperties", document: { unevaluatedProperties: false }, values: [{ a: 1 }], node: true },
+  { what: "unevaluatedProperties", document: { unevaluatedProperties: false }, values: [{ a: 1 }] },
+  // What `Ajv2020` tracks of the properties and items a context evaluated, for `unevaluated*`.
+  { what: "unevaluated: properties named", document: { properties: { a: {} }, unevaluatedProperties: false }, values: [{ a: 1 }, { a: 1, b: 2, c: 3 }, JSON.parse('{"constructor":1,"toString":2,"__proto__":3}')] },
+  { what: "unevaluated: as a schema", document: { properties: { a: {} }, unevaluatedProperties: { type: "string", minLength: 2 } }, values: [{ a: 1, b: "x", c: "yy", d: 3 }] },
+  { what: "unevaluated: true and {}", document: { allOf: [{ unevaluatedProperties: true }, { unevaluatedProperties: {} }], unevaluatedItems: true }, values: [{ a: 1 }, [1]] },
+  { what: "unevaluated: patternProperties, inherited names", document: { patternProperties: { "^a": {} }, unevaluatedProperties: false }, values: [JSON.parse('{"a1":1,"constructor":2,"toString":3,"__proto__":4,"b":5}')] },
+  { what: "unevaluated: patternProperties failing still evaluates", document: { patternProperties: { "^a": { type: "string" } }, unevaluatedProperties: false }, values: [{ a: 1, b: 2 }] },
+  { what: "unevaluated: additionalProperties", document: { properties: { a: {} }, additionalProperties: { type: "number" }, unevaluatedProperties: false }, values: [{ a: 1, b: "x" }] },
+  { what: "unevaluated: allOf", document: { allOf: [{ properties: { a: {} } }, { properties: { b: { type: "string" } } }], unevaluatedProperties: false }, values: [{ a: 1, b: 2, c: 3 }] },
+  { what: "unevaluated: anyOf, the passing branches", document: { anyOf: [{ properties: { a: {} }, required: ["a"] }, { properties: { b: {} }, required: ["b"] }], unevaluatedProperties: false }, values: [{ a: 1, b: 2, c: 3 }, { a: 1, b: 2 }, { b: 2, a: 1 }, { c: 1 }] },
+  { what: "unevaluated: anyOf, a failing branch loses what came first", document: { properties: { x: {} }, anyOf: [{ properties: { a: {} }, required: ["q"] }, { type: "object" }], unevaluatedProperties: false }, values: [{ x: 1, a: 2 }] },
+  { what: "unevaluated: anyOf before allOf", document: { allOf: [{ properties: { a: {} } }], anyOf: [{ properties: { b: {} }, required: ["q"] }, { type: "object" }], unevaluatedProperties: false }, values: [{ a: 1, b: 2 }] },
+  { what: "unevaluated: anyOf, a failing branch's patternProperties", document: { anyOf: [{ patternProperties: { "^a": { type: "string" } } }, { required: ["zz"] }], unevaluatedProperties: false }, values: [{ a: 1, b: 2 }, { a: "x", zz: 1 }] },
+  { what: "unevaluated: anyOf of named variables", document: { anyOf: [{ patternProperties: { "^a": {} }, required: ["a"] }, { patternProperties: { "^b": {} } }], unevaluatedProperties: false }, values: [JSON.parse('{"a":1,"b":2,"c":3,"constructor":4}'), { b: 1, c: 2 }] },
+  { what: "unevaluated: oneOf, until a second passes", document: { oneOf: [{ properties: { a: {} } }, { properties: { b: {} } }, { properties: { c: {} } }], unevaluatedProperties: false }, values: [{ a: 1, b: 1, c: 1 }] },
+  { what: "unevaluated: oneOf, the one that passes", document: { oneOf: [{ properties: { a: {} }, required: ["a"] }, { properties: { b: {} }, required: ["b"] }], unevaluatedProperties: false }, values: [{ b: 1, c: 1 }, { a: 1, b: 1 }, { c: 1 }] },
+  { what: "unevaluated: oneOf with an always-valid branch", document: { oneOf: [{ properties: { a: {} }, required: ["a"] }, true], unevaluatedProperties: false }, values: [{ a: 1, b: 2 }, { b: 2 }] },
+  { what: "unevaluated: if and then", document: { if: { required: ["a"] }, then: { properties: { b: {} } }, unevaluatedProperties: false }, values: [{ a: 1, b: 2, c: 3 }, { b: 2, c: 3 }] },
+  { what: "unevaluated: if's own, then and else", document: { if: { properties: { a: { const: 1 } } }, then: { properties: { t: {} } }, else: { properties: { e: {} }, required: ["z"] }, unevaluatedProperties: false }, values: [{ a: 1, t: 1, e: 1 }, { a: 2, t: 1, e: 1 }, { a: 2, e: 1, z: 1 }] },
+  { what: "unevaluated: if without then or else", document: { if: { properties: { a: {} } }, then: true, unevaluatedProperties: false }, values: [{ a: 1 }] },
+  { what: "unevaluated: dependentSchemas where present and passing", document: { dependentSchemas: { a: { properties: { b: {} } }, c: { properties: { d: {} }, required: ["z"] } }, unevaluatedProperties: false }, values: [{ a: 1, b: 1 }, { b: 1 }, { c: 1, d: 1 }, JSON.parse('{"constructor":1,"x":2}')] },
+  { what: "unevaluated: 2019-09 dependencies as schemas", document: { $schema: D19, dependencies: { a: { properties: { b: {} } }, c: ["a"] }, unevaluatedProperties: false }, values: [{ a: 1, b: 1, c: 1 }, { b: 1 }] },
+  { what: "unevaluated: an inlined $ref", document: { $defs: { base: { properties: { a: {} } } }, allOf: [{ $ref: "#/$defs/base" }], properties: { b: {} }, unevaluatedProperties: false }, values: [{ a: 1, b: 2, c: 3 }] },
+  { what: "unevaluated: a $ref beside it", document: { $defs: { base: { properties: { a: {} } } }, $ref: "#/$defs/base", unevaluatedProperties: false }, values: [{ a: 1, c: 3 }] },
+  { what: "unevaluated: nested contexts", document: { properties: { x: { properties: { a: {} }, unevaluatedProperties: false } }, allOf: [{ properties: { b: {} }, unevaluatedProperties: false }] }, values: [{ x: { a: 1, z: 2 }, b: 1 }] },
+  { what: "unevaluated: type before the object's group", document: { type: "object", anyOf: [{ required: ["q"] }], unevaluatedProperties: false }, values: ["x", { q: 1, r: 2 }] },
+  { what: "unevaluated: errors in order", document: { type: "object", required: ["a"], properties: { a: { type: "string" } }, unevaluatedProperties: { type: "number" }, minProperties: 3 }, values: [{ a: 1, b: "x", c: 2 }] },
+  { what: "unevaluated: items past prefixItems", document: { prefixItems: [{ type: "string" }], unevaluatedItems: false }, values: [["a"], ["a", 1, 2], [1]] },
+  { what: "unevaluated: items as a schema", document: { prefixItems: [{}], unevaluatedItems: { type: "number" } }, values: [["a", 1, "b", 2]] },
+  { what: "unevaluated: items after items", document: { prefixItems: [{}], items: { type: "number" }, unevaluatedItems: false }, values: [["a", 1, "b"]] },
+  { what: "unevaluated: items after contains", document: { contains: { type: "number" }, unevaluatedItems: false }, values: [[1, "a"], ["a"]] },
+  { what: "unevaluated: items, contains ignored", document: { prefixItems: [{}], contains: { type: "number" }, minContains: 0, unevaluatedItems: false }, values: [[1, "a"]] },
+  { what: "unevaluated: items, contains always valid", document: { contains: true, unevaluatedItems: false }, values: [[1, 2]] },
+  { what: "unevaluated: items, the longer tuple", document: { prefixItems: [{}], allOf: [{ prefixItems: [{}, {}, {}] }], unevaluatedItems: false }, values: [[1, 2, 3, 4]] },
+  { what: "unevaluated: items as true from anyOf", document: { anyOf: [{ items: { type: "number" } }, { type: "string" }], unevaluatedItems: false }, values: [[1, 2, 3], [1], ["a"]] },
+  { what: "unevaluated: items, a failing branch", document: { anyOf: [{ prefixItems: [{ type: "string" }] }, { type: "string" }], unevaluatedItems: false }, values: [[1, 2], ["a", 2]] },
+  { what: "unevaluated: items, a tuple before anyOf", document: { prefixItems: [{}], anyOf: [{ prefixItems: [{}, {}] }, true], unevaluatedItems: false }, values: [[1, 2, 3]] },
+  { what: "unevaluated: items as a schema after anyOf", document: { anyOf: [{ items: { type: "number" } }, { type: "string" }], unevaluatedItems: { type: "string" } }, values: [[1, 2]], node: true },
+  { what: "unevaluated: beside a reference compiled apart", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { properties: { x: {} } } }, allOf: [{ $ref: "#/$defs/a" }], unevaluatedProperties: false }, values: [{ x: 1 }], node: true },
+  { what: "unevaluated: beside an $id", document: { $id: X, $defs: { b: { $id: "b.json", properties: { x: {} } } }, $ref: "b.json", unevaluatedProperties: false }, values: [{ x: 1 }], node: true },
+  // ajv throws (`Cannot set properties of undefined`) where patternProperties sets a name on what
+  // a branch that did not pass left unassigned, with or without unevaluated keywords.
+  { what: "tracking: patternProperties after then", document: { if: { required: ["a"] }, then: { patternProperties: { "^b": {} } }, patternProperties: { "^c": {} } }, values: [{ c: 1 }], node: true },
+  { what: "tracking: patternProperties after anyOf", document: { anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^c": {} } }, values: [{ b: 1, c: 1 }], node: true },
+  { what: "tracking: patternProperties beside anyOf of required alone", document: { anyOf: [{ required: ["a"] }, { required: ["b"] }], patternProperties: { "^c": { type: "string" } } }, values: [{ b: 1, c: 1 }] },
   { what: "a reference cycle", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { $ref: "#/$defs/a" } }, $ref: "#/$defs/a" }, node: true },
   // `$id` and anchors, registered as `getSchemaRefs` registers them and resolved as `resolveRef`
   // resolves them against the base each schema is compiled with.
@@ -288,7 +336,7 @@ const MADE: Made[] = [
   { what: "draft-07 the retired id", document: { $schema: D07, id: "x" } },
   { what: "draft-07 $id", document: { $schema: D07, $id: "http://example.com/s", type: "string" }, values: [1] },
   // 2019-09, read by `Ajv2019`: a tuple as draft-07 spells it, with 2020-12's counts and
-  // dependents; recursive references and `unevaluated*` left to the backend.
+  // dependents and the unevaluated vocabulary; recursive references left to the backend.
   { what: "2019-09", document: { $schema: D19, type: "string" }, values: [1] },
   { what: "2019-09 tuple", document: { $schema: D19, items: [{ type: "string" }], additionalItems: { type: "integer" } }, values: [["a", 1.5, 2], [3]] },
   { what: "2019-09 tuple, nothing past it", document: { $schema: D19, items: [{ type: "string" }, { type: "number" }], additionalItems: false }, values: [["a", 1, 2]] },
@@ -301,7 +349,12 @@ const MADE: Made[] = [
   { what: "2019-09 additionalProperties not a schema", document: { $schema: D19, additionalProperties: 3, contains: [] } },
   { what: "2019-09 several refusals", document: { $schema: D19, type: 3, minimum: "a", items: [true, 4], required: [1], dependentRequired: { a: 3 } } },
   { what: "2019-09 a recursive reference", document: { $schema: D19, $recursiveAnchor: true, items: { $recursiveRef: "#" } }, node: true },
-  { what: "2019-09 unevaluatedProperties", document: { $schema: D19, properties: { a: true }, unevaluatedProperties: false }, node: true },
+  { what: "2019-09 unevaluatedProperties", document: { $schema: D19, properties: { a: true }, unevaluatedProperties: false }, values: [{ a: 1, b: 2 }, JSON.parse('{"constructor":1}')] },
+  { what: "2019-09 unevaluatedItems past a tuple", document: { $schema: D19, items: [{ type: "string" }], unevaluatedItems: false }, values: [["a", 1], ["a"]] },
+  { what: "2019-09 unevaluatedItems past additionalItems", document: { $schema: D19, items: [{}], additionalItems: { type: "number" }, unevaluatedItems: false }, values: [["a", 1, "b"]] },
+  { what: "2019-09 unevaluatedItems after a schema in items", document: { $schema: D19, items: { type: "number" }, unevaluatedItems: false }, values: [[1, 2]] },
+  { what: "2019-09 unevaluated in anyOf", document: { $schema: D19, anyOf: [{ properties: { a: {} }, required: ["a"] }, { items: [{}, {}] }], unevaluatedProperties: false, unevaluatedItems: false }, values: [{ a: 1, b: 2 }, { b: 2 }, [1, 2, 3]] },
+  { what: "draft-07 ignores the unevaluated keywords", document: { $schema: D07, properties: { a: {} }, unevaluatedProperties: false, unevaluatedItems: false }, values: [{ a: 1, b: 2 }, [1]] },
   { what: "draft-04", document: { $schema: "http://json-schema.org/draft-04/schema#", type: "string" } },
 ];
 
@@ -356,6 +409,85 @@ function answerDocuments(): Made[] {
   }));
 }
 
+/**
+ * Documents made at random from the keywords ajv tracks evaluated properties and items through
+ * (applicators, `if`, dependents, tuples, `contains`, an inlined `$ref`, the unevaluated
+ * keywords), each held to values made the same way: the same seed makes the same cases.
+ */
+function generated(count: number): Case[] {
+  let seed = 0x5eed;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const leaf = (): unknown => pick([{}, { type: "string" }, { type: "number" }, { const: 1 }, true, false, { required: ["a"] }]);
+  const names = ["a", "b", "c"];
+  const schema = (depth: number, top: boolean): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(0.35)) made.properties = Object.fromEntries(some(names).map((name) => [name, leaf()]));
+    if (chance(0.2)) made.patternProperties = { [pick(["^a", "^[bc]", "o"])]: leaf() };
+    if (chance(0.08)) made.additionalProperties = leaf();
+    if (chance(0.25)) made.required = some(names);
+    if (depth > 0) {
+      for (const keyword of ["anyOf", "oneOf", "allOf"]) {
+        if (chance(0.22)) made[keyword] = Array.from({ length: 1 + Math.floor(random() * 3) }, () => schema(depth - 1, false));
+      }
+      if (chance(0.2)) {
+        made.if = schema(depth - 1, false);
+        if (chance(0.8)) made.then = schema(depth - 1, false);
+        if (chance(0.6)) made.else = schema(depth - 1, false);
+      }
+      if (chance(0.1)) made.dependentSchemas = { [pick(names)]: schema(depth - 1, false) };
+    }
+    if (chance(0.2)) made.prefixItems = Array.from({ length: 1 + Math.floor(random() * 2) }, leaf);
+    if (chance(0.12)) made.items = leaf();
+    if (chance(0.1)) {
+      made.contains = leaf();
+      if (chance(0.3)) made.minContains = 0;
+    }
+    if (chance(0.1)) made.$ref = "#/$defs/d";
+    if (chance(top ? 0.6 : 0.15)) made.unevaluatedProperties = pick([false, false, { type: "number" }, true]);
+    if (chance(top ? 0.4 : 0.1)) made.unevaluatedItems = pick([false, false, { type: "string" }]);
+    return made;
+  };
+  const value = (): unknown => {
+    const scalar = (): unknown => pick([1, "s", null, [1], {}]);
+    if (chance(0.3)) return Array.from({ length: Math.floor(random() * 5) }, () => pick([1, "s"]));
+    return Object.fromEntries(some([...names, "o", "constructor"]).map((name) => [name, scalar()]));
+  };
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const document = { $defs: { d: { properties: { c: {} }, prefixItems: [{}] } }, ...schema(3, true) };
+    const recorded: Case = { what: `generated ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: { value: unknown; issues: unknown[] }[] = [];
+    for (let at = 0; at < 6; at++) {
+      const held = value();
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
 function record(made: Made): Case {
   const recorded: Case = { what: made.what, document: made.document };
   // The core does not read it: only that it is handed on is held, and a value held to one (a
@@ -380,7 +512,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record);
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300)];
     holdTo(FIXTURE, cases);
   });
 });
