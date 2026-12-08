@@ -157,7 +157,13 @@ test("after three reloads the person is told, and Try again loads the page", asy
     for (let reload = 1; reload <= 3; reload += 1) {
       await crash(app);
       await expect.poll(() => count(log, `[eo] reloading the main window (${reload} of 3)`), { timeout: 10_000 }).toBe(1);
-      await expect.poll(title, { message: `the page after reload ${reload}`, timeout: 30_000 }).not.toBe("before the crashes");
+      try {
+        await expect.poll(title, { message: `the page after reload ${reload}`, timeout: 30_000 }).not.toBe("before the crashes");
+      } catch (error) {
+        // Said, since WebKitWebDriver's session is gone with the page and the window is all there is.
+        const tail = logged(log).split("\n").slice(-40).join("\n");
+        throw new Error(`${error instanceof Error ? error.message : String(error)}\nweb processes: ${JSON.stringify(webProcesses(app))}\nEO's log, last 40 lines:\n${tail}`, { cause: error });
+      }
       xdotool(["set_window", "--name", "before the crashes", window]);
       expect(windowTitled(GAVE_UP)).toBe("");
     }

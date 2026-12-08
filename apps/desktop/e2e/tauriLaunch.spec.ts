@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
@@ -42,13 +42,33 @@ test("the Tauri build starts, opens its window, and quits leaving nothing runnin
     marker: "launch-smoke",
     holdsAgentCli: (directory) => AGENT_CLIS.some((name) => existsSync(path.join(directory, name))),
   });
-  const shell = spawn(binary, [], { env, stdio: "ignore" });
+  // The shell's own output, kept for the failure's message: nothing drives this launch, so what
+  // it said is all there is to go on when its window does not come.
+  const output = path.join(scratch, "shell.log");
+  const said = openSync(output, "w");
+  const shell = spawn(binary, [], { env, stdio: ["ignore", said, said] });
+  closeSync(said);
   const exited = new Promise<number | null>((done) => shell.once("exit", (code) => done(code)));
+  const seen = (pid: number): string => {
+    let windows: unknown;
+    try {
+      windows = windowList();
+    } catch (error) {
+      windows = `the window list could not be read: ${String(error)}`;
+    }
+    const its = Array.isArray(windows) ? windows.filter((entry: unknown) => (entry as Record<string, unknown> | null)?.["kCGWindowOwnerPID"] === pid) : windows;
+    const tail = existsSync(output) ? readFileSync(output, "utf8").split("\n").slice(-60).join("\n") : "";
+    return [`exit code: ${String(shell.exitCode)}`, `its windows: ${JSON.stringify(its)}`, "what it said, last 60 lines:", tail].join("\n");
+  };
 
   try {
     const pid = shell.pid;
     expect(pid, "the shell started").toBeDefined();
-    await expect.poll(() => ownsAWindow(windowList(), pid!), { timeout: 60_000, message: "the shell's window is on screen" }).toBe(true);
+    try {
+      await expect.poll(() => ownsAWindow(windowList(), pid!), { timeout: 60_000, message: "the shell's window is on screen" }).toBe(true);
+    } catch (error) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}\n${seen(pid!)}`, { cause: error });
+    }
 
     // The backend started beside it: a launch that opened a window over a dead backend has not started.
     await expect.poll(() => processTree(pid!).length, { timeout: 30_000, message: "the shell and its backend are running" }).toBeGreaterThan(1);
