@@ -73,16 +73,19 @@ function webviewProcessesOn(folder: string): string[] {
 
 /**
  * The shell's main window's outer size in physical pixels, after resizing it to `size` if one is
- * given: user32's SetWindowPos, as a person dragging its edge resizes it, so the window's own
- * minimum holds. Over CDP, Playwright's `setViewportSize` only emulates a viewport inside the
- * window, which no minimum reaches.
+ * given. Over CDP, Playwright's `setViewportSize` only emulates a viewport inside the window,
+ * which no minimum reaches; and user32's SetWindowPos moves the real edge but does not ask the
+ * window for its minimum either. A person dragging the edge is held to what the window answers
+ * WM_GETMINMAXINFO with, so the resize asks the same and holds to it.
  */
 function mainWindowSize(pid: number, size?: { width: number; height: number }): { width: number; height: number } {
   const script = [
-    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class EoE2eWindow { [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; } [DllImport(\"user32.dll\")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport(\"user32.dll\")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags); }'",
+    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class EoE2eWindow { [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; } [StructLayout(LayoutKind.Sequential)] public struct MINMAXINFO { public int ReservedX, ReservedY, MaxSizeX, MaxSizeY, MaxPositionX, MaxPositionY, MinTrackX, MinTrackY, MaxTrackX, MaxTrackY; } [DllImport(\"user32.dll\")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport(\"user32.dll\")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags); [DllImport(\"user32.dll\")] public static extern IntPtr SendMessage(IntPtr h, uint message, IntPtr w, ref MINMAXINFO l); }'",
     "$h = (Get-Process -Id $env:EO_E2E_PID).MainWindowHandle",
+    // WM_GETMINMAXINFO; a minimum the window leaves at zero is no minimum.
+    "$m = New-Object EoE2eWindow+MINMAXINFO; [void][EoE2eWindow]::SendMessage($h, 0x24, [IntPtr]::Zero, [ref]$m)",
     // SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
-    "if ($env:EO_E2E_SIZE) { $w, $t = $env:EO_E2E_SIZE -split 'x'; [void][EoE2eWindow]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, [int]$w, [int]$t, 0x16) }",
+    "if ($env:EO_E2E_SIZE) { $w, $t = $env:EO_E2E_SIZE -split 'x'; $w = [Math]::Max([int]$w, $m.MinTrackX); $t = [Math]::Max([int]$t, $m.MinTrackY); [void][EoE2eWindow]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $w, $t, 0x16) }",
     "$r = New-Object EoE2eWindow+RECT; [void][EoE2eWindow]::GetWindowRect($h, [ref]$r)",
     "'' + ($r.Right - $r.Left) + 'x' + ($r.Bottom - $r.Top)",
   ].join("; ");
@@ -162,15 +165,19 @@ export class TauriWindowsApp {
     const gone = await Promise.race([exited, sleep(20_000).then(() => false)]);
     if (!gone && this.child.pid !== undefined) spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], { stdio: "ignore" });
     await this.browser.close().catch(() => {});
-    // What the shell said, beside the spec's result: the list reporter prints a text attachment
-    // under a failure, and on a runner nothing else is left to read once the scratch is gone.
+    // What the shell said, into the run's log: on a runner nothing else is left to read once the
+    // scratch is gone. Written out rather than attached, since the list reporter cuts a text
+    // attachment at 300 characters, and whole, since the line that explains a failure can be
+    // anywhere in it.
     const output = path.join(this.scratch, "shell.log");
     if (existsSync(output)) {
+      let title = "a launch";
       try {
-        await test.info().attach("what the shell said", { body: readFileSync(output, "utf8"), contentType: "text/plain" });
+        title = test.info().title;
       } catch {
-        // Closed outside a test: nobody to tell.
+        // Closed outside a test.
       }
+      process.stdout.write(`\n── what the shell said, ${title} ──\n${readFileSync(output, "utf8").trimEnd()}\n── end of the shell's output ──\n`);
     }
     rmSync(this.scratch, { recursive: true, force: true });
     // Quit is not over until WebView2 has let go of the launch's profile: the spec's home is
