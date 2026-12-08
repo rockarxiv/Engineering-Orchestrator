@@ -9053,6 +9053,1658 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "string"
     },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "draft-07 without the fragment",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema",
+      "type": "string",
+      "minLength": 2
+    },
+    "results": [
+      {
+        "value": "a",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have fewer than 2 characters"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have fewer than 2 characters"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "draft-07 tuple, nothing past it",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "array",
+      "items": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "additionalItems": false
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          1,
+          2
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have more than 2 items"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be number"
+          }
+        ]
+      },
+      {
+        "value": [
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be number"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "draft-07 tuple, a schema past it",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": [
+        {
+          "type": "string"
+        },
+        true
+      ],
+      "additionalItems": {
+        "type": "number"
+      }
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          "b",
+          3,
+          "c"
+        ],
+        "issues": [
+          {
+            "path": [
+              "3"
+            ],
+            "message": "must be number"
+          }
+        ]
+      },
+      {
+        "value": [
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "draft-07 tuple, items past it allowed",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": [
+        {
+          "type": "string"
+        }
+      ],
+      "additionalItems": true
+    },
+    "results": [
+      {
+        "value": [
+          1,
+          2
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "draft-07 additionalItems without a tuple",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": {
+        "type": "string"
+      },
+      "additionalItems": false
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          1
+        ],
+        "issues": [
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "draft-07 items false",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": false
+    },
+    "results": [
+      {
+        "value": [
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "boolean schema is false"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "boolean schema is false"
+          },
+          {
+            "path": [
+              "1"
+            ],
+            "message": "boolean schema is false"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "draft-07 contains ignores its counts",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "contains": {
+        "type": "string"
+      },
+      "minContains": 2,
+      "maxContains": 3
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          1
+        ],
+        "issues": []
+      },
+      {
+        "value": [
+          1
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [],
+            "message": "must contain at least 1 valid item(s)"
+          }
+        ]
+      },
+      {
+        "value": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must contain at least 1 valid item(s)"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "draft-07 ignores the newer keywords",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "dependentRequired": {
+        "a": [
+          "b"
+        ]
+      },
+      "dependentSchemas": {
+        "a": {
+          "required": [
+            "c"
+          ]
+        }
+      }
+    },
+    "results": [
+      {
+        "value": [
+          1
+        ],
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "draft-07 dependencies and definitions",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "definitions": {
+        "s": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "a": {
+          "$ref": "#/definitions/s"
+        }
+      },
+      "dependencies": {
+        "a": [
+          "b"
+        ],
+        "c": {
+          "required": [
+            "d"
+          ]
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "a": 1,
+          "c": 2
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must have property b when property a is present"
+          },
+          {
+            "path": [
+              "d"
+            ],
+            "message": "must have required property 'd'"
+          },
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": "x",
+          "b": 1
+        },
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must have property b when property a is present"
+          },
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "draft-07 $ref beside other keywords",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "definitions": {
+        "s": {
+          "type": "string"
+        }
+      },
+      "$ref": "#/definitions/s",
+      "minLength": 3
+    },
+    "results": [
+      {
+        "value": "a",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have fewer than 3 characters"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have fewer than 3 characters"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "draft-07 uniqueItems over a tuple",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "uniqueItems": true
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have duplicate items (items ## 0 and 1 are identical)"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "draft-07 nested tuples and a reference",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "definitions": {
+        "pair": {
+          "type": "array",
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "additionalItems": false
+        }
+      },
+      "type": "object",
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/pair"
+          }
+        }
+      },
+      "required": [
+        "pairs"
+      ]
+    },
+    "results": [
+      {
+        "value": {
+          "pairs": [
+            [
+              "a",
+              1
+            ],
+            [
+              "b",
+              "c"
+            ],
+            [
+              "d",
+              2,
+              3
+            ]
+          ]
+        },
+        "issues": [
+          {
+            "path": [
+              "pairs",
+              "1",
+              "1"
+            ],
+            "message": "must be integer"
+          },
+          {
+            "path": [
+              "pairs",
+              "2"
+            ],
+            "message": "must NOT have more than 2 items"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [
+              "pairs"
+            ],
+            "message": "must have required property 'pairs'"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [
+              "pairs"
+            ],
+            "message": "must have required property 'pairs'"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "pairs"
+            ],
+            "message": "must have required property 'pairs'"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "draft-07 a tuple's missing reference",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": [
+        {
+          "$ref": "#/definitions/none"
+        }
+      ]
+    },
+    "thrown": "can't resolve reference #/definitions/none from id #"
+  },
+  {
+    "what": "draft-07 a tuple's empty enum",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": [
+        {
+          "enum": []
+        }
+      ]
+    },
+    "thrown": "schema is invalid: data/items must be object,boolean, data/items/0/enum must NOT have fewer than 1 items, data/items must match a schema in anyOf"
+  },
+  {
+    "what": "draft-07 nullable",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "string",
+      "nullable": true
+    },
+    "results": [
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "draft-07 an unknown type",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "strin"
+    },
+    "thrown": "schema is invalid: data/type must be equal to one of the allowed values, data/type must be array, data/type must match a schema in anyOf"
+  },
+  {
+    "what": "draft-07 items not a schema",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": 5
+    },
+    "thrown": "schema is invalid: data/items must be object,boolean, data/items must be array, data/items must match a schema in anyOf"
+  },
+  {
+    "what": "draft-07 an empty tuple schema list",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": [
+        3
+      ]
+    },
+    "thrown": "schema is invalid: data/items must be object,boolean, data/items/0 must be object,boolean, data/items must match a schema in anyOf"
+  },
+  {
+    "what": "draft-07 exclusiveMaximum as a flag",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "maximum": 3,
+      "exclusiveMaximum": true
+    },
+    "thrown": "schema is invalid: data/exclusiveMaximum must be number"
+  },
+  {
+    "what": "draft-07 a negative minItems",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "minItems": -1,
+      "required": [
+        "a",
+        "a"
+      ]
+    },
+    "thrown": "schema is invalid: data/minItems must be >= 0, data/required must NOT have duplicate items (items ## 1 and 0 are identical)"
+  },
+  {
+    "what": "draft-07 several refusals",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": 3,
+      "minimum": "a",
+      "items": [
+        true,
+        4
+      ],
+      "required": [
+        1
+      ],
+      "dependencies": {
+        "a": 3
+      }
+    },
+    "thrown": "schema is invalid: data/minimum must be number, data/items must be object,boolean, data/items/1 must be object,boolean, data/items must match a schema in anyOf, data/required/0 must be string, data/dependencies/a must be object,boolean, data/dependencies/a must be array, data/dependencies/a must match a schema in anyOf, data/type must be equal to one of the allowed values, data/type must be array, data/type must match a schema in anyOf"
+  },
+  {
+    "what": "draft-07 the retired id",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "id": "x"
+    },
+    "thrown": "NOT SUPPORTED: keyword \"id\", use \"$id\" for schema ID"
+  },
+  {
+    "what": "draft-07 $id",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$id": "http://example.com/s",
+      "type": "string"
+    },
     "node": true
   },
   {
@@ -9060,6 +10712,800 @@
     "document": {
       "$schema": "https://json-schema.org/draft/2019-09/schema",
       "type": "string"
+    },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "2019-09 tuple",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "items": [
+        {
+          "type": "string"
+        }
+      ],
+      "additionalItems": {
+        "type": "integer"
+      }
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          1.5,
+          2
+        ],
+        "issues": [
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [
+          3
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be integer"
+          },
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "2019-09 tuple, nothing past it",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "items": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "additionalItems": false
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          1,
+          2
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have more than 2 items"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be number"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "2019-09 contains with counts",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "contains": {
+        "type": "string"
+      },
+      "minContains": 2,
+      "maxContains": 3
+    },
+    "results": [
+      {
+        "value": [
+          "a",
+          1
+        ],
+        "issues": [
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [],
+            "message": "must contain at least 2 and no more than 3 valid item(s)"
+          }
+        ]
+      },
+      {
+        "value": [
+          "a",
+          "b"
+        ],
+        "issues": []
+      },
+      {
+        "value": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must contain at least 2 and no more than 3 valid item(s)"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must contain at least 2 and no more than 3 valid item(s)"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [],
+            "message": "must contain at least 2 and no more than 3 valid item(s)"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "2019-09 dependents",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "dependentRequired": {
+        "a": [
+          "b",
+          "c"
+        ]
+      },
+      "dependentSchemas": {
+        "d": {
+          "required": [
+            "e"
+          ]
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "a": 1,
+          "d": 2
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must have properties b, c when property a is present"
+          },
+          {
+            "path": [],
+            "message": "must have properties b, c when property a is present"
+          },
+          {
+            "path": [
+              "e"
+            ],
+            "message": "must have required property 'e'"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must have properties b, c when property a is present"
+          },
+          {
+            "path": [],
+            "message": "must have properties b, c when property a is present"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "2019-09 ignores prefixItems",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "results": [
+      {
+        "value": [
+          1
+        ],
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "2019-09 $defs and a reference",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$defs": {
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "type": "object",
+      "properties": {
+        "n": {
+          "$ref": "#/$defs/n"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "n": 0
+        },
+        "issues": [
+          {
+            "path": [
+              "n"
+            ],
+            "message": "must be >= 1"
+          }
+        ]
+      },
+      {
+        "value": {
+          "n": "x"
+        },
+        "issues": [
+          {
+            "path": [
+              "n"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "2019-09 an unknown type",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": "strin"
+    },
+    "thrown": "schema is invalid: data/type must be equal to one of the allowed values, data/type must be array, data/type must match a schema in anyOf"
+  },
+  {
+    "what": "2019-09 items not a schema",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "items": 5
+    },
+    "thrown": "schema is invalid: data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be array, data/items must match a schema in anyOf"
+  },
+  {
+    "what": "2019-09 additionalProperties not a schema",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "additionalProperties": 3,
+      "contains": []
+    },
+    "thrown": "schema is invalid: data/contains must be object,boolean, data/contains must be object,boolean, data/contains must be object,boolean, data/contains must be object,boolean, data/contains must be object,boolean, data/contains must be object,boolean, data/contains must be object,boolean, data/additionalProperties must be object,boolean, data/additionalProperties must be object,boolean, data/additionalProperties must be object,boolean, data/additionalProperties must be object,boolean, data/additionalProperties must be object,boolean, data/additionalProperties must be object,boolean, data/additionalProperties must be object,boolean"
+  },
+  {
+    "what": "2019-09 several refusals",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": 3,
+      "minimum": "a",
+      "items": [
+        true,
+        4
+      ],
+      "required": [
+        1
+      ],
+      "dependentRequired": {
+        "a": 3
+      }
+    },
+    "thrown": "schema is invalid: data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items must be object,boolean, data/items/1 must be object,boolean, data/items/1 must be object,boolean, data/items/1 must be object,boolean, data/items/1 must be object,boolean, data/items/1 must be object,boolean, data/items/1 must be object,boolean, data/items/1 must be object,boolean, data/items must match a schema in anyOf, data/minimum must be number, data/required/0 must be string, data/dependentRequired/a must be array, data/type must be equal to one of the allowed values, data/type must be array, data/type must match a schema in anyOf"
+  },
+  {
+    "what": "2019-09 a recursive reference",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$recursiveAnchor": true,
+      "items": {
+        "$recursiveRef": "#"
+      }
+    },
+    "node": true
+  },
+  {
+    "what": "2019-09 unevaluatedProperties",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "properties": {
+        "a": true
+      },
+      "unevaluatedProperties": false
     },
     "node": true
   },

@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
  * - `EO_RUST=off`, `EO_RUST_MCP=off` or `eo-mcp-server` in `EO_RUST_OFF` turn it off, as the
  *   same switches turn off the WebAssembly ports and the Claude bridge.
  * - `EO_MCP_SERVER_BINARY` names a binary explicitly.
+ * - Windows takes it as every other platform does. It was opt-in there until CI's Windows job ran
+ *   `eoServerRust.test.ts` with the binary required (`EO_REQUIRE_RUST_MCP=1`), so the comparison
+ *   is no longer one that skips where the binary was not built.
  * - A packaged build ships it as an extra resource, `app-resources/mcp-server/`, beside the other
  *   files another process executes by path (`resources.ts`).
  * - Unpackaged, it is the release build in the source tree, found by walking up from here: this
@@ -24,9 +27,6 @@ import { fileURLToPath } from "node:url";
 export function rustMcpServerPath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = (process as { resourcesPath?: string }).resourcesPath): string | null {
   if (env.EO_RUST === "off" || env.EO_RUST_MCP === "off") return null;
   if ((env.EO_RUST_OFF ?? "").split(",").map((name) => name.trim()).includes("eo-mcp-server")) return null;
-  // Opt-in on Windows (`EO_RUST_MCP=on`), as the Claude bridge is: its comparison has not run
-  // there yet, and a server both backends launch must not be the one place they are untested.
-  if (process.platform === "win32" && env.EO_RUST_MCP !== "on") return null;
 
   const binary = process.platform === "win32" ? "eo-mcp-server.exe" : "eo-mcp-server";
   if (env.EO_MCP_SERVER_BINARY) return existsSync(env.EO_MCP_SERVER_BINARY) ? env.EO_MCP_SERVER_BINARY : null;

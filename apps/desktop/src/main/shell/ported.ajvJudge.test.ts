@@ -17,8 +17,8 @@ import { holdTo } from "../testing/portedRecorder.js";
  * an empty `enum`, `nullable` without `type`, the retired `id`, a `$ref` that names nothing).
  * Each is held to the values it names and to a few of every type.
  *
- * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: a document in
- * draft-07 or 2019-09, `$id` and anchors, dynamic references, `unevaluated*`, a pattern
+ * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: `$id` and
+ * anchors, dynamic and recursive references, `unevaluated*`, a pattern
  * JavaScript and Rust's `regex` do not read alike, a property named after `Object.prototype`'s,
  * a reference to a meta-schema.
  * apps/shell's `tests/ported/ajv_judge.rs` replays them.
@@ -50,6 +50,8 @@ interface Case {
 }
 
 const DIALECT = "https://json-schema.org/draft/2020-12/schema";
+const D07 = "http://json-schema.org/draft-07/schema#";
+const D19 = "https://json-schema.org/draft/2019-09/schema";
 
 const MADE: Made[] = [
   // Booleans and the empty document.
@@ -214,8 +216,47 @@ const MADE: Made[] = [
   { what: "unknown keywords are ignored", document: { type: "string", widget: "textarea", examples: [1], default: 3, title: "T", description: "D" }, values: ["a"] },
   { what: "the 2020-12 dialect", document: { $schema: DIALECT, type: "string" }, values: ["a", 1] },
   { what: "the 2020-12 dialect with a fragment", document: { $schema: `${DIALECT}#`, type: "string" }, values: [1] },
-  { what: "draft-07", document: { $schema: "http://json-schema.org/draft-07/schema#", type: "string" }, values: [1], node: true },
-  { what: "2019-09", document: { $schema: "https://json-schema.org/draft/2019-09/schema", type: "string" }, node: true },
+  // Draft-07, read by ajv's `Ajv`: its meta-schema, a tuple as `items` with `additionalItems`
+  // past it, `contains` without counts, and none of 2019-09's or 2020-12's newer keywords.
+  { what: "draft-07", document: { $schema: D07, type: "string" }, values: [1] },
+  { what: "draft-07 without the fragment", document: { $schema: D07.slice(0, -1), type: "string", minLength: 2 }, values: ["a"] },
+  { what: "draft-07 tuple, nothing past it", document: { $schema: D07, type: "array", items: [{ type: "string" }, { type: "number" }], additionalItems: false }, values: [["a", 1, 2], [1, "a"], ["a"]] },
+  { what: "draft-07 tuple, a schema past it", document: { $schema: D07, items: [{ type: "string" }, true], additionalItems: { type: "number" } }, values: [["a", "b", 3, "c"], ["a"]] },
+  { what: "draft-07 tuple, items past it allowed", document: { $schema: D07, items: [{ type: "string" }], additionalItems: true }, values: [[1, 2]] },
+  { what: "draft-07 additionalItems without a tuple", document: { $schema: D07, items: { type: "string" }, additionalItems: false }, values: [["a", 1]] },
+  { what: "draft-07 items false", document: { $schema: D07, items: false }, values: [["a"]] },
+  { what: "draft-07 contains ignores its counts", document: { $schema: D07, contains: { type: "string" }, minContains: 2, maxContains: 3 }, values: [["a", 1], [1], ["a", "b", "c", "d"]] },
+  { what: "draft-07 ignores the newer keywords", document: { $schema: D07, prefixItems: [{ type: "string" }], dependentRequired: { a: ["b"] }, dependentSchemas: { a: { required: ["c"] } } }, values: [[1], { a: 1 }] },
+  { what: "draft-07 dependencies and definitions", document: { $schema: D07, definitions: { s: { type: "string" } }, properties: { a: { $ref: "#/definitions/s" } }, dependencies: { a: ["b"], c: { required: ["d"] } } }, values: [{ a: 1, c: 2 }, { a: "x", b: 1 }] },
+  { what: "draft-07 $ref beside other keywords", document: { $schema: D07, definitions: { s: { type: "string" } }, $ref: "#/definitions/s", minLength: 3 }, values: ["a"] },
+  { what: "draft-07 uniqueItems over a tuple", document: { $schema: D07, items: [{ type: "string" }, { type: "string" }], uniqueItems: true }, values: [["a", "a"]] },
+  { what: "draft-07 nested tuples and a reference", document: { $schema: D07, definitions: { pair: { type: "array", items: [{ type: "string" }, { type: "integer" }], additionalItems: false } }, type: "object", properties: { pairs: { type: "array", items: { $ref: "#/definitions/pair" } } }, required: ["pairs"] }, values: [{ pairs: [["a", 1], ["b", "c"], ["d", 2, 3]] }, {}] },
+  { what: "draft-07 a tuple's missing reference", document: { $schema: D07, items: [{ $ref: "#/definitions/none" }] } },
+  { what: "draft-07 a tuple's empty enum", document: { $schema: D07, items: [{ enum: [] }] } },
+  { what: "draft-07 nullable", document: { $schema: D07, type: "string", nullable: true }, values: [null, 1] },
+  { what: "draft-07 an unknown type", document: { $schema: D07, type: "strin" } },
+  { what: "draft-07 items not a schema", document: { $schema: D07, items: 5 } },
+  { what: "draft-07 an empty tuple schema list", document: { $schema: D07, items: [3] } },
+  { what: "draft-07 exclusiveMaximum as a flag", document: { $schema: D07, maximum: 3, exclusiveMaximum: true } },
+  { what: "draft-07 a negative minItems", document: { $schema: D07, minItems: -1, required: ["a", "a"] } },
+  { what: "draft-07 several refusals", document: { $schema: D07, type: 3, minimum: "a", items: [true, 4], required: [1], dependencies: { a: 3 } } },
+  { what: "draft-07 the retired id", document: { $schema: D07, id: "x" } },
+  { what: "draft-07 $id", document: { $schema: D07, $id: "http://example.com/s", type: "string" }, node: true },
+  // 2019-09, read by `Ajv2019`: a tuple as draft-07 spells it, with 2020-12's counts and
+  // dependents; recursive references and `unevaluated*` left to the backend.
+  { what: "2019-09", document: { $schema: D19, type: "string" }, values: [1] },
+  { what: "2019-09 tuple", document: { $schema: D19, items: [{ type: "string" }], additionalItems: { type: "integer" } }, values: [["a", 1.5, 2], [3]] },
+  { what: "2019-09 tuple, nothing past it", document: { $schema: D19, items: [{ type: "string" }, { type: "number" }], additionalItems: false }, values: [["a", 1, 2]] },
+  { what: "2019-09 contains with counts", document: { $schema: D19, contains: { type: "string" }, minContains: 2, maxContains: 3 }, values: [["a", 1], ["a", "b"], ["a", "b", "c", "d"]] },
+  { what: "2019-09 dependents", document: { $schema: D19, dependentRequired: { a: ["b", "c"] }, dependentSchemas: { d: { required: ["e"] } } }, values: [{ a: 1, d: 2 }] },
+  { what: "2019-09 ignores prefixItems", document: { $schema: D19, prefixItems: [{ type: "string" }] }, values: [[1]] },
+  { what: "2019-09 $defs and a reference", document: { $schema: D19, $defs: { n: { type: "integer", minimum: 1 } }, type: "object", properties: { n: { $ref: "#/$defs/n" } } }, values: [{ n: 0 }, { n: "x" }] },
+  { what: "2019-09 an unknown type", document: { $schema: D19, type: "strin" } },
+  { what: "2019-09 items not a schema", document: { $schema: D19, items: 5 } },
+  { what: "2019-09 additionalProperties not a schema", document: { $schema: D19, additionalProperties: 3, contains: [] } },
+  { what: "2019-09 several refusals", document: { $schema: D19, type: 3, minimum: "a", items: [true, 4], required: [1], dependentRequired: { a: 3 } } },
+  { what: "2019-09 a recursive reference", document: { $schema: D19, $recursiveAnchor: true, items: { $recursiveRef: "#" } }, node: true },
+  { what: "2019-09 unevaluatedProperties", document: { $schema: D19, properties: { a: true }, unevaluatedProperties: false }, node: true },
   { what: "draft-04", document: { $schema: "http://json-schema.org/draft-04/schema#", type: "string" } },
 ];
 

@@ -1848,7 +1848,8 @@ fn assign_to(
 /// What a replica asks the record (`AssignmentAsked`).
 enum Asked {
     Claim,
-    Assign(String),
+    /// The person, and whether `knowAssignee` has already been asked on this side.
+    Assign(String, bool),
     Takeover(String),
 }
 
@@ -1864,8 +1865,10 @@ async fn ask_the_record(writer: &Writer, request: Request, item_id: String, aske
             return Ok(Outcome::Forward);
         }
         let person = match &asked {
-            Asked::Assign(person_id) => match get_person(transaction, person_id)? {
+            Asked::Assign(person_id, known) => match get_person(transaction, person_id)? {
                 Some(person) => Some((person.id, person.name)),
+                // Nobody the organisation's list or its last answer names: asked by id alone.
+                None if *known => None,
                 // `knowAssignee` asks the organisation's list over the network.
                 None => return Ok(Outcome::Forward),
             },
@@ -1899,7 +1902,7 @@ async fn ask_the_record(writer: &Writer, request: Request, item_id: String, aske
                 json!({ "how": "takeover", "itemId": item_id, "fromPersonId": from, "commentId": comment_id }),
                 json!({ "assigneeId": assignee_id, "assigneeName": assignee_name, "commentId": comment_id, "problem": null }),
             ),
-            Asked::Assign(person_id) => (
+            Asked::Assign(person_id, _) => (
                 json!({ "how": "assign", "itemId": item_id, "personId": person_id, "commentId": comment_id }),
                 json!({ "assigneeId": assignee_id.unwrap_or_else(|| person_id.clone()), "assigneeName": assignee_name, "commentId": comment_id }),
             ),
@@ -2202,8 +2205,20 @@ fn nobody_to_take(previous: Option<(String, String)>) -> Said {
     )
 }
 
+/// `items:assign` after `knowAssignee` (`core::channels`, where no backend is spawned): a
+/// replica's assignment to a colleague this machine still has no row for is asked of the record
+/// under the id alone, as `askTheRecord` asks it.
+pub async fn assign_known(writer: &Writer, request: Request) -> Value {
+    assign_as(writer, request, true).await
+}
+
 /// `items:assign`: `knowAssignee`, then `assignItem`.
 async fn assign(writer: &Writer, request: Request) -> Value {
+    assign_as(writer, request, false).await
+}
+
+/// `assignItem`, `known` once `knowAssignee` has run on this side.
+async fn assign_as(writer: &Writer, request: Request, known: bool) -> Value {
     let (item_id, person_id, acting) = match check_naming(request.payload.as_ref(), "personId") {
         Ok(payload) => payload,
         Err(issues) => return refused(&request.channel, issues),
@@ -2211,7 +2226,7 @@ async fn assign(writer: &Writer, request: Request) -> Value {
     match is_replica(writer, &item_id).await {
         Err(error) => return internal_error(&request.channel, &error),
         Ok(true) => {
-            return ask_the_record(writer, request, item_id, Asked::Assign(person_id)).await;
+            return ask_the_record(writer, request, item_id, Asked::Assign(person_id, known)).await;
         }
         Ok(false) => {}
     }

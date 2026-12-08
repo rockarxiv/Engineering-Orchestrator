@@ -27,7 +27,7 @@
 //!   `olderVersionsInUse`). Recorded in `ported-knowledge-registry.json` ([`REGISTRY_CHANNELS`]).
 //!   The TypeScript compiles each definition with ajv and drops one that does not compile
 //!   (`compiledSchemaFor`), here with the core's judge (`output_schemas::ajv`, W8 LD-3); where
-//!   the judge does not read a definition's answer document (a draft-07 `$schema`, an `$id`, a
+//!   the judge does not read a definition's answer document (an `$id`, an anchor, a
 //!   pattern JavaScript and `regex` read apart, …), the request is handed back to the backend
 //!   (`Router::with_partial`).
 //!

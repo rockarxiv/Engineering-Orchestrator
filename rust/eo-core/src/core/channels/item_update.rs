@@ -105,8 +105,8 @@ pub enum Answered {
 
 // ── The payload ─────────────────────────────────────────────────────
 
-/// `items:update`'s schema, the installed packs' fields read after `spec` as anything (each
-/// pack reads its own, [`crate::pack::Pack::item_update`]).
+/// `items:update`'s schema, the installed packs' fields read after `spec` as each pack says zod
+/// reads them ([`crate::pack::Pack::item_update_field_kind`]).
 fn schema(packs: &[&'static dyn crate::pack::Pack]) -> Node {
     let mut shape: Vec<(&str, Node)> = vec![
         (
@@ -133,7 +133,12 @@ fn schema(packs: &[&'static dyn crate::pack::Pack]) -> Node {
     for pack in packs {
         for field in pack.item_update_fields() {
             if !shape.iter().any(|(name, _)| name == field) {
-                shape.push((field, optional(Node::Unknown)));
+                let read = match pack.item_update_field_kind(field) {
+                    crate::pack::UpdateFieldKind::Unknown => Node::Unknown,
+                    crate::pack::UpdateFieldKind::NullableString => nullable(string()),
+                    crate::pack::UpdateFieldKind::Boolean => Node::Boolean,
+                };
+                shape.push((field, optional(read)));
             }
         }
     }
@@ -282,7 +287,7 @@ fn not_theirs(store: &Store, item: &Value, acting: &Acting) -> Outcome<Option<St
 /// `refusedEditOnReplica(db, item)` (EO-368): on a record's copy, an item on a step that waits on
 /// a group is edited only by the person here who holds it, confirmed by the record; anything else
 /// is refused, and said on the thread as an escalation mentioning the person here.
-fn refused_edit_on_replica(store: &Store, item: &Value) -> Outcome<Option<String>> {
+pub(crate) fn refused_edit_on_replica(store: &Store, item: &Value) -> Outcome<Option<String>> {
     let Some(step) = step_for_item(store, item)? else {
         return Ok(None);
     };

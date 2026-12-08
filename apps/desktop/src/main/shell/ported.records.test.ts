@@ -6,6 +6,7 @@ import { afterAll, beforeAll, it, vi } from "vitest";
 import type { Db, DbHandle } from "../db/client.js";
 import { onCommentPinned, onCommentPosted, onCommentsRemoved, onMentionSettled } from "../db/commentEvents.js";
 import { onItemAttachmentsChanged } from "../db/itemAttachmentEvents.js";
+import { markReplica } from "../db/recordRole.js";
 import { openMigratedTestDb } from "../db/testHelpers.js";
 import { onTransitionApplied } from "../db/transitionEvents.js";
 import type { EngineHandle } from "../ipc/domainCommands.js";
@@ -76,6 +77,9 @@ const S_TODO = id(0x61);
 const S_BUILD = id(0x62);
 const S_WAIT = id(0x64);
 const S_DONE = id(0x63);
+const S_GROUP = id(0x66);
+const GROUP = id(0xb1);
+const ERIN = id(0xa2);
 const AGENT = id(0xe1);
 const ITEM = (n: number): string => id(0x1000 + n);
 const COMMENT = (n: number): string => id(0x2000 + n);
@@ -117,6 +121,9 @@ const TABLES = [
   "memory_consolidations",
   "skills",
   "skill_versions",
+  "groups",
+  "group_members",
+  "record_commands",
 ] as const;
 
 const CHANNELS: IpcChannel[] = [
@@ -170,6 +177,8 @@ interface Call {
 interface Case {
   what: string;
   arrange: (rows: Rows) => void;
+  /** The items the organisation's record holds in this case. */
+  replicas?: string[];
   calls: Call[];
 }
 
@@ -207,10 +216,10 @@ function rows(db: Db) {
       db.run(sql`INSERT INTO people (id, name, created_at, is_admin) VALUES (${DANA}, 'Dana', 2, 0)`);
       db.run(sql`INSERT INTO devices (id, person_id, name, token_hash, created_at) VALUES (${DEVICE}, ${DANA}, 'Laptop', 'hash', 2)`);
     },
-    item(n: number, fields: { jira?: { key: string; sync: boolean } } = {}): void {
+    item(n: number, fields: { jira?: { key: string; sync: boolean }; stepId?: string; assigneeId?: string } = {}): void {
       db.run(
-        sql`INSERT INTO items (id, key, type_id, title, body, project_id, spec, pipeline_id, step_id, created_at, updated_at)
-            VALUES (${ITEM(n)}, ${`SHOP-${n}`}, ${TYPE}, ${`Item ${n}`}, 'Body', ${PROJECT}, '{}', ${PIPE}, ${S_BUILD}, 20, 20)`,
+        sql`INSERT INTO items (id, key, type_id, title, body, project_id, spec, pipeline_id, step_id, assignee_id, created_at, updated_at)
+            VALUES (${ITEM(n)}, ${`SHOP-${n}`}, ${TYPE}, ${`Item ${n}`}, 'Body', ${PROJECT}, '{}', ${PIPE}, ${fields.stepId ?? S_BUILD}, ${fields.assigneeId ?? null}, 20, 20)`,
       );
       if (fields.jira !== undefined) {
         db.run(
@@ -285,6 +294,28 @@ function rows(db: Db) {
       db.run(
         sql`INSERT INTO skill_versions (id, skill_id, action, description, body, files, author_kind, author_id, restored_from, report, created_at)
             VALUES (${VERSION(n)}, ${SKILL(skillN)}, ${action}, ${`Then ${n}.`}, ${`Was ${n}.`}, ${JSON.stringify([{ path: `notes-${n}.md`, content: "x" }])}, 'person', ${null}, ${null}, ${null}, ${createdAt})`,
+      );
+    },
+    /**
+     * An organisation: Erin beside Dana (`device()`), the group Design with Dana in it, a step
+     * that waits on it, and this machine signed in as Dana.
+     */
+    organisation(): void {
+      db.run(sql`INSERT INTO people (id, name, created_at, is_admin) VALUES (${ERIN}, 'Erin', 3, 0)`);
+      db.run(sql`INSERT INTO groups (id, name, created_at) VALUES (${GROUP}, 'Design', 4)`);
+      db.run(sql`INSERT INTO group_members (group_id, person_id) VALUES (${GROUP}, ${DANA})`);
+      db.run(
+        sql`INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, agent_id, is_terminal, owner_group_id)
+            VALUES (${S_GROUP}, ${PIPE}, 4, 'Design sign-off', 'user', ${null}, 0, ${GROUP})`,
+      );
+      db.run(sql`INSERT INTO app_settings (key, value, updated_at) VALUES ('managed.personId', ${JSON.stringify(DANA)}, 5)`);
+      db.run(sql`INSERT INTO app_settings (key, value, updated_at) VALUES ('managed.personName', '"Dana"', 5)`);
+    },
+    /** A claim this machine has queued for the record and not yet heard back about. */
+    queuedClaim(itemN: number): void {
+      db.run(
+        sql`INSERT INTO record_commands (id, kind, item_id, payload, created_at, attempts, last_error)
+            VALUES (${id(0x9000 + itemN)}, 'claim', ${ITEM(itemN)}, '{}', 6, 0, ${null})`,
       );
     },
     debugMode(on: boolean): void {
@@ -562,6 +593,38 @@ const CASES: Case[] = [
     ],
   },
   {
+    what: "an item's own files on an item the organisation's record holds: the edit rule of a group's step",
+    arrange: (r) => {
+      r.board();
+      r.device();
+      r.organisation();
+      r.item(1, { stepId: S_GROUP });
+      r.item(2, { stepId: S_GROUP, assigneeId: ERIN });
+      r.item(3, { stepId: S_GROUP, assigneeId: DANA });
+      r.queuedClaim(3);
+      r.item(4, { stepId: S_GROUP, assigneeId: DANA });
+      r.item(5);
+      r.file(1, 1, null, "one.txt", "one");
+      r.file(2, 2, null, "two.txt", "two");
+      r.file(3, 3, null, "three.txt", "three");
+      r.file(4, 4, null, "four.txt", "four");
+      r.file(5, 5, null, "five.txt", "five");
+    },
+    replicas: [ITEM(1), ITEM(2), ITEM(3), ITEM(4), ITEM(5)],
+    calls: [
+      call("items:addAttachments", { itemId: ITEM(1), attachmentIds: [STAGED(1)] }, { stage: [{ id: STAGED(1), name: "a.txt", data: "a" }] }),
+      call("items:addAttachments", { itemId: ITEM(2), attachmentIds: [STAGED(1)] }),
+      call("items:addAttachments", { itemId: ITEM(3), attachmentIds: [STAGED(1)] }),
+      call("items:addAttachments", { itemId: ITEM(4), attachmentIds: [STAGED(1)] }),
+      call("items:addAttachments", { itemId: ITEM(5), attachmentIds: [STAGED(2)] }, { stage: [{ id: STAGED(2), name: "b.txt", data: "b" }] }),
+      call("items:removeAttachment", { attachmentId: FILE(1) }),
+      call("items:removeAttachment", { attachmentId: FILE(2) }),
+      call("items:removeAttachment", { attachmentId: FILE(3) }),
+      call("items:removeAttachment", { attachmentId: FILE(4) }),
+      call("items:removeAttachment", { attachmentId: FILE(5) }),
+    ],
+  },
+  {
     what: "an output exported, a folder picked and the debug window opened",
     arrange: (r) => {
       r.board();
@@ -758,6 +821,8 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
   const tables = unplaced(snapshot(db));
   // The files the case starts with, which the replay writes before its first call.
   const stored = storedFiles();
+  const replicas = new Set(recordedCase.replicas ?? []);
+  const unmark = markReplica(db, (itemId) => itemId !== undefined && replicas.has(itemId));
 
   const heard: { fired: unknown[]; effects: unknown[]; pushes: unknown[] } = { fired: [], effects: [], pushes: [] };
   const listening = [
@@ -813,8 +878,9 @@ async function record(db: Db, recordedCase: Case): Promise<unknown> {
     }
   } finally {
     for (const stop of listening) stop();
+    unmark();
   }
-  return { what: recordedCase.what, tables, stored, ...steadied({ tables, calls, after: unplaced(snapshot(db)) }) };
+  return { what: recordedCase.what, replicas: recordedCase.replicas ?? [], tables, stored, ...steadied({ tables, calls, after: unplaced(snapshot(db)) }) };
 }
 
 it("records what the records, memory and files channels answer, write, store and ask of the machine, as the Rust must", async () => {

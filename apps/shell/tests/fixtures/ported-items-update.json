@@ -11337,6 +11337,78 @@
         },
         {
           "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraKey": 5
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:update\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "record": [],
+          "kicks": 0,
+          "fired": [],
+          "effects": [],
+          "pushes": [],
+          "attachmentFiles": []
+        },
+        {
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "jiraSync": "yes",
+            "jiraKey": [
+              "SHOP-1"
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:update\"",
+              "issues": [
+                "Invalid input: expected string, received array",
+                "Invalid input: expected boolean, received string"
+              ]
+            }
+          },
+          "record": [],
+          "kicks": 0,
+          "fired": [],
+          "effects": [],
+          "pushes": [],
+          "attachmentFiles": []
+        },
+        {
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "title": "",
+            "jiraSync": 1
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"items:update\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters",
+                "Invalid input: expected boolean, received number"
+              ]
+            }
+          },
+          "record": [],
+          "kicks": 0,
+          "fired": [],
+          "effects": [],
+          "pushes": [],
+          "attachmentFiles": []
+        },
+        {
+          "payload": {
             "itemId": "01900000-0000-7000-8000-000000001fff",
             "title": "Gone"
           },

@@ -543,6 +543,71 @@ pub fn remembered_organisation_people(connection: &Connection) -> rusqlite::Resu
         .collect())
 }
 
+/// `knowAssignee(db, payload, context)` (EO-367): on an item the organisation's record holds, a
+/// colleague picked off the organisation's list whom this machine has no row for is written down
+/// first (`ensurePerson`), from the list the record answers now or, where it cannot be reached,
+/// the last one it answered with. Nothing is written where neither names them: the assignment is
+/// then asked of the record under the id alone.
+pub async fn know_assignee(
+    store: &Store,
+    identity: Option<&Identity>,
+    item_id: &str,
+    person_id: &str,
+) -> Outcome<()> {
+    if !store.is_replica(Some(item_id)) {
+        return Ok(());
+    }
+    if store
+        .read(|connection| get_person(connection, person_id))?
+        .is_some()
+    {
+        return Ok(());
+    }
+    // `fromTheList`: a solo desktop has no record to ask, and only what the record answered is
+    // searched.
+    let asking = match identity {
+        Some(identity) if record_client(identity)?.is_some() => Some(identity),
+        _ => None,
+    };
+    let known = if let Some(identity) = asking {
+        let list = list_people_command(identity).await?;
+        if list["fromServer"] == json!(true) {
+            list["people"].as_array().and_then(|people| {
+                people
+                    .iter()
+                    .find(|person| person["id"].as_str() == Some(person_id))
+                    .cloned()
+            })
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let found = match known {
+        Some(found) => Some(found),
+        // `rememberedOrganisationPerson(db, personId)`.
+        None => store.read(|connection| {
+            Ok(remembered_organisation_people(connection)?
+                .into_iter()
+                .find(|person| person["id"].as_str() == Some(person_id)))
+        })?,
+    };
+    if let Some(found) = found {
+        let now = store.now();
+        store.write(|connection| {
+            crate::core::record::replica::ensure_person(
+                connection,
+                &found["id"],
+                &found["name"],
+                now,
+            )?;
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
 /// `whoAmICommand(db, payload)`.
 pub fn who_am_i(store: &Store, acting: &Acting) -> Outcome<Value> {
     let caller = store.read(|connection| acting_caller(connection, acting))?;
@@ -1246,4 +1311,96 @@ pub async fn item_authority(
         };
         Ok(json!({ "authority": { "group": group, "holder": holder, "you": you } }))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    use serde_json::{Value, json};
+
+    use super::{ORGANISATION_PEOPLE_KEY, get_person, know_assignee};
+    use crate::core::store::{Recorder, Store};
+    use crate::ported::write::{Asked, Pusher, Writer};
+
+    struct Nowhere;
+
+    impl Pusher for Nowhere {
+        fn push(&self, _: &str, _: Value) {}
+        fn effect(&self, _: Value) {}
+        fn ask(&self, question: &str, _: Value) -> Asked {
+            panic!("{question} was asked")
+        }
+        fn forward(&self, request: crate::router::Request) -> crate::router::Answer {
+            panic!("{} was handed back", request.channel)
+        }
+    }
+
+    /// A store over `people` and `app_settings`, where `held` is the one item the organisation's
+    /// record holds and the last list it answered with names Erin.
+    fn store() -> Store {
+        let connection = rusqlite::Connection::open_in_memory().expect("a database");
+        connection
+            .execute_batch(
+                "CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT, created_at INTEGER NOT NULL,
+                   is_admin INTEGER NOT NULL DEFAULT 0, invited_at INTEGER, accepted_at INTEGER, credential_kind TEXT,
+                   password_hash TEXT, invite_code_hash TEXT, invite_expires_at INTEGER);
+                 CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);",
+            )
+            .expect("the tables");
+        connection
+            .execute(
+                "INSERT INTO app_settings (key, value, updated_at) VALUES (?1, ?2, 1)",
+                rusqlite::params![
+                    ORGANISATION_PEOPLE_KEY,
+                    json!([{ "id": "erin", "name": "Erin" }, { "id": "nameless", "name": "" }])
+                        .to_string()
+                ],
+            )
+            .expect("the remembered list");
+        let writer = Writer::from_connection(
+            connection,
+            Arc::new(crate::core::ManualClock::new(7)),
+            Arc::new(Nowhere),
+        )
+        .expect("a writer");
+        Store::new(Arc::new(writer), Rc::new(Recorder::default()))
+            .with_replicas(Rc::new(|item: Option<&str>| item == Some("held")))
+    }
+
+    fn named(store: &Store, id: &str) -> Option<Value> {
+        store
+            .read(|connection| get_person(connection, id))
+            .expect("a read")
+    }
+
+    fn know(store: &Store, item: &str, person: &str) {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime")
+            .block_on(know_assignee(store, None, item, person))
+            .expect("known");
+    }
+
+    #[test]
+    fn a_colleague_off_the_last_list_is_written_down_before_a_replica_is_assigned() {
+        let store = store();
+        know(&store, "held", "erin");
+        let erin = named(&store, "erin").expect("Erin's row");
+        assert_eq!(erin["name"], "Erin");
+        assert_eq!(erin["createdAt"], 7);
+        // Nobody the list names, and an entry with no name, are left for the record to name.
+        know(&store, "held", "zed");
+        know(&store, "held", "nameless");
+        assert!(named(&store, "zed").is_none());
+        assert!(named(&store, "nameless").is_none());
+    }
+
+    #[test]
+    fn an_item_this_machine_holds_itself_adopts_nobody() {
+        let store = store();
+        know(&store, "mine", "erin");
+        assert!(named(&store, "erin").is_none());
+    }
 }

@@ -79,6 +79,9 @@ pub fn router(routes: Routes) -> Router {
             ported::items_writes::register_without_backend(router, messages, Arc::clone(&writer));
         // W8 LF-2: `items:update` whole, every field, answered on the core's actor.
         router = super::channels::item_update::register_without_backend(router, &owns, &core);
+        // `items:assign` with `knowAssignee`: a colleague off the organisation's list written down
+        // before a replica's assignment is asked of the record.
+        router = super::channels::register_assign_without_backend(router, &owns, &core);
     }
     // W8 C4b's channels read the role prompts and write through the same writer.
     router = super::channels::backends::register(router, &owns, &core, writer, prompts);

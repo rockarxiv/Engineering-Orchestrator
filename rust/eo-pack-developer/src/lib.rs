@@ -371,6 +371,10 @@ impl Pack for DeveloperPack {
         jira::edit::item_update(fields)
     }
 
+    fn item_update_field_kind(&self, field: &str) -> eo_core::pack::UpdateFieldKind {
+        jira::edit::field_kind(field)
+    }
+
     fn boot(&self, store: &eo_core::core::store::Store, step: BootStep) {
         match step {
             BootStep::BeforePrompts => boot::check_git_available(),

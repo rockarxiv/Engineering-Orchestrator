@@ -19,6 +19,16 @@ use super::pull::{JiraState, get_item, has_pull_pending, jira_state, write_jira_
 /// `items:update`'s fields that are the pack's.
 pub const FIELDS: [&str; 2] = ["jiraKey", "jiraSync"];
 
+/// What the contract reads each of [`FIELDS`] as: `jiraKey: z.string().nullable().optional()`,
+/// `jiraSync: z.boolean().optional()`.
+pub fn field_kind(field: &str) -> eo_core::pack::UpdateFieldKind {
+    match field {
+        "jiraKey" => eo_core::pack::UpdateFieldKind::NullableString,
+        "jiraSync" => eo_core::pack::UpdateFieldKind::Boolean,
+        _ => eo_core::pack::UpdateFieldKind::Unknown,
+    }
+}
+
 /// `ITEM_IS_GONE`.
 const ITEM_IS_GONE: &str = "That ticket no longer exists.";
 

@@ -133,6 +133,44 @@ pub const NAME: &str = "channels";
 /// What must own the loop for these channels to be answered here (`owns::CORE`).
 pub const OWNER: &str = "core";
 
+/// `items:assign`, answered here only where no backend is spawned ([`register_assign_without_backend`]).
+pub const ASSIGN: &str = "items:assign";
+
+/// W8: `items:assign` whole where no backend is spawned. `items_writes` answers it everywhere but
+/// for a replica's colleague this machine has no row for, which `knowAssignee` must first look up
+/// on the organisation's list; here that is asked on the core's actor, over its sign-in, before
+/// the same `assignItem`.
+pub fn register_assign_without_backend(
+    router: crate::router::Router,
+    owns: &crate::core::owns::RustOwns,
+    core: &crate::core::actor::CoreHandle,
+) -> crate::router::Router {
+    if !owns.has(OWNER) {
+        return router;
+    }
+    let core = core.clone();
+    router.with(
+        ASSIGN,
+        move |request: crate::router::Request| -> crate::router::Answer {
+            let mut args = serde_json::Map::new();
+            args.insert("channel".into(), Value::String(request.channel.clone()));
+            if let Some(payload) = request.payload {
+                args.insert("payload".into(), payload);
+            }
+            let answer = core.call(&format!("core.{NAME}.answer"), Value::Object(args));
+            Box::pin(async move {
+                match answer.await {
+                    Ok(answer) => answer,
+                    Err(error) => {
+                        eprintln!("[eo-core] {ASSIGN} could not be answered: {error}");
+                        serde_json::json!({ "ok": false, "error": { "message": "Internal error" } })
+                    }
+                }
+            })
+        },
+    )
+}
+
 /// The channels these parts answer.
 pub const CHANNELS: [&str; 29] = [
     "runs:cancel",
@@ -471,6 +509,43 @@ impl Channels {
                                 .await
                         }
                     }
+                }));
+            }
+            // `items:assign`, where `routes.rs` sends it here (no backend is spawned):
+            // `knowAssignee` on the core's sign-in, then `assignItem` (`items_writes`).
+            ASSIGN => {
+                let fields = payload.and_then(Value::as_object);
+                let named = |key: &str| {
+                    fields
+                        .and_then(|fields| fields.get(key))
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                };
+                let store = Rc::clone(&self.store);
+                let request = crate::router::Request {
+                    window: "main".to_owned(),
+                    channel: ASSIGN.to_owned(),
+                    payload: payload.cloned(),
+                };
+                let (item_id, person_id) = (named("itemId"), named("personId"));
+                return Some(Box::pin(async move {
+                    // A payload zod refuses is refused by `assignItem`'s own checks.
+                    if let (Some(item_id), Some(person_id)) = (item_id, person_id) {
+                        let identity = identity::Identity::installed(Rc::clone(&store));
+                        if let Err(error) = identity::people::know_assignee(
+                            &store,
+                            identity.as_ref(),
+                            &item_id,
+                            &person_id,
+                        )
+                        .await
+                        {
+                            eprintln!("[eo-core] {ASSIGN} could not be answered: {}", error.0);
+                            return serde_json::json!({ "ok": false, "error": { "message": "Internal error" } });
+                        }
+                    }
+                    let writer = std::sync::Arc::clone(store.writer());
+                    crate::ported::items_writes::assign_known(&writer, request).await
                 }));
             }
             // W8 LA-2: a pipeline's held template update and origin, on whichever record holds

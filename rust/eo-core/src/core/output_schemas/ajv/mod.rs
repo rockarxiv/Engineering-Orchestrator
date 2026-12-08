@@ -1,7 +1,8 @@
 //! The core's JSON Schema judge: a document read as `jsonSchemaOutputSchema` reads it — `ajv@8.20.0`'s
-//! `Ajv2020` with `allErrors: true, strict: false` and no formats (`packages/core/src/schemas/
-//! outputSchema.ts`) — whether it compiles, in ajv's own words where it does not, and what it
-//! says of a value, in ajv's order and words (W8 LD-3).
+//! `Ajv2020`, `Ajv2019` or draft-07 `Ajv`, whichever its `$schema` names, with `allErrors: true,
+//! strict: false` and no formats (`packages/core/src/schemas/outputSchema.ts`) — whether it
+//! compiles, in ajv's own words where it does not, and what it says of a value, in ajv's order and
+//! words (W8 LD-3).
 //!
 //! **One judge.** Every place the core asks what ajv would — an action definition's fields on a
 //! save (`fieldProblems`), the answer document a definition makes (`compiledSchemaFor`), a pack's
@@ -10,9 +11,10 @@
 //! Schema, as the TypeScript holds one ajv.
 //!
 //! **Compiling** is what ajv does in `compile`: the dialect `validatorFor` reads (an edition EO
-//! does not read refused in EO's words), the document checked against 2020-12's meta-schema — the
-//! meta-schema itself, as ajv bundles it (`meta/`), read by this same judge, so a document that is
-//! not JSON Schema is refused with ajv's `schema is invalid: data/… …` sentence — and then what
+//! does not read refused in EO's words), the document checked against that dialect's meta-schema —
+//! the meta-schema itself, as ajv bundles it (`meta/`, `meta-2019-09/`, `meta-draft-07.json`), read
+//! by this same judge, so a document that is not JSON Schema is refused with ajv's `schema is
+//! invalid: data/… …` sentence — and then what
 //! ajv's code generation throws: `nullable` without `type`, the retired `id`, an empty `enum`, a
 //! `$ref` that names nothing.
 //!
@@ -21,13 +23,16 @@
 //! each type's group in turn (a number's, a string's, an array's, an object's), each only on a
 //! value of that type, a single `type` whose group the document uses reported in that group's
 //! place; `anyOf` and `oneOf` dropping their branches' errors when they pass, `not` and `if`
-//! keeping none of their own. Object keys are read in JavaScript's order. A string's length is
+//! keeping none of their own. The dialects differ only in which keywords have code: draft-07 and
+//! 2019-09 spell a tuple as `items` with `additionalItems` past it where 2020-12 has `prefixItems`
+//! and `items`, and draft-07 has no `minContains`, `maxContains`, `dependentRequired`,
+//! `dependentSchemas` or dynamic references ([`Dialect`]). Object keys are read in JavaScript's
+//! order. A string's length is
 //! its code points (`ucs2length`). A `pattern` is a JavaScript regular expression with `u`, read
 //! through [`pattern`].
 //!
 //! **What is not read here** is [`Compiled::Unknown`], and whoever asked leaves the call to the
-//! backend as before: a document in draft-07 or 2019-09, `$id` and anchors (which move a
-//! reference's base), `$dynamicRef` and `$recursiveRef`, `unevaluatedProperties` and
+//! backend as before: `$id` and anchors (which move a reference's base), `$dynamicRef` and `$recursiveRef`, `unevaluatedProperties` and
 //! `unevaluatedItems`, `$async`, a `$ref` that is not a plain pointer into the document, a
 //! `pattern` JavaScript and `regex` do not read alike or that JavaScript refuses (V8's sentence),
 //! a property named after one of `Object.prototype`'s, and references that return to the same
@@ -94,15 +99,12 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
         _ => DIALECT,
     };
     let edition = declared.strip_suffix('#').unwrap_or(declared);
-    if edition != DIALECT {
-        if SUPPORTED.contains(&edition) {
-            return Compiled::Unknown("a document in draft-07 or 2019-09");
-        }
+    let Some(dialect) = Dialect::of(edition) else {
         return Compiled::Throws(format!(
             "This JSON Schema document declares the dialect \"{declared}\", which EO cannot read. Supported: {}.",
             SUPPORTED.join(", ")
         ));
-    }
+    };
     let keywords = match document {
         Value::Bool(_) => return Compiled::Compiles,
         Value::Object(keywords) => keywords,
@@ -114,7 +116,7 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
         Value::Array(_) => {
             return Compiled::Throws(format!(
                 "schema is invalid: {}",
-                errors_text(&Scope::meta().judge(document))
+                errors_text(&Scope::meta(dialect).judge(document))
             ));
         }
         _ => return Compiled::Throws("schema must be object or boolean".into()),
@@ -129,7 +131,7 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
     {
         return Compiled::Throws("$schema must be a string".into());
     }
-    let faults = Scope::meta().judge(document);
+    let faults = Scope::meta(dialect).judge(document);
     if !faults.is_empty() {
         return Compiled::Throws(format!("schema is invalid: {}", errors_text(&faults)));
     }
@@ -225,6 +227,103 @@ const OBJECT: [&str; 10] = [
     "dependentSchemas",
 ];
 const POST: [&str; 2] = ["unevaluatedProperties", "unevaluatedItems"];
+/// `Ajv2019`'s array group: a tuple is `items` as a list, `additionalItems` past it.
+const ARRAY_2019: [&str; 8] = [
+    "maxItems",
+    "minItems",
+    "additionalItems",
+    "items",
+    "contains",
+    "uniqueItems",
+    "maxContains",
+    "minContains",
+];
+/// Draft-07's `Ajv`: the same, without `maxContains` and `minContains`.
+const ARRAY_07: [&str; 6] = [
+    "maxItems",
+    "minItems",
+    "additionalItems",
+    "items",
+    "contains",
+    "uniqueItems",
+];
+
+/// The edition a document is read in (`DIALECTS`): which ajv class `validatorFor` picks, and so
+/// which keywords have code, which meta-schema judges the document, and how a tuple is spelled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Dialect {
+    /// `Ajv2020`.
+    Draft2020,
+    /// `Ajv2019`.
+    Draft2019,
+    /// `Ajv`, draft-07.
+    Draft07,
+}
+
+impl Dialect {
+    /// The dialect `edition` (a declared `$schema`, its empty fragment taken off) names.
+    fn of(edition: &str) -> Option<Self> {
+        match edition {
+            DIALECT => Some(Self::Draft2020),
+            "https://json-schema.org/draft/2019-09/schema" => Some(Self::Draft2019),
+            "http://json-schema.org/draft-07/schema" => Some(Self::Draft07),
+            _ => None,
+        }
+    }
+
+    /// The dialect a document declares (`dialectOf`): 2020-12 where it declares none, or where
+    /// its declaration is not one (which [`compile`] refuses first).
+    fn declared(document: &Value) -> Self {
+        match document.get("$schema") {
+            Some(Value::String(declared)) => {
+                Self::of(declared.strip_suffix('#').unwrap_or(declared)).unwrap_or(Self::Draft2020)
+            }
+            _ => Self::Draft2020,
+        }
+    }
+
+    /// The keywords for any value: draft-07's `Ajv` has no dynamic or recursive references.
+    fn untyped(self) -> &'static [&'static str] {
+        match self {
+            Self::Draft07 => &UNTYPED[4..],
+            Self::Draft2020 | Self::Draft2019 => &UNTYPED,
+        }
+    }
+
+    fn array(self) -> &'static [&'static str] {
+        match self {
+            Self::Draft2020 => &ARRAY,
+            Self::Draft2019 => &ARRAY_2019,
+            Self::Draft07 => &ARRAY_07,
+        }
+    }
+
+    /// An object's: draft-07 has neither `dependentRequired` nor `dependentSchemas`.
+    fn object(self) -> &'static [&'static str] {
+        match self {
+            Self::Draft07 => &OBJECT[..8],
+            Self::Draft2020 | Self::Draft2019 => &OBJECT,
+        }
+    }
+
+    fn post(self) -> &'static [&'static str] {
+        match self {
+            Self::Draft07 => &[],
+            Self::Draft2020 | Self::Draft2019 => &POST,
+        }
+    }
+
+    /// Whether `minContains` and `maxContains` are read (`opts.next`).
+    fn counts_contains(self) -> bool {
+        self != Self::Draft07
+    }
+
+    /// Whether a tuple is `items` as a list with `additionalItems` past it, rather than
+    /// `prefixItems` with `items` past it.
+    fn tuples_in_items(self) -> bool {
+        self != Self::Draft2020
+    }
+}
 
 /// Keywords whose reading is not ported: any of them anywhere is [`Compiled::Unknown`].
 const UNREAD: [(&str, &str); 9] = [
@@ -275,33 +374,33 @@ fn elsewhere(reference: &str) -> bool {
 /// A number's bound: its keyword, how ajv says it, and when a value fails it.
 type Limit = (&'static str, &'static str, fn(f64, f64) -> bool);
 
-/// `RULES.all[keyword]`.
-fn is_rule(keyword: &str) -> bool {
-    UNTYPED.contains(&keyword)
+/// `RULES.all[keyword]`, in the dialect's ajv.
+fn is_rule(dialect: Dialect, keyword: &str) -> bool {
+    dialect.untyped().contains(&keyword)
         || NUMBER.contains(&keyword)
         || STRING.contains(&keyword)
-        || ARRAY.contains(&keyword)
-        || OBJECT.contains(&keyword)
-        || POST.contains(&keyword)
+        || dialect.array().contains(&keyword)
+        || dialect.object().contains(&keyword)
+        || dialect.post().contains(&keyword)
 }
 
 /// `schemaHasRules`.
-fn has_rules(keywords: &Map<String, Value>) -> bool {
-    keywords.keys().any(|keyword| is_rule(keyword))
+fn has_rules(dialect: Dialect, keywords: &Map<String, Value>) -> bool {
+    keywords.keys().any(|keyword| is_rule(dialect, keyword))
 }
 
 /// `schemaHasRulesButRef`.
-fn has_rules_but_ref(keywords: &Map<String, Value>) -> bool {
+fn has_rules_but_ref(dialect: Dialect, keywords: &Map<String, Value>) -> bool {
     keywords
         .keys()
-        .any(|keyword| keyword != "$ref" && is_rule(keyword))
+        .any(|keyword| keyword != "$ref" && is_rule(dialect, keyword))
 }
 
 /// `alwaysValidSchema`.
-fn always_valid(schema: &Value) -> bool {
+fn always_valid(dialect: Dialect, schema: &Value) -> bool {
     match schema {
         Value::Bool(value) => *value,
-        Value::Object(keywords) => keywords.is_empty() || !has_rules(keywords),
+        Value::Object(keywords) => keywords.is_empty() || !has_rules(dialect, keywords),
         _ => false,
     }
 }
@@ -398,18 +497,20 @@ impl Group {
         }
     }
 
-    fn keywords(self) -> &'static [&'static str] {
+    fn keywords(self, dialect: Dialect) -> &'static [&'static str] {
         match self {
             Self::Number => &NUMBER,
             Self::String => &STRING,
-            Self::Array => &ARRAY,
-            Self::Object => &OBJECT,
+            Self::Array => dialect.array(),
+            Self::Object => dialect.object(),
         }
     }
 
     /// `shouldUseGroup`.
-    fn used(self, keywords: &Map<String, Value>) -> bool {
-        self.keywords().iter().any(|k| keywords.contains_key(*k))
+    fn used(self, dialect: Dialect, keywords: &Map<String, Value>) -> bool {
+        self.keywords(dialect)
+            .iter()
+            .any(|k| keywords.contains_key(*k))
     }
 }
 
@@ -438,29 +539,49 @@ fn errors_text(faults: &[Fault]) -> String {
         .join(", ")
 }
 
-/// The 2020-12 meta-schema and its vocabularies, as ajv bundles them, by `$id`; the first is the
-/// one `$dynamicRef: "#meta"` names.
-fn meta_documents() -> &'static [(String, Value)] {
-    static META: OnceLock<Vec<(String, Value)>> = OnceLock::new();
-    META.get_or_init(|| {
-        [
-            include_str!("meta/schema.json"),
-            include_str!("meta/core.json"),
-            include_str!("meta/applicator.json"),
-            include_str!("meta/unevaluated.json"),
-            include_str!("meta/validation.json"),
-            include_str!("meta/meta-data.json"),
-            include_str!("meta/format-annotation.json"),
-            include_str!("meta/content.json"),
-        ]
-        .into_iter()
-        .map(|text| {
-            let document: Value = serde_json::from_str(text).expect("a bundled meta-schema");
-            let id = document["$id"].as_str().unwrap_or_default().to_owned();
-            (id, document)
-        })
-        .collect()
-    })
+/// A dialect's meta-schema and its vocabularies, as ajv bundles them (`ajv/dist/refs`), by
+/// `$id`; the first is the one `$dynamicRef: "#meta"` (2020-12) and `$recursiveRef: "#"`
+/// (2019-09) name.
+fn meta_documents(dialect: Dialect) -> &'static [(String, Value)] {
+    fn read(texts: &[&str]) -> Vec<(String, Value)> {
+        texts
+            .iter()
+            .map(|text| {
+                let document: Value = serde_json::from_str(text).expect("a bundled meta-schema");
+                let id = document["$id"].as_str().unwrap_or_default().to_owned();
+                (id, document)
+            })
+            .collect()
+    }
+    static META_2020: OnceLock<Vec<(String, Value)>> = OnceLock::new();
+    static META_2019: OnceLock<Vec<(String, Value)>> = OnceLock::new();
+    static META_07: OnceLock<Vec<(String, Value)>> = OnceLock::new();
+    match dialect {
+        Dialect::Draft2020 => META_2020.get_or_init(|| {
+            read(&[
+                include_str!("meta/schema.json"),
+                include_str!("meta/core.json"),
+                include_str!("meta/applicator.json"),
+                include_str!("meta/unevaluated.json"),
+                include_str!("meta/validation.json"),
+                include_str!("meta/meta-data.json"),
+                include_str!("meta/format-annotation.json"),
+                include_str!("meta/content.json"),
+            ])
+        }),
+        Dialect::Draft2019 => META_2019.get_or_init(|| {
+            read(&[
+                include_str!("meta-2019-09/schema.json"),
+                include_str!("meta-2019-09/core.json"),
+                include_str!("meta-2019-09/applicator.json"),
+                include_str!("meta-2019-09/validation.json"),
+                include_str!("meta-2019-09/meta-data.json"),
+                include_str!("meta-2019-09/format.json"),
+                include_str!("meta-2019-09/content.json"),
+            ])
+        }),
+        Dialect::Draft07 => META_07.get_or_init(|| read(&[include_str!("meta-draft-07.json")])),
+    }
 }
 
 /// A compiled pattern, by its source; `None` where [`pattern`] cannot read it.
@@ -491,24 +612,29 @@ enum Pointed<'a> {
     Unread,
 }
 
-/// The documents a reference may land in, by base URI.
+/// The documents a reference may land in, by base URI, and the dialect they are read in.
 struct Scope<'a> {
     documents: Vec<(&'a str, &'a Value)>,
+    dialect: Dialect,
 }
 
 impl<'a> Scope<'a> {
-    fn meta() -> Scope<'static> {
+    /// The meta-schema a document in `dialect` is judged against (`validateSchema`), read in
+    /// that same dialect.
+    fn meta(dialect: Dialect) -> Scope<'static> {
         Scope {
-            documents: meta_documents()
+            documents: meta_documents(dialect)
                 .iter()
                 .map(|(id, document)| (id.as_str(), document))
                 .collect(),
+            dialect,
         }
     }
 
     fn document(document: &'a Value) -> Scope<'a> {
         Scope {
             documents: vec![("", document)],
+            dialect: Dialect::declared(document),
         }
     }
 
@@ -634,7 +760,7 @@ impl<'a> Scope<'a> {
             Value::Object(keywords) => keywords,
             _ => return,
         };
-        if !has_rules(keywords) {
+        if !has_rules(self.dialect, keywords) {
             return;
         }
         // `getSchemaTypes` and `coerceAndCheckDataType`.
@@ -644,7 +770,7 @@ impl<'a> Scope<'a> {
             types.push("null");
         }
         let grouped = match types.as_slice() {
-            [kind] => Group::of(kind).filter(|group| group.used(keywords)),
+            [kind] => Group::of(kind).filter(|group| group.used(self.dialect, keywords)),
             _ => None,
         };
         let type_error = || match keywords.get("type") {
@@ -654,14 +780,15 @@ impl<'a> Scope<'a> {
         if !types.is_empty() && grouped.is_none() && !types.iter().any(|kind| is_type(kind, data)) {
             Self::fault(path, out, type_error());
         }
-        if keywords.contains_key("$ref") && !has_rules_but_ref(keywords) {
+        if keywords.contains_key("$ref") && !has_rules_but_ref(self.dialect, keywords) {
             self.reference(doc, &keywords["$ref"], data, path, out, depth);
             return;
         }
 
         // The keywords for any value.
-        if keywords.contains_key("$dynamicRef") {
-            // Only the meta-schema's own `#meta`, which names its root.
+        if keywords.contains_key("$dynamicRef") || keywords.contains_key("$recursiveRef") {
+            // Only the meta-schema's own `#meta` (2020-12) or `#` under `$recursiveAnchor`
+            // (2019-09), which names its root.
             self.sub(0, self.documents[0].1, data, path, out, depth);
         }
         if let Some(reference) = keywords.get("$ref") {
@@ -678,7 +805,8 @@ impl<'a> Scope<'a> {
             Self::fault(path, out, "must be equal to one of the allowed values");
         }
         if let Some(not) = keywords.get("not")
-            && (always_valid(not) || self.sub(doc, not, data, path, &mut Vec::new(), depth))
+            && (always_valid(self.dialect, not)
+                || self.sub(doc, not, data, path, &mut Vec::new(), depth))
         {
             Self::fault(path, out, "must NOT be valid");
         }
@@ -701,7 +829,8 @@ impl<'a> Scope<'a> {
             let before = out.len();
             let mut valid = false;
             for (index, branch) in branches.iter().enumerate() {
-                let passes = always_valid(branch) || self.sub(doc, branch, data, path, out, depth);
+                let passes = always_valid(self.dialect, branch)
+                    || self.sub(doc, branch, data, path, out, depth);
                 if index > 0 && passes && valid {
                     valid = false;
                     break;
@@ -718,7 +847,7 @@ impl<'a> Scope<'a> {
         }
         if let Some(Value::Array(branches)) = keywords.get("allOf") {
             for branch in branches {
-                if !always_valid(branch) {
+                if !always_valid(self.dialect, branch) {
                     self.sub(doc, branch, data, path, out, depth);
                 }
             }
@@ -727,7 +856,7 @@ impl<'a> Scope<'a> {
             let clause = |name: &'static str| {
                 keywords
                     .get(name)
-                    .filter(|clause| !always_valid(clause))
+                    .filter(|clause| !always_valid(self.dialect, clause))
                     .map(|clause| (name, clause))
             };
             let (then, otherwise) = (clause("then"), clause("else"));
@@ -742,7 +871,7 @@ impl<'a> Scope<'a> {
         }
 
         for group in Group::ALL {
-            if !group.used(keywords) {
+            if !group.used(self.dialect, keywords) {
                 continue;
             }
             let holds = match group {
@@ -872,16 +1001,85 @@ impl<'a> Scope<'a> {
                 );
             }
         }
+        if self.dialect.tuples_in_items() {
+            self.tuple_in_items(doc, keywords, items, path, out, depth);
+        } else {
+            self.prefix_items(doc, keywords, items, path, out, depth);
+        }
+        if let Some(contains) = keywords.get("contains") {
+            self.contains(doc, keywords, contains, items, path, out, depth);
+        }
+        if keywords.get("uniqueItems") == Some(&Value::Bool(true)) {
+            Self::unique(keywords, items, path, out);
+        }
+    }
+
+    /// `additionalItems`, then `items` (draft-07 and 2019-09): a list of schemas is a tuple,
+    /// `additionalItems` what may come past it; a schema is every item's.
+    fn tuple_in_items(
+        &self,
+        doc: usize,
+        keywords: &Map<String, Value>,
+        items: &[Value],
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
+        let tuple = keywords.get("items").and_then(Value::as_array);
+        // `validateAdditionalItems`, which reads nothing unless `items` is a tuple.
+        if let (Some(tuple), Some(additional)) = (tuple, keywords.get("additionalItems")) {
+            if additional == &Value::Bool(false) {
+                if items.len() > tuple.len() {
+                    Self::fault(
+                        path,
+                        out,
+                        format!("must NOT have more than {} items", tuple.len()),
+                    );
+                }
+            } else if additional.is_object() && !always_valid(self.dialect, additional) {
+                for (index, item) in items.iter().enumerate().skip(tuple.len()) {
+                    self.child(doc, additional, item, &index.to_string(), path, out, depth);
+                }
+            }
+        }
+        match (tuple, keywords.get("items")) {
+            // `validateTuple`.
+            (Some(tuple), _) => {
+                for (index, (schema, item)) in tuple.iter().zip(items).enumerate() {
+                    if !always_valid(self.dialect, schema) {
+                        self.child(doc, schema, item, &index.to_string(), path, out, depth);
+                    }
+                }
+            }
+            (None, Some(each)) if !always_valid(self.dialect, each) => {
+                for (index, item) in items.iter().enumerate() {
+                    self.child(doc, each, item, &index.to_string(), path, out, depth);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// `prefixItems`, then `items` past them (2020-12).
+    fn prefix_items(
+        &self,
+        doc: usize,
+        keywords: &Map<String, Value>,
+        items: &[Value],
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) {
         let prefix = keywords.get("prefixItems").and_then(Value::as_array);
         if let Some(prefix) = prefix {
             for (index, (schema, item)) in prefix.iter().zip(items).enumerate() {
-                if !always_valid(schema) {
+                if !always_valid(self.dialect, schema) {
                     self.child(doc, schema, item, &index.to_string(), path, out, depth);
                 }
             }
         }
         if let Some(each) = keywords.get("items")
-            && !always_valid(each)
+            && !always_valid(self.dialect, each)
         {
             match prefix {
                 // `validateAdditionalItems`: past the tuple.
@@ -907,12 +1105,6 @@ impl<'a> Scope<'a> {
                 }
             }
         }
-        if let Some(contains) = keywords.get("contains") {
-            self.contains(doc, keywords, contains, items, path, out, depth);
-        }
-        if keywords.get("uniqueItems") == Some(&Value::Bool(true)) {
-            Self::unique(keywords, items, path, out);
-        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -926,11 +1118,17 @@ impl<'a> Scope<'a> {
         out: &mut Vec<Fault>,
         depth: usize,
     ) {
+        // `opts.next`: draft-07 reads neither count.
+        let counts = self.dialect.counts_contains();
         let min = keywords
             .get("minContains")
+            .filter(|_| counts)
             .and_then(Value::as_f64)
             .unwrap_or(1.0);
-        let max = keywords.get("maxContains").and_then(Value::as_f64);
+        let max = keywords
+            .get("maxContains")
+            .filter(|_| counts)
+            .and_then(Value::as_f64);
         let message = match max {
             None => format!(
                 "must contain at least {} valid item(s)",
@@ -950,7 +1148,7 @@ impl<'a> Scope<'a> {
             return;
         }
         let len = items.len() as f64;
-        if always_valid(contains) {
+        if always_valid(self.dialect, contains) {
             if !(len >= min && max.is_none_or(|max| len <= max)) {
                 Self::fault(path, out, message);
             }
@@ -1114,7 +1312,7 @@ impl<'a> Scope<'a> {
             }
         }
         if let Some(names) = keywords.get("propertyNames")
-            && !always_valid(names)
+            && !always_valid(self.dialect, names)
         {
             for key in js_keys(fields) {
                 let name = Value::String(key.to_owned());
@@ -1126,7 +1324,7 @@ impl<'a> Scope<'a> {
         let properties = schema_properties(keywords.get("properties"));
         let patterns = schema_properties(keywords.get("patternProperties"));
         if let Some(additional) = keywords.get("additionalProperties")
-            && !always_valid(additional)
+            && !always_valid(self.dialect, additional)
         {
             let declared = keywords.get("properties").and_then(Value::as_object);
             for key in js_keys(fields) {
@@ -1163,7 +1361,7 @@ impl<'a> Scope<'a> {
         if let Some(Value::Object(schemas)) = keywords.get("properties") {
             for name in &properties {
                 let schema = &schemas[*name];
-                if !always_valid(schema)
+                if !always_valid(self.dialect, schema)
                     && let Some(value) = fields.get(*name)
                 {
                     self.child(doc, schema, value, name, path, out, depth);
@@ -1173,7 +1371,7 @@ impl<'a> Scope<'a> {
         if let Some(Value::Object(schemas)) = keywords.get("patternProperties") {
             for source in &patterns {
                 let schema = &schemas[*source];
-                if always_valid(schema) {
+                if always_valid(self.dialect, schema) {
                     continue;
                 }
                 let Some(pattern) = regex(source) else {
@@ -1250,7 +1448,7 @@ impl<'a> Scope<'a> {
         depth: usize,
     ) {
         for (property, schema) in entries {
-            if !always_valid(schema) && present(fields, property) {
+            if !always_valid(self.dialect, schema) && present(fields, property) {
                 self.sub(doc, schema, data, path, out, depth);
             }
         }
@@ -1297,6 +1495,7 @@ impl<'a> Walk<'_, 'a> {
 
     #[allow(clippy::too_many_lines)]
     fn schema(&mut self, doc: usize, schema: &'a Value) -> Result<(), Compiled> {
+        let d = self.scope.dialect;
         self.visits += 1;
         if self.visits > 20_000 {
             return Err(Compiled::Unknown("a document too large to walk"));
@@ -1304,7 +1503,7 @@ impl<'a> Walk<'_, 'a> {
         let Value::Object(keywords) = schema else {
             return Ok(());
         };
-        if !has_rules(keywords) {
+        if !has_rules(d, keywords) {
             return Ok(());
         }
         // `getSchemaTypes`.
@@ -1320,16 +1519,17 @@ impl<'a> Walk<'_, 'a> {
                 "\"nullable\" cannot be used without \"type\"".into(),
             ));
         }
-        if keywords.contains_key("$ref") && !has_rules_but_ref(keywords) {
+        if keywords.contains_key("$ref") && !has_rules_but_ref(d, keywords) {
             return self.reference(doc, schema, &keywords["$ref"]);
         }
-        let order = UNTYPED
+        let order = d
+            .untyped()
             .iter()
             .chain(&NUMBER)
             .chain(&STRING)
-            .chain(&ARRAY)
-            .chain(&OBJECT)
-            .chain(&POST);
+            .chain(d.array())
+            .chain(d.object())
+            .chain(d.post());
         let mut seen: HashSet<&str> = HashSet::new();
         for keyword in order {
             let Some(value) = keywords.get(*keyword) else {
@@ -1354,14 +1554,14 @@ impl<'a> Walk<'_, 'a> {
                     return Err(Compiled::Throws("enum must have non-empty array".into()));
                 }
                 "not" => {
-                    if !always_valid(value) {
+                    if !always_valid(d, value) {
                         self.edge(schema, value);
                         self.schema(doc, value)?;
                     }
                 }
                 "anyOf" | "oneOf" | "allOf" => {
                     for branch in value.as_array().into_iter().flatten() {
-                        if *keyword != "anyOf" && always_valid(branch) {
+                        if *keyword != "anyOf" && always_valid(d, branch) {
                             continue;
                         }
                         self.edge(schema, branch);
@@ -1369,7 +1569,7 @@ impl<'a> Walk<'_, 'a> {
                     }
                 }
                 "if" => {
-                    let clause = |name: &str| keywords.get(name).filter(|c| !always_valid(c));
+                    let clause = |name: &str| keywords.get(name).filter(|c| !always_valid(d, c));
                     let (then, otherwise) = (clause("then"), clause("else"));
                     if then.is_some() || otherwise.is_some() {
                         for part in [Some(value), then, otherwise].into_iter().flatten() {
@@ -1388,31 +1588,52 @@ impl<'a> Walk<'_, 'a> {
                 }
                 "prefixItems" => {
                     for each in value.as_array().into_iter().flatten() {
-                        if !always_valid(each) {
+                        if !always_valid(d, each) {
                             self.schema(doc, each)?;
                         }
                     }
                 }
+                // A tuple (draft-07 and 2019-09): each of its schemas.
+                "items" if d.tuples_in_items() && value.is_array() => {
+                    for each in value.as_array().into_iter().flatten() {
+                        if !always_valid(d, each) {
+                            self.schema(doc, each)?;
+                        }
+                    }
+                }
+                "additionalItems" => {
+                    if keywords.get("items").is_some_and(Value::is_array)
+                        && value.is_object()
+                        && !always_valid(d, value)
+                    {
+                        self.schema(doc, value)?;
+                    }
+                }
                 "items" | "propertyNames" => {
-                    if !always_valid(value) {
+                    if !always_valid(d, value) {
                         self.schema(doc, value)?;
                     }
                 }
                 "contains" => {
+                    let counts = d.counts_contains();
                     let min = keywords
                         .get("minContains")
+                        .filter(|_| counts)
                         .and_then(Value::as_f64)
                         .unwrap_or(1.0);
-                    let max = keywords.get("maxContains").and_then(Value::as_f64);
+                    let max = keywords
+                        .get("maxContains")
+                        .filter(|_| counts)
+                        .and_then(Value::as_f64);
                     let skipped = (max.is_none() && min == 0.0)
                         || max.is_some_and(|max| min > max)
-                        || always_valid(value);
+                        || always_valid(d, value);
                     if !skipped {
                         self.schema(doc, value)?;
                     }
                 }
                 "additionalProperties" => {
-                    if !always_valid(value) {
+                    if !always_valid(d, value) {
                         self.patterns(keywords)?;
                         if value.is_object() {
                             self.schema(doc, value)?;
@@ -1425,7 +1646,7 @@ impl<'a> Walk<'_, 'a> {
                             let dependency = &map[name];
                             if (*keyword == "dependencies" && name == "__proto__")
                                 || dependency.is_array()
-                                || always_valid(dependency)
+                                || always_valid(d, dependency)
                             {
                                 continue;
                             }
@@ -1437,7 +1658,7 @@ impl<'a> Walk<'_, 'a> {
                 "properties" => {
                     for name in schema_properties(Some(value)) {
                         let property = &value[name];
-                        if always_valid(property) {
+                        if always_valid(d, property) {
                             continue;
                         }
                         if OBJECT_PROTOTYPE.contains(&name) && !self.compiling_only {
@@ -1452,13 +1673,13 @@ impl<'a> Walk<'_, 'a> {
                     self.patterns(keywords)?;
                     for name in schema_properties(Some(value)) {
                         let property = &value[name];
-                        if !always_valid(property) {
+                        if !always_valid(d, property) {
                             self.schema(doc, property)?;
                         }
                     }
                 }
                 "unevaluatedProperties" | "unevaluatedItems" if self.compiling_only => {
-                    if !always_valid(value) {
+                    if !always_valid(d, value) {
                         self.schema(doc, value)?;
                     }
                 }
@@ -1683,7 +1904,10 @@ mod tests {
             &json!({ "properties": { "toString": { "type": "string" } } })
         ));
         assert!(!vouches(
-            &json!({ "$schema": "http://json-schema.org/draft-07/schema#" })
+            &json!({ "$schema": "http://json-schema.org/draft-07/schema#", "$id": "https://example.com/s" })
+        ));
+        assert!(vouches(
+            &json!({ "$schema": "http://json-schema.org/draft-07/schema#", "items": [{ "type": "string" }], "additionalItems": false })
         ));
         assert!(!vouches(
             &json!({ "$defs": { "a": { "$ref": "#/$defs/a" } }, "$ref": "#/$defs/a", "type": "object" })

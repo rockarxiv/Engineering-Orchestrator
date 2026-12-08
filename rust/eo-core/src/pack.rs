@@ -58,6 +58,18 @@ pub enum ItemEdited {
     },
 }
 
+/// What zod reads one of a pack's `items:update` fields as, so a field of the wrong kind is
+/// refused in zod's words by whoever answers the channel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UpdateFieldKind {
+    /// `z.unknown()`: whatever the pack reads.
+    Unknown,
+    /// `z.string().nullable().optional()`.
+    NullableString,
+    /// `z.boolean().optional()`.
+    Boolean,
+}
+
 /// The write [`Pack::item_update`] hands back, given the edit's transaction, the item's id and
 /// `Date.now()`.
 pub type ItemEdit =
@@ -363,6 +375,11 @@ pub trait Pack: Send + Sync {
     /// field the contract refuses, in zod's words).
     fn item_update(&self, _fields: &serde_json::Map<String, Value>) -> Option<ItemEdit> {
         None
+    }
+
+    /// What zod reads `field`, one of [`Pack::item_update_fields`], as: anything by default.
+    fn item_update_field_kind(&self, _field: &str) -> UpdateFieldKind {
+        UpdateFieldKind::Unknown
     }
 
     /// What the pack does once as the core boots itself (`core/boot`, B1), at the point of

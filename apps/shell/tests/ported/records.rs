@@ -348,10 +348,20 @@ fn replay(recording: &Value) {
             .expect("a writer"),
         );
         let recorder = Rc::new(Recorder::default());
+        let replicas: HashSet<String> = case["replicas"]
+            .as_array()
+            .expect("replicas")
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect();
         let store = Store::new(
             Arc::clone(&writer),
             Rc::clone(&recorder) as Rc<dyn Announce>,
-        );
+        )
+        .with_replicas(Rc::new(move |item: Option<&str>| {
+            item.is_some_and(|item| replicas.contains(item))
+        }));
         let live = Rc::new(Live {
             files: Rc::new(RunFileStore {
                 root: user_data.join("attachments"),

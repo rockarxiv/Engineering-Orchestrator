@@ -187,7 +187,10 @@ fn mcp_binary(
     {
         return None;
     }
-    if cfg!(windows) && !is(switch, "on") {
+    // The supervisor is opt-in on Windows (`EO_RUST_MCP_SUPERVISOR=on`): no test there runs its
+    // Windows half. The `eo` server is not: CI's Windows job runs its comparison with the binary
+    // required (`EO_REQUIRE_RUST_MCP=1`), and a launch with no Node has no other `eo` server.
+    if cfg!(windows) && matches!(which, Binary::Supervisor) && !is(switch, "on") {
         return None;
     }
     let binary = if cfg!(windows) {

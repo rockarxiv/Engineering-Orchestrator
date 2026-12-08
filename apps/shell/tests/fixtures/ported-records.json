@@ -50,12 +50,16 @@
     "memories",
     "memory_consolidations",
     "skills",
-    "skill_versions"
+    "skill_versions",
+    "groups",
+    "group_members",
+    "record_commands"
   ],
   "zone": "America/New_York",
   "cases": [
     {
       "what": "refused payloads, in zod's words",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -274,7 +278,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [],
       "calls": [
@@ -1184,11 +1191,15 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     },
     {
       "what": "the reads",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -1921,7 +1932,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [],
       "calls": [
@@ -3400,11 +3414,15 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     },
     {
       "what": "memory written and read on this database",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -3744,7 +3762,10 @@
           }
         ],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [],
       "calls": [
@@ -4624,11 +4645,15 @@
           }
         ],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     },
     {
       "what": "a skill's earlier version put back",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -4926,7 +4951,10 @@
             "created_at": 1000,
             "report": null
           }
-        ]
+        ],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [],
       "calls": [
@@ -5485,11 +5513,15 @@
             "created_at": 1750000000000,
             "report": null
           }
-        ]
+        ],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     },
     {
       "what": "a comment deleted with its replies, its files and its Jira copies",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -6015,7 +6047,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [
         [
@@ -6710,11 +6745,15 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     },
     {
       "what": "files staged, picked, discarded, previewed, opened and saved",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -6998,7 +7037,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [
         [
@@ -9720,11 +9762,15 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     },
     {
       "what": "an item's own files, put on it, taken off it and deleted",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -10086,7 +10132,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [
         [
@@ -11247,11 +11296,2061 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
+      }
+    },
+    {
+      "what": "an item's own files on an item the organisation's record holds: the edit rule of a group's step",
+      "replicas": [
+        "01900000-0000-7000-8000-000000001001",
+        "01900000-0000-7000-8000-000000001002",
+        "01900000-0000-7000-8000-000000001003",
+        "01900000-0000-7000-8000-000000001004",
+        "01900000-0000-7000-8000-000000001005"
+      ],
+      "tables": {
+        "app_settings": [
+          {
+            "key": "managed.personId",
+            "value": "\"01900000-0000-7000-8000-0000000000a1\"",
+            "updated_at": 5
+          },
+          {
+            "key": "managed.personName",
+            "value": "\"Dana\"",
+            "updated_at": 5
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Erin",
+            "email": null,
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "devices": [
+          {
+            "id": "laptop-1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Laptop",
+            "token_hash": "hash",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Waiting on legal",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000066",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 4,
+            "name": "Design sign-off",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a2",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a1",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a1",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000062",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "comments": [],
+        "comment_mentions": [],
+        "jira_comment_links": [],
+        "attachments": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005001.txt",
+            "name": "one.txt",
+            "mime_type": "text/plain",
+            "size": 3,
+            "managed": 1,
+            "created_at": 41,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005002.txt",
+            "name": "two.txt",
+            "mime_type": "text/plain",
+            "size": 3,
+            "managed": 1,
+            "created_at": 42,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005003.txt",
+            "name": "three.txt",
+            "mime_type": "text/plain",
+            "size": 5,
+            "managed": 1,
+            "created_at": 43,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001004",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005004.txt",
+            "name": "four.txt",
+            "mime_type": "text/plain",
+            "size": 4,
+            "managed": 1,
+            "created_at": 44,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005005",
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005005.txt",
+            "name": "five.txt",
+            "mime_type": "text/plain",
+            "size": 4,
+            "managed": 1,
+            "created_at": 45,
+            "jira_sync_error": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "attachment_removals": [],
+        "outbox": [],
+        "runs": [],
+        "side_calls": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "skills": [],
+        "skill_versions": [],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Design",
+            "created_at": 4
+          }
+        ],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "record_commands": [
+          {
+            "id": "01900000-0000-7000-8000-000000009003",
+            "kind": "claim",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "payload": "{}",
+            "created_at": 6,
+            "attempts": 0,
+            "last_error": null
+          }
+        ]
+      },
+      "stored": [
+        [
+          "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+          "one"
+        ],
+        [
+          "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+          "two"
+        ],
+        [
+          "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+          "three"
+        ],
+        [
+          "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+          "four"
+        ],
+        [
+          "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+          "five"
+        ]
+      ],
+      "calls": [
+        {
+          "channel": "items:addAttachments",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "attachmentIds": [
+              "01900000-0000-7000-8000-000000007001"
+            ]
+          },
+          "now": 1750000000000,
+          "stage": [
+            {
+              "id": "01900000-0000-7000-8000-000000007001",
+              "name": "a.txt",
+              "data": "a"
+            }
+          ],
+          "result": {
+            "ok": true,
+            "data": {
+              "attachments": [],
+              "problem": "Your edit on SHOP-1 was not applied: nobody holds it yet, and on a step that waits on Design a decision needs a holder. Claim it first, then decide."
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SHOP-1 was not applied: nobody holds it yet, and on a step that waits on Design a decision needs a holder. Claim it first, then decide.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": true,
+                "endsRun": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000001",
+              "staysHere": true,
+              "endsRun": false
+            }
+          ],
+          "pushes": [],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/staging/01900000-0000-7000-8000-000000007001.bin",
+              "a"
+            ],
+            [
+              "attachments/staging/01900000-0000-7000-8000-000000007001.json",
+              "{\"id\":\"01900000-0000-7000-8000-000000007001\",\"name\":\"a.txt\",\"mimeType\":\"text/plain\",\"size\":1,\"kind\":\"file\",\"stagedAt\":1}"
+            ]
+          ]
+        },
+        {
+          "channel": "items:addAttachments",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001002",
+            "attachmentIds": [
+              "01900000-0000-7000-8000-000000007001"
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "attachments": [],
+              "problem": "Your edit on SHOP-2 was not applied: Erin holds it, and on a step that waits on Design only the person holding the item decides. Take it over from Erin first if you need to act on it."
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "itemId": "01900000-0000-7000-8000-000000001002",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SHOP-2 was not applied: Erin holds it, and on a step that waits on Design only the person holding the item decides. Take it over from Erin first if you need to act on it.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": true,
+                "endsRun": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000002",
+              "staysHere": true,
+              "endsRun": false
+            }
+          ],
+          "pushes": [],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/staging/01900000-0000-7000-8000-000000007001.bin",
+              "a"
+            ],
+            [
+              "attachments/staging/01900000-0000-7000-8000-000000007001.json",
+              "{\"id\":\"01900000-0000-7000-8000-000000007001\",\"name\":\"a.txt\",\"mimeType\":\"text/plain\",\"size\":1,\"kind\":\"file\",\"stagedAt\":1}"
+            ]
+          ]
+        },
+        {
+          "channel": "items:addAttachments",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001003",
+            "attachmentIds": [
+              "01900000-0000-7000-8000-000000007001"
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "attachments": [],
+              "problem": "Your edit on SHOP-3 was not applied: it is not yours yet. Your claim or takeover is still waiting for your organisation's record, and on a step that waits on Design only the person holding the item may change it. Edit it again once the record has confirmed it is yours."
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000003",
+                "itemId": "01900000-0000-7000-8000-000000001003",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SHOP-3 was not applied: it is not yours yet. Your claim or takeover is still waiting for your organisation's record, and on a step that waits on Design only the person holding the item may change it. Edit it again once the record has confirmed it is yours.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": true,
+                "endsRun": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000003",
+              "staysHere": true,
+              "endsRun": false
+            }
+          ],
+          "pushes": [],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/staging/01900000-0000-7000-8000-000000007001.bin",
+              "a"
+            ],
+            [
+              "attachments/staging/01900000-0000-7000-8000-000000007001.json",
+              "{\"id\":\"01900000-0000-7000-8000-000000007001\",\"name\":\"a.txt\",\"mimeType\":\"text/plain\",\"size\":1,\"kind\":\"file\",\"stagedAt\":1}"
+            ]
+          ]
+        },
+        {
+          "channel": "items:addAttachments",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001004",
+            "attachmentIds": [
+              "01900000-0000-7000-8000-000000007001"
+            ]
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "attachments": [
+                {
+                  "id": "01900000-0000-7000-8000-000000007001",
+                  "kind": "file",
+                  "name": "a.txt",
+                  "mimeType": "text/plain",
+                  "size": 1,
+                  "itemId": "01900000-0000-7000-8000-000000001004",
+                  "commentId": null,
+                  "syncStatus": "local",
+                  "syncError": null
+                }
+              ],
+              "problem": null
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "itemAttachmentsAdded",
+              "itemId": "01900000-0000-7000-8000-000000001004",
+              "attachments": [
+                {
+                  "id": "01900000-0000-7000-8000-000000007001",
+                  "itemId": "01900000-0000-7000-8000-000000001004",
+                  "commentId": null,
+                  "path": "<userData>/attachments/files/01900000-0000-7000-8000-000000007001.txt",
+                  "name": "a.txt",
+                  "mimeType": "text/plain",
+                  "size": 1,
+                  "kind": "file",
+                  "origin": "eo",
+                  "synchronizationState": "local",
+                  "managed": true,
+                  "jiraAttachmentId": null,
+                  "jiraSyncError": null,
+                  "createdAt": 1750000000000
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "kind": "itemAttachmentsChanged",
+              "itemId": "01900000-0000-7000-8000-000000001004",
+              "added": [
+                "01900000-0000-7000-8000-000000007001"
+              ],
+              "removed": []
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001004"
+              }
+            }
+          ],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007001.txt",
+              "a"
+            ]
+          ]
+        },
+        {
+          "channel": "items:addAttachments",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001005",
+            "attachmentIds": [
+              "01900000-0000-7000-8000-000000007002"
+            ]
+          },
+          "now": 1750000000000,
+          "stage": [
+            {
+              "id": "01900000-0000-7000-8000-000000007002",
+              "name": "b.txt",
+              "data": "b"
+            }
+          ],
+          "result": {
+            "ok": true,
+            "data": {
+              "attachments": [
+                {
+                  "id": "01900000-0000-7000-8000-000000007002",
+                  "kind": "file",
+                  "name": "b.txt",
+                  "mimeType": "text/plain",
+                  "size": 1,
+                  "itemId": "01900000-0000-7000-8000-000000001005",
+                  "commentId": null,
+                  "syncStatus": "local",
+                  "syncError": null
+                }
+              ],
+              "problem": null
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "itemAttachmentsAdded",
+              "itemId": "01900000-0000-7000-8000-000000001005",
+              "attachments": [
+                {
+                  "id": "01900000-0000-7000-8000-000000007002",
+                  "itemId": "01900000-0000-7000-8000-000000001005",
+                  "commentId": null,
+                  "path": "<userData>/attachments/files/01900000-0000-7000-8000-000000007002.txt",
+                  "name": "b.txt",
+                  "mimeType": "text/plain",
+                  "size": 1,
+                  "kind": "file",
+                  "origin": "eo",
+                  "synchronizationState": "local",
+                  "managed": true,
+                  "jiraAttachmentId": null,
+                  "jiraSyncError": null,
+                  "createdAt": 1750000000000
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "kind": "itemAttachmentsChanged",
+              "itemId": "01900000-0000-7000-8000-000000001005",
+              "added": [
+                "01900000-0000-7000-8000-000000007002"
+              ],
+              "removed": []
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001005"
+              }
+            }
+          ],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007001.txt",
+              "a"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007002.txt",
+              "b"
+            ]
+          ]
+        },
+        {
+          "channel": "items:removeAttachment",
+          "payload": {
+            "attachmentId": "01900000-0000-7000-8000-000000005001"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "removed": false,
+              "problem": "Your edit on SHOP-1 was not applied: nobody holds it yet, and on a step that waits on Design a decision needs a holder. Claim it first, then decide."
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000004",
+                "itemId": "01900000-0000-7000-8000-000000001001",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SHOP-1 was not applied: nobody holds it yet, and on a step that waits on Design a decision needs a holder. Claim it first, then decide.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": true,
+                "endsRun": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000004",
+              "staysHere": true,
+              "endsRun": false
+            }
+          ],
+          "pushes": [],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007001.txt",
+              "a"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007002.txt",
+              "b"
+            ]
+          ]
+        },
+        {
+          "channel": "items:removeAttachment",
+          "payload": {
+            "attachmentId": "01900000-0000-7000-8000-000000005002"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "removed": false,
+              "problem": "Your edit on SHOP-2 was not applied: Erin holds it, and on a step that waits on Design only the person holding the item decides. Take it over from Erin first if you need to act on it."
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000005",
+                "itemId": "01900000-0000-7000-8000-000000001002",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SHOP-2 was not applied: Erin holds it, and on a step that waits on Design only the person holding the item decides. Take it over from Erin first if you need to act on it.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": true,
+                "endsRun": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000005",
+              "staysHere": true,
+              "endsRun": false
+            }
+          ],
+          "pushes": [],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007001.txt",
+              "a"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007002.txt",
+              "b"
+            ]
+          ]
+        },
+        {
+          "channel": "items:removeAttachment",
+          "payload": {
+            "attachmentId": "01900000-0000-7000-8000-000000005003"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "removed": false,
+              "problem": "Your edit on SHOP-3 was not applied: it is not yours yet. Your claim or takeover is still waiting for your organisation's record, and on a step that waits on Design only the person holding the item may change it. Edit it again once the record has confirmed it is yours."
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "commentPosted",
+              "comment": {
+                "id": "0000ffff-0000-7000-8000-000000000006",
+                "itemId": "01900000-0000-7000-8000-000000001003",
+                "authorType": "engine",
+                "authorId": null,
+                "runId": null,
+                "parentId": null,
+                "body": "Your edit on SHOP-3 was not applied: it is not yours yet. Your claim or takeover is still waiting for your organisation's record, and on a step that waits on Design only the person holding the item may change it. Edit it again once the record has confirmed it is yours.",
+                "kind": "escalation",
+                "options": null,
+                "attachments": [],
+                "pinned": false,
+                "jiraCommentId": null,
+                "createdAt": 1750000000000
+              },
+              "context": {
+                "staysHere": true,
+                "endsRun": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "commentPosted",
+              "commentId": "0000ffff-0000-7000-8000-000000000006",
+              "staysHere": true,
+              "endsRun": false
+            }
+          ],
+          "pushes": [],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005004.txt",
+              "four"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007001.txt",
+              "a"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007002.txt",
+              "b"
+            ]
+          ]
+        },
+        {
+          "channel": "items:removeAttachment",
+          "payload": {
+            "attachmentId": "01900000-0000-7000-8000-000000005004"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "removed": true,
+              "problem": null
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "itemAttachmentRemoved",
+              "attachment": {
+                "id": "01900000-0000-7000-8000-000000005004",
+                "itemId": "01900000-0000-7000-8000-000000001004",
+                "commentId": null,
+                "path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005004.txt",
+                "name": "four.txt",
+                "mimeType": "text/plain",
+                "size": 4,
+                "kind": "file",
+                "origin": "eo",
+                "synchronizationState": "local",
+                "managed": true,
+                "jiraAttachmentId": null,
+                "jiraSyncError": null,
+                "createdAt": 44
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "itemAttachmentsChanged",
+              "itemId": "01900000-0000-7000-8000-000000001004",
+              "added": [],
+              "removed": [
+                {
+                  "id": "01900000-0000-7000-8000-000000005004",
+                  "itemId": "01900000-0000-7000-8000-000000001004",
+                  "commentId": null,
+                  "path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005004.txt",
+                  "name": "four.txt",
+                  "mimeType": "text/plain",
+                  "size": 4,
+                  "managed": true,
+                  "jiraAttachmentId": null,
+                  "jiraSyncError": null,
+                  "createdAt": 44
+                }
+              ]
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001004"
+              }
+            }
+          ],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005005.txt",
+              "five"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007001.txt",
+              "a"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007002.txt",
+              "b"
+            ]
+          ]
+        },
+        {
+          "channel": "items:removeAttachment",
+          "payload": {
+            "attachmentId": "01900000-0000-7000-8000-000000005005"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "removed": true,
+              "problem": null
+            }
+          },
+          "machineAsked": [],
+          "fired": [
+            {
+              "bus": "itemAttachmentRemoved",
+              "attachment": {
+                "id": "01900000-0000-7000-8000-000000005005",
+                "itemId": "01900000-0000-7000-8000-000000001005",
+                "commentId": null,
+                "path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005005.txt",
+                "name": "five.txt",
+                "mimeType": "text/plain",
+                "size": 4,
+                "kind": "file",
+                "origin": "eo",
+                "synchronizationState": "local",
+                "managed": true,
+                "jiraAttachmentId": null,
+                "jiraSyncError": null,
+                "createdAt": 45
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "itemAttachmentsChanged",
+              "itemId": "01900000-0000-7000-8000-000000001005",
+              "added": [],
+              "removed": [
+                {
+                  "id": "01900000-0000-7000-8000-000000005005",
+                  "itemId": "01900000-0000-7000-8000-000000001005",
+                  "commentId": null,
+                  "path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005005.txt",
+                  "name": "five.txt",
+                  "mimeType": "text/plain",
+                  "size": 4,
+                  "managed": true,
+                  "jiraAttachmentId": null,
+                  "jiraSyncError": null,
+                  "createdAt": 45
+                }
+              ]
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "01900000-0000-7000-8000-000000001005"
+              }
+            }
+          ],
+          "stored": [
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005001.txt",
+              "one"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005002.txt",
+              "two"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000005003.txt",
+              "three"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007001.txt",
+              "a"
+            ],
+            [
+              "attachments/files/01900000-0000-7000-8000-000000007002.txt",
+              "b"
+            ]
+          ]
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "managed.personId",
+            "value": "\"01900000-0000-7000-8000-0000000000a1\"",
+            "updated_at": 5
+          },
+          {
+            "key": "managed.personName",
+            "value": "\"Dana\"",
+            "updated_at": 5
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Dana",
+            "email": null,
+            "created_at": 2,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Erin",
+            "email": null,
+            "created_at": 3,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "devices": [
+          {
+            "id": "laptop-1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Laptop",
+            "token_hash": "hash",
+            "created_at": 2,
+            "last_seen_at": null,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "Builder",
+            "role": "implementer",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000e1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000064",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Waiting on legal",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000063",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000066",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 4,
+            "name": "Design sign-off",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "01900000-0000-7000-8000-0000000000b1",
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 1",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "SHOP-2",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 2",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a2",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001003",
+            "key": "SHOP-3",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 3",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a1",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001004",
+            "key": "SHOP-4",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 4",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000066",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01900000-0000-7000-8000-0000000000a1",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001005",
+            "key": "SHOP-5",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Item 5",
+            "body": "Body",
+            "spec": "{}",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "step_id": "01900000-0000-7000-8000-000000000062",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "comments": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SHOP-1 was not applied: nobody holds it yet, and on a step that waits on Design a decision needs a holder. Claim it first, then decide.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SHOP-2 was not applied: Erin holds it, and on a step that waits on Design only the person holding the item decides. Take it over from Erin first if you need to act on it.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SHOP-3 was not applied: it is not yours yet. Your claim or takeover is still waiting for your organisation's record, and on a step that waits on Design only the person holding the item may change it. Edit it again once the record has confirmed it is yours.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SHOP-1 was not applied: nobody holds it yet, and on a step that waits on Design a decision needs a holder. Claim it first, then decide.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SHOP-2 was not applied: Erin holds it, and on a step that waits on Design only the person holding the item decides. Take it over from Erin first if you need to act on it.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000006",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "Your edit on SHOP-3 was not applied: it is not yours yet. Your claim or takeover is still waiting for your organisation's record, and on a step that waits on Design only the person holding the item may change it. Edit it again once the record has confirmed it is yours.",
+            "kind": "escalation",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000001",
+            "target_type": "human",
+            "target_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          },
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000002",
+            "target_type": "human",
+            "target_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          },
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000003",
+            "target_type": "human",
+            "target_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          },
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000004",
+            "target_type": "human",
+            "target_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          },
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000005",
+            "target_type": "human",
+            "target_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          },
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000006",
+            "target_type": "human",
+            "target_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          }
+        ],
+        "jira_comment_links": [],
+        "attachments": [
+          {
+            "id": "01900000-0000-7000-8000-000000005001",
+            "item_id": "01900000-0000-7000-8000-000000001001",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005001.txt",
+            "name": "one.txt",
+            "mime_type": "text/plain",
+            "size": 3,
+            "managed": 1,
+            "created_at": 41,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005002",
+            "item_id": "01900000-0000-7000-8000-000000001002",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005002.txt",
+            "name": "two.txt",
+            "mime_type": "text/plain",
+            "size": 3,
+            "managed": 1,
+            "created_at": 42,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000005003",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000005003.txt",
+            "name": "three.txt",
+            "mime_type": "text/plain",
+            "size": 5,
+            "managed": 1,
+            "created_at": 43,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007001",
+            "item_id": "01900000-0000-7000-8000-000000001004",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000007001.txt",
+            "name": "a.txt",
+            "mime_type": "text/plain",
+            "size": 1,
+            "managed": 1,
+            "created_at": 1750000000000,
+            "jira_sync_error": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007002",
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "comment_id": null,
+            "storage_path": "<userData>/attachments/files/01900000-0000-7000-8000-000000007002.txt",
+            "name": "b.txt",
+            "mime_type": "text/plain",
+            "size": 1,
+            "managed": 1,
+            "created_at": 1750000000000,
+            "jira_sync_error": null
+          }
+        ],
+        "jira_attachment_links": [],
+        "attachment_removals": [
+          {
+            "attachment_id": "01900000-0000-7000-8000-000000005004",
+            "item_id": "01900000-0000-7000-8000-000000001004",
+            "removed_at": 1750000000000
+          },
+          {
+            "attachment_id": "01900000-0000-7000-8000-000000005005",
+            "item_id": "01900000-0000-7000-8000-000000001005",
+            "removed_at": 1750000000000
+          }
+        ],
+        "outbox": [],
+        "runs": [],
+        "side_calls": [],
+        "memories": [],
+        "memory_consolidations": [],
+        "skills": [],
+        "skill_versions": [],
+        "groups": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "name": "Design",
+            "created_at": 4
+          }
+        ],
+        "group_members": [
+          {
+            "group_id": "01900000-0000-7000-8000-0000000000b1",
+            "person_id": "01900000-0000-7000-8000-0000000000a1"
+          }
+        ],
+        "record_commands": [
+          {
+            "id": "01900000-0000-7000-8000-000000009003",
+            "kind": "claim",
+            "item_id": "01900000-0000-7000-8000-000000001003",
+            "payload": "{}",
+            "created_at": 6,
+            "attempts": 0,
+            "last_error": null
+          }
+        ]
       }
     },
     {
       "what": "an output exported, a folder picked and the debug window opened",
+      "replicas": [],
       "tables": {
         "app_settings": [],
         "people": [
@@ -11563,7 +13662,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [],
       "calls": [
@@ -12203,11 +14305,15 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     },
     {
       "what": "the debug window, with debug mode on",
+      "replicas": [],
       "tables": {
         "app_settings": [
           {
@@ -12432,7 +14538,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       },
       "stored": [],
       "calls": [
@@ -12681,7 +14790,10 @@
         "memories": [],
         "memory_consolidations": [],
         "skills": [],
-        "skill_versions": []
+        "skill_versions": [],
+        "groups": [],
+        "group_members": [],
+        "record_commands": []
       }
     }
   ]

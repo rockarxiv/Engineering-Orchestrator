@@ -336,14 +336,14 @@ async fn a_role_action_save_ajv_must_judge_goes_to_the_backend() {
         None,
         "INSERT INTO action_definitions (id, role, action, description, results, fields, created_at, updated_at) \
          VALUES ('01970000-0000-7000-8000-00000000f001', 'qa', 'check', 'Checks.', '[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"\"}]', \
-         '{\"$schema\":\"http://json-schema.org/draft-07/schema#\"}', 1, 2);",
+         '{\"$id\":\"https://example.com/check\"}', 1, 2);",
     );
     let unreachable = common::Unreachable;
     let handed_back = [
         // Fields the core's judge does not read (W8 LD-3): whether ajv compiles them is ajv's to
         // say. What it reads — a pattern, a `$ref`, ajv's refusals — is recorded. Since LF-1
         // (`ajv::compiles`) lookarounds and `unevaluatedProperties` are read too, and leave this list.
-        json!({ "role": "qa", "action": "audit", "results": [], "fields": { "$schema": "http://json-schema.org/draft-07/schema#" } }),
+        json!({ "role": "qa", "action": "audit", "results": [], "fields": { "$anchor": "fields" } }),
         json!({ "role": "qa", "action": "audit", "results": [{ "key": "done" }], "fields": { "$id": "https://example.com/fields" } }),
         // A setting alone, for a pair only the role's own definition makes an action, whose
         // answer document only ajv can say compiles.

@@ -481,10 +481,16 @@ pub(crate) fn remove_managed(attachment: &Value) {
     }
 }
 
-/// `refusedOnGroupStep(db, item, actingDeviceId, "edit") ?? refusedEditOnReplica(db, item)` on a
-/// desktop: nothing is refused here, a door that stamped a device is the organisation server's,
-/// and a record's copy is judged by the record (`refusedEditOnReplica`, not the core's yet).
-fn refused_edit(store: &Store, channel: &str, item: &Value, acting: &Acting) -> Outcome<()> {
+/// `refusedOnGroupStep(db, item, actingDeviceId, "edit") ?? refusedEditOnReplica(db, item)`: the
+/// line the person is refused with, if any. A door that stamped a device is the organisation
+/// server's (`served` is false on every desktop); a record's copy is judged here as the item's
+/// other edits are (`item_update::refused_edit_on_replica`, EO-368).
+fn refused_edit(
+    store: &Store,
+    channel: &str,
+    item: &Value,
+    acting: &Acting,
+) -> Outcome<Option<String>> {
     let item_id = item["id"].as_str().unwrap_or_default();
     match acting {
         // `actingCaller(db, undefined)`: the local person, not served.
@@ -501,11 +507,9 @@ fn refused_edit(store: &Store, channel: &str, item: &Value, acting: &Acting) -> 
         Acting::Operator | Acting::Device(_) => {}
     }
     if store.is_replica(Some(item_id)) {
-        return Err(Thrown(format!(
-            "{channel} on an item an organisation's record holds is refusedEditOnReplica's, which the core does not answer"
-        )));
+        return crate::core::channels::item_update::refused_edit_on_replica(store, item);
     }
-    Ok(())
+    Ok(None)
 }
 
 /// `groupStepOf(db, item) !== null`: the item stands on a person's step that waits on a group
@@ -557,7 +561,9 @@ pub fn add_item_attachments(
         return Ok(json!({ "attachments": [], "problem": "That item no longer exists." }));
     };
     let item_id = item["id"].as_str().unwrap_or_default().to_owned();
-    refused_edit(store, "items:addAttachments", &item, &input.acting)?;
+    if let Some(problem) = refused_edit(store, "items:addAttachments", &item, &input.acting)? {
+        return Ok(json!({ "attachments": [], "problem": problem }));
+    }
     let files = files.ok_or_else(no_store)?;
     let prepared = match files.prepare(store.now(), &input.attachment_ids) {
         Ok(prepared) => prepared,
@@ -632,8 +638,10 @@ pub fn remove_item_attachment(store: &Store, id: &str, acting: &Acting) -> Outco
     let item_id = existing["itemId"].as_str().unwrap_or_default().to_owned();
     let item =
         store.read(|connection| crate::core::store::items::get_item(connection, &item_id))?;
-    if let Some(item) = &item {
-        refused_edit(store, "items:removeAttachment", item, acting)?;
+    if let Some(item) = &item
+        && let Some(problem) = refused_edit(store, "items:removeAttachment", item, acting)?
+    {
+        return Ok(json!({ "removed": false, "problem": problem }));
     }
     let tell_jira = !store.is_replica(Some(&item_id));
     let now = store.now();

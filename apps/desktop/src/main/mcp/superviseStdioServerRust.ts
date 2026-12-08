@@ -26,9 +26,9 @@ import { fileURLToPath } from "node:url";
 export function rustMcpSupervisorPath(env: NodeJS.ProcessEnv = process.env, resourcesPath: string | undefined = (process as { resourcesPath?: string }).resourcesPath): string | null {
   if (env.EO_RUST === "off" || env.EO_RUST_MCP === "off" || env.EO_RUST_MCP_SUPERVISOR === "off") return null;
   if ((env.EO_RUST_OFF ?? "").split(",").map((name) => name.trim()).includes("eo-mcp-supervisor")) return null;
-  // Opt-in on Windows (`EO_RUST_MCP_SUPERVISOR=on`), as the eo server is: its comparison has not
-  // run there yet — the differential test needs a POSIX process table to check a tree against —
-  // and what both backends launch must not be the one place they are untested.
+  // Opt-in on Windows (`EO_RUST_MCP_SUPERVISOR=on`), where the eo server no longer is: its
+  // comparison has not run there — the differential test needs a POSIX process table to check a
+  // tree against — and what both backends launch must not be the one place they are untested.
   if (process.platform === "win32" && env.EO_RUST_MCP_SUPERVISOR !== "on") return null;
 
   const binary = process.platform === "win32" ? "eo-mcp-supervisor.exe" : "eo-mcp-supervisor";

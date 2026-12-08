@@ -297,6 +297,16 @@ jobs:
       - name: Desktop suite, slice ${{ matrix.shard }} of 4
         run: pnpm exec turbo run test '--filter=@eo/desktop' '--' '--shard=${{ matrix.shard }}/4'
 
+      # The Rust `eo` server is the default on Windows, as everywhere else, so its comparison with
+      # eoServer.mjs runs here with the binary required rather than wherever the sharding happens to
+      # put the file. After the suite, which built @eo/core and @eo/engine through turbo.
+      - name: The Rust eo MCP server against eoServer.mjs on Windows
+        if: matrix.shard == 1
+        shell: bash
+        env:
+          EO_REQUIRE_RUST_MCP: "1"
+        run: pnpm --filter @eo/desktop exec vitest run src/main/mcp/eoServerRust.test.ts
+
   # The suite on macOS, on every push to main and every pull request
   # (EO-640), forks' included: it is always GitHub-hosted, and hosted
   # macOS costs this public repository nothing. So none of the
