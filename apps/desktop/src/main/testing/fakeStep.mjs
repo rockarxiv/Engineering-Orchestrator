@@ -102,7 +102,10 @@ export function createStepper(directory, kind) {
   /** Watched only while a `next` waits, so a fake with nothing to say is not kept alive by it. */
   let watcher = null;
   let watching = 0;
-  writeFileSync(file("pid"), String(process.pid));
+  // Whole or not at all: the runner reads `pid` as soon as it exists, and an empty one would be
+  // pid 0 — a signal to it reaches the runner's whole process group, vitest included.
+  writeFileSync(file("pid.part"), String(process.pid));
+  renameSync(file("pid.part"), file("pid"));
   setState("busy");
   return {
     name: own.name,

@@ -1916,8 +1916,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       if (!/^(claude|codex)-\d+$/.test(name) || fakes.has(name)) continue;
       const pidFile = join(stepDir, name, "pid");
       if (!existsSync(pidFile)) continue;
+      // A pid that is not one yet is not taken: pid 0 would signal this whole process group.
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      if (!Number.isInteger(pid) || pid <= 0) continue;
       const [kind, number] = name.split("-");
-      fakes.set(name, { dir: join(stepDir, name), name: `${kind}#${number}`, pid: Number(readFileSync(pidFile, "utf8")), seen: 0, run: null, orphaned: false });
+      fakes.set(name, { dir: join(stepDir, name), name: `${kind}#${number}`, pid, seen: 0, run: null, orphaned: false });
     }
   };
 
