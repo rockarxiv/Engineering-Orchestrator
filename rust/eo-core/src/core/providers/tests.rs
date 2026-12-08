@@ -7,7 +7,10 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use super::client::{ClaudeOptions, Launch, ProviderHostClient, Seams, TurnError, TurnOptions};
+use super::client::{Launch, ProviderHostClient, Seams};
+// Only the test that starts `sh` as the host turns them, and it is Unix's.
+#[cfg(unix)]
+use super::client::{ClaudeOptions, TurnError, TurnOptions};
 use super::paths::{dirname, extname, join, locale_compare, normalize, resolve};
 use super::seams::Unwired;
 use crate::core::clock::SystemClock;

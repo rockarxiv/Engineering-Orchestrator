@@ -1628,6 +1628,8 @@ mod tests {
         );
     }
 
+    // `keychain::kdf` is the Linux and macOS derivations; Windows' key is DPAPI's (the shell's).
+    #[cfg(not(windows))]
     #[test]
     fn electrons_basic_text_vectors_decrypt() {
         let record: Value = serde_json::from_str(include_str!(
@@ -1648,6 +1650,7 @@ mod tests {
         }
     }
 
+    #[cfg(not(windows))]
     #[test]
     fn cbc_is_nodes_at_a_block_boundary() {
         let crypt = keychain(

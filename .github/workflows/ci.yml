@@ -281,6 +281,17 @@ jobs:
         working-directory: rust/eo-process
         run: cargo test --locked --lib pipes
 
+      # The second proof W-1 names: the real `moduleHost.mjs` under the core's own `run_module`, on
+      # eo-process's Windows launch, and the job runner around it (`jobs::`). On shard 2, so the
+      # build is not added to shard 1's; it needs Node, which setup-node put on PATH.
+      - name: eo-core, the module host and the jobs on Windows
+        if: matrix.shard == 2
+        shell: bash
+        working-directory: apps/shell
+        run: |
+          node --version
+          cargo test --locked -p eo-core --lib jobs::
+
       # Through turbo, so @eo/core and @eo/engine are built first; only
       # the desktop's own `vitest run` receives what follows the `--`.
       - name: Desktop suite, slice ${{ matrix.shard }} of 4
@@ -435,6 +446,78 @@ jobs:
   # for now: tauri-driver has no macOS driver, and the Windows run needs
   # Edge's WebDriver matched to the runner's WebView2. The Playwright suite
   # against the same build is `e2e`, above (rust/W8.md L2).
+  # The suite against the Tauri build on Windows (rust/W8.md E1): WebView2 started with its
+  # debugging port open and Playwright attached over CDP (e2e/support/tauri/windows.ts), so a spec
+  # runs as it does on Linux. With the same native programs the Linux job builds, for the same
+  # reason: the core dispatches a run through the provider host or not at all.
+  e2e-windows:
+    runs-on: windows-latest
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the renderer, the shell's backend, the shell and what the core starts
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          pnpm build --filter=@eo/desktop
+          (cd apps/shell && cargo build --locked --bin eo-shell)
+          pnpm rust:provider-host
+          pnpm rust:mcp
+          pnpm rust:mcp-supervisor
+
+      - name: End-to-end
+        run: pnpm --filter @eo/desktop exec playwright test
+
+      - name: Keep what a failed spec saw
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-windows-test-results
+          path: apps/desktop/test-results
+          if-no-files-found: ignore
+
+  # macOS: no driver reaches WKWebView, so the suite there is the launch smoke test
+  # (tauriLaunch.spec.ts: the window is on screen, a quit ends the app and every process it
+  # started) and tauriTarget.spec.ts's pure tests; playwright.config.ts narrows it on darwin.
+  e2e-macos:
+    runs-on: macos-latest
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the renderer, the shell's backend, the shell and what the core starts
+        run: |
+          rustup toolchain install stable --profile minimal
+          pnpm build --filter=@eo/desktop
+          (cd apps/shell && cargo build --locked --bin eo-shell)
+          pnpm rust:provider-host
+          pnpm rust:mcp
+          pnpm rust:mcp-supervisor
+
+      - name: Launch smoke test
+        run: pnpm --filter @eo/desktop exec playwright test
+
   shell-linux:
     runs-on: ubuntu-latest
     # The runner lost contact with the server during the scenarios on d57bbaf and e506f98, which
