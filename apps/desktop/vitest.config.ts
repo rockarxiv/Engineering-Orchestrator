@@ -58,13 +58,6 @@ export default defineConfig({
               ? ["src/main/shell/ported*.test.ts"]
               : []),
             ...(process.env.CI !== undefined && process.env.EO_SCENARIOS !== "1" ? ["src/main/testing/scenarios.test.ts"] : []),
-            // Recorders a job runs apart (EO_PORTED_SKIP=agentsWrites,secrets): the command
-            // line's --exclude does not reach a project's own exclude list.
-            ...(process.env.EO_PORTED_SKIP ?? "")
-              .split(",")
-              .map((name) => name.trim())
-              .filter((name) => name !== "")
-              .map((name) => `src/main/shell/ported.${name}.test.ts`),
           ],
         },
       },

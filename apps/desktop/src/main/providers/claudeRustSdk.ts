@@ -1,8 +1,8 @@
 import { spawn as spawnChild } from "node:child_process";
-import { createInterface } from "node:readline";
 import type { HookCallbackMatcher, HookEvent, Options, Query, SDKMessage, SDKUserMessage, SpawnedProcess } from "@anthropic-ai/claude-agent-sdk";
 import type { ClaudeSdkModule } from "./claudeSdk.js";
 import { CLAUDE_USAGE_METHOD } from "./claudeUsage.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * The Claude Agent SDK, answered by the Rust SDK (ARCHITECTURE.md §21.11).
@@ -173,7 +173,7 @@ function openRustQuery(bridgePath: string, prompt: string | AsyncIterable<SDKUse
   };
 
   let reportedExit = false;
-  const lines = createInterface({ input: child.stdout });
+  const lines = readLines(child.stdout);
   lines.on("line", (text) => {
     if (text.trim() === "") return;
     let line: BridgeLine;

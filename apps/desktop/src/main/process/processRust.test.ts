@@ -2,7 +2,6 @@ import { spawn, type ChildProcess, type ChildProcessWithoutNullStreams } from "n
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { CONTAINMENT_EXPECTED, DESCENDANTS_SNIPPET, descendantPids, running, swe
 import { nodeScript } from "../testing/nodeScript.js";
 import { endAllProcessTrees, ProcessTree, readProcessTable, TREE_MARKER_VARIABLE } from "./processTree.js";
 import { launchTree } from "./runScope.js";
+import { readLines } from "./lines.js";
 
 /**
  * `rust/eo-process` is `process/**`, ported (rust/CORE.md, W0): the Rust supervisor will end
@@ -92,7 +92,7 @@ class RustProcesses {
     this.child.stdin.on("error", () => undefined);
     this.child.stderr.on("data", () => undefined);
     this.exited = new Promise((resolve) => this.child.once("exit", () => resolve()));
-    createInterface({ input: this.child.stdout }).on("line", (line) => {
+    readLines(this.child.stdout).on("line", (line) => {
       const reply: unknown = JSON.parse(line);
       const id = z.object({ id: z.number() }).safeParse(reply);
       if (!id.success) return;

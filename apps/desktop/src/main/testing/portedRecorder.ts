@@ -1,7 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { sql } from "drizzle-orm";
 import { expect, vi } from "vitest";
@@ -14,6 +13,7 @@ import { createShellLink, type ShellHello } from "../shell/link.js";
 import { startMain, type RunningMain } from "../startMain.js";
 import { sourceTreeResources } from "./platform.js";
 import { removeScratch } from "./scratch.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * Recording what the TypeScript backend answers, for the channels the Tauri shell answers in
@@ -59,7 +59,7 @@ export async function startPortedBackend(options: { keychain?: ShellHello["keych
   const send = (line: object): void => {
     toBackend.write(JSON.stringify(line) + "\n");
   };
-  createInterface({ input: fromBackend }).on("line", (text) => {
+  readLines(fromBackend).on("line", (text) => {
     const line = JSON.parse(text) as Record<string, unknown>;
     if (line.t === "call") {
       calls.push({ method: String(line.method), args: line.args ?? null });

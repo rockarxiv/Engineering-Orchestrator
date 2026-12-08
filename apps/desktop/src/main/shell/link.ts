@@ -1,5 +1,5 @@
-import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
+import { readLines } from "../process/lines.js";
 
 /**
  * The backend's end of the shell link (apps/shell/LINK.md): JSON lines on stdin and stdout
@@ -110,7 +110,7 @@ export function createShellLink(input: Readable, output: Writable): ShellLink {
   let closedResolve: () => void = () => {};
   const closed = new Promise<void>((resolve) => (closedResolve = resolve));
 
-  const lines = createInterface({ input });
+  const lines = readLines(input);
   lines.on("line", (text) => {
     if (text.trim() === "") return;
     let message: Record<string, unknown>;

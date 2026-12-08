@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { request as httpRequest } from "node:http";
 import { connect as tcpConnect, createServer as createTcpServer, type Server as TcpServer, type Socket } from "node:net";
-import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sql } from "drizzle-orm";
@@ -31,6 +30,7 @@ import { rustProviderHostPath } from "../providers/rustProvider.js";
 import { rustMcpServerPath } from "../mcp/eoServerRust.js";
 import { rustMcpSupervisorPath } from "../mcp/superviseStdioServerRust.js";
 import type { RunningServer } from "../server/start.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * The scenario-level differential harness, TypeScript side (rust/CORE.md §3).
@@ -499,7 +499,7 @@ export function startCoreHost(options: CoreHostOptions): CoreHost {
     child.stdin.write(JSON.stringify(line) + "\n");
   };
   child.stdin.on("error", () => undefined);
-  createInterface({ input: child.stdout }).on("line", (text) => {
+  readLines(child.stdout).on("line", (text) => {
     if (text.trim() === "") return;
     let line: Record<string, unknown>;
     try {
@@ -733,7 +733,7 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
     toBackend.write(JSON.stringify(line) + "\n");
   };
   if (host === null) {
-    createInterface({ input: fromBackend }).on("line", (text) => {
+    readLines(fromBackend).on("line", (text) => {
       if (!attached) return;
       traffic.lines += 1;
       const line = JSON.parse(text) as Record<string, unknown>;
@@ -789,7 +789,7 @@ async function startBackend(userDataPath: string, traffic: Traffic, ready: { ope
       recordWaiting();
     };
     whenRecorded = () => (unrecorded.length === 0 ? Promise.resolve() : new Promise<void>((done) => flushedAll.push(done)));
-    createInterface({ input: fromBackend }).on("line", (text) => {
+    readLines(fromBackend).on("line", (text) => {
       if (!attached) return;
       traffic.lines += 1;
       const line = JSON.parse(text) as Record<string, unknown>;

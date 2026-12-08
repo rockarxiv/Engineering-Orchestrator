@@ -1,7 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { clearHandlerRegistry } from "../ipc/registry.js";
@@ -11,6 +10,7 @@ import { startMain, type RunningMain } from "../startMain.js";
 import { sourceTreeResources } from "../testing/platform.js";
 import { removeScratch } from "../testing/scratch.js";
 import { createShellLink, type ShellHello } from "./link.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * What the TypeScript backend answers for the channels the Tauri shell answers in Rust
@@ -47,7 +47,7 @@ const send = (line: object): void => {
   toBackend.write(JSON.stringify(line) + "\n");
 };
 
-createInterface({ input: fromBackend }).on("line", (text) => {
+readLines(fromBackend).on("line", (text) => {
   const line = JSON.parse(text) as Record<string, unknown>;
   if (line.t === "call") {
     send({ t: "reply", id: line.id, value: null });

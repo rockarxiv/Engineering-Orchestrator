@@ -1,7 +1,6 @@
 import { mkdtempSync, symlinkSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { emitPush } from "../ipc/push.js";
@@ -13,6 +12,7 @@ import { sourceTreeResources } from "../testing/platform.js";
 import { removeScratch } from "../testing/scratch.js";
 import { electronHolds } from "./electronLock.js";
 import { createShellLink, type ShellHello } from "./link.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * EO's backend under the Tauri shell, driven through the link exactly as apps/shell drives it
@@ -45,7 +45,7 @@ let main: RunningMain | undefined;
 /** What the shell would do with each Platform call. */
 const answers: Record<string, unknown> = { openUserInterface: null, quit: null, setBadgeCount: null, notify: null };
 
-createInterface({ input: fromBackend }).on("line", (text) => {
+readLines(fromBackend).on("line", (text) => {
   const line = JSON.parse(text) as Record<string, unknown>;
   seen.push(line);
   if (line.t === "call") {
@@ -178,7 +178,7 @@ describe("the Rust core, across the link", () => {
     const toShellBackend = new PassThrough();
     const fromShellBackend = new PassThrough();
     const lines: Record<string, unknown>[] = [];
-    createInterface({ input: fromShellBackend }).on("line", (text) => {
+    readLines(fromShellBackend).on("line", (text) => {
       const line = JSON.parse(text) as Record<string, unknown>;
       lines.push(line);
       if (line.t !== "call") return;
@@ -217,7 +217,7 @@ describe("the Rust core, across the link", () => {
   it("announces an effect of its own write to the shell as `effect`", async () => {
     const toShellBackend = new PassThrough();
     const fromShellBackend = new PassThrough();
-    const written = new Promise<string>((resolve) => createInterface({ input: fromShellBackend }).once("line", resolve));
+    const written = new Promise<string>((resolve) => readLines(fromShellBackend).once("line", resolve));
     const link = createShellLink(toShellBackend, fromShellBackend);
     link.effect({ kind: "stateChanged", promptly: false });
     expect(JSON.parse(await written)).toEqual({ t: "effect", effect: { kind: "stateChanged", promptly: false } });

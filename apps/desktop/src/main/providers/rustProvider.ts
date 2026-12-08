@@ -3,7 +3,6 @@ import type { Readable, Writable } from "node:stream";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import type { SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
@@ -35,6 +34,7 @@ import { alsoDropWarmCodexThread } from "./codexClient.js";
 import { keyringNotice, type CodexHomeChoice } from "./codexHome.js";
 import { codexDeclaredValues, type CodexProviderOptions } from "./codex.js";
 import { qualifyForSpelling } from "./searchNudge.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * EO's agent backends in Rust (rust/CORE.md, W6): `rust/eo-provider-host`, one long-lived child
@@ -237,7 +237,7 @@ export class ProviderHost {
     child.on("error", (error) => this.lost(`The provider host could not start: ${error.message}`));
     child.once("exit", (code, signal) => this.lost(`The provider host exited (${signal ?? `code ${String(code)}`}).`));
     for (const provider of this.providers.keys()) this.send(this.registration(provider));
-    createInterface({ input: child.stdout }).on("line", (text) => {
+    readLines(child.stdout).on("line", (text) => {
       if (text.trim() === "") return;
       let line: Line;
       try {
