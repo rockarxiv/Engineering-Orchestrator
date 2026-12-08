@@ -927,6 +927,9 @@ async fn rebase_in_progress(directory: &str) -> bool {
 
 /// `path.resolve(base, path)`.
 pub fn resolve_from(base: &str, path: &str) -> String {
+    if cfg!(windows) {
+        return eo_core::node_path::win32::resolve(&[base, path]);
+    }
     if path.starts_with('/') {
         resolve(path)
     } else {

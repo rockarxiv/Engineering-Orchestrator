@@ -68,7 +68,8 @@ async fn repository_hooks_path(workspace_path: &str) -> Option<String> {
         .await
         .ok()
         .filter(|path| !path.is_empty())?;
-    Some(if resolved.starts_with('/') {
+    // Absolute as this platform reads it: git answers `C:/...` on Windows.
+    Some(if git::is_absolute(&resolved) {
         resolved
     } else {
         git::join(&[workspace_path, &resolved])
