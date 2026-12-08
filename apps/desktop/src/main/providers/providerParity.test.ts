@@ -447,7 +447,8 @@ const LISTED = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.ur
 /**
  * The sandbox's hidden paths as this platform joins them. `capabilities.json` spells them as Linux
  * does, since the Rust suite reads the same file on Linux; EO joins them with the platform's
- * separator (`SANDBOX_HIDDEN`), so on Windows `/home/me/.ssh` is `\\home\\me\\.ssh`.
+ * separator (`SANDBOX_HIDDEN`), so on Windows `/home/me/.ssh` is `\\home\\me\\.ssh`. Read over the
+ * file as written, before `fromListed` turns its markers into matchers this would take apart.
  */
 function hiddenHere(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(hiddenHere);
@@ -461,7 +462,7 @@ function hiddenHere(value: unknown): unknown {
   );
 }
 
-const CAPABILITIES: readonly Capability[] = LISTED.capabilities.map((capability) => ({ ...capability, same: hiddenHere(fromListed(capability.same)) }));
+const CAPABILITIES: readonly Capability[] = LISTED.capabilities.map((capability) => ({ ...capability, same: fromListed(hiddenHere(capability.same)) }));
 
 /**
  * Capabilities on the list that a backend is still to be given, by the

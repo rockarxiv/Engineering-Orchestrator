@@ -530,13 +530,23 @@ mod tests {
 
     #[test]
     fn a_binary_is_found_as_spawn_finds_one() {
-        let directories = vec!["/no/such/directory".to_owned(), "/bin".to_owned()];
-        assert!(launchable("sh", &directories, Path::new("/")));
+        // A program every machine of the platform has: `/bin/sh`, or Windows' `cmd`, which is
+        // found only by the `.exe` the search appends.
+        #[cfg(not(windows))]
+        let (root, directory, bin, named) = ("/".to_owned(), "/bin".to_owned(), "sh", "bin/sh");
+        #[cfg(windows)]
+        let (root, directory, bin, named) = {
+            let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_owned());
+            let system = format!(r"{root}\System32");
+            (root, system, "cmd", r"System32\cmd")
+        };
+        let directories = vec!["/no/such/directory".to_owned(), directory];
+        assert!(launchable(bin, &directories, Path::new(&root)));
         assert!(!launchable(
             "no-such-program-anywhere",
             &directories,
-            Path::new("/")
+            Path::new(&root)
         ));
-        assert!(launchable("bin/sh", &[], Path::new("/")));
+        assert!(launchable(named, &[], Path::new(&root)));
     }
 }
