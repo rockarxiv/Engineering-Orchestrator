@@ -1952,6 +1952,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
   async function quiesce(): Promise<void> {
     let stable = 0;
     let last = "";
+    // What the last rounds saw, to say why it never went quiet: the fingerprint, whether it was
+    // settled, and how far the next timer was.
+    const seen: string[] = [];
     for (let round = 0; round < 4000; round++) {
       await exitIfQuit();
       await vi.advanceTimersByTimeAsync(0);
@@ -1971,6 +1974,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       if (providers.busy) now.settled = false;
       const due = earliest(nextTimerAt(), core?.quiet.nextDue ?? null);
       if (DEBUG) process.stderr.write(`quiesce ${String(now.settled)} ${now.text}\n`);
+      seen.push(`${now.settled ? "settled" : "unsettled"}, next timer ${due === null ? "none" : `${String(due - Date.now())} ms away`}: ${now.text}`);
+      if (seen.length > 6) seen.shift();
       if (now.settled && now.text === last && (due === null || due > Date.now())) {
         stable += 1;
         if (stable >= 3) return;
@@ -1979,7 +1984,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
       }
       last = now.text;
     }
-    throw new Error(`${scenario.name}: the backend never went quiet`);
+    throw new Error(`${scenario.name}: the backend never went quiet. Its last rounds:\n${seen.join("\n")}`);
   }
 
   /** Waits for a promise the backend settles, letting due timers fire and children run meanwhile. */

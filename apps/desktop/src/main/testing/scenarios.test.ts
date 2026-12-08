@@ -107,6 +107,15 @@ describe.skipIf(!linux)("scenarios, against the TypeScript backend (Linux: the r
   });
 });
 
+/**
+ * How long a scenario may take with the core host beside it. Once the core owns the loop (a
+ * configuration with both providers), each of the supervisor's ticks, every 5 s of virtual time,
+ * is a quiescence of its own, a round trip to the core host and back: jira-outbox-retry spans 51
+ * minutes of virtual time, about 600 ticks, which is under a minute here and more than three on a
+ * CI runner. Against the TypeScript alone, Node's fake timers fire those ticks within one wait.
+ */
+const WITH_CORE_TIMEOUT = 600_000;
+
 // Where there is no Rust toolchain and nobody asked for the scenarios, the mixed configurations
 // are skipped rather than failed: CI's scenario job (EO_SCENARIOS=1) always runs them.
 const coreHostBuildable = process.env.EO_CORE_HOST !== undefined || spawnSync("cargo", ["--version"], { stdio: "ignore" }).status === 0;
@@ -171,7 +180,7 @@ describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1
 
   describe.each(MIXED)("%s", (configuration) => {
     // Never recorded here: a mixed run is held to what the TypeScript alone did.
-    it.each(scenarios.map((scenario) => [scenario.name, scenario] as const))("%s", { timeout: 180_000 }, async (name, scenario) => {
+    it.each(scenarios.map((scenario) => [scenario.name, scenario] as const))("%s", { timeout: WITH_CORE_TIMEOUT }, async (name, scenario) => {
       const { timeline, failures } = await runScenario(scenario, { configuration, coreHost });
       if (process.env.EO_SCENARIO_DUMP) writeFileSync(join(process.env.EO_SCENARIO_DUMP, `${name}.${configuration.replace(/[:,]/g, "_")}.observed.json`), asFileText({ timeline, failures }));
       expect(failures, `${name} broke an invariant in ${configuration}`).toEqual([]);
@@ -182,7 +191,7 @@ describe.skipIf(!linux || (!coreHostBuildable && process.env.EO_SCENARIOS !== "1
   // `%s` rather than `$configuration`, which vitest cuts short with an ellipsis.
   describe.each(CORE.map(({ configuration, key }) => [configuration, key] as const))("%s", (configuration, key) => {
     // Held to the recording, or, where the ratchet lists the scenario, held to not passing yet.
-    it.each(scenarios.map((scenario) => [scenario.name, scenario] as const))("%s", { timeout: 180_000 }, async (name, scenario) => {
+    it.each(scenarios.map((scenario) => [scenario.name, scenario] as const))("%s", { timeout: WITH_CORE_TIMEOUT }, async (name, scenario) => {
       const listed = coreNotYet[key][name];
       let run: ScenarioRun | null = null;
       let thrown: unknown = null;
