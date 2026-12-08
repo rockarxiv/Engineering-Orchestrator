@@ -735,10 +735,15 @@ function snapshot(db: Db): Record<string, unknown[]> {
   return Object.fromEntries(TABLES.map((table) => [table, db.all(sql.raw(`SELECT * FROM "${table}" ORDER BY rowid`))]));
 }
 
-/** `guards:runMemory` reads the machine: its shape, not its figures. */
-function shapeOf(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(shapeOf);
-  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shapeOf(item)]));
+/**
+ * `guards:runMemory` reads the machine: its shape, not its figures. Its `reason` is why the cap
+ * does not apply, so it is text where the machine cannot contain a run and null where it can:
+ * which is the machine's too, and is held as either.
+ */
+function shapeOf(value: unknown, key?: string): unknown {
+  if (Array.isArray(value)) return value.map((item) => shapeOf(item));
+  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, shapeOf(item, name)]));
+  if (key === "reason" && (value === null || typeof value === "string")) return "string or null";
   return value === null ? "null" : typeof value;
 }
 

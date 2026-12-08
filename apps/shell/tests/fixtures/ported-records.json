@@ -2654,7 +2654,7 @@
               "ok": "boolean",
               "data": {
                 "applies": "boolean",
-                "reason": "string",
+                "reason": "string or null",
                 "totalMb": "number",
                 "defaultMb": "number",
                 "effectiveMb": "number"

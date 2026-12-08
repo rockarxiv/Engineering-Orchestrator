@@ -258,14 +258,23 @@ fn stored(user_data: &Path) -> Value {
     )
 }
 
-/// `shapeOf(value)`: what `guards:runMemory`'s answer holds, without the machine's figures.
+/// `shapeOf(value)`: what `guards:runMemory`'s answer holds, without the machine's figures. Its
+/// `reason` is text where the machine cannot contain a run and null where it can, which is the
+/// machine's too, so it is held as either.
 fn shape_of(value: &Value) -> Value {
     match value {
         Value::Array(items) => Value::Array(items.iter().map(shape_of).collect()),
         Value::Object(fields) => Value::Object(
             fields
                 .iter()
-                .map(|(key, item)| (key.clone(), shape_of(item)))
+                .map(|(key, item)| {
+                    let shape = if key == "reason" && (item.is_null() || item.is_string()) {
+                        json!("string or null")
+                    } else {
+                        shape_of(item)
+                    };
+                    (key.clone(), shape)
+                })
                 .collect(),
         ),
         Value::Null => json!("null"),
