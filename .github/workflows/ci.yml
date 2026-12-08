@@ -404,10 +404,17 @@ jobs:
       # Through turbo, not `pnpm --filter`: the renderer bundles @eo/core, so the workspace
       # packages have to be built first and only turbo knows that graph. Then the debug shell,
       # which compiles the renderer in (tauri.conf.json's `frontendDist`), so it comes after.
+      # Then the programs the core starts for an agent's run, release builds where it looks for them
+      # unpackaged (`provider_host_binary`, `rustMcpServerPath`): with no Node backend (rust/W8.md
+      # L1), a run is dispatched through the provider host or not at all, so without them every
+      # spec that waits on an agent's turn times out.
       - name: Build the renderer, the shell's backend and the shell
         run: |
           pnpm build --filter=@eo/desktop
           (cd apps/shell && cargo build --locked --bin eo-shell)
+          pnpm rust:provider-host
+          pnpm rust:mcp
+          pnpm rust:mcp-supervisor
 
       - name: End-to-end
         run: xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- pnpm --filter @eo/desktop exec playwright test
@@ -576,7 +583,7 @@ jobs:
         run: |
           df -h /
           free -m
-          pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000 --retry=2
+          pnpm --filter @eo/desktop exec vitest run src/main/testing/scenarios.test.ts src/main/testing/scenarios src/main/testing/scenarioSteps.test.ts --project main --no-file-parallelism --testTimeout=1800000 --hookTimeout=300000 --retry=2
 
       - name: The scenarios' Rust reader and oracles
         working-directory: apps/shell

@@ -2218,7 +2218,9 @@ fn hand(canonical: &str) -> Option<Hand> {
 /// A run's future.
 type Ran = Pending<Result<Outcome, String>>;
 
-/// A channel's answer, or the failure the tool answers with (`ask` in catalog.ts).
+/// A channel's answer, or the failure the tool answers with (`ask` in catalog.ts). The failure is
+/// the tool's answer as it is, returned through `?` by every caller, so it is not boxed.
+#[allow(clippy::result_large_err)]
 async fn asked(
     dispatch: &Stamping,
     channel: &str,

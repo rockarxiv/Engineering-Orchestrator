@@ -64,7 +64,10 @@ function heldToQuitting(run: ScenarioRun): void {
   expect(methods(started)).toContain("openUserInterface");
 }
 
-const coreHostBuildable = process.env.EO_CORE_HOST !== undefined || spawnSync("cargo", ["--version"], { stdio: "ignore" }).status === 0;
+// On CI the core host is the scenario job's (shell-linux hands it over as EO_CORE_HOST): the main
+// suite's runner has cargo but not the GTK and WebKit the shell links, so building it there fails.
+const coreHostBuildable =
+  process.env.EO_CORE_HOST !== undefined || (process.env.CI === undefined && spawnSync("cargo", ["--version"], { stdio: "ignore" }).status === 0);
 
 describe.skipIf(!linux)("the harness's closeRequested step", () => {
   it("answers the active-agents question as the person presses it, and ends the backend once it quits", { timeout: 180_000 }, async () => {
