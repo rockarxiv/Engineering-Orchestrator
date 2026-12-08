@@ -310,6 +310,19 @@ mod linux {
                 // WebKit's own error page is left to draw, as Chromium's is.
                 false
             });
+            // A finished load puts the page's title on the window, as Electron's per-load
+            // `page-title-updated` did. WebKit says only when the title changes, and a page
+            // reloaded after a crash has the title it had before, so a window whose title was
+            // changed meanwhile (or never set, the first load having crashed) would keep it.
+            let titled = target.clone();
+            webview.connect_load_changed(move |webview, event| {
+                if event == LoadEvent::Finished
+                    && let Some(title) = webview.title()
+                    && !title.is_empty()
+                {
+                    let _ = titled.set_title(&title);
+                }
+            });
             webview.connect_web_process_terminated(move |_, reason| {
                 let reason = match reason {
                     WebProcessTerminationReason::Crashed => "crashed",
