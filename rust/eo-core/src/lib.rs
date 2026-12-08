@@ -16,6 +16,7 @@ pub mod backend;
 pub mod core;
 pub mod keychain;
 pub mod link;
+pub mod node_path;
 pub mod pack;
 pub mod ported;
 pub mod resources;
