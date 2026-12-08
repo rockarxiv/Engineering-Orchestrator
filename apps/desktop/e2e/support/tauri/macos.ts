@@ -55,3 +55,16 @@ export function processTree(pid: number): number[] {
   visit(pid);
   return tree;
 }
+
+/**
+ * Where `pid`'s threads are, from `sample` (two seconds, the main thread
+ * first): for a launch whose window never came, what it is waiting on.
+ * Answers what `sample` said, or why it could not say it.
+ */
+export function stacks(pid: number): string {
+  try {
+    return execFileSync("sample", [String(pid), "2", "-mayDie"], { encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"] });
+  } catch (error) {
+    return `sample could not read ${pid}: ${String(error)}`;
+  }
+}

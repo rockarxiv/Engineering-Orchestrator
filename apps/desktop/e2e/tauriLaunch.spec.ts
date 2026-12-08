@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { homeEnv } from "./support/app.js";
 import { AGENT_CLIS, ownsAWindow, shellBinary, tauriEnvironment, userDataFor } from "./support/tauri/environment.js";
 import { REPOSITORY } from "./support/tauri/linux.js";
-import { processTree, quitApp, windowList } from "./support/tauri/macos.js";
+import { processTree, quitApp, stacks, windowList } from "./support/tauri/macos.js";
 
 /**
  * The Tauri build on macOS, where nothing can drive its webview (rust/W8.md
@@ -58,7 +58,9 @@ test("the Tauri build starts, opens its window, and quits leaving nothing runnin
     }
     const its = Array.isArray(windows) ? windows.filter((entry: unknown) => (entry as Record<string, unknown> | null)?.["kCGWindowOwnerPID"] === pid) : windows;
     const tail = existsSync(output) ? readFileSync(output, "utf8").split("\n").slice(-60).join("\n") : "";
-    return [`exit code: ${String(shell.exitCode)}`, `its windows: ${JSON.stringify(its)}`, "what it said, last 60 lines:", tail].join("\n");
+    // Its threads' stacks, the main thread's first, cut to what fits a failure's message.
+    const where = shell.exitCode === null ? stacks(pid).split("\n").slice(0, 120).join("\n") : "(it has exited)";
+    return [`exit code: ${String(shell.exitCode)}`, `its windows: ${JSON.stringify(its)}`, "what it said, last 60 lines:", tail, "where it is:", where].join("\n");
   };
 
   try {
