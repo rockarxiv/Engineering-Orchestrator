@@ -40,10 +40,9 @@ pub const EVERYWHERE: &[&str] = &["linux", "darwin", "win32"];
 /// What Rust owns when nothing turns it off, wave by wave (CORE.md §2): W1 `jobs`, then W2
 /// `outbound`, `notifier` and `view`, then W3 `runtimes`, then W4 `mcp`, and so on.
 ///
-/// Since W8's L1 every subsystem is on by default on Linux and macOS, so a launch there with no
-/// kill switch owns all of them and spawns no Node backend ([`Launch`]). Windows still leaves
-/// `jobs`, and the loop and the pack that drive it, to Node (see `jobs` below), so a Windows
-/// launch spawns the Node backend for those. Each entry below still says
+/// Since W8's L1 every subsystem is on by default on Linux and macOS, and since W-1 on Windows,
+/// so a launch with no kill switch owns all of them and spawns no Node backend ([`Launch`]).
+/// Each entry below still says
 /// what proved it, and where: on Linux, through the scenario harness. Where an entry says it was
 /// held back from macOS or Windows, that is now what the person's comparison of this branch with
 /// the Electron build has to show, and a kill switch is the way back (rust/W8.md, "The lift").
@@ -51,15 +50,13 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // W1: the job scheduler, the watch intake and their module launcher (`core::jobs`), on
     // Linux, where every scenario passes in the harness's `mixed:jobs` configuration and every
     // earlier one, the module host and every read a module makes of the board included
-    // (`watch-module-reads`). Still held from Windows: `eo-process` opens a child's descriptors
-    // past stderr there as libuv does since W8's W-1, but no module run the core started (a
-    // module step, a watch check, a module's tests) has run on Windows yet. A Windows launch
-    // therefore leaves `jobs` to Node and, owning less than every subsystem, spawns the Node
-    // backend as before L1, until that has run (rust/CORE.md, "Where W8 stands (W-1)"). Not run
-    // on macOS by the harness.
+    // (`watch-module-reads`). On Windows since W-1: `eo-process` opens a child's descriptors past
+    // stderr there as libuv does, and CI's Windows runner runs `core::jobs`' tests, module runs
+    // the core starts through the real `moduleHost.mjs` among them (rust/CORE.md, "Where W8
+    // stands (W-1)"). Not run on macOS by the harness.
     OnByDefault {
         subsystem: "jobs",
-        on: &["linux", "darwin"],
+        on: EVERYWHERE,
     },
     // W2: the inbox's badge and notifications (`core::notifier`), on Linux, where every scenario
     // passes in `mixed:jobs,notifier,view`, `notification-once` among them. Held from macOS and
@@ -149,18 +146,18 @@ pub const DEFAULTS: &[OnByDefault] = &[
     // reaches (F2). It implies everything it drives ([`CORE_DRIVES`], all on by default here
     // already), and `EO_RUST_OFF=core` returns it to Node. An installation in organisation mode
     // is owned as any other since the core writes a note to the record's memory (W8 LB-3). The
-    // two-week soak the plan asks for is still to come. Held from Windows with `jobs`, which it
-    // drives: owning the loop there would bring the module launcher with it.
+    // two-week soak the plan asks for is still to come. On Windows since W-1, with `jobs`, which
+    // it drives.
     OnByDefault {
         subsystem: CORE,
-        on: &["linux", "darwin"],
+        on: EVERYWHERE,
     },
     // W8's switch for the developer pack in Rust (`pack-developer`), on since L1, where every
     // scenario passes in the harness's `m10` and `rust` with the Rust pack answering what a pack
-    // contributes. It implies `core` ([`with_core_drives`]), so it is held from Windows with it.
+    // contributes. It implies `core` ([`with_core_drives`]), so it came to Windows with it (W-1).
     OnByDefault {
         subsystem: PACK_DEVELOPER,
-        on: &["linux", "darwin"],
+        on: EVERYWHERE,
     },
 ];
 
@@ -526,17 +523,9 @@ mod tests {
             "view",
         ];
         assert_eq!(every_subsystem().names(), every);
-        for platform in ["linux", "darwin"] {
+        for platform in ["linux", "darwin", "win32"] {
             assert_eq!(decide(DEFAULTS, platform, &env(&[]), None).names(), every);
         }
-        // Windows leaves the module launcher to Node until a module run has passed there (W-1),
-        // and the loop and the pack with it.
-        let windows: Vec<&str> = every
-            .iter()
-            .copied()
-            .filter(|name| !["core", "jobs", "pack-developer"].contains(name))
-            .collect();
-        assert_eq!(decide(DEFAULTS, "win32", &env(&[]), None).names(), windows);
         // The loop's kill switch returns the loop and the pack with it; what it drives stays Rust's.
         assert_eq!(
             decide(DEFAULTS, "linux", &env(&[("EO_RUST_OFF", "core")]), None).names(),
@@ -581,16 +570,12 @@ mod tests {
 
     #[test]
     fn a_launch_spawns_node_only_where_a_kill_switch_is_set_or_something_is_left_to_it() {
-        // Nothing set: every subsystem is the core's, and no Node is spawned, on Linux and macOS.
-        for platform in ["linux", "darwin"] {
+        // Nothing set: every subsystem is the core's, and no Node is spawned, on every OS (W-1).
+        for platform in ["linux", "darwin", "win32"] {
             let launch = decide_launch(DEFAULTS, platform, &env(&[]), None);
             assert_eq!(launch.owns, every_subsystem(), "{platform}");
             assert!(!launch.spawns_node(), "{platform}");
         }
-        // On Windows `jobs` is still Node's, so the launch spawns it for that.
-        let windows = decide_launch(DEFAULTS, "win32", &env(&[]), None);
-        assert!(!windows.owns.has("jobs") && !windows.owns.has(CORE));
-        assert!(windows.spawns_node());
         // Every kill switch is a launch with Node, owning what the switch leaves.
         let switched = [
             decide_launch(DEFAULTS, "linux", &env(&[("EO_RUST", "off")]), None),
@@ -729,12 +714,12 @@ mod tests {
             decide(table, "linux", &env(&[("EO_RUST_OFF", "core")]), None).names(),
             ["view"]
         );
-        // And `core` is a default on Linux and macOS since L1; Windows waits on `jobs`.
+        // And `core` is a default everywhere: on Linux and macOS since L1, on Windows since W-1.
         let core = DEFAULTS
             .iter()
             .find(|default| default.subsystem == CORE)
             .expect("the loop is a default");
-        assert_eq!(core.on, ["linux", "darwin"]);
+        assert_eq!(core.on, EVERYWHERE);
     }
 
     /// A database at `name` in the temporary directory, made by `statements`, removed when

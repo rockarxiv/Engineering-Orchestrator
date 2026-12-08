@@ -273,8 +273,8 @@ jobs:
 
       # eo-process's own launch on Windows (rust/W8.md W-1): named pipes
       # handed to a Node child as fds 3.. through the C runtime's block,
-      # driven against the real `node`. This is the proof that lets Windows
-      # own `jobs`, `core` and the pack by default (rust/CORE.md, W-1).
+      # driven against the real `node`. With the one below, the proof Windows
+      # owns `jobs`, `core` and the pack by default on (rust/CORE.md, the W-1 flip).
       - name: eo-process, a child's descriptors past stderr on Windows
         if: matrix.shard == 1
         shell: bash
