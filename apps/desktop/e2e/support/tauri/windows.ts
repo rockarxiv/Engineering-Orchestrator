@@ -47,6 +47,29 @@ function webviewProcesses(): string {
   return (result.stdout ?? "").trim() || `powershell said nothing: ${result.error?.message ?? (result.stderr ?? "").trim()}`;
 }
 
+/**
+ * The WebView2 processes still running on `folder`, the launch's own WebView2 profile: the
+ * browser process and its helpers outlive the shell by a moment, holding files in the profile
+ * as they go, so a spec that deletes its home as soon as the shell has exited is refused
+ * (EPERM). Matched on the profile named in each command line, so another launch's are not
+ * counted.
+ */
+function webviewProcessesOn(folder: string): string[] {
+  const script = [
+    "$folder = $env:EO_E2E_WEBVIEW2_FOLDER",
+    "@(Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\") | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($folder) } | ForEach-Object { 'pid ' + $_.ProcessId + ': ' + $_.CommandLine }",
+  ].join("; ");
+  const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    encoding: "utf8",
+    timeout: 30_000,
+    env: { ...process.env, EO_E2E_WEBVIEW2_FOLDER: folder },
+  });
+  return (result.stdout ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+
 export class TauriWindowsApp {
   readonly kind = "tauri";
   private closed = false;
@@ -56,6 +79,7 @@ export class TauriWindowsApp {
     private readonly browser: Browser,
     private readonly page: Page,
     private readonly scratch: string,
+    private readonly webview2Folder: string,
   ) {}
 
   process(): ChildProcess {
@@ -88,6 +112,15 @@ export class TauriWindowsApp {
     if (!gone && this.child.pid !== undefined) spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], { stdio: "ignore" });
     await this.browser.close().catch(() => {});
     rmSync(this.scratch, { recursive: true, force: true });
+    // Quit is not over until WebView2 has let go of the launch's profile: the spec's home is
+    // deleted next. Twenty seconds is far past the moment it takes; past it they are left over.
+    const started = Date.now();
+    let left = webviewProcessesOn(this.webview2Folder);
+    while (left.length > 0 && Date.now() - started < 20_000) {
+      await sleep(250);
+      left = webviewProcessesOn(this.webview2Folder);
+    }
+    if (left.length > 0) throw new Error(`WebView2 was still running on ${this.webview2Folder} 20s after the shell exited:\n${left.join("\n")}`);
   }
 }
 
@@ -105,12 +138,13 @@ export async function launchTauriWindows(env: NodeJS.ProcessEnv): Promise<{ app:
   const userData = userDataFor(home);
   mkdirSync(userData, { recursive: true });
   const port = await freePort();
+  const webview2Folder = path.join(home, "webview2");
   const environment = tauriEnvironment({
     env: {
       ...env,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: webview2Arguments(port, env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]),
       // WebView2's own profile, under the launch's home, as Electron's userData is.
-      WEBVIEW2_USER_DATA_FOLDER: path.join(home, "webview2"),
+      WEBVIEW2_USER_DATA_FOLDER: webview2Folder,
     },
     platform: "win32",
     userData,
@@ -149,7 +183,7 @@ export async function launchTauriWindows(env: NodeJS.ProcessEnv): Promise<{ app:
     }
     await page.waitForLoadState("domcontentloaded");
     await page.waitForFunction(() => (document.getElementById("root")?.childElementCount ?? 0) > 0, undefined, { timeout: 60_000 });
-    return { app: new TauriWindowsApp(child, browser, page, scratch), window: page };
+    return { app: new TauriWindowsApp(child, browser, page, scratch, webview2Folder), window: page };
   } catch (error) {
     const webviews = webviewProcesses();
     if (child.pid !== undefined) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
