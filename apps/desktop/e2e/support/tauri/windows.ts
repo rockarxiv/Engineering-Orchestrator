@@ -31,6 +31,22 @@ function holdsAgentCli(directory: string): boolean {
   return AGENT_CLIS.some((name) => ["", ".exe", ".cmd", ".ps1"].some((suffix) => existsSync(path.join(directory, `${name}${suffix}`))));
 }
 
+/**
+ * What WebView2 was started with, for a launch whose debugging port never answered: each
+ * `msedgewebview2.exe` with its parent and command line, and the TCP ports each listens on.
+ */
+function webviewProcesses(): string {
+  const script = [
+    "$found = @(Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\")",
+    "foreach ($p in $found) { 'pid ' + $p.ProcessId + ' parent ' + $p.ParentProcessId + ': ' + $p.CommandLine }",
+    "$ids = $found | ForEach-Object { $_.ProcessId }",
+    "Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess } | ForEach-Object { 'listening: ' + $_.LocalAddress + ':' + $_.LocalPort + ' (pid ' + $_.OwningProcess + ')' }",
+    "if ($found.Count -eq 0) { 'no msedgewebview2.exe is running' }",
+  ].join("; ");
+  const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", timeout: 30_000 });
+  return (result.stdout ?? "").trim() || `powershell said nothing: ${result.error?.message ?? (result.stderr ?? "").trim()}`;
+}
+
 export class TauriWindowsApp {
   readonly kind = "tauri";
   private closed = false;
@@ -135,9 +151,14 @@ export async function launchTauriWindows(env: NodeJS.ProcessEnv): Promise<{ app:
     await page.waitForFunction(() => (document.getElementById("root")?.childElementCount ?? 0) > 0, undefined, { timeout: 60_000 });
     return { app: new TauriWindowsApp(child, browser, page, scratch), window: page };
   } catch (error) {
+    const webviews = webviewProcesses();
     if (child.pid !== undefined) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     const tail = existsSync(output) ? readFileSync(output, "utf8").split("\n").slice(-60).join("\n") : "";
     rmSync(scratch, { recursive: true, force: true });
-    throw new Error(`${error instanceof Error ? error.message : String(error)}\nthe shell said, last 60 lines:\n${tail}`, { cause: error });
+    const asked = environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] ?? "";
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)}\nthe shell said, last 60 lines:\n${tail}\nWebView2 was asked for: ${asked}\nWebView2's processes:\n${webviews}`,
+      { cause: error },
+    );
   }
 }
