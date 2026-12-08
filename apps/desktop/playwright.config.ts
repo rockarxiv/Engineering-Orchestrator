@@ -4,7 +4,9 @@ import { defineConfig } from "@playwright/test";
 // nothing drives its webview, the launch smoke test runs alone, beside the launcher's pure tests.
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 30_000,
+  // Windows starts WebView2 cold for every launch, with its debugging port, before a spec can
+  // begin: a minute on a hosted runner, which 30 seconds left no room for.
+  timeout: process.platform === "win32" ? 180_000 : 30_000,
   fullyParallel: false,
   workers: 1,
   reporter: "list",

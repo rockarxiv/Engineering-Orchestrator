@@ -1,6 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
@@ -104,7 +104,12 @@ export async function launchTauriWindows(env: NodeJS.ProcessEnv): Promise<{ app:
     marker: randomUUID(),
     holdsAgentCli,
   });
-  const child = spawn(binary, [], { env: environment, stdio: "ignore" });
+  // The shell's own output, in the error when the page never comes: a launch that stalls says
+  // nothing over CDP, and on a runner nothing else is left to read once it is ended.
+  const output = path.join(scratch, "shell.log");
+  const said = openSync(output, "w");
+  const child = spawn(binary, [], { env: environment, stdio: ["ignore", said, said] });
+  closeSync(said);
   try {
     const endpoint = `http://127.0.0.1:${port}`;
     const started = Date.now();
@@ -131,7 +136,8 @@ export async function launchTauriWindows(env: NodeJS.ProcessEnv): Promise<{ app:
     return { app: new TauriWindowsApp(child, browser, page, scratch), window: page };
   } catch (error) {
     if (child.pid !== undefined) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    const tail = existsSync(output) ? readFileSync(output, "utf8").split("\n").slice(-60).join("\n") : "";
     rmSync(scratch, { recursive: true, force: true });
-    throw error;
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nthe shell said, last 60 lines:\n${tail}`, { cause: error });
   }
 }
