@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { test } from "@playwright/test";
 import { chromium, type Browser, type Page } from "playwright";
 import { AGENT_CLIS, shellBinary, tauriEnvironment, userDataFor, webview2Arguments } from "./environment.js";
 import { freePort, REPOSITORY } from "./linux.js";
@@ -70,6 +71,56 @@ function webviewProcessesOn(folder: string): string[] {
     .filter((line) => line !== "");
 }
 
+/**
+ * The shell's main window's outer size in physical pixels, after resizing it to `size` if one is
+ * given: user32's SetWindowPos, as a person dragging its edge resizes it, so the window's own
+ * minimum holds. Over CDP, Playwright's `setViewportSize` only emulates a viewport inside the
+ * window, which no minimum reaches.
+ */
+function mainWindowSize(pid: number, size?: { width: number; height: number }): { width: number; height: number } {
+  const script = [
+    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class EoE2eWindow { [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; } [DllImport(\"user32.dll\")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport(\"user32.dll\")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags); }'",
+    "$h = (Get-Process -Id $env:EO_E2E_PID).MainWindowHandle",
+    // SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+    "if ($env:EO_E2E_SIZE) { $w, $t = $env:EO_E2E_SIZE -split 'x'; [void][EoE2eWindow]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, [int]$w, [int]$t, 0x16) }",
+    "$r = New-Object EoE2eWindow+RECT; [void][EoE2eWindow]::GetWindowRect($h, [ref]$r)",
+    "'' + ($r.Right - $r.Left) + 'x' + ($r.Bottom - $r.Top)",
+  ].join("; ");
+  const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    encoding: "utf8",
+    timeout: 30_000,
+    env: { ...process.env, EO_E2E_PID: String(pid), EO_E2E_SIZE: size === undefined ? "" : `${size.width}x${size.height}` },
+  });
+  const match = /^(\d+)x(\d+)$/m.exec(result.stdout ?? "");
+  if (match === null) throw new Error(`the main window's size could not be read: ${(result.stderr ?? "").trim() || result.error?.message || "nothing said"}`);
+  return { width: Number(match[1]), height: Number(match[2]) };
+}
+
+/**
+ * `page.setViewportSize`, made by resizing the real window until its viewport is `size`, as the
+ * Linux adapter does (`page.ts`): measured, since the window's frame is not assumed. Throws, as
+ * there, when the window will not reach it — a minimum it is held to.
+ */
+function sizeRealWindow(pid: number, page: Page): (size: { width: number; height: number }) => Promise<void> {
+  const inner = () => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio }));
+  return async (size) => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const now = await inner();
+      if (now.width === size.width && now.height === size.height) return;
+      const outer = mainWindowSize(pid);
+      mainWindowSize(pid, {
+        width: Math.round(outer.width + (size.width - now.width) * now.ratio),
+        height: Math.round(outer.height + (size.height - now.height) * now.ratio),
+      });
+      await sleep(250);
+    }
+    const reached = await inner();
+    if (reached.width !== size.width || reached.height !== size.height) {
+      throw new Error(`setViewportSize(${size.width}×${size.height}) reached ${reached.width}×${reached.height}`);
+    }
+  };
+}
+
 export class TauriWindowsApp {
   readonly kind = "tauri";
   private closed = false;
@@ -111,6 +162,16 @@ export class TauriWindowsApp {
     const gone = await Promise.race([exited, sleep(20_000).then(() => false)]);
     if (!gone && this.child.pid !== undefined) spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], { stdio: "ignore" });
     await this.browser.close().catch(() => {});
+    // What the shell said, beside the spec's result: the list reporter prints a text attachment
+    // under a failure, and on a runner nothing else is left to read once the scratch is gone.
+    const output = path.join(this.scratch, "shell.log");
+    if (existsSync(output)) {
+      try {
+        await test.info().attach("what the shell said", { body: readFileSync(output, "utf8"), contentType: "text/plain" });
+      } catch {
+        // Closed outside a test: nobody to tell.
+      }
+    }
     rmSync(this.scratch, { recursive: true, force: true });
     // Quit is not over until WebView2 has let go of the launch's profile: the spec's home is
     // deleted next. Twenty seconds is far past the moment it takes; past it they are left over.
@@ -181,6 +242,7 @@ export async function launchTauriWindows(env: NodeJS.ProcessEnv): Promise<{ app:
       if (Date.now() - started > 60_000) throw new Error("no main window appeared over CDP in 60s");
       await sleep(250);
     }
+    if (child.pid !== undefined) page.setViewportSize = sizeRealWindow(child.pid, page);
     await page.waitForLoadState("domcontentloaded");
     await page.waitForFunction(() => (document.getElementById("root")?.childElementCount ?? 0) > 0, undefined, { timeout: 60_000 });
     return { app: new TauriWindowsApp(child, browser, page, scratch, webview2Folder), window: page };
