@@ -72,7 +72,10 @@ export interface EngineApi {
    * Whether the gesture since `clickPoint` reached its match — `"ok"`, or
    * what it would have reached instead, in which case it was swallowed
    * whole — and stops holding gestures to it. `"ok"` too where no gesture
-   * came, or the page was reloaded since.
+   * came, or the page was reloaded since. Not `"ok"` either where the press
+   * reached the match but the `click` went elsewhere, the match still in the
+   * page: the layout moved between press and release, so the browser handed
+   * the click to an ancestor of both and the match never heard it.
    */
   clickVerdict(): string;
   focus(chain: Step[]): { ok: boolean; reason?: string; count: number };
@@ -753,20 +756,29 @@ export function engine(): EngineApi {
   // event of the gesture decides; a gesture aimed elsewhere is swallowed whole, so retrying it is
   // safe, and `clickVerdict` says so.
   const GESTURE = ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "auxclick", "dblclick", "contextmenu"];
-  let held: { verdict: string; release: () => void } | null = null;
+  //
+  // A press that reached the match is not yet a click that did: if the layout moves between
+  // press and release, the browser sends `click` to an ancestor of both, and a button's handler
+  // never runs (a board's head that grew a line under the press, on Linux CI). So the guard
+  // watches the `click` too, and a click that went elsewhere while the match is still there
+  // counts as lost; one whose match went away was answered — a menu item closing its menu.
+  let held: { verdict: string; element: Element; clicked: boolean; strayClick: string | null; release: () => void } | null = null;
   const disarm = () => {
     held?.release();
     held = null;
   };
   const arm = (element: Element) => {
     disarm();
-    const state = { verdict: "waiting", release: () => {} };
+    const state = { verdict: "waiting", element, clicked: false, strayClick: null as string | null, release: () => {} };
     const listener = (event: Event) => {
+      const target = event.target;
+      const reached = event.composedPath().includes(element);
       if (state.verdict === "waiting") {
-        const target = event.target;
-        state.verdict = event.composedPath().includes(element)
-          ? "ok"
-          : `${target instanceof Element ? describeOne(target) : "something else"} received the click`;
+        state.verdict = reached ? "ok" : `${target instanceof Element ? describeOne(target) : "something else"} received the click`;
+      }
+      if (event.type === "click") {
+        if (reached) state.clicked = true;
+        else state.strayClick ??= target instanceof Element ? describeOne(target) : "something else";
       }
       if (state.verdict === "ok") return;
       event.preventDefault();
@@ -847,7 +859,10 @@ export function engine(): EngineApi {
       setTimeout(once, 100);
     },
     clickVerdict: () => {
-      const verdict = held === null || held.verdict === "waiting" ? "ok" : held.verdict;
+      let verdict = held === null || held.verdict === "waiting" ? "ok" : held.verdict;
+      if (held !== null && verdict === "ok" && !held.clicked && held.strayClick !== null && held.element.isConnected) {
+        verdict = `the press reached it, but the layout moved before the release and ${held.strayClick} received the click`;
+      }
       disarm();
       return verdict;
     },

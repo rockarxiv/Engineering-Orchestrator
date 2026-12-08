@@ -384,7 +384,8 @@ export class TauriLocator {
   /**
    * Clicks the one match once it is actionable, and again if the click
    * reached something else — the layout moved between the check and the
-   * pointer's arrival — which the engine swallowed whole (`clickVerdict`).
+   * pointer's arrival, which the engine swallowed whole, or between the press
+   * and the release, which sent the click to an ancestor (`clickVerdict`).
    * `position` is from the match's top left, as Playwright's is.
    */
   async click(options?: { timeout?: number; force?: boolean; clickCount?: number; position?: { x: number; y: number } }): Promise<void> {
