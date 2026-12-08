@@ -1838,6 +1838,7 @@ dependencies = [
  "eo-js",
  "eo-process",
  "hmac 0.12.1",
+ "idna",
  "pbkdf2",
  "rand 0.8.8",
  "refinegraph-rs",

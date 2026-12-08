@@ -1365,9 +1365,6 @@ impl Gallery {
             let bound = self.store.write(|connection| {
                 super::backends::set_agent_binding(connection, &id, backend, None, now)
             })?;
-            let Some(bound) = bound else {
-                return Ok(None);
-            };
             if bound["bound"] != Value::Bool(true) {
                 return Ok(Some(json!({ "ok": false, "problem": bound["problem"] })));
             }

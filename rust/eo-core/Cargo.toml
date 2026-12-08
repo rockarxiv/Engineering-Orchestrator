@@ -19,6 +19,8 @@ tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macr
 base64 = "0.22"
 rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 unicode-normalization = "0.1.26"
+# The URL Standard's domain-to-ASCII (UTS 46), for `z.url()` on an internationalised host.
+idna = "1.1"
 uuid = { version = "1.29.3", features = ["v7"] }
 # Pure modules ported in phase 1 (rust/), used by the ported handlers as they are used in the
 # backend: the schedule's cron and IANA time zones (tzdata pinned to Electron's), job wording,

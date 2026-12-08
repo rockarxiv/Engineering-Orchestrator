@@ -49,11 +49,11 @@
 //! (`Error: Handler for "…" returned a response that fails its own schema`, the unpackaged
 //! backend's words) — a declared server with no command among them. That check is reproduced
 //! here, `z.url()` included, which is WHATWG's URL parser (`URL.canParse`): the core's
-//! ([`url_parses`], `url_parse.rs`, W8 LD-3) answers every URL but one whose host UTS 46 decides
-//! (not ASCII, or an `xn--` label), and hands that request back to the backend unchanged —
-//! before anything is written, so the backend's answer is the whole answer. A published policy carrying a remote server whose URL
-//! this cannot vouch for is handed back the same way wherever it would decide the answer. So is
-//! a row a hand-edited database left with a BLOB or a non-finite number where drizzle reads
+//! ([`url_parses`], `url_parse.rs`, W8 LD-3) answers every URL, an internationalised host's
+//! through the `idna` crate's UTS 46 (W8 LF-4).
+//!
+//! Handed back to the backend unchanged, before anything is written, so the backend's answer is
+//! the whole answer: a row a hand-edited database left with a BLOB or a non-finite number where drizzle reads
 //! text or a number, and a connector declaring a secret named for an `Object.prototype` property
 //! that a token write would reach (`input.values[name]` is then inherited).
 //!
@@ -145,8 +145,6 @@ enum Reply {
     Data(Value),
     /// An answer the response schema refuses.
     Unfit,
-    /// One this cannot vouch for: the backend answers it, unchanged.
-    Back,
 }
 
 /// Why a handler did not answer.
@@ -209,7 +207,7 @@ impl Context {
             Err(issues) => return super::refused(&channel, issues),
             Ok(handled) => handled,
         };
-        if matches!(handled, Ok(Reply::Back) | Err(Fault::Back)) {
+        if matches!(handled, Err(Fault::Back)) {
             return self.writer.forward(request).await;
         }
         if handled.is_ok() && ANNOUNCED.contains(&channel.as_str()) {
@@ -231,7 +229,7 @@ impl Context {
                 json!({ "ok": false, "error": { "message": "Internal error" } })
             }
             // Handed back above.
-            Ok(Reply::Back) | Err(Fault::Back) => {
+            Err(Fault::Back) => {
                 json!({ "ok": false, "error": { "message": "Internal error" } })
             }
         }
@@ -292,10 +290,7 @@ impl Context {
         let keychain = self.keychain();
         let organisation = self.organisation_names()?;
         let variables = self.shared_variable_names();
-        let published = match policy {
-            Policy::Unknown(_) => return Ok(Reply::Back),
-            Policy::Servers(published) => published,
-        };
+        let Policy::Servers(published) = policy;
         let here: HashSet<&str> = rows.iter().map(|server| server.id_text.as_str()).collect();
         let unavailable: Vec<Value> = published
             .iter()
@@ -307,7 +302,6 @@ impl Context {
             match view {
                 Fit::Fits(view) => listed.push(view),
                 Fit::Unfit => return Ok(Reply::Unfit),
-                Fit::Unknown => return Ok(Reply::Back),
             }
         }
         Ok(Reply::Data(json!({
@@ -428,9 +422,6 @@ impl Context {
                     server.enabled = enabled;
                     server.updated_at = json!(now);
                     let view = server_view(&servers, &server);
-                    if matches!(view, Fit::Unknown) {
-                        return Ok(Reply::Back);
-                    }
                     transaction
                         .execute(
                             "UPDATE mcp_servers SET enabled = ?1, updated_at = ?2 WHERE id = ?3",
@@ -439,7 +430,7 @@ impl Context {
                         .map_err(internal)?;
                     Ok(match view {
                         Fit::Fits(view) => Reply::Data(json!({ "server": view, "problem": null })),
-                        _ => Reply::Unfit,
+                        Fit::Unfit => Reply::Unfit,
                     })
                 })())
             })
@@ -454,22 +445,15 @@ impl Context {
             .write(|transaction| {
                 Ok((|| {
                     if !the_record {
-                        match read_policy(transaction)? {
-                            Policy::Unknown(ids) if ids.iter().any(|known| known == id) => {
-                                return Err(Fault::Back);
-                            }
-                            Policy::Servers(published)
-                                if published.iter().any(|(known, _)| known == id) =>
-                            {
-                                let name = match get_server(transaction, id)? {
-                                    Some(existing) => text_of(&existing.name)?,
-                                    None => "That server".to_owned(),
-                                };
-                                return Ok(Reply::Data(
-                                    json!({ "archived": false, "problem": managed_server_refusal(&name) }),
-                                ));
-                            }
-                            _ => {}
+                        let Policy::Servers(published) = read_policy(transaction)?;
+                        if published.iter().any(|(known, _)| known == id) {
+                            let name = match get_server(transaction, id)? {
+                                Some(existing) => text_of(&existing.name)?,
+                                None => "That server".to_owned(),
+                            };
+                            return Ok(Reply::Data(
+                                json!({ "archived": false, "problem": managed_server_refusal(&name) }),
+                            ));
                         }
                     }
                     if get_server(transaction, id)?.is_none() {
@@ -979,11 +963,10 @@ fn text_of(value: &Value) -> Result<String, Fault> {
 
 // ── What the response schema makes of a row ─────────────────────────
 
-/// Whether a value passes a response schema: as it leaves it, refused, or not known here.
+/// Whether a value passes a response schema: as it leaves it, or refused.
 pub(crate) enum Fit {
     Fits(Value),
     Unfit,
-    Unknown,
 }
 
 /// `toView`, held to `McpServerViewSchema`.
@@ -1071,15 +1054,15 @@ pub(crate) fn config_fit(config: &Value) -> Fit {
             let Some(url) = fields.get("url").and_then(Value::as_str) else {
                 return Fit::Unfit;
             };
-            match url_parses(url) {
-                Some(true) => Fit::Fits(json!({
+            if url_parses(url) {
+                Fit::Fits(json!({
                     "transport": transport,
                     "url": js_trim(url),
                     "headers": headers,
                     "auth": auth,
-                })),
-                Some(false) => Fit::Unfit,
-                None => Fit::Unknown,
+                }))
+            } else {
+                Fit::Unfit
             }
         }
         _ => Fit::Unfit,
@@ -1137,10 +1120,8 @@ fn js_key_order(fields: &Map<String, Value>) -> Vec<(&String, &Value)> {
         .collect()
 }
 
-/// `z.url()`: whether `URL.canParse` accepts the trimmed text — `Some(true)`, `Some(false)`, or
-/// `None` where the answer turns on UTS 46 (a host that is not ASCII, or an `xn--` label), which
-/// the core does not carry ([`super::url_parse`]).
-fn url_parses(text: &str) -> Option<bool> {
+/// `z.url()`: whether `URL.canParse` accepts the trimmed text ([`super::url_parse`]).
+fn url_parses(text: &str) -> bool {
     super::url_parse::can_parse(text)
 }
 
@@ -1411,8 +1392,6 @@ pub(crate) enum Policy {
     /// The published servers' ids and names: none for `NO_POLICY`, or a policy the schema
     /// refuses.
     Servers(Vec<(String, String)>),
-    /// A policy whose reading turns on a URL this cannot vouch for: the ids it publishes.
-    Unknown(Vec<String>),
 }
 
 /// `readPolicy(db)`.
@@ -1457,7 +1436,6 @@ pub(crate) fn parse_policy(stored: &Value) -> Policy {
         Some(_) => return none,
     };
     let mut published = Vec::new();
-    let mut unknown = false;
     for server in servers {
         let Value::Object(server) = server else {
             return none;
@@ -1472,18 +1450,12 @@ pub(crate) fn parse_policy(stored: &Value) -> Policy {
         if !description || !env_names {
             return none;
         }
-        match server.get("config").map_or(Fit::Unfit, config_fit) {
-            Fit::Unfit => return none,
-            Fit::Unknown => unknown = true,
-            Fit::Fits(_) => {}
+        if let Fit::Unfit = server.get("config").map_or(Fit::Unfit, config_fit) {
+            return none;
         }
         published.push((id.clone(), name.clone()));
     }
-    if unknown {
-        Policy::Unknown(published.into_iter().map(|(id, _)| id).collect())
-    } else {
-        Policy::Servers(published)
-    }
+    Policy::Servers(published)
 }
 
 /// `unavailableServerProblem`.
@@ -1519,7 +1491,6 @@ fn save_server(
     };
     if let Some(id) = &draft.id {
         match policy {
-            Policy::Unknown(ids) if ids.contains(id) => return Ok(Reply::Back),
             Policy::Servers(published) if published.iter().any(|(known, _)| known == id) => {
                 let name = match get_server(transaction, id)? {
                     Some(existing) => text_of(&existing.name)?,
@@ -1559,10 +1530,6 @@ fn save_server(
             "Another MCP server is already called \"{}\".",
             read.name
         ));
-    }
-    // A URL this cannot vouch for: the backend saves it, before anything is written here.
-    if let Fit::Unknown = config_fit(&read.config) {
-        return Ok(Reply::Back);
     }
     let connector = match &read.connector {
         Connector::Absent => existing
@@ -2700,19 +2667,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn vouches_for_a_url_only_where_it_is_sure() {
+    fn judges_a_url_as_the_url_constructor_does() {
         for (url, parses) in [
-            (" https://mcp.example.com ", Some(true)),
-            ("HTTP://Example.COM.:8080?x#y", Some(true)),
-            ("http://user@example.com", Some(true)),
-            ("http://[::1]/", Some(true)),
-            ("http:example.com", Some(true)),
-            ("", Some(false)),
-            ("https://example.com:65536", Some(false)),
-            ("http://256.1.1.1", Some(false)),
-            ("http://exa mple.com", Some(false)),
-            ("http://bücher.example", None),
-            ("http://xn--bcher-kva.example", None),
+            (" https://mcp.example.com ", true),
+            ("HTTP://Example.COM.:8080?x#y", true),
+            ("http://user@example.com", true),
+            ("http://[::1]/", true),
+            ("http:example.com", true),
+            ("", false),
+            ("https://example.com:65536", false),
+            ("http://256.1.1.1", false),
+            ("http://exa mple.com", false),
+            ("http://bücher.example", true),
+            ("http://xn--bcher-kva.example", true),
+            ("http://xn--zz.example", false),
         ] {
             assert_eq!(url_parses(url), parses, "{url:?}");
         }
@@ -2748,11 +2716,9 @@ mod tests {
     fn reads_a_policy_as_its_schema_does() {
         let stdio = json!({ "transport": "stdio", "command": "x", "args": [] });
         let remote = |url: &str| json!({ "transport": "http", "url": url, "headers": {}, "auth": { "kind": "none" } });
-        let ids = |policy: Policy| match policy {
-            Policy::Servers(servers) => {
-                Some(servers.into_iter().map(|(id, _)| id).collect::<Vec<_>>())
-            }
-            Policy::Unknown(_) => None,
+        let ids = |policy: Policy| {
+            let Policy::Servers(servers) = policy;
+            Some(servers.into_iter().map(|(id, _)| id).collect::<Vec<_>>())
         };
         let one =
             |config: Value| json!({ "mcpServers": [{ "id": "a", "name": "a", "config": config }] });
@@ -2760,7 +2726,7 @@ mod tests {
         assert_eq!(ids(parse_policy(&one(remote("not a url")))), Some(vec![]));
         assert_eq!(
             ids(parse_policy(&one(remote("http://bücher.example")))),
-            None
+            Some(vec!["a".to_owned()])
         );
         assert_eq!(
             ids(parse_policy(&json!({ "mcpServers": null }))),

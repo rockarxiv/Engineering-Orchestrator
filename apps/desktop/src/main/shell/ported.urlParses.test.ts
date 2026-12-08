@@ -11,9 +11,9 @@ import { holdTo } from "../testing/portedRecorder.js";
  * The URLs: every scheme the parser treats apart (the special ones, `file`, any other), with and
  * without an authority, credentials, an IPv4 address in each spelling, an IPv6 literal, a port in
  * and out of range, percent-encoded and forbidden code points, and the whitespace the parser
- * strips; and each host crossed with each port and scheme. A host the core leaves to UTS 46 (not
- * ASCII, or an `xn--` label) is recorded too: apps/shell's `tests/ported/url_parses.rs` holds that
- * the core answers it the same or not at all.
+ * strips; and each host crossed with each port and scheme. Hosts UTS 46 decides — not ASCII, an
+ * `xn--` label, punycode that does not decode, the mapped and the disallowed code points — are
+ * recorded beside the rest, and the core answers every one (it reads them with the `idna` crate).
  */
 vi.mock("electron", () => {
   throw new Error("The URL recorder loaded Electron.");
@@ -67,6 +67,31 @@ const HOSTS = [
   "bücher.example",
   "xn--bcher-kva.example",
   "b%C3%BCcher.example",
+  "BÜCHER.example",
+  "xn--zz.example",
+  "xn--a.com",
+  "xn--.com",
+  "xn--1ug.com",
+  "xn--abc-.com",
+  "XN--ABC-.com",
+  "xn--abc-\u3002bücher.de",
+  "xn---.com",
+  "xn--1-.com",
+  "xn--ls8h.la",
+  "💩.la",
+  "ｅｘａｍｐｌｅ.com",
+  "a\u00adb.com",
+  "日本語.jp",
+  "a\u200db.com",
+  "faß.de",
+  "a。b.com",
+  "example.com\u3002",
+  "\u0301a.com",
+  "a\u202eb.com",
+  "Ⅷ.com",
+  "%C3%BC.com",
+  "ab--c.com",
+  "a..b",
 ];
 const AUTHORITIES = (host: string): string[] => [host, `${host}:80`, `${host}:`, `${host}:0080`, `${host}:65535`, `${host}:65536`, `${host}:8a`, `user@${host}`, `user:pw@${host}`, `a@b@${host}`];
 

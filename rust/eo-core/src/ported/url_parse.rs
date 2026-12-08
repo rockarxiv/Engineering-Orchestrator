@@ -8,12 +8,12 @@
 //! scheme's domain (percent-decoded, lower-cased, refused for a forbidden domain code point, read
 //! as IPv4 where it ends in a number), and a non-special scheme's opaque host.
 //!
-//! **What is not answered** (`None`): a special scheme's domain that is not ASCII once
-//! percent-decoded, or that has an `xn--` label — the Standard's domain-to-ASCII is UTS 46 there,
-//! with its mapping table and Punycode, which this does not carry. Every other input is answered.
+//! A special scheme's domain goes through the Standard's domain-to-ASCII, which is UTS 46's
+//! ToASCII with its mapping table and Punycode: the `idna` crate's `domain_to_ascii_cow` with
+//! `AsciiDenyList::URL` is that algorithm as the Standard calls it (W8 LF-4).
 
-/// `URL.canParse(input)`: `Some(true)` or `Some(false)`, or `None` where the answer turns on UTS 46.
-pub fn can_parse(input: &str) -> Option<bool> {
+/// `URL.canParse(input)`.
+pub fn can_parse(input: &str) -> bool {
     // `z.url()` trims as JavaScript does; the parser then strips leading and trailing C0 controls
     // and spaces, and removes every tab and newline.
     let input: String = super::js_trim(input)
@@ -22,7 +22,7 @@ pub fn can_parse(input: &str) -> Option<bool> {
         .filter(|c| !matches!(c, '\t' | '\n' | '\r'))
         .collect();
     let Some((scheme, rest)) = scheme_of(&input) else {
-        return Some(false);
+        return false;
     };
     match scheme.as_str() {
         "file" => file(rest),
@@ -33,7 +33,7 @@ pub fn can_parse(input: &str) -> Option<bool> {
         _ => match rest.strip_prefix("//") {
             Some(after) => authority(after, false),
             // A path (opaque or not), a query and a fragment: percent-encoded, never refused.
-            None => Some(true),
+            None => true,
         },
     }
 }
@@ -52,7 +52,7 @@ fn scheme_of(input: &str) -> Option<(String, &str)> {
 }
 
 /// The authority, host and port states, from just after the slashes to the end of the URL.
-fn authority(after: &str, special: bool) -> Option<bool> {
+fn authority(after: &str, special: bool) -> bool {
     let delimiter = |c: char| c == '/' || c == '?' || c == '#' || (special && c == '\\');
     let end = after.find(delimiter).unwrap_or(after.len());
     let whole = &after[..end];
@@ -61,7 +61,7 @@ fn authority(after: &str, special: bool) -> Option<bool> {
         Some(at) => {
             let rest = &whole[at + 1..];
             if rest.is_empty() {
-                return Some(false);
+                return false;
             }
             rest
         }
@@ -86,15 +86,15 @@ fn authority(after: &str, special: bool) -> Option<bool> {
         None => (host_and_port, None),
     };
     if host.is_empty() && (special || port.is_some()) {
-        return Some(false);
+        return false;
     }
     if let Some(port) = port
         && !port_parses(port)
     {
-        return Some(false);
+        return false;
     }
     if host.is_empty() {
-        return Some(true);
+        return true;
     }
     host_parses(host, special)
 }
@@ -110,11 +110,11 @@ fn port_parses(port: &str) -> bool {
 
 /// A `file` URL: a host after two slashes (empty, a Windows drive letter, or a special host),
 /// otherwise a path.
-fn file(rest: &str) -> Option<bool> {
+fn file(rest: &str) -> bool {
     let slashes = |c: char| c == '/' || c == '\\';
     let mut chars = rest.chars();
     if !(chars.next().is_some_and(slashes) && chars.next().is_some_and(slashes)) {
-        return Some(true);
+        return true;
     }
     let after = &rest[2..];
     let end = after
@@ -128,7 +128,7 @@ fn file(rest: &str) -> Option<bool> {
             && letters.next().is_some_and(|c| c == ':' || c == '|')
     };
     if host.is_empty() || drive {
-        return Some(true);
+        return true;
     }
     host_parses(host, true)
 }
@@ -162,35 +162,74 @@ fn forbidden_domain(c: char) -> bool {
 }
 
 /// The host parser.
-fn host_parses(input: &str, special: bool) -> Option<bool> {
+fn host_parses(input: &str, special: bool) -> bool {
     if let Some(inside) = input.strip_prefix('[') {
-        return Some(inside.strip_suffix(']').is_some_and(ipv6_parses));
+        return inside.strip_suffix(']').is_some_and(ipv6_parses);
     }
     if !special {
         // The opaque-host parser: refused only for a forbidden host code point.
-        return Some(!input.chars().any(forbidden_host));
+        return !input.chars().any(forbidden_host);
     }
-    // `UTF-8 decode without BOM` of the percent-decoded input.
-    let decoded = percent_decode(input);
-    if !decoded.is_ascii() {
-        return None;
-    }
-    let domain = String::from_utf8(decoded).ok()?;
-    // Domain to ASCII with `beStrict` false: an ASCII domain with no `xn--` label is lower-cased.
-    if domain
-        .split('.')
-        .any(|label| label.len() >= 4 && label[..4].eq_ignore_ascii_case("xn--"))
-    {
-        return None;
-    }
-    let ascii = domain.to_ascii_lowercase();
+    // `UTF-8 decode without BOM` of the percent-decoded input, then domain to ASCII with
+    // `beStrict` false: UTS 46's ToASCII (no hyphen or STD3 checks, Bidi and joiners checked,
+    // nontransitional) and the forbidden domain code points, which `AsciiDenyList::URL` is.
+    let Some(ascii) = domain_to_ascii(&percent_decode(input)) else {
+        return false;
+    };
     if ascii.is_empty() || ascii.chars().any(forbidden_domain) {
-        return Some(false);
+        return false;
     }
     if ends_in_a_number(&ascii) {
-        return Some(ipv4_parses(&ascii));
+        return ipv4_parses(&ascii);
     }
-    Some(true)
+    true
+}
+
+/// Domain to ASCII, as Node's URL (ada) answers it. That differs from the `idna` crate in one
+/// place: an `xn--` label whose Punycode decodes to nothing but ASCII (`xn--abc-`, which is
+/// `abc`). A later UTS 46 refuses that label; ada checks the decoded label as any other and keeps
+/// the label as written. So where the crate refuses, each such label is read as what it decodes
+/// to, and on success written back as it came, lower-cased.
+fn domain_to_ascii(domain: &[u8]) -> Option<String> {
+    if let Ok(ascii) = idna::domain_to_ascii_cow(domain, idna::AsciiDenyList::URL) {
+        return Some(ascii.into_owned());
+    }
+    let domain = std::str::from_utf8(domain).ok()?;
+    // UTS 46 maps each of these to a full stop, so they part labels as `.` does.
+    let labels: Vec<&str> = domain
+        .split(['.', '\u{3002}', '\u{ff0e}', '\u{ff61}'])
+        .collect();
+    let mut kept = Vec::new();
+    let read: Vec<String> = labels
+        .iter()
+        .enumerate()
+        .map(|(at, label)| {
+            let decoded = label
+                .get(..4)
+                .filter(|prefix| prefix.eq_ignore_ascii_case("xn--"))
+                .and_then(|_| idna::punycode::decode_to_string(&label[4..]))
+                .filter(|decoded| !decoded.is_empty() && decoded.is_ascii());
+            if let Some(decoded) = decoded {
+                kept.push(at);
+                decoded
+            } else {
+                (*label).to_owned()
+            }
+        })
+        .collect();
+    if kept.is_empty() {
+        return None;
+    }
+    let joined = read.join(".");
+    let ascii = idna::domain_to_ascii_cow(joined.as_bytes(), idna::AsciiDenyList::URL).ok()?;
+    let mut out: Vec<String> = ascii.split('.').map(str::to_owned).collect();
+    if out.len() != labels.len() {
+        return None;
+    }
+    for at in kept {
+        out[at] = labels[at].to_ascii_lowercase();
+    }
+    Some(out.join("."))
 }
 
 /// Percent-decoding: `%` and two hex digits as the byte they name; anything else as it is.
@@ -371,39 +410,47 @@ mod tests {
     #[test]
     fn reads_urls_as_the_url_standard_does() {
         for (url, parses) in [
-            ("https://mcp.example.com/sse", Some(true)),
-            ("http:example.com", Some(true)),
-            ("http:///example.com", Some(true)),
-            ("http://user:pass@example.com", Some(true)),
-            ("http://user@", Some(false)),
-            ("http://[::1]:8080/", Some(true)),
-            ("http://[::1", Some(false)),
-            ("http://[1:2:3:4:5:6:7:8:9]", Some(false)),
-            ("http://[::ffff:1.2.3.4]", Some(true)),
-            ("http://1.2.3", Some(true)),
-            ("http://0x7f.1", Some(true)),
-            ("http://256.1.1.1", Some(false)),
-            ("http://1.2.3.4.5", Some(false)),
-            ("http://09.1.1.1", Some(false)),
-            ("http://a.0x", Some(false)),
-            ("http://exa mple.com", Some(false)),
-            ("http://ex%61mple.com", Some(true)),
-            ("http://ex%2fample.com", Some(false)),
-            ("http://exa\tmple.com", Some(true)),
-            ("http://bücher.example", None),
-            ("http://xn--bcher-kva.example", None),
-            ("file:///tmp/x", Some(true)),
-            ("file://c:/x", Some(true)),
-            ("file://user@host/x", Some(false)),
-            ("foo://host", Some(true)),
-            ("foo://", Some(true)),
-            ("foo://:80", Some(false)),
-            ("foo://a b", Some(false)),
-            ("foo://[x]", Some(false)),
-            ("mailto:a@b", Some(true)),
-            ("example.com", Some(false)),
-            ("1http://x", Some(false)),
-            ("https://example.com:65536", Some(false)),
+            ("https://mcp.example.com/sse", true),
+            ("http:example.com", true),
+            ("http:///example.com", true),
+            ("http://user:pass@example.com", true),
+            ("http://user@", false),
+            ("http://[::1]:8080/", true),
+            ("http://[::1", false),
+            ("http://[1:2:3:4:5:6:7:8:9]", false),
+            ("http://[::ffff:1.2.3.4]", true),
+            ("http://1.2.3", true),
+            ("http://0x7f.1", true),
+            ("http://256.1.1.1", false),
+            ("http://1.2.3.4.5", false),
+            ("http://09.1.1.1", false),
+            ("http://a.0x", false),
+            ("http://exa mple.com", false),
+            ("http://ex%61mple.com", true),
+            ("http://ex%2fample.com", false),
+            ("http://exa\tmple.com", true),
+            ("http://bücher.example", true),
+            ("http://xn--bcher-kva.example", true),
+            ("http://xn--zz.example", false),
+            ("http://xn--abc-.com", true),
+            ("http://XN--ABC-.com", true),
+            ("http://xn--abc-\u{3002}b\u{fc}cher.de", true),
+            ("http://xn--1-.com", true),
+            ("http://xn---.com", false),
+            ("http://xn--a.b-.com", false),
+            ("http://a\u{200d}b.com", false),
+            ("file:///tmp/x", true),
+            ("file://c:/x", true),
+            ("file://user@host/x", false),
+            ("foo://host", true),
+            ("foo://", true),
+            ("foo://:80", false),
+            ("foo://a b", false),
+            ("foo://[x]", false),
+            ("mailto:a@b", true),
+            ("example.com", false),
+            ("1http://x", false),
+            ("https://example.com:65536", false),
         ] {
             assert_eq!(can_parse(url), parses, "{url:?}");
         }

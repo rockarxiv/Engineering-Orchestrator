@@ -360,9 +360,6 @@ fn published_server(item: &Value, issues: &mut Vec<String>) -> Option<Value> {
     let config = match fields.get("config") {
         Some(config) => match config_fit(config) {
             Fit::Fits(config) => Some(config),
-            // Not known here without WHATWG's whole URL parser: kept as sent, as the record
-            // will judge it again.
-            Fit::Unknown => Some(config.clone()),
             Fit::Unfit => {
                 issues.push("Invalid input".into());
                 None

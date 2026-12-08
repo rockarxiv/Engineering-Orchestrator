@@ -23,9 +23,9 @@ import { clearTables, holdTo, snapshot, startPortedBackend, write, type PortedBa
  * `JSON.parse` said, a packaged one and the shell with `Internal error`, and apps/shell's tests
  * hold what such a write leaves.
  *
- * What only ajv or a schema this cannot read can judge — a role action's fields beyond the plain
- * keywords, a policy's MCP server definitions — is handed back by the shell, and is held by
- * apps/shell's own tests rather than recorded. The rest of the group's write channels stay with
+ * What only ajv can judge — a role action's fields beyond the keywords the core reads — is handed
+ * back by the shell, and is held by apps/shell's own tests rather than recorded. A policy's MCP
+ * server definitions are recorded, a host UTS 46 decides among them. The rest of the group's write channels stay with
  * the backend; agents_writes.rs says why.
  */
 vi.mock("electron", () => {
@@ -1143,6 +1143,17 @@ function customiseCases(db: Db): [string, () => void, [string, unknown?][]][] {
     ["published servers this build reads as none", () => {
         project(P, "Alpha");
         policy({ allowedBackends: ["codex"], mcpServers: [{ id: "srv-1", name: "Docs", config: { transport: "http", url: "not a url", headers: {}, auth: { kind: "none" } } }] });
+        agent(c(1), "On test");
+      }, [copy(c(1))]],
+    ["published servers whose host UTS 46 decides", () => {
+        project(P, "Alpha");
+        policy({ allowedBackends: ["codex"], mcpServers: [{ id: "srv-1", name: "Docs", config: { transport: "http", url: "https://bücher.example/mcp", headers: {}, auth: { kind: "none" } } }] });
+        agent(c(1), "On test");
+        agent(c(2), "On codex", { provider: "codex" });
+      }, [copy(c(1)), copy(c(2))]],
+    ["published servers whose host UTS 46 refuses", () => {
+        project(P, "Alpha");
+        policy({ allowedBackends: ["codex"], mcpServers: [{ id: "srv-1", name: "Docs", config: { transport: "http", url: "https://xn--zz.example/mcp", headers: {}, auth: { kind: "none" } } }] });
         agent(c(1), "On test");
       }, [copy(c(1))]],
     ["a published server that is not one", () => {

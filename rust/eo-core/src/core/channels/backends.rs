@@ -27,10 +27,8 @@
 //! What only this machine answers is a [`Machine`]: [`OnTheCore`] asks the core's runtimes (the
 //! sandbox probe, `dispatchedRuntimePath`, a runtime's status) and supervisor (its provider host,
 //! its plan usage store); the replay's answers what the recording kept. Handed back to the
-//! backend whole ([`Writer::forward`]): a binding or save whose organisation policy publishes an
-//! MCP server whose URL's host is not ASCII (its reading turns on UTS 46, which only the backend's
-//! `URL` judges; as `agents:customise` hands it back, rust/W8.md LE-1), and a live model list or
-//! a small model's default before the provider host is up. Claude's live model list is the Agent
+//! backend whole ([`Writer::forward`]): a live model list or a small model's default before the
+//! provider host is up. Claude's live model list is the Agent
 //! SDK's `supportedModels`, which the provider host reads (`claudeModels`, LE-1).
 //!
 //! No agent widens its own tool surface here (invariant 11): these are a person's channels, the
@@ -491,12 +489,11 @@ fn executable_path_in(config: &Value) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// What `readPolicy(db)` says of a provider this write would put an agent on: allowed, refused
-/// with the sentence, or not known here.
+/// What `readPolicy(db)` says of a provider this write would put an agent on: allowed, or
+/// refused with the sentence.
 enum Allowed {
     Yes,
     Refused(String),
-    Unknown,
 }
 
 fn backend_allowed(
@@ -509,7 +506,6 @@ fn backend_allowed(
             _ if provider.is_empty() => Allowed::Yes,
             Backends::Only(names) if names.iter().any(|name| name == provider) => Allowed::Yes,
             Backends::Only(names) => Allowed::Refused(binding_refusal(provider, &names)),
-            Backends::Unknown => Allowed::Unknown,
         },
     )
 }
@@ -524,12 +520,6 @@ fn unavailable(answer: Option<&Value>) -> Option<(String, String)> {
 }
 
 // ── `agents:setBinding` ──────────────────────────────────────────────
-
-/// What `setAgentBinding`'s write did.
-enum Bound {
-    Answer(Value),
-    Back,
-}
 
 fn set_binding(writer: Arc<Writer>, machine: Arc<dyn Machine>, request: Request) -> Answer {
     Box::pin(async move {
@@ -567,8 +557,7 @@ fn set_binding(writer: Arc<Writer>, machine: Arc<dyn Machine>, request: Request)
         let written = writer.write(|transaction| bind(transaction, &binding, now));
         match written {
             Err(error) => internal(&channel, &error),
-            Ok(Bound::Back) => writer.forward(request).await,
-            Ok(Bound::Answer(answer)) => {
+            Ok(answer) => {
                 if answer["bound"] == Value::Bool(true) {
                     writer.push("config:changed", json!({}));
                 }
@@ -579,24 +568,20 @@ fn set_binding(writer: Arc<Writer>, machine: Arc<dyn Machine>, request: Request)
 }
 
 /// `setAgentBinding(db, { agentId, provider, model })` from another door (W8 C6's
-/// `gallery:staffAssistant`): `{ bound, problem }`, or `None` where the organisation's policy is
-/// one this cannot read and the backend must answer.
+/// `gallery:staffAssistant`): `{ bound, problem }`.
 pub(crate) fn set_agent_binding(
     transaction: &rusqlite::Connection,
     agent_id: &str,
     provider: &str,
     model: Option<&str>,
     now: i64,
-) -> rusqlite::Result<Option<Value>> {
+) -> rusqlite::Result<Value> {
     let binding = Binding {
         agent_id: agent_id.to_owned(),
         provider: provider.to_owned(),
         model: model.map(str::to_owned),
     };
-    Ok(match bind(transaction, &binding, now)? {
-        Bound::Answer(answer) => Some(answer),
-        Bound::Back => None,
-    })
+    bind(transaction, &binding, now)
 }
 
 /// `setAgentBinding`.
@@ -604,25 +589,24 @@ fn bind(
     transaction: &rusqlite::Connection,
     binding: &Binding,
     now: i64,
-) -> rusqlite::Result<Bound> {
+) -> rusqlite::Result<Value> {
     let Some(found) = agent(transaction, &binding.agent_id)? else {
-        return Ok(Bound::Answer(
+        return Ok(
             json!({ "bound": false, "problem": "EO has no agent with that id on this machine." }),
-        ));
+        );
     };
     if found.archived {
-        return Ok(Bound::Answer(json!({
+        return Ok(json!({
             "bound": false,
             "problem": "That agent is archived. It is dispatched to nothing, so there is no backend for it to run on.",
-        })));
+        }));
     }
     if found.provider != binding.provider {
         match backend_allowed(transaction, &binding.provider)? {
             Allowed::Yes => {}
             Allowed::Refused(problem) => {
-                return Ok(Bound::Answer(json!({ "bound": false, "problem": problem })));
+                return Ok(json!({ "bound": false, "problem": problem }));
             }
-            Allowed::Unknown => return Ok(Bound::Back),
         }
     }
     transaction.execute(
@@ -630,7 +614,7 @@ fn bind(
          WHERE id = ?4",
         rusqlite::params![binding.provider, binding.model, now, binding.agent_id],
     )?;
-    Ok(Bound::Answer(json!({ "bound": true, "problem": null })))
+    Ok(json!({ "bound": true, "problem": null }))
 }
 
 // ── `agents:save` ────────────────────────────────────────────────────
@@ -641,7 +625,6 @@ enum Saved {
     Refused(String),
     /// The answer, or `None` where the response schema refuses the saved agent.
     Done(Option<Value>),
-    Back,
 }
 
 fn save(
@@ -705,7 +688,6 @@ fn save(
         let (now, minted) = (writer.now(), writer.new_id());
         match writer.write(|transaction| save_agent(transaction, &draft, &prompts, now, minted)) {
             Err(error) => internal(&channel, &error),
-            Ok(Saved::Back) => writer.forward(request).await,
             Ok(Saved::Refused(problem)) => {
                 answered(json!({ "saved": false, "agent": null, "problem": problem }))
             }
@@ -735,7 +717,6 @@ fn save_agent(
         match backend_allowed(transaction, &draft.provider)? {
             Allowed::Yes => {}
             Allowed::Refused(problem) => return Ok(Saved::Refused(problem)),
-            Allowed::Unknown => return Ok(Saved::Back),
         }
     }
     let project_id = match &draft.project_id {

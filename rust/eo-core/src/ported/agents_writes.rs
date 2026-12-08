@@ -74,8 +74,7 @@
 //!   meet (`sectionLockFor(db, "pipeline:save", { pipelineId })`) is asked as the door asks its
 //!   own ([`Writer::section_lock`]). Where
 //!   the published policy carries MCP server definitions, `OrganisationPolicySchema` reads them
-//!   as the connectors do ([`super::connectors::parse_policy`]); where one's URL has a host that
-//!   is not ASCII, the reading turns on UTS 46, and a binding that turns on it is handed back.
+//!   as the connectors do ([`super::connectors::parse_policy`]).
 //!   Announced only when a copy was made, as its handler does. The grant it writes is the one
 //!   every new agent is given, made at the person's door: no agent widens its own tool surface
 //!   here (invariant 11).
@@ -3995,12 +3994,10 @@ fn plan_customise(
 }
 
 /// What `readPolicy` says of the backends an agent may be bound to: any (no policy, or one
-/// `OrganisationPolicySchema` refuses, read as none), these, or — where the policy publishes an
-/// MCP server whose URL's host is not ASCII — not known here.
+/// `OrganisationPolicySchema` refuses, read as none), or these.
 pub(crate) enum Backends {
     Any,
     Only(Vec<String>),
-    Unknown,
 }
 
 /// `readPolicy(db).allowedBackends`, as far as it decides a binding.
@@ -4043,16 +4040,14 @@ pub(crate) fn policy_backends(stored: Option<Value>) -> Backends {
         return Backends::Any;
     };
     // The published servers are read as the connectors read them: a server the schema refuses
-    // makes the whole policy `NO_POLICY`, and one whose URL turns on what this cannot vouch for
-    // (an internationalised host) leaves the reading unknown.
+    // makes the whole policy `NO_POLICY`.
     let servers = match policy.get("mcpServers") {
         None => true,
         Some(Value::Array(servers)) if servers.is_empty() => true,
         Some(Value::Array(_)) => {
-            match super::connectors::parse_policy(&Value::Object(policy.clone())) {
-                super::connectors::Policy::Unknown(_) => return Backends::Unknown,
-                super::connectors::Policy::Servers(published) => !published.is_empty(),
-            }
+            let super::connectors::Policy::Servers(published) =
+                super::connectors::parse_policy(&Value::Object(policy.clone()));
+            !published.is_empty()
         }
         Some(_) => false,
     };
@@ -4139,13 +4134,8 @@ pub(crate) fn prompt_hash(text: &str) -> String {
 
 /// What the copy's transaction did.
 enum Copied {
-    /// The backend must answer: whether the policy allows the backend is not known here.
-    Back,
     Refused(String),
-    Done {
-        id: String,
-        changed: Vec<Value>,
-    },
+    Done { id: String, changed: Vec<Value> },
 }
 
 /// `customiseAgent`'s transaction: `saveAgent` creating the copy, its attachments ticked, and the
@@ -4169,10 +4159,6 @@ fn copy_agent(
             Sql::Text(provider) => provider.is_empty() || names.contains(provider),
             _ => false,
         },
-        Backends::Unknown if matches!(&source.provider, Sql::Text(provider) if provider.is_empty()) => {
-            true
-        }
-        Backends::Unknown => return Ok(Copied::Back),
     };
     if !allowed {
         let names = match policy_backends(super::store::setting_in(transaction, POLICY_KEY)?) {
@@ -4438,7 +4424,7 @@ fn customise(writer: Arc<Writer>, prompts: Arc<PathBuf>, request: Request) -> An
             )?;
             let view = match &copied {
                 Copied::Done { id, .. } => copy_view(transaction, id, &prompts)?,
-                Copied::Back | Copied::Refused(_) => {
+                Copied::Refused(_) => {
                     transaction.execute_batch("ROLLBACK TO customise")?;
                     None
                 }
@@ -4448,7 +4434,6 @@ fn customise(writer: Arc<Writer>, prompts: Arc<PathBuf>, request: Request) -> An
         });
         match copied {
             Err(error) => failed(error),
-            Ok((Copied::Back, _)) => writer.forward(request).await,
             Ok((Copied::Refused(problem), _)) => super::ok(not_copied(&problem, Value::Null)),
             Ok((Copied::Done { changed, .. }, view)) => {
                 writer.push("config:changed", json!({}));

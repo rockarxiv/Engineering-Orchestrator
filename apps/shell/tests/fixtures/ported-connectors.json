@@ -8586,6 +8586,623 @@
       "filesAfter": []
     },
     {
+      "what": "rows whose URL's host UTS 46 decides",
+      "now": 1760000000000,
+      "keychain": {
+        "scheme": "linux",
+        "v10": "/WIf5aK0AlOd+hR8qScneA==",
+        "v11": null,
+        "backend": "basic_text",
+        "available": false
+      },
+      "tables": {
+        "app_settings": [],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "idn",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://bücher.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "punycode",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "http://xn--bcher-kva.example/sse",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e3",
+            "name": "ascii-punycode",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "http://xn--abc-.example/sse",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e4",
+            "name": "bad-punycode",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://xn--zz.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e5",
+            "name": "joiner",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://a‍b.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "files": [],
+      "calls": [
+        {
+          "channel": "mcpServers:list",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Error: Handler for \"mcpServers:list\" returned a response that fails its own schema"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "connectors:list",
+          "payload": {},
+          "result": {
+            "ok": true,
+            "data": {
+              "connectors": [
+                {
+                  "serverId": null,
+                  "serverName": "repo",
+                  "label": "Repository intelligence",
+                  "capability": "reads the code index of the repository an item names",
+                  "setup": "none",
+                  "secretNames": [],
+                  "secretsSet": [],
+                  "connected": true,
+                  "problem": null,
+                  "deliverable": true
+                }
+              ],
+              "keychain": {
+                "available": false,
+                "backend": "basic_text",
+                "weak": false,
+                "warning": "This machine has no OS keychain available, so EO cannot hold an MCP server's secrets safely. On Linux that usually means no keyring is running (gnome-keyring or kwallet)."
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "mcpServers:setEnabled",
+          "payload": {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "enabled": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "server": {
+                "id": "01900000-0000-7000-8000-0000000000e1",
+                "name": "idn",
+                "description": "",
+                "config": {
+                  "transport": "http",
+                  "url": "https://bücher.example/mcp",
+                  "headers": {},
+                  "auth": {
+                    "kind": "header"
+                  }
+                },
+                "envNames": [],
+                "enabled": false,
+                "createdAt": 1000,
+                "updatedAt": 1760000000000,
+                "archivedAt": null,
+                "connector": null,
+                "secretsSet": [],
+                "secretsUnreadable": []
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "mcpServers:setEnabled",
+          "payload": {
+            "id": "01900000-0000-7000-8000-0000000000e4",
+            "enabled": false
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Error: Handler for \"mcpServers:setEnabled\" returned a response that fails its own schema"
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "idn",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://bücher.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 1760000000000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e2",
+            "name": "punycode",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "http://xn--bcher-kva.example/sse",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e3",
+            "name": "ascii-punycode",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "http://xn--abc-.example/sse",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e4",
+            "name": "bad-punycode",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://xn--zz.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1000,
+            "updated_at": 1760000000000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000e5",
+            "name": "joiner",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://a‍b.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "filesAfter": []
+    },
+    {
+      "what": "a policy whose server's host UTS 46 decides",
+      "now": 1760000000000,
+      "keychain": {
+        "scheme": "linux",
+        "v10": "/WIf5aK0AlOd+hR8qScneA==",
+        "v11": null,
+        "backend": "basic_text",
+        "available": false
+      },
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://bücher.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
+            "updated_at": 1
+          }
+        ],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "files": [],
+      "calls": [
+        {
+          "channel": "mcpServers:list",
+          "payload": {},
+          "result": {
+            "ok": true,
+            "data": {
+              "servers": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000061",
+                  "name": "github",
+                  "description": "",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "npx",
+                    "args": []
+                  },
+                  "envNames": [],
+                  "enabled": true,
+                  "createdAt": 1000,
+                  "updatedAt": 2000,
+                  "archivedAt": null,
+                  "connector": null,
+                  "secretsSet": [],
+                  "secretsUnreadable": []
+                }
+              ],
+              "keychain": {
+                "available": false,
+                "backend": "basic_text",
+                "weak": false,
+                "warning": "This machine has no OS keychain available, so EO cannot hold an MCP server's secrets safely. On Linux that usually means no keyring is running (gnome-keyring or kwallet)."
+              },
+              "managedIds": [
+                "0000ffff-0000-7000-8000-000000000001"
+              ],
+              "organisationSecrets": [],
+              "environmentVariables": [],
+              "unavailable": [
+                {
+                  "name": "jira",
+                  "problem": "Your organisation publishes an MCP server called \"jira\" and this machine has not installed it, because a server of your own already has that name. Rename yours and it arrives on the next sync — or ask your admin to rename theirs. Until then your agents are served your version, not your organisation's."
+                }
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "mcpServers:list",
+          "payload": {},
+          "result": {
+            "ok": true,
+            "data": {
+              "servers": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000061",
+                  "name": "github",
+                  "description": "",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "npx",
+                    "args": []
+                  },
+                  "envNames": [],
+                  "enabled": true,
+                  "createdAt": 1000,
+                  "updatedAt": 2000,
+                  "archivedAt": null,
+                  "connector": null,
+                  "secretsSet": [],
+                  "secretsUnreadable": []
+                }
+              ],
+              "keychain": {
+                "available": false,
+                "backend": "basic_text",
+                "weak": false,
+                "warning": "This machine has no OS keychain available, so EO cannot hold an MCP server's secrets safely. On Linux that usually means no keyring is running (gnome-keyring or kwallet)."
+              },
+              "managedIds": [
+                "0000ffff-0000-7000-8000-000000000001"
+              ],
+              "organisationSecrets": [],
+              "environmentVariables": [],
+              "unavailable": [
+                {
+                  "name": "jira",
+                  "problem": "Your organisation publishes an MCP server called \"jira\" and this machine has not installed it, because a server of your own already has that name. Rename yours and it arrives on the next sync — or ask your admin to rename theirs. Until then your agents are served your version, not your organisation's."
+                }
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": [],
+          "signedIn": true
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://bücher.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
+            "updated_at": 1
+          }
+        ],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "filesAfter": []
+    },
+    {
+      "what": "a policy whose server's host UTS 46 refuses",
+      "now": 1760000000000,
+      "keychain": {
+        "scheme": "linux",
+        "v10": "/WIf5aK0AlOd+hR8qScneA==",
+        "v11": null,
+        "backend": "basic_text",
+        "available": false
+      },
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://xn--zz.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
+            "updated_at": 1
+          }
+        ],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "files": [],
+      "calls": [
+        {
+          "channel": "mcpServers:list",
+          "payload": {},
+          "result": {
+            "ok": true,
+            "data": {
+              "servers": [
+                {
+                  "id": "01900000-0000-7000-8000-000000000061",
+                  "name": "github",
+                  "description": "",
+                  "config": {
+                    "transport": "stdio",
+                    "command": "npx",
+                    "args": []
+                  },
+                  "envNames": [],
+                  "enabled": true,
+                  "createdAt": 1000,
+                  "updatedAt": 2000,
+                  "archivedAt": null,
+                  "connector": null,
+                  "secretsSet": [],
+                  "secretsUnreadable": []
+                }
+              ],
+              "keychain": {
+                "available": false,
+                "backend": "basic_text",
+                "weak": false,
+                "warning": "This machine has no OS keychain available, so EO cannot hold an MCP server's secrets safely. On Linux that usually means no keyring is running (gnome-keyring or kwallet)."
+              },
+              "managedIds": [],
+              "organisationSecrets": [],
+              "environmentVariables": [],
+              "unavailable": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://xn--zz.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
+            "updated_at": 1
+          }
+        ],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "name": "github",
+            "transport": "stdio",
+            "command": "npx",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1000,
+            "updated_at": 2000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "agents": [],
+        "agent_mcp_servers": [],
+        "skills": [],
+        "agent_skills": []
+      },
+      "filesAfter": []
+    },
+    {
       "what": "the organisation's policy: published rows, one not installed, and its secret names",
       "now": 1760000000000,
       "keychain": {
@@ -12312,6 +12929,92 @@
         {
           "channel": "mcpServers:save",
           "payload": {
+            "name": "idn",
+            "transport": "http",
+            "url": "https://BÜCHER.example/mcp"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "server": {
+                "id": "0000ffff-0000-7000-8000-000000000006",
+                "name": "idn",
+                "description": "",
+                "config": {
+                  "transport": "http",
+                  "url": "https://BÜCHER.example/mcp",
+                  "headers": {},
+                  "auth": {
+                    "kind": "header"
+                  }
+                },
+                "envNames": [],
+                "enabled": true,
+                "createdAt": 1760000000000,
+                "updatedAt": 1760000000000,
+                "archivedAt": null,
+                "connector": null,
+                "secretsSet": [],
+                "secretsUnreadable": []
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "mcpServers:save",
+          "payload": {
+            "name": "ascii-punycode",
+            "transport": "sse",
+            "url": "http://xn--abc-.example/sse"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "server": {
+                "id": "0000ffff-0000-7000-8000-000000000007",
+                "name": "ascii-punycode",
+                "description": "",
+                "config": {
+                  "transport": "sse",
+                  "url": "http://xn--abc-.example/sse",
+                  "headers": {},
+                  "auth": {
+                    "kind": "header"
+                  }
+                },
+                "envNames": [],
+                "enabled": true,
+                "createdAt": 1760000000000,
+                "updatedAt": 1760000000000,
+                "archivedAt": null,
+                "connector": null,
+                "secretsSet": [],
+                "secretsUnreadable": []
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "mcpServers:save",
+          "payload": {
             "name": "nullable",
             "transport": "stdio",
             "command": "x",
@@ -12325,7 +13028,7 @@
             "data": {
               "saved": true,
               "server": {
-                "id": "0000ffff-0000-7000-8000-000000000006",
+                "id": "0000ffff-0000-7000-8000-000000000008",
                 "name": "nullable",
                 "description": "",
                 "config": {
@@ -12362,6 +13065,27 @@
             "ok": true,
             "data": {
               "servers": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000007",
+                  "name": "ascii-punycode",
+                  "description": "",
+                  "config": {
+                    "transport": "sse",
+                    "url": "http://xn--abc-.example/sse",
+                    "headers": {},
+                    "auth": {
+                      "kind": "header"
+                    }
+                  },
+                  "envNames": [],
+                  "enabled": true,
+                  "createdAt": 1760000000000,
+                  "updatedAt": 1760000000000,
+                  "archivedAt": null,
+                  "connector": null,
+                  "secretsSet": [],
+                  "secretsUnreadable": []
+                },
                 {
                   "id": "01900000-0000-7000-8000-000000000061",
                   "name": "github",
@@ -12410,6 +13134,27 @@
                   "config": {
                     "transport": "http",
                     "url": "https://h.example",
+                    "headers": {},
+                    "auth": {
+                      "kind": "header"
+                    }
+                  },
+                  "envNames": [],
+                  "enabled": true,
+                  "createdAt": 1760000000000,
+                  "updatedAt": 1760000000000,
+                  "archivedAt": null,
+                  "connector": null,
+                  "secretsSet": [],
+                  "secretsUnreadable": []
+                },
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000006",
+                  "name": "idn",
+                  "description": "",
+                  "config": {
+                    "transport": "http",
+                    "url": "https://BÜCHER.example/mcp",
                     "headers": {},
                     "auth": {
                       "kind": "header"
@@ -12491,7 +13236,7 @@
                   "secretsUnreadable": []
                 },
                 {
-                  "id": "0000ffff-0000-7000-8000-000000000006",
+                  "id": "0000ffff-0000-7000-8000-000000000008",
                   "name": "nullable",
                   "description": "",
                   "config": {
@@ -12670,6 +13415,42 @@
           },
           {
             "id": "0000ffff-0000-7000-8000-000000000006",
+            "name": "idn",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://BÜCHER.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1760000000000,
+            "updated_at": 1760000000000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000007",
+            "name": "ascii-punycode",
+            "transport": "sse",
+            "command": null,
+            "args": "[]",
+            "url": "http://xn--abc-.example/sse",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1760000000000,
+            "updated_at": 1760000000000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000008",
             "name": "nullable",
             "transport": "stdio",
             "command": "x",
@@ -13925,6 +14706,50 @@
           "payload": {
             "name": "x",
             "transport": "http",
+            "url": "https://xn--zz.example/mcp"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Error: Handler for \"mcpServers:save\" returned a response that fails its own schema"
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "mcpServers:save",
+          "payload": {
+            "name": "x",
+            "transport": "http",
+            "url": "https://a‍b.example/mcp"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "server": null,
+              "problem": "Another MCP server is already called \"x\"."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "mcpServers:save",
+          "payload": {
+            "name": "x",
+            "transport": "http",
             "url": "https://ok.example",
             "headers": {
               "Bad Header": "x",
@@ -14565,6 +15390,24 @@
             "bearer_token_env_name": null,
             "description": "",
             "connector": "{\"label\":\"Broken\",\"kind\":\"smoke\"}"
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "name": "x",
+            "transport": "http",
+            "command": null,
+            "args": "[]",
+            "url": "https://xn--zz.example/mcp",
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1760000000000,
+            "updated_at": 1760000000000,
+            "archived_at": null,
+            "auth_kind": "header",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
           },
           {
             "id": "0000ffff-0000-7000-8000-000000000001",
