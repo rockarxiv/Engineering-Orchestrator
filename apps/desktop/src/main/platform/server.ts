@@ -15,7 +15,7 @@ import { createPushStream, type PushStream } from "../server/pushStream.js";
  * `ARCHITECTURE.md`, "The server").
  *
  * The second of the two implementations phase 7a exists to write. The
- * first, `electron.ts`, is a desktop: it has a window, a person in front
+ * first was `electron.ts`, and is `shell.ts` now, a desktop: it has a window, a person in front
  * of it, an OS keychain and dialogs that somebody clicks. This one has
  * none of those, and its whole job is to answer that fact honestly
  * rather than to approximate it. `startMain` composes the identical app

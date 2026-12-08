@@ -22,8 +22,8 @@ import { narrowAnswer, splitArguments, withinBudget, type Narrowing, type Narrow
  * default, so someone who never turns it on never pays for loading
  * express, hono and jose. And if the module ever fails to resolve —
  * someone moves the dependency, or a packaging exclusion catches it the
- * way the `@anthropic-ai/**` rule in electron-builder.yml catches its
- * neighbour — the app must start anyway. EO without its MCP host is EO;
+ * way the `@anthropic-ai/**` rule in the Electron build's
+ * electron-builder.yml caught its neighbour — the app must start anyway. EO without its MCP host is EO;
  * EO that refuses to launch because a socket could not be opened is a
  * support item.
  *
@@ -88,8 +88,8 @@ export const SERVER_INSTRUCTIONS = [
  * `typeof import(...)`, so casting away from them was throwing out the
  * only thing that would notice the SDK renaming `sendToolListChanged` or
  * changing `handleRequest`'s signature. That failure would then surface
- * on a packaged launch, which is the class of bug `packaging.test.ts`
- * exists to prevent one file over.
+ * on a packaged launch, which is the class of bug `resources.test.ts`
+ * exists to prevent.
  */
 type SdkServer = InstanceType<LoadedSdk["Server"]>;
 type SdkTransport = InstanceType<LoadedSdk["StreamableHTTPServerTransport"]>;

@@ -846,7 +846,7 @@ export interface RunSupervisorOptions {
    * Absent, a file artifact is named in the output comment and left
    * where the run put it, and no kind is told to let go of it: a
    * supervisor with nowhere to put a file must not delete the only copy
-   * of one. `main/index.ts` passes the same store the rest of the app
+   * of one. `startMain.ts` passes the same store the rest of the app
    * writes attachments into; a test that is not about output passes
    * nothing.
    */

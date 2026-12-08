@@ -16,6 +16,7 @@ mod dialogs;
 pub mod keychain;
 mod monitor;
 pub mod paths;
+mod recovery;
 mod shell;
 mod ui;
 
@@ -57,7 +58,25 @@ pub fn run() {
     compose();
     let context = tauri::generate_context!();
     let instance = paths::current_instance_name(&context.config().identifier);
-    let built = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // WKWebView's `webViewWebContentProcessDidTerminate:`, which Tauri hands the app rather than a
+    // window: the main window's is recovered as `render-process-gone` was (recovery.rs). The
+    // canvas and the debug window are left as Electron left theirs.
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(|webview| {
+        if webview.label() != ui::MAIN {
+            eprintln!(
+                "[eo] the {} window's web content process terminated",
+                webview.label()
+            );
+            return;
+        }
+        // WKWebView says the process went, not why.
+        if let Some(shell) = Shell::get(tauri::Manager::app_handle(webview)) {
+            shell.main_process_gone("abnormal-exit", None);
+        }
+    });
+    let built = builder
         // First, so a second launch is turned away before anything else starts: it shows the
         // window that is already open, as Electron's `second-instance` does. One per data
         // directory, as Electron's lock is per `userData` (rust/W8.md LF-3): on Linux the D-Bus
@@ -78,6 +97,13 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![shell::eo_invoke, shell::eo_chrome])
         .setup(|app| {
+            // GNOME's window-button layout, followed as Electron's overlay follows it (ui.rs).
+            let handle = app.handle().clone();
+            ui::watch_button_layout(move |layout| {
+                if let Some(shell) = Shell::get(&handle) {
+                    shell.button_layout_changed(&layout);
+                }
+            });
             // A backend that cannot start, or a database the core will not migrate where no
             // backend is spawned (rust/W8.md, L1), is said in a dialog, once the event loop can
             // draw one, rather than only in a terminal a person who opened the app does not have.

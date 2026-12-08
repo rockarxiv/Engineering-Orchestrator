@@ -181,19 +181,23 @@ fn the_updater_answers_as_a_build_with_no_feed() {
         .status(),
         json!({ "state": "unsupported", "manual": true })
     );
-    assert_eq!(
-        Updates {
-            packaged: true,
-            manual: true
-        }
-        .status(),
-        json!({
-            "state": "error",
-            "message": "The updater could not be loaded, so this build cannot check for updates.",
-            "lastCheckedAt": null,
-            "manual": true,
-        })
-    );
+    // A packaged build has no updater: updated by hand on every platform, so Settings leaves
+    // Updates out and no control offers what cannot happen.
+    for manual in [true, false] {
+        assert_eq!(
+            Updates {
+                packaged: true,
+                manual
+            }
+            .status(),
+            json!({
+                "state": "error",
+                "message": "This build does not update itself: updates come with the next release.",
+                "lastCheckedAt": null,
+                "manual": true,
+            })
+        );
+    }
     let seen = Arc::new(Seen::default());
     unpackaged.started(&Pushed(Arc::clone(&seen)));
     assert!(take(&seen.pushes).is_empty());

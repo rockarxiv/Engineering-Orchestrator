@@ -38,7 +38,7 @@ vi.mock("electron", () => {
   throw new Error("startMain loaded Electron. Nothing below the platform may import it.");
 });
 vi.mock("electron-updater", () => {
-  throw new Error("startMain loaded electron-updater. Only platform/electron.ts may import it.");
+  throw new Error("startMain loaded electron-updater. Nothing in the main process may import it.");
 });
 
 /**

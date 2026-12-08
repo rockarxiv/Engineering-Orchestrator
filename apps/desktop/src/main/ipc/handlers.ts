@@ -544,8 +544,8 @@ export function registerAllHandlers(db: Db, engine: EngineHandle | undefined, re
 
   // The Jira token's home: encrypted by the OS keychain, written under
   // userData, never in the database (J-01, ARCHITECTURE.md, "Secrets"). The keychain
-  // is the platform's — safeStorage is imported in exactly one place,
-  // platform/electron.ts, and this file never sees it.
+  // is the platform's — `platform/shell.ts` reads the one the Electron
+  // app wrote, and this file never sees it.
   const jira: JiraContext = { credentials: { directory: join(platform.userDataPath, "credentials"), store: platform.keychain } };
 
   // A module's declared secrets, in the same keychain and under the same

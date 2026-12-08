@@ -14,6 +14,7 @@
 //! goes there too, rather than replacing EO in its own window.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use serde_json::json;
 #[cfg(target_os = "macos")]
@@ -23,6 +24,7 @@ use tauri::{AppHandle, LogicalSize, Url, WebviewUrl, WebviewWindow, WebviewWindo
 use tauri_plugin_opener::OpenerExt;
 
 use crate::bounds::{self, Bounds};
+use crate::recovery::MainRecovery;
 
 pub const MAIN: &str = "main";
 pub const CANVAS: &str = "canvas";
@@ -51,11 +53,23 @@ pub const DEBUG_SIZES: Sizes = Sizes {
 };
 
 /// What `bridge.js` is told about the window it runs in.
-pub fn bridge_config(label: &str, colours: (&str, &str)) -> serde_json::Value {
+pub fn bridge_config(
+    label: &str,
+    colours: (&str, &str),
+    layout: &ButtonLayout,
+) -> serde_json::Value {
+    // Electron's View menu, which EO never replaced: Toggle Developer Tools in every window, on
+    // Alt+Cmd+I on macOS and Ctrl+Shift+I elsewhere (`toggle_devtools`).
+    let devtools = if cfg!(target_os = "macos") {
+        json!({ "key": "i", "ctrl": false, "shift": false, "alt": true, "meta": true })
+    } else {
+        json!({ "key": "i", "ctrl": true, "shift": true, "alt": false, "meta": false })
+    };
     if label != MAIN {
-        return json!({ "window": label, "chrome": null });
+        return json!({ "window": label, "chrome": null, "devtools": devtools });
     }
-    // Electron's overlay on Windows is three 46px buttons (138px); on Linux, three 32px (96px).
+    // Electron's overlay on Windows is three 46px buttons (138px); on Linux 32px each, where the
+    // desktop's button layout says (`button_layout`).
     let controls = if cfg!(target_os = "macos") {
         serde_json::Value::Null
     } else {
@@ -63,6 +77,8 @@ pub fn bridge_config(label: &str, colours: (&str, &str)) -> serde_json::Value {
             "platform": if cfg!(windows) { "windows" } else { "linux" },
             "height": TITLE_BAR_HEIGHT,
             "buttonWidth": if cfg!(windows) { 46 } else { 32 },
+            "leading": layout.leading,
+            "trailing": layout.trailing,
         })
     };
     json!({
@@ -73,8 +89,135 @@ pub fn bridge_config(label: &str, colours: (&str, &str)) -> serde_json::Value {
             "controls": controls,
             "shortcuts": !cfg!(target_os = "macos"),
             "quitKey": cfg!(target_os = "linux"),
-        }
+        },
+        "devtools": devtools,
     })
+}
+
+/// Which window controls the overlay draws at each end of the title bar, in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ButtonLayout {
+    pub leading: Vec<&'static str>,
+    pub trailing: Vec<&'static str>,
+}
+
+impl Default for ButtonLayout {
+    /// Every control at the right, as Windows has them and Linux does with no layout to follow.
+    fn default() -> Self {
+        Self {
+            leading: Vec::new(),
+            trailing: vec!["minimize", "maximize", "close"],
+        }
+    }
+}
+
+impl ButtonLayout {
+    /// A GNOME `button-layout` (or GTK `gtk-decoration-layout`) value, read as Chromium reads
+    /// it for Electron's overlay (`ParseButtonLayout`): before the colon the leading end, after
+    /// it the trailing one, and of the names only `minimize`, `maximize` and `close`; anything
+    /// else (`appmenu`, `icon`, `spacer`) draws nothing.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    pub fn parse(value: &str) -> Self {
+        let mut layout = Self {
+            leading: Vec::new(),
+            trailing: Vec::new(),
+        };
+        let mut leading = true;
+        for (side, names) in value.split(':').enumerate() {
+            if side > 0 {
+                leading = false;
+            }
+            for name in names.split(',') {
+                let control = match name.trim() {
+                    "minimize" => "minimize",
+                    "maximize" => "maximize",
+                    "close" => "close",
+                    _ => continue,
+                };
+                if leading {
+                    layout.leading.push(control);
+                } else {
+                    layout.trailing.push(control);
+                }
+            }
+        }
+        layout
+    }
+}
+
+/// The desktop's window-button layout, as Electron's overlay follows it on Linux (EO-670): GNOME's
+/// `org.gnome.desktop.wm.preferences` `button-layout` where that schema is installed, GTK's
+/// `gtk-decoration-layout` where it is not (Chromium's `SettingsProviderGSettings`, falling back to
+/// `SettingsProviderGtk`). Read on the main thread, at start ([`watch_button_layout`]), and held
+/// for the bridge of each main window made after.
+#[cfg(target_os = "linux")]
+static BUTTON_LAYOUT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The layout the next main window's overlay is drawn with.
+pub fn button_layout() -> ButtonLayout {
+    #[cfg(target_os = "linux")]
+    {
+        let held = BUTTON_LAYOUT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some(value) = held {
+            return ButtonLayout::parse(&value);
+        }
+    }
+    ButtonLayout::default()
+}
+
+#[cfg(target_os = "linux")]
+thread_local! {
+    /// The settings object whose `changed` signal is connected, kept for the app's life.
+    static WATCHED: std::cell::RefCell<Option<gtk::gio::Settings>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Reads the desktop's button layout and follows it: a change is handed to `changed` (the main
+/// window's bridge), as Chromium redraws Electron's overlay when GNOME's setting changes. Called
+/// on the main thread, once GTK is up (Tauri's `setup`). Nothing on other systems.
+pub fn watch_button_layout(changed: impl Fn(ButtonLayout) + 'static) {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::gio::prelude::*;
+        use gtk::prelude::*;
+
+        const SCHEMA: &str = "org.gnome.desktop.wm.preferences";
+        const KEY: &str = "button-layout";
+        let hold = |value: String| {
+            *BUTTON_LAYOUT
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(value);
+        };
+        let schema = gtk::gio::SettingsSchemaSource::default()
+            .and_then(|source| source.lookup(SCHEMA, true))
+            .filter(|schema| schema.has_key(KEY));
+        if schema.is_some() {
+            let settings = gtk::gio::Settings::new(SCHEMA);
+            hold(settings.string(KEY).to_string());
+            settings.connect_changed(Some(KEY), move |settings, key| {
+                let value = settings.string(key).to_string();
+                hold(value.clone());
+                changed(ButtonLayout::parse(&value));
+            });
+            WATCHED.with(|watched| *watched.borrow_mut() = Some(settings));
+        } else if let Some(settings) = gtk::Settings::default() {
+            if let Some(value) = settings.gtk_decoration_layout() {
+                hold(value.to_string());
+            }
+            settings.connect_gtk_decoration_layout_notify(move |settings| {
+                let value = settings
+                    .gtk_decoration_layout()
+                    .map(|value| value.to_string())
+                    .unwrap_or_default();
+                hold(value.clone());
+                changed(ButtonLayout::parse(&value));
+            });
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    drop(changed);
 }
 
 /// What `window.eo.versions` holds under the shell (rust/W8.md LF-3), where Electron's preload hands
@@ -90,7 +233,7 @@ pub fn versions() -> serde_json::Value {
 }
 
 pub fn bridge_script(label: &str, colours: (&str, &str)) -> String {
-    let mut config = bridge_config(label, colours);
+    let mut config = bridge_config(label, colours, &button_layout());
     config["versions"] = versions();
     let config = crate::link::js_literal(&config);
     include_str!("bridge.js").replacen("__EO_SHELL_CONFIG__", &config, 1)
@@ -162,11 +305,20 @@ fn builder<'a>(
         })
 }
 
+/// The main window. `loaded` is told when EO's page has really loaded, and not when an error page
+/// finishes after a failure `recovery` has heard of (recovery.rs).
 pub fn create_main(
     app: &AppHandle,
     colours: (&str, &str),
+    recovery: Arc<MainRecovery>,
     loaded: impl Fn(&WebviewWindow) + Send + Sync + 'static,
 ) -> tauri::Result<WebviewWindow> {
+    let counted = Arc::clone(&recovery);
+    let loaded = move |window: &WebviewWindow| {
+        if counted.counts_as_loaded() {
+            loaded(window);
+        }
+    };
     let window =
         builder(app, MAIN, app_path(None, None), colours, loaded).inner_size(1100.0, 720.0);
     #[cfg(target_os = "macos")]
@@ -179,8 +331,41 @@ pub fn create_main(
         .decorations(false)
         .min_inner_size(MAIN_MIN_WIDTH, 1.0);
     let window = window.build()?;
+    recovery.hook(&window);
     show_soon(&window);
+    open_devtools_at_launch(&window);
     Ok(window)
+}
+
+/// `EO_DEVTOOLS=1` opens the inspector as the main window opens, in a build that is not
+/// packaged, detached where the platform lets it be chosen, so it never takes space from the app
+/// it is inspecting (Electron's `openDevTools({ mode: "detach" })`).
+fn open_devtools_at_launch(window: &WebviewWindow) {
+    let unpackaged = eo_core::resources::bundle().is_none();
+    if !unpackaged || std::env::var("EO_DEVTOOLS").ok().as_deref() != Some("1") {
+        return;
+    }
+    window.open_devtools();
+    #[cfg(target_os = "linux")]
+    {
+        use webkit2gtk::{WebInspectorExt, WebViewExt};
+        let _ = window.with_webview(|webview| {
+            if let Some(inspector) = webview.inner().inspector() {
+                inspector.detach();
+            }
+        });
+    }
+}
+
+/// Toggle Developer Tools (Electron's `toggleDevTools` role), in whichever window asked. WebView2
+/// cannot say whether its inspector is open, or close it: there the shortcut opens it, or brings
+/// it forward.
+pub fn toggle_devtools(window: &WebviewWindow) {
+    if window.is_devtools_open() {
+        window.close_devtools();
+    } else {
+        window.open_devtools();
+    }
 }
 
 /// A second window: the canvas's or the debug window's, where it last was.
@@ -341,16 +526,94 @@ mod tests {
 
     #[test]
     fn only_the_main_window_gets_chrome() {
-        assert_eq!(
-            bridge_config(CANVAS, DEFAULT_TITLE_BAR),
-            json!({ "window": "canvas", "chrome": null })
-        );
-        let main = bridge_config(MAIN, ("#000000", "#ffffff"));
+        let canvas = bridge_config(CANVAS, DEFAULT_TITLE_BAR, &ButtonLayout::default());
+        assert_eq!(canvas["chrome"], serde_json::Value::Null);
+        assert_eq!(canvas["window"], "canvas");
+        let main = bridge_config(MAIN, ("#000000", "#ffffff"), &ButtonLayout::default());
         assert_eq!(main["chrome"]["color"], "#000000");
         #[cfg(target_os = "linux")]
         assert_eq!(
             main["chrome"]["controls"],
-            json!({ "platform": "linux", "height": 51, "buttonWidth": 32 })
+            json!({
+                "platform": "linux",
+                "height": 51,
+                "buttonWidth": 32,
+                "leading": [],
+                "trailing": ["minimize", "maximize", "close"],
+            })
+        );
+        #[cfg(target_os = "linux")]
+        assert_eq!(
+            bridge_config(
+                MAIN,
+                DEFAULT_TITLE_BAR,
+                &ButtonLayout::parse("close,minimize:maximize")
+            )["chrome"]["controls"]["leading"],
+            json!(["close", "minimize"])
+        );
+    }
+
+    #[test]
+    fn every_window_toggles_the_inspector_on_electrons_accelerator() {
+        for label in [MAIN, CANVAS, DEBUG] {
+            let devtools =
+                &bridge_config(label, DEFAULT_TITLE_BAR, &ButtonLayout::default())["devtools"];
+            assert_eq!(devtools["key"], "i");
+            if cfg!(target_os = "macos") {
+                assert_eq!(
+                    (devtools["alt"].as_bool(), devtools["meta"].as_bool()),
+                    (Some(true), Some(true))
+                );
+            } else {
+                assert_eq!(
+                    (devtools["ctrl"].as_bool(), devtools["shift"].as_bool()),
+                    (Some(true), Some(true))
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_button_layout_is_read_as_chromium_reads_it() {
+        assert_eq!(
+            ButtonLayout::parse("appmenu:close"),
+            ButtonLayout {
+                leading: vec![],
+                trailing: vec!["close"]
+            }
+        );
+        assert_eq!(
+            ButtonLayout::parse("close,minimize:maximize"),
+            ButtonLayout {
+                leading: vec!["close", "minimize"],
+                trailing: vec!["maximize"]
+            }
+        );
+        assert_eq!(
+            ButtonLayout::parse("menu:minimize,maximize,close"),
+            ButtonLayout::default()
+        );
+        // No colon: every name is at the leading end.
+        assert_eq!(
+            ButtonLayout::parse("close"),
+            ButtonLayout {
+                leading: vec!["close"],
+                trailing: vec![]
+            }
+        );
+        assert_eq!(
+            ButtonLayout::parse(""),
+            ButtonLayout {
+                leading: vec![],
+                trailing: vec![]
+            }
+        );
+        assert_eq!(
+            ButtonLayout::parse(" icon , close : spacer,minimize "),
+            ButtonLayout {
+                leading: vec!["close"],
+                trailing: vec!["minimize"]
+            }
         );
     }
 
@@ -358,7 +621,7 @@ mod tests {
     fn the_bridge_script_carries_its_config() {
         let script = bridge_script(DEBUG, DEFAULT_TITLE_BAR);
         assert!(!script.contains("__EO_SHELL_CONFIG__"));
-        assert!(script.contains(r#"{"window":"debug","chrome":null,"versions":{"tauri":"#));
+        assert!(script.contains(r#"{"window":"debug","chrome":null,"devtools":{"#));
     }
 
     #[test]

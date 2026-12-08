@@ -78,6 +78,11 @@ export interface LaunchOptions {
    * launch on its own bus has none otherwise.
    */
   keyring?: boolean;
+  /**
+   * A file the launch's own output is written to: what the shell says on
+   * stderr, through tauri-driver (Linux), for a spec that reads EO's log.
+   */
+  log?: string;
 }
 
 /**

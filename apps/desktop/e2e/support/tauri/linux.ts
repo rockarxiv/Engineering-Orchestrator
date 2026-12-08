@@ -268,7 +268,7 @@ function onWorkerExit(helpers: readonly ChildProcess[], marker: string, drivers:
  * Starts the Tauri build on the environment a spec built with `homeEnv`, and
  * hands back the app and its window once the renderer has drawn.
  */
-export async function launchTauriLinux(env: NodeJS.ProcessEnv, options: { keyring?: boolean } = {}): Promise<{ app: TauriLinuxApp; window: TauriPage }> {
+export async function launchTauriLinux(env: NodeJS.ProcessEnv, options: { keyring?: boolean; log?: string } = {}): Promise<{ app: TauriLinuxApp; window: TauriPage }> {
   const home = env["HOME"];
   if (home === undefined) throw new Error("launchApp needs a HOME (homeEnv) under the Tauri target");
   const binary = shellBinary(process.env, REPOSITORY, "linux");
@@ -328,10 +328,13 @@ export async function launchTauriLinux(env: NodeJS.ProcessEnv, options: { keyrin
       throw error;
     }
   }
+  // The shell's stderr reaches tauri-driver's through WebKitWebDriver: to a file when the spec asked (`log`).
+  const log = options.log === undefined ? null : openSync(options.log, "a");
   const driver = spawn(tauriDriver, ["--port", String(port), "--native-port", String(nativePort), "--native-driver", nativeDriver], {
     env: environment,
-    stdio: ["ignore", "ignore", process.env["EO_E2E_DRIVER_LOG"] === "1" ? "inherit" : "ignore"],
+    stdio: ["ignore", "ignore", log ?? (process.env["EO_E2E_DRIVER_LOG"] === "1" ? "inherit" : "ignore")],
   });
+  if (log !== null) closeSync(log);
   helpers.unshift(driver);
   const onExit = onWorkerExit(helpers, marker, drivers, scratch);
   process.once("exit", onExit);

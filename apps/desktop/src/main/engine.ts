@@ -99,7 +99,7 @@ export interface EngineOptions {
    * What a workspace kind says the run produced as a *file* — the
    * report on the drive, everything in the scratch directory — is
    * copied in here and attached to the item's output comment.
-   * `main/index.ts` passes the app's own attachment store, so a run's
+   * `startMain.ts` passes the app's own attachment store, so a run's
    * output lands beside every other attachment EO holds rather than in
    * a second place with its own lifetime.
    *
@@ -338,8 +338,8 @@ export function installPacks(options: EngineOptions, packs: readonly CodePack[] 
   // And the decision briefs they compute (EO-828), read by `items:brief`,
   // another handler with no engine in hand.
   usePackBriefs(installedBriefs);
-  // Neither fallback is what production resolves: `main/index.ts`
-  // passes both, under Electron's `userData`. These are what a caller
+  // Neither fallback is what production resolves: `startMain.ts`
+  // passes both, under the app's `userData`. These are what a caller
   // that passes nothing gets — a test, or the v1 gate. The sentence
   // that used to sit here said the opposite, which is worse than no
   // comment at all: the next person to touch this reads it and believes
@@ -424,7 +424,7 @@ export interface InstalledPacks {
  *
  * The default is the developer pack, so that a caller with no opinion
  * about packs — the v1 gate, a test, anything that only wants "the
- * engine EO ships" — is unaffected. `main/index.ts` names it outright,
+ * engine EO ships" — is unaffected. `startMain.ts` names it outright,
  * because that is where an installation is actually chosen.
  *
  * Provider choice follows the agents table (ARCHITECTURE.md, "An agent is a row": roles are

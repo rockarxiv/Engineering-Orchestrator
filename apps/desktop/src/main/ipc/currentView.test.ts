@@ -133,9 +133,8 @@ describe("the view the renderer publishes", () => {
    * staleness this feature was built to end, arriving through the one
    * door that is not a navigation.
    *
-   * `main/platform/electron.ts` calls `clearPublishedView` from the
-   * window's own `closed` handler, beside the push bridge it already
-   * stops there.
+   * `main/platform/shell.ts` calls `clearPublishedView` when the shell
+   * reports the window closed, as Electron's `closed` handler did.
    */
   it("is forgotten when the window that was showing it closes", () => {
     publish("/settings");

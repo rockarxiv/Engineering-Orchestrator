@@ -8,9 +8,10 @@ const emitter = new EventEmitter();
  *
  * `emitPush` fans a validated payload out to every bridged transport;
  * what a transport does with it is its own business. There are two.
- * `platform/webContentsTransport.ts` sends on a window's `webContents`
- * — under `platform/` with the rest of the machine (EO-318) so that
- * this file, like registry.ts, never names Electron even in a type.
+ * `platform/shell.ts` hands every push to the Tauri shell over its link,
+ * which sends it to every window — under `platform/` with the rest of the
+ * machine (EO-318), as Electron's `webContents` transport was, so that
+ * this file, like registry.ts, never names a desktop even in a type.
  * `server/pushStream.ts` writes server-sent events to every browser
  * holding the app open (EO-321), which is the same interface answering
  * a harder question: several clients rather than one, any of which can

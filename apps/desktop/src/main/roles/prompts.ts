@@ -33,7 +33,7 @@ export function sourcePromptsDir(): string {
  * The directory in force for this process.
  *
  * A module-level value because it is a property of the running app
- * rather than of any one call: `main/index.ts` resolves it once from
+ * rather than of any one call: `startMain.ts` resolves it once from
  * `resources.ts` and every reader wants that same answer. Threading it
  * through every caller instead would put a path argument on IPC handlers
  * that have no other reason to know about the filesystem — and one

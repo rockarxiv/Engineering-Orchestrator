@@ -27,7 +27,9 @@ path = "src/bin/eo-core-host.rs"
 tauri-build = { version = "=2.8.0", features = [] }
 
 [dependencies]
-tauri = { version = "=2.13.0", features = [] }
+# `devtools`: the web inspector in every build, as Electron's View menu offered it packaged or not
+# (ui.rs `toggle_devtools`). A feature of crates already in Cargo.lock, adding none.
+tauri = { version = "=2.13.0", features = ["devtools"] }
 # Not the default `gtk3` feature: rfd 0.17 links gtk 0.18 and tauri 2.13 links gtk 0.19, which
 # cannot both be in one binary. The XDG portal is what rfd uses instead on Linux.
 tauri-plugin-dialog = { version = "=2.8.4", default-features = false, features = ["xdg-portal"] }
@@ -55,8 +57,12 @@ eo-pack-developer = { path = "../../rust/eo-pack-developer" }
 secret-service = { version = "5", features = ["rt-tokio-crypto-rust"] }
 zbus = { version = "5", default-features = false, features = ["tokio"] }
 futures-util = { version = "0.3", default-features = false }
-# The same GTK tauri 2.13 links, for message boxes (dialogs.rs says why).
+# The same GTK tauri 2.13 links, for message boxes (dialogs.rs says why), and its GIO for
+# GNOME's window-button layout (ui.rs `button_layout`).
 gtk = "0.19"
+# The WebKitGTK webview wry builds the windows with (Cargo.lock's), for its `load-failed` and
+# `web-process-terminated` (recovery.rs).
+webkit2gtk = { version = "=3.0.0", features = ["v2_20"] }
 rand = "0.8"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -65,6 +71,10 @@ rand = "0.8"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+# WebView2's COM interfaces as wry binds them (Cargo.lock's), for `ProcessFailed` and
+# `NavigationCompleted` (recovery.rs).
+webview2-com = "=0.39.1"
+windows-core = "=0.62.2"
 rand = "0.8"
 
 [dev-dependencies]

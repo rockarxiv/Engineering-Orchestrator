@@ -1022,8 +1022,8 @@ export function startMain(platform: Platform): RunningMain {
     },
     // Whatever this platform replaces itself with, if anything (EO-318).
     // The dynamic import of electron-updater that used to be written out
-    // here is in platform/electron.ts, which is the only file left that
-    // may name it.
+    // here went with the Electron build (rust/W8.md L2): no platform
+    // loads an updater now, so this answers `undefined`.
     load: () => platform.loadAutoUpdater(),
     // The placeholder answered while the module loaded; whatever
     // replaced it is a different answer, and an open section should not

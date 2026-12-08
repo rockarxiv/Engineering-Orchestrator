@@ -110,7 +110,12 @@ pub struct Question {
     pub message: String,
     pub detail: String,
     pub buttons: Vec<String>,
+    /// The button Enter presses. The plugin's message boxes (macOS, Windows) cannot be given one.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub default_index: usize,
+    /// What dismissing the box answers (Electron's `cancelId`): the default, unless a box says
+    /// otherwise.
+    pub cancel_index: usize,
 }
 
 impl Question {
@@ -120,11 +125,13 @@ impl Question {
             .i64("defaultIndex")
             .and_then(|index| usize::try_from(index).ok())
             .unwrap_or(0);
+        let default_index = default_index.min(buttons.len().saturating_sub(1));
         Self {
             title: args.string("title"),
             message: args.string("message"),
             detail: args.string("detail"),
-            default_index: default_index.min(buttons.len().saturating_sub(1)),
+            default_index,
+            cancel_index: default_index,
             buttons,
         }
     }
@@ -169,9 +176,24 @@ mod plugin_buttons {
 
 /// `askQuestion`: the index of the button pressed; the default when the box is dismissed.
 pub async fn ask(app: AppHandle, question: Question) -> Option<usize> {
+    show_question(app, question, false).await
+}
+
+/// A question with an error's icon, as Electron's `showMessageBox({ type: "error" })`: the
+/// index of the button pressed, or the box's `cancel_index` when it is dismissed.
+pub async fn error_question(app: AppHandle, question: Question) -> Option<usize> {
+    show_question(app, question, true).await
+}
+
+async fn show_question(app: AppHandle, question: Question, error: bool) -> Option<usize> {
     #[cfg(target_os = "linux")]
     {
-        gtk_dialogs::show(&app, gtk::MessageType::Warning, question).await
+        let kind = if error {
+            gtk::MessageType::Error
+        } else {
+            gtk::MessageType::Warning
+        };
+        gtk_dialogs::show(&app, kind, question).await
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -191,7 +213,11 @@ pub async fn ask(app: AppHandle, question: Question) -> Option<usize> {
             .dialog()
             .message(text)
             .title(question.title.clone())
-            .kind(MessageDialogKind::Warning)
+            .kind(if error {
+                MessageDialogKind::Error
+            } else {
+                MessageDialogKind::Warning
+            })
             .buttons(plugin_buttons::buttons(&question.buttons));
         if let Some(window) = parent(&app) {
             dialog = dialog.parent(&window);
@@ -203,7 +229,7 @@ pub async fn ask(app: AppHandle, question: Question) -> Option<usize> {
         Some(plugin_buttons::index(
             &result,
             &question.buttons,
-            question.default_index,
+            question.cancel_index,
         ))
     }
 }
@@ -218,6 +244,7 @@ pub async fn error_box(app: AppHandle, title: String, message: String) {
             detail: message,
             buttons: vec!["OK".into()],
             default_index: 0,
+            cancel_index: 0,
         };
         let _ = gtk_dialogs::show(&app, gtk::MessageType::Error, question).await;
     }
@@ -242,7 +269,7 @@ mod gtk_dialogs {
 
     /// A `GtkMessageDialog`, as Electron's `dialog.showMessageBox` draws one on Linux: the
     /// message as its primary text, the detail as its secondary text, one response per button,
-    /// modal to the focused window, and Escape or the close button answering the default.
+    /// modal to the focused window, and Escape or the close button answering `cancel_index`.
     pub async fn show(
         app: &AppHandle,
         kind: gtk::MessageType,
@@ -250,6 +277,7 @@ mod gtk_dialogs {
     ) -> Option<usize> {
         let (answer, answered) = tokio::sync::oneshot::channel::<usize>();
         let default = question.default_index;
+        let cancel = question.cancel_index;
         let handle = app.clone();
         app.run_on_main_thread(move || {
             // GTK's objects live on the main thread, so the parent is found there.
@@ -278,8 +306,8 @@ mod gtk_dialogs {
             dialog.connect_response(move |dialog, response| {
                 let index = match response {
                     gtk::ResponseType::Other(index) => usize::from(index),
-                    // Escape, or the window's close button: Electron's `cancelId`, the default.
-                    _ => default,
+                    // Escape, or the window's close button: Electron's `cancelId`.
+                    _ => cancel,
                 };
                 if let Some(answer) = answer.take() {
                     let _ = answer.send(index);
@@ -316,6 +344,7 @@ mod tests {
         let question = Question::from_args(&Args(&args));
         assert_eq!(question.buttons.len(), 3);
         assert_eq!(question.default_index, 0);
+        assert_eq!(question.cancel_index, 0);
         assert_eq!(question.detail, "Two agents are working.");
         let args = json!({ "buttons": ["One"], "defaultIndex": 7 });
         assert_eq!(Question::from_args(&Args(&args)).default_index, 0);

@@ -28,6 +28,7 @@ use crate::dialogs::{self, Question};
 use crate::link::{self, Args, CloseKind, FromBackend, Hello, ToBackend, WindowState};
 use crate::paths::Os;
 use crate::ported;
+use crate::recovery::MainRecovery;
 use crate::router::{Answer, Fallback, Refusal, Request, Router};
 use crate::ui::{self, CANVAS, DEBUG, MAIN};
 
@@ -59,6 +60,9 @@ struct State {
     own_load_waiters: Vec<tokio::sync::oneshot::Sender<Result<Value, String>>>,
     /// The canvas's and debug window's last normal bounds.
     normal: HashMap<String, Bounds>,
+    /// The main window's recovery from a page that failed or a web process that went (EO-793),
+    /// one per main window.
+    recovery: Option<Arc<MainRecovery>>,
 }
 
 /// Everything the shell holds, managed by Tauri.
@@ -793,12 +797,20 @@ impl Shell {
         if self.window(MAIN).is_some() {
             return Ok(());
         }
-        lock(&self.state).main_loaded = false;
+        let recovery = MainRecovery::new();
+        {
+            let mut state = lock(&self.state);
+            state.main_loaded = false;
+            state.recovery = Some(Arc::clone(&recovery));
+        }
         let colours = self.colours();
         let shell = Arc::clone(self);
-        ui::create_main(&self.app, (&colours.0, &colours.1), move |window| {
-            shell.main_page_loaded(window)
-        })?;
+        ui::create_main(
+            &self.app,
+            (&colours.0, &colours.1),
+            recovery,
+            move |window| shell.main_page_loaded(window),
+        )?;
         self.report();
         Ok(())
     }
@@ -883,6 +895,21 @@ impl Shell {
         lock(&self.state).title_bar = Some((color.to_owned(), symbol_color.to_owned()));
         self.chrome(json!({ "color": color, "symbolColor": symbol_color }));
         true
+    }
+
+    /// The main window's web content process went where only the app hears it (macOS).
+    #[cfg(target_os = "macos")]
+    pub fn main_process_gone(&self, reason: &str, exit_code: Option<i32>) {
+        let recovery = lock(&self.state).recovery.clone();
+        if let (Some(recovery), Some(window)) = (recovery, self.window(MAIN)) {
+            recovery.process_gone(&window, reason, exit_code);
+        }
+    }
+
+    /// The desktop's button layout changed: the overlay moves its controls (ui.rs
+    /// `watch_button_layout`).
+    pub fn button_layout_changed(&self, layout: &ui::ButtonLayout) {
+        self.chrome(json!({ "leading": layout.leading, "trailing": layout.trailing }));
     }
 
     /// Tells the main window's `bridge.js` about its chrome.
@@ -1357,9 +1384,15 @@ pub async fn eo_invoke(
         .await
 }
 
-/// `eo_chrome`: what `bridge.js`'s window controls and drag region ask of the main window.
+/// `eo_chrome`: what `bridge.js`'s window controls and drag region ask of the main window, and
+/// its inspector shortcut of any window.
 #[tauri::command]
 pub fn eo_chrome(window: WebviewWindow, action: String) -> Value {
+    // Every window's, not only the main one's.
+    if action == "toggleDevTools" {
+        ui::toggle_devtools(&window);
+        return Value::Null;
+    }
     match Shell::get(window.app_handle()) {
         Some(shell) => shell.chrome_action(&window, &action),
         None => Value::Null,

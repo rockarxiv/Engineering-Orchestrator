@@ -49,8 +49,8 @@ export interface IpcDoor {
  * handlers.ts used to make twenty-three direct Electron calls — dialogs,
  * `shell`, `app.getPath`, `safeStorage`, `BrowserWindow` — which meant
  * the one file that registers every channel could only be loaded inside
- * Electron. This is the seam those calls now go through: the Electron
- * implementation lives in `../platform/electron.ts` and is handed in by
+ * Electron. This is the seam those calls now go through: the desktop's
+ * implementation lives in `../platform/shell.ts` and is handed in by
  * the composition root, and a headless main implements the same members
  * a second time, or answers "there is nobody here to click" where a
  * member has no honest meaning without a window.

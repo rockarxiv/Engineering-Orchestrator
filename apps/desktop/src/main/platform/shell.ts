@@ -12,8 +12,8 @@ import type { ShellHello, ShellLink, ShellState } from "../shell/link.js";
 /**
  * EO's machine, run by the Tauri shell (apps/shell, rust/MIGRATION.md phase 4).
  *
- * The third Platform, beside Electron's (platform/electron.ts) and the server's
- * (platform/server.ts). It is Electron's in what it promises — `hasMachine`, dialogs, windows,
+ * The Platform that took over from Electron's (platform/electron.ts, until rust/W8.md L2), beside
+ * the server's (platform/server.ts). It is Electron's in what it promised — `hasMachine`, dialogs, windows,
  * the keychain the Electron app wrote — and the shell's in how: every native thing is a `call`
  * over the link (apps/shell/LINK.md), and every contract call from a window arrives as an
  * `invoke` and is dispatched exactly as Electron's `ipcMain.handle` dispatches it.
@@ -75,7 +75,7 @@ export function createShellPlatform({ link, hello, resources }: ShellPlatformOpt
           online: event.online,
         };
         state = { ...reported };
-        // What Electron's windows do on `closed` (platform/electron.ts): what the window was
+        // What Electron's windows did on `closed`: what the window was
         // showing goes with it (EO-192), and the canvas's going is said to the main window.
         if (!viewInRust && was.canvas && !reported.canvas) {
           clearPublishedView();

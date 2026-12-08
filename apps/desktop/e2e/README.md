@@ -91,10 +91,22 @@ The shell draws its own window controls (`apps/shell/src/bridge.js`) and
 answers which parts of the title bar drag the window through
 `__EO_SHELL_DRAG_REGION__`, which the spec reads in place of Chromium's
 `-webkit-app-region`. It sizes the real window through WebDriver; the
-shell keeps the main window at least 760 px wide. The Electron spec's
-second case, the window buttons following GNOME's
-`org.gnome.desktop.wm.preferences button-layout`, is gone: the shell's
-overlay draws its buttons on the right, whatever the desktop says.
+shell keeps the main window at least 760 px wide. The widths case runs
+twice: once as the desktop comes, and once with GNOME's
+`org.gnome.desktop.wm.preferences button-layout` set to
+`close,minimize:maximize` through GLib's keyfile backend
+(`GSETTINGS_BACKEND=keyfile`, under the launch's own `~/.config`), where
+the shell draws close and minimize on the left, as Electron's overlay did.
+
+## `rendererRecovery.spec.ts` kills the window's web process
+
+The spec kills WebKitGTK's web process, a child of the shell, and watches
+the shell reload the page and, after three reloads, show its dialog
+(`apps/shell/src/recovery.rs`). WebKitWebDriver ends its session when the
+page's process dies, so the spec watches from outside: the window's title
+through `xdotool`, and the shell's log, which `launchApp`'s `log` option
+writes to a file. It needs `xdotool` and an X display, and skips without
+them.
 
 ## `pickFromJira.spec.ts` needs a real OS keychain
 

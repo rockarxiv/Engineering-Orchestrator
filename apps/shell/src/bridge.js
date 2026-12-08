@@ -11,9 +11,10 @@
 //   way to stop. The shell delivers pushes by calling `__EO_SHELL_PUSH__`.
 //
 // For the main window it also stands in for what Electron draws natively (EO-668,
-// platform/electron.ts `mainWindowChrome`): dragging by `.app-drag`, and on Windows and Linux
-// the title bar overlay — the window controls at the top right and the `env(titlebar-area-*)`
-// the renderer leaves room with.
+// platform/electron.ts `mainWindowChrome` on main): dragging by `.app-drag`, and on Windows and
+// Linux the title bar overlay — the window controls at the title bar's ends (on Linux where the
+// desktop's button layout puts them) and the `env(titlebar-area-*)` the renderer leaves room
+// with. In every window, Electron's Toggle Developer Tools shortcut.
 //
 // The renderer's CSP (`script-src 'self'`) does not apply to this script or to what the shell
 // evaluates, and Tauri's IPC falls back from its custom protocol, which `connect-src` refuses,
@@ -78,6 +79,33 @@
     value: Object.freeze({ versions: Object.freeze({ ...(config.versions || {}) }), ipc: Object.freeze({ invoke, subscribe }) }),
     enumerable: true
   })
+
+  // Toggle Developer Tools, in every window, on the accelerator Electron's View menu gave it
+  // (ui.rs `bridge_config`): Ctrl+Shift+I, or Alt+Cmd+I on macOS.
+  const devtools = config.devtools
+  if (devtools) {
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (
+          event.key.toLowerCase() !== devtools.key &&
+          event.code !== `Key${devtools.key.toUpperCase()}`
+        )
+          return
+        if (
+          event.ctrlKey !== devtools.ctrl ||
+          event.shiftKey !== devtools.shift ||
+          event.altKey !== devtools.alt ||
+          event.metaKey !== devtools.meta
+        )
+          return
+        event.preventDefault()
+        const tauri = window.__TAURI_INTERNALS__
+        if (tauri !== undefined) tauri.invoke('eo_chrome', { action: 'toggleDevTools' }).catch(() => null)
+      },
+      true
+    )
+  }
 
   const chrome = config.chrome
   if (chrome === null) return
@@ -161,14 +189,24 @@
     return
   }
 
-  // The title bar overlay: Electron's window controls, drawn over the top right.
-  const width = controls.buttonWidth * 3
+  // The title bar overlay: Electron's window controls, drawn over the title bar's ends. On Windows
+  // all three are at the right; on Linux each end has what the desktop's button layout puts there
+  // (ui.rs `button_layout`), as Electron's overlay follows GNOME's `button-layout`, and a change
+  // to it is sent here as `leading` and `trailing`.
   const height = controls.height
+  const layout = { leading: controls.leading || [], trailing: controls.trailing || ['minimize', 'maximize', 'close'] }
+  const startWidth = () => layout.leading.length * controls.buttonWidth
+  const endWidth = () => layout.trailing.length * controls.buttonWidth
 
   function area() {
     return state.fullScreen
       ? { x: '0px', y: '0px', width: '100vw', height: `${height}px` }
-      : { x: '0px', y: '0px', width: `calc(100vw - ${width}px)`, height: `${height}px` }
+      : {
+          x: `${startWidth()}px`,
+          y: '0px',
+          width: `calc(100vw - ${startWidth() + endWidth()}px)`,
+          height: `${height}px`
+        }
   }
 
   // `env(titlebar-area-*)` has no value outside an installed web app, so each inline style that
@@ -220,7 +258,8 @@
     configurable: true,
     get: () => ({
       visible: !state.fullScreen,
-      getTitlebarAreaRect: () => new DOMRect(0, 0, Math.max(0, window.innerWidth - width), height),
+      getTitlebarAreaRect: () =>
+        new DOMRect(startWidth(), 0, Math.max(0, window.innerWidth - startWidth() - endWidth()), height),
       addEventListener() {},
       removeEventListener() {}
     })
@@ -238,36 +277,52 @@
 
   function paint() {
     if (host === undefined) return
-    host.style.display = state.fullScreen ? 'none' : 'flex'
+    host.style.display = state.fullScreen ? 'none' : 'block'
     host.style.setProperty('--eo-controls-bg', state.color)
     host.style.setProperty('--eo-controls-ink', state.symbolColor)
     const toggle = root.querySelector('[data-action="maximize"] svg')
     if (toggle !== null) toggle.innerHTML = state.maximized ? ICONS.restore : ICONS.maximize
   }
 
+  function button(action) {
+    return `<button type="button" data-action="${action}" aria-label="${LABELS[action]}" title="${LABELS[action]}"><svg viewBox="0 0 12 12">${ICONS[action]}</svg></button>`
+  }
+
+  /** Each end's controls, in the layout's order; an end with none draws nothing. */
+  function placeControls() {
+    if (root === undefined) return
+    for (const side of ['leading', 'trailing']) {
+      const group = root.querySelector(`[data-side="${side}"]`)
+      const actions = layout[side]
+      group.style.display = actions.length === 0 ? 'none' : 'flex'
+      group.style.width = `${actions.length * controls.buttonWidth}px`
+      group.innerHTML = actions.map(button).join('')
+    }
+    paint()
+  }
+
   function drawControls() {
     if (host !== undefined || document.body === null) return
+    // One host for both ends, so `[data-eo-window-controls]` finds every control: it takes no
+    // room itself, and each end is fixed to its corner of the window.
     host = document.createElement('div')
     host.setAttribute('data-eo-window-controls', '')
-    host.style.cssText = `position:fixed;top:0;right:0;width:${width}px;height:${height}px;z-index:2147483647;display:flex;`
+    host.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;z-index:2147483647;display:block;'
     root = host.attachShadow({ mode: 'open' })
     const close = controls.platform === 'windows' ? '#c42b1c' : 'color-mix(in srgb, var(--eo-controls-ink) 22%, transparent)'
     root.innerHTML =
       `<style>
         :host { all: initial; }
+        .end { position: fixed; top: 0; height: ${height}px; display: flex; }
+        .end[data-side="leading"] { left: 0; }
+        .end[data-side="trailing"] { right: 0; }
         button { all: unset; box-sizing: border-box; width: ${controls.buttonWidth}px; height: 100%;
           display: flex; align-items: center; justify-content: center;
           background: var(--eo-controls-bg); color: var(--eo-controls-ink); cursor: default; }
         button:hover { background: color-mix(in srgb, var(--eo-controls-ink) 14%, var(--eo-controls-bg)); }
         button[data-action="close"]:hover { background: ${close}; color: ${controls.platform === 'windows' ? '#fff' : 'var(--eo-controls-ink)'}; }
         svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1; }
-      </style>` +
-      ['minimize', 'maximize', 'close']
-        .map(
-          (action) =>
-            `<button type="button" data-action="${action}" aria-label="${LABELS[action]}" title="${LABELS[action]}"><svg viewBox="0 0 12 12">${ICONS[action]}</svg></button>`
-        )
-        .join('')
+      </style>` + '<div class="end" data-side="leading"></div><div class="end" data-side="trailing"></div>'
     root.addEventListener('click', (event) => {
       const button = event.target instanceof Element ? event.target.closest('button') : null
       if (button === null) return
@@ -275,7 +330,7 @@
       void window_(action === 'maximize' ? 'toggleMaximize' : action)
     })
     document.body.appendChild(host)
-    paint()
+    placeControls()
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', drawControls, { once: true })
@@ -284,9 +339,15 @@
   Object.defineProperty(window, '__EO_SHELL_CHROME__', {
     value: (update) => {
       const fullScreen = state.fullScreen
-      Object.assign(state, update)
-      paint()
-      if (fullScreen !== state.fullScreen) rewriteAll()
+      const { leading, trailing, ...rest } = update
+      Object.assign(state, rest)
+      const moved = Array.isArray(leading) && Array.isArray(trailing)
+      if (moved) {
+        layout.leading = leading
+        layout.trailing = trailing
+        placeControls()
+      } else paint()
+      if (moved || fullScreen !== state.fullScreen) rewriteAll()
     }
   })
 })()

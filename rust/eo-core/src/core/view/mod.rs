@@ -15,12 +15,15 @@
 //!   is asked to open one (`platform/shell.ts`). The window itself is the shell's, asked for
 //!   through the [`Machine`].
 //! - **The updater** (`updater.ts`, `ipc/updateCommands.ts`): the shell has no update feed yet
-//!   (Tauri's updater is phase 4, MIGRATION.md), and the backend it starts has none either
-//!   (`loadAutoUpdater` answers nothing), so these answer what the backend answers then: a build
-//!   that is not packaged is `unsupported`; a packaged one is the error saying the updater could
-//!   not be loaded, announced once with `updates:changed` as the backend's replaced controller
-//!   is. `manual` on macOS (EO-698). Nothing is ever staged, so `updates:install` never asks to
-//!   restart and `updates:openReleasePage` never opens anything.
+//!   (an updater is the person's decision, ARCHITECTURE.md §21.9), and the backend it starts has
+//!   none either (`loadAutoUpdater` answers nothing). A build that is not packaged is
+//!   `unsupported`, as the backend answers it, and Settings → Updates says it runs from source
+//!   and offers no button. A packaged one offers no control that would do nothing (invariant 12):
+//!   it is `manual`, which leaves Settings → Updates out and never draws the corner card, and its
+//!   status says plainly that updates come with the next release. It is announced once with
+//!   `updates:changed`, as the backend's replaced controller is. `manual` on macOS too (EO-698).
+//!   Nothing is ever staged, so `updates:install` never asks to restart and
+//!   `updates:openReleasePage` never opens anything.
 //!
 //! Every answer goes through the contract's request schema first ([`check`]), as
 //! `handleIpcRequest` does, and the pushes go out as the backend's own (`pushed`), so its
@@ -258,15 +261,17 @@ pub struct Updates {
 impl Updates {
     /// The status every `updates:*` that reports one answers with.
     pub fn status(self) -> Value {
-        let mut status = if self.packaged {
-            json!({
+        if self.packaged {
+            // Updated by hand, whatever the platform: there is no updater to check with, so no
+            // surface offers a button that would do nothing.
+            return json!({
                 "state": "error",
-                "message": "The updater could not be loaded, so this build cannot check for updates.",
+                "message": "This build does not update itself: updates come with the next release.",
                 "lastCheckedAt": null,
-            })
-        } else {
-            json!({ "state": "unsupported" })
-        };
+                "manual": true,
+            });
+        }
+        let mut status = json!({ "state": "unsupported" });
         if self.manual {
             status["manual"] = Value::Bool(true);
         }

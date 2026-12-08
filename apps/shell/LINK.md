@@ -304,8 +304,8 @@ both sides. The host's timers due at that instant then fire at the `quiet` that 
 
 ## The renderer's side
 
-The shell gives each window a `window.eo` before any page script runs, with the preload's shape
-(`apps/desktop/src/preload/ipc.ts`): `ipc.invoke(channel, payload)` resolves with the
+The shell gives each window a `window.eo` before any page script runs, with the shape the Electron
+preload had (`apps/desktop/src/preload/index.d.ts`): `ipc.invoke(channel, payload)` resolves with the
 `IpcResult`, and `ipc.subscribe(channel, callback)` receives the payloads pushed on
 `push:<channel>`. The renderer therefore takes its desktop path (`renderer/src/ipc/bridge.ts`,
 `machineAvailable: true`) and shows exactly what the Electron app shows.
