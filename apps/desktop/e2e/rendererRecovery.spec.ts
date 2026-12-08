@@ -22,7 +22,7 @@ import { expect } from "./support/expect.js";
  * window's title, which the page sets and the shell copies to the window,
  * is marked before the kill and is the page's own again once a fresh load
  * has parsed it; a new web process is running; and EO's log says each step
- * in the Electron build's words.
+ * in the Electron build's words, and that the reload's page loaded.
  *
  * Linux only: WebKitGTK's web process is a child of the shell there, and the
  * window and the dialog are found through `xdotool` (`support/quit.ts` says why).
@@ -123,6 +123,7 @@ test("a web process that dies is reloaded, and the window draws EO again", async
 
     await expect.poll(() => count(log, "[eo] the main window's renderer process is gone: crashed"), { timeout: 10_000 }).toBe(1);
     expect(count(log, "[eo] reloading the main window (1 of 3)")).toBe(1);
+    await expect.poll(() => count(log, "[eo] the main window loaded again (reload 1 of 3)"), { timeout: 30_000 }).toBe(1);
     // A fresh load, a second later: the page's own title on the window, in a web process of its own.
     await expect.poll(() => titleOf(window), { message: "the window's title after the reload", timeout: 30_000 }).not.toBe("before the crash");
     expect(titleOf(window)).not.toBe("");
@@ -158,7 +159,8 @@ test("after three reloads the person is told, and Try again loads the page", asy
       await crash(app);
       await expect.poll(() => count(log, `[eo] reloading the main window (${reload} of 3)`), { timeout: 10_000 }).toBe(1);
       try {
-        await expect.poll(title, { message: `the page after reload ${reload}`, timeout: 30_000 }).not.toBe("before the crashes");
+        await expect.poll(() => count(log, `[eo] the main window loaded again (reload ${reload} of 3)`), { message: `reload ${reload}'s page loaded`, timeout: 30_000 }).toBe(1);
+        await expect.poll(title, { message: `the page after reload ${reload}`, timeout: 10_000 }).not.toBe("before the crashes");
       } catch (error) {
         // Said, since WebKitWebDriver's session is gone with the page and the window is all there is.
         const tail = logged(log).split("\n").slice(-40).join("\n");
@@ -183,7 +185,8 @@ test("after three reloads the person is told, and Try again loads the page", asy
     xdotool(["windowfocus", "--sync", dialog]);
     xdotool(["key", "--clearmodifiers", "Return"]);
     await expect.poll(() => count(log, "[eo] reloading the main window, as the person asked"), { timeout: 10_000 }).toBe(1);
-    await expect.poll(title, { message: "the page, as the person asked", timeout: 30_000 }).not.toBe("before the crashes");
+    await expect.poll(() => count(log, "[eo] the main window loaded again, as the person asked"), { timeout: 30_000 }).toBe(1);
+    await expect.poll(title, { message: "the page, as the person asked", timeout: 10_000 }).not.toBe("before the crashes");
     expect(webProcesses(app).length).toBeGreaterThan(0);
     expect(windowTitled(GAVE_UP)).toBe("");
   } finally {

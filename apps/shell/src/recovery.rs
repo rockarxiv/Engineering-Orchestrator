@@ -56,6 +56,8 @@ pub struct Recovery {
     pending: bool,
     failed: bool,
     last_problem: String,
+    /// The reload a finished load would be, until one has said so.
+    reloading: Option<String>,
 }
 
 impl Recovery {
@@ -81,12 +83,29 @@ impl Recovery {
     pub fn loading_again(&mut self) {
         self.pending = false;
         self.failed = false;
+        self.reloading = Some(format!(
+            " (reload {} of {MAIN_RENDERER_RELOADS})",
+            self.reloads
+        ));
     }
 
     /// The person pressed "Try again": the count starts over.
     pub fn try_again(&mut self) {
         self.reloads = 0;
         self.loading_again();
+        self.reloading = Some(", as the person asked".to_owned());
+    }
+
+    /// A load finished. Where it was a reload's and EO's page loaded, rather than an error page,
+    /// the log line that says so, once: what a person reading the log, or a test watching from
+    /// outside the page, has to go on once a crash took the page's own voice with it.
+    pub fn finished(&mut self) -> Option<String> {
+        if self.failed {
+            return None;
+        }
+        self.reloading
+            .take()
+            .map(|which| format!("[eo] the main window loaded again{which}"))
     }
 
     /// Whether a finished load is EO's page having loaded, rather than an error page finishing.
@@ -165,6 +184,15 @@ impl MainRecovery {
     /// Whether a finished load is EO's page having loaded ([`Recovery::counts_as_loaded`]).
     pub fn counts_as_loaded(&self) -> bool {
         self.state().counts_as_loaded()
+    }
+
+    /// A load of the main window finished ([`Recovery::finished`]).
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    pub fn load_finished(&self) {
+        let said = self.state().finished();
+        if let Some(said) = said {
+            eprintln!("{said}");
+        }
     }
 
     /// Hears the window's webview, and remembers the page it was made with.
@@ -310,6 +338,12 @@ mod linux {
                 // WebKit's own error page is left to draw, as Chromium's is.
                 false
             });
+            let finished = Arc::clone(&recovery);
+            webview.connect_load_changed(move |_, event| {
+                if event == LoadEvent::Finished {
+                    finished.load_finished();
+                }
+            });
             webview.connect_web_process_terminated(move |_, reason| {
                 let reason = match reason {
                     WebProcessTerminationReason::Crashed => "crashed",
@@ -363,6 +397,7 @@ mod windows {
                     let mut success = BOOL::default();
                     unsafe { args.IsSuccess(&mut success)? };
                     if success.as_bool() {
+                        completed.load_finished();
                         return Ok(());
                     }
                     let mut status = COREWEBVIEW2_WEB_ERROR_STATUS::default();
@@ -458,6 +493,38 @@ mod tests {
             recovery.problem("again".into()),
             Next::Reload { attempt: 1, .. }
         ));
+    }
+
+    #[test]
+    fn a_reload_that_loads_says_so_once() {
+        let mut recovery = Recovery::default();
+        // The first load is no reload.
+        assert_eq!(recovery.finished(), None);
+        recovery.problem("the renderer process crashed".into());
+        // The error page, or the dying load, finishing before the reload starts.
+        assert_eq!(recovery.finished(), None);
+        recovery.loading_again();
+        assert_eq!(
+            recovery.finished().as_deref(),
+            Some("[eo] the main window loaded again (reload 1 of 3)")
+        );
+        assert_eq!(recovery.finished(), None);
+        // A reload whose load failed says nothing; the next reload's does.
+        recovery.problem("crashed".into());
+        recovery.loading_again();
+        recovery.problem("Could not connect (error 2)".into());
+        assert_eq!(recovery.finished(), None);
+        recovery.loading_again();
+        assert_eq!(
+            recovery.finished().as_deref(),
+            Some("[eo] the main window loaded again (reload 3 of 3)")
+        );
+        recovery.problem("crashed".into());
+        recovery.try_again();
+        assert_eq!(
+            recovery.finished().as_deref(),
+            Some("[eo] the main window loaded again, as the person asked")
+        );
     }
 
     #[test]
