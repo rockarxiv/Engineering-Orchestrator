@@ -32,12 +32,14 @@
 //! through [`pattern`].
 //!
 //! **What is not read here** is [`Compiled::Unknown`], and whoever asked leaves the call to the
-//! backend as before: `$id` and anchors (which move a reference's base), `$dynamicRef` and `$recursiveRef`, `unevaluatedProperties` and
+//! backend as before: an `$id` or a reference whose URI `fast-uri` might rewrite ([`ids`] reads
+//! the rest, W8 LF-4), `$dynamicRef` and `$recursiveRef`, `unevaluatedProperties` and
 //! `unevaluatedItems`, `$async`, a `$ref` that is not a plain pointer into the document, a
 //! `pattern` JavaScript and `regex` do not read alike or that JavaScript refuses (V8's sentence),
 //! a property named after one of `Object.prototype`'s, and references that return to the same
 //! value without reading further (which JavaScript overflows its stack on).
 
+mod ids;
 pub mod pattern;
 
 use std::cell::RefCell;
@@ -124,6 +126,16 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
     if let Some(reason) = unread(document, compiling_only) {
         return Compiled::Unknown(reason);
     }
+    // `_addSchema`: the ids and anchors registered (`getSchemaRefs`) before the meta-schema is
+    // asked, so what that throws comes first.
+    let ids = if ids::needed(document) {
+        match ids::Registry::build(document, dialect) {
+            Ok(registry) => Some(registry),
+            Err(stop) => return stop,
+        }
+    } else {
+        None
+    };
     // `validateSchema`.
     if keywords
         .get("$schema")
@@ -135,7 +147,11 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
     if !faults.is_empty() {
         return Compiled::Throws(format!("schema is invalid: {}", errors_text(&faults)));
     }
-    let scope = Scope::document(document);
+    let scope = Scope {
+        documents: vec![("", document)],
+        dialect,
+        ids,
+    };
     let mut walk = Walk {
         scope: &scope,
         compiled: HashSet::new(),
@@ -143,7 +159,7 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
         visits: 0,
         compiling_only,
     };
-    walk.compiled.insert(std::ptr::from_ref(document));
+    walk.compiled.insert((std::ptr::from_ref(document), 0));
     if let Err(stop) = walk.schema(0, document) {
         return stop;
     }
@@ -326,9 +342,7 @@ impl Dialect {
 }
 
 /// Keywords whose reading is not ported: any of them anywhere is [`Compiled::Unknown`].
-const UNREAD: [(&str, &str); 9] = [
-    ("$id", "an $id"),
-    ("$anchor", "an $anchor"),
+const UNREAD: [(&str, &str); 7] = [
     ("$dynamicAnchor", "a $dynamicAnchor"),
     ("$dynamicRef", "a $dynamicRef"),
     ("$recursiveAnchor", "a $recursiveAnchor"),
@@ -612,10 +626,13 @@ enum Pointed<'a> {
     Unread,
 }
 
-/// The documents a reference may land in, by base URI, and the dialect they are read in.
+/// The documents a reference may land in, by base URI, and the dialect they are read in. A
+/// document with an `$id` or an `$anchor` is one document whose references go through its
+/// [`ids::Registry`], and a `doc` is then the index of a base the registry holds.
 struct Scope<'a> {
     documents: Vec<(&'a str, &'a Value)>,
     dialect: Dialect,
+    ids: Option<ids::Registry<'a>>,
 }
 
 impl<'a> Scope<'a> {
@@ -628,13 +645,19 @@ impl<'a> Scope<'a> {
                 .map(|(id, document)| (id.as_str(), document))
                 .collect(),
             dialect,
+            ids: None,
         }
     }
 
+    /// A document [`compile`] has vouched for.
     fn document(document: &'a Value) -> Scope<'a> {
+        let dialect = Dialect::declared(document);
         Scope {
             documents: vec![("", document)],
-            dialect: Dialect::declared(document),
+            dialect,
+            ids: ids::needed(document)
+                .then(|| ids::Registry::build(document, dialect).ok())
+                .flatten(),
         }
     }
 
@@ -648,6 +671,13 @@ impl<'a> Scope<'a> {
 
     /// `$ref` from a schema in document `doc`: the document and schema it names.
     fn resolve(&self, doc: usize, reference: &str) -> Pointed<'a> {
+        if let Some(ids) = &self.ids {
+            return match ids.reference(doc, reference) {
+                Ok(Some((target, schema))) => Pointed::Found(target, schema),
+                Ok(None) => Pointed::Missing,
+                Err(_) => Pointed::Unread,
+            };
+        }
         let (address, fragment) = reference.split_once('#').unwrap_or((reference, ""));
         let target = if address.is_empty() {
             doc
@@ -763,6 +793,10 @@ impl<'a> Scope<'a> {
         if !has_rules(self.dialect, keywords) {
             return;
         }
+        let doc = match &self.ids {
+            Some(ids) => ids.enter(doc, schema).unwrap_or(doc),
+            None => doc,
+        };
         // `getSchemaTypes` and `coerceAndCheckDataType`.
         let declared = declared_types(keywords);
         let mut types = declared.clone();
@@ -1476,7 +1510,7 @@ fn whole(value: f64) -> bool {
 struct Walk<'s, 'a> {
     scope: &'s Scope<'a>,
     /// The reference targets compiled already (ajv compiles each once).
-    compiled: HashSet<*const Value>,
+    compiled: HashSet<(*const Value, usize)>,
     /// Each schema's subschemas applied to the same value (`$ref`, `not`, `anyOf`, `oneOf`,
     /// `allOf`, `if`, `then`, `else`, the dependencies' schemas).
     edges: HashMap<*const Value, Vec<*const Value>>,
@@ -1506,6 +1540,10 @@ impl<'a> Walk<'_, 'a> {
         if !has_rules(d, keywords) {
             return Ok(());
         }
+        let doc = match &self.scope.ids {
+            Some(ids) => ids.enter(doc, schema).map_err(Compiled::Unknown)?,
+            None => doc,
+        };
         // `getSchemaTypes`.
         let types = declared_types(keywords);
         if types.contains(&"null") {
@@ -1716,6 +1754,23 @@ impl<'a> Walk<'_, 'a> {
         let Some(reference) = reference.as_str() else {
             return Err(Compiled::Unknown("a $ref that is not a string"));
         };
+        if let Some(ids) = &self.scope.ids {
+            return match ids.reference(doc, reference) {
+                Ok(Some((target, schema))) => {
+                    self.edge(from, schema);
+                    if self.compiled.insert((std::ptr::from_ref(schema), target)) {
+                        self.schema(target, schema)?;
+                    }
+                    Ok(())
+                }
+                // `MissingRefError`, from the base the referring schema is compiled with.
+                Ok(None) => Err(Compiled::Throws(format!(
+                    "can't resolve reference {reference} from id {}",
+                    ids.base(doc)
+                ))),
+                Err(reason) => Err(Compiled::Unknown(reason)),
+            };
+        }
         let plain = reference.starts_with('#')
             && reference[1..]
                 .chars()
@@ -1734,7 +1789,7 @@ impl<'a> Walk<'_, 'a> {
         match self.scope.resolve(doc, reference) {
             Pointed::Found(target, schema) => {
                 self.edge(from, schema);
-                if self.compiled.insert(std::ptr::from_ref(schema)) {
+                if self.compiled.insert((std::ptr::from_ref(schema), target)) {
                     self.schema(target, schema)?;
                 }
                 Ok(())
@@ -1904,6 +1959,9 @@ mod tests {
             &json!({ "properties": { "toString": { "type": "string" } } })
         ));
         assert!(!vouches(
+            &json!({ "$schema": "http://json-schema.org/draft-07/schema#", "$id": "https://example.com/s", "properties": { "a": { "$ref": "b.json?x=1" } } })
+        ));
+        assert!(vouches(
             &json!({ "$schema": "http://json-schema.org/draft-07/schema#", "$id": "https://example.com/s" })
         ));
         assert!(vouches(

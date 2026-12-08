@@ -8576,7 +8576,106 @@
       "$id": "https://example.com/a",
       "type": "string"
     },
-    "node": true
+    "results": [
+      {
+        "value": "a",
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
   },
   {
     "what": "an $anchor",
@@ -8589,7 +8688,115 @@
       },
       "$ref": "#x"
     },
-    "node": true
+    "results": [
+      {
+        "value": "a",
+        "issues": []
+      },
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
   },
   {
     "what": "a $dynamicRef",
@@ -8617,6 +8824,2826 @@
         }
       },
       "$ref": "#/$defs/a"
+    },
+    "node": true
+  },
+  {
+    "what": "$id: the root's own",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "type": "string"
+    },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: a $ref to the root by its id",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "type": "object",
+      "properties": {
+        "self": {
+          "$ref": "https://x.org/a/r.json"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "self": {
+            "self": 1
+          }
+        },
+        "issues": [
+          {
+            "path": [
+              "self",
+              "self"
+            ],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: a $ref of # beside the root's id",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "type": "object",
+      "properties": {
+        "self": {
+          "$ref": "#"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "self": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "self"
+            ],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: a nested document by a relative $ref",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json",
+          "type": "string"
+        }
+      },
+      "$ref": "b.json"
+    },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "a",
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: a nested document by its absolute URI",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json",
+          "type": "string"
+        }
+      },
+      "$ref": "https://x.org/a/b.json"
+    },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: a nested document's trailing #",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json#",
+          "type": "string"
+        }
+      },
+      "$ref": "b.json"
+    },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: a relative $ref that names nothing",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json",
+          "type": "string"
+        }
+      },
+      "$ref": "c.json"
+    },
+    "thrown": "can't resolve reference c.json from id https://x.org/a/r.json"
+  },
+  {
+    "what": "$id: a root id ending in # and a $ref elsewhere",
+    "document": {
+      "$id": "https://x.org/a/r.json#",
+      "$ref": "nope.json"
+    },
+    "thrown": "can't resolve reference nope.json from id https://x.org/a/r.json"
+  },
+  {
+    "what": "$id: an absolute $ref the document does not hold",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$ref": "https://example.com/other"
+    },
+    "thrown": "can't resolve reference https://example.com/other from id https://x.org/a/r.json"
+  },
+  {
+    "what": "$id: an absolute-path $ref",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "c": {
+          "$id": "/c.json",
+          "type": "null"
+        }
+      },
+      "properties": {
+        "c": {
+          "$ref": "/c.json"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "c": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "c"
+            ],
+            "message": "must be null"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: a nested id with no id at the root",
+    "document": {
+      "$defs": {
+        "b": {
+          "$id": "https://y.org/b.json",
+          "type": "string"
+        }
+      },
+      "$ref": "https://y.org/b.json"
+    },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: an unregistered URI with no id at the root",
+    "document": {
+      "$defs": {
+        "b": {
+          "$id": "https://y.org/b.json",
+          "type": "string"
+        }
+      },
+      "$ref": "https://y.org/c.json"
+    },
+    "thrown": "can't resolve reference https://y.org/c.json from id #"
+  },
+  {
+    "what": "$id: a pointer resolved against a nested document",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json",
+          "$defs": {
+            "n": {
+              "type": "integer"
+            }
+          },
+          "type": "object",
+          "properties": {
+            "v": {
+              "$ref": "#/$defs/n"
+            }
+          }
+        }
+      },
+      "$ref": "b.json"
+    },
+    "results": [
+      {
+        "value": {
+          "v": "x"
+        },
+        "issues": [
+          {
+            "path": [
+              "v"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "v": 1
+        },
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: a sibling resolved against a nested document's directory",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "a": {
+          "$id": "sub/a.json",
+          "type": "object",
+          "properties": {
+            "p": {
+              "$ref": "c.json"
+            }
+          }
+        },
+        "c": {
+          "$id": "sub/c.json",
+          "type": "integer"
+        }
+      },
+      "$ref": "sub/a.json"
+    },
+    "results": [
+      {
+        "value": {
+          "p": "x"
+        },
+        "issues": [
+          {
+            "path": [
+              "p"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: a pointer from the root into a nested document",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json",
+          "$defs": {
+            "n": {
+              "type": "integer",
+              "minimum": 2
+            }
+          }
+        }
+      },
+      "properties": {
+        "v": {
+          "$ref": "b.json#/$defs/n"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "v": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "v"
+            ],
+            "message": "must be >= 2"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: a pointer through properties keeps its base",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "properties": {
+        "a": {
+          "$id": "a.json",
+          "type": "string"
+        },
+        "b": {
+          "$ref": "#/properties/a"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "a": 1,
+          "b": 2
+        },
+        "issues": [
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [
+              "b"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: a property named $id",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "type": "string"
+        },
+        "b": {
+          "$ref": "#/properties/$id"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "$id": 1,
+          "b": 2
+        },
+        "issues": [
+          {
+            "path": [
+              "$id"
+            ],
+            "message": "must be string"
+          },
+          {
+            "path": [
+              "b"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: an empty nested $id",
+    "document": {
+      "$defs": {
+        "a": {
+          "$id": "",
+          "type": "string"
+        }
+      },
+      "$ref": "#/$defs/a"
+    },
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: a nested $id with a fragment (2020-12 refuses it)",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json#frag"
+        }
+      }
+    },
+    "thrown": "schema is invalid: data/$defs/b/$id must match pattern \"^[^#]*#?$\""
+  },
+  {
+    "what": "$id: the same id twice",
+    "document": {
+      "$defs": {
+        "b": {
+          "$id": "https://y.org/b.json"
+        },
+        "c": {
+          "$id": "https://y.org/b.json"
+        }
+      }
+    },
+    "thrown": "reference \"https://y.org/b.json\" resolves to more than one schema"
+  },
+  {
+    "what": "$id: a nested id that is the root's",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "https://x.org/a/r.json"
+        }
+      }
+    },
+    "thrown": "schema with key or id \"https://x.org/a/r.json\" already exists"
+  },
+  {
+    "what": "$id: an id inside prefixItems is not registered",
+    "document": {
+      "prefixItems": [
+        {
+          "$id": "https://y.org/p.json",
+          "type": "string"
+        }
+      ],
+      "$ref": "https://y.org/p.json"
+    },
+    "thrown": "can't resolve reference https://y.org/p.json from id #"
+  },
+  {
+    "what": "$id: an id under an unknown keyword is registered",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "x-parts": {
+        "$id": "part.json",
+        "type": "integer"
+      },
+      "properties": {
+        "p": {
+          "$ref": "part.json"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "p": "x"
+        },
+        "issues": [
+          {
+            "path": [
+              "p"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: nested documents three deep",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b/",
+          "$defs": {
+            "c": {
+              "$id": "c.json",
+              "$defs": {
+                "d": {
+                  "$id": "d.json",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "properties": {
+        "d": {
+          "$ref": "b/d.json"
+        },
+        "c": {
+          "$ref": "https://x.org/a/b/c.json"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "d": 1,
+          "c": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "d"
+            ],
+            "message": "must be boolean"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: required and errors inside a nested document",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "item": {
+          "$id": "item.json",
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "n"
+          ]
+        }
+      },
+      "type": "array",
+      "items": {
+        "$ref": "item.json"
+      }
+    },
+    "results": [
+      {
+        "value": [
+          {},
+          {
+            "n": "x"
+          },
+          {
+            "n": 1
+          }
+        ],
+        "issues": [
+          {
+            "path": [
+              "0",
+              "n"
+            ],
+            "message": "must have required property 'n'"
+          },
+          {
+            "path": [
+              "1",
+              "n"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be object"
+          },
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$anchor: with an id at the root",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$anchor": "foo",
+          "type": "integer"
+        }
+      },
+      "$ref": "#foo"
+    },
+    "results": [
+      {
+        "value": "s",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$anchor: in a nested document",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json",
+          "$anchor": "foo",
+          "type": "integer"
+        }
+      },
+      "$ref": "b.json#foo"
+    },
+    "results": [
+      {
+        "value": "s",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$anchor: one that names nothing",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$anchor": "foo"
+        }
+      },
+      "$ref": "#bar"
+    },
+    "thrown": "can't resolve reference #bar from id https://x.org/a/r.json"
+  },
+  {
+    "what": "$anchor: one with no id anywhere that names nothing",
+    "document": {
+      "$defs": {
+        "b": {
+          "$anchor": "foo"
+        }
+      },
+      "$ref": "#bar"
+    },
+    "thrown": "can't resolve reference #bar from id #"
+  },
+  {
+    "what": "$anchor: an invalid one",
+    "document": {
+      "$defs": {
+        "b": {
+          "$anchor": "1foo",
+          "type": "integer"
+        }
+      }
+    },
+    "thrown": "invalid anchor \"1foo\""
+  },
+  {
+    "what": "$anchor: the same anchor twice",
+    "document": {
+      "$defs": {
+        "a": {
+          "$anchor": "foo",
+          "type": "string"
+        },
+        "b": {
+          "$anchor": "foo",
+          "type": "integer"
+        }
+      }
+    },
+    "thrown": "reference \"#foo\" resolves to more than one schema"
+  },
+  {
+    "what": "$anchor: the same anchor twice under an id",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "a": {
+          "$anchor": "foo",
+          "type": "string"
+        },
+        "b": {
+          "$anchor": "foo",
+          "type": "integer"
+        }
+      }
+    },
+    "thrown": "reference \"https://x.org/a/r.json#foo\" resolves to more than one schema"
+  },
+  {
+    "what": "$anchor: in draft-07, registered all the same",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$id": "https://x.org/a/r.json",
+      "definitions": {
+        "b": {
+          "$anchor": "foo",
+          "type": "integer"
+        }
+      },
+      "$ref": "#foo"
+    },
+    "results": [
+      {
+        "value": "s",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: draft-07, an anchor spelled as an $id",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$id": "https://x.org/a/r.json",
+      "definitions": {
+        "b": {
+          "$id": "#foo",
+          "type": "integer"
+        }
+      },
+      "$ref": "#foo"
+    },
+    "results": [
+      {
+        "value": "s",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: draft-07, definitions and a relative $ref",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$id": "https://x.org/a/r.json",
+      "definitions": {
+        "s": {
+          "$id": "s.json",
+          "type": "string",
+          "minLength": 2
+        }
+      },
+      "properties": {
+        "a": {
+          "$ref": "s.json"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "a": "x"
+        },
+        "issues": [
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must NOT have fewer than 2 characters"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "$id: 2019-09 with an anchor",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$anchor": "foo",
+          "type": "integer"
+        }
+      },
+      "properties": {
+        "a": {
+          "$ref": "#foo"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "a": "s"
+        },
+        "issues": [
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "$id: a nested document whose root is only a $ref",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "b": {
+          "$id": "b.json",
+          "$defs": {
+            "c": {
+              "type": "integer"
+            }
+          },
+          "$ref": "#/$defs/c"
+        }
+      },
+      "$ref": "b.json"
+    },
+    "node": true
+  },
+  {
+    "what": "$id: a $defs entry named $id",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "$id": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/$id"
+        }
+      }
+    },
+    "node": true
+  },
+  {
+    "what": "$id: an upper-case host",
+    "document": {
+      "$id": "https://X.org/a/r.json",
+      "type": "string"
+    },
+    "node": true
+  },
+  {
+    "what": "$id: a reference with dot segments",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$defs": {
+        "c": {
+          "$id": "c.json",
+          "type": "null"
+        }
+      },
+      "$ref": "../a/c.json"
+    },
+    "node": true
+  },
+  {
+    "what": "$id: a reference with a query",
+    "document": {
+      "$id": "https://x.org/a/r.json",
+      "$ref": "c.json?x=1"
     },
     "node": true
   },
@@ -10705,7 +13732,111 @@
       "$id": "http://example.com/s",
       "type": "string"
     },
-    "node": true
+    "results": [
+      {
+        "value": 1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be string"
+          }
+        ]
+      }
+    ]
   },
   {
     "what": "2019-09",

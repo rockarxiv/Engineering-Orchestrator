@@ -526,7 +526,7 @@ impl Pusher for Backend {
     }
 }
 
-/// A role carrying a schema the core's judge does not read (an `$id`, W8 LD-3): ajv
+/// A role carrying a schema the core's judge does not read (a `$dynamicAnchor`, W8 LD-3): ajv
 /// decides whether EO can read it, so the check and the import are the backend's whole, with
 /// nothing written here and the person asked for a file no more than once.
 #[test]
@@ -545,7 +545,7 @@ fn a_document_only_the_backend_can_judge_is_handed_back() {
         .expect("an export the recording holds");
     let mut document: Value = serde_json::from_str(exported).expect("the exported document");
     document["roles"][0]["schemasByAction"]["made_up"] = json!({
-        "$id": "https://example.com/made-up",
+        "$dynamicAnchor": "made-up",
         "type": "object",
         "properties": { "result": { "enum": ["done"] } },
         "required": ["result"],

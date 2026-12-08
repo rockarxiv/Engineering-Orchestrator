@@ -17,8 +17,9 @@ import { holdTo } from "../testing/portedRecorder.js";
  * an empty `enum`, `nullable` without `type`, the retired `id`, a `$ref` that names nothing).
  * Each is held to the values it names and to a few of every type.
  *
- * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: `$id` and
- * anchors, dynamic and recursive references, `unevaluated*`, a pattern
+ * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: an `$id` or
+ * a reference `fast-uri` might rewrite (an upper-case host, dot segments, a query) or that
+ * overflows ajv's stack, dynamic and recursive references, `unevaluated*`, a pattern
  * JavaScript and Rust's `regex` do not read alike, a property named after `Object.prototype`'s,
  * a reference to a meta-schema.
  * apps/shell's `tests/ported/ajv_judge.rs` replays them.
@@ -52,6 +53,7 @@ interface Case {
 const DIALECT = "https://json-schema.org/draft/2020-12/schema";
 const D07 = "http://json-schema.org/draft-07/schema#";
 const D19 = "https://json-schema.org/draft/2019-09/schema";
+const X = "https://x.org/a/r.json";
 
 const MADE: Made[] = [
   // Booleans and the empty document.
@@ -195,11 +197,54 @@ const MADE: Made[] = [
   { what: "a $ref into properties", document: { properties: { a: { type: "integer" }, b: { $ref: "#/properties/a" } } }, values: [{ a: 1, b: "x" }] },
   { what: "a $ref that names nothing", document: { $ref: "#/$defs/missing" } },
   { what: "a $ref elsewhere", document: { $ref: "https://example.com/schema" } },
-  { what: "an $id", document: { $id: "https://example.com/a", type: "string" }, values: ["a"], node: true },
-  { what: "an $anchor", document: { $defs: { a: { $anchor: "x", type: "string" } }, $ref: "#x" }, node: true },
+  { what: "an $id", document: { $id: "https://example.com/a", type: "string" }, values: ["a"] },
+  { what: "an $anchor", document: { $defs: { a: { $anchor: "x", type: "string" } }, $ref: "#x" }, values: ["a", 1] },
   { what: "a $dynamicRef", document: { $dynamicRef: "#meta" }, node: true },
   { what: "unevaluatedProperties", document: { unevaluatedProperties: false }, values: [{ a: 1 }], node: true },
   { what: "a reference cycle", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { $ref: "#/$defs/a" } }, $ref: "#/$defs/a" }, node: true },
+  // `$id` and anchors, registered as `getSchemaRefs` registers them and resolved as `resolveRef`
+  // resolves them against the base each schema is compiled with.
+  { what: "$id: the root's own", document: { $id: X, type: "string" }, values: [1] },
+  { what: "$id: a $ref to the root by its id", document: { $id: X, type: "object", properties: { self: { $ref: X } } }, values: [{ self: { self: 1 } }] },
+  { what: "$id: a $ref of # beside the root's id", document: { $id: X, type: "object", properties: { self: { $ref: "#" } } }, values: [{ self: 1 }] },
+  { what: "$id: a nested document by a relative $ref", document: { $id: X, $defs: { b: { $id: "b.json", type: "string" } }, $ref: "b.json" }, values: [1, "a"] },
+  { what: "$id: a nested document by its absolute URI", document: { $id: X, $defs: { b: { $id: "b.json", type: "string" } }, $ref: "https://x.org/a/b.json" }, values: [1] },
+  { what: "$id: a nested document's trailing #", document: { $id: X, $defs: { b: { $id: "b.json#", type: "string" } }, $ref: "b.json" }, values: [1] },
+  { what: "$id: a relative $ref that names nothing", document: { $id: X, $defs: { b: { $id: "b.json", type: "string" } }, $ref: "c.json" } },
+  { what: "$id: a root id ending in # and a $ref elsewhere", document: { $id: `${X}#`, $ref: "nope.json" } },
+  { what: "$id: an absolute $ref the document does not hold", document: { $id: X, $ref: "https://example.com/other" } },
+  { what: "$id: an absolute-path $ref", document: { $id: X, $defs: { c: { $id: "/c.json", type: "null" } }, properties: { c: { $ref: "/c.json" } } }, values: [{ c: 1 }] },
+  { what: "$id: a nested id with no id at the root", document: { $defs: { b: { $id: "https://y.org/b.json", type: "string" } }, $ref: "https://y.org/b.json" }, values: [1] },
+  { what: "$id: an unregistered URI with no id at the root", document: { $defs: { b: { $id: "https://y.org/b.json", type: "string" } }, $ref: "https://y.org/c.json" } },
+  { what: "$id: a pointer resolved against a nested document", document: { $id: X, $defs: { b: { $id: "b.json", $defs: { n: { type: "integer" } }, type: "object", properties: { v: { $ref: "#/$defs/n" } } } }, $ref: "b.json" }, values: [{ v: "x" }, { v: 1 }] },
+  { what: "$id: a sibling resolved against a nested document's directory", document: { $id: X, $defs: { a: { $id: "sub/a.json", type: "object", properties: { p: { $ref: "c.json" } } }, c: { $id: "sub/c.json", type: "integer" } }, $ref: "sub/a.json" }, values: [{ p: "x" }] },
+  { what: "$id: a pointer from the root into a nested document", document: { $id: X, $defs: { b: { $id: "b.json", $defs: { n: { type: "integer", minimum: 2 } } } }, properties: { v: { $ref: "b.json#/$defs/n" } } }, values: [{ v: 1 }] },
+  { what: "$id: a pointer through properties keeps its base", document: { $id: X, properties: { a: { $id: "a.json", type: "string" }, b: { $ref: "#/properties/a" } } }, values: [{ a: 1, b: 2 }] },
+  { what: "$id: a property named $id", document: { $id: X, type: "object", properties: { $id: { type: "string" }, b: { $ref: "#/properties/$id" } } }, values: [{ $id: 1, b: 2 }] },
+  { what: "$id: an empty nested $id", document: { $defs: { a: { $id: "", type: "string" } }, $ref: "#/$defs/a" }, values: [1] },
+  { what: "$id: a nested $id with a fragment (2020-12 refuses it)", document: { $id: X, $defs: { b: { $id: "b.json#frag" } } } },
+  { what: "$id: the same id twice", document: { $defs: { b: { $id: "https://y.org/b.json" }, c: { $id: "https://y.org/b.json" } } } },
+  { what: "$id: a nested id that is the root's", document: { $id: X, $defs: { b: { $id: X } } } },
+  { what: "$id: an id inside prefixItems is not registered", document: { prefixItems: [{ $id: "https://y.org/p.json", type: "string" }], $ref: "https://y.org/p.json" } },
+  { what: "$id: an id under an unknown keyword is registered", document: { $id: X, "x-parts": { $id: "part.json", type: "integer" }, properties: { p: { $ref: "part.json" } } }, values: [{ p: "x" }] },
+  { what: "$id: nested documents three deep", document: { $id: X, $defs: { b: { $id: "b/", $defs: { c: { $id: "c.json", $defs: { d: { $id: "d.json", type: "boolean" } } } } } }, properties: { d: { $ref: "b/d.json" }, c: { $ref: "https://x.org/a/b/c.json" } } }, values: [{ d: 1, c: 1 }] },
+  { what: "$id: required and errors inside a nested document", document: { $id: X, $defs: { item: { $id: "item.json", type: "object", properties: { n: { type: "integer" } }, required: ["n"] } }, type: "array", items: { $ref: "item.json" } }, values: [[{}, { n: "x" }, { n: 1 }]] },
+  { what: "$anchor: with an id at the root", document: { $id: X, $defs: { b: { $anchor: "foo", type: "integer" } }, $ref: "#foo" }, values: ["s"] },
+  { what: "$anchor: in a nested document", document: { $id: X, $defs: { b: { $id: "b.json", $anchor: "foo", type: "integer" } }, $ref: "b.json#foo" }, values: ["s"] },
+  { what: "$anchor: one that names nothing", document: { $id: X, $defs: { b: { $anchor: "foo" } }, $ref: "#bar" } },
+  { what: "$anchor: one with no id anywhere that names nothing", document: { $defs: { b: { $anchor: "foo" } }, $ref: "#bar" } },
+  { what: "$anchor: an invalid one", document: { $defs: { b: { $anchor: "1foo", type: "integer" } } } },
+  { what: "$anchor: the same anchor twice", document: { $defs: { a: { $anchor: "foo", type: "string" }, b: { $anchor: "foo", type: "integer" } } } },
+  { what: "$anchor: the same anchor twice under an id", document: { $id: X, $defs: { a: { $anchor: "foo", type: "string" }, b: { $anchor: "foo", type: "integer" } } } },
+  { what: "$anchor: in draft-07, registered all the same", document: { $schema: D07, $id: X, definitions: { b: { $anchor: "foo", type: "integer" } }, $ref: "#foo" }, values: ["s"] },
+  { what: "$id: draft-07, an anchor spelled as an $id", document: { $schema: D07, $id: X, definitions: { b: { $id: "#foo", type: "integer" } }, $ref: "#foo" }, values: ["s"] },
+  { what: "$id: draft-07, definitions and a relative $ref", document: { $schema: D07, $id: X, definitions: { s: { $id: "s.json", type: "string", minLength: 2 } }, properties: { a: { $ref: "s.json" } } }, values: [{ a: "x" }] },
+  { what: "$id: 2019-09 with an anchor", document: { $schema: D19, $id: X, $defs: { b: { $anchor: "foo", type: "integer" } }, properties: { a: { $ref: "#foo" } } }, values: [{ a: "s" }] },
+  { what: "$id: a nested document whose root is only a $ref", document: { $id: X, $defs: { b: { $id: "b.json", $defs: { c: { type: "integer" } }, $ref: "#/$defs/c" } }, $ref: "b.json" }, node: true },
+  { what: "$id: a $defs entry named $id", document: { $id: X, $defs: { $id: { type: "string" } }, properties: { a: { $ref: "#/$defs/$id" } } }, node: true },
+  { what: "$id: an upper-case host", document: { $id: "https://X.org/a/r.json", type: "string" }, node: true },
+  { what: "$id: a reference with dot segments", document: { $id: X, $defs: { c: { $id: "c.json", type: "null" } }, $ref: "../a/c.json" }, node: true },
+  { what: "$id: a reference with a query", document: { $id: X, $ref: "c.json?x=1" }, node: true },
   // The meta-schema's refusals.
   { what: "an unknown type", document: { type: "strin" } },
   { what: "a negative minLength", document: { minLength: -1 } },
@@ -241,7 +286,7 @@ const MADE: Made[] = [
   { what: "draft-07 a negative minItems", document: { $schema: D07, minItems: -1, required: ["a", "a"] } },
   { what: "draft-07 several refusals", document: { $schema: D07, type: 3, minimum: "a", items: [true, 4], required: [1], dependencies: { a: 3 } } },
   { what: "draft-07 the retired id", document: { $schema: D07, id: "x" } },
-  { what: "draft-07 $id", document: { $schema: D07, $id: "http://example.com/s", type: "string" }, node: true },
+  { what: "draft-07 $id", document: { $schema: D07, $id: "http://example.com/s", type: "string" }, values: [1] },
   // 2019-09, read by `Ajv2019`: a tuple as draft-07 spells it, with 2020-12's counts and
   // dependents; recursive references and `unevaluated*` left to the backend.
   { what: "2019-09", document: { $schema: D19, type: "string" }, values: [1] },
