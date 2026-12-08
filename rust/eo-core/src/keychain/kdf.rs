@@ -19,8 +19,8 @@ fn derive(password: &[u8], iterations: u32) -> [u8; KEY_BYTES] {
     key
 }
 
-/// linux's `basic_text` key, `v10`.
-#[cfg(any(target_os = "linux", test))]
+/// linux's `basic_text` key, `v10`. On every OS, since the shell's replays of recordings made on
+/// Linux (`apps/shell/tests/ported`) hand it to the core wherever they run.
 pub fn linux_v10() -> [u8; KEY_BYTES] {
     derive(b"peanuts", 1)
 }

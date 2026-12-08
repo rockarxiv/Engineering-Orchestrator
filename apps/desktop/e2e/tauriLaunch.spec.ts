@@ -10,8 +10,8 @@ import { processTree, quitApp, stacks, windowList } from "./support/tauri/macos.
 
 /**
  * The Tauri build on macOS, where nothing can drive its webview (rust/W8.md
- * E1, decided): it starts, its window opens, and it quits with nothing left
- * running. Behaviour is Linux's and Windows' to prove — the renderer is the
+ * E1, decided): it starts, its window opens, its core starts, and it quits
+ * with nothing left running. Behaviour is Linux's and Windows' to prove — the renderer is the
  * same code on all three.
  *
  * Only here: on macOS (`playwright.config.ts` runs nothing else there), and
@@ -72,8 +72,11 @@ test("the Tauri build starts, opens its window, and quits leaving nothing runnin
       throw new Error(`${error instanceof Error ? error.message : String(error)}\n${seen(pid!)}`, { cause: error });
     }
 
-    // The backend started beside it: a launch that opened a window over a dead backend has not started.
-    await expect.poll(() => processTree(pid!).length, { timeout: 30_000, message: "the shell and its backend are running" }).toBeGreaterThan(1);
+    // The core started behind it: a launch that opened a window over a core that never ran has not
+    // started. Since L1 no Node backend is spawned, and WKWebView's helpers are launchd's XPC
+    // services rather than the shell's children, so the shell's own word is what says so.
+    const said = () => (existsSync(output) ? readFileSync(output, "utf8") : "");
+    await expect.poll(() => said().includes("[eo] engine started"), { timeout: 30_000, message: "the core's engine started" }).toBe(true);
     const running = processTree(pid!);
 
     expect(quitApp(pid!), "the quit was sent").toBe(true);

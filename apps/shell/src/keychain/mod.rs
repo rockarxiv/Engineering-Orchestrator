@@ -38,6 +38,26 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
+/// `EO_PASSWORD_STORE=basic` on macOS: the Keychain is not asked, and there is no key, as when
+/// Chromium's Keychain lookup fails (`isEncryptionAvailable()` false).
+///
+/// Chromium reads `--password-store` on Linux alone, so Electron on macOS ignored the variable;
+/// only the e2e and the smoke tests set it, for Chromium's plaintext store as Playwright forces it
+/// on an Electron test. On macOS Playwright passes Chromium `--use-mock-keychain` for the same
+/// reason, and this is the shell's equivalent: a launch whose `HOME` is a scratch directory has no
+/// login keychain, and storing EO's key there makes the Security framework ask, on the main
+/// thread and before any window, for a keychain nobody is there to create.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn darwin_without_keychain(env: &dyn Fn(&str) -> Option<String>) -> Option<Keychain> {
+    (env("EO_PASSWORD_STORE").as_deref() == Some("basic")).then(|| Keychain {
+        scheme: "darwin",
+        v10: None,
+        v11: None,
+        backend: "basic_text".into(),
+        available: false,
+    })
+}
+
 /// The keychain for this user, as `hello.keychain` carries it.
 pub fn find(user_data: &Path) -> Keychain {
     #[cfg(target_os = "linux")]
@@ -48,7 +68,7 @@ pub fn find(user_data: &Path) -> Keychain {
     #[cfg(target_os = "macos")]
     {
         let _ = user_data;
-        macos::find()
+        darwin_without_keychain(&|name| std::env::var(name).ok()).unwrap_or_else(macos::find)
     }
     #[cfg(windows)]
     {
@@ -64,5 +84,34 @@ pub fn find(user_data: &Path) -> Keychain {
             backend: "unknown".into(),
             available: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn basic_on_macos_leaves_the_keychain_unasked_and_encryption_unavailable() {
+        let basic = darwin_without_keychain(&|name| {
+            (name == "EO_PASSWORD_STORE").then(|| "basic".to_owned())
+        })
+        .expect("basic is the Keychain left alone");
+        assert_eq!(
+            basic,
+            Keychain {
+                scheme: "darwin",
+                v10: None,
+                v11: None,
+                backend: "basic_text".into(),
+                available: false,
+            }
+        );
+        // Unset, or any other store, is the Keychain as Electron asks it.
+        assert_eq!(darwin_without_keychain(&|_| None), None);
+        assert_eq!(
+            darwin_without_keychain(&|_| Some("gnome-libsecret".to_owned())),
+            None
+        );
     }
 }
