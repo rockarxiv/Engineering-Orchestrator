@@ -67,10 +67,10 @@ If you would rather build it than download it:
 
 ```bash
 pnpm build --filter=@eo/desktop
-EO_BUNDLE_NODE="$(command -v node)" node scripts/shell-bundle.mjs
+node scripts/shell-bundle.mjs
 ```
 
-That runs `cargo tauri build` (install the Tauri CLI with `cargo install tauri-cli`) and leaves this platform's bundles under `apps/shell/target/release/bundle/`, with the Node you name shipped beside the app to run modules. Note that each platform's bundle has to be built on that platform, and nothing is signed.
+That runs `cargo tauri build` (install the Tauri CLI with `cargo install tauri-cli`) and leaves this platform's bundles under `apps/shell/target/release/bundle/`, with Node shipped beside the app to run modules: the official nodejs.org release `scripts/bundled-node.json` pins, downloaded once and checked against the SHA-256 nodejs.org publishes for it (set `EO_BUNDLE_NODE` to a `node` binary to ship that one instead). It needs curl and tar. Note that each platform's bundle has to be built on that platform, and nothing is signed.
 
 Your data lives in the standard place for your OS: `~/.config/EO` on Linux, `~/Library/Application Support/EO` on macOS, `%APPDATA%/EO` on Windows. Worktrees are cut into `~/.eo/worktrees/<TICKET-KEY>`.
 

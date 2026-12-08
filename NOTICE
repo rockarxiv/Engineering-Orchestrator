@@ -333,7 +333,7 @@ itself embeds, are as published by that project:
 - Node.js — MIT, <https://github.com/nodejs/node/blob/main/LICENSE>
 
 Node.js's `LICENSE`, which lists what it embeds, is the authoritative
-list for that binary.
+list for that binary; it ships beside it, as `app-resources/node/LICENSE`.
 
 ## Bundled components
 
