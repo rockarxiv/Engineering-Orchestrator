@@ -140,6 +140,10 @@ const env = {
   EO_SHELL_USER_DATA: userData,
   EO_SHELL_BACKEND: backend,
   EO_SHELL_NODE: process.execPath,
+  // What this test holds is the link to a Node backend, and since L1 (rust/W8.md) a launch spawns
+  // one only where a kill switch is set: this one hands the core back to Node, as Linux launched
+  // before L1. The launch with no Node is the e2e suite's, against the Tauri build.
+  EO_RUST_OFF: "core",
   // Chromium's plaintext store, as Playwright forces on an Electron e2e.
   EO_PASSWORD_STORE: "basic",
   EO_FAKE_BACKEND_LOG: join(scratch, "fake-backend.log"),
@@ -289,15 +293,34 @@ async function main() {
 
   // ─── The main window's chrome ───
 
+  // On Linux each end draws what the desktop's button layout puts there (ui.rs `button_layout`,
+  // GNOME's `button-layout`), so how many controls there are is this machine's to say; where
+  // they are and how big is the overlay's.
   const chrome = await run(`const host = document.querySelector('[data-eo-window-controls]');
+    const end = (side) => {
+      const group = host?.shadowRoot?.querySelector('[data-side="' + side + '"]');
+      const box = group?.getBoundingClientRect();
+      return { buttons: group?.querySelectorAll('button').length ?? 0, left: box?.left ?? null, right: box?.right ?? null, top: box?.top ?? null, width: box?.width ?? 0, height: box?.height ?? 0 };
+    };
     return {
-      buttons: host?.shadowRoot?.querySelectorAll('button').length ?? 0,
-      width: host?.getBoundingClientRect().width ?? 0,
-      height: host?.getBoundingClientRect().height ?? 0,
+      leading: end('leading'),
+      trailing: end('trailing'),
+      viewport: document.documentElement.clientWidth,
       overlay: navigator.windowControlsOverlay?.visible ?? null,
       rect: navigator.windowControlsOverlay?.getTitlebarAreaRect().height ?? null,
     }`);
-  check("the title bar overlay draws three controls, 96×51, at the top right", chrome.buttons === 3 && chrome.width === 96 && chrome.height === 51, JSON.stringify(chrome));
+  const drawnEnd = (end) => end.buttons === 0 || (end.width === end.buttons * 32 && end.height === 51 && end.top === 0);
+  check(
+    "the title bar overlay draws the desktop's controls, 32×51 each, at the ends of the title bar",
+    chrome.leading.buttons + chrome.trailing.buttons > 0 &&
+      drawnEnd(chrome.leading) &&
+      drawnEnd(chrome.trailing) &&
+      (chrome.leading.buttons === 0 || chrome.leading.left === 0) &&
+      (chrome.trailing.buttons === 0 || chrome.trailing.right === chrome.viewport),
+    JSON.stringify(chrome),
+  );
+  const leadingWidth = chrome.leading.buttons * 32;
+  const endsWidth = leadingWidth + chrome.trailing.buttons * 32;
   check("navigator.windowControlsOverlay answers as Electron's overlay does", chrome.overlay === true && chrome.rect === 51, JSON.stringify(chrome));
   const rewritten = await runAsync(`const done = arguments[arguments.length - 1];
     const probe = document.createElement('div');
@@ -308,7 +331,10 @@ async function main() {
     setTimeout(() => { const text = probe.getAttribute('style'); const box = probe.getBoundingClientRect(); probe.remove(); done({ kept, text, height: box.height, padding: getComputedStyle(document.body).getPropertyValue('x') }); }, 100);`);
   check(
     "env(titlebar-area-*) in an inline style is answered with the overlay's area",
-    rewritten.kept.includes("titlebar-area") && rewritten.text.includes("calc(100vw - 96px)") && !rewritten.text.includes("titlebar-area") && rewritten.height === 51,
+    rewritten.kept.includes("titlebar-area") &&
+      rewritten.text.includes(`100vw - ${leadingWidth}px - calc(100vw - ${endsWidth}px)`) &&
+      !rewritten.text.includes("titlebar-area") &&
+      rewritten.height === 51,
     JSON.stringify(rewritten),
   );
   const drag = await run(`const row = document.createElement('div'); row.className = 'app-drag';
