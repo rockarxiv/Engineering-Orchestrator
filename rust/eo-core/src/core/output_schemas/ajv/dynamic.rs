@@ -253,6 +253,11 @@ impl<'a> Scope<'a> {
     /// nothing set it first ([`Anchors`]); a reference calls what its name was set to where it
     /// was compiled with the name marked, and the function it runs in otherwise. Without
     /// [`Anchors`], a name the root anchors calls the root.
+    ///
+    /// Whether the rest of the group for any value runs. Where ajv compiles without
+    /// `allErrors`, a reference declares `let valid = false` and, once its call returns,
+    /// `let valid = true` in a block of its own, which leaves the first `false`; `cxt.ok(valid)`
+    /// then puts every keyword after it in the group under `if (valid)`, and none of them runs.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn dynamic_keywords(
         &self,
@@ -263,9 +268,9 @@ impl<'a> Scope<'a> {
         path: &mut Vec<String>,
         out: &mut Vec<Fault>,
         depth: usize,
-    ) {
+    ) -> bool {
         if self.dialect == Dialect::Draft07 {
-            return;
+            return true;
         }
         let at = std::ptr::from_ref(schema);
         for keyword in [
@@ -279,7 +284,13 @@ impl<'a> Scope<'a> {
             };
             if let Some(name) = anchor_name(keyword, value) {
                 if let Some(anchors) = &self.dynamic {
-                    anchors.set.borrow_mut().entry(name).or_insert((doc, at));
+                    let mut set = anchors.set.borrow_mut();
+                    if !set.contains_key(&name) && self.strict.get() > 0 && self.failed_strictly() {
+                        // After a failure ajv may not have come to the anchor.
+                        self.unsettled.set(true);
+                        return false;
+                    }
+                    set.entry(name).or_insert((doc, at));
                 }
                 continue;
             }
@@ -303,14 +314,21 @@ impl<'a> Scope<'a> {
                     .contains(name)
                     .then(|| (0, self.documents[0].1)),
             };
-            self.call(
-                target.unwrap_or_else(|| self.function.get()),
-                data,
-                path,
-                out,
-                depth,
-            );
+            // A function of its own: its variables start afresh.
+            self.in_function(|| {
+                self.call(
+                    target.unwrap_or_else(|| self.function.get()),
+                    data,
+                    path,
+                    out,
+                    depth,
+                )
+            });
+            if self.strict.get() > 0 {
+                return false;
+            }
         }
+        true
     }
 
     /// `callRef`: `target`'s function run on `data`, its errors added to `out`.
@@ -333,7 +351,14 @@ impl<'a> Scope<'a> {
             set,
         );
         if !self.active.borrow_mut().insert(running) {
-            self.throw(super::STACK_OVERFLOW);
+            // Where ajv compiles without `allErrors`, its code stops at the first keyword that
+            // fails; this reading runs every keyword, so after a failure ajv may never have come
+            // to this call.
+            if self.strict.get() > 0 && self.failed_strictly() {
+                self.unsettled.set(true);
+            } else {
+                self.throw(super::STACK_OVERFLOW);
+            }
             return false;
         }
         let outer = self.function.replace(target);

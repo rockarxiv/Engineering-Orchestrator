@@ -398,6 +398,12 @@ const MADE: Made[] = [
   { what: "cycle: inside not", document: { $defs: { n: { not: { $ref: "#/$defs/n" } } }, properties: { x: { $ref: "#/$defs/n" } } }, values: [{ y: 1 }, { x: 1 }] },
   { what: "cycle: inside if", document: { $defs: { c: { if: { $ref: "#/$defs/c" }, then: { type: "string" } } }, items: { $ref: "#/$defs/c" } }, values: [[], [1]] },
   { what: "cycle: after an error", document: { $defs: { e: { required: ["q"], properties: { z: { $ref: "#/$defs/z" } } }, z: { $ref: "#/$defs/zz" }, zz: { minLength: 3, allOf: [{ $ref: "#/$defs/z" }] } }, $ref: "#/$defs/e" }, values: [{ z: "a" }, { q: 1 }] },
+  // Without `allErrors` (inside `not` and an `if`'s condition), ajv's code stops at the first
+  // keyword that fails, and a dynamic reference leaves the rest of the group for any value unrun.
+  { what: "dynamic: a reference inside not leaves the anchor after it unrun", document: { $schema: D19, items: { properties: { a: { $recursiveRef: "#" } } }, not: { items: { properties: { a: { $recursiveAnchor: true, $dynamicRef: "#n" } } } } }, values: [[{ a: {} }], [{ a: 1 }], []] },
+  { what: "dynamic: a reference inside not leaves anyOf after it unrun", document: { $dynamicAnchor: "r", properties: { p: { not: { $dynamicRef: "#r", anyOf: [{ $ref: "#/properties/p" }] } } } }, values: [{ p: 1 }, { p: { p: 1 } }, {}] },
+  { what: "draft-07: anyOf with a branch that always passes compiles nothing", document: { $schema: D07, not: { anyOf: [{ $async: true, type: "string" }, {}] } }, values: [1, "a"] },
+  { what: "draft-07: a reference under such an anyOf is never compiled", document: { $schema: D07, $async: true, definitions: { d: { anyOf: [{ $async: true }, { $ref: "#" }] }, f: { $async: true, $ref: "#/definitions/d" } }, $ref: "#/definitions/f" } },
   { what: "cycle: a dynamic reference to the root", document: { $dynamicAnchor: "r", properties: { k: { $dynamicRef: "#r" } }, anyOf: [{ $dynamicRef: "#r" }, true] }, values: [{}, { k: 1 }] },
   { what: "cycle: a recursion over the data that ends", document: { $defs: { list: { type: "array", items: { $ref: "#/$defs/list" } } }, $ref: "#/$defs/list" }, values: [[[[]]], [[1]]] },
   { what: "a reference cycle", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { $ref: "#/$defs/a" } }, $ref: "#/$defs/a" } },
@@ -554,6 +560,12 @@ const MADE: Made[] = [
   { what: "patternProperties after a call that failed and set nothing", document: { $schema: DIALECT, $defs: { t: { anyOf: [{ properties: { a: {} } }, { required: ["z"] }], required: ["q"], $ref: "#/$defs/u" }, u: {} }, $ref: "#/$defs/t", patternProperties: { "^a": {} } }, values: [{ a: 1 }, { a: 1, q: 2 }, { b: 1 }] },
   // A function compiled apart is called for each item, and its variables start afresh.
   { what: "unevaluatedProperties in a function each item calls", document: { $schema: DIALECT, $defs: { item: { anyOf: [{ properties: { a: { type: "string" } }, required: ["a"] }, true], unevaluatedProperties: false, $ref: "#/$defs/leaf" }, leaf: {} }, items: { $ref: "#/$defs/item" } }, values: [[{ a: "s" }, { a: 1 }], [{ a: 1 }, { a: "s" }]] },
+  // ajv declares what a branch evaluated with `var` in the loop over the items: a declaration
+  // an item skips leaves what an earlier item put there.
+  { what: "unevaluatedProperties on an item, past a branch an earlier item passed", document: { $schema: DIALECT, items: { anyOf: [{ properties: { a: { type: "string" } }, required: ["a"] }, true], unevaluatedProperties: false } }, values: [[{ a: "s" }, { a: 1 }], [{ a: 1 }, { a: "s" }], [{ a: "s" }, { b: 1 }, { a: 1 }]] },
+  { what: "unevaluatedProperties on items of a discriminated union", document: { $schema: DIALECT, items: { oneOf: [{ properties: { kind: { const: "a" }, x: {} }, required: ["kind"] }, { properties: { kind: { const: "b" }, y: {} }, required: ["kind"] }], unevaluatedProperties: false } }, values: [[{ kind: "a", x: 1 }, { kind: "b", x: 1 }], [{ kind: "b", y: 1 }, { kind: "a", y: 1 }], [{ kind: "a", x: 1 }, { kind: "c", x: 1 }]] },
+  { what: "patternProperties on a variable an earlier item set", document: { $schema: DIALECT, items: { anyOf: [{ properties: { a: {} }, required: ["a"] }, { required: ["z"] }], patternProperties: { "^c": {} } } }, values: [[{ c: 1 }], [{ a: 1, c: 1 }, { c: 1 }]] },
+  { what: "unevaluatedItems on an item, past a branch an earlier item passed", document: { $schema: DIALECT, items: { anyOf: [{ prefixItems: [{ type: "string" }, {}] }, true], unevaluatedItems: false } }, values: [[["s", 1], [1, 2]], [[1, 2], ["s", 1]]] },
   { what: "a reference through a pointer to one that holds only a reference", document: { $schema: DIALECT, $defs: { p: { $ref: "#/$defs/q" }, q: { properties: { a: {} } } }, $ref: "#/$defs/p", unevaluatedProperties: false }, values: [{ a: 1 }, { a: 1, b: 2 }] },
 ];
 
@@ -1227,8 +1239,8 @@ function generatedApart(count: number): Case[] {
  * ajv's variables for what a branch evaluated are declared in the loop over the items, and a
  * block that does not run leaves what an earlier item put in them.
  */
-function generatedLoops(count: number): Case[] {
-  let seed = 0xa61;
+function generatedLoops(count: number, nested = false): Case[] {
+  let seed = nested ? 0xa62 : 0xa61;
   const random = (): number => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -1257,9 +1269,12 @@ function generatedLoops(count: number): Case[] {
   const value = (): unknown => (chance(0.2) ? [pick([1, "s"]), pick([1, "s"])] : Object.fromEntries(some([...names, "d"]).map((name) => [name, pick([1, "s", null])])));
   const cases: Case[] = [];
   for (let index = 0; index < count; index++) {
-    const items = chance(0.25) ? { properties: { list: { items: item() } } } : { items: item() };
+    // Nested: arrays of arrays, and objects whose property is held to the union.
+    const shape = !nested ? (chance(0.25) ? "list" : "items") : pick(["grid", "inner", "list"] as const);
+    const items =
+      shape === "list" ? { properties: { list: { items: item() } } } : shape === "items" ? { items: item() } : shape === "grid" ? { items: { items: item() } } : { items: { properties: { inner: item() } } };
     const document = { $schema: pick([DIALECT, DIALECT, D19]), $defs: { apart: { properties: { [pick(names)]: leaf() }, $ref: "#/$defs/leaf" }, leaf: {} }, ...items };
-    const recorded: Case = { what: `generated loops ${index}`, document, generated: true };
+    const recorded: Case = { what: `generated ${nested ? "nested loops" : "loops"} ${index}`, document, generated: true };
     let schemaFor;
     try {
       schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
@@ -1271,7 +1286,8 @@ function generatedLoops(count: number): Case[] {
     const results: Result[] = [];
     for (let at = 0; at < 8; at++) {
       const list = Array.from({ length: 1 + Math.floor(random() * 4) }, value);
-      const held = "properties" in items ? { list } : list;
+      const held =
+        shape === "list" ? { list } : shape === "items" ? list : shape === "grid" ? Array.from({ length: 1 + Math.floor(random() * 3) }, () => Array.from({ length: 1 + Math.floor(random() * 3) }, value)) : list.map((inner) => ({ inner }));
       try {
         const parsed = schemaFor.parse(held);
         results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
@@ -1322,7 +1338,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300), ...generatedPatternThrows(400), ...generatedApart(400), ...generatedLoops(400)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300), ...generatedPatternThrows(400), ...generatedApart(400), ...generatedLoops(400), ...generatedLoops(300, true)];
     holdTo(FIXTURE, cases);
     // Some 1,200 documents, a few hundred of them filling ajv's stack: longer than the default.
   }, 120_000);

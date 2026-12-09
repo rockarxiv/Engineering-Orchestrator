@@ -23,7 +23,7 @@
 //! inline, whose tracking crosses calls), is [`Hazard`]: the judge does not vouch for the
 //! document, and whoever asked hands it on.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use serde_json::{Map, Value};
 
@@ -42,6 +42,29 @@ pub(super) enum Keys {
     Undefined,
     All,
     Some(BTreeSet<String>),
+}
+
+/// A variable ajv's generated code declares with `var` for what a context evaluated: the
+/// context (its schema's address), what declared it there (the branch merged, the keyword, the
+/// reference's target), and the inlined references the code was reached through
+/// ([`Scope::var`]).
+pub(super) type Var = (usize, usize, u64);
+
+/// The variables' values where a pass of a loop's body ended: what a declaration the next pass
+/// skips leaves in it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct Env {
+    pub(super) props: HashMap<Var, Keys>,
+    pub(super) items: HashMap<Var, Upto>,
+}
+
+impl Env {
+    pub(super) fn extend(&mut self, from: &Env) {
+        self.props
+            .extend(from.props.iter().map(|(var, keys)| (*var, keys.clone())));
+        self.items
+            .extend(from.items.iter().map(|(var, upto)| (*var, *upto)));
+    }
 }
 
 /// `it.props`.
@@ -88,11 +111,18 @@ pub(super) struct Evaluated {
     /// this context: under an `if`, compiled without `allErrors`, that is not followed.
     pub(super) patterns_named: bool,
     /// Whether `it.props` (`it.items`) is, or took names from, a variable ajv declared with
-    /// `var` in a block that did not run. Inside a loop that ran the block before, in the same
-    /// call of the function, that variable still holds what the earlier pass left in it, which
-    /// is not followed ([`Scope::again`]).
+    /// `var` in a block that did not run, inside a loop that ran the block before in the same
+    /// call of the function, where what the earlier pass left in it is not known here
+    /// ([`Scope::carried_props`]).
     pub(super) carried_props: bool,
     pub(super) carried_items: bool,
+    /// The context's schema's address.
+    pub(super) at: usize,
+    /// The variable `it.props` (`it.items`) is, where it is one.
+    pub(super) props_var: Option<Var>,
+    pub(super) items_var: Option<Var>,
+    /// Each variable's value where the context's code ends, its own and its subschemas'.
+    pub(super) finals: Env,
 }
 
 impl Default for Evaluated {
@@ -105,6 +135,10 @@ impl Default for Evaluated {
             patterns_named: false,
             carried_props: false,
             carried_items: false,
+            at: 0,
+            props_var: None,
+            items_var: None,
+            finals: Env::default(),
         }
     }
 }
@@ -226,39 +260,73 @@ fn merge_items(to: Items, from: Items, to_name: bool, run: bool) -> Items {
 }
 
 impl Evaluated {
-    /// `KeywordCxt.mergeEvaluated(schemaCxt, toName)`.
-    fn merge(&mut self, from: &Evaluated, to_name: bool, run: bool) {
+    /// `KeywordCxt.mergeEvaluated(schemaCxt, toName)`. Where `resultToName` declares a variable
+    /// in a block that does not run, it holds what an earlier pass of a loop left in it.
+    fn merge(&mut self, scope: &Scope<'_>, from: &Evaluated, to_name: bool, run: bool) {
         self.patterns_named |= from.patterns_named;
-        // `resultToName` where it did not run: a `var` declared and never assigned. A carried
-        // variable of `from`'s passes on where this context takes it as its own, or copies
-        // from it.
-        let declared = to_name && !run;
+        self.finals.extend(&from.finals);
         if self.props != Props::All && from.props != Props::Undefined {
             let named = |props: &Props| matches!(props, Props::Named(_) | Props::Opaque);
             let (to, from_named) = (named(&self.props), named(&from.props));
-            self.carried_props |= (declared && !to && !from_named)
-                || (from.carried_props && (run || (!to && from_named)));
-            let to = std::mem::replace(&mut self.props, Props::Undefined);
-            self.props = merge_props(to, &from.props, to_name, run);
+            // A carried variable of `from`'s passes on where this context takes it as its own,
+            // or copies from it.
+            self.carried_props |= from.carried_props && (run || (!to && from_named));
+            let before = std::mem::replace(&mut self.props, Props::Undefined);
+            self.props = merge_props(before, &from.props, to_name, run);
+            if !to && from_named {
+                self.props_var = from.props_var;
+            } else if !to && matches!(self.props, Props::Named(_)) {
+                let var = scope.var(self.at, from.at);
+                self.props_var = Some(var);
+                if !run {
+                    let (keys, known) = scope.carried_props(var);
+                    self.props = Props::Named(keys);
+                    self.carried_props |= !known;
+                }
+            }
         }
         if self.items != Items::All && from.items != Items::Undefined {
             let named = |items: Items| matches!(items, Items::Named(_) | Items::Opaque);
             let (to, from_named) = (named(self.items), named(from.items));
-            self.carried_items |= (declared && !to && !from_named)
-                || (from.carried_items && (run || (!to && from_named)));
+            self.carried_items |= from.carried_items && (run || (!to && from_named));
             self.items = merge_items(self.items, from.items, to_name, run);
+            if !to && from_named {
+                self.items_var = from.items_var;
+            } else if !to && matches!(self.items, Items::Named(_)) {
+                let var = scope.var(self.at, from.at);
+                self.items_var = Some(var);
+                if !run {
+                    let (upto, known) = scope.carried_items(var);
+                    self.items = Items::Named(upto);
+                    self.carried_items |= !known;
+                }
+            }
         }
     }
 
     /// `KeywordCxt.mergeValidEvaluated(schemaCxt, valid)`: the merge inside `if (valid)`, and
     /// whether there was one.
-    fn merge_valid(&mut self, from: &Evaluated, valid: bool) -> bool {
+    fn merge_valid(&mut self, scope: &Scope<'_>, from: &Evaluated, valid: bool) -> bool {
         self.patterns_named |= from.patterns_named;
         if self.props == Props::All && self.items == Items::All {
+            self.finals.extend(&from.finals);
             return false;
         }
-        self.merge(from, true, valid);
+        self.merge(scope, from, true, valid);
         true
+    }
+
+    /// The context's own variables' values as its code ends.
+    fn close_props(&mut self) {
+        if let (Props::Named(keys), Some(var)) = (&self.props, self.props_var) {
+            self.finals.props.insert(var, keys.clone());
+        }
+    }
+
+    fn close_items(&mut self) {
+        if let (Items::Named(upto), Some(var)) = (self.items, self.items_var) {
+            self.finals.items.insert(var, upto);
+        }
     }
 }
 
@@ -299,7 +367,11 @@ impl Scope<'_> {
             return Err("references nested too deep to follow what is evaluated");
         }
         let d = self.dialect;
-        let mut evaluated = Evaluated::default();
+        let mut evaluated = Evaluated {
+            at: std::ptr::from_ref(schema) as usize,
+            ..Evaluated::default()
+        };
+        let _replaying = self.enter_state();
         let Value::Object(keywords) = schema else {
             return Ok(evaluated);
         };
@@ -318,6 +390,8 @@ impl Scope<'_> {
         };
         if keywords.contains_key("$ref") && !has_rules_but_ref(d, keywords) {
             self.referenced(&mut evaluated, doc, schema, &keywords["$ref"], data, depth)?;
+            evaluated.close_props();
+            evaluated.close_items();
             return Ok(evaluated);
         }
 
@@ -334,6 +408,14 @@ impl Scope<'_> {
             if evaluated.items != Items::All {
                 evaluated.items = Items::Opaque;
             }
+            // Without `allErrors`, the rest of the group does not run ([`Scope::dynamic_keywords`]).
+            if self.strict.get() > 0
+                && ["$ref", "anyOf", "oneOf", "allOf", "if", "not"]
+                    .iter()
+                    .any(|keyword| keywords.contains_key(*keyword))
+            {
+                return Err("a dynamic reference where ajv stops at the first failure");
+            }
         }
         if let Some(reference) = keywords.get("$ref") {
             self.referenced(&mut evaluated, doc, schema, reference, data, depth)?;
@@ -347,7 +429,7 @@ impl Scope<'_> {
                 let state = self.state(doc, branch, data.filter(|_| reached), depth + 1, true)?;
                 let holds = reached && valid(branch);
                 passed |= holds;
-                if !evaluated.merge_valid(&state, holds) {
+                if !evaluated.merge_valid(self, &state, holds) {
                     reached = reached && !passed;
                 }
             }
@@ -367,7 +449,7 @@ impl Scope<'_> {
                 let state = self.state(doc, branch, data.filter(|_| reached), depth + 1, true)?;
                 let holds = reached && valid(branch);
                 let second = index > 0 && holds && passed;
-                evaluated.merge(&state, true, holds && !second);
+                evaluated.merge(self, &state, true, holds && !second);
                 if second {
                     reached = false;
                     passed = false;
@@ -379,7 +461,7 @@ impl Scope<'_> {
         if let Some(Value::Array(branches)) = keywords.get("allOf") {
             for branch in branches.iter().filter(|branch| !always_valid(d, branch)) {
                 let state = self.state(doc, branch, data, depth + 1, true)?;
-                evaluated.merge(&state, false, run);
+                evaluated.merge(self, &state, false, run);
             }
         }
         if let Some(condition) = keywords.get("if") {
@@ -395,13 +477,13 @@ impl Scope<'_> {
                 {
                     return Err("an if whose own tracking ajv runs without allErrors");
                 }
-                evaluated.merge(&state, false, run);
+                evaluated.merge(self, &state, false, run);
                 let holds = valid(condition);
                 for (clause, reached) in [(then, run && holds), (otherwise, run && !holds)] {
                     if let Some(clause) = clause {
                         let state =
                             self.state(doc, clause, data.filter(|_| reached), depth + 1, true)?;
-                        evaluated.merge_valid(&state, reached && valid(clause));
+                        evaluated.merge_valid(self, &state, reached && valid(clause));
                     }
                 }
             }
@@ -460,6 +542,7 @@ impl Scope<'_> {
                 return Err("unevaluatedItems as a schema where ajv may read an item at `true`");
             }
             evaluated.items_read = evaluated.items;
+            evaluated.close_items();
             if whole {
                 evaluated.items = Items::All;
             }
@@ -483,7 +566,7 @@ impl Scope<'_> {
                         .is_some_and(|fields| present(fields, name));
                 let state =
                     self.state(doc, dependent, data.filter(|_| reached), depth + 1, true)?;
-                evaluated.merge_valid(&state, reached && valid(dependent));
+                evaluated.merge_valid(self, &state, reached && valid(dependent));
             }
             Ok::<(), Hazard>(())
         };
@@ -549,10 +632,16 @@ impl Scope<'_> {
                         _ => BTreeSet::new(),
                     };
                     names.extend(matched());
+                    // `evaluatedPropsToName`, in the object's group.
+                    let pattern_properties = std::ptr::from_ref(&keywords["patternProperties"]);
+                    let var = self.var(evaluated.at, pattern_properties as usize);
+                    evaluated.props_var = Some(var);
                     evaluated.props = Props::Named(if object {
                         Keys::Some(names)
                     } else {
-                        Keys::Undefined
+                        let (keys, known) = self.carried_props(var);
+                        evaluated.carried_props |= !known;
+                        keys
                     });
                 }
             }
@@ -564,6 +653,8 @@ impl Scope<'_> {
                 .collect();
             dependents(&mut evaluated, schemas)?;
         }
+        evaluated.close_props();
+        evaluated.close_items();
         if keywords.contains_key("unevaluatedProperties") {
             if matches!(evaluated.props, Props::Opaque) {
                 return Err("unevaluatedProperties after a reference ajv compiles apart");
@@ -571,11 +662,6 @@ impl Scope<'_> {
             if whole {
                 evaluated.props = Props::All;
             }
-        }
-        // Code that did not run: whatever variables it declares were not assigned now.
-        if !run {
-            evaluated.carried_props |= matches!(evaluated.props, Props::Named(_));
-            evaluated.carried_items |= matches!(evaluated.items, Items::Named(_));
         }
         Ok(evaluated)
     }
@@ -626,8 +712,8 @@ impl Scope<'_> {
         };
         if !has_ref(schema) {
             // Inlined (`inlineRef`): merged as any subschema is.
-            let state = self.state(target, schema, data, depth + 1, true)?;
-            evaluated.merge(&state, false, data.is_some());
+            let state = self.inlined(site, || self.state(target, schema, data, depth + 1, true))?;
+            evaluated.merge(self, &state, false, data.is_some());
             return Ok(());
         }
         // `callRef`, `addEvaluatedFrom` merging only where the call passed.
@@ -637,7 +723,9 @@ impl Scope<'_> {
             return Ok(());
         };
         let callee = match data {
-            Some(_) => Some(self.state(target, schema, data, depth + 1, true)?),
+            Some(_) => {
+                Some(self.in_function(|| self.state(target, schema, data, depth + 1, true))?)
+            }
             None => None,
         };
         let passed = data.is_some_and(|data| {
@@ -657,9 +745,18 @@ impl Scope<'_> {
         let compiled = if recursive {
             None
         } else {
-            Some(self.state(target, schema, None, depth + 1, true)?)
+            Some(self.in_function(|| self.state(target, schema, None, depth + 1, true))?)
         };
-        let mut from = Evaluated::default();
+        // The variable `callRef` declares in the block a failed call, or one not made, skips.
+        let var = self.var(
+            std::ptr::from_ref(site) as usize,
+            std::ptr::from_ref(schema) as usize,
+        );
+        let mut from = Evaluated {
+            props_var: Some(var),
+            items_var: Some(var),
+            ..Evaluated::default()
+        };
         match compiled.as_ref().map(|compiled| &compiled.props) {
             Some(Props::Opaque) => from.props = Props::Opaque,
             Some(props @ (Props::Undefined | Props::Static(_) | Props::All)) => {
@@ -674,7 +771,12 @@ impl Scope<'_> {
                     Some(Props::Static(_)) => Props::Opaque,
                     Some(Props::Named(keys)) if passed => Props::Named(keys.clone()),
                     Some(Props::All) if passed => Props::Named(Keys::All),
-                    _ => Props::Named(Keys::Undefined),
+                    _ if passed => Props::Named(Keys::Undefined),
+                    _ => {
+                        let (keys, known) = self.carried_props(var);
+                        from.carried_props = !known;
+                        Props::Named(keys)
+                    }
                 };
             }
         }
@@ -683,16 +785,16 @@ impl Scope<'_> {
                 from.items = match callee.as_ref().map(|callee| callee.items) {
                     Some(Items::Opaque) => Items::Opaque,
                     Some(items) if passed => Items::Named(upto(items)),
-                    _ => Items::Named(Upto::Undefined),
+                    _ => {
+                        let (upto, known) = self.carried_items(var);
+                        from.carried_items = !known;
+                        Items::Named(upto)
+                    }
                 };
             }
             Some(items) => from.items = items,
         }
-        // The variable `callRef` declares in the block a failed call, or one not made, skips.
-        let skipped = !passed;
-        from.carried_props = skipped && matches!(from.props, Props::Named(_));
-        from.carried_items = skipped && matches!(from.items, Items::Named(_));
-        evaluated.merge(&from, false, passed);
+        evaluated.merge(self, &from, false, passed);
         Ok(())
     }
 
@@ -727,11 +829,12 @@ impl Scope<'_> {
             return;
         }
         if rest == &Value::Bool(false) {
-            Self::fault(path, out, format!("must NOT have more than {shown} items"));
+            self.fault(path, out, format!("must NOT have more than {shown} items"));
         } else if rest.is_object() && !always_valid(self.dialect, rest) {
+            let mut pass = super::Loop::default();
             for (index, item) in items.iter().enumerate().skip(from) {
                 let part = index.to_string();
-                self.again_child(index > from, doc, rest, item, &part, path, out, depth);
+                self.looped(&mut pass, doc, rest, item, &part, path, out, depth);
             }
         }
     }
@@ -758,16 +861,15 @@ impl Scope<'_> {
                 !names.contains(key) && !OBJECT_PROTOTYPE.contains(&key)
             }
         };
-        let mut again = false;
+        let mut pass = super::Loop::default();
         for key in js_keys(fields) {
             if !unevaluated(key) {
                 continue;
             }
             if rest == &Value::Bool(false) {
-                Self::fault(path, out, "must NOT have unevaluated properties");
+                self.fault(path, out, "must NOT have unevaluated properties");
             } else if rest.is_object() && !always_valid(self.dialect, rest) {
-                self.again_child(again, doc, rest, &fields[key], key, path, out, depth);
-                again = true;
+                self.looped(&mut pass, doc, rest, &fields[key], key, path, out, depth);
             }
         }
     }
