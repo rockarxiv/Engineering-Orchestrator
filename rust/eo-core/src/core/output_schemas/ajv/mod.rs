@@ -794,10 +794,6 @@ struct Scope<'a> {
     /// How deep the walk is in what ajv compiles without `allErrors` (an `if`'s condition,
     /// `not`), where a schema stops at its first failing keyword.
     strict: Cell<usize>,
-    /// How many failures the walk has met: every keyword that failed, in every branch.
-    faults: Cell<usize>,
-    /// [`Scope::faults`] where the walk went into what ajv compiles without `allErrors`.
-    strict_from: Cell<usize>,
     /// For each schema whose `$ref` calls a function compiled apart, whether that function was
     /// still being compiled when the reference was ([`Scope::recursive_site`]); `None` where the
     /// compile was not followed, and for a site compiled both ways.
@@ -879,8 +875,6 @@ impl<'a> Scope<'a> {
             thrown: RefCell::new(None),
             unsettled: Cell::new(false),
             strict: Cell::new(0),
-            faults: Cell::new(0),
-            strict_from: Cell::new(0),
             sites: OnceCell::new(),
             frames: RefCell::new(Vec::new()),
             collectors: RefCell::new(Vec::new()),
@@ -952,9 +946,6 @@ impl<'a> Scope<'a> {
         path: &mut Vec<String>,
         depth: usize,
     ) -> bool {
-        if self.strict.get() == 0 {
-            self.strict_from.set(self.faults.get());
-        }
         self.strict.set(self.strict.get() + 1);
         let valid = self.sub(doc, schema, data, path, &mut Vec::new(), depth);
         self.strict.set(self.strict.get() - 1);
@@ -1089,7 +1080,12 @@ impl<'a> Scope<'a> {
     ) -> bool {
         let before = out.len();
         self.check(doc, schema, data, path, out, depth + 1);
-        self.leave(doc, schema, data, depth);
+        if self.stops(out, before) {
+            // Its code may have stopped before what declared a variable.
+            self.forget(schema);
+        } else {
+            self.leave(doc, schema, data, depth);
+        }
         out.len() == before
     }
 
@@ -1155,6 +1151,17 @@ impl<'a> Scope<'a> {
 
     /// What `schema`'s code left in its variables as it ended on `data`, for the passes of the
     /// loops around it.
+    /// Where a context's code stopped early ([`Scope::stops`]): what its variables hold where
+    /// it ends is not followed, and a later pass that reads one is left to the backend.
+    fn forget(&self, schema: &Value) {
+        if self.replaying.get() > 0 || !self.tracks() || !declares(schema) {
+            return;
+        }
+        if let Some(collector) = self.collectors.borrow_mut().last_mut() {
+            *collector = None;
+        }
+    }
+
     fn leave(&self, doc: usize, schema: &Value, data: &Value, depth: usize) {
         if self.replaying.get() > 0
             || self.collectors.borrow().is_empty()
@@ -1178,15 +1185,20 @@ impl<'a> Scope<'a> {
         }
     }
 
-    /// `run` as a call of a function of its own, whose variables start afresh.
+    /// `run` as a call of a function of its own, whose variables start afresh. ajv compiles
+    /// every function with the instance's `allErrors`: code that stops at the first failure
+    /// (inside `not`, an `if`'s condition) stops only where it is inlined, and a function it
+    /// calls runs every keyword.
     pub(super) fn in_function<T>(&self, run: impl FnOnce() -> T) -> T {
         let frames = self.frames.replace(Vec::new());
         let collectors = self.collectors.replace(Vec::new());
         let chain = self.chain.replace(0);
+        let strict = self.strict.replace(0);
         let done = run();
         self.frames.replace(frames);
         self.collectors.replace(collectors);
         self.chain.set(chain);
+        self.strict.set(strict);
         done
     }
 
@@ -1252,7 +1264,6 @@ impl<'a> Scope<'a> {
     }
 
     fn fault(&self, path: &[String], out: &mut Vec<Fault>, message: impl Into<String>) {
-        self.faults.set(self.faults.get() + 1);
         out.push(Fault {
             path: path.to_vec(),
             message: message.into(),
@@ -1304,6 +1315,8 @@ impl<'a> Scope<'a> {
             Some(Value::String(kind)) => format!("must be {kind}"),
             _ => format!("must be {}", declared.join(",")),
         };
+        // `_errs`, which every group after the first reads (`errors === _errs`).
+        let start = out.len();
         if !types.is_empty() && grouped.is_none() && !types.iter().any(|kind| is_type(kind, data)) {
             self.fault(path, out, type_error());
         }
@@ -1312,12 +1325,17 @@ impl<'a> Scope<'a> {
             return;
         }
 
-        // The keywords for any value.
+        // The keywords for any value: a type error does not stop them, as it stops the groups
+        // after them.
+        let any_from = out.len();
         if self.dynamic_keywords(doc, schema, keywords, data, path, out, depth) {
-            self.any_value(doc, schema, keywords, data, path, out, depth);
+            self.any_value(doc, schema, keywords, data, path, out, depth, any_from);
         }
 
         for group in Group::ALL {
+            if self.stops(out, start) {
+                return;
+            }
             if !group.used(self.dialect, keywords) {
                 continue;
             }
@@ -1331,6 +1349,7 @@ impl<'a> Scope<'a> {
                 }
                 continue;
             }
+            let group_from = out.len();
             match group {
                 Group::Number => self.number(keywords, data, path, out),
                 Group::String => self.string(keywords, data, path, out),
@@ -1347,7 +1366,7 @@ impl<'a> Scope<'a> {
                 Group::Object => keywords.get("unevaluatedProperties"),
                 _ => None,
             };
-            if let Some(rest) = rest.filter(|_| self.tracks()) {
+            if let Some(rest) = rest.filter(|_| self.tracks() && !self.stops(out, group_from)) {
                 // What the compile could not tell (a function's names read from an object every
                 // call shares) is left to the backend.
                 let Ok(before) = self.state(outer, schema, Some(data), depth, false) else {
@@ -1400,24 +1419,37 @@ impl<'a> Scope<'a> {
         path: &mut Vec<String>,
         out: &mut Vec<Fault>,
         depth: usize,
+        from: usize,
     ) {
         if let Some(reference) = keywords.get("$ref") {
             self.reference(doc, schema, reference, data, path, out, depth);
+        }
+        if self.stops(out, from) {
+            return;
         }
         if let Some(constant) = keywords.get("const")
             && (is_function(data) || !js_equal(constant, data))
         {
             self.fault(path, out, "must be equal to constant");
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(Value::Array(allowed)) = keywords.get("enum")
             && (is_function(data) || !allowed.iter().any(|value| js_equal(value, data)))
         {
             self.fault(path, out, "must be equal to one of the allowed values");
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(not) = keywords.get("not")
             && (always_valid(self.dialect, not) || self.strict_sub(doc, not, data, path, depth))
         {
             self.fault(path, out, "must NOT be valid");
+        }
+        if self.stops(out, from) {
+            return;
         }
         // `validateUnion`: without `opts.unevaluated` (draft-07), an `anyOf` with a branch that
         // always passes compiles to nothing.
@@ -1446,6 +1478,9 @@ impl<'a> Scope<'a> {
                 self.fault(path, out, "must match a schema in anyOf");
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(Value::Array(branches)) = keywords.get("oneOf") {
             let before = out.len();
             let mut valid = false;
@@ -1466,12 +1501,21 @@ impl<'a> Scope<'a> {
                 self.fault(path, out, "must match exactly one schema in oneOf");
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(Value::Array(branches)) = keywords.get("allOf") {
             for branch in branches {
+                if self.stops(out, from) {
+                    return;
+                }
                 if !always_valid(self.dialect, branch) {
                     self.sub(doc, branch, data, path, out, depth);
                 }
             }
+        }
+        if self.stops(out, from) {
+            return;
         }
         if let Some(condition) = keywords.get("if") {
             let clause = |name: &'static str| {
@@ -1492,10 +1536,13 @@ impl<'a> Scope<'a> {
         }
     }
 
-    /// Whether a keyword failed since the walk went into what ajv compiles without
-    /// `allErrors`, where it stops at the first that fails.
-    fn failed_strictly(&self) -> bool {
-        self.faults.get() > self.strict_from.get()
+    /// Whether the code stops here: where ajv compiles without `allErrors` (an `if`'s
+    /// condition, `not`), a keyword that fails puts the rest of its group under a test that
+    /// does not hold, a loop over items or keys breaks at the first that fails, and a group
+    /// with errors (`errors === _errs`) stops the groups after it. `from` is where what may
+    /// stop it began.
+    fn stops(&self, out: &[Fault], from: usize) -> bool {
+        self.strict.get() > 0 && out.len() > from
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1534,6 +1581,11 @@ impl<'a> Scope<'a> {
             }
             Pointed::MetaPointer(index, target) => {
                 let meta = Scope::meta_at(self.dialect, index);
+                // Inlined where nothing in it refers (`inlineRef`), and so as strict as here;
+                // otherwise a function of its own.
+                if !evaluated::has_ref(target) {
+                    meta.strict.set(self.strict.get());
+                }
                 meta.check(0, target, data, path, out, depth + 1);
             }
             Pointed::Missing | Pointed::Unread => {}
@@ -1624,6 +1676,7 @@ impl<'a> Scope<'a> {
     ) {
         let items = data.as_array().map(Vec::as_slice).unwrap_or_default();
         let count = items.len() as f64;
+        let from = out.len();
         for (keyword, comparison) in [("maxItems", "more"), ("minItems", "fewer")] {
             let Some(limit) = keywords.get(keyword).and_then(Value::as_f64) else {
                 continue;
@@ -1644,13 +1697,22 @@ impl<'a> Scope<'a> {
                 );
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         if self.dialect.tuples_in_items() {
             self.tuple_in_items(doc, keywords, items, path, out, depth);
         } else {
             self.prefix_items(doc, keywords, items, path, out, depth);
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(contains) = keywords.get("contains") {
             self.contains(doc, keywords, contains, items, path, out, depth);
+        }
+        if self.stops(out, from) {
+            return;
         }
         if keywords.get("uniqueItems") == Some(&Value::Bool(true)) {
             self.unique(keywords, items, path, out);
@@ -1669,6 +1731,7 @@ impl<'a> Scope<'a> {
         depth: usize,
     ) {
         let tuple = keywords.get("items").and_then(Value::as_array);
+        let from = out.len();
         // `validateAdditionalItems`, which reads nothing unless `items` is a tuple.
         if let (Some(tuple), Some(additional)) = (tuple, keywords.get("additionalItems")) {
             if additional == &Value::Bool(false) {
@@ -1682,15 +1745,24 @@ impl<'a> Scope<'a> {
             } else if additional.is_object() && !always_valid(self.dialect, additional) {
                 let mut pass = Loop::default();
                 for (index, item) in items.iter().enumerate().skip(tuple.len()) {
+                    if self.stops(out, from) {
+                        break;
+                    }
                     let part = index.to_string();
                     self.looped(&mut pass, doc, additional, item, &part, path, out, depth);
                 }
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         match (tuple, keywords.get("items")) {
             // `validateTuple`.
             (Some(tuple), _) => {
                 for (index, (schema, item)) in tuple.iter().zip(items).enumerate() {
+                    if self.stops(out, from) {
+                        break;
+                    }
                     if !always_valid(self.dialect, schema) {
                         self.child(doc, schema, item, &index.to_string(), path, out, depth);
                     }
@@ -1699,6 +1771,9 @@ impl<'a> Scope<'a> {
             (None, Some(each)) if !always_valid(self.dialect, each) => {
                 let mut pass = Loop::default();
                 for (index, item) in items.iter().enumerate() {
+                    if self.stops(out, from) {
+                        break;
+                    }
                     let part = index.to_string();
                     self.looped(&mut pass, doc, each, item, &part, path, out, depth);
                 }
@@ -1718,12 +1793,19 @@ impl<'a> Scope<'a> {
         depth: usize,
     ) {
         let prefix = keywords.get("prefixItems").and_then(Value::as_array);
+        let from = out.len();
         if let Some(prefix) = prefix {
             for (index, (schema, item)) in prefix.iter().zip(items).enumerate() {
+                if self.stops(out, from) {
+                    break;
+                }
                 if !always_valid(self.dialect, schema) {
                     self.child(doc, schema, item, &index.to_string(), path, out, depth);
                 }
             }
+        }
+        if self.stops(out, from) {
+            return;
         }
         if let Some(each) = keywords.get("items")
             && !always_valid(self.dialect, each)
@@ -1742,6 +1824,9 @@ impl<'a> Scope<'a> {
                     } else if each.is_object() {
                         let mut pass = Loop::default();
                         for (index, item) in items.iter().enumerate().skip(prefix.len()) {
+                            if self.stops(out, from) {
+                                break;
+                            }
                             let part = index.to_string();
                             self.looped(&mut pass, doc, each, item, &part, path, out, depth);
                         }
@@ -1750,6 +1835,9 @@ impl<'a> Scope<'a> {
                 None => {
                     let mut pass = Loop::default();
                     for (index, item) in items.iter().enumerate() {
+                        if self.stops(out, from) {
+                            break;
+                        }
                         let part = index.to_string();
                         self.looped(&mut pass, doc, each, item, &part, path, out, depth);
                     }
@@ -1970,6 +2058,7 @@ impl<'a> Scope<'a> {
             return;
         };
         let count = fields.len() as f64;
+        let from = out.len();
         for (keyword, comparison) in [("maxProperties", "more"), ("minProperties", "fewer")] {
             let Some(limit) = keywords.get(keyword).and_then(Value::as_f64) else {
                 continue;
@@ -1993,7 +2082,6 @@ impl<'a> Scope<'a> {
         if let Some(Value::Array(required)) = keywords.get("required") {
             for name in required.iter().filter_map(Value::as_str) {
                 if !present(fields, name) {
-                    self.faults.set(self.faults.get() + 1);
                     out.push(Fault {
                         path: path.clone(),
                         message: format!("must have required property '{name}'"),
@@ -2002,10 +2090,16 @@ impl<'a> Scope<'a> {
                 }
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(names) = keywords.get("propertyNames")
             && !always_valid(self.dialect, names)
         {
             for key in js_keys(fields) {
+                if self.stops(out, from) {
+                    break;
+                }
                 let name = Value::String(key.to_owned());
                 if !self.sub(doc, names, &name, path, out, depth) {
                     self.fault(path, out, "property name must be valid");
@@ -2014,12 +2108,18 @@ impl<'a> Scope<'a> {
         }
         let properties = schema_properties(keywords.get("properties"));
         let patterns = schema_properties(keywords.get("patternProperties"));
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(additional) = keywords.get("additionalProperties")
             && !always_valid(self.dialect, additional)
         {
             let declared = keywords.get("properties").and_then(Value::as_object);
             let mut pass = Loop::default();
             for key in js_keys(fields) {
+                if self.stops(out, from) {
+                    break;
+                }
                 let defined = if properties.len() > 8 {
                     declared.is_some_and(|declared| declared.contains_key(key))
                 } else {
@@ -2048,6 +2148,9 @@ impl<'a> Scope<'a> {
                 }
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(Value::Object(dependencies)) = keywords.get("dependencies") {
             let entries: Vec<(&str, &Value)> = js_keys(dependencies)
                 .into_iter()
@@ -2059,8 +2162,14 @@ impl<'a> Scope<'a> {
             self.property_dependencies(&names, fields, path, out);
             self.schema_dependencies(doc, &schemas, data, fields, path, out, depth);
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(Value::Object(schemas)) = keywords.get("properties") {
             for name in &properties {
+                if self.stops(out, from) {
+                    break;
+                }
                 let schema = &schemas[*name];
                 // `data[prop] !== undefined`: a name a plain object inherits is there, a function.
                 if !always_valid(self.dialect, schema)
@@ -2070,8 +2179,14 @@ impl<'a> Scope<'a> {
                 }
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(Value::Object(schemas)) = keywords.get("patternProperties") {
             for source in &patterns {
+                if self.stops(out, from) {
+                    break;
+                }
                 let schema = &schemas[*source];
                 let valid = always_valid(self.dialect, schema);
                 if valid && unset == Some(false) {
@@ -2082,6 +2197,9 @@ impl<'a> Scope<'a> {
                 };
                 let mut pass = Loop::default();
                 for key in js_keys(fields) {
+                    if self.stops(out, from) {
+                        break;
+                    }
                     if self.test(&pattern, key) {
                         if !valid {
                             self.looped(
@@ -2113,12 +2231,18 @@ impl<'a> Scope<'a> {
                 }
             }
         }
+        if self.stops(out, from) {
+            return;
+        }
         if let Some(Value::Object(dependencies)) = keywords.get("dependentRequired") {
             let entries: Vec<(&str, &Value)> = js_keys(dependencies)
                 .into_iter()
                 .map(|key| (key, &dependencies[key]))
                 .collect();
             self.property_dependencies(&entries, fields, path, out);
+        }
+        if self.stops(out, from) {
+            return;
         }
         if let Some(Value::Object(dependencies)) = keywords.get("dependentSchemas") {
             let entries: Vec<(&str, &Value)> = js_keys(dependencies)
@@ -2177,7 +2301,11 @@ impl<'a> Scope<'a> {
         out: &mut Vec<Fault>,
         depth: usize,
     ) {
+        let from = out.len();
         for (property, schema) in entries {
+            if self.stops(out, from) {
+                break;
+            }
             if !always_valid(self.dialect, schema) && present(fields, property) {
                 self.sub(doc, schema, data, path, out, depth);
             }
@@ -2827,9 +2955,9 @@ mod tests {
     }
 
     #[test]
-    fn a_recursion_inside_not_after_a_failure_is_left_to_the_backend() {
+    fn a_recursion_inside_not_after_a_failure_is_never_reached() {
         // Inside `not`, ajv stops at `a`, which fails, and never runs `c`, whose reference
-        // would call `a`'s function on the same value without end; this reading runs both.
+        // would call `a`'s function on the same value without end: `not` passes.
         let document = json!({
             "not": {
                 "properties": {
@@ -2838,7 +2966,10 @@ mod tests {
                 },
             },
         });
-        assert_eq!(parse(&document, &json!({ "a": [], "c": true })), Ok(None));
+        assert_eq!(
+            parse(&document, &json!({ "a": [], "c": true })),
+            Ok(Some(Vec::new()))
+        );
         // Where `a` never ran, `k` is not set, and `c` calls the root, which ends.
         assert_eq!(
             parse(&document, &json!({ "c": true })),

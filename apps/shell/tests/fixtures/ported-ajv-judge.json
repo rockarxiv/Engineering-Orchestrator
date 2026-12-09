@@ -32113,6 +32113,585 @@
     ]
   },
   {
+    "what": "dynamic: a recursion inside not after a failed property is never reached",
+    "document": {
+      "not": {
+        "properties": {
+          "a": {
+            "$dynamicAnchor": "k",
+            "$dynamicRef": "#m"
+          },
+          "c": {
+            "$dynamicRef": "#k"
+          }
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "a": [],
+          "c": true
+        },
+        "issues": []
+      },
+      {
+        "value": {
+          "c": true
+        },
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "not: a failed keyword stops the rest of its group",
+    "document": {
+      "not": {
+        "minItems": 3,
+        "items": {
+          "$ref": "#/not"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": [
+          []
+        ],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          2,
+          3
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "not: a failed group stops the groups after it",
+    "document": {
+      "not": {
+        "type": "object",
+        "required": [
+          "a"
+        ],
+        "properties": {
+          "b": {
+            "not": {
+              "const": 1
+            }
+          }
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "b": 1
+        },
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1,
+          "b": 1
+        },
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1,
+          "b": 2
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      },
+      {
+        "value": 1,
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT be valid"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "if: a failed item stops the loop over them",
+    "document": {
+      "if": {
+        "items": {
+          "type": "number"
+        }
+      },
+      "then": {
+        "minItems": 2
+      },
+      "else": {
+        "maxItems": 1
+      }
+    },
+    "results": [
+      {
+        "value": [
+          1,
+          2
+        ],
+        "issues": []
+      },
+      {
+        "value": [
+          "a",
+          2
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have more than 1 items"
+          },
+          {
+            "path": [],
+            "message": "must match \"else\" schema"
+          }
+        ]
+      },
+      {
+        "value": [
+          1
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have fewer than 2 items"
+          },
+          {
+            "path": [],
+            "message": "must match \"then\" schema"
+          }
+        ]
+      },
+      {
+        "value": [
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have fewer than 2 items"
+          },
+          {
+            "path": [],
+            "message": "must match \"then\" schema"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have more than 1 items"
+          },
+          {
+            "path": [],
+            "message": "must match \"else\" schema"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "not: a function it calls keeps allErrors",
+    "document": {
+      "$defs": {
+        "d": {
+          "required": [
+            "b"
+          ]
+        }
+      },
+      "anyOf": [
+        {
+          "not": {
+            "$recursiveRef": "#"
+          },
+          "$ref": "#/$defs/d"
+        }
+      ]
+    },
+    "results": [
+      {
+        "value": {},
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": {
+          "b": 1
+        },
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": null,
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": true,
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": 0,
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": 1.5,
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": -3,
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": "",
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": "text",
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": [],
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": {},
+        "throws": "Maximum call stack size exceeded"
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "throws": "Maximum call stack size exceeded"
+      }
+    ]
+  },
+  {
     "what": "draft-07: anyOf with a branch that always passes compiles nothing",
     "document": {
       "$schema": "http://json-schema.org/draft-07/schema#",

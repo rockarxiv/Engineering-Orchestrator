@@ -285,11 +285,6 @@ impl<'a> Scope<'a> {
             if let Some(name) = anchor_name(keyword, value) {
                 if let Some(anchors) = &self.dynamic {
                     let mut set = anchors.set.borrow_mut();
-                    if !set.contains_key(&name) && self.strict.get() > 0 && self.failed_strictly() {
-                        // After a failure ajv may not have come to the anchor.
-                        self.unsettled.set(true);
-                        return false;
-                    }
                     set.entry(name).or_insert((doc, at));
                 }
                 continue;
@@ -351,14 +346,7 @@ impl<'a> Scope<'a> {
             set,
         );
         if !self.active.borrow_mut().insert(running) {
-            // Where ajv compiles without `allErrors`, its code stops at the first keyword that
-            // fails; this reading runs every keyword, so after a failure ajv may never have come
-            // to this call.
-            if self.strict.get() > 0 && self.failed_strictly() {
-                self.unsettled.set(true);
-            } else {
-                self.throw(super::STACK_OVERFLOW);
-            }
+            self.throw(super::STACK_OVERFLOW);
             return false;
         }
         let outer = self.function.replace(target);

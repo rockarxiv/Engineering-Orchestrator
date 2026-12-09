@@ -414,6 +414,11 @@ const MADE: Made[] = [
   // keyword that fails, and a dynamic reference leaves the rest of the group for any value unrun.
   { what: "dynamic: a reference inside not leaves the anchor after it unrun", document: { $schema: D19, items: { properties: { a: { $recursiveRef: "#" } } }, not: { items: { properties: { a: { $recursiveAnchor: true, $dynamicRef: "#n" } } } } }, values: [[{ a: {} }], [{ a: 1 }], []] },
   { what: "dynamic: a reference inside not leaves anyOf after it unrun", document: { $dynamicAnchor: "r", properties: { p: { not: { $dynamicRef: "#r", anyOf: [{ $ref: "#/properties/p" }] } } } }, values: [{ p: 1 }, { p: { p: 1 } }, {}] },
+  { what: "dynamic: a recursion inside not after a failed property is never reached", document: { not: { properties: { a: { $dynamicAnchor: "k", $dynamicRef: "#m" }, c: { $dynamicRef: "#k" } } } }, values: [{ a: [], c: true }, { c: true }] },
+  { what: "not: a failed keyword stops the rest of its group", document: { not: { minItems: 3, items: { $ref: "#/not" } } }, values: [[[]], [1, 2, 3], [[1, 2, 3]]] },
+  { what: "not: a failed group stops the groups after it", document: { not: { type: "object", required: ["a"], properties: { b: { not: { const: 1 } } } } }, values: [{ b: 1 }, { a: 1, b: 1 }, { a: 1, b: 2 }, 1] },
+  { what: "if: a failed item stops the loop over them", document: { if: { items: { type: "number" } }, then: { minItems: 2 }, else: { maxItems: 1 } }, values: [[1, 2], ["a", 2], [1], ["a"]] },
+  { what: "not: a function it calls keeps allErrors", document: { $defs: { d: { required: ["b"] } }, anyOf: [{ not: { $recursiveRef: "#" }, $ref: "#/$defs/d" }] }, values: [{}, { b: 1 }] },
   { what: "draft-07: anyOf with a branch that always passes compiles nothing", document: { $schema: D07, not: { anyOf: [{ $async: true, type: "string" }, {}] } }, values: [1, "a"] },
   { what: "draft-07: a reference under such an anyOf is never compiled", document: { $schema: D07, $async: true, definitions: { d: { anyOf: [{ $async: true }, { $ref: "#" }] }, f: { $async: true, $ref: "#/definitions/d" } }, $ref: "#/definitions/f" } },
   { what: "cycle: a dynamic reference to the root", document: { $dynamicAnchor: "r", properties: { k: { $dynamicRef: "#r" } }, anyOf: [{ $dynamicRef: "#r" }, true] }, values: [{}, { k: 1 }] },

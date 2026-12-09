@@ -867,7 +867,11 @@ impl Scope<'_> {
             self.fault(path, out, format!("must NOT have more than {shown} items"));
         } else if rest.is_object() && !always_valid(self.dialect, rest) {
             let mut pass = super::Loop::default();
+            let start = out.len();
             for (index, item) in items.iter().enumerate().skip(from) {
+                if self.stops(out, start) {
+                    break;
+                }
                 let part = index.to_string();
                 self.looped(&mut pass, doc, rest, item, &part, path, out, depth);
             }
@@ -897,7 +901,11 @@ impl Scope<'_> {
             }
         };
         let mut pass = super::Loop::default();
+        let start = out.len();
         for key in js_keys(fields) {
+            if self.stops(out, start) {
+                break;
+            }
             if !unevaluated(key) {
                 continue;
             }
