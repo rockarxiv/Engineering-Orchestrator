@@ -542,10 +542,13 @@ impl Scope<'_> {
         let Some(reference) = reference.as_str() else {
             return Ok(());
         };
-        let Pointed::Found(target, schema) = self.resolve(doc, reference) else {
-            return Ok(());
+        let (target, schema) = match self.resolve(doc, reference) {
+            Pointed::Found(target, schema) => (target, Some(schema)),
+            // A meta-schema's function, compiled apart.
+            Pointed::Meta(_) => (0, None),
+            Pointed::Missing | Pointed::Unread => return Ok(()),
         };
-        if self.ids.is_some() || has_ref(schema) {
+        let Some(schema) = schema.filter(|schema| self.ids.is_none() && !has_ref(schema)) else {
             if evaluated.props != Props::All {
                 evaluated.props = Props::Opaque;
             }
@@ -553,7 +556,7 @@ impl Scope<'_> {
                 evaluated.items = Items::Opaque;
             }
             return Ok(());
-        }
+        };
         let state = self.state(target, schema, data, depth + 1, true)?;
         evaluated.merge(&state, false, data.is_some());
         Ok(())

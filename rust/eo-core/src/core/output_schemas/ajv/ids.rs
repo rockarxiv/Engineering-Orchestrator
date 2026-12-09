@@ -9,8 +9,13 @@
 //!
 //! A URI is read as ajv reads it, through `fast-uri` ([`fast_uri`], its port): `getFullPath`
 //! serialises it parsed and keeps what is before the fragment, `resolveUrl` resolves it, and what
-//! `fast-uri` throws, ajv throws. Left to the backend ([`Compiled::Unknown`]) are a reference into
-//! the meta-schemas ajv registers (`json-schema.org`).
+//! `fast-uri` throws, ajv throws.
+//!
+//! The meta-schemas the instance registered are in `this.refs` too: an id naming one is
+//! ambiguous unless its schema is that meta-schema, a root id naming one is taken
+//! (`_checkUnique`), and a reference to one is answered [`META_REFERENCE`], for the judge to
+//! call the meta-schema's function where it names a document whole, or to hand back where it
+//! points into one.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -73,6 +78,10 @@ const PREVENT_SCOPE_CHANGE: [&str; 5] = [
 /// anchor too) anywhere, or a `$ref` that is not a
 /// pointer of plain characters into it: the documents read through a [`Registry`] rather than as
 /// one resource with no base.
+/// What [`Registry::reference`] answers for a reference into `json-schema.org`, which names
+/// nothing in the document: [`Registry::resolved`] says which URI it named.
+pub(super) const META_REFERENCE: &str = "a reference to a meta-schema";
+
 pub(super) fn needed(value: &Value) -> bool {
     let plain = |reference: &str| {
         reference.strip_prefix('#').is_some_and(|pointer| {
@@ -193,6 +202,7 @@ fn ambiguous(reference: &str) -> Compiled {
 
 /// `getSchemaRefs`' walk, with its state.
 struct Collect<'a> {
+    dialect: Dialect,
     path_prefix: String,
     base_ids: HashMap<String, String>,
     schema_refs: HashSet<String>,
@@ -293,11 +303,17 @@ impl<'a> Collect<'a> {
             fast_uri::resolve(inner, reference).map_err(Compiled::Throws)?
         };
         let resolved = normalize_id(&resolved).to_owned();
-        if resolved.contains("json-schema.org") {
-            return Err(Compiled::Unknown("an id among the meta-schemas'"));
-        }
         if !self.schema_refs.insert(resolved.clone()) {
             return Err(ambiguous(&resolved));
+        }
+        // `this.refs` holds the meta-schemas the instance registered, and the name it gives the
+        // first: an id naming one is ambiguous unless the schema is that meta-schema.
+        if let super::MetaTarget::Document(index) = super::meta_target(self.dialect, &resolved) {
+            let (_, meta) = &super::meta_documents(self.dialect)[index];
+            if !super::js_equal(meta, schema) {
+                return Err(ambiguous(&resolved));
+            }
+            return Ok(resolved);
         }
         if resolved != normalize_id(full_path) {
             if resolved.starts_with('#') {
@@ -331,6 +347,7 @@ impl<'a> Registry<'a> {
         let root_base = normalize_id(id).to_owned();
         let root_full = full_path(&root_base)?;
         let mut collect = Collect {
+            dialect,
             path_prefix: root_full.clone(),
             base_ids: HashMap::from([(String::new(), root_base.clone())]),
             schema_refs: HashSet::new(),
@@ -340,7 +357,13 @@ impl<'a> Registry<'a> {
         collect.traverse(document, "", None, 0)?;
         let mut refs = collect.refs;
         if !root_base.starts_with('#') {
-            if !root_base.is_empty() && refs.contains_key(&root_base) {
+            // `_checkUnique`: the meta-schemas the instance registered (and the name it gives
+            // the first) are taken.
+            let registered = matches!(
+                super::meta_target(dialect, &root_base),
+                super::MetaTarget::Document(_)
+            );
+            if !root_base.is_empty() && (registered || refs.contains_key(&root_base)) {
                 return Err(Compiled::Throws(format!(
                     "schema with key or id \"{root_base}\" already exists"
                 )));
@@ -431,6 +454,11 @@ impl<'a> Registry<'a> {
         })
     }
 
+    /// The URI a reference from `doc` names (`resolveUrl`).
+    pub(super) fn resolved(&self, doc: usize, reference: &str) -> Result<String, Compiled> {
+        resolve_url(&self.base(doc), reference)
+    }
+
     /// `resolve`: through `this.refs`, else `resolveSchema`.
     fn resolve(&self, reference: &str) -> Resolved<'a> {
         let mut reference = reference.to_owned();
@@ -440,7 +468,7 @@ impl<'a> Registry<'a> {
                 Some(Target::Root) => return Ok(Some((self.root, self.root_base.clone()))),
                 None => {
                     if reference.contains("json-schema.org") {
-                        return Err(Compiled::Unknown("a reference to a meta-schema"));
+                        return Err(Compiled::Unknown(META_REFERENCE));
                     }
                     return self.resolve_schema(&reference, 0);
                 }
@@ -496,9 +524,7 @@ impl<'a> Registry<'a> {
                     )
                 }
             }
-            None if address.contains("json-schema.org") => {
-                Err(Compiled::Unknown("a reference to a meta-schema"))
-            }
+            None if address.contains("json-schema.org") => Err(Compiled::Unknown(META_REFERENCE)),
             None => Ok(None),
         }
     }

@@ -145,6 +145,11 @@ fn anchored_elsewhere(dialect: Dialect, document: &Value, found: &Found) -> bool
         .any(|name| !at_root.contains(name) && found.anchors.contains(name))
 }
 
+/// Whether `document` holds a dynamic keyword its dialect reads.
+pub(super) fn uses_dynamic(dialect: Dialect, document: &Value) -> bool {
+    dialect != Dialect::Draft07 && found(document).dynamic
+}
+
 /// What the dynamic keywords in `document` ask that is not read here, if anything.
 pub(super) fn unread(
     dialect: Dialect,

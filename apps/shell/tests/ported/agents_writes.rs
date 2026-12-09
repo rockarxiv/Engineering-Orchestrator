@@ -336,7 +336,7 @@ async fn a_role_action_save_ajv_must_judge_goes_to_the_backend() {
         None,
         "INSERT INTO action_definitions (id, role, action, description, results, fields, created_at, updated_at) \
          VALUES ('01970000-0000-7000-8000-00000000f001', 'qa', 'check', 'Checks.', '[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"\"}]', \
-         '{\"$ref\":\"https://json-schema.org/draft/2020-12/schema\"}', 1, 2);",
+         '{\"$ref\":\"https://json-schema.org/draft/2020-12/meta/validation#/$defs/simpleTypes\"}', 1, 2);",
     );
     let unreachable = common::Unreachable;
     let handed_back = [
@@ -344,9 +344,9 @@ async fn a_role_action_save_ajv_must_judge_goes_to_the_backend() {
         // reads — a pattern, a `$ref`, ajv's refusals — is recorded. Since LF-1
         // (`ajv::compiles`) lookarounds and `unevaluatedProperties` are read too, since LF-4
         // `$id` and `$anchor`, and since then dynamic references (`ajv/dynamic.rs`), which left
-        // this list, `$async`, and any URI (`fast_uri.rs`). A reference into the
-        // meta-schemas is not read.
-        json!({ "role": "qa", "action": "audit", "results": [{ "key": "done" }], "fields": { "$ref": "https://json-schema.org/draft/2020-12/schema" } }),
+        // this list, `$async`, any URI (`fast_uri.rs`), and a whole meta-schema. A pointer
+        // into a meta-schema is not read.
+        json!({ "role": "qa", "action": "audit", "results": [{ "key": "done" }], "fields": { "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/simpleTypes" } }),
         // A setting alone, for a pair only the role's own definition makes an action, whose
         // answer document only ajv can say compiles.
         json!({ "role": " qa ", "action": "check", "learningReview": false }),

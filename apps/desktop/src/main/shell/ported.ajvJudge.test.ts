@@ -23,7 +23,8 @@ import { holdTo } from "../testing/portedRecorder.js";
  * (`dynamic.rs` says why), `unevaluated*` where ajv's tracking
  * of what was evaluated crosses into a function of its own or reads past what is followed here,
  * `patternProperties` where ajv throws, a pattern JavaScript and Rust's `regex` do not read
- * alike, a property named after `Object.prototype`'s, a reference to a meta-schema.
+ * alike, a property named after `Object.prototype`'s, a reference into a meta-schema (a pointer
+ * or an anchor) or to one beside dynamic keywords.
  * apps/shell's `tests/ported/ajv_judge.rs` replays them.
  */
 vi.mock("electron", () => {
@@ -33,6 +34,23 @@ vi.mock("electron", () => {
 const FIXTURE = "ported-ajv-judge.json";
 const GALLERY = join(import.meta.dirname, "../../../resources/gallery");
 const PACK_SCHEMAS = join(import.meta.dirname, "../../../../../rust/eo-pack-developer/src/output_schemas/schemas.json");
+
+/** Values shaped like schemas, most of which a meta-schema refuses somewhere. */
+const SCHEMA_VALUES: unknown[] = [
+  { type: "string", minLength: 1 },
+  { type: "strin" },
+  { type: ["string", 3] },
+  { minLength: -1, maxItems: 1.5, required: ["a", "a"] },
+  { properties: { a: { type: 5 }, b: true, c: { items: { enum: [] } } } },
+  { $defs: { x: { $ref: 3 } }, anyOf: [], allOf: [{}, false, "x"] },
+  { items: [{ type: "string" }], prefixItems: {}, contains: { minimum: "0" } },
+  { $id: "#frag", $anchor: "1a", $dynamicRef: 2, $schema: 4 },
+  { if: { const: 1 }, then: { pattern: 7 }, else: null, not: [] },
+  { format: 1, contentMediaType: 2, title: [], default: { anything: 1 }, examples: "x" },
+  { unevaluatedProperties: 1, dependentRequired: { a: ["b", 1] }, propertyNames: { maxLength: "2" } },
+  { definitions: { a: 1 }, dependencies: { a: 1, b: ["c"] }, additionalItems: 2, $recursiveRef: 1 },
+  { enum: [1, 1], uniqueItems: "yes", multipleOf: 0, exclusiveMinimum: true },
+];
 
 /** Every value is also held to one of each type. */
 const PROBES: unknown[] = [null, true, 0, 1.5, -3, "", "text", [], [1, "a"], {}, { a: 1 }];
@@ -167,7 +185,36 @@ const MADE: Made[] = [
   { what: "a required that is not a list", document: { required: "a" } },
   { what: "a property named like Object.prototype", document: { properties: { constructor: { type: "string" } } }, values: [{}], node: true },
   { what: "required names an inherited property", document: { required: ["toString"] }, values: [{}, { toString: 1 }] },
-  { what: "a $ref to a meta-schema", document: { $ref: "https://json-schema.org/draft/2020-12/schema" }, node: true },
+  // A reference to a meta-schema ajv registers: its own compiled function for that document, as
+  // the instance made it. Each is held to schema-shaped values the meta-schema refuses.
+  { what: "a $ref to a meta-schema", document: { $ref: "https://json-schema.org/draft/2020-12/schema" }, values: SCHEMA_VALUES },
+  { what: "meta: the meta-schema with a trailing #", document: { properties: { s: { $ref: "https://json-schema.org/draft/2020-12/schema#" } } }, values: SCHEMA_VALUES.map((s) => ({ s })) },
+  { what: "meta: another name for it", document: { items: { $ref: "http://json-schema.org/schema" } }, values: [SCHEMA_VALUES] },
+  { what: "meta: a vocabulary", document: { $ref: "https://json-schema.org/draft/2020-12/meta/applicator" }, values: SCHEMA_VALUES },
+  { what: "meta: the validation vocabulary", document: { $ref: "https://json-schema.org/draft/2020-12/meta/validation", required: ["type"] }, values: SCHEMA_VALUES },
+  { what: "meta: core beside other keywords", document: { type: "object", $ref: "https://json-schema.org/draft/2020-12/meta/core", properties: { x: { type: "string" } } }, values: SCHEMA_VALUES },
+  { what: "meta: inside anyOf", document: { anyOf: [{ type: "string" }, { $ref: "https://json-schema.org/draft/2020-12/schema" }] }, values: SCHEMA_VALUES },
+  { what: "meta: relative to a root id", document: { $id: "https://json-schema.org/draft/2020-12/x", $ref: "schema" }, values: SCHEMA_VALUES },
+  { what: "meta: a root id that is the meta-schema's", document: { $id: "https://json-schema.org/draft/2020-12/schema", type: "string" }, values: ["s", 1] },
+  { what: "meta: a root id that is a vocabulary's", document: { $id: "https://json-schema.org/draft/2020-12/meta/core", type: "string" }, values: ["s", 1] },
+  { what: "meta: a nested id among them", document: { $defs: { a: { $id: "https://json-schema.org/draft/2020-12/y", type: "string" } }, $ref: "https://json-schema.org/draft/2020-12/y" }, values: ["s", 1] },
+  { what: "meta: a nested id that takes the other name", document: { $defs: { a: { $id: "http://json-schema.org/schema", type: "number" } }, items: { $ref: "http://json-schema.org/schema" } }, values: [[1, "s"]] },
+  { what: "meta: from an async root", document: { $async: true, properties: { s: { $ref: "https://json-schema.org/draft/2020-12/schema" } } }, values: [{ s: { type: "string" } }], async: true },
+  { what: "meta: from a target compiled apart", document: { $defs: { t: { properties: { s: { $ref: "https://json-schema.org/draft/2020-12/schema" }, n: { $ref: "#/$defs/t" } } } }, $ref: "#/$defs/t" }, values: SCHEMA_VALUES.map((s) => ({ n: { s } })) },
+  { what: "meta: an ambiguous meta id beside its own", document: { $id: "https://x.org/a.json", $defs: { a: { $id: "https://json-schema.org/draft/2020-12/schema", type: "string" } }, $ref: "https://json-schema.org/draft/2020-12/schema" }, values: ["s", 1] },
+  { what: "meta: another dialect's", document: { $ref: "https://json-schema.org/draft/2019-09/schema" } },
+  { what: "meta: draft-07's from 2020-12", document: { $ref: "http://json-schema.org/draft-07/schema#" } },
+  { what: "meta: a page nobody registers", document: { $ref: "https://json-schema.org/draft/2020-12/nothing" } },
+  { what: "meta: a pointer into it", document: { $ref: "https://json-schema.org/draft/2020-12/meta/validation#/$defs/simpleTypes" }, node: true },
+  { what: "meta: an anchor in it", document: { $ref: "https://json-schema.org/draft/2020-12/schema#meta" }, node: true },
+  { what: "meta: beside a dynamic anchor", document: { $dynamicAnchor: "meta", properties: { s: { $ref: "https://json-schema.org/draft/2020-12/schema" }, t: { $dynamicRef: "#meta" } } }, node: true },
+  { what: "meta: beside unevaluatedProperties", document: { $ref: "https://json-schema.org/draft/2020-12/schema", unevaluatedProperties: false }, node: true },
+  { what: "meta: 2019-09's from 2019-09", document: { $schema: D19, items: { $ref: "https://json-schema.org/draft/2019-09/schema" } }, values: [SCHEMA_VALUES] },
+  { what: "meta: a 2019-09 vocabulary", document: { $schema: D19, $ref: "https://json-schema.org/draft/2019-09/meta/applicator" }, values: SCHEMA_VALUES },
+  { what: "meta: 2020-12's from 2019-09", document: { $schema: D19, $ref: "https://json-schema.org/draft/2020-12/schema" } },
+  { what: "meta: draft-07's from draft-07", document: { $schema: D07, properties: { s: { $ref: "http://json-schema.org/draft-07/schema#" } } }, values: SCHEMA_VALUES.map((s) => ({ s })) },
+  { what: "meta: another name for draft-07's", document: { $schema: D07, $ref: "http://json-schema.org/schema" }, values: SCHEMA_VALUES },
+  { what: "meta: draft-07's without the #", document: { $schema: D07, items: { $ref: "http://json-schema.org/draft-07/schema" } }, values: [SCHEMA_VALUES] },
   // What a value meets in more than one place.
   { what: "a float multipleOf", document: { multipleOf: 0.1 }, values: [0.3, 0.7, 1.1, 0.35, 1e-7] },
   { what: "const ignores key order", document: { const: { a: 1, b: [1, { c: 2 }] } }, values: [{ b: [1, { c: 2 }], a: 1 }, { a: 1, b: [1, { c: 3 }] }] },

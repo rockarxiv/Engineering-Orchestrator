@@ -571,6 +571,34 @@ fn meta_documents(dialect: Dialect) -> &'static [(String, Value)] {
     }
 }
 
+/// What a URI into `json-schema.org` names, for the ajv that reads `dialect`.
+enum MetaTarget {
+    /// One of the meta-schema documents that ajv registers ([`meta_documents`]), whole, or
+    /// `http://json-schema.org/schema`, which it registers as another name for the first.
+    Document(usize),
+    /// A fragment into one: ajv resolves a pointer there into a function compiled apart under
+    /// the meta-schema's root, which is not read here, and throws for an anchor.
+    Fragment,
+    /// Nothing ajv registers: its `MissingRefError`.
+    Unregistered,
+}
+
+fn meta_target(dialect: Dialect, uri: &str) -> MetaTarget {
+    let (address, fragment) = uri.split_once('#').unwrap_or((uri, ""));
+    let index = if address == "http://json-schema.org/schema" {
+        Some(0)
+    } else {
+        meta_documents(dialect)
+            .iter()
+            .position(|(id, _)| id.strip_suffix('#').unwrap_or(id) == address)
+    };
+    match index {
+        Some(index) if fragment.is_empty() => MetaTarget::Document(index),
+        Some(_) => MetaTarget::Fragment,
+        None => MetaTarget::Unregistered,
+    }
+}
+
 /// A compiled pattern, by its source; `None` where [`pattern`] cannot read it.
 fn regex(source: &str) -> Option<regex::Regex> {
     thread_local! {
@@ -593,6 +621,9 @@ fn regex(source: &str) -> Option<regex::Regex> {
 /// Where a JSON pointer in a reference lands (`getJsonPointer`).
 enum Pointed<'a> {
     Found(usize, &'a Value),
+    /// One of the dialect's meta-schema documents ([`meta_documents`]), by index: ajv's own
+    /// compiled function for it.
+    Meta(usize),
     /// Nothing there: ajv throws its `MissingRefError`.
     Missing,
     /// Somewhere JavaScript's property reads go that this does not follow.
@@ -618,8 +649,21 @@ impl<'a> Scope<'a> {
     /// The meta-schema a document in `dialect` is judged against (`validateSchema`), read in
     /// that same dialect.
     fn meta(dialect: Dialect) -> Scope<'static> {
-        let documents: Vec<(&str, &Value)> = meta_documents(dialect)
-            .iter()
+        Scope::meta_at(dialect, 0)
+    }
+
+    /// The meta-schema document `index` of `dialect`'s as a `$ref` to it runs: ajv's function
+    /// for that document, its own `$dynamicAnchor` set first (so its `"#meta"` calls itself),
+    /// the others reached by their ids.
+    fn meta_at(dialect: Dialect, index: usize) -> Scope<'static> {
+        let all = meta_documents(dialect);
+        let documents: Vec<(&str, &Value)> = std::iter::once(&all[index])
+            .chain(
+                all.iter()
+                    .enumerate()
+                    .filter(|(at, _)| *at != index)
+                    .map(|(_, held)| held),
+            )
             .map(|(id, document)| (id.as_str(), document))
             .collect();
         Scope::new(documents, dialect, None)
@@ -666,6 +710,16 @@ impl<'a> Scope<'a> {
             return match ids.reference(doc, reference) {
                 Ok(Some((target, schema))) => Pointed::Found(target, schema),
                 Ok(None) => Pointed::Missing,
+                Err(Compiled::Unknown(ids::META_REFERENCE)) => {
+                    match ids
+                        .resolved(doc, reference)
+                        .map(|uri| meta_target(self.dialect, &uri))
+                    {
+                        Ok(MetaTarget::Document(index)) => Pointed::Meta(index),
+                        Ok(MetaTarget::Unregistered) => Pointed::Missing,
+                        _ => Pointed::Unread,
+                    }
+                }
                 Err(_) => Pointed::Unread,
             };
         }
@@ -963,10 +1017,18 @@ impl<'a> Scope<'a> {
         out: &mut Vec<Fault>,
         depth: usize,
     ) {
-        if let Some(reference) = reference.as_str()
-            && let Pointed::Found(target, schema) = self.resolve(doc, reference)
-        {
-            self.call((target, schema), data, path, out, depth);
+        let Some(reference) = reference.as_str() else {
+            return;
+        };
+        match self.resolve(doc, reference) {
+            Pointed::Found(target, schema) => {
+                self.call((target, schema), data, path, out, depth);
+            }
+            Pointed::Meta(index) => {
+                let meta = Scope::meta_at(self.dialect, index);
+                meta.check(0, meta.documents[0].1, data, path, out, depth + 1);
+            }
+            Pointed::Missing | Pointed::Unread => {}
         }
     }
 
@@ -1844,6 +1906,30 @@ impl<'s, 'a> Walk<'s, 'a> {
                     "can't resolve reference {reference} from id {}",
                     ids.base(doc)
                 ))),
+                Err(Compiled::Unknown(ids::META_REFERENCE)) => {
+                    match meta_target(self.scope.dialect, &ids.resolved(doc, reference)?) {
+                        // ajv's function for the meta-schema, compiled as the instance was made;
+                        // it shares `dynamicAnchors` with the document's.
+                        MetaTarget::Document(_)
+                            if dynamic::uses_dynamic(
+                                self.scope.dialect,
+                                self.scope.documents[0].1,
+                            ) =>
+                        {
+                            Err(Compiled::Unknown(
+                                "a reference to a meta-schema beside dynamic keywords",
+                            ))
+                        }
+                        MetaTarget::Document(_) => Ok(()),
+                        MetaTarget::Unregistered => Err(Compiled::Throws(format!(
+                            "can't resolve reference {reference} from id {}",
+                            ids.base(doc)
+                        ))),
+                        MetaTarget::Fragment => {
+                            Err(Compiled::Unknown("a reference into a meta-schema"))
+                        }
+                    }
+                }
                 Err(stop) => Err(stop),
             };
         }
@@ -1870,7 +1956,9 @@ impl<'s, 'a> Walk<'s, 'a> {
             Pointed::Missing => Err(Compiled::Throws(format!(
                 "can't resolve reference {reference} from id #"
             ))),
-            Pointed::Unread => Err(Compiled::Unknown("a $ref this does not follow")),
+            Pointed::Meta(_) | Pointed::Unread => {
+                Err(Compiled::Unknown("a $ref this does not follow"))
+            }
         }
     }
 
