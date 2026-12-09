@@ -10,8 +10,8 @@
 //! `dynamicAnchors.a` when that is set and the function it is in otherwise; if not, the
 //! function it is in, always.
 //!
-//! So what a reference calls turns on the order ajv compiles and runs schemas in. Two cases do
-//! not, and they are the two read here:
+//! So what a reference calls turns on the order ajv compiles and runs schemas in. In two cases
+//! it does not:
 //!
 //! - **The anchor is on the root.** The root's `$dynamicAnchor` is the first keyword compiled
 //!   and the first run (the dynamic keywords lead the keywords for any value), so the name is
@@ -22,17 +22,26 @@
 //! - **No schema anywhere sets the anchor.** Nothing marks the name: the reference calls the
 //!   function it is in, which is the root's, or that of the `$ref` target ajv compiled it into.
 //!
-//! An anchor set somewhere other than the root, for a name some reference uses, is handed back
-//! ([`unread`]), as is any dynamic keyword beside an embedded `$id` (ajv compiles a non-root
+//! An anchor set somewhere other than the root, for a name some reference uses, is read by
+//! following that order ([`Anchors`]): the compile walk marks each name as ajv does, compiles a
+//! schema whose anchor is not its function's top into a function of its own (`_getValidate`),
+//! and notes for each reference whether its name was marked when it was compiled; the
+//! validation then sets each name, first come, to the function of the first anchor that runs,
+//! and a marked reference calls that. A reference compiled both before and after its name was
+//! marked is handed back, as is such a document beside `unevaluatedProperties` or
+//! `unevaluatedItems` (which run their context's schemas again, here, to learn what they
+//! evaluated) or beside `anyOf`, `$ref` and `additionalProperties` (the one way ajv's `anyOf`
+//! stops at a passing branch, where every other runs them all), and any dynamic keyword beside an embedded `$id` (ajv compiles a non-root
 //! `$dynamicAnchor`'s schema into a function with the root's base, which resolves that schema's
 //! references from somewhere else). What compiling throws is read either way: a reference that
 //! is not a fragment, and a keyword's value of the wrong type.
 
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value};
 
-use super::{Compiled, Dialect, Fault, Scope, Walk};
+use super::{Compiled, Compiling, Dialect, Fault, Scope, Walk, ids};
 
 /// The dynamic anchors `root` sets as it runs: `$dynamicAnchor`'s name, and `""` for
 /// `$recursiveAnchor: true`.
@@ -52,21 +61,20 @@ pub(super) fn root_anchors(dialect: Dialect, root: &Value) -> HashSet<String> {
     anchors
 }
 
-/// What the dynamic keywords in `document` ask that is not read here, if anything. Everything
-/// in the document is looked at, data under `const` and `enum` included, so this refuses more
-/// than it must and never less.
-pub(super) fn unread(
-    dialect: Dialect,
-    document: &Value,
-    compiling_only: bool,
-) -> Option<&'static str> {
-    #[derive(Default)]
-    struct Found {
-        dynamic: bool,
-        embedded_id: bool,
-        anchors: HashSet<String>,
-        references: HashSet<String>,
-    }
+/// What a document's dynamic keywords are, looked at everywhere in it (data under `const` and
+/// `enum` included, so they say more than they must and never less).
+#[derive(Default)]
+struct Found {
+    dynamic: bool,
+    embedded_id: bool,
+    unevaluated: bool,
+    additional: bool,
+    any_of_beside_ref: bool,
+    anchors: HashSet<String>,
+    references: HashSet<String>,
+}
+
+fn found(document: &Value) -> Found {
     fn look(value: &Value, root: bool, found: &mut Found) {
         match value {
             Value::Array(values) => {
@@ -86,6 +94,15 @@ pub(super) fn unread(
     fn note(fields: &Map<String, Value>, root: bool, found: &mut Found) {
         if !root && fields.contains_key("$id") {
             found.embedded_id = true;
+        }
+        if fields.contains_key("unevaluatedProperties") || fields.contains_key("unevaluatedItems") {
+            found.unevaluated = true;
+        }
+        if fields.contains_key("additionalProperties") {
+            found.additional = true;
+        }
+        if fields.contains_key("anyOf") && fields.contains_key("$ref") {
+            found.any_of_beside_ref = true;
         }
         for keyword in [
             "$dynamicAnchor",
@@ -113,11 +130,31 @@ pub(super) fn unread(
             }
         }
     }
+    let mut found = Found::default();
+    look(document, true, &mut found);
+    found
+}
+
+/// Whether some reference in `document` uses a name an anchor sets somewhere other than the
+/// root: the documents whose references turn on the order ajv compiles and runs them in.
+fn anchored_elsewhere(dialect: Dialect, document: &Value, found: &Found) -> bool {
+    let at_root = root_anchors(dialect, document);
+    found
+        .references
+        .iter()
+        .any(|name| !at_root.contains(name) && found.anchors.contains(name))
+}
+
+/// What the dynamic keywords in `document` ask that is not read here, if anything.
+pub(super) fn unread(
+    dialect: Dialect,
+    document: &Value,
+    compiling_only: bool,
+) -> Option<&'static str> {
     if dialect == Dialect::Draft07 {
         return None;
     }
-    let mut found = Found::default();
-    look(document, true, &mut found);
+    let found = found(document);
     if !found.dynamic {
         return None;
     }
@@ -127,20 +164,87 @@ pub(super) fn unread(
     if compiling_only {
         return None;
     }
-    let at_root = root_anchors(dialect, document);
-    found
-        .references
-        .iter()
-        .any(|name| !at_root.contains(name) && found.anchors.contains(name))
-        .then_some("a dynamic reference whose anchor is set somewhere other than the root")
+    if !anchored_elsewhere(dialect, document, &found) {
+        return None;
+    }
+    if found.unevaluated {
+        return Some(
+            "a dynamic reference whose anchor is set below the root, beside unevaluated keywords",
+        );
+    }
+    // `anyOf` stops at a passing branch once its schema's props and items are both evaluated
+    // (`mergeValidEvaluated`), which only a `$ref` to `additionalProperties` can do before it.
+    (found.additional && found.any_of_beside_ref).then_some(
+        "a dynamic reference whose anchor is set below the root, beside anyOf, $ref and additionalProperties",
+    )
+}
+
+/// The order a document's dynamic references turn on, where they do ([`anchored_elsewhere`]).
+pub(super) struct Anchors<'a> {
+    /// Whether each dynamic reference (its schema and keyword) was compiled with its name
+    /// marked.
+    marked: HashMap<(*const Value, &'static str), bool>,
+    /// Each schema in the document that sets an anchor, by address.
+    schemas: HashMap<*const Value, &'a Value>,
+    /// `dynamicAnchors`: the function each name was first set to as the validation ran.
+    set: RefCell<HashMap<String, (usize, *const Value)>>,
+}
+
+impl<'a> Anchors<'a> {
+    /// The order `document` (the first of `scope`'s) turns on, where it turns on one.
+    pub(super) fn of(scope: &Scope<'a>, document: &'a Value) -> Option<Self> {
+        if scope.dialect == Dialect::Draft07 {
+            return None;
+        }
+        if !anchored_elsewhere(scope.dialect, document, &found(document)) {
+            return None;
+        }
+        let mut walk = Walk::new(scope, document, false);
+        walk.schema(0, document).ok()?;
+        let marked = walk.marked?;
+        let mut schemas = HashMap::new();
+        collect(document, &mut schemas);
+        Some(Anchors {
+            marked,
+            schemas,
+            set: RefCell::new(HashMap::new()),
+        })
+    }
+}
+
+fn collect<'a>(value: &'a Value, schemas: &mut HashMap<*const Value, &'a Value>) {
+    match value {
+        Value::Array(values) => values.iter().for_each(|value| collect(value, schemas)),
+        Value::Object(fields) => {
+            if fields.contains_key("$dynamicAnchor") || fields.contains_key("$recursiveAnchor") {
+                schemas.insert(std::ptr::from_ref(value), value);
+            }
+            fields.values().for_each(|value| collect(value, schemas));
+        }
+        _ => {}
+    }
+}
+
+/// The anchor `keyword` sets with `value`, if it sets one.
+fn anchor_name(keyword: &str, value: &Value) -> Option<String> {
+    match (keyword, value) {
+        ("$dynamicAnchor", Value::String(name)) => Some(name.clone()),
+        ("$recursiveAnchor", Value::Bool(true)) => Some(String::new()),
+        _ => None,
+    }
 }
 
 impl<'a> Scope<'a> {
-    /// The keywords for any value's first two references, in ajv's order: `$dynamicRef`, then
-    /// `$recursiveRef`, each calling the root where the root sets its anchor and the function
-    /// it runs in otherwise.
-    pub(super) fn dynamic_references(
+    /// The dynamic keywords, for any value, in ajv's order: `$dynamicAnchor`, `$dynamicRef`,
+    /// `$recursiveAnchor`, `$recursiveRef`. An anchor sets its name to `schema`'s function where
+    /// nothing set it first ([`Anchors`]); a reference calls what its name was set to where it
+    /// was compiled with the name marked, and the function it runs in otherwise. Without
+    /// [`Anchors`], a name the root anchors calls the root.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn dynamic_keywords(
         &self,
+        doc: usize,
+        schema: &Value,
         keywords: &Map<String, Value>,
         data: &Value,
         path: &mut Vec<String>,
@@ -150,20 +254,49 @@ impl<'a> Scope<'a> {
         if self.dialect == Dialect::Draft07 {
             return;
         }
-        for keyword in ["$dynamicRef", "$recursiveRef"] {
-            let Some(name) = keywords
-                .get(keyword)
-                .and_then(Value::as_str)
+        let at = std::ptr::from_ref(schema);
+        for keyword in [
+            "$dynamicAnchor",
+            "$dynamicRef",
+            "$recursiveAnchor",
+            "$recursiveRef",
+        ] {
+            let Some(value) = keywords.get(keyword) else {
+                continue;
+            };
+            if let Some(name) = anchor_name(keyword, value) {
+                if let Some(anchors) = &self.dynamic {
+                    anchors.set.borrow_mut().entry(name).or_insert((doc, at));
+                }
+                continue;
+            }
+            let Some(name) = value
+                .as_str()
                 .and_then(|reference| reference.strip_prefix('#'))
             else {
                 continue;
             };
-            let target = if self.anchors.contains(name) {
-                (0, self.documents[0].1)
-            } else {
-                self.function.get()
+            let target = match &self.dynamic {
+                Some(anchors) => anchors
+                    .marked
+                    .get(&(at, keyword))
+                    .copied()
+                    .unwrap_or(false)
+                    .then(|| anchors.set.borrow().get(name).copied())
+                    .flatten()
+                    .and_then(|(doc, at)| anchors.schemas.get(&at).map(|schema| (doc, *schema))),
+                None => self
+                    .anchors
+                    .contains(name)
+                    .then(|| (0, self.documents[0].1)),
             };
-            self.call(target, data, path, out, depth);
+            self.call(
+                target.unwrap_or_else(|| self.function.get()),
+                data,
+                path,
+                out,
+                depth,
+            );
         }
     }
 
@@ -183,14 +316,18 @@ impl<'a> Scope<'a> {
     }
 }
 
-impl Walk<'_, '_> {
+impl<'a> Walk<'_, 'a> {
     /// What compiling a dynamic keyword throws (`KeywordCxt`'s schema type, `dynamicRef`'s
-    /// fragment), and the reference's edge for [`Walk::returns_to_itself`].
+    /// fragment), and the reference's edge for [`Walk::returns_to_itself`]. An anchor marks its
+    /// name, and where `schema` is not its function's `top`, compiles it into a function of its
+    /// own (`_getValidate`); a reference notes whether its name is marked.
     pub(super) fn dynamic(
         &mut self,
-        schema: &Value,
-        keyword: &str,
+        doc: usize,
+        schema: &'a Value,
+        keyword: &'static str,
         value: &Value,
+        top: bool,
     ) -> Result<(), Compiled> {
         let wrong = |kind: &str| {
             Err(Compiled::Throws(format!(
@@ -200,6 +337,28 @@ impl Walk<'_, '_> {
         match keyword {
             "$dynamicAnchor" if !value.is_string() => wrong("string"),
             "$recursiveAnchor" if !value.is_boolean() => wrong("boolean"),
+            "$dynamicAnchor" | "$recursiveAnchor" => {
+                let Some(name) = anchor_name(keyword, value) else {
+                    return Ok(());
+                };
+                self.marks.insert(name);
+                let compiling = Compiling::Anchor {
+                    marks: self.marks.len(),
+                };
+                if !top
+                    && self
+                        .compiled
+                        .insert((std::ptr::from_ref(schema), doc, compiling))
+                {
+                    let own = schema.get("$async").is_some_and(ids::truthy);
+                    let caller = std::mem::replace(&mut self.asynchronous, own);
+                    self.top = true;
+                    let compiled = self.schema(doc, schema);
+                    self.asynchronous = caller;
+                    compiled?;
+                }
+                Ok(())
+            }
             "$dynamicRef" | "$recursiveRef" => {
                 let Some(reference) = value.as_str() else {
                     return wrong("string");
@@ -209,6 +368,15 @@ impl Walk<'_, '_> {
                         "\"{keyword}\" only supports hash fragment reference"
                     )));
                 };
+                let now = self.marks.contains(name);
+                if let Some(marked) = &mut self.marked
+                    && *marked
+                        .entry((std::ptr::from_ref(schema), keyword))
+                        .or_insert(now)
+                        != now
+                {
+                    self.marked = None;
+                }
                 if self.scope.anchors.contains(name) {
                     self.edge(schema, self.scope.documents[0].1);
                 } else {
@@ -223,7 +391,8 @@ impl Walk<'_, '_> {
     /// A reference that calls the function it runs in may call any function ajv compiled: its
     /// edges go to every one, which finds each loop it could make and some it cannot.
     pub(super) fn tie_loose(&mut self) {
-        let functions: Vec<*const Value> = self.compiled.iter().map(|(at, _)| *at).collect();
+        let functions: std::collections::HashSet<*const Value> =
+            self.compiled.iter().map(|(at, _, _)| *at).collect();
         for from in std::mem::take(&mut self.loose) {
             self.edges.entry(from).or_default().extend(&functions);
         }

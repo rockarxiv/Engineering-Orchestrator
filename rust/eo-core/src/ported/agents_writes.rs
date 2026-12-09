@@ -1666,7 +1666,7 @@ pub(crate) fn js_keys(fields: &Map<String, Value>) -> Vec<(&String, &Value)> {
 }
 
 /// `String(x)` of a number (`Number::toString`), and `null` where `JSON.stringify` writes one.
-fn js_number_text(x: f64) -> String {
+pub(crate) fn js_number_text(x: f64) -> String {
     if !x.is_finite() {
         return "null".into();
     }

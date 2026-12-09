@@ -234,7 +234,7 @@ impl Evaluated {
 
 /// `hasRef`: whether any object in `value` has a reference keyword (`inlineRef` refuses to
 /// inline a schema that does).
-fn has_ref(value: &Value) -> bool {
+pub(super) fn has_ref(value: &Value) -> bool {
     match value {
         Value::Object(fields) => fields.iter().any(|(key, child)| {
             matches!(

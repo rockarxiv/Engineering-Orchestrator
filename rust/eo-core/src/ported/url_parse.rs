@@ -170,19 +170,27 @@ fn host_parses(input: &str, special: bool) -> bool {
         // The opaque-host parser: refused only for a forbidden host code point.
         return !input.chars().any(forbidden_host);
     }
+    special_hostname(input).is_some()
+}
+
+/// A special scheme's host as the host parser serialises it (`new URL("http://" +
+/// input).hostname` for an input with no delimiter in it): the domain in ASCII, or the IPv4
+/// address it ends in as four decimal numbers. `None` where the host parser fails.
+pub fn special_hostname(input: &str) -> Option<String> {
     // `UTF-8 decode without BOM` of the percent-decoded input, then domain to ASCII with
     // `beStrict` false: UTS 46's ToASCII (no hyphen or STD3 checks, Bidi and joiners checked,
     // nontransitional) and the forbidden domain code points, which `AsciiDenyList::URL` is.
-    let Some(ascii) = domain_to_ascii(&percent_decode(input)) else {
-        return false;
-    };
+    let ascii = domain_to_ascii(&percent_decode(input))?;
     if ascii.is_empty() || ascii.chars().any(forbidden_domain) {
-        return false;
+        return None;
     }
     if ends_in_a_number(&ascii) {
-        return ipv4_parses(&ascii);
+        return ipv4_address(&ascii).map(|address| {
+            let octets = address.to_be_bytes();
+            format!("{}.{}.{}.{}", octets[0], octets[1], octets[2], octets[3])
+        });
     }
-    true
+    Some(ascii)
 }
 
 /// Domain to ASCII, as Node's URL (ada) answers it. That differs from the `idna` crate in one
@@ -294,29 +302,35 @@ fn ipv4_number(input: &str) -> Option<u64> {
     Some(value)
 }
 
-/// The IPv4 parser.
-fn ipv4_parses(input: &str) -> bool {
+/// The IPv4 parser: the address, or `None` where it fails.
+fn ipv4_address(input: &str) -> Option<u32> {
     let mut parts: Vec<&str> = input.split('.').collect();
     if parts.last().is_some_and(|last| last.is_empty()) && parts.len() > 1 {
         parts.pop();
     }
     if parts.len() > 4 {
-        return false;
+        return None;
     }
-    let Some(numbers) = parts
+    let numbers = parts
         .iter()
         .map(|part| ipv4_number(part))
-        .collect::<Option<Vec<u64>>>()
-    else {
-        return false;
-    };
+        .collect::<Option<Vec<u64>>>()?;
     let (last, rest) = numbers.split_last().expect("one part at least");
     if rest.iter().any(|number| *number > 255) {
-        return false;
+        return None;
     }
     #[allow(clippy::cast_possible_truncation)]
     let limit = 256_u64.pow(5 - numbers.len() as u32);
-    *last < limit
+    if *last >= limit {
+        return None;
+    }
+    let mut address = *last;
+    for (at, number) in rest.iter().enumerate() {
+        #[allow(clippy::cast_possible_truncation)]
+        let shift = 8 * (3 - at as u32);
+        address += number << shift;
+    }
+    u32::try_from(address).ok()
 }
 
 /// The IPv6 parser, over what is inside the brackets.

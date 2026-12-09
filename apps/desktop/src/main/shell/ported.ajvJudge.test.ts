@@ -17,10 +17,10 @@ import { holdTo } from "../testing/portedRecorder.js";
  * an empty `enum`, `nullable` without `type`, the retired `id`, a `$ref` that names nothing).
  * Each is held to the values it names and to a few of every type.
  *
- * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: an `$id` or
- * a reference `fast-uri` might rewrite (an upper-case host, dot segments, a query) or that
- * overflows ajv's stack, a dynamic or recursive reference to an anchor set somewhere other than
- * the root (`dynamic.rs` says why) or beside an embedded `$id`, `unevaluated*` where ajv's tracking
+ * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: a reference
+ * that overflows ajv's stack, a dynamic or recursive reference compiled both before and after its
+ * anchor, or to an anchor set below the root beside `unevaluated*`, or beside an embedded `$id`
+ * (`dynamic.rs` says why), `unevaluated*` where ajv's tracking
  * of what was evaluated crosses into a function of its own or reads past what is followed here,
  * `patternProperties` where ajv throws, a pattern JavaScript and Rust's `regex` do not read
  * alike, a property named after `Object.prototype`'s, a reference to a meta-schema.
@@ -42,6 +42,12 @@ interface Made {
   document: unknown;
   values?: unknown[];
   node?: true;
+  /**
+   * The root's `$async` is truthy: `parse` passes every value, and the promise ajv returns
+   * rejects for one the document refuses, with nobody to catch it. Only the values the same
+   * document without any `$async` accepts are held to it.
+   */
+  async?: true;
 }
 
 interface Case {
@@ -213,7 +219,16 @@ const MADE: Made[] = [
   { what: "dynamic: no anchor, so the function it runs in", document: { type: "object", $ref: "#/$defs/t", $defs: { t: { required: ["v"], properties: { next: { $dynamicRef: "#x" } } } } }, values: [{ v: 1, next: {} }, { v: 1, next: { v: 2, next: 5 } }, { next: [] }] },
   { what: "dynamic: both references in one schema", document: { $dynamicAnchor: "a", properties: { p: { $dynamicRef: "#a", $recursiveRef: "#", minProperties: 2 } }, required: ["q"] }, values: [{ q: 1, p: { x: 1 } }, { p: { q: 1, r: 2 } }] },
   { what: "dynamic: a $recursiveAnchor root in 2020-12", document: { $recursiveAnchor: true, items: { $recursiveRef: "#" }, maxItems: 2 }, values: [[[1, 2, 3]], [[], [[1], 2, 3]]] },
-  { what: "dynamic: an anchor set elsewhere", document: { $defs: { a: { $dynamicAnchor: "x", type: "string" } }, items: { $dynamicRef: "#x" } }, node: true },
+  // An anchor set below the root: marked as ajv compiles, set as the validation runs, first come.
+  { what: "dynamic: an anchor set elsewhere", document: { $defs: { a: { $dynamicAnchor: "x", type: "string" } }, items: { $dynamicRef: "#x" } }, values: [[[1]], [1, [2, "s"]]] },
+  { what: "dynamic: an anchor compiled first through $ref", document: { $ref: "#/$defs/a", items: { $dynamicRef: "#x" }, $defs: { a: { $dynamicAnchor: "x", type: ["array", "string"] } } }, values: [["s", 1, []], [["x"]]] },
+  { what: "dynamic: an anchor in a property run first", document: { properties: { a: { $dynamicAnchor: "x", type: "string" }, b: { $dynamicRef: "#x" } } }, values: [{ a: "s", b: 1 }, { b: 1 }, { b: { b: 2 } }, { a: "s", b: "t" }] },
+  { what: "dynamic: an anchor in a property run after", document: { properties: { b: { $dynamicRef: "#x" }, a: { $dynamicAnchor: "x", type: "string" } } }, values: [{ a: "s", b: 1 }, { b: { a: 1 } }] },
+  { what: "dynamic: an anchor below the root, the root's first", document: { $dynamicAnchor: "x", required: ["r"], properties: { a: { $dynamicAnchor: "x", type: "string" }, b: { $dynamicRef: "#x" } } }, values: [{ r: 1, a: "s", b: {} }, { r: 1, b: { a: 1 } }] },
+  { what: "dynamic: an anchor in anyOf", document: { anyOf: [{ $dynamicAnchor: "x", type: "number" }, { type: "object", properties: { n: { $dynamicRef: "#x" } } }] }, values: [1, { n: 2 }, { n: "s" }, { n: { n: "t" } }] },
+  { what: "dynamic: an anchor under items", document: { items: { $dynamicAnchor: "x", type: ["array", "number"], items: { $dynamicRef: "#x" } } }, values: [[1, [2, [3, "s"]]], [[["s"]]]] },
+  { what: "dynamic: a recursive anchor below the root in 2019-09", document: { $schema: D19, properties: { a: { $recursiveAnchor: true, type: "object", properties: { n: { $recursiveRef: "#" } } } } }, values: [{ a: { n: { n: 1 } } }, { a: { n: {} } }] },
+  { what: "dynamic: an anchor below the root beside unevaluatedProperties", document: { properties: { a: { $dynamicAnchor: "x" }, b: { $dynamicRef: "#x" } }, unevaluatedProperties: false }, node: true },
   { what: "dynamic: beside an embedded $id", document: { $dynamicAnchor: "x", $defs: { a: { $id: "https://x.org/a.json", type: "string" } }, items: { $dynamicRef: "#x" } }, node: true },
   { what: "dynamic: a reference that is not a fragment", document: { $dynamicRef: "meta" } },
   { what: "dynamic: a $recursiveAnchor that is not a boolean", document: { $recursiveAnchor: "x" } },
@@ -221,6 +236,39 @@ const MADE: Made[] = [
   { what: "dynamic: after a refusal earlier in the same schema", document: { $dynamicRef: "x", $ref: "#/$defs/missing" } },
   { what: "dynamic: a refusal in a reference compiled first", document: { $ref: "#/$defs/a", items: { $dynamicRef: "y" }, $defs: { a: { $dynamicRef: "z" } } } },
   { what: "unevaluatedProperties", document: { unevaluatedProperties: false }, values: [{ a: 1 }] },
+  // `$async`: a truthy root makes `validate` async, and `parse` reads its promise as a pass.
+  { what: "$async: a root that is async", document: { $async: true, type: "object", properties: { a: { type: "string" } }, required: ["a"] }, values: [{ a: "x" }, { a: 1 }, {}], async: true },
+  { what: "$async: a truthy number", document: { $async: 1, minimum: 2 }, values: [3, 1], async: true },
+  { what: "$async: false is not async", document: { $async: false, type: "string" }, values: ["a", 1] },
+  { what: "$async: an empty string is not async", document: { $async: "", maximum: 1 }, values: [0, 2] },
+  { what: "$async: a document ajv refuses", document: { $async: true, enum: [] } },
+  { what: "$async: a document the meta-schema refuses", document: { $async: true, type: "strin" } },
+  { what: "$async: with unevaluatedProperties", document: { $async: true, properties: { a: {} }, unevaluatedProperties: false }, values: [{ a: 1 }, { b: 1 }], async: true },
+  { what: "$async: draft-07", document: { $schema: D07, $async: true, type: "number" }, values: [1, "x"], async: true },
+  { what: "$async: 2019-09", document: { $schema: D19, $async: "yes", items: { type: "string" } }, values: [["a"], [1]], async: true },
+  // Below the root, each function ajv compiles is async by its own top's `$async`.
+  { what: "$async: below the root, alone", document: { properties: { a: { $async: true } } }, values: [{ a: 1 }] },
+  { what: "$async: below the root, with a rule", document: { properties: { a: { $async: true, type: "string" } } } },
+  { what: "$async: below the root, with $comment", document: { properties: { a: { $async: true, $comment: "x" } } } },
+  { what: "$async: below the root, with a title", document: { properties: { a: { $async: true, title: "x" } } }, values: [{ a: 1 }] },
+  { what: "$async: below the root, with an $id", document: { properties: { a: { $async: true, $id: "https://x.org/a" } } }, values: [{ a: 1 }] },
+  { what: "$async: below the root, false", document: { properties: { a: { $async: false, type: "string" } } }, values: [{ a: 1 }] },
+  { what: "$async: below the root, a string", document: { properties: { a: { $async: "yes", type: "string" } } } },
+  { what: "$async: below the root, under not", document: { not: { $async: true, type: "string" } } },
+  { what: "$async: below the root, in an unused $defs entry", document: { $defs: { s: { $async: true, type: "string" } } }, values: [1] },
+  { what: "$async: below the root, draft-07", document: { $schema: D07, properties: { a: { $async: true, type: "string" } } } },
+  { what: "$async: below an async root", document: { $async: true, properties: { a: { $async: true, type: "string" } } }, values: [{ a: "x" }], async: true },
+  { what: "$async: beside a reference inlined", document: { $async: true, $defs: { s: { type: "string" } }, $ref: "#/$defs/s" }, values: ["x"], async: true },
+  { what: "$async: beside a reference compiled apart", document: { $async: true, $defs: { s: { $ref: "#/$defs/t" }, t: { type: "string" } }, $ref: "#/$defs/s" }, values: ["x"], async: true },
+  { what: "$async: a function compiled apart holding one", document: { $async: true, $defs: { s: { $ref: "#/$defs/t", properties: { q: { $async: true, type: "string" } } }, t: { type: "object" } }, $ref: "#/$defs/s" } },
+  { what: "$async: a reference inlined from a sync root", document: { $defs: { s: { $async: true, type: "string" } }, $ref: "#/$defs/s" } },
+  { what: "$async: a reference to an async function from a sync root", document: { $defs: { s: { $async: true, type: "string", $ref: "#/$defs/t" }, t: { minLength: 1 } }, properties: { p: { $ref: "#/$defs/s" } } } },
+  { what: "$async: a reference to an async function from an async root", document: { $async: true, $defs: { s: { $async: true, type: "string", $ref: "#/$defs/t" }, t: { minLength: 1 } }, properties: { p: { $ref: "#/$defs/s" } } }, values: [{ p: "x" }], async: true },
+  { what: "$async: a reference through a ref-only $async", document: { $defs: { s: { $async: true, $ref: "#/$defs/t" }, t: { type: "string" } }, $ref: "#/$defs/s" }, values: ["x", 1] },
+  { what: "$async: an async root referring to itself", document: { $async: true, type: "object", properties: { a: { $ref: "#" } } }, values: [{ a: {} }], async: true },
+  { what: "$async: a sync function compiled apart referring to an async root", document: { $async: true, $defs: { s: { $ref: "#/$defs/t", properties: { b: { $ref: "#" } } }, t: { type: "object" } }, properties: { a: { $ref: "#/$defs/s" } } } },
+  { what: "$async: a sync function under an id referring to an async root", document: { $id: X, $async: true, $defs: { s: { $ref: "#/$defs/t", properties: { b: { $ref: "#" } } }, t: { type: "object" } }, properties: { a: { $ref: "#/$defs/s" } } }, values: [{ a: { b: {} } }], async: true },
+  { what: "$async: a root that is false beside a reference", document: { $async: false, $ref: "#/$defs/s", $defs: { s: { type: "string" } } }, values: ["x", 1] },
   // What `Ajv2020` tracks of the properties and items a context evaluated, for `unevaluated*`.
   { what: "unevaluated: properties named", document: { properties: { a: {} }, unevaluatedProperties: false }, values: [{ a: 1 }, { a: 1, b: 2, c: 3 }, JSON.parse('{"constructor":1,"toString":2,"__proto__":3}')] },
   { what: "unevaluated: as a schema", document: { properties: { a: {} }, unevaluatedProperties: { type: "string", minLength: 2 } }, values: [{ a: 1, b: "x", c: "yy", d: 3 }] },
@@ -306,9 +354,39 @@ const MADE: Made[] = [
   { what: "$id: 2019-09 with an anchor", document: { $schema: D19, $id: X, $defs: { b: { $anchor: "foo", type: "integer" } }, properties: { a: { $ref: "#foo" } } }, values: [{ a: "s" }] },
   { what: "$id: a nested document whose root is only a $ref", document: { $id: X, $defs: { b: { $id: "b.json", $defs: { c: { type: "integer" } }, $ref: "#/$defs/c" } }, $ref: "b.json" }, node: true },
   { what: "$id: a $defs entry named $id", document: { $id: X, $defs: { $id: { type: "string" } }, properties: { a: { $ref: "#/$defs/$id" } } }, node: true },
-  { what: "$id: an upper-case host", document: { $id: "https://X.org/a/r.json", type: "string" }, node: true },
-  { what: "$id: a reference with dot segments", document: { $id: X, $defs: { c: { $id: "c.json", type: "null" } }, $ref: "../a/c.json" }, node: true },
-  { what: "$id: a reference with a query", document: { $id: X, $ref: "c.json?x=1" }, node: true },
+  { what: "$id: an upper-case host", document: { $id: "https://X.org/a/r.json", type: "string" }, values: [1] },
+  { what: "$id: an upper-case host named by a reference", document: { $id: "HTTPS://X.ORG/a/r.json", $defs: { c: { $id: "c.json", type: "null" } }, properties: { a: { $ref: "https://x.org/a/c.json" } } }, values: [{ a: 1 }] },
+  { what: "$id: a reference with dot segments", document: { $id: X, $defs: { c: { $id: "c.json", type: "null" } }, $ref: "../a/c.json" }, values: [1] },
+  { what: "$id: a nested id with dot segments", document: { $id: X, $defs: { c: { $id: "./x/../c.json", type: "null" } }, $ref: "c.json" }, values: [1] },
+  { what: "$id: a reference with a query", document: { $id: X, $ref: "c.json?x=1" } },
+  { what: "$id: a nested id with a query", document: { $id: X, $defs: { c: { $id: "c.json?v=1", type: "null" } }, $ref: "c.json?v=1" }, values: [1] },
+  { what: "$id: a default port", document: { $id: "https://x.org:443/a/r.json", $defs: { c: { $id: "c.json", type: "null" } }, $ref: "https://x.org/a/c.json" }, values: [1] },
+  { what: "$id: another port", document: { $id: "https://x.org:8443/a/r.json", $defs: { c: { $id: "c.json", type: "null" } }, $ref: "c.json" }, values: [1] },
+  { what: "$id: a percent-encoded path", document: { $id: "https://x.org/%7euser/r.json", $defs: { c: { $id: "c%2ejson", type: "null" } }, $ref: "https://x.org/~user/c%2Ejson" }, values: [1] },
+  { what: "$id: a host not in ASCII", document: { $id: "https://bücher.example/r.json", $defs: { c: { $id: "c.json", type: "null" } }, $ref: "https://xn--bcher-kva.example/c.json" }, values: [1] },
+  { what: "$id: a urn", document: { $id: "urn:eo:check", $defs: { s: { type: "string" } }, properties: { a: { $ref: "#/$defs/s" }, b: { $ref: "urn:eo:check#/$defs/s" } } }, values: [{ a: 1, b: 2 }] },
+  { what: "$id: a urn nested", document: { $id: "urn:eo:outer", $defs: { s: { $id: "urn:eo:inner", type: "string" } }, properties: { a: { $ref: "urn:eo:inner" } } }, values: [{ a: 1 }] },
+  { what: "$id: a urn in capitals", document: { $id: "URN:EO:Check", $defs: { s: { type: "string" } }, $ref: "urn:eo:Check#/$defs/s" }, values: [1] },
+  { what: "$id: a urn:uuid", document: { $id: "urn:uuid:F81D4FAE-7DEC-11D0-A765-00A0C91E6BF6", $defs: { s: { type: "string" } }, $ref: "#/$defs/s" }, values: [1] },
+  { what: "$id: a relative id at the root", document: { $id: "schemas/r.json", $defs: { c: { $id: "c.json", type: "null" } }, $ref: "schemas/c.json" }, values: [1] },
+  { what: "$id: a relative id at the root climbing out", document: { $id: "r.json", $defs: { c: { $id: "../c.json", type: "null" } }, $ref: "../c.json" }, values: [1] },
+  { what: "$id: a scheme fast-uri refuses", document: { $id: "1a:b", type: "string" } },
+  { what: "$id: a urn with no name", document: { $id: "urn:", type: "string" } },
+  { what: "$id: a nested id with a host fast-uri refuses", document: { $id: X, $defs: { c: { $id: "//exa mple/c.json" } } } },
+  { what: "$id: a nested id with malformed percent-encoding", document: { $id: X, $defs: { c: { $id: "c%zz.json" } } } },
+  { what: "$ref: a reference with malformed percent-encoding", document: { $id: X, $ref: "c%zz.json" } },
+  { what: "$ref: a reference with a host fast-uri refuses", document: { $id: X, $ref: "//exa mple/c.json" } },
+  { what: "$ref: a pointer with a space", document: { $id: X, $defs: { "a b": { type: "string" } }, $ref: "#/$defs/a b" }, values: [1] },
+  { what: "$ref: no id, a pointer with a space", document: { $defs: { "a b": { type: "string" } }, $ref: "#/$defs/a b" }, values: [1] },
+  { what: "$ref: no id, a pointer escaped", document: { $defs: { a: { type: "string" } }, properties: { p: { $ref: "#/%24defs/%61" } } }, values: [{ p: 1 }] },
+  { what: "$ref: no id, a relative reference", document: { $defs: { a: { type: "string" } }, $ref: "a.json" } },
+  { what: "$ref: no id, an upper-case absolute reference", document: { $ref: "HTTPS://Example.com/x" } },
+  { what: "$ref: no id, a urn", document: { $ref: "urn:eo:nothing" } },
+  { what: "$ref: no id, an empty fragment", document: { $defs: { a: { type: "string" } }, properties: { p: { $ref: "#" } }, type: "object" }, values: [{ p: 1 }, { p: { p: "x" } }] },
+  { what: "$ref: no id, a malformed reference", document: { $ref: "c%zz" } },
+  { what: "$ref: a pointer escaped past UTF-8", document: { $id: X, $defs: { a: { type: "string" } }, $ref: "#/$defs/%FF" } },
+  { what: "$ref: a pointer escaped", document: { $id: X, $defs: { a: { type: "string" } }, $ref: "#/%24defs/a" }, values: [1] },
+  { what: "$ref: a pointer with an unreserved escape", document: { $id: X, $defs: { a: { type: "string" } }, $ref: "#/$defs/%61" }, values: [1] },
   // The meta-schema's refusals.
   { what: "an unknown type", document: { type: "strin" } },
   { what: "a negative minLength", document: { minLength: -1 } },
@@ -584,6 +662,175 @@ function generatedDynamic(count: number): Case[] {
   return cases;
 }
 
+/**
+ * Documents made at random around anchors set below the root, in 2020-12 and 2019-09: anchors on
+ * properties, items, `anyOf` branches and `$defs` entries reached through `$ref`, compiled before
+ * and after the references that use their names, each held to nested values. The same seed
+ * makes the same cases.
+ */
+function generatedAnchored(count: number): Case[] {
+  let seed = 0xa4c;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "b", "c"];
+  let recursive = false;
+  // ajv registers a `$dynamicAnchor` as an anchor, so a name is set once in a document; one
+  // used twice now and then throws.
+  let free: string[] = [];
+  const anchor = (): string | undefined => (chance(0.05) ? pick(["n", "m", "k"]) : free.shift());
+  const leaf = (): unknown => pick([{}, { type: "string" }, { type: "number" }, { $dynamicRef: "#n" }, { $dynamicRef: "#m" }, recursive ? { $recursiveRef: "#" } : { minLength: 1 }, true]);
+  const schema = (depth: number): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(0.3)) {
+      const name = anchor();
+      if (name !== undefined) made.$dynamicAnchor = name;
+    }
+    if (recursive && chance(0.15)) made.$recursiveAnchor = true;
+    if (chance(0.3)) made.type = pick(["object", "array", "number", "string"]);
+    if (chance(0.45)) made.properties = Object.fromEntries(some(names).map((name) => [name, depth > 0 ? schema(depth - 1) : leaf()]));
+    if (chance(0.3)) made.items = depth > 0 ? schema(depth - 1) : leaf();
+    if (chance(0.15)) made.required = some(names);
+    if (chance(0.25)) made.$dynamicRef = pick(["#n", "#n", "#m", "#k"]);
+    if (recursive && chance(0.12)) made.$recursiveRef = "#";
+    if (depth > 0 && chance(0.15)) made.anyOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.08)) made.not = schema(depth - 1);
+    if (chance(0.15)) made.$ref = pick(["#/$defs/d", "#/$defs/e"]);
+    return made;
+  };
+  const value = (depth: number): unknown => {
+    if (depth === 0 || chance(0.3)) return pick([1, "s", null, true]);
+    if (chance(0.4)) return Array.from({ length: Math.floor(random() * 3) }, () => value(depth - 1));
+    return Object.fromEntries(some(names).map((name) => [name, value(depth - 1)]));
+  };
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const root: Record<string, unknown> = { $schema: pick([DIALECT, DIALECT, D19]) };
+    recursive = root.$schema === D19;
+    free = chance(0.5) ? ["n", "m", "k"] : ["m", "n", "k"];
+    if (chance(0.25)) root.$dynamicAnchor = free.shift();
+    const defs = { d: { $dynamicAnchor: free.shift(), ...schema(1) }, e: schema(1) };
+    const document = { ...root, $defs: defs, ...schema(3) };
+    const recorded: Case = { what: `generated anchored ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: { value: unknown; issues: unknown[] }[] = [];
+    for (let at = 0; at < 6; at++) {
+      const held = value(4);
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        // Mostly ajv's stack, which is slow to fill: one is enough to leave the case to Node.
+        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+        break;
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
+/**
+ * Documents made at random with `$async` here and there — at the root, on subschemas, on
+ * `$defs` entries reached through references inlined and compiled apart, beside an `$id` — each
+ * held to values made the same way. An async document is held only to the values the same
+ * document without any `$async` accepts (`Made.async`). The same seed makes the same cases.
+ */
+function generatedAsync(count: number): Case[] {
+  let seed = 0xa5c;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "b"];
+  const reference = (): string => pick(["#/$defs/d", "#/$defs/e", "#/$defs/f", "#"]);
+  const schema = (depth: number): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(0.25)) made.$async = pick([true, true, false, 1, "yes"]);
+    if (chance(0.3)) made.type = pick(["object", "string", "number"]);
+    if (chance(0.15)) made.title = "t";
+    if (depth > 0 && chance(0.35)) made.properties = Object.fromEntries(some(names).map((name) => [name, schema(depth - 1)]));
+    if (chance(0.25)) made.$ref = reference();
+    if (depth > 0 && chance(0.15)) made.anyOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.1)) made.not = schema(depth - 1);
+    if (chance(0.15)) made.required = some(names);
+    return made;
+  };
+  const value = (depth: number): unknown => {
+    if (depth === 0 || chance(0.3)) return pick([1, "s", null, true]);
+    return Object.fromEntries(some([...names, "c"]).map((name) => [name, value(depth - 1)]));
+  };
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const document: Record<string, unknown> = { $schema: pick([DIALECT, DIALECT, D19, D07]) };
+    if (chance(0.2)) document.$id = X;
+    if (chance(0.5)) document.$async = true;
+    const defs = { d: schema(1), e: schema(1), f: { $async: pick([true, false]), $ref: "#/$defs/d" } };
+    Object.assign(document, document.$schema === D07 ? { definitions: defs } : { $defs: defs }, schema(2));
+    const text = JSON.stringify(document).replaceAll("#/$defs/", document.$schema === D07 ? "#/definitions/" : "#/$defs/");
+    const made = JSON.parse(text) as Record<string, unknown>;
+    const recorded: Case = { what: `generated async ${index}`, document: made, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(made as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    let twin: ReturnType<typeof jsonSchemaOutputSchema> | undefined;
+    if (made.$async) {
+      try {
+        twin = jsonSchemaOutputSchema(withoutAsync(made) as JsonSchemaDocument);
+      } catch {
+        twin = undefined;
+      }
+    }
+    const results: { value: unknown; issues: unknown[] }[] = [];
+    for (let at = 0; at < 6; at++) {
+      const held = value(3);
+      if (made.$async) {
+        // A reference cycle overflows ajv's stack: the twin cannot say the value passes.
+        let passes: boolean;
+        try {
+          passes = twin?.parse(held).ok === true;
+        } catch {
+          passes = false;
+        }
+        if (!passes) continue;
+      }
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
 function record(made: Made): Case {
   const recorded: Case = { what: made.what, document: made.document };
   // The core does not read it: only that it is handed on is held, and a value held to one (a
@@ -596,11 +843,20 @@ function record(made: Made): Case {
     recorded.thrown = error instanceof Error ? error.message : String(error);
     return recorded;
   }
-  recorded.results = [...(made.values ?? []), ...PROBES].map((value) => {
+  const held = [...(made.values ?? []), ...PROBES];
+  const twin = made.async ? jsonSchemaOutputSchema(withoutAsync(made.document) as JsonSchemaDocument) : undefined;
+  recorded.results = held.filter((value) => twin === undefined || twin.parse(value).ok).map((value) => {
     const parsed = schema.parse(value);
     return { value, issues: parsed.ok ? [] : parsed.issues };
   });
   return recorded;
+}
+
+/** The document with every `$async` taken out: the same checks, made synchronously. */
+function withoutAsync(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutAsync);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "$async").map(([key, child]) => [key, withoutAsync(child)]));
 }
 
 describe("the core's JSON Schema judge", () => {
@@ -608,7 +864,8 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300)];
     holdTo(FIXTURE, cases);
-  });
+    // Some 1,200 documents, a few hundred of them filling ajv's stack: longer than the default.
+  }, 120_000);
 });

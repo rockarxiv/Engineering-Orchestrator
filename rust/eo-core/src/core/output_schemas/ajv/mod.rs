@@ -33,12 +33,11 @@
 //! through [`pattern`].
 //!
 //! **What is not read here** is [`Compiled::Unknown`], and whoever asked leaves the call to the
-//! backend as before: an `$id` or a reference whose URI `fast-uri` might rewrite ([`ids`] reads
-//! the rest, W8 LF-4), a `$dynamicRef` or `$recursiveRef` whose anchor is set somewhere other
+//! backend as before: a reference into the meta-schemas ajv registers ([`ids`] reads every other
+//! `$id` and `$ref`, through `fast-uri`'s port), a `$dynamicRef` or `$recursiveRef` whose anchor is set somewhere other
 //! than the root or beside an embedded `$id` ([`dynamic`] reads the rest), what ajv tracks of the evaluated
 //! properties and items where [`evaluated`] does not follow it (beside a reference ajv compiles
-//! into a function of its own, inside an `if`, or where ajv's validator throws), `$async`, a
-//! `$ref` that is not a plain pointer into the document, a
+//! into a function of its own, inside an `if`, or where ajv's validator throws), a
 //! `pattern` JavaScript and `regex` do not read alike or that JavaScript refuses (V8's sentence),
 //! a property named after one of `Object.prototype`'s, and references that return to the same
 //! value without reading further (which JavaScript overflows its stack on).
@@ -129,9 +128,6 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
         }
         _ => return Compiled::Throws("schema must be object or boolean".into()),
     };
-    if let Some(reason) = unread(document) {
-        return Compiled::Unknown(reason);
-    }
     // `_addSchema`: the ids and anchors registered (`getSchemaRefs`) before the meta-schema is
     // asked, so what that throws comes first.
     let ids = if ids::needed(document) {
@@ -157,17 +153,12 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
         return Compiled::Unknown(reason);
     }
     let scope = Scope::new(vec![("", document)], dialect, ids);
-    let mut walk = Walk {
-        scope: &scope,
-        compiled: HashSet::new(),
-        edges: HashMap::new(),
-        visits: 0,
-        compiling_only,
-        loose: Vec::new(),
-    };
-    walk.compiled.insert((std::ptr::from_ref(document), 0));
+    let mut walk = Walk::new(&scope, document, compiling_only);
     if let Err(stop) = walk.schema(0, document) {
         return stop;
+    }
+    if !compiling_only && walk.marked.is_none() {
+        return Compiled::Unknown("a dynamic reference compiled both before and after its anchor");
     }
     walk.tie_loose();
     if !compiling_only && walk.returns_to_itself() {
@@ -179,6 +170,9 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
 /// `validate(data)` with `allErrors`: every error, as `issueFromAjv` reads it (a missing
 /// property at the property). The document is one [`compile`] answers `Compiles` for.
 pub fn validate(document: &Value, data: &Value) -> Vec<Issue> {
+    if asynchronous(document) {
+        return Vec::new();
+    }
     Scope::document(document)
         .judge(data)
         .into_iter()
@@ -344,9 +338,6 @@ impl Dialect {
     }
 }
 
-/// Keywords whose reading is not ported: any of them anywhere is [`Compiled::Unknown`].
-const UNREAD: [(&str, &str); 1] = [("$async", "$async")];
-
 /// The names every plain object inherits: `data[name] !== undefined` is true of them on any
 /// object.
 const OBJECT_PROTOTYPE: [&str; 12] = [
@@ -425,22 +416,18 @@ fn schema_properties(map: Option<&Value>) -> Vec<&str> {
     }
 }
 
-/// The first keyword the judge does not read, anywhere a schema could be (data under `const`,
-/// `enum`, `default` and `examples` aside).
-fn unread(value: &Value) -> Option<&'static str> {
-    match value {
-        Value::Array(values) => values.iter().find_map(unread),
-        Value::Object(fields) => fields.iter().find_map(|(key, child)| {
-            if let Some((_, reason)) = UNREAD.iter().find(|(keyword, _)| keyword == key) {
-                return Some(*reason);
-            }
-            if matches!(key.as_str(), "const" | "enum" | "default" | "examples") {
-                return None;
-            }
-            unread(child)
-        }),
-        _ => None,
-    }
+/// Whether the document is an async one: its root's `$async` truthy, which makes ajv's
+/// `validate` an `async` function. `parse` reads the promise it returns as a pass (`if
+/// (validate(input))`), whatever the promise settles to, so every value passes such a document.
+/// (One the document refuses leaves that promise rejected with nobody to catch it, which Node
+/// then reports; nothing of that is answered here.)
+///
+/// Below the root, ajv compiles each function as async or not by its own top's `$async`, and
+/// throws where a synchronous one holds an `$async` schema ("async schema in sync schema") or
+/// calls an async one ("async schema referenced by sync schema"): [`Walk`] follows both. A
+/// document that compiles with a synchronous root has no async function its values reach.
+fn asynchronous(document: &Value) -> bool {
+    document.get("$async").is_some_and(ids::truthy)
 }
 
 /// The types `type` names (`getJSONTypes`): one, a list, or none.
@@ -623,6 +610,8 @@ struct Scope<'a> {
     anchors: HashSet<String>,
     /// The schema whose compiled function is running: what ajv's `validateName` names.
     function: Cell<(usize, &'a Value)>,
+    /// The order the document's dynamic references turn on, where they turn on one.
+    dynamic: Option<dynamic::Anchors<'a>>,
 }
 
 impl<'a> Scope<'a> {
@@ -648,6 +637,7 @@ impl<'a> Scope<'a> {
             ids,
             anchors: dynamic::root_anchors(dialect, root),
             function: Cell::new((0, root)),
+            dynamic: None,
         }
     }
 
@@ -657,7 +647,9 @@ impl<'a> Scope<'a> {
         let ids = ids::needed(document)
             .then(|| ids::Registry::build(document, dialect).ok())
             .flatten();
-        Scope::new(vec![("", document)], dialect, ids)
+        let mut scope = Scope::new(vec![("", document)], dialect, ids);
+        scope.dynamic = dynamic::Anchors::of(&scope, document);
+        scope
     }
 
     /// Every error the first document reports for `data`.
@@ -820,7 +812,7 @@ impl<'a> Scope<'a> {
         }
 
         // The keywords for any value.
-        self.dynamic_references(keywords, data, path, out, depth);
+        self.dynamic_keywords(doc, schema, keywords, data, path, out, depth);
         if let Some(reference) = keywords.get("$ref") {
             self.reference(doc, reference, data, path, out, depth);
         }
@@ -846,7 +838,11 @@ impl<'a> Scope<'a> {
             for branch in branches {
                 if self.sub(doc, branch, data, path, out, depth) {
                     valid = true;
-                    break;
+                    // `opts.unevaluated` (2019-09, 2020-12) runs every branch to learn what each
+                    // evaluated, which only a branch setting a dynamic anchor makes visible.
+                    if self.dynamic.is_none() {
+                        break;
+                    }
                 }
             }
             if valid {
@@ -1540,8 +1536,8 @@ fn whole(value: f64) -> bool {
 /// What ajv's code generation reaches, in its order: what it throws, and what is not read here.
 struct Walk<'s, 'a> {
     scope: &'s Scope<'a>,
-    /// The reference targets compiled already (ajv compiles each once).
-    compiled: HashSet<(*const Value, usize)>,
+    /// The schemas compiled already, and how.
+    compiled: HashSet<(*const Value, usize, Compiling)>,
     /// Each schema's subschemas applied to the same value (`$ref`, `not`, `anyOf`, `oneOf`,
     /// `allOf`, `if`, `then`, `else`, the dependencies' schemas).
     edges: HashMap<*const Value, Vec<*const Value>>,
@@ -1550,9 +1546,49 @@ struct Walk<'s, 'a> {
     compiling_only: bool,
     /// The schemas whose dynamic reference calls the function it runs in, whichever that is.
     loose: Vec<*const Value>,
+    /// Whether the function being compiled is async (`it.schemaEnv.$async`).
+    asynchronous: bool,
+    /// Whether the next schema walked is a function's top (`topSchemaObjCode`), which
+    /// `checkAsyncSchema` does not ask.
+    top: bool,
+    /// The dynamic anchors' names marked on the root so far (`root.dynamicAnchors[name]`).
+    marks: HashSet<String>,
+    /// Whether each dynamic reference was compiled with its name marked; `None` once one was
+    /// compiled both ways.
+    marked: Option<HashMap<(*const Value, &'static str), bool>>,
 }
 
-impl<'a> Walk<'_, 'a> {
+/// How a schema was compiled: a `$ref` target compiled apart (ajv compiles each once), a
+/// `$ref` target inlined (once per function kind and set of names marked, which is all its code
+/// can turn on), or a schema with a dynamic anchor compiled into a function of its own
+/// (`_getValidate`).
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Compiling {
+    Apart,
+    Inline { asynchronous: bool, marks: usize },
+    Anchor { marks: usize },
+}
+
+impl<'s, 'a> Walk<'s, 'a> {
+    /// A walk of `document`, the first of `scope`'s, from its root.
+    fn new(scope: &'s Scope<'a>, document: &'a Value, compiling_only: bool) -> Self {
+        let mut walk = Walk {
+            scope,
+            compiled: HashSet::new(),
+            edges: HashMap::new(),
+            visits: 0,
+            compiling_only,
+            loose: Vec::new(),
+            asynchronous: asynchronous(document),
+            top: true,
+            marks: HashSet::new(),
+            marked: Some(HashMap::new()),
+        };
+        walk.compiled
+            .insert((std::ptr::from_ref(document), 0, Compiling::Apart));
+        walk
+    }
+
     fn edge(&mut self, from: &Value, to: &Value) {
         self.edges
             .entry(std::ptr::from_ref(from))
@@ -1562,6 +1598,7 @@ impl<'a> Walk<'_, 'a> {
 
     #[allow(clippy::too_many_lines)]
     fn schema(&mut self, doc: usize, schema: &'a Value) -> Result<(), Compiled> {
+        let top = std::mem::take(&mut self.top);
         let d = self.scope.dialect;
         self.visits += 1;
         if self.visits > 20_000 {
@@ -1590,9 +1627,13 @@ impl<'a> Walk<'_, 'a> {
                 .map_err(Compiled::Unknown)?;
         }
         let doc = match &self.scope.ids {
-            Some(ids) => ids.enter(doc, schema).map_err(Compiled::Unknown)?,
+            Some(ids) => ids.enter(doc, schema)?,
             None => doc,
         };
+        // `checkAsyncSchema`.
+        if !top && !self.asynchronous && keywords.get("$async").is_some_and(ids::truthy) {
+            return Err(Compiled::Throws("async schema in sync schema".into()));
+        }
         // `getSchemaTypes`.
         let types = declared_types(keywords);
         if types.contains(&"null") {
@@ -1631,7 +1672,7 @@ impl<'a> Walk<'_, 'a> {
                     ));
                 }
                 "$dynamicAnchor" | "$dynamicRef" | "$recursiveAnchor" | "$recursiveRef" => {
-                    self.dynamic(schema, keyword, value)?;
+                    self.dynamic(doc, schema, keyword, value, top)?;
                 }
                 "$ref" => self.reference(doc, schema, value)?,
                 "nullable" if !value.is_boolean() => {
@@ -1797,19 +1838,13 @@ impl<'a> Walk<'_, 'a> {
         };
         if let Some(ids) = &self.scope.ids {
             return match ids.reference(doc, reference) {
-                Ok(Some((target, schema))) => {
-                    self.edge(from, schema);
-                    if self.compiled.insert((std::ptr::from_ref(schema), target)) {
-                        self.schema(target, schema)?;
-                    }
-                    Ok(())
-                }
+                Ok(Some((target, schema))) => self.call(from, target, schema),
                 // `MissingRefError`, from the base the referring schema is compiled with.
                 Ok(None) => Err(Compiled::Throws(format!(
                     "can't resolve reference {reference} from id {}",
                     ids.base(doc)
                 ))),
-                Err(reason) => Err(Compiled::Unknown(reason)),
+                Err(stop) => Err(stop),
             };
         }
         let plain = reference.starts_with('#')
@@ -1829,17 +1864,76 @@ impl<'a> Walk<'_, 'a> {
         }
         match self.scope.resolve(doc, reference) {
             Pointed::Found(target, schema) => {
-                self.edge(from, schema);
-                if self.compiled.insert((std::ptr::from_ref(schema), target)) {
-                    self.schema(target, schema)?;
-                }
-                Ok(())
+                let (target, schema) = self.followed(target, schema);
+                self.call(from, target, schema)
             }
             Pointed::Missing => Err(Compiled::Throws(format!(
                 "can't resolve reference {reference} from id #"
             ))),
             Pointed::Unread => Err(Compiled::Unknown("a $ref this does not follow")),
         }
+    }
+
+    /// What `getJsonPointer` makes of a pointer's target: one holding nothing but a `$ref` to
+    /// another pointer is that pointer's target in turn, unless that is the root.
+    fn followed(&self, mut target: usize, mut schema: &'a Value) -> (usize, &'a Value) {
+        for _ in 0..64 {
+            let Value::Object(keywords) = schema else {
+                break;
+            };
+            let Some(reference) = keywords.get("$ref").and_then(Value::as_str) else {
+                break;
+            };
+            if !reference.starts_with("#/") || has_rules_but_ref(self.scope.dialect, keywords) {
+                break;
+            }
+            match self.scope.resolve(target, reference) {
+                Pointed::Found(next, found)
+                    if self
+                        .scope
+                        .documents
+                        .get(next)
+                        .is_some_and(|(_, root)| !std::ptr::eq(found, *root)) =>
+                {
+                    (target, schema) = (next, found);
+                }
+                _ => break,
+            }
+        }
+        (target, schema)
+    }
+
+    /// A `$ref` to `schema`, found: inlined where it holds no reference keyword (`inlineRef`),
+    /// and compiled into a function of its own otherwise, async where its `$async` is truthy and
+    /// not to be called from a synchronous one (`callRef`; `callRootRef` asks the same of the
+    /// root, from any function but the root's own).
+    fn call(&mut self, from: &Value, target: usize, schema: &'a Value) -> Result<(), Compiled> {
+        self.edge(from, schema);
+        let at = std::ptr::from_ref(schema);
+        if !evaluated::has_ref(schema) {
+            let inline = Compiling::Inline {
+                asynchronous: self.asynchronous,
+                marks: self.marks.len(),
+            };
+            if self.compiled.insert((at, target, inline)) {
+                self.schema(target, schema)?;
+            }
+            return Ok(());
+        }
+        let own = schema.get("$async").is_some_and(ids::truthy);
+        if self.compiled.insert((at, target, Compiling::Apart)) {
+            let caller = std::mem::replace(&mut self.asynchronous, own);
+            self.top = true;
+            let compiled = self.schema(target, schema);
+            self.asynchronous = caller;
+            compiled?;
+        }
+        if own && !self.asynchronous {
+            return Err(Compiled::Throws(
+                "async schema referenced by sync schema".into(),
+            ));
+        }
+        Ok(())
     }
 
     /// Whether some schema reaches itself through subschemas applied to the same value.

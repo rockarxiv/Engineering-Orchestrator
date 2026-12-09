@@ -52,6 +52,8 @@ mod dispatch_prep;
 mod door;
 #[path = "ported/entry_refusal.rs"]
 mod entry_refusal;
+#[path = "ported/fast_uri.rs"]
+mod fast_uri;
 #[path = "ported/fence.rs"]
 mod fence;
 #[path = "ported/forge.rs"]

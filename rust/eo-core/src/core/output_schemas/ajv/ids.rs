@@ -7,11 +7,10 @@
 //! nested document's root that is itself only a `$ref` recurses until JavaScript's stack runs out,
 //! and a schema reached through an anchor of a document with no `$id` keeps the referrer's base.
 //!
-//! A URI is resolved as `fast-uri` resolves it only where the two cannot differ: `http` and
-//! `https` with a lower-case host and a path, relative paths with no dot segments, and fragments
-//! of plain characters. Anything else — a query, a port, `..`, `%`, an upper-case host, `urn:` —
-//! is left to the backend ([`Compiled::Unknown`]), as is a reference into the meta-schemas ajv
-//! registers (`json-schema.org`) and anything JavaScript would throw a `TypeError` over.
+//! A URI is read as ajv reads it, through `fast-uri` ([`fast_uri`], its port): `getFullPath`
+//! serialises it parsed and keeps what is before the fragment, `resolveUrl` resolves it, and what
+//! `fast-uri` throws, ajv throws. Left to the backend ([`Compiled::Unknown`]) are a reference into
+//! the meta-schemas ajv registers (`json-schema.org`).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -19,6 +18,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{Map, Value};
 
 use super::{Compiled, Dialect, OBJECT_PROTOTYPE, has_rules_but_ref};
+use crate::ported::fast_uri;
 
 /// `this.refs[...]`: the document itself, or where in it (`#/…`) an id or anchor points.
 enum Target {
@@ -26,9 +26,9 @@ enum Target {
     Path(String),
 }
 
-/// What resolving a URI comes to: a schema and the base it is compiled with, nothing, or
-/// something not read here.
-pub(super) type Resolved<'a> = Result<Option<(&'a Value, String)>, &'static str>;
+/// What resolving a URI comes to: a schema and the base it is compiled with, nothing, or what
+/// stops the compile ([`Compiled::Throws`] or [`Compiled::Unknown`]).
+pub(super) type Resolved<'a> = Result<Option<(&'a Value, String)>, Compiled>;
 
 /// `json-schema-traverse`'s keyword lists.
 const ARRAY_KEYWORDS: [&str; 4] = ["items", "allOf", "anyOf", "oneOf"];
@@ -69,13 +69,27 @@ const PREVENT_SCOPE_CHANGE: [&str; 5] = [
     "definitions",
 ];
 
-/// Whether the document names an `$id` or an `$anchor` anywhere: the documents read through a
-/// [`Registry`] rather than as one resource with no base.
+/// Whether the document names an `$id`, an `$anchor` or a `$dynamicAnchor` (registered as an
+/// anchor too) anywhere, or a `$ref` that is not a
+/// pointer of plain characters into it: the documents read through a [`Registry`] rather than as
+/// one resource with no base.
 pub(super) fn needed(value: &Value) -> bool {
+    let plain = |reference: &str| {
+        reference.strip_prefix('#').is_some_and(|pointer| {
+            (pointer.is_empty() || pointer.starts_with('/'))
+                && pointer
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "_.~$/-".contains(c))
+        })
+    };
     match value {
-        Value::Object(fields) => fields
-            .iter()
-            .any(|(key, child)| key == "$id" || key == "$anchor" || needed(child)),
+        Value::Object(fields) => fields.iter().any(|(key, child)| {
+            key == "$id"
+                || key == "$anchor"
+                || key == "$dynamicAnchor"
+                || (key == "$ref" && child.as_str().is_some_and(|reference| !plain(reference)))
+                || needed(child)
+        }),
         Value::Array(items) => items.iter().any(needed),
         _ => false,
     }
@@ -87,6 +101,8 @@ pub(super) struct Registry<'a> {
     root: &'a Value,
     /// `root.baseId`.
     root_base: String,
+    /// `getFullPath(root.baseId)`.
+    root_full: String,
     refs: HashMap<String, Target>,
     local: HashMap<String, &'a Value>,
     dialect: Dialect,
@@ -95,8 +111,8 @@ pub(super) struct Registry<'a> {
     bases: RefCell<Vec<(String, Option<*const Value>)>>,
 }
 
-/// JavaScript's truthiness, for `schema.$id` and `schema.$ref`.
-fn truthy(value: &Value) -> bool {
+/// JavaScript's truthiness, for `schema.$id`, `schema.$ref` and `schema.$async`.
+pub(super) fn truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(flag) => *flag,
@@ -113,89 +129,50 @@ fn normalize_id(id: &str) -> &str {
         .unwrap_or(id)
 }
 
-/// The part before the fragment.
-fn without_fragment(uri: &str) -> &str {
-    uri.split_once('#').map_or(uri, |(before, _)| before)
-}
-
-fn plain_fragment(fragment: &str) -> bool {
-    fragment
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || "_.~$/-".contains(c))
-}
-
-fn plain_segments(path: &str) -> bool {
-    path.split('/').all(|segment| {
-        segment != "."
-            && segment != ".."
-            && segment
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "_.~-".contains(c))
-    }) && !path.contains("//")
-}
-
-/// `http(s)://host/path`, as `fast-uri` serialises it unchanged; the length of its origin.
-fn absolute(uri: &str) -> Option<usize> {
-    let rest = uri
-        .strip_prefix("https://")
-        .or_else(|| uri.strip_prefix("http://"))?;
-    let slash = rest.find('/')?;
-    let host = &rest[..slash];
-    let path = &rest[slash..];
-    let plain_host = !host.is_empty()
-        && host
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-');
-    (plain_host && plain_segments(&path[1..])).then_some(uri.len() - rest.len() + slash)
-}
-
-/// `fast-uri`'s `resolve(base, reference)`, where it cannot differ from RFC 3986's.
-fn uri_resolve(base: &str, reference: &str) -> Result<String, &'static str> {
-    const UNREAD: &str = "a URI not read here";
-    let (path, fragment) = match reference.split_once('#') {
-        Some((path, fragment)) => (path, Some(fragment)),
-        None => (reference, None),
-    };
-    if fragment.is_some_and(|fragment| !plain_fragment(fragment)) {
-        return Err(UNREAD);
-    }
-    let with_fragment = |resolved: &str| match fragment {
-        Some(fragment) => format!("{resolved}#{fragment}"),
-        None => resolved.to_owned(),
-    };
-    if path.contains(':') {
-        return if absolute(path).is_some() {
-            Ok(with_fragment(path))
-        } else {
-            Err(UNREAD)
-        };
-    }
-    let base = without_fragment(base);
-    if !base.is_empty() && absolute(base).is_none() {
-        return Err(UNREAD);
-    }
-    if path.is_empty() {
-        return Ok(with_fragment(base));
-    }
-    if path.starts_with("//") || !plain_segments(path.trim_start_matches('/')) {
-        return Err(UNREAD);
-    }
-    if base.is_empty() {
-        return Ok(with_fragment(path));
-    }
-    let origin = absolute(base).unwrap_or_default();
-    let merged = if path.starts_with('/') {
-        format!("{}{path}", &base[..origin])
-    } else {
-        let directory = &base[..=base.rfind('/').unwrap_or(origin)];
-        format!("{directory}{path}")
-    };
-    Ok(with_fragment(&merged))
+/// `getFullPath(resolver, id)` (`_getFullPath` of the parsed id): the id serialised, up to its
+/// fragment, and `#`.
+fn full_path(id: &str) -> Result<String, Compiled> {
+    let serialized = fast_uri::parse_serialize(id).map_err(Compiled::Throws)?;
+    Ok(format!(
+        "{}#",
+        serialized.split('#').next().unwrap_or_default()
+    ))
 }
 
 /// `resolveUrl`: the reference normalised, then resolved.
-fn resolve_url(base: &str, reference: &str) -> Result<String, &'static str> {
-    uri_resolve(base, normalize_id(reference))
+fn resolve_url(base: &str, reference: &str) -> Result<String, Compiled> {
+    fast_uri::resolve(base, normalize_id(reference)).map_err(Compiled::Throws)
+}
+
+/// `decodeURIComponent`: each escape decoded as UTF-8, or the `URIError` it throws.
+fn decode_uri_component(text: &str) -> Result<String, Compiled> {
+    let malformed = || Compiled::Throws("URI malformed".into());
+    if !text.contains('%') {
+        return Ok(text.to_owned());
+    }
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'%' {
+            let pair = bytes
+                .get(at + 1..at + 3)
+                .filter(|pair| pair.iter().all(u8::is_ascii_hexdigit))
+                .ok_or_else(malformed)?;
+            let pair = std::str::from_utf8(pair).map_err(|_| malformed())?;
+            out.push(u8::from_str_radix(pair, 16).map_err(|_| malformed())?);
+            at += 3;
+        } else {
+            out.push(bytes[at]);
+            at += 1;
+        }
+    }
+    String::from_utf8(out).map_err(|_| malformed())
+}
+
+/// The fragment `fast-uri` parses out of a URI (`parse(ref).fragment`).
+fn fragment(uri: &str) -> Option<String> {
+    fast_uri::parse_fragment(uri)
 }
 
 /// `ANCHOR`.
@@ -313,7 +290,7 @@ impl<'a> Collect<'a> {
         let resolved = if inner.is_empty() {
             reference.to_owned()
         } else {
-            uri_resolve(inner, reference).map_err(Compiled::Unknown)?
+            fast_uri::resolve(inner, reference).map_err(Compiled::Throws)?
         };
         let resolved = normalize_id(&resolved).to_owned();
         if resolved.contains("json-schema.org") {
@@ -352,12 +329,9 @@ impl<'a> Registry<'a> {
             _ => "",
         };
         let root_base = normalize_id(id).to_owned();
-        let root_address = without_fragment(&root_base);
-        if !root_address.is_empty() && absolute(root_address).is_none() {
-            return Err(Compiled::Unknown("an $id not read here"));
-        }
+        let root_full = full_path(&root_base)?;
         let mut collect = Collect {
-            path_prefix: format!("{root_address}#"),
+            path_prefix: root_full.clone(),
             base_ids: HashMap::from([(String::new(), root_base.clone())]),
             schema_refs: HashSet::new(),
             refs: HashMap::new(),
@@ -376,6 +350,7 @@ impl<'a> Registry<'a> {
         let registry = Self {
             root: document,
             root_base,
+            root_full,
             refs,
             local: collect.local,
             dialect,
@@ -389,7 +364,7 @@ impl<'a> Registry<'a> {
     /// `it.baseId` for a schema compiled with `base`: `compileSchema`'s `sch.baseId || rootId`.
     fn shown(&self, base: &str) -> String {
         if base.is_empty() {
-            format!("{}#", without_fragment(&self.root_base))
+            self.root_full.clone()
         } else {
             base.to_owned()
         }
@@ -411,7 +386,7 @@ impl<'a> Registry<'a> {
 
     /// `updateContext` on entering `schema` (`subSchemaObjCode`), which a compiled reference's
     /// own top does not run (`topSchemaObjCode`).
-    pub(super) fn enter(&self, doc: usize, schema: &Value) -> Result<usize, &'static str> {
+    pub(super) fn enter(&self, doc: usize, schema: &Value) -> Result<usize, Compiled> {
         let (base, top) = self.bases.borrow()[doc].clone();
         if top == Some(std::ptr::from_ref(schema)) {
             return Ok(self.intern(base, None));
@@ -420,7 +395,7 @@ impl<'a> Registry<'a> {
             Some(Value::String(id)) if !id.is_empty() => {
                 Ok(self.intern(resolve_url(&base, id)?, None))
             }
-            Some(other) if truthy(other) => Err("an $id that is not a string"),
+            Some(other) if truthy(other) => Err(Compiled::Unknown("an $id that is not a string")),
             _ if top.is_some() => Ok(self.intern(base, None)),
             _ => Ok(doc),
         }
@@ -432,7 +407,7 @@ impl<'a> Registry<'a> {
         &self,
         doc: usize,
         reference: &str,
-    ) -> Result<Option<(usize, &'a Value)>, &'static str> {
+    ) -> Result<Option<(usize, &'a Value)>, Compiled> {
         let base = self.base(doc);
         let resolved = resolve_url(&base, reference)?;
         let found = match self.resolve(&resolved)? {
@@ -445,7 +420,9 @@ impl<'a> Registry<'a> {
         Ok(match found {
             Some((schema, base)) => {
                 if !schema.is_object() && !schema.is_boolean() {
-                    return Err("a $ref to something that is not a schema");
+                    return Err(Compiled::Unknown(
+                        "a $ref to something that is not a schema",
+                    ));
                 }
                 let shown = self.shown(&base);
                 Some((self.intern(shown, Some(std::ptr::from_ref(schema))), schema))
@@ -463,51 +440,65 @@ impl<'a> Registry<'a> {
                 Some(Target::Root) => return Ok(Some((self.root, self.root_base.clone()))),
                 None => {
                     if reference.contains("json-schema.org") {
-                        return Err("a reference to a meta-schema");
+                        return Err(Compiled::Unknown("a reference to a meta-schema"));
                     }
                     return self.resolve_schema(&reference, 0);
                 }
             }
         }
-        Err("references that name each other")
+        Err(Compiled::Unknown("references that name each other"))
     }
 
     /// `resolveSchema`.
     fn resolve_schema(&self, reference: &str, depth: usize) -> Resolved<'a> {
         if depth > 64 {
-            return Err("references that resolve through each other");
+            return Err(Compiled::Unknown(
+                "references that resolve through each other",
+            ));
         }
-        let (address, fragment) = match reference.split_once('#') {
-            Some((address, fragment)) => (address, Some(fragment)),
-            None => (reference, None),
-        };
-        let root_full = format!("{}#", without_fragment(&self.root_base));
+        let fragment = fragment(reference);
+        let ref_path = full_path(reference)?;
         let keys = self
             .root
             .as_object()
             .is_some_and(|fields| !fields.is_empty());
-        if keys && format!("{address}#") == root_full {
-            return self.pointer(fragment, self.root, self.root_base.clone(), depth);
+        if keys && ref_path == self.root_full {
+            return self.pointer(
+                fragment.as_deref(),
+                self.root,
+                self.root_base.clone(),
+                depth,
+            );
         }
+        let address = normalize_id(&ref_path);
         match self.refs.get(address) {
             Some(Target::Path(path)) => match self.resolve_schema(path, depth + 1)? {
                 Some((schema, base)) if schema.is_object() => {
-                    self.pointer(fragment, schema, base, depth)
+                    self.pointer(fragment.as_deref(), schema, base, depth)
                 }
                 _ => Ok(None),
             },
             Some(Target::Root) => {
                 if address == normalize_id(reference) {
                     let base = match self.root.get("$id") {
-                        Some(Value::String(id)) if !id.is_empty() => resolve_url(&root_full, id)?,
-                        _ => root_full,
+                        Some(Value::String(id)) if !id.is_empty() => {
+                            resolve_url(&self.root_full, id)?
+                        }
+                        _ => self.root_full.clone(),
                     };
                     Ok(Some((self.root, base)))
                 } else {
-                    self.pointer(fragment, self.root, self.root_base.clone(), depth)
+                    self.pointer(
+                        fragment.as_deref(),
+                        self.root,
+                        self.root_base.clone(),
+                        depth,
+                    )
                 }
             }
-            None if address.contains("json-schema.org") => Err("a reference to a meta-schema"),
+            None if address.contains("json-schema.org") => {
+                Err(Compiled::Unknown("a reference to a meta-schema"))
+            }
             None => Ok(None),
         }
     }
@@ -524,16 +515,15 @@ impl<'a> Registry<'a> {
             return Ok(None);
         };
         for part in pointer.split('/') {
-            if part.contains('%') {
-                return Err("a pointer with an escape");
-            }
-            let key = part.replace("~1", "/").replace("~0", "~");
+            let key = decode_uri_component(part)?
+                .replace("~1", "/")
+                .replace("~0", "~");
             schema = match schema {
                 Value::Bool(_) => return Ok(None),
                 Value::Object(fields) => match fields.get(&key) {
                     Some(next) => next,
                     None if OBJECT_PROTOTYPE.contains(&key.as_str()) => {
-                        return Err("a pointer through Object.prototype");
+                        return Err(Compiled::Unknown("a pointer through Object.prototype"));
                     }
                     None => return Ok(None),
                 },
@@ -543,16 +533,22 @@ impl<'a> Registry<'a> {
                             Some(next) => next,
                             None => return Ok(None),
                         },
-                        None => return Err("a pointer through a list's properties"),
+                        None => {
+                            return Err(Compiled::Unknown("a pointer through a list's properties"));
+                        }
                     }
                 }
-                _ => return Err("a pointer through a value that is not a schema"),
+                _ => {
+                    return Err(Compiled::Unknown(
+                        "a pointer through a value that is not a schema",
+                    ));
+                }
             };
             if !PREVENT_SCOPE_CHANGE.contains(&part)
                 && let Some(id) = schema.get("$id").filter(|id| truthy(id))
             {
                 let Value::String(id) = id else {
-                    return Err("an $id that is not a string");
+                    return Err(Compiled::Unknown("an $id that is not a string"));
                 };
                 base = resolve_url(&base, id)?;
             }
@@ -563,7 +559,7 @@ impl<'a> Registry<'a> {
             && !has_rules_but_ref(self.dialect, fields)
         {
             let Value::String(reference) = reference else {
-                return Err("a $ref that is not a string");
+                return Err(Compiled::Unknown("a $ref that is not a string"));
             };
             let resolved = resolve_url(&base, reference)?;
             found = self.resolve_schema(&resolved, depth + 1)?;
@@ -578,66 +574,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_uri_resolves_as_fast_uri_resolves_it_where_the_two_cannot_differ() {
-        let cases = [
-            ("#", "#", "#"),
-            ("#", "", ""),
-            ("", "#/a", "#/a"),
-            ("#", "https://y.org/b.json", "https://y.org/b.json"),
-            ("#", "b.json", "b.json"),
-            ("https://x.org/a/r.json", "", "https://x.org/a/r.json"),
-            ("https://x.org/a/r.json", "b.json", "https://x.org/a/b.json"),
-            (
-                "https://x.org/a/r.json",
-                "sub/b.json",
-                "https://x.org/a/sub/b.json",
-            ),
-            (
-                "https://x.org/a/sub/b.json",
-                "sub/b.json",
-                "https://x.org/a/sub/sub/b.json",
-            ),
-            ("https://x.org/a/r.json", "/c.json", "https://x.org/c.json"),
-            ("https://x.org/A/r", "b", "https://x.org/A/b"),
-            (
-                "https://x.org/a/r.json#foo",
-                "#/a",
-                "https://x.org/a/r.json#/a",
-            ),
-            ("https://x.org/a/r.json#foo", "", "https://x.org/a/r.json"),
-            (
-                "https://x.org/a/r.json",
-                "b.json#foo",
-                "https://x.org/a/b.json#foo",
-            ),
-            ("https://x.org/a/", "b.json", "https://x.org/a/b.json"),
-            (
-                "https://x.org/a/r.json",
-                "#/$defs/~1x",
-                "https://x.org/a/r.json#/$defs/~1x",
-            ),
-        ];
-        for (base, reference, expected) in cases {
-            assert_eq!(
-                uri_resolve(base, reference).as_deref(),
-                Ok(expected),
-                "{base} | {reference}"
-            );
-        }
-        for (base, reference) in [
-            ("https://x.org/a/r.json", "../c.json"),
-            ("https://x.org/a/r.json", "#/$defs/a b"),
-            ("https://x.org/a/r.json", "#/$defs/%24a"),
-            ("https://X.org/a", "b"),
-            ("https://x.org", "b.json"),
-            ("urn:x:y", "#foo"),
-            ("r.json", "b.json"),
-        ] {
-            assert!(
-                uri_resolve(base, reference).is_err(),
-                "{base} | {reference}"
-            );
-        }
+    fn a_uri_resolves_and_is_cut_to_its_full_path_as_ajv_does() {
+        assert_eq!(resolve_url("", "#/a").ok(), Some("#/a".into()));
+        assert_eq!(
+            resolve_url("https://x.org/a/r.json", "../c.json#").ok(),
+            Some("https://x.org/c.json".into())
+        );
+        assert_eq!(
+            full_path("HTTP://X.org:80/a?q#f").ok(),
+            Some("http://x.org/a?q#".into())
+        );
+        assert_eq!(full_path("").ok(), Some("#".into()));
+        assert!(
+            matches!(full_path("1a:b"), Err(Compiled::Throws(message)) if message == "URI scheme is malformed.")
+        );
+        assert_eq!(fragment("#/$defs/a%20b").as_deref(), Some("/$defs/a%20b"));
+        assert_eq!(fragment("urn:x:y"), None);
+        assert_eq!(
+            decode_uri_component("%24defs%C3%BC").ok(),
+            Some("$defs\u{fc}".into())
+        );
+        assert!(
+            matches!(decode_uri_component("%FF"), Err(Compiled::Throws(message)) if message == "URI malformed")
+        );
+        assert!(decode_uri_component("%2").is_err() && decode_uri_component("%+1").is_err());
     }
 
     #[test]

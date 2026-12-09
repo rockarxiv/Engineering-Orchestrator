@@ -14,6 +14,7 @@ pub mod agents;
 pub mod agents_writes;
 pub mod connector_oauth;
 pub mod connectors;
+pub mod fast_uri;
 pub mod items;
 pub mod items_writes;
 pub mod jobs;
