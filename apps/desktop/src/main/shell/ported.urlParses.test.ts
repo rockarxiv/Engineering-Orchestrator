@@ -14,6 +14,13 @@ import { holdTo } from "../testing/portedRecorder.js";
  * strips; and each host crossed with each port and scheme. Hosts UTS 46 decides — not ASCII, an
  * `xn--` label, punycode that does not decode, the mapped and the disallowed code points — are
  * recorded beside the rest, and the core answers every one (it reads them with the `idna` crate).
+ *
+ * Not recorded: the hosts whose answer depends on which Node runs this file. The ada in Node 24
+ * takes any all-ASCII `xn--` label without decoding it (`xn--zz`, `xn--a`, `xn--`, `xn---`,
+ * `xn--1ug`, the last a joiner on its own) and refuses `xn--abc-。bücher.de`; the ada in Node 22
+ * — the release EO bundles (scripts/bundled-node.json) — answers each the other way. CI records
+ * on 24 and package.json allows 22, so a recording holding them could pass on only one. The core
+ * answers them as Node 22 does, and url_parse.rs's own tests hold it to that.
  */
 vi.mock("electron", () => {
   throw new Error("The URL recorder loaded Electron.");
@@ -68,14 +75,8 @@ const HOSTS = [
   "xn--bcher-kva.example",
   "b%C3%BCcher.example",
   "BÜCHER.example",
-  "xn--zz.example",
-  "xn--a.com",
-  "xn--.com",
-  "xn--1ug.com",
   "xn--abc-.com",
   "XN--ABC-.com",
-  "xn--abc-\u3002bücher.de",
-  "xn---.com",
   "xn--1-.com",
   "xn--ls8h.la",
   "💩.la",

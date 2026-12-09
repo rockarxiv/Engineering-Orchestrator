@@ -33922,7 +33922,7 @@
         "app_settings": [
           {
             "key": "policy.published",
-            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"http\",\"url\":\"https://xn--zz.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"http\",\"url\":\"https://a‍b.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
             "updated_at": 0
           }
         ],
@@ -34017,7 +34017,7 @@
         "app_settings": [
           {
             "key": "policy.published",
-            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"http\",\"url\":\"https://xn--zz.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
+            "value": "{\"allowedBackends\":[\"codex\"],\"mcpServers\":[{\"id\":\"srv-1\",\"name\":\"Docs\",\"config\":{\"transport\":\"http\",\"url\":\"https://a‍b.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}]}",
             "updated_at": 0
           }
         ],

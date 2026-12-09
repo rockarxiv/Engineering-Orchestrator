@@ -8653,24 +8653,6 @@
             "connector": null
           },
           {
-            "id": "01900000-0000-7000-8000-0000000000e4",
-            "name": "bad-punycode",
-            "transport": "http",
-            "command": null,
-            "args": "[]",
-            "url": "https://xn--zz.example/mcp",
-            "headers": "{}",
-            "env_names": "[]",
-            "enabled": 1,
-            "created_at": 1000,
-            "updated_at": 2000,
-            "archived_at": null,
-            "auth_kind": "header",
-            "bearer_token_env_name": null,
-            "description": "",
-            "connector": null
-          },
-          {
             "id": "01900000-0000-7000-8000-0000000000e5",
             "name": "joiner",
             "transport": "http",
@@ -8787,9 +8769,10 @@
             "enabled": false
           },
           "result": {
-            "ok": false,
-            "error": {
-              "message": "Error: Handler for \"mcpServers:setEnabled\" returned a response that fails its own schema"
+            "ok": true,
+            "data": {
+              "server": null,
+              "problem": "That MCP server no longer exists."
             }
           },
           "pushes": [
@@ -8852,24 +8835,6 @@
             "enabled": 1,
             "created_at": 1000,
             "updated_at": 2000,
-            "archived_at": null,
-            "auth_kind": "header",
-            "bearer_token_env_name": null,
-            "description": "",
-            "connector": null
-          },
-          {
-            "id": "01900000-0000-7000-8000-0000000000e4",
-            "name": "bad-punycode",
-            "transport": "http",
-            "command": null,
-            "args": "[]",
-            "url": "https://xn--zz.example/mcp",
-            "headers": "{}",
-            "env_names": "[]",
-            "enabled": 0,
-            "created_at": 1000,
-            "updated_at": 1760000000000,
             "archived_at": null,
             "auth_kind": "header",
             "bearer_token_env_name": null,
@@ -9094,7 +9059,7 @@
         "app_settings": [
           {
             "key": "policy.published",
-            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://xn--zz.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
+            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://a‍b.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
             "updated_at": 1
           }
         ],
@@ -9171,7 +9136,7 @@
         "app_settings": [
           {
             "key": "policy.published",
-            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://xn--zz.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
+            "value": "{\"allowedBackends\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-00000000009a\",\"name\":\"jira\",\"description\":\"reads Jira\",\"config\":{\"transport\":\"http\",\"url\":\"https://a‍b.example/mcp\",\"headers\":{},\"auth\":{\"kind\":\"none\"}}}],\"secretNames\":[\"JIRA_TOKEN\"]}",
             "updated_at": 1
           }
         ],
@@ -14706,35 +14671,12 @@
           "payload": {
             "name": "x",
             "transport": "http",
-            "url": "https://xn--zz.example/mcp"
+            "url": "https://a‍b.example/mcp"
           },
           "result": {
             "ok": false,
             "error": {
               "message": "Error: Handler for \"mcpServers:save\" returned a response that fails its own schema"
-            }
-          },
-          "pushes": [
-            {
-              "channel": "config:changed",
-              "payload": {}
-            }
-          ],
-          "effects": []
-        },
-        {
-          "channel": "mcpServers:save",
-          "payload": {
-            "name": "x",
-            "transport": "http",
-            "url": "https://a‍b.example/mcp"
-          },
-          "result": {
-            "ok": true,
-            "data": {
-              "saved": false,
-              "server": null,
-              "problem": "Another MCP server is already called \"x\"."
             }
           },
           "pushes": [
@@ -15397,7 +15339,7 @@
             "transport": "http",
             "command": null,
             "args": "[]",
-            "url": "https://xn--zz.example/mcp",
+            "url": "https://a‍b.example/mcp",
             "headers": "{}",
             "env_names": "[]",
             "enabled": 1,

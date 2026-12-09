@@ -190,6 +190,10 @@ fn host_parses(input: &str, special: bool) -> bool {
 /// `abc`). A later UTS 46 refuses that label; ada checks the decoded label as any other and keeps
 /// the label as written. So where the crate refuses, each such label is read as what it decodes
 /// to, and on success written back as it came, lower-cased.
+///
+/// That is the ada in Node 22, the release EO bundles. The ada in Node 24 takes any all-ASCII
+/// `xn--` label undecoded, and refuses `xn--abc-。bücher.de`; the recording leaves those hosts out
+/// (ported.urlParses.test.ts says why), so the cases below hold the core to Node 22 on them.
 fn domain_to_ascii(domain: &[u8]) -> Option<String> {
     if let Ok(ascii) = idna::domain_to_ascii_cow(domain, idna::AsciiDenyList::URL) {
         return Some(ascii.into_owned());
@@ -438,6 +442,9 @@ mod tests {
             ("http://xn--1-.com", true),
             ("http://xn---.com", false),
             ("http://xn--a.b-.com", false),
+            ("http://xn--a.com", false),
+            ("http://xn--.com", false),
+            ("http://xn--1ug.com", false),
             ("http://a\u{200d}b.com", false),
             ("file:///tmp/x", true),
             ("file://c:/x", true),

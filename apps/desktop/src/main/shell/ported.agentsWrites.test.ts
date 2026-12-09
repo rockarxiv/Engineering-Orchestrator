@@ -1153,7 +1153,7 @@ function customiseCases(db: Db): [string, () => void, [string, unknown?][]][] {
       }, [copy(c(1)), copy(c(2))]],
     ["published servers whose host UTS 46 refuses", () => {
         project(P, "Alpha");
-        policy({ allowedBackends: ["codex"], mcpServers: [{ id: "srv-1", name: "Docs", config: { transport: "http", url: "https://xn--zz.example/mcp", headers: {}, auth: { kind: "none" } } }] });
+        policy({ allowedBackends: ["codex"], mcpServers: [{ id: "srv-1", name: "Docs", config: { transport: "http", url: "https://a\u200db.example/mcp", headers: {}, auth: { kind: "none" } } }] });
         agent(c(1), "On test");
       }, [copy(c(1))]],
     ["a published server that is not one", () => {
