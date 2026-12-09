@@ -17387,7 +17387,576 @@
       "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/simpleTypes",
       "unevaluatedProperties": false
     },
-    "node": true
+    "results": [
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": {
+          "b": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          },
+          {
+            "path": [],
+            "message": "must NOT have unevaluated properties"
+          }
+        ]
+      },
+      {
+        "value": "x",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer to a schema of items beside unevaluatedItems",
+    "document": {
+      "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/stringArray",
+      "unevaluatedItems": false
+    },
+    "results": [
+      {
+        "value": [
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": [
+          1
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": [
+          "a",
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must NOT have duplicate items (items ## 1 and 0 are identical)"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be array"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer to a reference beside unevaluatedProperties",
+    "document": {
+      "properties": {
+        "a": true
+      },
+      "allOf": [
+        {
+          "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/properties/minLength"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "results": [
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1,
+          "b": 2
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          },
+          {
+            "path": [],
+            "message": "must NOT have unevaluated properties"
+          }
+        ]
+      },
+      {
+        "value": 3,
+        "issues": []
+      },
+      {
+        "value": -1,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be >= 0"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be >= 0"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be integer"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer to object schemas beside unevaluatedProperties",
+    "document": {
+      "$ref": "https://json-schema.org/draft/2020-12/meta/core#/properties/$vocabulary",
+      "unevaluatedProperties": false
+    },
+    "results": [
+      {
+        "value": {
+          "https://x": true
+        },
+        "issues": []
+      },
+      {
+        "value": {
+          "https://x": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "https://x"
+            ],
+            "message": "must be boolean"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [
+              "a"
+            ],
+            "message": "must be boolean"
+          }
+        ]
+      }
+    ]
   },
   {
     "what": "meta: a pointer to its dynamic reference",

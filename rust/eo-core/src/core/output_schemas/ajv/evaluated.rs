@@ -695,7 +695,42 @@ impl Scope<'_> {
         let (target, schema) = match self.resolve(doc, reference) {
             Pointed::Found(target, schema) if self.ids.is_none() => (target, schema),
             // A meta-schema's function, or a document whose ids this does not compile, apart.
-            Pointed::Found(..) | Pointed::Meta(_) | Pointed::MetaPointer(..) => {
+            // A schema in a meta-schema nothing below which reads `dynamicAnchors` or a base
+            // (`MetaTarget::Pointer`): inlined where it holds no `$ref` (`inlineOrCompile`), its
+            // function's `evaluated` read where it does. Either is followed where what it
+            // evaluated is fixed when it is compiled.
+            Pointed::MetaPointer(index, target) => {
+                let meta = Scope::meta_at(self.dialect, index);
+                let inline = !has_ref(target);
+                let state = meta.state(0, target, None, depth + 1, true)?;
+                let fixed = matches!(
+                    state.props,
+                    Props::Undefined | Props::Static(_) | Props::All
+                ) && matches!(
+                    state.items,
+                    Items::Undefined | Items::Static(_) | Items::All
+                );
+                if !fixed {
+                    opaque(evaluated);
+                    return Ok(());
+                }
+                let from = Evaluated {
+                    props: state.props,
+                    items: state.items,
+                    ..Evaluated::default()
+                };
+                let run = if inline {
+                    data.is_some()
+                } else {
+                    // `addEvaluatedFrom` merges only where the call passed.
+                    data.is_some_and(|data| {
+                        meta.sub(0, target, data, &mut Vec::new(), &mut Vec::new(), depth)
+                    })
+                };
+                evaluated.merge(self, &from, false, run);
+                return Ok(());
+            }
+            Pointed::Found(..) | Pointed::Meta(_) => {
                 opaque(evaluated);
                 return Ok(());
             }
