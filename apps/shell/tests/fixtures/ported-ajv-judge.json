@@ -16794,6 +16794,620 @@
     "document": {
       "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/simpleTypes"
     },
+    "results": [
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": [
+          {
+            "path": [],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer to a reference inside it",
+    "document": {
+      "properties": {
+        "n": {
+          "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/properties/minLength"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "n": 2
+        },
+        "issues": []
+      },
+      {
+        "value": {
+          "n": -1
+        },
+        "issues": [
+          {
+            "path": [
+              "n"
+            ],
+            "message": "must be >= 0"
+          }
+        ]
+      },
+      {
+        "value": {
+          "n": 1.5
+        },
+        "issues": [
+          {
+            "path": [
+              "n"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {
+          "n": "2"
+        },
+        "issues": [
+          {
+            "path": [
+              "n"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer to an object of schemas",
+    "document": {
+      "type": "object",
+      "properties": {
+        "s": {
+          "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/stringArray"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "s": [
+            "a",
+            "b"
+          ]
+        },
+        "issues": []
+      },
+      {
+        "value": {
+          "s": [
+            "a",
+            "a"
+          ]
+        },
+        "issues": [
+          {
+            "path": [
+              "s"
+            ],
+            "message": "must NOT have duplicate items (items ## 1 and 0 are identical)"
+          }
+        ]
+      },
+      {
+        "value": {
+          "s": [
+            1
+          ]
+        },
+        "issues": [
+          {
+            "path": [
+              "s",
+              "0"
+            ],
+            "message": "must be string"
+          }
+        ]
+      },
+      {
+        "value": {
+          "s": "a"
+        },
+        "issues": [
+          {
+            "path": [
+              "s"
+            ],
+            "message": "must be array"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": true,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 0,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": 1.5,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": -3,
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": "text",
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [],
+            "message": "must be object"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer into 2019-09's",
+    "document": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "items": {
+        "$ref": "https://json-schema.org/draft/2019-09/meta/validation#/$defs/nonNegativeIntegerDefault0"
+      }
+    },
+    "results": [
+      {
+        "value": [
+          0,
+          3
+        ],
+        "issues": []
+      },
+      {
+        "value": [
+          -1
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be >= 0"
+          }
+        ]
+      },
+      {
+        "value": [
+          true
+        ],
+        "issues": [
+          {
+            "path": [
+              "0"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": [
+          {
+            "path": [
+              "1"
+            ],
+            "message": "must be integer"
+          }
+        ]
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer into draft-07's",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "t": {
+          "$ref": "http://json-schema.org/draft-07/schema#/definitions/simpleTypes"
+        },
+        "u": {
+          "$ref": "http://json-schema.org/draft-07/schema#/definitions/nonNegativeIntegerDefault0"
+        }
+      }
+    },
+    "results": [
+      {
+        "value": {
+          "t": "integer",
+          "u": 0
+        },
+        "issues": []
+      },
+      {
+        "value": {
+          "t": "int"
+        },
+        "issues": [
+          {
+            "path": [
+              "t"
+            ],
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "value": {
+          "u": -2
+        },
+        "issues": [
+          {
+            "path": [
+              "u"
+            ],
+            "message": "must be >= 0"
+          }
+        ]
+      },
+      {
+        "value": null,
+        "issues": []
+      },
+      {
+        "value": true,
+        "issues": []
+      },
+      {
+        "value": 0,
+        "issues": []
+      },
+      {
+        "value": 1.5,
+        "issues": []
+      },
+      {
+        "value": -3,
+        "issues": []
+      },
+      {
+        "value": "",
+        "issues": []
+      },
+      {
+        "value": "text",
+        "issues": []
+      },
+      {
+        "value": [],
+        "issues": []
+      },
+      {
+        "value": [
+          1,
+          "a"
+        ],
+        "issues": []
+      },
+      {
+        "value": {},
+        "issues": []
+      },
+      {
+        "value": {
+          "a": 1
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "what": "meta: a pointer into draft-07's that is not there",
+    "document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "u": {
+          "$ref": "http://json-schema.org/draft-07/schema#/definitions/positiveIntegerDefault0"
+        }
+      }
+    },
+    "thrown": "can't resolve reference http://json-schema.org/draft-07/schema#/definitions/positiveIntegerDefault0 from id #"
+  },
+  {
+    "what": "meta: a pointer into it beside unevaluatedProperties",
+    "document": {
+      "properties": {
+        "a": true
+      },
+      "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/simpleTypes",
+      "unevaluatedProperties": false
+    },
+    "node": true
+  },
+  {
+    "what": "meta: a pointer to its dynamic reference",
+    "document": {
+      "$ref": "https://json-schema.org/draft/2020-12/meta/applicator#/properties/items"
+    },
+    "node": true
+  },
+  {
+    "what": "meta: a pointer that is not there",
+    "document": {
+      "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/nothing"
+    },
+    "thrown": "can't resolve reference https://json-schema.org/draft/2020-12/meta/validation#/$defs/nothing from id #"
+  },
+  {
+    "what": "meta: a pointer through a name every object has",
+    "document": {
+      "$ref": "https://json-schema.org/draft/2020-12/meta/validation#/$defs/constructor"
+    },
     "node": true
   },
   {

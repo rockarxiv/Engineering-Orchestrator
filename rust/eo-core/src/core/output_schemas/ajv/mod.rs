@@ -645,8 +645,16 @@ enum MetaTarget {
     /// One of the meta-schema documents that ajv registers ([`meta_documents`]), whole, or
     /// `http://json-schema.org/schema`, which it registers as another name for the first.
     Document(usize),
-    /// A fragment into one: ajv resolves a pointer there into a function compiled apart under
-    /// the meta-schema's root, which is not read here, and throws for an anchor.
+    /// A JSON pointer into one, to a schema nothing below which (its own `#/` references
+    /// followed) has a dynamic keyword, an `$id` or an anchor: ajv compiles it into a function
+    /// apart under the meta-schema's root, which runs as the schema itself does, since nothing
+    /// in it reads `dynamicAnchors` or a base.
+    Pointer(usize, &'static Value),
+    /// A JSON pointer into one that lands nowhere: ajv's `MissingRefError`.
+    Missing,
+    /// Any other fragment into one: ajv's function for a pointer whose target holds
+    /// `$dynamicRef: "#meta"` calls that target itself, which is not read here, and it throws
+    /// for an anchor.
     Fragment,
     /// Nothing ajv registers: its `MissingRefError`.
     Unregistered,
@@ -663,9 +671,69 @@ fn meta_target(dialect: Dialect, uri: &str) -> MetaTarget {
     };
     match index {
         Some(index) if fragment.is_empty() => MetaTarget::Document(index),
-        Some(_) => MetaTarget::Fragment,
+        Some(index) => match meta_pointer(dialect, index, fragment) {
+            Ok(Some(target)) => MetaTarget::Pointer(index, target),
+            Ok(None) => MetaTarget::Fragment,
+            Err(()) => MetaTarget::Missing,
+        },
         None => MetaTarget::Unregistered,
     }
+}
+
+/// The schema `fragment` points at in meta-schema document `index`, where nothing below it,
+/// its `#/` references followed, has a dynamic keyword, an `$id` or an anchor; `Err` where an
+/// object along the pointer has no such property (`getJsonPointer` reads `undefined`).
+#[allow(clippy::result_unit_err)]
+fn meta_pointer(
+    dialect: Dialect,
+    index: usize,
+    fragment: &str,
+) -> Result<Option<&'static Value>, ()> {
+    fn at<'v>(root: &'v Value, fragment: &str) -> Result<Option<&'v Value>, ()> {
+        let Some(pointer) = fragment.strip_prefix('/') else {
+            return Ok(None);
+        };
+        let mut at = root;
+        for part in pointer.split('/') {
+            let part = part.replace("~1", "/").replace("~0", "~");
+            at = match at {
+                Value::Object(fields) => match fields.get(&part) {
+                    Some(next) => next,
+                    None if OBJECT_PROTOTYPE.contains(&part.as_str()) => return Ok(None),
+                    None => return Err(()),
+                },
+                Value::Array(items) => {
+                    match part.parse::<usize>().ok().filter(|n| n.to_string() == part) {
+                        Some(n) => items.get(n).ok_or(())?,
+                        None => return Ok(None),
+                    }
+                }
+                _ => return Ok(None),
+            };
+        }
+        Ok(at.is_object().then_some(at))
+    }
+    fn plain(root: &Value, value: &Value, seen: &mut HashSet<*const Value>) -> bool {
+        if !seen.insert(std::ptr::from_ref(value)) {
+            return true;
+        }
+        match value {
+            Value::Array(values) => values.iter().all(|value| plain(root, value, seen)),
+            Value::Object(fields) => fields.iter().all(|(key, value)| match key.as_str() {
+                "$dynamicRef" | "$dynamicAnchor" | "$recursiveRef" | "$recursiveAnchor" | "$id"
+                | "id" | "$anchor" => false,
+                "$ref" => value
+                    .as_str()
+                    .and_then(|reference| reference.strip_prefix('#'))
+                    .and_then(|fragment| at(root, fragment).ok().flatten())
+                    .is_some_and(|target| plain(root, target, seen)),
+                _ => plain(root, value, seen),
+            }),
+            _ => true,
+        }
+    }
+    let root = &meta_documents(dialect)[index].1;
+    Ok(at(root, fragment)?.filter(|target| plain(root, target, &mut HashSet::new())))
 }
 
 /// A compiled pattern, by its source; `None` where [`pattern`] cannot read it.
@@ -693,6 +761,8 @@ enum Pointed<'a> {
     /// One of the dialect's meta-schema documents ([`meta_documents`]), by index: ajv's own
     /// compiled function for it.
     Meta(usize),
+    /// A schema in one, by the document's index ([`MetaTarget::Pointer`]).
+    MetaPointer(usize, &'static Value),
     /// Nothing there: ajv throws its `MissingRefError`.
     Missing,
     /// Somewhere JavaScript's property reads go that this does not follow.
@@ -948,7 +1018,10 @@ impl<'a> Scope<'a> {
                         .map(|uri| meta_target(self.dialect, &uri))
                     {
                         Ok(MetaTarget::Document(index)) => Pointed::Meta(index),
-                        Ok(MetaTarget::Unregistered) => Pointed::Missing,
+                        Ok(MetaTarget::Pointer(index, target)) => {
+                            Pointed::MetaPointer(index, target)
+                        }
+                        Ok(MetaTarget::Unregistered | MetaTarget::Missing) => Pointed::Missing,
                         _ => Pointed::Unread,
                     }
                 }
@@ -1457,6 +1530,10 @@ impl<'a> Scope<'a> {
             Pointed::Meta(index) => {
                 let meta = Scope::meta_at(self.dialect, index);
                 meta.check(0, meta.documents[0].1, data, path, out, depth + 1);
+            }
+            Pointed::MetaPointer(index, target) => {
+                let meta = Scope::meta_at(self.dialect, index);
+                meta.check(0, target, data, path, out, depth + 1);
             }
             Pointed::Missing | Pointed::Unread => {}
         }
@@ -2456,11 +2533,13 @@ impl<'s, 'a> Walk<'s, 'a> {
                                 "a reference to a meta-schema beside dynamic keywords",
                             ))
                         }
-                        MetaTarget::Document(_) => Ok(()),
-                        MetaTarget::Unregistered => Err(Compiled::Throws(format!(
-                            "can't resolve reference {reference} from id {}",
-                            ids.base(doc)
-                        ))),
+                        MetaTarget::Document(_) | MetaTarget::Pointer(..) => Ok(()),
+                        MetaTarget::Unregistered | MetaTarget::Missing => {
+                            Err(Compiled::Throws(format!(
+                                "can't resolve reference {reference} from id {}",
+                                ids.base(doc)
+                            )))
+                        }
                         MetaTarget::Fragment => {
                             Err(Compiled::Unknown("a reference into a meta-schema"))
                         }
@@ -2496,7 +2575,7 @@ impl<'s, 'a> Walk<'s, 'a> {
             Pointed::Missing => Err(Compiled::Throws(format!(
                 "can't resolve reference {reference} from id #"
             ))),
-            Pointed::Meta(_) | Pointed::Unread => {
+            Pointed::Meta(_) | Pointed::MetaPointer(..) | Pointed::Unread => {
                 Err(Compiled::Unknown("a $ref this does not follow"))
             }
         }

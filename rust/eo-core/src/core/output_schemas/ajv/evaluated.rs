@@ -695,7 +695,7 @@ impl Scope<'_> {
         let (target, schema) = match self.resolve(doc, reference) {
             Pointed::Found(target, schema) if self.ids.is_none() => (target, schema),
             // A meta-schema's function, or a document whose ids this does not compile, apart.
-            Pointed::Found(..) | Pointed::Meta(_) => {
+            Pointed::Found(..) | Pointed::Meta(_) | Pointed::MetaPointer(..) => {
                 opaque(evaluated);
                 return Ok(());
             }

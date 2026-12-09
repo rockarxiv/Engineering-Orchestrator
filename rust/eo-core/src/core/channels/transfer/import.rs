@@ -11,7 +11,7 @@
 //! A role's carried schemas and its definitions' fields are compiled by the core's judge
 //! (`output_schemas::ajv`, W8 LD-3), as `unreadableSchema` compiles them with ajv: its compile-only
 //! verdict (`ajv::compiles`, W8 LF-2), since nothing here reads a value against them. What the judge
-//! does not read ([`ajv::Compiled::Unknown`]: a dynamic or recursive reference, a pointer into a meta-schema, …) is the backend's:
+//! does not read ([`ajv::Compiled::Unknown`]: a dynamic or recursive reference, a pointer to a meta-schema's `"#meta"`, …) is the backend's:
 //! [`judged_here`] says so before anything is read or written, and the channel is handed back
 //! whole.
 
