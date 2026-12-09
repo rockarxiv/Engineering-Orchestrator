@@ -81,6 +81,12 @@ pub(super) struct Evaluated {
     /// `it.items` where the array's group ends, which is what `unevaluatedItems` (that group's
     /// last keyword) reads: an object's keywords come after it, and may merge items too.
     pub(super) items_read: Items,
+    /// Where `patternProperties` ran with `it.props` a variable, that variable's value then:
+    /// one left `undefined` by a failed branch is where ajv's `props[key] = true` throws.
+    pub(super) pattern_props: Option<Keys>,
+    /// Whether `patternProperties` met `it.props` as a variable here or in what merged into
+    /// this context: under an `if`, compiled without `allErrors`, that is not followed.
+    pub(super) patterns_named: bool,
 }
 
 impl Default for Evaluated {
@@ -89,6 +95,8 @@ impl Default for Evaluated {
             props: Props::Undefined,
             items: Items::Undefined,
             items_read: Items::Undefined,
+            pattern_props: None,
+            patterns_named: false,
         }
     }
 }
@@ -212,6 +220,7 @@ fn merge_items(to: Items, from: Items, to_name: bool, run: bool) -> Items {
 impl Evaluated {
     /// `KeywordCxt.mergeEvaluated(schemaCxt, toName)`.
     fn merge(&mut self, from: &Evaluated, to_name: bool, run: bool) {
+        self.patterns_named |= from.patterns_named;
         if self.props != Props::All && from.props != Props::Undefined {
             let to = std::mem::replace(&mut self.props, Props::Undefined);
             self.props = merge_props(to, &from.props, to_name, run);
@@ -224,6 +233,7 @@ impl Evaluated {
     /// `KeywordCxt.mergeValidEvaluated(schemaCxt, valid)`: the merge inside `if (valid)`, and
     /// whether there was one.
     fn merge_valid(&mut self, from: &Evaluated, valid: bool) -> bool {
+        self.patterns_named |= from.patterns_named;
         if self.props == Props::All && self.items == Items::All {
             return false;
         }
@@ -359,7 +369,8 @@ impl Scope<'_> {
                 let state = self.state(doc, condition, data, depth + 1, true)?;
                 // ajv compiles `if` without `allErrors`: past its first failing keyword nothing
                 // runs, a variable's merges with it, and that is not followed here.
-                if matches!(state.props, Props::Named(_) | Props::Opaque)
+                if state.patterns_named
+                    || matches!(state.props, Props::Named(_) | Props::Opaque)
                     || matches!(state.items, Items::Named(_) | Items::Opaque)
                 {
                     return Err("an if whose own tracking ajv runs without allErrors");
@@ -477,11 +488,39 @@ impl Scope<'_> {
             .iter()
             .all(|source| always_valid(d, &keywords["patternProperties"][*source]));
         if !patterns.is_empty() && !(all_valid && evaluated.props == Props::All) {
+            // The own keys some pattern matches: each is set on the variable.
+            let matched = || {
+                let mut names = BTreeSet::new();
+                if let Some(Value::Object(fields)) = data.filter(|_| object) {
+                    for source in &patterns {
+                        let Some(pattern) = regex(source) else {
+                            continue;
+                        };
+                        names.extend(
+                            js_keys(fields)
+                                .into_iter()
+                                .filter(|key| self.test(&pattern, key))
+                                .map(str::to_owned),
+                        );
+                    }
+                }
+                names
+            };
             match &evaluated.props {
-                Props::Named(_) | Props::Opaque => {
-                    return Err(
-                        "patternProperties on what a failed branch may leave ajv without (it throws)",
-                    );
+                Props::Opaque => {
+                    return Err("patternProperties after a reference ajv compiles apart");
+                }
+                Props::Named(keys) => {
+                    let keys = keys.clone();
+                    evaluated.pattern_props = Some(keys.clone());
+                    evaluated.patterns_named = true;
+                    // `props[key] = true`, which throws on `undefined` (`Scope::object` throws
+                    // it where it runs) and does nothing on `true`.
+                    let names = if object { matched() } else { BTreeSet::new() };
+                    evaluated.props = Props::Named(match keys {
+                        Keys::Some(_) if !names.is_empty() => set_on(keys, &names),
+                        keys => keys,
+                    });
                 }
                 Props::All => {}
                 Props::Undefined | Props::Static(_) => {
@@ -489,19 +528,7 @@ impl Scope<'_> {
                         Props::Static(names) => names.clone(),
                         _ => BTreeSet::new(),
                     };
-                    if let Some(Value::Object(fields)) = data.filter(|_| object) {
-                        for source in &patterns {
-                            let Some(pattern) = regex(source) else {
-                                continue;
-                            };
-                            names.extend(
-                                js_keys(fields)
-                                    .into_iter()
-                                    .filter(|key| self.test(&pattern, key))
-                                    .map(str::to_owned),
-                            );
-                        }
-                    }
+                    names.extend(matched());
                     evaluated.props = Props::Named(if object {
                         Keys::Some(names)
                     } else {

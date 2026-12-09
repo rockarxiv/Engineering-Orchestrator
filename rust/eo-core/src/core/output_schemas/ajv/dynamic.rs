@@ -333,7 +333,7 @@ impl<'a> Scope<'a> {
             set,
         );
         if !self.active.borrow_mut().insert(running) {
-            self.thrown.set(true);
+            self.throw(super::STACK_OVERFLOW);
             return false;
         }
         let outer = self.function.replace(target);

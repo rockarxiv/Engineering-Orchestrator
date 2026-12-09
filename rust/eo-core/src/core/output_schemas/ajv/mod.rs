@@ -201,7 +201,9 @@ pub const STACK_OVERFLOW: &str = "Maximum call stack size exceeded";
 /// `parse(data)`: `validate(data)` with `allErrors`, every error as `issueFromAjv` reads it (a
 /// missing property at the property), or the message of what it throws: [`STACK_OVERFLOW`],
 /// where a reference comes back to the same value (the same function, run on the same value,
-/// with the same dynamic anchors set, calls itself again, and so on until the stack is full).
+/// with the same dynamic anchors set, calls itself again, and so on until the stack is full), or
+/// V8's TypeError where `patternProperties` sets a key on the `props` variable a failed branch
+/// left `undefined` ([`evaluated`]).
 /// The document is one [`compile`] answers `Compiles` for. `Ok(None)` where a `pattern` run by
 /// [`js_regex`] was not settled within its limits: the backend's to answer.
 pub fn parse(document: &Value, data: &Value) -> Result<Option<Vec<Issue>>, String> {
@@ -214,8 +216,8 @@ pub fn parse(document: &Value, data: &Value) -> Result<Option<Vec<Issue>>, Strin
     if scope.unsettled.get() {
         return Ok(None);
     }
-    if scope.thrown.get() {
-        return Err(STACK_OVERFLOW.to_owned());
+    if let Some(thrown) = scope.thrown.take() {
+        return Err(thrown);
     }
     Ok(Some(
         faults
@@ -713,11 +715,15 @@ struct Scope<'a> {
     /// The functions running, each with the value it runs on and how many dynamic anchors were
     /// set when it was called: one called again so is a recursion that never ends.
     active: RefCell<HashSet<(usize, *const Value, *const Value, usize)>>,
-    /// Whether one did: ajv's validator throws, and nothing after counts.
-    thrown: Cell<bool>,
-    /// Whether a pattern's test was not settled within [`js_regex`]'s limits: what the value
-    /// comes to is not known here, and nothing after counts.
+    /// What ajv's validator threw, if it threw: [`STACK_OVERFLOW`] where one such function was
+    /// called again, or `patternProperties`' TypeError ([`evaluated`]). Nothing after counts.
+    thrown: RefCell<Option<String>>,
+    /// Whether a pattern's test was not settled within [`js_regex`]'s limits, or a value met
+    /// what is not followed here: what it comes to is the backend's, and nothing after counts.
     unsettled: Cell<bool>,
+    /// How deep the walk is in what ajv compiles without `allErrors` (an `if`'s condition,
+    /// `not`), where a schema stops at its first failing keyword.
+    strict: Cell<usize>,
 }
 
 impl<'a> Scope<'a> {
@@ -758,9 +764,37 @@ impl<'a> Scope<'a> {
             function: Cell::new((0, root)),
             dynamic: None,
             active: RefCell::new(HashSet::new()),
-            thrown: Cell::new(false),
+            thrown: RefCell::new(None),
             unsettled: Cell::new(false),
+            strict: Cell::new(0),
         }
+    }
+
+    /// `sub` where ajv compiles the schema without `allErrors`.
+    fn strict_sub(
+        &self,
+        doc: usize,
+        schema: &Value,
+        data: &Value,
+        path: &mut Vec<String>,
+        depth: usize,
+    ) -> bool {
+        self.strict.set(self.strict.get() + 1);
+        let valid = self.sub(doc, schema, data, path, &mut Vec::new(), depth);
+        self.strict.set(self.strict.get() - 1);
+        valid
+    }
+
+    /// ajv's validator throws `message`, unless it already threw.
+    fn throw(&self, message: impl Into<String>) {
+        let mut thrown = self.thrown.borrow_mut();
+        if thrown.is_none() {
+            *thrown = Some(message.into());
+        }
+    }
+
+    fn has_thrown(&self) -> bool {
+        self.thrown.borrow().is_some()
     }
 
     /// `pattern.test(text)`; where that is not settled, `false`, and the run is
@@ -910,7 +944,7 @@ impl<'a> Scope<'a> {
         out: &mut Vec<Fault>,
         depth: usize,
     ) {
-        if depth > 4096 || self.thrown.get() || self.unsettled.get() {
+        if depth > 4096 || self.has_thrown() || self.unsettled.get() {
             return;
         }
         let keywords = match schema {
@@ -968,8 +1002,7 @@ impl<'a> Scope<'a> {
             Self::fault(path, out, "must be equal to one of the allowed values");
         }
         if let Some(not) = keywords.get("not")
-            && (always_valid(self.dialect, not)
-                || self.sub(doc, not, data, path, &mut Vec::new(), depth))
+            && (always_valid(self.dialect, not) || self.strict_sub(doc, not, data, path, depth))
         {
             Self::fault(path, out, "must NOT be valid");
         }
@@ -1029,7 +1062,7 @@ impl<'a> Scope<'a> {
             };
             let (then, otherwise) = (clause("then"), clause("else"));
             if then.is_some() || otherwise.is_some() {
-                let holds = self.sub(doc, condition, data, path, &mut Vec::new(), depth);
+                let holds = self.strict_sub(doc, condition, data, path, depth);
                 if let Some((name, clause)) = if holds { then } else { otherwise }
                     && !self.sub(doc, clause, data, path, out, depth)
                 {
@@ -1056,7 +1089,10 @@ impl<'a> Scope<'a> {
                 Group::Number => Self::number(keywords, data, path, out),
                 Group::String => self.string(keywords, data, path, out),
                 Group::Array => self.array(doc, keywords, data, path, out, depth),
-                Group::Object => self.object(doc, keywords, data, path, out, depth),
+                Group::Object => {
+                    let unset = self.props_unset(outer, schema, keywords, data, depth);
+                    self.object(doc, keywords, data, unset, path, out, depth);
+                }
             }
             // The unevaluated vocabulary closes its type's group, reading what the context
             // evaluated before it.
@@ -1484,11 +1520,44 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// Whether ajv's `props` variable is `undefined` where this object's `patternProperties` run
+    /// (a failed branch declared it and never set it), so that the first key a pattern matches
+    /// throws ([`evaluated`]'s `pattern_props`): `Some(true)` if so, `None` where that is not
+    /// followed here — the variable met where ajv compiles without `allErrors`, and a keyword
+    /// failing before it may keep `patternProperties` from running at all.
+    fn props_unset(
+        &self,
+        doc: usize,
+        schema: &Value,
+        keywords: &Map<String, Value>,
+        data: &Value,
+        depth: usize,
+    ) -> Option<bool> {
+        if !self.tracks()
+            || self.has_thrown()
+            || schema_properties(keywords.get("patternProperties")).is_empty()
+        {
+            return Some(false);
+        }
+        match self.state(doc, schema, Some(data), depth, false) {
+            Ok(evaluated) => match evaluated.pattern_props {
+                Some(_) if self.strict.get() > 0 => None,
+                held => Some(held == Some(evaluated::Keys::Undefined)),
+            },
+            Err(_) => {
+                self.unsettled.set(true);
+                Some(false)
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn object(
         &self,
         doc: usize,
         keywords: &Map<String, Value>,
         data: &Value,
+        unset: Option<bool>,
         path: &mut Vec<String>,
         out: &mut Vec<Fault>,
         depth: usize,
@@ -1589,7 +1658,8 @@ impl<'a> Scope<'a> {
         if let Some(Value::Object(schemas)) = keywords.get("patternProperties") {
             for source in &patterns {
                 let schema = &schemas[*source];
-                if always_valid(self.dialect, schema) {
+                let valid = always_valid(self.dialect, schema);
+                if valid && unset == Some(false) {
                     continue;
                 }
                 let Some(pattern) = regex(source) else {
@@ -1597,7 +1667,23 @@ impl<'a> Scope<'a> {
                 };
                 for key in js_keys(fields) {
                     if self.test(&pattern, key) {
-                        self.child(doc, schema, &fields[key], key, path, out, depth);
+                        if !valid {
+                            self.child(doc, schema, &fields[key], key, path, out, depth);
+                        }
+                        // `props[key] = true` on `undefined`.
+                        match unset {
+                            Some(false) => {}
+                            Some(true) => {
+                                self.throw(format!(
+                                    "Cannot set properties of undefined (setting '{key}')"
+                                ));
+                                return;
+                            }
+                            None => {
+                                self.unsettled.set(true);
+                                return;
+                            }
+                        }
                     }
                 }
             }
@@ -2278,6 +2364,37 @@ mod tests {
             compile(&json!({ "$schema": "urn:other" })),
             Compiled::Throws(message) if message.starts_with("This JSON Schema document declares the dialect \"urn:other\"")
         ));
+    }
+
+    #[test]
+    fn pattern_properties_after_a_failed_branch_throws_as_ajv_does() {
+        let document = json!({
+            "anyOf": [{ "required": ["a"], "properties": { "a": {} } }, { "required": ["b"] }],
+            "patternProperties": { "^c": { "type": "string" }, "^c2": false },
+        });
+        assert_eq!(compile(&document), Compiled::Compiles);
+        assert_eq!(
+            parse(&document, &json!({ "b": 1, "c2": 2, "c": 1 })),
+            Err("Cannot set properties of undefined (setting 'c2')".to_owned())
+        );
+        // The branch that passed set the variable; no key matched; draft-07 tracks nothing.
+        assert!(matches!(
+            parse(&document, &json!({ "a": 1, "c": 1 })),
+            Ok(Some(_))
+        ));
+        assert!(matches!(
+            parse(&document, &json!({ "b": 1, "d": 1 })),
+            Ok(Some(_))
+        ));
+        let mut draft = document.clone();
+        draft["$schema"] = json!("http://json-schema.org/draft-07/schema#");
+        assert!(matches!(
+            parse(&draft, &json!({ "b": 1, "c": 1 })),
+            Ok(Some(_))
+        ));
+        // Under `not`, compiled without `allErrors`, it is the backend's.
+        let negated = json!({ "not": document });
+        assert_eq!(parse(&negated, &json!({ "b": 1, "c": 1 })), Ok(None));
     }
 
     #[test]

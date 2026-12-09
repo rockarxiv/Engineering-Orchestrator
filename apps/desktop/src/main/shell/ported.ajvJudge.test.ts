@@ -23,7 +23,7 @@ import { holdTo } from "../testing/portedRecorder.js";
  * anchor, or to an anchor set below the root beside `unevaluated*`, or beside an embedded `$id`
  * (`dynamic.rs` says why), `unevaluated*` where ajv's tracking
  * of what was evaluated crosses into a function of its own or reads past what is followed here,
- * `patternProperties` where ajv throws, a pattern with a property escape (`\p{…}`), a reference into a meta-schema (a pointer
+ * a pattern with a property escape (`\p{…}`), a reference into a meta-schema (a pointer
  * or an anchor) or to one beside dynamic keywords.
  * apps/shell's `tests/ported/ajv_judge.rs` replays them.
  */
@@ -380,8 +380,16 @@ const MADE: Made[] = [
   { what: "unevaluated: beside an $id", document: { $id: X, $defs: { b: { $id: "b.json", properties: { x: {} } } }, $ref: "b.json", unevaluatedProperties: false }, values: [{ x: 1 }], node: true },
   // ajv throws (`Cannot set properties of undefined`) where patternProperties sets a name on what
   // a branch that did not pass left unassigned, with or without unevaluated keywords.
-  { what: "tracking: patternProperties after then", document: { if: { required: ["a"] }, then: { patternProperties: { "^b": {} } }, patternProperties: { "^c": {} } }, values: [{ c: 1 }], node: true },
-  { what: "tracking: patternProperties after anyOf", document: { anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^c": {} } }, values: [{ b: 1, c: 1 }], node: true },
+  { what: "tracking: patternProperties after then", document: { if: { required: ["a"] }, then: { patternProperties: { "^b": {} } }, patternProperties: { "^c": {} } }, values: [{ c: 1 }, { a: 1, c: 1 }, { b: 1 }] },
+  { what: "tracking: patternProperties after anyOf", document: { anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^c": {} } }, values: [{ b: 1, c: 1 }, { a: 1, c: 1 }, { b: 1 }, { b: 1, d: 1 }] },
+  { what: "tracking: patternProperties after anyOf, the first key a pattern matches", document: { anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^c": { type: "string" }, "^c2": false } }, values: [{ b: 1, c2: 2, c: 1 }, { b: 1, "1": 0, c: "x" }, { b: 1, d: 1, c2: "y" }] },
+  { what: "tracking: patternProperties after an anyOf that evaluated all", document: { anyOf: [{ additionalProperties: { type: "number" } }, { required: ["zz"] }], patternProperties: { "^a": {} } }, values: [{ a: 1 }, { a: "s", zz: 1 }] },
+  { what: "tracking: patternProperties after oneOf", document: { oneOf: [{ properties: { a: { type: "string" } }, required: ["a"] }, { required: ["b"] }], patternProperties: { "^[a-c]": { type: "number" } } }, values: [{ b: 1, c: 1 }, { a: "x", c: 1 }, { a: 1, b: 2 }] },
+  { what: "tracking: patternProperties after an error", document: { type: "object", required: ["z"], anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^b": { type: "string" } } }, values: [{ b: 1 }, { a: 1, b: 2 }] },
+  { what: "tracking: patternProperties whose key needs quoting", document: { anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "'": {} } }, values: [{ b: 1, "it's": 1 }, { b: 1, ["x'".repeat(60)]: 1 }] },
+  { what: "tracking: patternProperties in a property, 2019-09", document: { $schema: D19, properties: { p: { anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^c": {} } } } }, values: [{ p: { b: 1, c: 1 } }, { p: { b: 1 } }] },
+  { what: "tracking: patternProperties after anyOf, draft-07", document: { $schema: D07, anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^c": {} } }, values: [{ b: 1, c: 1 }] },
+  { what: "tracking: patternProperties after dependentSchemas", document: { dependentSchemas: { d: { properties: { e: {} }, required: ["x"] } }, anyOf: [{ properties: { a: {} }, required: ["a"] }, true], patternProperties: { "^c": {} } }, values: [{ d: 1, c: 1 }, { a: 1, c: 1 }] },
   { what: "tracking: patternProperties beside anyOf of required alone", document: { anyOf: [{ required: ["a"] }, { required: ["b"] }], patternProperties: { "^c": { type: "string" } } }, values: [{ b: 1, c: 1 }] },
   // A reference that comes back to the same value runs until JavaScript's stack is full, and
   // `parse` throws; one that comes back only for some values throws only for those.
@@ -1073,6 +1081,67 @@ function generatedInherited(count: number): Case[] {
   return cases;
 }
 
+/**
+ * Documents made at random where `patternProperties` may meet the `props` variable a failed
+ * branch left unset (`Cannot set properties of undefined`), or one a passing branch set.
+ */
+function generatedPatternThrows(count: number): Case[] {
+  let seed = 0xa5f;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "b", "c1", "c2"];
+  const leaf = (): unknown => pick([true, {}, { type: "number" }, { type: "string" }, false]);
+  const patterns = (): Record<string, unknown> => Object.fromEntries(some(["^a", "^c", "2$", "^[bc]"]).map((source) => [source, leaf()]));
+  const schema = (depth: number): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(0.4)) made.properties = Object.fromEntries(some(names).map((name) => [name, leaf()]));
+    if (chance(0.4)) made.required = some(names);
+    if (chance(0.35)) made.patternProperties = patterns();
+    if (chance(0.1)) made.additionalProperties = pick([false, { type: "number" }, true]);
+    if (depth > 0 && chance(0.4)) made.anyOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.25)) made.oneOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.2)) Object.assign(made, { if: schema(depth - 1), then: schema(depth - 1), ...(chance(0.5) ? { else: schema(depth - 1) } : {}) });
+    if (depth > 0 && chance(0.15)) made.dependentSchemas = { [pick(names)]: schema(depth - 1) };
+    if (depth > 0 && chance(0.15)) made.allOf = [schema(depth - 1)];
+    if (chance(0.1)) made.unevaluatedProperties = pick([false, { type: "number" }]);
+    return made;
+  };
+  const value = (): unknown => Object.fromEntries(some([...names, "d"]).map((name) => [name, pick([1, "s", null])]));
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const document = { $schema: pick([DIALECT, DIALECT, D19]), ...schema(2), patternProperties: patterns() };
+    const recorded: Case = { what: `generated pattern throws ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: Result[] = [];
+    for (let at = 0; at < 8; at++) {
+      const held = value();
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
 function record(made: Made): Case {
   const recorded: Case = { what: made.what, document: made.document };
   // The core does not read it: only that it is handed on is held.
@@ -1110,7 +1179,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300), ...generatedPatternThrows(400)];
     holdTo(FIXTURE, cases);
     // Some 1,200 documents, a few hundred of them filling ajv's stack: longer than the default.
   }, 120_000);
