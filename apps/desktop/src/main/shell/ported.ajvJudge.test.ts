@@ -376,7 +376,7 @@ const MADE: Made[] = [
   { what: "unevaluated: items, a failing branch", document: { anyOf: [{ prefixItems: [{ type: "string" }] }, { type: "string" }], unevaluatedItems: false }, values: [[1, 2], ["a", 2]] },
   { what: "unevaluated: items, a tuple before anyOf", document: { prefixItems: [{}], anyOf: [{ prefixItems: [{}, {}] }, true], unevaluatedItems: false }, values: [[1, 2, 3]] },
   { what: "unevaluated: items as a schema after anyOf", document: { anyOf: [{ items: { type: "number" } }, { type: "string" }], unevaluatedItems: { type: "string" } }, values: [[1, 2]], node: true },
-  { what: "unevaluated: beside a reference compiled apart", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { properties: { x: {} } } }, allOf: [{ $ref: "#/$defs/a" }], unevaluatedProperties: false }, values: [{ x: 1 }], node: true },
+  { what: "unevaluated: beside a reference compiled apart", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { properties: { x: {} } } }, allOf: [{ $ref: "#/$defs/a" }], unevaluatedProperties: false }, values: [{ x: 1 }, { x: 1, y: 2 }] },
   { what: "unevaluated: beside an $id", document: { $id: X, $defs: { b: { $id: "b.json", properties: { x: {} } } }, $ref: "b.json", unevaluatedProperties: false }, values: [{ x: 1 }], node: true },
   // ajv throws (`Cannot set properties of undefined`) where patternProperties sets a name on what
   // a branch that did not pass left unassigned, with or without unevaluated keywords.
@@ -543,6 +543,18 @@ const MADE: Made[] = [
   { what: "2019-09 unevaluated in anyOf", document: { $schema: D19, anyOf: [{ properties: { a: {} }, required: ["a"] }, { items: [{}, {}] }], unevaluatedProperties: false, unevaluatedItems: false }, values: [{ a: 1, b: 2 }, { b: 2 }, [1, 2, 3]] },
   { what: "draft-07 ignores the unevaluated keywords", document: { $schema: D07, properties: { a: {} }, unevaluatedProperties: false, unevaluatedItems: false }, values: [{ a: 1, b: 2 }, [1]] },
   { what: "draft-04", document: { $schema: "http://json-schema.org/draft-04/schema#", type: "string" } },
+  // A reference to a schema that holds one is compiled into a function of its own, and what it
+  // evaluated reaches the caller through `callRef` only where the call passed.
+  { what: "unevaluatedProperties past a function compiled apart", document: { $schema: DIALECT, $defs: { t: { properties: { a: {} }, $ref: "#/$defs/u" }, u: { properties: { b: {} } } }, $ref: "#/$defs/t", properties: { c: {} }, unevaluatedProperties: false }, values: [{ a: 1, b: 2, c: 3 }, { a: 1, d: 4 }] },
+  { what: "unevaluatedProperties past a function whose evaluated names are a variable", document: { $schema: DIALECT, $defs: { t: { anyOf: [{ properties: { a: {} }, required: ["a"] }, { properties: { b: {} }, required: ["b"] }], $ref: "#/$defs/u" }, u: {} }, $ref: "#/$defs/t", unevaluatedProperties: false }, values: [{ a: 1 }, { a: 1, b: 2 }, { b: 1, c: 2 }, { c: 1 }] },
+  { what: "unevaluatedProperties past a call that failed", document: { $schema: DIALECT, $defs: { t: { properties: { a: { type: "string" } }, required: ["a"], $ref: "#/$defs/u" }, u: {} }, anyOf: [{ $ref: "#/$defs/t" }, { properties: { x: {} } }], unevaluatedProperties: false }, values: [{ a: "s" }, { a: 1 }, { a: 1, x: 2 }, { x: 1 }] },
+  { what: "unevaluatedProperties past the root's function, called while it is compiled", document: { $schema: DIALECT, anyOf: [{ properties: { a: {} }, required: ["a"] }, { properties: { b: {} } }], properties: { n: { $ref: "#", properties: { c: {} }, unevaluatedProperties: false } } }, values: [{ n: { a: 1, c: 2 } }, { n: { a: 1, d: 2 } }, { n: { b: 1, c: 2, d: 3 } }, { a: 1, n: { n: { a: 1, e: 1 } } }] },
+  { what: "unevaluatedItems past a function compiled apart", document: { $schema: DIALECT, $defs: { t: { prefixItems: [{}, {}], $ref: "#/$defs/u" }, u: {} }, $ref: "#/$defs/t", unevaluatedItems: false }, values: [[1, 2], [1, 2, 3]] },
+  { what: "unevaluatedItems past a function whose evaluated items are a variable", document: { $schema: DIALECT, $defs: { t: { anyOf: [{ prefixItems: [{ type: "string" }] }, { prefixItems: [{}, {}, {}] }], $ref: "#/$defs/u" }, u: {} }, $ref: "#/$defs/t", unevaluatedItems: false }, values: [["a"], ["a", 2], [1, 2, 3], [1, 2, 3, 4]] },
+  { what: "patternProperties after a call that failed and set nothing", document: { $schema: DIALECT, $defs: { t: { anyOf: [{ properties: { a: {} } }, { required: ["z"] }], required: ["q"], $ref: "#/$defs/u" }, u: {} }, $ref: "#/$defs/t", patternProperties: { "^a": {} } }, values: [{ a: 1 }, { a: 1, q: 2 }, { b: 1 }] },
+  // A function compiled apart is called for each item, and its variables start afresh.
+  { what: "unevaluatedProperties in a function each item calls", document: { $schema: DIALECT, $defs: { item: { anyOf: [{ properties: { a: { type: "string" } }, required: ["a"] }, true], unevaluatedProperties: false, $ref: "#/$defs/leaf" }, leaf: {} }, items: { $ref: "#/$defs/item" } }, values: [[{ a: "s" }, { a: 1 }], [{ a: 1 }, { a: "s" }]] },
+  { what: "a reference through a pointer to one that holds only a reference", document: { $schema: DIALECT, $defs: { p: { $ref: "#/$defs/q" }, q: { properties: { a: {} } } }, $ref: "#/$defs/p", unevaluatedProperties: false }, values: [{ a: 1 }, { a: 1, b: 2 }] },
 ];
 
 /** Every `schemasByAction` document under `dir`, depth first, in name order. */
@@ -1142,6 +1154,137 @@ function generatedPatternThrows(count: number): Case[] {
   return cases;
 }
 
+/**
+ * Documents whose `$defs` reference each other and the root, so that ajv compiles them into
+ * functions of their own, some while they are still being compiled, held to nested values.
+ */
+function generatedApart(count: number): Case[] {
+  let seed = 0xa60;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "b", "c"];
+  const targets = ["#", "#/$defs/A", "#/$defs/B", "#/$defs/C", "#/$defs/L"];
+  const leaf = (): unknown => pick([true, {}, { type: "number" }, { type: "string" }, { type: "object" }]);
+  // `here`: a reference applied to the same value, which may come back to itself.
+  const schema = (depth: number, here: boolean): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(here ? 0.35 : 0.5)) made.$ref = pick(here ? targets.slice(1) : targets);
+    if (chance(0.45)) made.properties = Object.fromEntries(some(names).map((name) => [name, depth > 0 && chance(0.4) ? schema(depth - 1, false) : leaf()]));
+    if (chance(0.25)) made.required = some(names);
+    if (chance(0.2)) made.patternProperties = { [pick(["^a", "^b", "c$"])]: leaf() };
+    if (chance(0.25)) made.prefixItems = some([leaf(), leaf(), leaf()]);
+    if (depth > 0 && chance(0.15)) made.items = schema(depth - 1, false);
+    if (depth > 0 && chance(0.35)) made.anyOf = [schema(depth - 1, here), schema(depth - 1, here)];
+    if (depth > 0 && chance(0.15)) made.oneOf = [schema(depth - 1, here), schema(depth - 1, here)];
+    if (depth > 0 && chance(0.15)) Object.assign(made, { if: schema(depth - 1, here), then: schema(depth - 1, here) });
+    if (chance(0.25)) made.unevaluatedProperties = pick([false, { type: "number" }]);
+    if (chance(0.15)) made.unevaluatedItems = pick([false, { type: "string" }]);
+    return made;
+  };
+  const value = (depth: number): unknown => {
+    if (depth > 0 && chance(0.3)) return Array.from({ length: Math.floor(random() * 4) }, () => value(depth - 1));
+    if (depth > 0 && chance(0.6)) return Object.fromEntries(some([...names, "d"]).map((name) => [name, value(depth - 1)]));
+    return pick([1, "s", null]);
+  };
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const $defs = { A: schema(2, true), B: schema(2, true), C: schema(1, true), L: { properties: { [pick(names)]: leaf() } } };
+    const document = { $schema: pick([DIALECT, DIALECT, D19]), $defs, ...schema(2, true) };
+    const recorded: Case = { what: `generated apart ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: Result[] = [];
+    for (let at = 0; at < 8; at++) {
+      const held = value(3);
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
+/**
+ * Arrays of objects held to an item schema of branches, patterns and the unevaluated keywords:
+ * ajv's variables for what a branch evaluated are declared in the loop over the items, and a
+ * block that does not run leaves what an earlier item put in them.
+ */
+function generatedLoops(count: number): Case[] {
+  let seed = 0xa61;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "b", "c"];
+  const leaf = (): unknown => pick([true, {}, { type: "number" }, { type: "string" }]);
+  const schema = (depth: number): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(0.5)) made.properties = Object.fromEntries(some(names).map((name) => [name, leaf()]));
+    if (chance(0.3)) made.required = some(names);
+    if (chance(0.25)) made.patternProperties = { [pick(["^a", "^b", "c$"])]: leaf() };
+    if (chance(0.2)) made.prefixItems = some([leaf(), leaf()]);
+    if (depth > 0 && chance(0.45)) made.anyOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.3)) made.oneOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.15)) Object.assign(made, { if: schema(depth - 1), then: schema(depth - 1) });
+    if (depth > 0 && chance(0.15)) made.dependentSchemas = { [pick(names)]: schema(depth - 1) };
+    if (chance(0.1)) made.$ref = "#/$defs/apart";
+    return made;
+  };
+  const item = (): Record<string, unknown> => ({ ...schema(2), unevaluatedProperties: pick([false, { type: "number" }]), ...(chance(0.2) ? { unevaluatedItems: false } : {}) });
+  const value = (): unknown => (chance(0.2) ? [pick([1, "s"]), pick([1, "s"])] : Object.fromEntries(some([...names, "d"]).map((name) => [name, pick([1, "s", null])])));
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const items = chance(0.25) ? { properties: { list: { items: item() } } } : { items: item() };
+    const document = { $schema: pick([DIALECT, DIALECT, D19]), $defs: { apart: { properties: { [pick(names)]: leaf() }, $ref: "#/$defs/leaf" }, leaf: {} }, ...items };
+    const recorded: Case = { what: `generated loops ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: Result[] = [];
+    for (let at = 0; at < 8; at++) {
+      const list = Array.from({ length: 1 + Math.floor(random() * 4) }, value);
+      const held = "properties" in items ? { list } : list;
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
 function record(made: Made): Case {
   const recorded: Case = { what: made.what, document: made.document };
   // The core does not read it: only that it is handed on is held.
@@ -1179,7 +1322,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300), ...generatedPatternThrows(400)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300), ...generatedPatternThrows(400), ...generatedApart(400), ...generatedLoops(400)];
     holdTo(FIXTURE, cases);
     // Some 1,200 documents, a few hundred of them filling ajv's stack: longer than the default.
   }, 120_000);

@@ -51,7 +51,7 @@ mod ids;
 mod js_regex;
 pub mod pattern;
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::OnceLock;
@@ -724,6 +724,13 @@ struct Scope<'a> {
     /// How deep the walk is in what ajv compiles without `allErrors` (an `if`'s condition,
     /// `not`), where a schema stops at its first failing keyword.
     strict: Cell<usize>,
+    /// For each schema whose `$ref` calls a function compiled apart, whether that function was
+    /// still being compiled when the reference was ([`Scope::recursive_site`]); `None` where the
+    /// compile was not followed, and for a site compiled both ways.
+    sites: OnceCell<Option<HashMap<*const Value, Option<bool>>>>,
+    /// How many loops around the value being validated, in the function running, have run
+    /// the subschema now running on an earlier pass ([`Scope::again_child`]).
+    again: Cell<usize>,
 }
 
 impl<'a> Scope<'a> {
@@ -767,7 +774,63 @@ impl<'a> Scope<'a> {
             thrown: RefCell::new(None),
             unsettled: Cell::new(false),
             strict: Cell::new(0),
+            sites: OnceCell::new(),
+            again: Cell::new(0),
         }
+    }
+
+    /// What `getJsonPointer` makes of a pointer's target: one holding nothing but a `$ref` to
+    /// another pointer is that pointer's target in turn, unless that is the root. A chain that
+    /// comes back to a target it passed recurses until JavaScript's stack is full.
+    pub(super) fn followed(
+        &self,
+        mut target: usize,
+        mut schema: &'a Value,
+    ) -> Result<(usize, &'a Value), Compiled> {
+        let mut passed = HashSet::new();
+        loop {
+            if !passed.insert(std::ptr::from_ref(schema)) {
+                return Err(Compiled::Throws(STACK_OVERFLOW.into()));
+            }
+            let Value::Object(keywords) = schema else {
+                break;
+            };
+            let Some(reference) = keywords.get("$ref").and_then(Value::as_str) else {
+                break;
+            };
+            if !reference.starts_with("#/") || has_rules_but_ref(self.dialect, keywords) {
+                break;
+            }
+            match self.resolve(target, reference) {
+                Pointed::Found(next, found)
+                    if self
+                        .documents
+                        .get(next)
+                        .is_some_and(|(_, root)| !std::ptr::eq(found, *root)) =>
+                {
+                    (target, schema) = (next, found);
+                }
+                _ => break,
+            }
+        }
+        Ok((target, schema))
+    }
+
+    /// Whether the function `site`'s `$ref` calls was still being compiled when ajv compiled
+    /// the reference: `callRef` then finds no `sch.validate` to read what it evaluated from, and
+    /// reads `validate.evaluated` when the call returns. `None` where that is not known here.
+    fn recursive_site(&self, site: &Value) -> Option<bool> {
+        self.sites
+            .get_or_init(|| {
+                let root = self.documents[0].1;
+                let mut walk = Walk::new(self, root, true);
+                walk.schema(0, root).ok()?;
+                Some(walk.sites)
+            })
+            .as_ref()?
+            .get(&std::ptr::from_ref(site))
+            .copied()
+            .flatten()
     }
 
     /// `sub` where ajv compiles the schema without `allErrors`.
@@ -924,6 +987,46 @@ impl<'a> Scope<'a> {
         let valid = self.sub(doc, schema, data, path, out, depth);
         path.pop();
         valid
+    }
+
+    /// [`Scope::child`] in a loop of ajv's generated code (`for`, `for…in`), `again` where an
+    /// earlier pass of the same loop ran `schema`: the variables its code declares in a block
+    /// that does not run now keep what that pass left.
+    #[allow(clippy::too_many_arguments)]
+    fn again_child(
+        &self,
+        again: bool,
+        doc: usize,
+        schema: &Value,
+        data: &Value,
+        part: &str,
+        path: &mut Vec<String>,
+        out: &mut Vec<Fault>,
+        depth: usize,
+    ) -> bool {
+        let outer = self.again.get();
+        self.again.set(outer + usize::from(again));
+        let valid = self.child(doc, schema, data, part, path, out, depth);
+        self.again.set(outer);
+        valid
+    }
+
+    /// `run` as a call of a function of its own, whose variables start afresh.
+    pub(super) fn in_function<T>(&self, run: impl FnOnce() -> T) -> T {
+        let outer = self.again.replace(0);
+        let done = run();
+        self.again.set(outer);
+        done
+    }
+
+    /// Whether what a context evaluated may be a variable a loop carried from an earlier pass:
+    /// left to the backend.
+    fn carried(&self, carried: bool) -> bool {
+        if carried && self.again.get() > 0 {
+            self.unsettled.set(true);
+            return true;
+        }
+        false
     }
 
     fn fault(path: &[String], out: &mut Vec<Fault>, message: impl Into<String>) {
@@ -1102,9 +1205,19 @@ impl<'a> Scope<'a> {
                 _ => None,
             };
             if let Some(rest) = rest.filter(|_| self.tracks()) {
-                let before = self
-                    .state(outer, schema, Some(data), depth, false)
-                    .unwrap_or_default();
+                // What the compile could not tell (a function's names read from an object every
+                // call shares) is left to the backend.
+                let Ok(before) = self.state(outer, schema, Some(data), depth, false) else {
+                    self.unsettled.set(true);
+                    return;
+                };
+                let carried = match data {
+                    Value::Array(_) => before.carried_items,
+                    _ => before.carried_props,
+                };
+                if self.carried(carried) {
+                    return;
+                }
                 match data {
                     Value::Array(items) => {
                         self.unevaluated_items(
@@ -1146,7 +1259,18 @@ impl<'a> Scope<'a> {
         };
         match self.resolve(doc, reference) {
             Pointed::Found(target, schema) => {
-                self.call((target, schema), data, path, out, depth);
+                // A function of its own (`callRef`), or inlined into this one.
+                let apart = self.ids.is_none()
+                    && (reference == "#"
+                        || reference == "#/"
+                        || self
+                            .followed(target, schema)
+                            .is_ok_and(|(_, schema)| evaluated::has_ref(schema)));
+                if apart {
+                    self.in_function(|| self.call((target, schema), data, path, out, depth));
+                } else {
+                    self.call((target, schema), data, path, out, depth);
+                }
             }
             Pointed::Meta(index) => {
                 let meta = Scope::meta_at(self.dialect, index);
@@ -1291,7 +1415,9 @@ impl<'a> Scope<'a> {
                 }
             } else if additional.is_object() && !always_valid(self.dialect, additional) {
                 for (index, item) in items.iter().enumerate().skip(tuple.len()) {
-                    self.child(doc, additional, item, &index.to_string(), path, out, depth);
+                    let again = index > tuple.len();
+                    let part = index.to_string();
+                    self.again_child(again, doc, additional, item, &part, path, out, depth);
                 }
             }
         }
@@ -1306,7 +1432,8 @@ impl<'a> Scope<'a> {
             }
             (None, Some(each)) if !always_valid(self.dialect, each) => {
                 for (index, item) in items.iter().enumerate() {
-                    self.child(doc, each, item, &index.to_string(), path, out, depth);
+                    let part = index.to_string();
+                    self.again_child(index > 0, doc, each, item, &part, path, out, depth);
                 }
             }
             _ => {}
@@ -1347,13 +1474,16 @@ impl<'a> Scope<'a> {
                         }
                     } else if each.is_object() {
                         for (index, item) in items.iter().enumerate().skip(prefix.len()) {
-                            self.child(doc, each, item, &index.to_string(), path, out, depth);
+                            let again = index > prefix.len();
+                            let part = index.to_string();
+                            self.again_child(again, doc, each, item, &part, path, out, depth);
                         }
                     }
                 }
                 None => {
                     for (index, item) in items.iter().enumerate() {
-                        self.child(doc, each, item, &index.to_string(), path, out, depth);
+                        let part = index.to_string();
+                        self.again_child(index > 0, doc, each, item, &part, path, out, depth);
                     }
                 }
             }
@@ -1412,7 +1542,8 @@ impl<'a> Scope<'a> {
         if max.is_none() && min == 1.0 {
             valid = false;
             for (index, item) in items.iter().enumerate() {
-                if self.child(doc, contains, item, &index.to_string(), path, out, depth) {
+                let part = index.to_string();
+                if self.again_child(index > 0, doc, contains, item, &part, path, out, depth) {
                     valid = true;
                     break;
                 }
@@ -1422,7 +1553,8 @@ impl<'a> Scope<'a> {
             if min != 0.0 || (max.is_some() && !items.is_empty()) {
                 let mut count = 0.0;
                 for (index, item) in items.iter().enumerate() {
-                    if !self.child(doc, contains, item, &index.to_string(), path, out, depth) {
+                    let part = index.to_string();
+                    if !self.again_child(index > 0, doc, contains, item, &part, path, out, depth) {
                         continue;
                     }
                     count += 1.0;
@@ -1540,6 +1672,7 @@ impl<'a> Scope<'a> {
             return Some(false);
         }
         match self.state(doc, schema, Some(data), depth, false) {
+            Ok(evaluated) if self.carried(evaluated.carried_props) => Some(false),
             Ok(evaluated) => match evaluated.pattern_props {
                 Some(_) if self.strict.get() > 0 => None,
                 held => Some(held == Some(evaluated::Keys::Undefined)),
@@ -1613,6 +1746,7 @@ impl<'a> Scope<'a> {
             && !always_valid(self.dialect, additional)
         {
             let declared = keywords.get("properties").and_then(Value::as_object);
+            let mut again = false;
             for key in js_keys(fields) {
                 let defined = if properties.len() > 8 {
                     declared.is_some_and(|declared| declared.contains_key(key))
@@ -1629,7 +1763,8 @@ impl<'a> Scope<'a> {
                 if additional == &Value::Bool(false) {
                     Self::fault(path, out, "must NOT have additional properties");
                 } else if additional.is_object() {
-                    self.child(doc, additional, &fields[key], key, path, out, depth);
+                    self.again_child(again, doc, additional, &fields[key], key, path, out, depth);
+                    again = true;
                 }
             }
         }
@@ -1665,11 +1800,22 @@ impl<'a> Scope<'a> {
                 let Some(pattern) = regex(source) else {
                     continue;
                 };
+                let mut again = false;
                 for key in js_keys(fields) {
                     if self.test(&pattern, key) {
                         if !valid {
-                            self.child(doc, schema, &fields[key], key, path, out, depth);
+                            self.again_child(
+                                again,
+                                doc,
+                                schema,
+                                &fields[key],
+                                key,
+                                path,
+                                out,
+                                depth,
+                            );
                         }
+                        again = true;
                         // `props[key] = true` on `undefined`.
                         match unset {
                             Some(false) => {}
@@ -1799,6 +1945,11 @@ struct Walk<'s, 'a> {
     /// Whether each dynamic reference was compiled with its name marked; `None` once one was
     /// compiled both ways.
     marked: Option<HashMap<(*const Value, &'static str), bool>>,
+    /// The `$ref` targets compiled apart whose compile has ended (the root's never has).
+    finished: HashSet<(*const Value, usize)>,
+    /// For each schema whose `$ref` calls a function compiled apart, whether that function was
+    /// still being compiled then; `None` for one compiled both ways (inlined into two functions).
+    sites: HashMap<*const Value, Option<bool>>,
 }
 
 /// How a schema was compiled: a `$ref` target compiled apart (ajv compiles each once), a
@@ -1826,6 +1977,8 @@ impl<'s, 'a> Walk<'s, 'a> {
             top: true,
             marks: HashSet::new(),
             marked: Some(HashMap::new()),
+            finished: HashSet::new(),
+            sites: HashMap::new(),
         };
         walk.compiled
             .insert((std::ptr::from_ref(document), 0, Compiling::Apart));
@@ -2130,7 +2283,7 @@ impl<'s, 'a> Walk<'s, 'a> {
                 self.call(from, target, schema)
             }
             Pointed::Found(target, schema) => {
-                let (target, schema) = self.followed(target, schema)?;
+                let (target, schema) = self.scope.followed(target, schema)?;
                 self.call(from, target, schema)
             }
             Pointed::Missing => Err(Compiled::Throws(format!(
@@ -2140,44 +2293,6 @@ impl<'s, 'a> Walk<'s, 'a> {
                 Err(Compiled::Unknown("a $ref this does not follow"))
             }
         }
-    }
-
-    /// What `getJsonPointer` makes of a pointer's target: one holding nothing but a `$ref` to
-    /// another pointer is that pointer's target in turn, unless that is the root. A chain that
-    /// comes back to a target it passed recurses until JavaScript's stack is full.
-    fn followed(
-        &self,
-        mut target: usize,
-        mut schema: &'a Value,
-    ) -> Result<(usize, &'a Value), Compiled> {
-        let mut passed = HashSet::new();
-        loop {
-            if !passed.insert(std::ptr::from_ref(schema)) {
-                return Err(Compiled::Throws(STACK_OVERFLOW.into()));
-            }
-            let Value::Object(keywords) = schema else {
-                break;
-            };
-            let Some(reference) = keywords.get("$ref").and_then(Value::as_str) else {
-                break;
-            };
-            if !reference.starts_with("#/") || has_rules_but_ref(self.scope.dialect, keywords) {
-                break;
-            }
-            match self.scope.resolve(target, reference) {
-                Pointed::Found(next, found)
-                    if self
-                        .scope
-                        .documents
-                        .get(next)
-                        .is_some_and(|(_, root)| !std::ptr::eq(found, *root)) =>
-                {
-                    (target, schema) = (next, found);
-                }
-                _ => break,
-            }
-        }
-        Ok((target, schema))
     }
 
     /// A `$ref` to `schema`, found: inlined where it holds no reference keyword (`inlineRef`),
@@ -2198,12 +2313,23 @@ impl<'s, 'a> Walk<'s, 'a> {
             return Ok(());
         }
         let own = schema.get("$async").is_some_and(ids::truthy);
+        let in_progress = self.compiled.contains(&(at, target, Compiling::Apart))
+            && !self.finished.contains(&(at, target));
+        self.sites
+            .entry(std::ptr::from_ref(from))
+            .and_modify(|seen| {
+                if *seen != Some(in_progress) {
+                    *seen = None;
+                }
+            })
+            .or_insert(Some(in_progress));
         if self.compiled.insert((at, target, Compiling::Apart)) {
             let caller = std::mem::replace(&mut self.asynchronous, own);
             self.top = true;
             let compiled = self.schema(target, schema);
             self.asynchronous = caller;
             compiled?;
+            self.finished.insert((at, target));
         }
         if own && !self.asynchronous {
             return Err(Compiled::Throws(
@@ -2395,6 +2521,33 @@ mod tests {
         // Under `not`, compiled without `allErrors`, it is the backend's.
         let negated = json!({ "not": document });
         assert_eq!(parse(&negated, &json!({ "b": 1, "c": 1 })), Ok(None));
+    }
+
+    #[test]
+    fn a_variable_a_loop_carries_from_an_earlier_item_is_the_backends() {
+        // ajv declares the branch's names with `var` in `if (valid)`: on the second item, where
+        // the branch fails, the variable still holds the first item's names, and ajv lets `a`
+        // pass as evaluated.
+        let document = json!({
+            "items": {
+                "anyOf": [{ "properties": { "a": { "type": "string" } }, "required": ["a"] }, true],
+                "unevaluatedProperties": false,
+            },
+        });
+        let first = parse(&document, &json!([{ "a": 1 }])).expect("no throw");
+        assert_eq!(first.map(|issues| issues.len()), Some(1));
+        assert_eq!(
+            parse(&document, &json!([{ "a": "s" }, { "a": 1 }])),
+            Ok(None)
+        );
+        // Each call of a function compiled apart starts its variables afresh.
+        let mut item = document["items"].clone();
+        item["$ref"] = json!("#/$defs/leaf");
+        let apart =
+            json!({ "$defs": { "item": item, "leaf": {} }, "items": { "$ref": "#/$defs/item" } });
+        let second = parse(&apart, &json!([{ "a": "s" }, { "a": 1 }])).expect("no throw");
+        let paths = second.map(|issues| issues.into_iter().map(|issue| issue.path).collect());
+        assert_eq!(paths, Some(vec![vec![json!("1")]]));
     }
 
     #[test]
