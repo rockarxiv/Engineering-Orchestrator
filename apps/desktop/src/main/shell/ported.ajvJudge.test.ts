@@ -23,8 +23,7 @@ import { holdTo } from "../testing/portedRecorder.js";
  * anchor, or to an anchor set below the root beside `unevaluated*`, or beside an embedded `$id`
  * (`dynamic.rs` says why), `unevaluated*` where ajv's tracking
  * of what was evaluated crosses into a function of its own or reads past what is followed here,
- * `patternProperties` where ajv throws, a pattern with a property escape (`\p{…}`), a property
- * named after `Object.prototype`'s, a reference into a meta-schema (a pointer
+ * `patternProperties` where ajv throws, a pattern with a property escape (`\p{…}`), a reference into a meta-schema (a pointer
  * or an anchor) or to one beside dynamic keywords.
  * apps/shell's `tests/ported/ajv_judge.rs` replays them.
  */
@@ -199,7 +198,15 @@ const MADE: Made[] = [
   { what: "nested paths", document: { properties: { list: { items: { properties: { "a/b~c": { type: "number" } }, required: ["need"] } } } }, values: [{ list: [{ "a/b~c": "x" }, {}] }] },
   { what: "required twice", document: { required: ["a", "a"] } },
   { what: "a required that is not a list", document: { required: "a" } },
-  { what: "a property named like Object.prototype", document: { properties: { constructor: { type: "string" } } }, values: [{}], node: true },
+  { what: "a property named like Object.prototype", document: { properties: { constructor: { type: "string" } } }, values: [{}, { constructor: "x" }, { constructor: 1 }] },
+  { what: "inherited: every method's name", document: { properties: Object.fromEntries(["constructor", "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "toString", "valueOf"].map((name) => [name, { type: "object" }])) }, values: [{}, { valueOf: {} }] },
+  { what: "inherited: const, enum and null", document: { properties: { toString: { const: null }, valueOf: { enum: [null, 1] }, constructor: { type: "null" }, hasOwnProperty: { type: ["null", "string"] }, isPrototypeOf: { type: "string", nullable: true } } }, values: [{}, { toString: null, valueOf: 1, constructor: null }] },
+  { what: "inherited: a type's own group", document: { properties: { toString: { type: "string", minLength: 2 }, valueOf: { type: "object", required: ["a"] }, constructor: { minimum: 3, items: false } } }, values: [{}, { toString: "a", valueOf: {} }] },
+  { what: "inherited: applicators", document: { properties: { toString: { anyOf: [{ type: "string" }, { not: { type: "number" } }] }, valueOf: { oneOf: [{}, { type: "array" }] }, constructor: { not: {} }, hasOwnProperty: { if: { type: "null" }, then: false, else: { const: 1 } }, isPrototypeOf: { allOf: [{ type: "boolean" }, { enum: [true] }] } } }, values: [{}, { constructor: 1 }] },
+  { what: "inherited: a reference", document: { $defs: { s: { type: "string" } }, properties: { toString: { $ref: "#/$defs/s" }, valueOf: { $ref: "#" } } }, values: [{}, { valueOf: { toString: "a" } }, { valueOf: { valueOf: {} } }] },
+  { what: "inherited: beside required and unevaluatedProperties", document: { required: ["constructor"], properties: { constructor: { type: "integer" } }, unevaluatedProperties: false }, values: [{}, { constructor: 1, a: 2 }] },
+  { what: "inherited: nested", document: { properties: { a: { properties: { toLocaleString: { type: "string" } } } } }, values: [{ a: {} }, { a: [] }, { a: { toLocaleString: "x" } }] },
+  { what: "inherited: draft-07", document: { $schema: D07, properties: { constructor: { type: "string" } } }, values: [{}] },
   { what: "required names an inherited property", document: { required: ["toString"] }, values: [{}, { toString: 1 }] },
   // A reference to a meta-schema ajv registers: its own compiled function for that document, as
   // the instance made it. Each is held to schema-shaped values the meta-schema refuses.
@@ -991,6 +998,81 @@ function generatedPatterns(count: number): Case[] {
   return cases;
 }
 
+/**
+ * Documents made at random whose `properties` name what a plain object inherits: ajv reads
+ * `data[name] !== undefined` and validates the method it finds there.
+ */
+function generatedInherited(count: number): Case[] {
+  let seed = 0xa5e;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "constructor", "toString", "valueOf", "hasOwnProperty"];
+  const leaf = (): unknown =>
+    pick([
+      true,
+      false,
+      {},
+      { type: pick(["string", "null", "object", "number", "integer", "boolean", "array"]) },
+      { type: ["null", "string"] },
+      { const: pick([null, 1, "a"]) },
+      { enum: [null, "a"] },
+      { not: { type: "null" } },
+      { type: "string", minLength: 1 },
+      { minimum: 1 },
+      { required: ["a"] },
+      { $ref: "#/$defs/d" },
+    ]);
+  const schema = (depth: number): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(0.7)) made.properties = Object.fromEntries(some(names).map((name) => [name, depth > 0 && chance(0.3) ? schema(depth - 1) : leaf()]));
+    if (chance(0.2)) made.required = some(names);
+    if (depth > 0 && chance(0.2)) made.anyOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.15)) made.oneOf = [schema(depth - 1), leaf()];
+    if (depth > 0 && chance(0.1)) made.not = schema(depth - 1);
+    if (depth > 0 && chance(0.1)) made.dependentSchemas = { [pick(names)]: schema(depth - 1) };
+    if (chance(0.1)) made.unevaluatedProperties = pick([false, { type: "number" }]);
+    if (chance(0.1)) made.additionalProperties = false;
+    return made;
+  };
+  const value = (depth: number): unknown => {
+    if (depth === 0 || chance(0.3)) return pick([1, "s", null, true]);
+    return Object.fromEntries(some([...names, "b"]).map((name) => [name, value(depth - 1)]));
+  };
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const document = { $schema: pick([DIALECT, DIALECT, D19]), $defs: { d: leaf() }, ...schema(2) };
+    const recorded: Case = { what: `generated inherited ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: Result[] = [];
+    for (let at = 0; at < 6; at++) {
+      const held = at === 0 ? {} : value(3);
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
 function record(made: Made): Case {
   const recorded: Case = { what: made.what, document: made.document };
   // The core does not read it: only that it is handed on is held.
@@ -1028,7 +1110,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300)];
     holdTo(FIXTURE, cases);
     // Some 1,200 documents, a few hundred of them filling ajv's stack: longer than the default.
   }, 120_000);

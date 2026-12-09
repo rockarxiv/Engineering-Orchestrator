@@ -40,9 +40,10 @@
 //! than the root or beside an embedded `$id` ([`dynamic`] reads the rest), what ajv tracks of the evaluated
 //! properties and items where [`evaluated`] does not follow it (beside a reference ajv compiles
 //! into a function of its own, inside an `if`, or where ajv's validator throws), a
-//! `pattern` with a property escape or that JavaScript refuses (V8's sentence),
-//! a property named after one of `Object.prototype`'s, and references that return to the same
-//! value without reading further (which JavaScript overflows its stack on).
+//! `pattern` with a property escape or that JavaScript refuses (V8's sentence), and references
+//! that return to the same value beside what may stop ajv reading further. A property named after
+//! one of `Object.prototype`'s methods is read as ajv reads it: on an object without it, the
+//! method ([`INHERITED`]).
 
 mod dynamic;
 mod evaluated;
@@ -94,7 +95,7 @@ pub fn compile(document: &Value) -> Compiled {
 /// `fieldProblems` and the registry's listing ask (W8 LF-1). It answers where [`compile`] cannot
 /// only because reading a *value* against the document turns on what is not read here, and
 /// compiling does not: the evaluated properties and items where [`evaluated`] does not follow
-/// ajv's tracking of them, a property named as `Object.prototype`'s are, references that return
+/// ajv's tracking of them, references that return
 /// to the same value (which overflow JavaScript's stack when a value is read, not when the
 /// document is compiled), and a `pattern` JavaScript compiles that neither `regex` nor
 /// [`js_regex`] runs (a property escape: [`pattern::compiles`]). A [`Compiled::Compiles`] here is
@@ -399,6 +400,28 @@ const OBJECT_PROTOTYPE: [&str; 12] = [
     "valueOf",
 ];
 
+/// What `data[name]` reads on an object without that property of its own, for each of
+/// [`OBJECT_PROTOTYPE`]'s names: one of `Object.prototype`'s methods (`__proto__`, which
+/// `allSchemaProperties` leaves out, is never read so). Each stands for its function by its
+/// address ([`is_function`]): a value of no JSON type, equal to nothing.
+static INHERITED: [Value; OBJECT_PROTOTYPE.len()] = [const { Value::Null }; OBJECT_PROTOTYPE.len()];
+
+/// The method a plain object inherits under `name`, if it inherits one.
+fn inherited(name: &str) -> Option<&'static Value> {
+    OBJECT_PROTOTYPE
+        .iter()
+        .position(|held| *held == name && name != "__proto__")
+        .map(|at| &INHERITED[at])
+}
+
+/// Whether `data` is one of [`INHERITED`]'s functions: `typeof` is `"function"`, so no type
+/// holds of it, no group's keywords run on it, and `equal` finds it equal to no JSON value.
+fn is_function(data: &Value) -> bool {
+    INHERITED
+        .iter()
+        .any(|function| std::ptr::eq(function, data))
+}
+
 /// A `$ref` to a whole document on the web that is not one of the meta-schemas ajv registers
 /// (`https://json-schema.org/…`): `http(s)://`, plain characters, no fragment. Nothing else is
 /// registered under a URI, so ajv cannot resolve it.
@@ -492,7 +515,7 @@ fn is_type(kind: &str, data: &Value) -> bool {
         "boolean" => data.is_boolean(),
         "array" => data.is_array(),
         "object" => data.is_object(),
-        "null" => data.is_null(),
+        "null" => data.is_null() && !is_function(data),
         _ => false,
     }
 }
@@ -935,12 +958,12 @@ impl<'a> Scope<'a> {
             self.reference(doc, reference, data, path, out, depth);
         }
         if let Some(constant) = keywords.get("const")
-            && !js_equal(constant, data)
+            && (is_function(data) || !js_equal(constant, data))
         {
             Self::fault(path, out, "must be equal to constant");
         }
         if let Some(Value::Array(allowed)) = keywords.get("enum")
-            && !allowed.iter().any(|value| js_equal(value, data))
+            && (is_function(data) || !allowed.iter().any(|value| js_equal(value, data)))
         {
             Self::fault(path, out, "must be equal to one of the allowed values");
         }
@@ -1555,8 +1578,9 @@ impl<'a> Scope<'a> {
         if let Some(Value::Object(schemas)) = keywords.get("properties") {
             for name in &properties {
                 let schema = &schemas[*name];
+                // `data[prop] !== undefined`: a name a plain object inherits is there, a function.
                 if !always_valid(self.dialect, schema)
-                    && let Some(value) = fields.get(*name)
+                    && let Some(value) = fields.get(*name).or_else(|| inherited(name))
                 {
                     self.child(doc, schema, value, name, path, out, depth);
                 }
@@ -1924,11 +1948,6 @@ impl<'s, 'a> Walk<'s, 'a> {
                         if always_valid(d, property) {
                             continue;
                         }
-                        if OBJECT_PROTOTYPE.contains(&name) && !self.compiling_only {
-                            return Err(Compiled::Unknown(
-                                "a property named as Object.prototype's are",
-                            ));
-                        }
                         self.schema(doc, property)?;
                     }
                 }
@@ -2262,11 +2281,35 @@ mod tests {
     }
 
     #[test]
+    fn a_property_a_plain_object_inherits_is_its_method() {
+        let document = json!({ "properties": {
+            "toString": { "type": "string" },
+            "constructor": { "enum": [null] },
+            "valueOf": { "not": { "type": "null" } },
+            "__proto__": false,
+        } });
+        assert_eq!(
+            errors(document.clone(), json!({})),
+            vec![
+                ("toString".to_owned(), "must be string".to_owned()),
+                (
+                    "constructor".to_owned(),
+                    "must be equal to one of the allowed values".to_owned()
+                ),
+            ]
+        );
+        assert_eq!(
+            errors(
+                document,
+                json!({ "toString": "a", "constructor": null, "valueOf": 1 })
+            ),
+            Vec::<(String, String)>::new()
+        );
+    }
+
+    #[test]
     fn a_document_outside_what_is_read_here_is_not_vouched_for() {
         assert!(!vouches(&json!({ "type": "string", "pattern": "\\p{L}" })));
-        assert!(!vouches(
-            &json!({ "properties": { "toString": { "type": "string" } } })
-        ));
         assert!(!vouches(
             &json!({ "$schema": "http://json-schema.org/draft-07/schema#", "$id": "https://example.com/s", "properties": { "a": { "$ref": "b.json?x=1" } } })
         ));
