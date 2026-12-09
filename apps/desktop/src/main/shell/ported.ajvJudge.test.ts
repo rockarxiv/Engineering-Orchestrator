@@ -15,15 +15,16 @@ import { holdTo } from "../testing/portedRecorder.js";
  * few action definitions make (`actionAnswerDocument`), and cases made here for each keyword ajv
  * gives code to and each way a document is refused (not JSON Schema, a dialect EO does not read,
  * an empty `enum`, `nullable` without `type`, the retired `id`, a `$ref` that names nothing).
- * Each is held to the values it names and to a few of every type.
+ * Each is held to the values it names and to a few of every type, and each value's issues are
+ * recorded, or the message of what `parse` throws: a reference that comes back to the same value
+ * fills ajv's stack, and `patternProperties` after a failed branch can set a name on nothing.
  *
- * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: a reference
- * that overflows ajv's stack, a dynamic or recursive reference compiled both before and after its
+ * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: a dynamic or recursive reference compiled both before and after its
  * anchor, or to an anchor set below the root beside `unevaluated*`, or beside an embedded `$id`
  * (`dynamic.rs` says why), `unevaluated*` where ajv's tracking
  * of what was evaluated crosses into a function of its own or reads past what is followed here,
- * `patternProperties` where ajv throws, a pattern JavaScript and Rust's `regex` do not read
- * alike, a property named after `Object.prototype`'s, a reference into a meta-schema (a pointer
+ * `patternProperties` where ajv throws, a pattern with a property escape (`\p{…}`), a property
+ * named after `Object.prototype`'s, a reference into a meta-schema (a pointer
  * or an anchor) or to one beside dynamic keywords.
  * apps/shell's `tests/ported/ajv_judge.rs` replays them.
  */
@@ -72,12 +73,14 @@ interface Case {
   what: string;
   document: unknown;
   node?: true;
-  /** Made at random: the core may leave it to the backend, and must where `parse` throws. */
+  /** Made at random: the core may leave it to the backend. */
   generated?: true;
-  parseThrows?: string;
   thrown?: string;
-  results?: { value: unknown; issues: unknown[] }[];
+  results?: Result[];
 }
+
+/** A value held to a document: the issues `parse` reports, or the message of what it throws. */
+type Result = { value: unknown; issues: unknown[] } | { value: unknown; throws: string };
 
 const DIALECT = "https://json-schema.org/draft/2020-12/schema";
 const D07 = "http://json-schema.org/draft-07/schema#";
@@ -120,8 +123,21 @@ const MADE: Made[] = [
   { what: "an unanchored pattern", document: { pattern: "b" }, values: ["abc", "xyz", 3] },
   { what: "a pattern with a class and a dot", document: { pattern: "^[\\w.-]+@[^\\s]+$" }, values: ["a.b@c", "a b@c", "a@b\nc"] },
   { what: "a pattern over code points", document: { pattern: "^.$" }, values: ["😀", "ab", "\n"] },
-  { what: "a pattern with a lookahead", document: { pattern: "^(?=a)" }, values: ["ab"], node: true },
-  { what: "a pattern with a back reference", document: { pattern: "(a)\\1" }, values: ["aa"], node: true },
+  { what: "a pattern with a lookahead", document: { pattern: "^(?=a)" }, values: ["ab", "ba", ""] },
+  { what: "a pattern with a back reference", document: { pattern: "(a)\\1" }, values: ["aa", "ab", "baab"] },
+  { what: "a password pattern", document: { type: "string", pattern: "^(?=.*\\d)(?=.*[a-z])(?!.*\\s).{6,}$" }, values: ["abc123", "abcdef", "abc 123", "a1"] },
+  { what: "a pattern with lookbehinds", document: { pattern: "(?<=\\$)\\d+(?<!0)$" }, values: ["$10", "$12", "12", "x$3"] },
+  { what: "a pattern with a named back reference", document: { pattern: "^(?<q>[\"'])[^\"']*\\k<q>$" }, values: ["'a'", "\"a'", "\"\"", "'"] },
+  { what: "a pattern with a back reference before its group", document: { pattern: "^\\k<a>(?<a>x)$" }, values: ["x", "xx"] },
+  { what: "a pattern with a back reference in a lookbehind", document: { pattern: "(?<=(a)\\1)b" }, values: ["aab", "ab", "b"] },
+  { what: "a pattern with a capture cleared by a repeat", document: { pattern: "^(?:(a)|b)+\\1$" }, values: ["aba", "ab", "abb", "a"] },
+  { what: "a pattern with \\B", document: { pattern: "\\Bb\\B" }, values: ["abc", "b", "ab", "a b c"] },
+  { what: "a pattern with a lazy repeat and a lookahead", document: { pattern: "^a+?(?=a*$)\\b" }, values: ["aaa", "a", "ab"] },
+  { what: "a pattern with an empty repeat", document: { pattern: "^(?:a?(?=b))*b$" }, values: ["b", "ab", "aab"] },
+  { what: "patternProperties with a lookahead", document: { patternProperties: { "^(?!x-)": { type: "number" } }, additionalProperties: false }, values: [{ a: 1, "x-b": 2 }, { a: "s" }, { "x-": 1 }] },
+  { what: "propertyNames with a back reference", document: { propertyNames: { pattern: "^(\\w)\\1" } }, values: [{ aa: 1, bb: 2 }, { ab: 1 }] },
+  { what: "a pattern with a long text", document: { pattern: "^(?:(a)|b)*\\1$" }, values: ["ab".repeat(5_000) + "a", "ab".repeat(5_000)] },
+  { what: "a pattern with a property escape", document: { pattern: "^\\p{L}+$" }, values: ["abc"], node: true },
   { what: "an invalid pattern", document: { pattern: "(" }, node: true },
   { what: "format is not read", document: { type: "string", format: "email" }, values: ["not an email"] },
   { what: "an unknown format", document: { format: "nonsense" }, values: [1] },
@@ -257,7 +273,7 @@ const MADE: Made[] = [
   { what: "a $ref elsewhere", document: { $ref: "https://example.com/schema" } },
   { what: "an $id", document: { $id: "https://example.com/a", type: "string" }, values: ["a"] },
   { what: "an $anchor", document: { $defs: { a: { $anchor: "x", type: "string" } }, $ref: "#x" }, values: ["a", 1] },
-  { what: "a $dynamicRef that calls itself", document: { $dynamicRef: "#meta" }, node: true },
+  { what: "a $dynamicRef that calls itself", document: { $dynamicRef: "#meta" }, values: [1] },
   // Dynamic references, as ajv runs them: to the root where the root sets the anchor, to the
   // function the reference runs in where nothing does.
   { what: "dynamic: a tree", document: { $dynamicAnchor: "node", type: "object", properties: { value: { type: "number" }, children: { type: "array", items: { $dynamicRef: "#node" } } } }, values: [{ value: 1, children: [{ value: 2, children: [] }, { value: "x" }] }, { children: [3] }] },
@@ -360,7 +376,16 @@ const MADE: Made[] = [
   { what: "tracking: patternProperties after then", document: { if: { required: ["a"] }, then: { patternProperties: { "^b": {} } }, patternProperties: { "^c": {} } }, values: [{ c: 1 }], node: true },
   { what: "tracking: patternProperties after anyOf", document: { anyOf: [{ required: ["a"], properties: { a: {} } }, { required: ["b"] }], patternProperties: { "^c": {} } }, values: [{ b: 1, c: 1 }], node: true },
   { what: "tracking: patternProperties beside anyOf of required alone", document: { anyOf: [{ required: ["a"] }, { required: ["b"] }], patternProperties: { "^c": { type: "string" } } }, values: [{ b: 1, c: 1 }] },
-  { what: "a reference cycle", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { $ref: "#/$defs/a" } }, $ref: "#/$defs/a" }, node: true },
+  // A reference that comes back to the same value runs until JavaScript's stack is full, and
+  // `parse` throws; one that comes back only for some values throws only for those.
+  { what: "cycle: through properties to the same value", document: { $defs: { t: { type: "object", properties: { a: { $ref: "#/$defs/t" } }, anyOf: [{ $ref: "#/$defs/t" }, true] } }, $ref: "#/$defs/t" }, values: [{}, { a: {} }] },
+  { what: "cycle: only where a property is there", document: { $defs: { t: { properties: { a: { $ref: "#/$defs/u" } } }, u: { allOf: [{ $ref: "#/$defs/u" }], minimum: 1 } }, $ref: "#/$defs/t" }, values: [{}, { b: 1 }, { a: 2 }] },
+  { what: "cycle: inside not", document: { $defs: { n: { not: { $ref: "#/$defs/n" } } }, properties: { x: { $ref: "#/$defs/n" } } }, values: [{ y: 1 }, { x: 1 }] },
+  { what: "cycle: inside if", document: { $defs: { c: { if: { $ref: "#/$defs/c" }, then: { type: "string" } } }, items: { $ref: "#/$defs/c" } }, values: [[], [1]] },
+  { what: "cycle: after an error", document: { $defs: { e: { required: ["q"], properties: { z: { $ref: "#/$defs/z" } } }, z: { $ref: "#/$defs/zz" }, zz: { minLength: 3, allOf: [{ $ref: "#/$defs/z" }] } }, $ref: "#/$defs/e" }, values: [{ z: "a" }, { q: 1 }] },
+  { what: "cycle: a dynamic reference to the root", document: { $dynamicAnchor: "r", properties: { k: { $dynamicRef: "#r" } }, anyOf: [{ $dynamicRef: "#r" }, true] }, values: [{}, { k: 1 }] },
+  { what: "cycle: a recursion over the data that ends", document: { $defs: { list: { type: "array", items: { $ref: "#/$defs/list" } } }, $ref: "#/$defs/list" }, values: [[[[]]], [[1]]] },
+  { what: "a reference cycle", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { $ref: "#/$defs/a" } }, $ref: "#/$defs/a" } },
   // `$id` and anchors, registered as `getSchemaRefs` registers them and resolved as `resolveRef`
   // resolves them against the base each schema is compiled with.
   { what: "$id: the root's own", document: { $id: X, type: "string" }, values: [1] },
@@ -494,7 +519,7 @@ const MADE: Made[] = [
   { what: "2019-09 a $recursiveRef that is not a fragment", document: { $schema: D19, $recursiveRef: "x" } },
   { what: "2019-09 a $dynamicAnchor that is not a string", document: { $schema: D19, $dynamicAnchor: 3 } },
   { what: "2019-09 a $dynamicRef that is not a string", document: { $schema: D19, items: { $dynamicRef: [] } } },
-  { what: "2019-09 a root $recursiveRef beside its anchor", document: { $schema: D19, $recursiveAnchor: true, $recursiveRef: "#" }, node: true },
+  { what: "2019-09 a root $recursiveRef beside its anchor", document: { $schema: D19, $recursiveAnchor: true, $recursiveRef: "#" }, values: [1] },
   { what: "draft-07 ignores dynamic keywords", document: { $schema: D07, $dynamicAnchor: 3, $recursiveRef: "x", items: { $dynamicRef: "#a" } }, values: [[1]] },
   { what: "2019-09 unevaluatedProperties", document: { $schema: D19, properties: { a: true }, unevaluatedProperties: false }, values: [{ a: 1, b: 2 }, JSON.parse('{"constructor":1}')] },
   { what: "2019-09 unevaluatedItems past a tuple", document: { $schema: D19, items: [{ type: "string" }], unevaluatedItems: false }, values: [["a", 1], ["a"]] },
@@ -619,14 +644,14 @@ function generated(count: number): Case[] {
       cases.push(recorded);
       continue;
     }
-    const results: { value: unknown; issues: unknown[] }[] = [];
+    const results: Result[] = [];
     for (let at = 0; at < 6; at++) {
       const held = value();
       try {
         const parsed = schemaFor.parse(held);
         results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
       } catch (error) {
-        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
       }
     }
     recorded.results = results;
@@ -693,14 +718,14 @@ function generatedDynamic(count: number): Case[] {
       cases.push(recorded);
       continue;
     }
-    const results: { value: unknown; issues: unknown[] }[] = [];
+    const results: Result[] = [];
     for (let at = 0; at < 6; at++) {
       const held = value(3);
       try {
         const parsed = schemaFor.parse(held);
         results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
       } catch (error) {
-        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
       }
     }
     recorded.results = results;
@@ -773,15 +798,15 @@ function generatedAnchored(count: number): Case[] {
       cases.push(recorded);
       continue;
     }
-    const results: { value: unknown; issues: unknown[] }[] = [];
+    const results: Result[] = [];
     for (let at = 0; at < 6; at++) {
       const held = value(4);
       try {
         const parsed = schemaFor.parse(held);
         results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
       } catch (error) {
-        // Mostly ajv's stack, which is slow to fill: one is enough to leave the case to Node.
-        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+        // Mostly ajv's stack, which is slow to fill: one is enough.
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
         break;
       }
     }
@@ -852,7 +877,7 @@ function generatedAsync(count: number): Case[] {
         twin = undefined;
       }
     }
-    const results: { value: unknown; issues: unknown[] }[] = [];
+    const results: Result[] = [];
     for (let at = 0; at < 6; at++) {
       const held = value(3);
       if (made.$async) {
@@ -869,8 +894,96 @@ function generatedAsync(count: number): Case[] {
         const parsed = schemaFor.parse(held);
         results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
       } catch (error) {
-        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
       }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
+/**
+ * Patterns made at random over what the `regex` crate cannot mean — lookarounds, back-references
+ * by number and by name, `\\B` — beside classes, repeats (lazy too) and alternatives; each one V8
+ * compiles under `u`, held as `pattern`, as a `patternProperties` name or under `propertyNames`.
+ */
+function generatedPatterns(count: number): Case[] {
+  let seed = 0xa5d;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  let groups = 0;
+  let names: string[] = [];
+  const atom = (depth: number): string => {
+    const roll = random();
+    if (depth > 0 && roll < 0.25) {
+      const body = alternatives(depth - 1);
+      const kind = pick(["(", "(", "(?:", "(?<"]);
+      if (kind === "(?<") {
+        const name = `n${names.length}`;
+        names.push(name);
+        groups++;
+        return `(?<${name}>${body})`;
+      }
+      if (kind === "(") groups++;
+      return `${kind}${body})`;
+    }
+    if (roll < 0.35 && (groups > 0 || names.length > 0)) {
+      if (names.length > 0 && chance(0.4)) return `\\k<${pick(names)}>`;
+      return groups > 0 ? `\\${1 + Math.floor(random() * groups)}` : "a";
+    }
+    if (roll < 0.5) return pick(["[ab]", "[^a]", "[a-c1]", "[\\d_]", "[^\\s]", "."]);
+    if (roll < 0.6) return pick(["\\d", "\\w", "\\s", "\\W", "\\D"]);
+    return pick(["a", "a", "b", "b", "c", "1", "_", " ", "-"]);
+  };
+  const term = (depth: number): string => {
+    const roll = random();
+    if (roll < 0.06) return pick(["^", "$"]);
+    if (roll < 0.14) return pick(["\\b", "\\B", "\\B"]);
+    if (depth > 0 && roll < 0.3) return `${pick(["(?=", "(?!", "(?<=", "(?<!"])}${alternatives(depth - 1)})`;
+    const made = atom(depth);
+    if (!chance(0.35)) return made;
+    return made + pick(["*", "+", "?", "{1,2}", "{2}", "{0,}"]) + (chance(0.3) ? "?" : "");
+  };
+  const sequence = (depth: number): string => Array.from({ length: 1 + Math.floor(random() * 3) }, () => term(depth)).join("");
+  const alternatives = (depth: number): string => (chance(0.2) ? `${sequence(depth)}|${sequence(depth)}` : sequence(depth));
+  const pattern = (): string => {
+    for (;;) {
+      groups = 0;
+      names = [];
+      const made = alternatives(2);
+      try {
+        new RegExp(made, "u");
+      } catch {
+        continue;
+      }
+      if (/\(\?<?[=!]|\\[1-9]|\\k<|\\B/.test(made)) return made;
+    }
+  };
+  const text = (): string => Array.from({ length: Math.floor(random() * 7) }, () => pick(["a", "a", "b", "b", "c", "1", "_", " ", "-", "\n"])).join("");
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const source = pattern();
+    const shape = random();
+    const document =
+      shape < 0.6
+        ? { type: "string", pattern: source }
+        : shape < 0.85
+          ? { patternProperties: { [source]: { type: "number" } }, additionalProperties: false }
+          : { propertyNames: { pattern: source } };
+    const recorded: Case = { what: `generated pattern ${index}`, document, generated: true };
+    const schema = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    const results: Result[] = [];
+    for (let at = 0; at < 8; at++) {
+      const held = shape < 0.6 ? text() : Object.fromEntries(Array.from({ length: 1 + Math.floor(random() * 3) }, () => [text(), pick([1, "s"])]));
+      const parsed = schema.parse(held);
+      results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
     }
     recorded.results = results;
     cases.push(recorded);
@@ -880,8 +993,7 @@ function generatedAsync(count: number): Case[] {
 
 function record(made: Made): Case {
   const recorded: Case = { what: made.what, document: made.document };
-  // The core does not read it: only that it is handed on is held, and a value held to one (a
-  // reference cycle) can overflow ajv's stack.
+  // The core does not read it: only that it is handed on is held.
   if (made.node) return { ...recorded, node: true };
   let schema;
   try {
@@ -892,9 +1004,14 @@ function record(made: Made): Case {
   }
   const held = [...(made.values ?? []), ...PROBES];
   const twin = made.async ? jsonSchemaOutputSchema(withoutAsync(made.document) as JsonSchemaDocument) : undefined;
-  recorded.results = held.filter((value) => twin === undefined || twin.parse(value).ok).map((value) => {
-    const parsed = schema.parse(value);
-    return { value, issues: parsed.ok ? [] : parsed.issues };
+  recorded.results = held.filter((value) => twin === undefined || twin.parse(value).ok).map((value): Result => {
+    try {
+      const parsed = schema.parse(value);
+      return { value, issues: parsed.ok ? [] : parsed.issues };
+    } catch (error) {
+      // A reference that comes back to the same value: ajv's stack, filled.
+      return { value, throws: error instanceof Error ? error.message : String(error) };
+    }
   });
   return recorded;
 }
@@ -911,7 +1028,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400)];
     holdTo(FIXTURE, cases);
     // Some 1,200 documents, a few hundred of them filling ajv's stack: longer than the default.
   }, 120_000);

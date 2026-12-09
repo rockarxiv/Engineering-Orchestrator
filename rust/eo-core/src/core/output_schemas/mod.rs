@@ -372,7 +372,11 @@ fn validate_action_result(
                 return Ok(None);
             }
             let raw = js_ordered(fenced()?);
-            let issues = ajv::validate(document, &raw);
+            // What `parse` throws is thrown on: the run's check fails as it does in Node. A
+            // pattern's test not settled here is the backend's to answer.
+            let Some(issues) = ajv::parse(document, &raw)? else {
+                return Ok(None);
+            };
             if issues.is_empty() {
                 Ok(raw)
             } else {

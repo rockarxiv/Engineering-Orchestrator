@@ -1,30 +1,56 @@
-//! A JSON Schema `pattern` as ajv compiles it (`new RegExp(pattern, "u")`, `unicodeRegExp`), read
-//! as the `regex` crate's: the part of JavaScript's Unicode-mode grammar whose meaning the two
-//! share, translated where JavaScript and `regex` spell or mean it differently.
+//! A JSON Schema `pattern` as ajv compiles it (`new RegExp(pattern, "u")`, `unicodeRegExp`).
 //!
-//! JavaScript's `.` stops at four line terminators, `\s` is its own whitespace, `\d`, `\w` and
-//! `\b` are ASCII under `u` without `i`; each is written out for `regex`, which reads them as
-//! Unicode. A class's contents are escaped where `regex` gives a character a meaning JavaScript
-//! does not (`[`, `&&`, `--`, `~~`). What JavaScript can mean and `regex` cannot (a lookaround, a
-//! back-reference, `\B`, a property escape), and anything JavaScript refuses to compile — whose
-//! refusal is V8's sentence, not read here — is `None`: the document is then not one the core can
-//! vouch for.
+//! Where JavaScript's meaning is one the `regex` crate shares, the pattern is translated into
+//! `regex`'s spelling and run there: JavaScript's `.` stops at four line terminators, `\s` is its
+//! own whitespace, `\d`, `\w` and `\b` are ASCII under `u` without `i`; each is written out for
+//! `regex`, which reads them as Unicode. A class's contents are escaped where `regex` gives a
+//! character a meaning JavaScript does not (`[`, `&&`, `--`, `~~`). What JavaScript can mean and
+//! `regex` cannot (a lookaround, a back-reference, `\B`) is run by [`super::js_regex`]'s own
+//! backtracking matcher instead, within its limits. A property escape, and anything JavaScript
+//! refuses to compile — whose refusal is V8's sentence, not read here — is `None`: the document
+//! is then not one the core can vouch for.
 
 use regex::Regex;
+
+use super::js_regex::JsRegex;
+
+/// A pattern compiled to be run as JavaScript runs it.
+#[derive(Debug)]
+pub enum Pattern {
+    /// Translated for the `regex` crate.
+    Regex(Regex),
+    /// Run by the backtracking matcher.
+    Js(JsRegex),
+}
+
+impl Pattern {
+    /// `test(text)`, or `None` where the backtracking matcher reached its limits.
+    pub fn test(&self, text: &str) -> Option<bool> {
+        match self {
+            Pattern::Regex(regex) => Some(regex.is_match(text)),
+            Pattern::Js(js) => js.test(text),
+        }
+    }
+}
 
 /// JavaScript's `WhiteSpace` and `LineTerminator`, as a class's contents.
 const SPACE: &str = "\\t\\n\\x{B}\\x{C}\\r \\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}\\x{FEFF}";
 const DIGIT: &str = "0-9";
 const WORD: &str = "0-9A-Za-z_";
 
-/// The pattern compiled as `regex` reads its JavaScript meaning, or `None` where that is not
-/// certain (see the module).
-pub fn compile(pattern: &str) -> Option<Regex> {
-    let translated = translate(pattern)?;
-    regex::RegexBuilder::new(&translated)
-        .size_limit(1 << 22)
-        .build()
-        .ok()
+/// The pattern compiled as JavaScript reads it, or `None` where that is not certain (see the
+/// module).
+pub fn compile(pattern: &str) -> Option<Pattern> {
+    let translated = translate(pattern).and_then(|translated| {
+        regex::RegexBuilder::new(&translated)
+            .size_limit(1 << 22)
+            .build()
+            .ok()
+    });
+    match translated {
+        Some(regex) => Some(Pattern::Regex(regex)),
+        None => JsRegex::new(pattern).map(Pattern::Js),
+    }
 }
 
 /// `regex`'s spelling of the JavaScript pattern, or `None`.
@@ -645,7 +671,8 @@ mod tests {
     fn matches(pattern: &str, text: &str) -> bool {
         compile(pattern)
             .unwrap_or_else(|| panic!("{pattern}"))
-            .is_match(text)
+            .test(text)
+            .expect("settled")
     }
 
     #[test]
@@ -671,10 +698,38 @@ mod tests {
     }
 
     #[test]
-    fn what_regex_cannot_mean_or_javascript_refuses_is_not_read() {
+    fn what_regex_cannot_mean_is_run_by_the_backtracking_matcher() {
         for pattern in [
-            "(?=a)", "(?!a)", "(?<=a)b", "(a)\\1", "\\k<a>", "\\B", "\\p{L}", "[", "a{2,1}", "{",
-            "a]", "*", "\\-", "\\a", "[\\d-z]", "[z-a]", "\\uD83D", "^*",
+            "(?=a)",
+            "(?!a)",
+            "(?<=a)b",
+            "(a)\\1",
+            "(?<a>x)\\k<a>",
+            "\\B",
+        ] {
+            assert!(translate(pattern).is_none(), "{pattern}");
+            assert!(
+                matches!(compile(pattern), Some(Pattern::Js(_))),
+                "{pattern}"
+            );
+        }
+        assert!(matches("^(?=.*\\d)(?=.*[a-z]).{6,}$", "abc123"));
+        assert!(!matches("^(?=.*\\d)(?=.*[a-z]).{6,}$", "abcdef"));
+        assert!(matches("(?<!\\$)\\b\\d+", "x 42"));
+        assert!(!matches("^(?<!\\$)\\d+$", "42x"));
+        assert!(matches("^(\\w)\\1$", "aa"));
+        assert!(!matches("^(\\w)\\1$", "ab"));
+        assert!(matches("^(?<q>[\"'])\\w*\\k<q>$", "'ab'"));
+        assert!(!matches("^(?<q>[\"'])\\w*\\k<q>$", "'ab\""));
+        assert!(matches("\\Bb", "ab"));
+        assert!(!matches("\\Ba", "a"));
+    }
+
+    #[test]
+    fn what_neither_reads_or_javascript_refuses_is_not_read() {
+        for pattern in [
+            "(?=a)*", "\\k<a>", "(a)\\2", "\\p{L}", "[", "a{2,1}", "{", "a]", "*", "\\-", "\\a",
+            "[\\d-z]", "[z-a]", "\\uD83D", "^*",
         ] {
             assert!(compile(pattern).is_none(), "{pattern}");
         }

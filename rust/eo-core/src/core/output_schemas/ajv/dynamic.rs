@@ -145,6 +145,14 @@ fn anchored_elsewhere(dialect: Dialect, document: &Value, found: &Found) -> bool
         .any(|name| !at_root.contains(name) && found.anchors.contains(name))
 }
 
+/// Whether an `anyOf` in `document` may stop at a passing branch under `opts.unevaluated`: only
+/// once its schema's props and items are both evaluated (`mergeValidEvaluated`), which only a
+/// `$ref` beside it to `additionalProperties` can make so before it runs.
+pub(super) fn any_of_may_stop(document: &Value) -> bool {
+    let found = found(document);
+    found.additional && found.any_of_beside_ref
+}
+
 /// Whether `document` holds a dynamic keyword its dialect reads.
 pub(super) fn uses_dynamic(dialect: Dialect, document: &Value) -> bool {
     dialect != Dialect::Draft07 && found(document).dynamic
@@ -314,9 +322,24 @@ impl<'a> Scope<'a> {
         out: &mut Vec<Fault>,
         depth: usize,
     ) -> bool {
+        let set = self
+            .dynamic
+            .as_ref()
+            .map_or(0, |anchors| anchors.set.borrow().len());
+        let running = (
+            target.0,
+            std::ptr::from_ref(target.1),
+            std::ptr::from_ref(data),
+            set,
+        );
+        if !self.active.borrow_mut().insert(running) {
+            self.thrown.set(true);
+            return false;
+        }
         let outer = self.function.replace(target);
         let valid = self.sub(target.0, target.1, data, path, out, depth);
         self.function.set(outer);
+        self.active.borrow_mut().remove(&running);
         valid
     }
 }

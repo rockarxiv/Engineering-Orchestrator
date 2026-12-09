@@ -7,11 +7,13 @@
 //! Each document must compile here as it did there, or throw ajv's sentence; and each value held
 //! to one must come back with the same issues in the same order. A case the recorder marks `node`
 //! is one the judge must not answer: it says `Unknown`, and whoever asked hands the call on. A
-//! case the recorder made at random (`generated`) may be one too, and must be where ajv threw
-//! while reading a value against it.
+//! case the recorder made at random (`generated`) may be one too. A value `parse` throws on (a
+//! reference that comes back to the same value fills ajv's stack) must throw the same here. A
+//! `pattern` the backtracking matcher runs must settle each value it is held to, unless the case
+//! was made at random.
 
 use eo_shell::core::output_schemas::ajv::{self, Compiled};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::common;
 
@@ -26,17 +28,9 @@ fn the_judge_reads_a_document_as_ajv_does() {
         let what = case["what"].as_str().expect("a name");
         let document = &case["document"];
         let compiled = ajv::compile(document);
-        // Made at random: left to the backend is allowed, and required where `parse` throws.
-        if case.get("generated").is_some() {
-            if matches!(compiled, Compiled::Unknown(_)) {
-                continue;
-            }
-            if let Some(thrown) = case.get("parseThrows") {
-                wrong.push(format!(
-                    "{what}: answered {compiled:?} for a document ajv throws on ({thrown})"
-                ));
-                continue;
-            }
+        // Made at random: left to the backend is allowed.
+        if case.get("generated").is_some() && matches!(compiled, Compiled::Unknown(_)) {
+            continue;
         }
         if case.get("node").is_some() {
             if !matches!(compiled, Compiled::Unknown(_)) {
@@ -59,15 +53,25 @@ fn the_judge_reads_a_document_as_ajv_does() {
         }
         for result in case["results"].as_array().expect("its results") {
             let value = &result["value"];
-            let issues: Vec<Value> = ajv::validate(document, value)
-                .into_iter()
-                .map(|issue| json!({ "path": issue.path, "message": issue.message }))
-                .collect();
-            if Value::Array(issues.clone()) != result["issues"] {
+            // What `parse` reports, or the message of what it throws.
+            let parsed = match ajv::parse(document, value) {
+                // A pattern's test not settled within the matcher's limits: left to the backend,
+                // which only a case made at random may be.
+                Ok(None) if case.get("generated").is_some() => continue,
+                Ok(None) => json!("left unsettled"),
+                Ok(Some(issues)) => json!({ "issues": issues
+                    .into_iter()
+                    .map(|issue| json!({ "path": issue.path, "message": issue.message }))
+                    .collect::<Vec<_>>() }),
+                Err(thrown) => json!({ "throws": thrown }),
+            };
+            let recorded = match result.get("throws") {
+                Some(thrown) => json!({ "throws": thrown }),
+                None => json!({ "issues": result["issues"] }),
+            };
+            if parsed != recorded {
                 wrong.push(format!(
-                    "{what}: {value} is judged {}, not {}",
-                    Value::Array(issues),
-                    result["issues"]
+                    "{what}: {value} is judged {parsed}, not {recorded}"
                 ));
             }
         }

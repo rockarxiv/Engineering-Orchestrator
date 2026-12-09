@@ -497,7 +497,7 @@ impl Scope<'_> {
                             names.extend(
                                 js_keys(fields)
                                     .into_iter()
-                                    .filter(|key| pattern.is_match(key))
+                                    .filter(|key| self.test(&pattern, key))
                                     .map(str::to_owned),
                             );
                         }

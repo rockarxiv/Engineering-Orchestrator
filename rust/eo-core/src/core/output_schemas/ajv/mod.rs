@@ -7,7 +7,7 @@
 //! **One judge.** Every place the core asks what ajv would — an action definition's fields on a
 //! save (`fieldProblems`), the answer document a definition makes (`compiledSchemaFor`), a pack's
 //! or a document's carried schema (`unreadableSchema`), a composed decomposition and a result held
-//! to any of them — asks [`compile`] and [`validate`] here, so the core holds one reading of JSON
+//! to any of them — asks [`compile`] and [`parse`] here, so the core holds one reading of JSON
 //! Schema, as the TypeScript holds one ajv.
 //!
 //! **Compiling** is what ajv does in `compile`: the dialect `validatorFor` reads (an edition EO
@@ -30,7 +30,9 @@
 //! generated code runs it, not as the specification resolves it ([`dynamic`]). Object keys are read in JavaScript's
 //! order. A string's length is
 //! its code points (`ucs2length`). A `pattern` is a JavaScript regular expression with `u`, read
-//! through [`pattern`].
+//! through [`pattern`]: run by `regex` where the two mean the same, else by [`js_regex`]'s
+//! backtracking matcher (a lookaround, a back-reference, `\B`). A test that matcher does not
+//! settle within its limits leaves that value's reading to the backend ([`parse`]).
 //!
 //! **What is not read here** is [`Compiled::Unknown`], and whoever asked leaves the call to the
 //! backend as before: a reference into the meta-schemas ajv registers ([`ids`] reads every other
@@ -38,17 +40,19 @@
 //! than the root or beside an embedded `$id` ([`dynamic`] reads the rest), what ajv tracks of the evaluated
 //! properties and items where [`evaluated`] does not follow it (beside a reference ajv compiles
 //! into a function of its own, inside an `if`, or where ajv's validator throws), a
-//! `pattern` JavaScript and `regex` do not read alike or that JavaScript refuses (V8's sentence),
+//! `pattern` with a property escape or that JavaScript refuses (V8's sentence),
 //! a property named after one of `Object.prototype`'s, and references that return to the same
 //! value without reading further (which JavaScript overflows its stack on).
 
 mod dynamic;
 mod evaluated;
 mod ids;
+mod js_regex;
 pub mod pattern;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use serde_json::{Map, Value};
@@ -68,7 +72,7 @@ const SUPPORTED: [&str; 3] = [
 /// What `jsonSchemaOutputSchema(document)` comes to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Compiled {
-    /// It compiles: [`validate`] reads values against it.
+    /// It compiles: [`parse`] reads values against it.
     Compiles,
     /// It throws, with this `error.message`.
     Throws(String),
@@ -92,9 +96,9 @@ pub fn compile(document: &Value) -> Compiled {
 /// compiling does not: the evaluated properties and items where [`evaluated`] does not follow
 /// ajv's tracking of them, a property named as `Object.prototype`'s are, references that return
 /// to the same value (which overflow JavaScript's stack when a value is read, not when the
-/// document is compiled), and a `pattern` JavaScript compiles whose meaning `regex` does not share
-/// (a lookaround, a back-reference, `\B`, a property escape: [`pattern::compiles`]). A
-/// [`Compiled::Compiles`] here is no licence to [`validate`]: that still asks [`vouches`].
+/// document is compiled), and a `pattern` JavaScript compiles that neither `regex` nor
+/// [`js_regex`] runs (a property escape: [`pattern::compiles`]). A [`Compiled::Compiles`] here is
+/// no licence to [`parse`]: that still asks [`vouches`].
 pub fn compiles(document: &Value) -> Compiled {
     judge_compile(document, true)
 }
@@ -161,32 +165,72 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
         return Compiled::Unknown("a dynamic reference compiled both before and after its anchor");
     }
     walk.tie_loose();
-    if !compiling_only && walk.returns_to_itself() {
-        return Compiled::Unknown("a reference that returns to the same value");
+    // A reference that comes back to the same value overflows ajv's stack when a value reaches
+    // it, which [`parse`] reads; beside `unevaluated*`, whose tracking runs its context's
+    // schemas again here, it is not followed.
+    // So is one where ajv's `anyOf` may stop at a passing branch ([`dynamic::any_of_may_stop`]),
+    // since a branch after it may be the one that comes back.
+    if !compiling_only
+        && walk.returns_to_itself()
+        && (mentions_unevaluated(document)
+            || (dialect != Dialect::Draft07 && dynamic::any_of_may_stop(document)))
+    {
+        return Compiled::Unknown(
+            "a reference that returns to the same value, beside unevaluated keywords or an anyOf that may stop early",
+        );
     }
     Compiled::Compiles
 }
 
-/// `validate(data)` with `allErrors`: every error, as `issueFromAjv` reads it (a missing
-/// property at the property). The document is one [`compile`] answers `Compiles` for.
-pub fn validate(document: &Value, data: &Value) -> Vec<Issue> {
-    if asynchronous(document) {
-        return Vec::new();
+fn mentions_unevaluated(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => fields.iter().any(|(key, child)| {
+            key == "unevaluatedProperties"
+                || key == "unevaluatedItems"
+                || mentions_unevaluated(child)
+        }),
+        Value::Array(items) => items.iter().any(mentions_unevaluated),
+        _ => false,
     }
-    Scope::document(document)
-        .judge(data)
-        .into_iter()
-        .map(|fault| {
-            let mut path: Vec<Value> = fault.path.into_iter().map(Value::String).collect();
-            if let Some(missing) = fault.missing {
-                path.push(Value::String(missing));
-            }
-            Issue {
-                path,
-                message: fault.message,
-            }
-        })
-        .collect()
+}
+
+/// What V8 throws when JavaScript's stack is full.
+pub const STACK_OVERFLOW: &str = "Maximum call stack size exceeded";
+
+/// `parse(data)`: `validate(data)` with `allErrors`, every error as `issueFromAjv` reads it (a
+/// missing property at the property), or the message of what it throws: [`STACK_OVERFLOW`],
+/// where a reference comes back to the same value (the same function, run on the same value,
+/// with the same dynamic anchors set, calls itself again, and so on until the stack is full).
+/// The document is one [`compile`] answers `Compiles` for. `Ok(None)` where a `pattern` run by
+/// [`js_regex`] was not settled within its limits: the backend's to answer.
+pub fn parse(document: &Value, data: &Value) -> Result<Option<Vec<Issue>>, String> {
+    // An async validator's overflow rejects the promise `parse` reads as a pass.
+    if asynchronous(document) {
+        return Ok(Some(Vec::new()));
+    }
+    let scope = Scope::document(document);
+    let faults = scope.judge(data);
+    if scope.unsettled.get() {
+        return Ok(None);
+    }
+    if scope.thrown.get() {
+        return Err(STACK_OVERFLOW.to_owned());
+    }
+    Ok(Some(
+        faults
+            .into_iter()
+            .map(|fault| {
+                let mut path: Vec<Value> = fault.path.into_iter().map(Value::String).collect();
+                if let Some(missing) = fault.missing {
+                    path.push(Value::String(missing));
+                }
+                Issue {
+                    path,
+                    message: fault.message,
+                }
+            })
+            .collect(),
+    ))
 }
 
 /// The keywords ajv's `Ajv2020` gives code (`RULES.all`), in the order its code generation
@@ -600,9 +644,9 @@ fn meta_target(dialect: Dialect, uri: &str) -> MetaTarget {
 }
 
 /// A compiled pattern, by its source; `None` where [`pattern`] cannot read it.
-fn regex(source: &str) -> Option<regex::Regex> {
+fn regex(source: &str) -> Option<Rc<pattern::Pattern>> {
     thread_local! {
-        static COMPILED: RefCell<HashMap<String, Option<regex::Regex>>> = RefCell::new(HashMap::new());
+        static COMPILED: RefCell<HashMap<String, Option<Rc<pattern::Pattern>>>> = RefCell::new(HashMap::new());
     }
     COMPILED.with(|compiled| {
         let mut compiled = compiled.borrow_mut();
@@ -612,7 +656,7 @@ fn regex(source: &str) -> Option<regex::Regex> {
         if compiled.len() >= 512 {
             compiled.clear();
         }
-        let made = pattern::compile(source);
+        let made = pattern::compile(source).map(Rc::new);
         compiled.insert(source.to_owned(), made.clone());
         made
     })
@@ -643,6 +687,14 @@ struct Scope<'a> {
     function: Cell<(usize, &'a Value)>,
     /// The order the document's dynamic references turn on, where they turn on one.
     dynamic: Option<dynamic::Anchors<'a>>,
+    /// The functions running, each with the value it runs on and how many dynamic anchors were
+    /// set when it was called: one called again so is a recursion that never ends.
+    active: RefCell<HashSet<(usize, *const Value, *const Value, usize)>>,
+    /// Whether one did: ajv's validator throws, and nothing after counts.
+    thrown: Cell<bool>,
+    /// Whether a pattern's test was not settled within [`js_regex`]'s limits: what the value
+    /// comes to is not known here, and nothing after counts.
+    unsettled: Cell<bool>,
 }
 
 impl<'a> Scope<'a> {
@@ -682,7 +734,19 @@ impl<'a> Scope<'a> {
             anchors: dynamic::root_anchors(dialect, root),
             function: Cell::new((0, root)),
             dynamic: None,
+            active: RefCell::new(HashSet::new()),
+            thrown: Cell::new(false),
+            unsettled: Cell::new(false),
         }
+    }
+
+    /// `pattern.test(text)`; where that is not settled, `false`, and the run is
+    /// [`Scope::unsettled`].
+    fn test(&self, pattern: &pattern::Pattern, text: &str) -> bool {
+        pattern.test(text).unwrap_or_else(|| {
+            self.unsettled.set(true);
+            false
+        })
     }
 
     /// A document [`compile`] has vouched for.
@@ -823,7 +887,7 @@ impl<'a> Scope<'a> {
         out: &mut Vec<Fault>,
         depth: usize,
     ) {
-        if depth > 4096 {
+        if depth > 4096 || self.thrown.get() || self.unsettled.get() {
             return;
         }
         let keywords = match schema {
@@ -893,8 +957,9 @@ impl<'a> Scope<'a> {
                 if self.sub(doc, branch, data, path, out, depth) {
                     valid = true;
                     // `opts.unevaluated` (2019-09, 2020-12) runs every branch to learn what each
-                    // evaluated, which only a branch setting a dynamic anchor makes visible.
-                    if self.dynamic.is_none() {
+                    // evaluated, which shows where a later branch sets a dynamic anchor or
+                    // comes back to the same value; `Ajv` (draft-07) stops at the first.
+                    if self.dialect == Dialect::Draft07 {
                         break;
                     }
                 }
@@ -966,7 +1031,7 @@ impl<'a> Scope<'a> {
             }
             match group {
                 Group::Number => Self::number(keywords, data, path, out),
-                Group::String => Self::string(keywords, data, path, out),
+                Group::String => self.string(keywords, data, path, out),
                 Group::Array => self.array(doc, keywords, data, path, out, depth),
                 Group::Object => self.object(doc, keywords, data, path, out, depth),
             }
@@ -1063,7 +1128,13 @@ impl<'a> Scope<'a> {
         }
     }
 
-    fn string(keywords: &Map<String, Value>, data: &Value, path: &[String], out: &mut Vec<Fault>) {
+    fn string(
+        &self,
+        keywords: &Map<String, Value>,
+        data: &Value,
+        path: &[String],
+        out: &mut Vec<Fault>,
+    ) {
         let text = data.as_str().unwrap_or_default();
         let length = text.chars().count() as f64;
         for (keyword, comparison) in [("maxLength", "more"), ("minLength", "fewer")] {
@@ -1087,7 +1158,7 @@ impl<'a> Scope<'a> {
             }
         }
         if let Some(Value::String(source)) = keywords.get("pattern")
-            && regex(source).is_some_and(|pattern| !pattern.is_match(text))
+            && regex(source).is_some_and(|pattern| !self.test(&pattern, text))
         {
             Self::fault(path, out, format!("must match pattern \"{source}\""));
         }
@@ -1459,7 +1530,7 @@ impl<'a> Scope<'a> {
                 if defined
                     || patterns
                         .iter()
-                        .any(|source| regex(source).is_some_and(|pattern| pattern.is_match(key)))
+                        .any(|source| regex(source).is_some_and(|pattern| self.test(&pattern, key)))
                 {
                     continue;
                 }
@@ -1501,7 +1572,7 @@ impl<'a> Scope<'a> {
                     continue;
                 };
                 for key in js_keys(fields) {
-                    if pattern.is_match(key) {
+                    if self.test(&pattern, key) {
                         self.child(doc, schema, &fields[key], key, path, out, depth);
                     }
                 }
@@ -1949,8 +2020,12 @@ impl<'s, 'a> Walk<'s, 'a> {
             ));
         }
         match self.scope.resolve(doc, reference) {
+            // `callRootRef`: the root's function, whatever the root holds.
+            Pointed::Found(target, schema) if reference == "#" || reference == "#/" => {
+                self.call(from, target, schema)
+            }
             Pointed::Found(target, schema) => {
-                let (target, schema) = self.followed(target, schema);
+                let (target, schema) = self.followed(target, schema)?;
                 self.call(from, target, schema)
             }
             Pointed::Missing => Err(Compiled::Throws(format!(
@@ -1963,9 +2038,18 @@ impl<'s, 'a> Walk<'s, 'a> {
     }
 
     /// What `getJsonPointer` makes of a pointer's target: one holding nothing but a `$ref` to
-    /// another pointer is that pointer's target in turn, unless that is the root.
-    fn followed(&self, mut target: usize, mut schema: &'a Value) -> (usize, &'a Value) {
-        for _ in 0..64 {
+    /// another pointer is that pointer's target in turn, unless that is the root. A chain that
+    /// comes back to a target it passed recurses until JavaScript's stack is full.
+    fn followed(
+        &self,
+        mut target: usize,
+        mut schema: &'a Value,
+    ) -> Result<(usize, &'a Value), Compiled> {
+        let mut passed = HashSet::new();
+        loop {
+            if !passed.insert(std::ptr::from_ref(schema)) {
+                return Err(Compiled::Throws(STACK_OVERFLOW.into()));
+            }
             let Value::Object(keywords) = schema else {
                 break;
             };
@@ -1988,7 +2072,7 @@ impl<'s, 'a> Walk<'s, 'a> {
                 _ => break,
             }
         }
-        (target, schema)
+        Ok((target, schema))
     }
 
     /// A `$ref` to `schema`, found: inlined where it holds no reference keyword (`inlineRef`),
@@ -2064,7 +2148,9 @@ mod tests {
 
     fn errors(document: Value, data: Value) -> Vec<(String, String)> {
         assert_eq!(compile(&document), Compiled::Compiles, "{document}");
-        validate(&document, &data)
+        parse(&document, &data)
+            .expect("no throw")
+            .expect("settled")
             .into_iter()
             .map(|issue| {
                 (
@@ -2177,7 +2263,7 @@ mod tests {
 
     #[test]
     fn a_document_outside_what_is_read_here_is_not_vouched_for() {
-        assert!(!vouches(&json!({ "type": "string", "pattern": "(?=a)" })));
+        assert!(!vouches(&json!({ "type": "string", "pattern": "\\p{L}" })));
         assert!(!vouches(
             &json!({ "properties": { "toString": { "type": "string" } } })
         ));
