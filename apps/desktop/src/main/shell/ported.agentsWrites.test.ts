@@ -873,6 +873,15 @@ function moreCases(db: Db): [string, () => void, [string, unknown?][]][] {
     ["fields ajv compiles beyond plain keywords", () => {}, [
         ["roleActions:save", { role: "qa", action: "shape", results: [{ key: "done" }], fields: { properties: { code: { type: "string", pattern: "^[A-Z]{2,}-\\d+$", format: "uri" }, kind: { anyOf: [{ const: "a" }, { type: "integer", multipleOf: 2 }] }, list: { type: "array", items: { $ref: "#/$defs/entry" }, uniqueItems: true } }, $defs: { entry: { type: "object", additionalProperties: false, properties: { n: { type: "number", exclusiveMinimum: 0 } } } }, required: ["code"] } }],
       ]],
+    ["fields with dynamic references", () => {
+        definition(m(106), "qa", "check", RESULTS, JSON.stringify({ $dynamicAnchor: "check" }));
+      }, [
+        ["roleActions:save", { role: "qa", action: "audit", results: [], fields: { $dynamicAnchor: "fields" } }],
+        ["roleActions:save", { role: "qa", action: "audit", results: [{ key: "done" }], fields: { $dynamicRef: "#fields" } }],
+        ["roleActions:save", { role: "qa", action: "tree", results: [{ key: "done" }], fields: { $dynamicAnchor: "node", properties: { kids: { type: "array", items: { $dynamicRef: "#node" } } } } }],
+        ["roleActions:save", { role: "qa", action: "tree", results: [{ key: "done" }], fields: { properties: { kids: { $dynamicRef: "node" } } } }],
+        ["roleActions:save", { role: " qa ", action: "check", learningReview: false }],
+      ]],
     ["fields ajv refuses to compile", () => {}, [
         ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { properties: { a: { type: "strin" } } } }],
         ["roleActions:save", { role: "qa", action: "check", results: [{ key: "done" }], fields: { properties: { a: { enum: [] }, result: true } } }],

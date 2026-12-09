@@ -26966,6 +26966,314 @@
       }
     },
     {
+      "what": "fields with dynamic references",
+      "now": 1750000000000,
+      "tables": {
+        "skills": [],
+        "skill_versions": [],
+        "held_skill_copies": [],
+        "projects": [],
+        "workspaces": [],
+        "action_definitions": [
+          {
+            "id": "01970000-0000-7000-8000-0000000b0106",
+            "role": "qa",
+            "action": "check",
+            "description": "What qa does.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"$dynamicAnchor\":\"check\"}",
+            "created_at": 1,
+            "updated_at": 2
+          }
+        ],
+        "action_settings": [],
+        "item_types": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "audit",
+            "results": [],
+            "fields": {
+              "$dynamicAnchor": "fields"
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "definition": null,
+              "problems": [
+                "An action needs at least one result: a run has to be able to say how it ended."
+              ]
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "audit",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "$dynamicRef": "#fields"
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "definition": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "role": "qa",
+                "action": "audit",
+                "description": "",
+                "results": [
+                  {
+                    "key": "done",
+                    "label": "Done",
+                    "meaning": ""
+                  }
+                ],
+                "fields": {
+                  "$dynamicRef": "#fields"
+                },
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              "problems": [],
+              "learningReview": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "tree",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "$dynamicAnchor": "node",
+              "properties": {
+                "kids": {
+                  "type": "array",
+                  "items": {
+                    "$dynamicRef": "#node"
+                  }
+                }
+              }
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "definition": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "role": "qa",
+                "action": "tree",
+                "description": "",
+                "results": [
+                  {
+                    "key": "done",
+                    "label": "Done",
+                    "meaning": ""
+                  }
+                ],
+                "fields": {
+                  "$dynamicAnchor": "node",
+                  "properties": {
+                    "kids": {
+                      "type": "array",
+                      "items": {
+                        "$dynamicRef": "#node"
+                      }
+                    }
+                  }
+                },
+                "createdAt": 1750000000000,
+                "updatedAt": 1750000000000
+              },
+              "problems": [],
+              "learningReview": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": "qa",
+            "action": "tree",
+            "results": [
+              {
+                "key": "done"
+              }
+            ],
+            "fields": {
+              "properties": {
+                "kids": {
+                  "$dynamicRef": "node"
+                }
+              }
+            }
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "definition": null,
+              "problems": [
+                "The fields are not a JSON Schema EO can read: \"$dynamicRef\" only supports hash fragment reference"
+              ]
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "roleActions:save",
+          "payload": {
+            "role": " qa ",
+            "action": "check",
+            "learningReview": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "definition": {
+                "id": "01970000-0000-7000-8000-0000000b0106",
+                "role": "qa",
+                "action": "check",
+                "description": "What qa does.",
+                "results": [
+                  {
+                    "key": "passed",
+                    "label": "Passed",
+                    "meaning": "Everything held."
+                  },
+                  {
+                    "key": "failed",
+                    "label": "Failed",
+                    "meaning": ""
+                  }
+                ],
+                "fields": {
+                  "$dynamicAnchor": "check"
+                },
+                "createdAt": 1,
+                "updatedAt": 2
+              },
+              "problems": [],
+              "learningReview": false
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "skills": [],
+        "skill_versions": [],
+        "held_skill_copies": [],
+        "projects": [],
+        "workspaces": [],
+        "action_definitions": [
+          {
+            "id": "01970000-0000-7000-8000-0000000b0106",
+            "role": "qa",
+            "action": "check",
+            "description": "What qa does.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"$dynamicAnchor\":\"check\"}",
+            "created_at": 1,
+            "updated_at": 2
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "role": "qa",
+            "action": "audit",
+            "description": "",
+            "results": "[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"\"}]",
+            "fields": "{\"$dynamicRef\":\"#fields\"}",
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "role": "qa",
+            "action": "tree",
+            "description": "",
+            "results": "[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"\"}]",
+            "fields": "{\"$dynamicAnchor\":\"node\",\"properties\":{\"kids\":{\"type\":\"array\",\"items\":{\"$dynamicRef\":\"#node\"}}}}",
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000
+          }
+        ],
+        "action_settings": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "role": "qa",
+            "action": "check",
+            "learning_review": 0,
+            "updated_at": 1750000000000
+          }
+        ],
+        "item_types": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      }
+    },
+    {
       "what": "fields ajv refuses to compile",
       "now": 1750000000000,
       "tables": {

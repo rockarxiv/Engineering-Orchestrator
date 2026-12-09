@@ -26,14 +26,16 @@
 //! keeping none of their own. The dialects differ only in which keywords have code: draft-07 and
 //! 2019-09 spell a tuple as `items` with `additionalItems` past it where 2020-12 has `prefixItems`
 //! and `items`, and draft-07 has no `minContains`, `maxContains`, `dependentRequired`,
-//! `dependentSchemas` or dynamic references ([`Dialect`]). Object keys are read in JavaScript's
+//! `dependentSchemas` or dynamic references ([`Dialect`]). A dynamic reference runs as ajv's
+//! generated code runs it, not as the specification resolves it ([`dynamic`]). Object keys are read in JavaScript's
 //! order. A string's length is
 //! its code points (`ucs2length`). A `pattern` is a JavaScript regular expression with `u`, read
 //! through [`pattern`].
 //!
 //! **What is not read here** is [`Compiled::Unknown`], and whoever asked leaves the call to the
 //! backend as before: an `$id` or a reference whose URI `fast-uri` might rewrite ([`ids`] reads
-//! the rest, W8 LF-4), `$dynamicRef` and `$recursiveRef`, what ajv tracks of the evaluated
+//! the rest, W8 LF-4), a `$dynamicRef` or `$recursiveRef` whose anchor is set somewhere other
+//! than the root or beside an embedded `$id` ([`dynamic`] reads the rest), what ajv tracks of the evaluated
 //! properties and items where [`evaluated`] does not follow it (beside a reference ajv compiles
 //! into a function of its own, inside an `if`, or where ajv's validator throws), `$async`, a
 //! `$ref` that is not a plain pointer into the document, a
@@ -41,11 +43,12 @@
 //! a property named after one of `Object.prototype`'s, and references that return to the same
 //! value without reading further (which JavaScript overflows its stack on).
 
+mod dynamic;
 mod evaluated;
 mod ids;
 pub mod pattern;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -150,22 +153,23 @@ fn judge_compile(document: &Value, compiling_only: bool) -> Compiled {
     if !faults.is_empty() {
         return Compiled::Throws(format!("schema is invalid: {}", errors_text(&faults)));
     }
-    let scope = Scope {
-        documents: vec![("", document)],
-        dialect,
-        ids,
-    };
+    if let Some(reason) = dynamic::unread(dialect, document, compiling_only) {
+        return Compiled::Unknown(reason);
+    }
+    let scope = Scope::new(vec![("", document)], dialect, ids);
     let mut walk = Walk {
         scope: &scope,
         compiled: HashSet::new(),
         edges: HashMap::new(),
         visits: 0,
         compiling_only,
+        loose: Vec::new(),
     };
     walk.compiled.insert((std::ptr::from_ref(document), 0));
     if let Err(stop) = walk.schema(0, document) {
         return stop;
     }
+    walk.tie_loose();
     if !compiling_only && walk.returns_to_itself() {
         return Compiled::Unknown("a reference that returns to the same value");
     }
@@ -341,13 +345,7 @@ impl Dialect {
 }
 
 /// Keywords whose reading is not ported: any of them anywhere is [`Compiled::Unknown`].
-const UNREAD: [(&str, &str); 5] = [
-    ("$dynamicAnchor", "a $dynamicAnchor"),
-    ("$dynamicRef", "a $dynamicRef"),
-    ("$recursiveAnchor", "a $recursiveAnchor"),
-    ("$recursiveRef", "a $recursiveRef"),
-    ("$async", "$async"),
-];
+const UNREAD: [(&str, &str); 1] = [("$async", "$async")];
 
 /// The names every plain object inherits: `data[name] !== undefined` is true of them on any
 /// object.
@@ -621,32 +619,45 @@ struct Scope<'a> {
     documents: Vec<(&'a str, &'a Value)>,
     dialect: Dialect,
     ids: Option<ids::Registry<'a>>,
+    /// The dynamic anchors the first document's root sets ([`dynamic::root_anchors`]).
+    anchors: HashSet<String>,
+    /// The schema whose compiled function is running: what ajv's `validateName` names.
+    function: Cell<(usize, &'a Value)>,
 }
 
 impl<'a> Scope<'a> {
     /// The meta-schema a document in `dialect` is judged against (`validateSchema`), read in
     /// that same dialect.
     fn meta(dialect: Dialect) -> Scope<'static> {
+        let documents: Vec<(&str, &Value)> = meta_documents(dialect)
+            .iter()
+            .map(|(id, document)| (id.as_str(), document))
+            .collect();
+        Scope::new(documents, dialect, None)
+    }
+
+    fn new(
+        documents: Vec<(&'a str, &'a Value)>,
+        dialect: Dialect,
+        ids: Option<ids::Registry<'a>>,
+    ) -> Scope<'a> {
+        let root = documents[0].1;
         Scope {
-            documents: meta_documents(dialect)
-                .iter()
-                .map(|(id, document)| (id.as_str(), document))
-                .collect(),
+            documents,
             dialect,
-            ids: None,
+            ids,
+            anchors: dynamic::root_anchors(dialect, root),
+            function: Cell::new((0, root)),
         }
     }
 
     /// A document [`compile`] has vouched for.
     fn document(document: &'a Value) -> Scope<'a> {
         let dialect = Dialect::declared(document);
-        Scope {
-            documents: vec![("", document)],
-            dialect,
-            ids: ids::needed(document)
-                .then(|| ids::Registry::build(document, dialect).ok())
-                .flatten(),
-        }
+        let ids = ids::needed(document)
+            .then(|| ids::Registry::build(document, dialect).ok())
+            .flatten();
+        Scope::new(vec![("", document)], dialect, ids)
     }
 
     /// Every error the first document reports for `data`.
@@ -809,11 +820,7 @@ impl<'a> Scope<'a> {
         }
 
         // The keywords for any value.
-        if keywords.contains_key("$dynamicRef") || keywords.contains_key("$recursiveRef") {
-            // Only the meta-schema's own `#meta` (2020-12) or `#` under `$recursiveAnchor`
-            // (2019-09), which names its root.
-            self.sub(0, self.documents[0].1, data, path, out, depth);
-        }
+        self.dynamic_references(keywords, data, path, out, depth);
         if let Some(reference) = keywords.get("$ref") {
             self.reference(doc, reference, data, path, out, depth);
         }
@@ -963,7 +970,7 @@ impl<'a> Scope<'a> {
         if let Some(reference) = reference.as_str()
             && let Pointed::Found(target, schema) = self.resolve(doc, reference)
         {
-            self.sub(target, schema, data, path, out, depth);
+            self.call((target, schema), data, path, out, depth);
         }
     }
 
@@ -1541,6 +1548,8 @@ struct Walk<'s, 'a> {
     visits: usize,
     /// [`compiles`]' question: whether compiling throws, not how a value is read.
     compiling_only: bool,
+    /// The schemas whose dynamic reference calls the function it runs in, whichever that is.
+    loose: Vec<*const Value>,
 }
 
 impl<'a> Walk<'_, 'a> {
@@ -1620,6 +1629,9 @@ impl<'a> Walk<'_, 'a> {
                     return Err(Compiled::Throws(
                         "NOT SUPPORTED: keyword \"id\", use \"$id\" for schema ID".into(),
                     ));
+                }
+                "$dynamicAnchor" | "$dynamicRef" | "$recursiveAnchor" | "$recursiveRef" => {
+                    self.dynamic(schema, keyword, value)?;
                 }
                 "$ref" => self.reference(doc, schema, value)?,
                 "nullable" if !value.is_boolean() => {
@@ -1755,13 +1767,8 @@ impl<'a> Walk<'_, 'a> {
                         }
                     }
                 }
-                "unevaluatedProperties" | "unevaluatedItems" => {
-                    if !always_valid(d, value) {
-                        self.schema(doc, value)?;
-                    }
-                }
-                "$dynamicRef" | "$dynamicAnchor" | "$recursiveRef" | "$recursiveAnchor" => {
-                    return Err(Compiled::Unknown("a keyword not read here"));
+                "unevaluatedProperties" | "unevaluatedItems" if !always_valid(d, value) => {
+                    self.schema(doc, value)?;
                 }
                 _ => {}
             }

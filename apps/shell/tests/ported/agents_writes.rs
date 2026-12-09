@@ -336,16 +336,16 @@ async fn a_role_action_save_ajv_must_judge_goes_to_the_backend() {
         None,
         "INSERT INTO action_definitions (id, role, action, description, results, fields, created_at, updated_at) \
          VALUES ('01970000-0000-7000-8000-00000000f001', 'qa', 'check', 'Checks.', '[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"\"}]', \
-         '{\"$dynamicAnchor\":\"check\"}', 1, 2);",
+         '{\"$async\":true}', 1, 2);",
     );
     let unreachable = common::Unreachable;
     let handed_back = [
-        // Fields the core's judge does not read (W8 LD-3): whether ajv compiles them is ajv's to
-        // say. What it reads — a pattern, a `$ref`, ajv's refusals — is recorded. Since LF-1
-        // (`ajv::compiles`) lookarounds and `unevaluatedProperties` are read too, and since LF-4
-        // `$id` and `$anchor`, and leave this list.
-        json!({ "role": "qa", "action": "audit", "results": [], "fields": { "$dynamicAnchor": "fields" } }),
-        json!({ "role": "qa", "action": "audit", "results": [{ "key": "done" }], "fields": { "$dynamicRef": "#fields" } }),
+        // Fields the core's judge does not read (W8 LD-3) are ajv's to say compile. What it
+        // reads — a pattern, a `$ref`, ajv's refusals — is recorded. Since LF-1
+        // (`ajv::compiles`) lookarounds and `unevaluatedProperties` are read too, since LF-4
+        // `$id` and `$anchor`, and since then dynamic references (`ajv/dynamic.rs`), which left
+        // this list. `$async` is not read.
+        json!({ "role": "qa", "action": "audit", "results": [{ "key": "done" }], "fields": { "$async": true } }),
         // A setting alone, for a pair only the role's own definition makes an action, whose
         // answer document only ajv can say compiles.
         json!({ "role": " qa ", "action": "check", "learningReview": false }),

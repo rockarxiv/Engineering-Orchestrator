@@ -291,7 +291,20 @@ impl Scope<'_> {
             return Ok(evaluated);
         }
 
-        // The group for any value.
+        // The group for any value: a dynamic reference merges what its function evaluated,
+        // read when it runs (`callRef` with no schema to read it from).
+        if d != Dialect::Draft07
+            && ["$dynamicRef", "$recursiveRef"]
+                .iter()
+                .any(|keyword| keywords.contains_key(*keyword))
+        {
+            if evaluated.props != Props::All {
+                evaluated.props = Props::Opaque;
+            }
+            if evaluated.items != Items::All {
+                evaluated.items = Items::Opaque;
+            }
+        }
         if let Some(reference) = keywords.get("$ref") {
             self.referenced(&mut evaluated, doc, reference, data, depth)?;
         }

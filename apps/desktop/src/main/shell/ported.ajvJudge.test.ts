@@ -19,7 +19,8 @@ import { holdTo } from "../testing/portedRecorder.js";
  *
  * A case the judge leaves to the backend (`Compiled::Unknown`) is marked `node`: an `$id` or
  * a reference `fast-uri` might rewrite (an upper-case host, dot segments, a query) or that
- * overflows ajv's stack, dynamic and recursive references, `unevaluated*` where ajv's tracking
+ * overflows ajv's stack, a dynamic or recursive reference to an anchor set somewhere other than
+ * the root (`dynamic.rs` says why) or beside an embedded `$id`, `unevaluated*` where ajv's tracking
  * of what was evaluated crosses into a function of its own or reads past what is followed here,
  * `patternProperties` where ajv throws, a pattern JavaScript and Rust's `regex` do not read
  * alike, a property named after `Object.prototype`'s, a reference to a meta-schema.
@@ -203,7 +204,22 @@ const MADE: Made[] = [
   { what: "a $ref elsewhere", document: { $ref: "https://example.com/schema" } },
   { what: "an $id", document: { $id: "https://example.com/a", type: "string" }, values: ["a"] },
   { what: "an $anchor", document: { $defs: { a: { $anchor: "x", type: "string" } }, $ref: "#x" }, values: ["a", 1] },
-  { what: "a $dynamicRef", document: { $dynamicRef: "#meta" }, node: true },
+  { what: "a $dynamicRef that calls itself", document: { $dynamicRef: "#meta" }, node: true },
+  // Dynamic references, as ajv runs them: to the root where the root sets the anchor, to the
+  // function the reference runs in where nothing does.
+  { what: "dynamic: a tree", document: { $dynamicAnchor: "node", type: "object", properties: { value: { type: "number" }, children: { type: "array", items: { $dynamicRef: "#node" } } } }, values: [{ value: 1, children: [{ value: 2, children: [] }, { value: "x" }] }, { children: [3] }] },
+  { what: "dynamic: a tree extended through $ref", document: { $dynamicAnchor: "node", $ref: "#/$defs/tree", properties: { extra: { type: "string" } }, $defs: { tree: { $dynamicAnchor: "node", properties: { children: { items: { $dynamicRef: "#node" } } } } } }, values: [{ children: [{ extra: 1, children: [{ extra: "y" }, { extra: false }] }] }] },
+  { what: "dynamic: no anchor, so the root", document: { type: "object", required: ["b"], properties: { a: { $dynamicRef: "#nothing" } } }, values: [{ a: {} }, { a: { a: 1, b: 2 }, b: 1 }, { a: 3 }] },
+  { what: "dynamic: no anchor, so the function it runs in", document: { type: "object", $ref: "#/$defs/t", $defs: { t: { required: ["v"], properties: { next: { $dynamicRef: "#x" } } } } }, values: [{ v: 1, next: {} }, { v: 1, next: { v: 2, next: 5 } }, { next: [] }] },
+  { what: "dynamic: both references in one schema", document: { $dynamicAnchor: "a", properties: { p: { $dynamicRef: "#a", $recursiveRef: "#", minProperties: 2 } }, required: ["q"] }, values: [{ q: 1, p: { x: 1 } }, { p: { q: 1, r: 2 } }] },
+  { what: "dynamic: a $recursiveAnchor root in 2020-12", document: { $recursiveAnchor: true, items: { $recursiveRef: "#" }, maxItems: 2 }, values: [[[1, 2, 3]], [[], [[1], 2, 3]]] },
+  { what: "dynamic: an anchor set elsewhere", document: { $defs: { a: { $dynamicAnchor: "x", type: "string" } }, items: { $dynamicRef: "#x" } }, node: true },
+  { what: "dynamic: beside an embedded $id", document: { $dynamicAnchor: "x", $defs: { a: { $id: "https://x.org/a.json", type: "string" } }, items: { $dynamicRef: "#x" } }, node: true },
+  { what: "dynamic: a reference that is not a fragment", document: { $dynamicRef: "meta" } },
+  { what: "dynamic: a $recursiveAnchor that is not a boolean", document: { $recursiveAnchor: "x" } },
+  { what: "dynamic: a $recursiveRef that is not a string", document: { properties: { a: { $recursiveRef: 1 } } } },
+  { what: "dynamic: after a refusal earlier in the same schema", document: { $dynamicRef: "x", $ref: "#/$defs/missing" } },
+  { what: "dynamic: a refusal in a reference compiled first", document: { $ref: "#/$defs/a", items: { $dynamicRef: "y" }, $defs: { a: { $dynamicRef: "z" } } } },
   { what: "unevaluatedProperties", document: { unevaluatedProperties: false }, values: [{ a: 1 }] },
   // What `Ajv2020` tracks of the properties and items a context evaluated, for `unevaluated*`.
   { what: "unevaluated: properties named", document: { properties: { a: {} }, unevaluatedProperties: false }, values: [{ a: 1 }, { a: 1, b: 2, c: 3 }, JSON.parse('{"constructor":1,"toString":2,"__proto__":3}')] },
@@ -336,7 +352,7 @@ const MADE: Made[] = [
   { what: "draft-07 the retired id", document: { $schema: D07, id: "x" } },
   { what: "draft-07 $id", document: { $schema: D07, $id: "http://example.com/s", type: "string" }, values: [1] },
   // 2019-09, read by `Ajv2019`: a tuple as draft-07 spells it, with 2020-12's counts and
-  // dependents and the unevaluated vocabulary; recursive references left to the backend.
+  // dependents and the unevaluated vocabulary.
   { what: "2019-09", document: { $schema: D19, type: "string" }, values: [1] },
   { what: "2019-09 tuple", document: { $schema: D19, items: [{ type: "string" }], additionalItems: { type: "integer" } }, values: [["a", 1.5, 2], [3]] },
   { what: "2019-09 tuple, nothing past it", document: { $schema: D19, items: [{ type: "string" }, { type: "number" }], additionalItems: false }, values: [["a", 1, 2]] },
@@ -348,7 +364,13 @@ const MADE: Made[] = [
   { what: "2019-09 items not a schema", document: { $schema: D19, items: 5 } },
   { what: "2019-09 additionalProperties not a schema", document: { $schema: D19, additionalProperties: 3, contains: [] } },
   { what: "2019-09 several refusals", document: { $schema: D19, type: 3, minimum: "a", items: [true, 4], required: [1], dependentRequired: { a: 3 } } },
-  { what: "2019-09 a recursive reference", document: { $schema: D19, $recursiveAnchor: true, items: { $recursiveRef: "#" } }, node: true },
+  { what: "2019-09 a recursive reference", document: { $schema: D19, $recursiveAnchor: true, items: { $recursiveRef: "#" } }, values: [[[1]], [[[]]]] },
+  { what: "2019-09 a recursive object", document: { $schema: D19, $recursiveAnchor: true, type: "object", properties: { kids: { type: "array", items: { $recursiveRef: "#" } } }, additionalProperties: false }, values: [{ kids: [{ kids: [] }, { x: 1 }, 2] }] },
+  { what: "2019-09 a $recursiveRef that is not a fragment", document: { $schema: D19, $recursiveRef: "x" } },
+  { what: "2019-09 a $dynamicAnchor that is not a string", document: { $schema: D19, $dynamicAnchor: 3 } },
+  { what: "2019-09 a $dynamicRef that is not a string", document: { $schema: D19, items: { $dynamicRef: [] } } },
+  { what: "2019-09 a root $recursiveRef beside its anchor", document: { $schema: D19, $recursiveAnchor: true, $recursiveRef: "#" }, node: true },
+  { what: "draft-07 ignores dynamic keywords", document: { $schema: D07, $dynamicAnchor: 3, $recursiveRef: "x", items: { $dynamicRef: "#a" } }, values: [[1]] },
   { what: "2019-09 unevaluatedProperties", document: { $schema: D19, properties: { a: true }, unevaluatedProperties: false }, values: [{ a: 1, b: 2 }, JSON.parse('{"constructor":1}')] },
   { what: "2019-09 unevaluatedItems past a tuple", document: { $schema: D19, items: [{ type: "string" }], unevaluatedItems: false }, values: [["a", 1], ["a"]] },
   { what: "2019-09 unevaluatedItems past additionalItems", document: { $schema: D19, items: [{}], additionalItems: { type: "number" }, unevaluatedItems: false }, values: [["a", 1, "b"]] },
@@ -488,6 +510,80 @@ function generated(count: number): Case[] {
   return cases;
 }
 
+/**
+ * Documents made at random around dynamic and recursive references, in 2020-12 and 2019-09: a
+ * root that sets an anchor or not, references beside and inside applicators and `$ref` targets,
+ * an anchor set elsewhere now and then, each held to nested values. The same seed makes the same
+ * cases.
+ */
+function generatedDynamic(count: number): Case[] {
+  let seed = 0xd1a;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "b"];
+  const leaf = (): unknown => pick([{}, { type: "string" }, { type: "number" }, { required: ["a"] }, { $dynamicRef: "#n" }, { $recursiveRef: "#" }, true]);
+  // 2020-12's meta-schema holds `$recursiveAnchor` to a string, which ajv then refuses.
+  let recursive = false;
+  const schema = (depth: number): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(0.3)) made.type = pick(["object", "array", "number", "string"]);
+    if (chance(0.35)) made.properties = Object.fromEntries(some(names).map((name) => [name, depth > 0 ? schema(depth - 1) : leaf()]));
+    if (chance(0.25)) made.items = depth > 0 ? schema(depth - 1) : leaf();
+    if (chance(0.2)) made.required = some(names);
+    if (chance(0.2)) made.$dynamicRef = pick(["#n", "#n", "#m", "#"]);
+    if (chance(0.12)) made.$recursiveRef = "#";
+    if (chance(0.05)) made.$dynamicAnchor = pick(["n", "m"]);
+    if (recursive && chance(0.04)) made.$recursiveAnchor = true;
+    if (depth > 0 && chance(0.15)) made.anyOf = [schema(depth - 1), schema(depth - 1)];
+    if (depth > 0 && chance(0.1)) made.not = schema(depth - 1);
+    if (chance(0.1)) made.$ref = "#/$defs/d";
+    if (chance(0.05)) made.unevaluatedProperties = false;
+    return made;
+  };
+  const value = (depth: number): unknown => {
+    if (depth === 0 || chance(0.3)) return pick([1, "s", null, true]);
+    if (chance(0.4)) return Array.from({ length: Math.floor(random() * 3) }, () => value(depth - 1));
+    return Object.fromEntries(some([...names, "c"]).map((name) => [name, value(depth - 1)]));
+  };
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const root: Record<string, unknown> = { $schema: pick([DIALECT, D19]) };
+    recursive = root.$schema === D19;
+    if (chance(0.6)) root.$dynamicAnchor = "n";
+    if (recursive && chance(0.5)) root.$recursiveAnchor = true;
+    const document = { ...root, $defs: { d: { properties: { a: { $dynamicRef: "#n" } }, required: pick([[], ["b"]]) } }, ...schema(3) };
+    const recorded: Case = { what: `generated dynamic ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: { value: unknown; issues: unknown[] }[] = [];
+    for (let at = 0; at < 6; at++) {
+      const held = value(3);
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        recorded.parseThrows = error instanceof Error ? error.message : String(error);
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
 function record(made: Made): Case {
   const recorded: Case = { what: made.what, document: made.document };
   // The core does not read it: only that it is handed on is held, and a value held to one (a
@@ -512,7 +608,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300)];
     holdTo(FIXTURE, cases);
   });
 });
