@@ -389,7 +389,7 @@ const MADE: Made[] = [
   { what: "unevaluated: items, a tuple before anyOf", document: { prefixItems: [{}], anyOf: [{ prefixItems: [{}, {}] }, true], unevaluatedItems: false }, values: [[1, 2, 3]] },
   { what: "unevaluated: items as a schema after anyOf", document: { anyOf: [{ items: { type: "number" } }, { type: "string" }], unevaluatedItems: { type: "string" } }, values: [[1, 2]], node: true },
   { what: "unevaluated: beside a reference compiled apart", document: { $defs: { a: { $ref: "#/$defs/b" }, b: { properties: { x: {} } } }, allOf: [{ $ref: "#/$defs/a" }], unevaluatedProperties: false }, values: [{ x: 1 }, { x: 1, y: 2 }] },
-  { what: "unevaluated: beside an $id", document: { $id: X, $defs: { b: { $id: "b.json", properties: { x: {} } } }, $ref: "b.json", unevaluatedProperties: false }, values: [{ x: 1 }], node: true },
+  { what: "unevaluated: beside an $id", document: { $id: X, $defs: { b: { $id: "b.json", properties: { x: {} } } }, $ref: "b.json", unevaluatedProperties: false }, values: [{ x: 1 }, { x: 1, y: 2 }] },
   // ajv throws (`Cannot set properties of undefined`) where patternProperties sets a name on what
   // a branch that did not pass left unassigned, with or without unevaluated keywords.
   { what: "tracking: patternProperties after then", document: { if: { required: ["a"] }, then: { patternProperties: { "^b": {} } }, patternProperties: { "^c": {} } }, values: [{ c: 1 }, { a: 1, c: 1 }, { b: 1 }] },
@@ -1246,6 +1246,72 @@ function generatedApart(count: number): Case[] {
   return cases;
 }
 
+// Documents with `$id`s: a root id, `$defs` with ids of their own, and references by absolute URI
+// into each, beside `unevaluated*`.
+function generatedIds(count: number): Case[] {
+  let seed = 0xa63;
+  const random = (): number => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const chance = (p: number): boolean => random() < p;
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T;
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => chance(0.5));
+  const names = ["a", "b", "c"];
+  const targets = ["#", "https://x.org/a.json", "https://x.org/root.json#/$defs/B", "https://x.org/c/c.json", "https://x.org/root.json#/$defs/L", "https://x.org/root.json"];
+  const leaf = (): unknown => pick([true, {}, { type: "number" }, { type: "string" }, { type: "object" }]);
+  // `here`: a reference applied to the same value, which may come back to itself.
+  const schema = (depth: number, here: boolean): Record<string, unknown> => {
+    const made: Record<string, unknown> = {};
+    if (chance(here ? 0.35 : 0.5)) made.$ref = pick(here ? targets.slice(1) : targets);
+    if (chance(0.45)) made.properties = Object.fromEntries(some(names).map((name) => [name, depth > 0 && chance(0.4) ? schema(depth - 1, false) : leaf()]));
+    if (chance(0.25)) made.required = some(names);
+    if (chance(0.2)) made.patternProperties = { [pick(["^a", "^b", "c$"])]: leaf() };
+    if (chance(0.25)) made.prefixItems = some([leaf(), leaf(), leaf()]);
+    if (depth > 0 && chance(0.15)) made.items = schema(depth - 1, false);
+    if (depth > 0 && chance(0.35)) made.anyOf = [schema(depth - 1, here), schema(depth - 1, here)];
+    if (depth > 0 && chance(0.15)) made.oneOf = [schema(depth - 1, here), schema(depth - 1, here)];
+    if (depth > 0 && chance(0.15)) Object.assign(made, { if: schema(depth - 1, here), then: schema(depth - 1, here) });
+    if (chance(0.25)) made.unevaluatedProperties = pick([false, { type: "number" }]);
+    if (chance(0.15)) made.unevaluatedItems = pick([false, { type: "string" }]);
+    return made;
+  };
+  const value = (depth: number): unknown => {
+    if (depth > 0 && chance(0.3)) return Array.from({ length: Math.floor(random() * 4) }, () => value(depth - 1));
+    if (depth > 0 && chance(0.6)) return Object.fromEntries(some([...names, "d"]).map((name) => [name, value(depth - 1)]));
+    return pick([1, "s", null]);
+  };
+  const cases: Case[] = [];
+  for (let index = 0; index < count; index++) {
+    const $defs = { A: { $id: "a.json", ...schema(2, true) }, B: schema(2, true), C: { $id: "https://x.org/c/c.json", ...schema(1, true) }, L: { properties: { [pick(names)]: leaf() } } };
+    const document = { $schema: pick([DIALECT, DIALECT, D19]), $id: "https://x.org/root.json", $defs, ...schema(2, true) };
+    const recorded: Case = { what: `generated ids ${index}`, document, generated: true };
+    let schemaFor;
+    try {
+      schemaFor = jsonSchemaOutputSchema(document as JsonSchemaDocument);
+    } catch (error) {
+      recorded.thrown = error instanceof Error ? error.message : String(error);
+      cases.push(recorded);
+      continue;
+    }
+    const results: Result[] = [];
+    for (let at = 0; at < 8; at++) {
+      const held = value(3);
+      try {
+        const parsed = schemaFor.parse(held);
+        results.push({ value: held, issues: parsed.ok ? [] : parsed.issues });
+      } catch (error) {
+        results.push({ value: held, throws: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    recorded.results = results;
+    cases.push(recorded);
+  }
+  return cases;
+}
+
 /**
  * Arrays of objects held to an item schema of branches, patterns and the unevaluated keywords:
  * ajv's variables for what a branch evaluated are declared in the loop over the items, and a
@@ -1350,7 +1416,7 @@ describe("the core's JSON Schema judge", () => {
     // A document the gallery's history carries unchanged is held once, under its first name.
     const seen = new Set<string>();
     const gallery = galleryDocuments(GALLERY).filter(({ document }) => !seen.has(JSON.stringify(document)) && seen.add(JSON.stringify(document)));
-    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300), ...generatedPatternThrows(400), ...generatedApart(400), ...generatedLoops(400), ...generatedLoops(300, true)];
+    const cases = [...[...MADE, ...gallery, ...packDocuments(), ...answerDocuments()].map(record), ...generated(300), ...generatedDynamic(300), ...generatedAnchored(300), ...generatedAsync(300), ...generatedPatterns(400), ...generatedInherited(300), ...generatedPatternThrows(400), ...generatedApart(400), ...generatedLoops(400), ...generatedLoops(300, true), ...generatedIds(400)];
     holdTo(FIXTURE, cases);
     // Some 1,200 documents, a few hundred of them filling ajv's stack: longer than the default.
   }, 120_000);

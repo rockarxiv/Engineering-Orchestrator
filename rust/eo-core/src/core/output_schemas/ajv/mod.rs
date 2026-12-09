@@ -1515,12 +1515,13 @@ impl<'a> Scope<'a> {
         match self.resolve(doc, reference) {
             Pointed::Found(target, schema) => {
                 // A function of its own (`callRef`), or inlined into this one.
-                let apart = self.ids.is_none()
-                    && (reference == "#"
-                        || reference == "#/"
-                        || self
-                            .followed(target, schema)
-                            .is_ok_and(|(_, schema)| evaluated::has_ref(schema)));
+                // Where ids are registered, a URI naming the root is its function too.
+                let apart = reference == "#"
+                    || reference == "#/"
+                    || (self.ids.is_some() && std::ptr::eq(schema, self.documents[0].1))
+                    || self
+                        .followed(target, schema)
+                        .is_ok_and(|(_, schema)| evaluated::has_ref(schema));
                 if apart {
                     self.in_function(|| self.call((target, schema), data, path, out, depth));
                 } else {

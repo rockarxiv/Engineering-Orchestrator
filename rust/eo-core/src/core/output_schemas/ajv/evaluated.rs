@@ -693,7 +693,7 @@ impl Scope<'_> {
             }
         };
         let (target, schema) = match self.resolve(doc, reference) {
-            Pointed::Found(target, schema) if self.ids.is_none() => (target, schema),
+            Pointed::Found(target, schema) => (target, schema),
             // A meta-schema's function, or a document whose ids this does not compile, apart.
             // A schema in a meta-schema nothing below which reads `dynamicAnchors` or a base
             // (`MetaTarget::Pointer`): inlined where it holds no `$ref` (`inlineOrCompile`), its
@@ -730,7 +730,7 @@ impl Scope<'_> {
                 evaluated.merge(self, &from, false, run);
                 return Ok(());
             }
-            Pointed::Found(..) | Pointed::Meta(_) => {
+            Pointed::Meta(_) => {
                 opaque(evaluated);
                 return Ok(());
             }
